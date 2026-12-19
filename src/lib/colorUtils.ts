@@ -3,6 +3,7 @@
  */
 
 import { FRONTLIT_TD_SCALE } from './calibration.ts';
+import { formatHexRgb, parseHexRgb, srgbLuma } from './colorSpace.ts';
 
 /**
  * Normalize a hex color to canonical `#RRGGBB` uppercase form.
@@ -35,8 +36,10 @@ export function toHex6(color: string): string | null {
     );
     if (hsl) {
         const h = Number(hsl[1]);
-        const s = Number(hsl[2]) / 100;
-        const l = Number(hsl[3]) / 100;
+        // Out-of-range saturation and lightness clamp as CSS does; "--" or "1.2.3" are not numbers.
+        const s = Math.min(Math.max(Number(hsl[2]) / 100, 0), 1);
+        const l = Math.min(Math.max(Number(hsl[3]) / 100, 0), 1);
+        if (!Number.isFinite(h) || !Number.isFinite(s) || !Number.isFinite(l)) return null;
         const c = (1 - Math.abs(2 * l - 1)) * s;
         const hh = ((h % 360) + 360) % 360;
         const x = c * (1 - Math.abs(((hh / 60) % 2) - 1));
@@ -50,25 +53,25 @@ export function toHex6(color: string): string | null {
         else if (hh < 300) [r1, g1, b1] = [x, 0, c];
         else [r1, g1, b1] = [c, 0, x];
         const m = l - c / 2;
-        const toByte = (v: number) =>
-            Math.round(Math.max(0, Math.min(255, (v + m) * 255)))
-                .toString(16)
-                .padStart(2, '0');
-        return `#${toByte(r1)}${toByte(g1)}${toByte(b1)}`.toUpperCase();
+        return formatHexRgb((r1 + m) * 255, (g1 + m) * 255, (b1 + m) * 255).toUpperCase();
     }
     return null;
 }
 
+/** Channels of a hex color divided by 255; unreadable colors read as black. */
+function unitRgb(hex: string): [number, number, number] {
+    const [r, g, b] = parseHexRgb(hex) ?? [0, 0, 0];
+    return [r / 255, g / 255, b / 255];
+}
+
 /**
- * Compute perceived luminance (0–1) from a hex color string.
- * Uses the standard sRGB luminance coefficients.
+ * Compute perceived luminance (0–1) from a hex color string: Rec. 709 luma of the
+ * gamma-encoded channels. Unreadable colors read as black.
  */
 export function hexLuminance(hex: string): number {
-    const c = hex.replace('#', '');
-    const r = parseInt(c.slice(0, 2), 16) / 255;
-    const g = parseInt(c.slice(2, 4), 16) / 255;
-    const b = parseInt(c.slice(4, 6), 16) / 255;
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    // Divide each channel first: color ordering depends on these exact doubles.
+    const [r, g, b] = unitRgb(hex);
+    return srgbLuma(r, g, b);
 }
 
 /**
@@ -85,13 +88,10 @@ export function hexLuminance(hex: string): number {
  * measured calibration data whenever possible.
  */
 export function estimateHidingDistanceFromColor(hex: string): number {
-    const h = hex.replace(/^#/, '');
-    const r = parseInt(h.slice(0, 2), 16) / 255;
-    const g = parseInt(h.slice(2, 4), 16) / 255;
-    const b = parseInt(h.slice(4, 6), 16) / 255;
+    const [r, g, b] = unitRgb(hex);
 
     // Calculate luminance (perceived brightness)
-    const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const luminance = srgbLuma(r, g, b);
 
     // Calculate saturation
     const max = Math.max(r, g, b);
@@ -158,6 +158,6 @@ export function estimateHidingDistanceFromColor(hex: string): number {
 
 /** Choose readable light or dark text for an RGB swatch. */
 export function swatchTextColor(rgb: readonly [number, number, number]): string {
-    const luminance = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
+    const luminance = srgbLuma(rgb[0], rgb[1], rgb[2]) / 255;
     return luminance > 0.55 ? '#111111' : '#ffffff';
 }

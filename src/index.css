@@ -1,5 +1,4 @@
 @import './styles/fonts.css';
-@import './styles/language-fonts.css';
 @import 'tailwindcss';
 
 @custom-variant dark (&:is(.dark *));
@@ -256,6 +255,25 @@ body,
 /* Hidden file input styling */
 .hidden-file-input {
     display: none;
+}
+
+/* A guide caption is an italic paragraph immediately after an illustration. */
+.docs-markdown p:has(> a > img):has(+ p > em:only-child) {
+    &,
+    & > a {
+        margin-bottom: 0.5rem;
+    }
+
+    & + p {
+        margin-top: 0.5rem;
+        color: var(--muted-foreground);
+        font-size: 0.8125rem;
+        line-height: 1.5;
+    }
+
+    & + p > em {
+        font-style: normal;
+    }
 }
 
 @layer base {

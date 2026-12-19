@@ -1,7 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import JSZip from 'jszip';
 import { fakeDesktopBeforeLoad, fakeDesktopCalls } from './helpers/fakeDesktop';
+import { build3DModel } from './helpers/model3d';
 import { chooseManualPaint } from './helpers/paintMode';
+import { uploadStripesPng } from './helpers/testImages';
+import { collectPageErrors, initAppStorage } from './helpers/workspace';
 
 type Outcome = 'success' | 'failure';
 type SlicerApp = { name: string; path: string };
@@ -35,20 +38,18 @@ const CUSTOM = { name: 'CrealityPrint', path: 'C:\\Users\\José\\Slicers\\Creali
 const MAX_PICKED_APPS = 16;
 
 async function openApp(page: Page, savedSlicer: unknown = null) {
-    await page.addInitScript((saved) => {
-        localStorage.clear();
-        if (saved) localStorage.setItem('kromacut:desktop-slicer', JSON.stringify(saved));
-        Object.assign(window, { __KROMACUT_E2E: { buildHistory: [] } });
-        localStorage.setItem(
-            'kromacut:3d-print-settings',
-            JSON.stringify({
+    await initAppStorage(page, {
+        storage: {
+            ...(savedSlicer ? { 'kromacut:desktop-slicer': savedSlicer } : {}),
+            'kromacut:3d-print-settings': {
                 pixelSize: 0.4,
                 layerHeight: 0.12,
                 slicerFirstLayerHeight: 0.2,
                 smoothMeshingStrength: 'none',
-            })
-        );
-    }, savedSlicer);
+            },
+        },
+        e2eHook: true,
+    });
     await page.goto('/app');
 }
 
@@ -59,74 +60,42 @@ async function buildModel(page: Page, savedSlicer: unknown = null) {
 
 /** Imports a small image into the already open app and builds its 3D model. */
 async function buildLoadedModel(page: Page) {
-    const png = await page.evaluate(() => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 24;
-        canvas.height = 8;
-        const ctx = canvas.getContext('2d')!;
-        ['#000000', '#808080', '#ffffff'].forEach((color, i) => {
-            ctx.fillStyle = color;
-            ctx.fillRect(i * 8, 0, 8, 8);
-        });
-        return canvas.toDataURL().split(',')[1];
-    });
-    await page.getByTestId('image-file-input').setInputFiles({
-        name: 'slicer-handoff.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(png, 'base64'),
-    });
+    await uploadStripesPng(page, 'slicer-handoff.png', 24, 8, ['#000000', '#808080', '#ffffff']);
     await page.getByRole('button', { name: '3D', exact: true }).click();
     await chooseManualPaint(page);
-    await page.getByTestId('build-3d-model').click();
-    await page.waitForFunction(
-        () => (window as unknown as SlicerTestWindow).__KROMACUT_E2E.buildHistory.length > 0
-    );
+    await build3DModel(page);
     await expect(page.getByTestId('download-3d-model')).toBeEnabled();
 }
 
-test('@smoke the browser download menu does not offer Open in Slicer', async ({ page }) => {
+async function activateDownloadMenuItem(page: Page, itemTestId: string) {
+    const downloadButton = page.getByTestId('download-3d-model');
+    await downloadButton.focus();
+    await downloadButton.press('Enter');
+    await page.getByTestId(itemTestId).focus();
+    await page.getByTestId(itemTestId).press('Enter');
+}
+
+test('@smoke the browser download menu does not offer Open in slicer', async ({ page }) => {
     await buildModel(page);
     await page.getByTestId('download-3d-model').click();
     await expect(page.getByTestId('download-3mf')).toBeVisible();
     await expect(page.getByTestId('open-3mf-in-slicer')).toHaveCount(0);
 });
 
-test('@smoke desktop Open in Slicer hands the built 3MF to the native app', async ({ page }) => {
-    const errors: string[] = [];
+test('@smoke desktop Open in slicer hands the built 3MF to the native app', async ({ page }) => {
+    const errors = collectPageErrors(page);
     const dialogs: string[] = [];
     const downloads: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
     page.on('dialog', (dialog) => {
         dialogs.push(dialog.message());
         void dialog.accept();
     });
     page.on('download', (download) => downloads.push(download.suggestedFilename()));
-    await fakeDesktopBeforeLoad(page, (desktop) => {
-        const host = window as unknown as SlicerTestWindow;
-        host.slicerTest = {
-            outcome: 'success',
-            bytes: [],
-            headers: [],
-            installed: [],
-            picked: 'cancel',
-            pickRequests: [],
-            launchable: [],
-        };
-        desktop.handle('open_model_in_slicer', (model: Uint8Array, _command, options) => {
-            const state = host.slicerTest;
-            state.bytes.push(Array.from(model));
-            state.headers.push((options.headers ?? {}) as Record<string, string>);
-            if (state.outcome === 'failure') throw new Error('Mock launch failure');
-            return '/cache/slicer-handoff/model.3mf';
-        });
-        desktop.handle('list_slicer_apps', () => []);
-    });
-    await buildModel(page);
+    const slicers = await setUpChooser(page, [], null, true, true);
 
-    const state = () => page.evaluate(() => (window as unknown as SlicerTestWindow).slicerTest);
     const openInSlicer = page.getByTestId('open-3mf-in-slicer');
     await page.getByTestId('download-3d-model').click();
-    await expect(openInSlicer).toHaveText('Open in Slicer');
+    await expect(openInSlicer).toHaveText('Open in slicer');
     await expect(page.getByTestId('choose-slicer')).toHaveCount(0);
     await openInSlicer.click();
     // Nothing is saved yet, so the chooser asks first; no slicers are installed here.
@@ -135,12 +104,12 @@ test('@smoke desktop Open in Slicer hands the built 3MF to the native app', asyn
     await expect(chooser.getByText(NONE_FOUND)).toBeVisible();
     await expect(page.getByTestId('slicer-option-system')).toBeChecked();
     await page.getByTestId('slicer-open').click();
-    await expect.poll(async () => (await state()).bytes.length).toBe(1);
+    await expect.poll(async () => (await slicers.state()).bytes.length).toBe(1);
     await expect(page.getByTestId('download-3d-model')).toBeEnabled();
     // A successful handoff counts as the first export.
     await expect(page.getByTestId('star-prompt')).toBeVisible();
 
-    const handoff = await state();
+    const handoff = await slicers.state();
     expect(Object.keys(handoff.headers[0])).toEqual(['X-Kromacut-File-Name']);
     expect(handoff.headers[0]['X-Kromacut-File-Name']).toMatch(/^kromacut-\d{4}-\d{2}-\d{2}\.3mf$/);
     const zip = await JSZip.loadAsync(Uint8Array.from(handoff.bytes[0]));
@@ -148,15 +117,13 @@ test('@smoke desktop Open in Slicer hands the built 3MF to the native app', asyn
     expect(await zip.file('3D/3dmodel.model')!.async('string')).toContain('<mesh>');
     expect(dialogs).toEqual([]);
 
-    await page.evaluate(() => {
-        (window as unknown as SlicerTestWindow).slicerTest.outcome = 'failure';
-    });
+    await slicers.set({ outcome: 'failure' });
     if (!(await openInSlicer.isVisible())) await page.getByTestId('download-3d-model').click();
     await openInSlicer.click();
     await page.getByTestId('slicer-open').click();
     await expect.poll(() => dialogs).toEqual([SLICER_FAILED]);
     await expect(page.getByTestId('download-3d-model')).toBeEnabled();
-    expect((await state()).bytes).toHaveLength(2);
+    expect((await slicers.state()).bytes).toHaveLength(2);
 
     const calls = await fakeDesktopCalls(page);
     expect(calls.filter((call) => call === 'open_model_in_slicer')).toHaveLength(2);
@@ -170,11 +137,12 @@ async function setUpChooser(
     page: Page,
     installed: SlicerApp[],
     savedSlicer: unknown = null,
-    build = true
+    build = true,
+    fullBytes = false
 ) {
     await fakeDesktopBeforeLoad(
         page,
-        (desktop, { installed: apps, maxPicked }) => {
+        (desktop, { installed: apps, maxPicked, fullBytes: recordAllBytes }) => {
             const host = window as unknown as SlicerTestWindow;
             host.slicerTest = {
                 outcome: 'success',
@@ -186,8 +154,10 @@ async function setUpChooser(
                 launchable: [],
             };
             desktop.handle('open_model_in_slicer', async (model: Uint8Array, _command, options) => {
-                host.slicerTest.bytes.push(Array.from(model.slice(0, 4)));
-                host.slicerTest.headers.push((options.headers ?? {}) as Record<string, string>);
+                const state = host.slicerTest;
+                state.bytes.push(Array.from(recordAllBytes ? model : model.slice(0, 4)));
+                state.headers.push((options.headers ?? {}) as Record<string, string>);
+                if (state.outcome === 'failure') throw new Error('Mock launch failure');
                 await host.exportHold?.held;
                 return '/cache/slicer-handoff/model.3mf';
             });
@@ -226,7 +196,7 @@ async function setUpChooser(
                 return picked;
             });
         },
-        { installed, maxPicked: MAX_PICKED_APPS }
+        { installed, maxPicked: MAX_PICKED_APPS, fullBytes }
     );
     if (build) await buildModel(page, savedSlicer);
     else await openApp(page, savedSlicer);
@@ -248,12 +218,11 @@ async function setUpChooser(
     };
 }
 
-test('@smoke desktop Open in Slicer remembers, changes and forgets the chosen slicer', async ({
+test('@smoke desktop Open in slicer remembers, changes and forgets the chosen slicer', async ({
     page,
 }) => {
-    const errors: string[] = [];
+    const errors = collectPageErrors(page);
     const dialogs: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
     page.on('dialog', (dialog) => {
         dialogs.push(dialog.message());
         void dialog.accept();
@@ -296,7 +265,7 @@ test('@smoke desktop Open in Slicer remembers, changes and forgets the chosen sl
     await expect(page.getByTestId('download-3d-model')).toBeEnabled();
     await slicers.openMenu();
     await expect(openInSlicer).toHaveText('Open in Orca Slicer');
-    await expect(chooseSlicer).toHaveText('Choose Slicer…');
+    await expect(chooseSlicer).toHaveText('Choose slicer…');
     await openInSlicer.click();
     await expect.poll(async () => (await slicers.state()).headers.length).toBe(2);
     await expect(chooser).toHaveCount(0);
@@ -335,7 +304,7 @@ test('@smoke desktop Open in Slicer remembers, changes and forgets the chosen sl
     expect(await slicers.savedPreference()).toBeNull();
     await expect(page.getByTestId('download-3d-model')).toBeEnabled();
     await slicers.openMenu();
-    await expect(openInSlicer).toHaveText('Open in Slicer');
+    await expect(openInSlicer).toHaveText('Open in slicer');
     await expect(chooseSlicer).toHaveCount(0);
 
     // Remembering the system default skips the chooser without naming a slicer.
@@ -346,7 +315,7 @@ test('@smoke desktop Open in Slicer remembers, changes and forgets the chosen sl
     expect(await slicers.savedPreference()).toEqual({ kind: 'system' });
     await expect(page.getByTestId('download-3d-model')).toBeEnabled();
     await slicers.openMenu();
-    await expect(openInSlicer).toHaveText('Open in Slicer');
+    await expect(openInSlicer).toHaveText('Open in slicer');
     await expect(chooseSlicer).toBeVisible();
     await openInSlicer.click();
     await expect.poll(async () => (await slicers.state()).headers.length).toBe(5);
@@ -359,9 +328,8 @@ test('@smoke desktop Open in Slicer remembers, changes and forgets the chosen sl
     expect(errors).toEqual([]);
 });
 
-test('@smoke desktop Open in Slicer asks again when the saved slicer is gone', async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
+test('@smoke desktop Open in slicer asks again when the saved slicer is gone', async ({ page }) => {
+    const errors = collectPageErrors(page);
     // Bambu Studio was uninstalled after it was saved.
     const slicers = await setUpChooser(page, [ORCA], { kind: 'app', app: BAMBU });
     const chooser = page.getByTestId('slicer-chooser');
@@ -385,7 +353,7 @@ test('@smoke desktop Open in Slicer asks again when the saved slicer is gone', a
 
     await chooser.getByRole('button', { name: 'Cancel' }).click();
     await slicers.openMenu();
-    await expect(page.getByTestId('open-3mf-in-slicer')).toHaveText('Open in Slicer');
+    await expect(page.getByTestId('open-3mf-in-slicer')).toHaveText('Open in slicer');
     await expect(page.getByTestId('choose-slicer')).toHaveCount(0);
     expect(await fakeDesktopCalls(page)).not.toContain('open_model_in_slicer');
     expect(errors).toEqual([]);
@@ -395,8 +363,7 @@ for (const result of ['found', 'missing', 'failed'] as const) {
     test(`@smoke a ${result} saved-slicer check finishing late keeps the Settings chooser`, async ({
         page,
     }) => {
-        const errors: string[] = [];
-        page.on('pageerror', (error) => errors.push(error.message));
+        const errors = collectPageErrors(page);
         // Bambu Studio is saved; it is still installed only when the check finds it.
         const installed = result === 'found' ? [BAMBU, ORCA] : [ORCA];
         const slicers = await setUpChooser(page, installed, { kind: 'app', app: BAMBU });
@@ -445,16 +412,12 @@ for (const result of ['found', 'missing', 'failed'] as const) {
 test('@smoke closing the chooser from the download menu returns focus to the menu button', async ({
     page,
 }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
+    const errors = collectPageErrors(page);
     const slicers = await setUpChooser(page, [BAMBU, ORCA]);
     const chooser = page.getByTestId('slicer-chooser');
     const downloadButton = page.getByTestId('download-3d-model');
     const openFromMenu = async (item: string) => {
-        await downloadButton.focus();
-        await downloadButton.press('Enter');
-        await page.getByTestId(item).focus();
-        await page.getByTestId(item).press('Enter');
+        await activateDownloadMenuItem(page, item);
         await expect(chooser).toBeVisible();
     };
 
@@ -488,8 +451,7 @@ test('@smoke closing the chooser from the download menu returns focus to the men
 test('@smoke focus waits on the export progress and returns to the menu button', async ({
     page,
 }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
+    const errors = collectPageErrors(page);
     const slicers = await setUpChooser(page, [BAMBU, ORCA]);
     const chooser = page.getByTestId('slicer-chooser');
     const downloadButton = page.getByTestId('download-3d-model');
@@ -503,12 +465,7 @@ test('@smoke focus waits on the export progress and returns to the menu button',
         });
     const releaseExport = () =>
         page.evaluate(() => (window as unknown as SlicerTestWindow).exportHold!.release());
-    const startFromMenu = async (item: string) => {
-        await downloadButton.focus();
-        await downloadButton.press('Enter');
-        await page.getByTestId(item).focus();
-        await page.getByTestId(item).press('Enter');
-    };
+    const startFromMenu = (item: string) => activateDownloadMenuItem(page, item);
 
     // Open starts the export as the chooser closes, which disables the download button, so
     // focus waits on the export's progress instead of the page body.
@@ -559,8 +516,7 @@ test('@smoke focus waits on the export progress and returns to the menu button',
 test('@smoke the chooser drops Browse picks the native side no longer launches', async ({
     page,
 }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
+    const errors = collectPageErrors(page);
     const slicers = await setUpChooser(page, [], null, false);
     const chooser = page.getByTestId('slicer-chooser');
     const options = chooser.getByTestId('slicer-option');
@@ -613,8 +569,7 @@ test('@smoke the browser Settings dialog has no slicer setting', async ({ page }
 test('@smoke desktop Settings changes and forgets the saved slicer without opening a model', async ({
     page,
 }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
+    const errors = collectPageErrors(page);
     const slicers = await setUpChooser(page, [BAMBU, ORCA], null, false);
     const chooser = page.getByTestId('slicer-chooser');
     const options = chooser.getByTestId('slicer-option');
@@ -625,14 +580,14 @@ test('@smoke desktop Settings changes and forgets the saved slicer without openi
 
     // Nothing is saved yet, so Open in Slicer asks every time and there is nothing to forget.
     await openSettings();
-    await expect(setting).toContainText('Open in Slicer');
+    await expect(setting).toContainText('Open in slicer');
     await expect(current).toHaveText('Ask every time');
     await expect(page.getByTestId('settings-slicer-forget')).toHaveCount(0);
 
     // Change opens the chooser in place of Settings; Cancel saves nothing.
     await page.getByTestId('settings-slicer-change').click();
     await expect(page.getByRole('dialog', { name: 'Settings' })).toHaveCount(0);
-    await expect(chooser).toContainText('Choose the app that Open in Slicer opens models with.');
+    await expect(chooser).toContainText('Choose the app that Open in slicer opens models with.');
     await expect(page.getByTestId('slicer-remember')).toHaveCount(0);
     await expect(page.getByTestId('slicer-open')).toHaveCount(0);
     await expect(page.getByTestId('slicer-save')).toHaveText('Save');
@@ -729,7 +684,7 @@ test('@smoke desktop Settings changes and forgets the saved slicer without openi
     await page.getByTestId('settings-slicer-forget').click();
     await page.getByRole('button', { name: 'Close settings' }).click();
     await slicers.openMenu();
-    await expect(page.getByTestId('open-3mf-in-slicer')).toHaveText('Open in Slicer');
+    await expect(page.getByTestId('open-3mf-in-slicer')).toHaveText('Open in slicer');
     await expect(page.getByTestId('choose-slicer')).toHaveCount(0);
     await page.getByTestId('open-3mf-in-slicer').click();
     await expect(chooser).toContainText('Choose the app that opens the 3MF.');

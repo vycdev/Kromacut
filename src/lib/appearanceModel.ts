@@ -16,7 +16,7 @@ import {
     rgbToLab,
     type Lab,
     type Rgb,
-} from './colorDifference';
+} from './colorDifference.ts';
 import {
     fingerprintAppearanceFilaments,
     getPaletteProofEvaluationState,
@@ -26,8 +26,8 @@ import {
     type PaletteTargetMatchQuality,
     type StackMatrixCalibrationV1,
     type StackMatrixSampleV1,
-} from './appearanceProfile';
-import { channelHds } from './calibration';
+} from './appearanceProfile.ts';
+import { channelHds } from './calibration.ts';
 import {
     createPriorEffectiveOpticsModel,
     effectiveSuffixTransmission,
@@ -37,10 +37,10 @@ import {
     minimumOpaqueFoundationThickness,
     resolveEffectiveTransitionOptics,
     effectiveTransitionTransmissionRatio,
-} from './effectiveOptics';
-import { linearChannelToSrgb, srgbChannelToLinear } from './colorSpace';
-import { BoundedCache } from './boundedCache';
-import { fingerprintJson } from './fingerprint';
+} from './effectiveOptics.ts';
+import { formatHexRgb, linearChannelToSrgb, srgbChannelToLinear } from './colorSpace.ts';
+import { BoundedCache } from './boundedCache.ts';
+import { fingerprintJson, stableHash32 } from './fingerprint.ts';
 
 export interface AppearanceFitContext {
     filamentProfileFingerprint: string;
@@ -1201,14 +1201,6 @@ function agreement(
     return matches / observations.length;
 }
 
-function stableHash32(value: string): number {
-    let hash = 0x811c9dc5;
-    for (let index = 0; index < value.length; index++) {
-        hash = Math.imul(hash ^ value.charCodeAt(index), 0x01000193);
-    }
-    return hash >>> 0;
-}
-
 function splitObservations(observations: readonly RankObservation[]): {
     training: RankObservation[];
     heldOut: RankObservation[];
@@ -2366,9 +2358,7 @@ function layersMatchOpticsMaterials(
         swatches = new Map(
             optics.filaments.map((filament) => [
                 filament.filamentId,
-                `#${filament.priorOpaqueColor
-                    .map((channel) => Math.round(channel).toString(16).padStart(2, '0'))
-                    .join('')}`,
+                formatHexRgb(...filament.priorOpaqueColor),
             ])
         );
         opticsSwatchCache.set(optics, swatches);

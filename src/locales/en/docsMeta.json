@@ -1,23 +1,27 @@
 {
   "3d-mode": {
-    "title": "3D Mode",
+    "title": "3D mode",
     "description": "Physical dimensions, manual color stacks, meshing, and preview controls."
   },
   "auto-paint": {
-    "title": "Auto-paint Controls",
+    "title": "Auto-paint controls",
     "description": "Filament inputs, printable detail, matching, height constraints, and confidence."
   },
   "calibration-theory": {
-    "title": "Calibration Theory",
+    "title": "Calibration theory",
     "description": "The optics and math behind hiding-distance, Palette Proof, and Stack Matrix calibration."
   },
   "calibration-workflows": {
-    "title": "Calibration Workflows",
+    "title": "Calibration workflows",
     "description": "Choose a calibration tool, read its controls, and understand which measurements apply to your next print."
   },
+  "community-profiles": {
+    "title": "Community profiles and palettes",
+    "description": "Download filament profiles and supplier palettes shared by other users, and know when to calibrate your own."
+  },
   "dedithering-cleanup": {
-    "title": "Dedithering And Cleanup",
-    "description": "Exact-color neighborhood cleanup, with its effects on speckles, edges, transparency, and printable islands."
+    "title": "Dedithering and cleanup",
+    "description": "Dedither, color cleanup, and the nozzle size preview with narrow-region merging, and their effects on speckles, edges, transparency, and printable detail."
   },
   "faq": {
     "title": "FAQ",
@@ -28,15 +32,15 @@
     "description": "Stepped relief, face-down clear carriers, and exposed face-up slabs."
   },
   "generating-exporting-output": {
-    "title": "Generating And Exporting Output",
+    "title": "Generating and exporting output",
     "description": "Build the model, inspect it, export files, and copy print instructions."
   },
   "image-adjustments": {
-    "title": "Image Adjustments",
+    "title": "Image adjustments",
     "description": "Every tone and color slider, its effect on target colors, and when to bake the preview into the image."
   },
   "loading-images": {
-    "title": "Loading Images",
+    "title": "Loading images",
     "description": "Import, crop, resize, and touch up image pixels before they become printed regions."
   },
   "overview": {
@@ -44,15 +48,15 @@
     "description": "What Kromacut does and how the main workflows fit together."
   },
   "quick-start": {
-    "title": "Quick Start",
+    "title": "Quick start",
     "description": "A practical first run from image to export."
   },
   "reducing-colors": {
-    "title": "Reducing Colors",
+    "title": "Reducing colors",
     "description": "Understand the two-stage reduction pipeline, fixed palettes, and the difference between recoloring and transparency."
   },
   "settings-and-controls": {
-    "title": "Settings And Controls",
+    "title": "Settings and controls",
     "description": "Header actions, themes, persistence, palettes, profiles, and workspace controls."
   },
   "troubleshooting": {
@@ -60,7 +64,7 @@
     "description": "Common issues and what to try first."
   },
   "multi-head-printing": {
-    "title": "Multi-Head Printing",
+    "title": "Multi-head printing",
     "description": "Plan filament assignments, head reloads, and 3MF exports for multi-head printing."
   }
 }

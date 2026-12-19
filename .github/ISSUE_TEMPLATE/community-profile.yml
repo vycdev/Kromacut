@@ -1,0 +1,99 @@
+name: Community filament profile
+description: Share a measured filament profile when you can't open a pull request. A maintainer adds it to community/.
+title: '[Community profile] <brand> <line>'
+body:
+    - type: markdown
+      attributes:
+          value: |
+              Thanks for sharing your measurements! If you can, open a pull request instead: [community/README.md](https://github.com/vycdev/Kromacut/blob/develop/community/README.md) explains how. Otherwise fill in this form and attach the profile exported from Kromacut (Auto-paint → download icon → `.kfil`).
+    - type: textarea
+      id: file
+      attributes:
+          label: Profile file
+          description: Drag the exported `.kfil` here. If GitHub refuses the extension, zip it first. One profile per issue.
+      validations:
+          required: true
+    - type: input
+      id: brand
+      attributes:
+          label: Brand
+          placeholder: Snapmaker
+      validations:
+          required: true
+    - type: input
+      id: line
+      attributes:
+          label: Product line
+          placeholder: SnapSpeed PLA
+      validations:
+          required: true
+    - type: dropdown
+      id: material
+      attributes:
+          label: Material
+          options:
+              - PLA
+              - PETG
+      validations:
+          required: true
+    - type: textarea
+      id: colors
+      attributes:
+          label: Colors and batches
+          description: Each filament's color name as the brand writes it, and the batch or lot number if the spool label shows one.
+          placeholder: |
+              White — batch LOT-2026-11
+              Yellow — batch unknown
+      validations:
+          required: true
+    - type: input
+      id: printer
+      attributes:
+          label: Printer and nozzle
+          placeholder: Snapmaker U1, 0.4 mm nozzle
+      validations:
+          required: true
+    - type: input
+      id: layers
+      attributes:
+          label: Layer height and first-layer height
+          description: The heights the calibration prints used.
+          placeholder: 0.08 mm layers, 0.2 mm first layer
+      validations:
+          required: true
+    - type: input
+      id: backing
+      attributes:
+          label: Backing color
+          description: The color behind the prints when you measured them.
+          placeholder: '#000000 (black PLA)'
+      validations:
+          required: true
+    - type: textarea
+      id: light
+      attributes:
+          label: Light and camera
+          placeholder: Daylight by a north window; Pixel 8 with fixed white balance
+      validations:
+          required: true
+    - type: checkboxes
+      id: prints
+      attributes:
+          label: Calibration prints
+          description: Which prints produced the data in the file?
+          options:
+              - label: Hiding distance wedges
+              - label: Stack Matrix
+              - label: Palette Proof
+    - type: textarea
+      id: notes
+      attributes:
+          label: Notes and photos
+          description: Optional. Photos of the calibration prints help the review.
+    - type: checkboxes
+      id: consent
+      attributes:
+          label: Sharing
+          options:
+              - label: I measured this myself, and it may be published in Kromacut's repository under the project's license.
+                required: true

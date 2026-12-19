@@ -496,7 +496,7 @@
     "how": "工作原理",
     "run": "色段：",
     "runDefinition": "使用同一种耗材的连续层。",
-    "runHeight": "厚度由 Auto-paint 的可打印结果决定。",
+    "runHeight": "厚度由自动配色的可打印结果决定。",
     "window": "窗口（N = 3 个色段）：",
     "windowSelection": "所选窗口互不重叠。",
     "windowPauses": "仅在打印头需要重新装料时暂停。",

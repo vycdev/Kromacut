@@ -1,22 +1,14 @@
 import { useImageEditGuard } from './useImageEditGuard';
-import {
-    posterizeImageData,
-    medianCutImageData,
-    kmeansImageData,
-    octreeImageData,
-    wuImageData,
-    enforcePaletteSizeAsync,
-    mapImageToPalette,
-    countImageColors,
-} from '../lib/algorithms';
+import { useEffect, useRef } from 'react';
+import type { QuantizeOp } from '../lib/quantizeImage';
+import { resolveQuantizeApply, type QuantizeTarget } from '../lib/quantizeApply';
+import { createQuantizeRunner, type QuantizeRunnerDeps } from '../lib/quantizeClient';
+import { recordHistoryOp } from '../lib/historySteps';
 import { colorPassesForApply, type WasmColorPasses } from '../lib/colorPassesWasm';
 import { getWasmEnabled } from '../lib/experimentalFeatures';
 import { loadWasmKernels, retireWasmKernels } from '../lib/wasmKernels';
-import { ALL_BUILTIN_PALETTES } from '../data/palettes';
-import { enabledColors } from '../lib/paletteManager';
-import { selectedPaletteColors } from '../lib/paletteSelection';
-import type { CustomPalette } from '../types';
-import { rgbToHsl } from '../lib/color';
+import type { CustomPalette, MessageCode, ProgressStep } from '../types';
+import { messageCode } from '../lib/messageCode.ts';
 import { decodeImage } from '../lib/decodeImage';
 import {
     clampProgress,
@@ -25,9 +17,10 @@ import {
     quantizeSwatchProgress,
 } from '../lib/progress';
 import type { CanvasPreviewHandle } from '../components/CanvasPreview';
+import { canvasToPngBlob } from './canvasTools';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
-import { autoAlgorithmWeight } from '../lib/algorithmWeight';
-import type { AppliedPaletteGap, PaletteGap } from '../lib/paletteMapping';
+import type { AppliedPaletteGap } from '../lib/paletteMapping';
+import { yieldToEventLoop } from '../lib/yield';
 
 interface Params {
     algorithm: string;
@@ -51,12 +44,7 @@ interface Params {
     ) => void;
     onProgress?: (value: number) => void;
     onStage?: (stage: 'load' | 'algorithm' | 'post' | 'swatches' | 'final') => void;
-    onStepChange?: (step: {
-        stepIndex: number;
-        stepCount: number;
-        label: string;
-        stepProgress?: number;
-    }) => void;
+    onStepChange?: (step: ProgressStep) => void;
 }
 
 const QUANTIZE_STEP_COUNT = 5;
@@ -73,28 +61,33 @@ function warnWasmFallback(reason: string) {
  * undefined. They give the same pixels as JavaScript; if they cannot load, or one fails, the
  * passes run in JavaScript, and a kernel that failed is not used again this session.
  */
-function quantizeWasmPasses(): Promise<WasmColorPasses | undefined> {
+export function quantizeWasmPasses(): Promise<WasmColorPasses | undefined> {
     if (!getWasmEnabled()) return Promise.resolve(undefined);
     return colorPassesForApply(loadWasmKernels, retireWasmKernels, warnWasmFallback);
 }
 
-function quantizeAlgorithmLabel(algorithm: string) {
-    if (algorithm === 'median-cut') return 'Running median cut quantizer';
-    if (algorithm === 'kmeans') return 'Running k-means quantizer';
-    if (algorithm === 'octree') return 'Running octree quantizer';
-    if (algorithm === 'wu') return 'Running Wu quantizer';
-    if (algorithm === 'none') return 'Preparing source colors';
-    return 'Posterizing colors';
-}
+/** How a quantize runner reaches WebAssembly here, and reports falling back to JavaScript. */
+export const quantizeRunnerDeps: QuantizeRunnerDeps = {
+    mainThreadWasm: quantizeWasmPasses,
+    onWasmFallback: warnWasmFallback,
+    retireMainThreadWasm: retireWasmKernels,
+};
 
-/** Where the quantized colors end up: a palette, or Auto's count. */
-type QuantizeTarget =
-    | { kind: 'fixed-palette'; colors: string[] }
-    | { kind: 'auto'; finalColors: number };
+const ALGORITHM_LABELS: Record<QuantizeOp['algorithm'], MessageCode> = {
+    'median-cut': messageCode('messages:progress.medianCut'),
+    kmeans: messageCode('messages:progress.kMeans'),
+    octree: messageCode('messages:progress.octree'),
+    wu: messageCode('messages:progress.wu'),
+    none: messageCode('messages:progress.sourceColors'),
+    posterize: messageCode('messages:progress.posterize'),
+};
+const LOADING_LABEL = messageCode('messages:progress.loadImage');
+const SWATCH_LABEL = messageCode('messages:progress.collectSwatches');
+const ENCODING_LABEL = messageCode('messages:progress.encodeImage');
 
-function quantizePostLabel(target: QuantizeTarget) {
-    if (target.kind === 'fixed-palette') return 'Mapping to selected palette';
-    return `Reducing palette to ${target.finalColors} colors`;
+function quantizePostLabel(target: QuantizeTarget): MessageCode {
+    if (target.kind === 'fixed-palette') return messageCode('messages:progress.selectedPalette');
+    return messageCode('messages:progress.reducePalette', { count: target.finalColors });
 }
 
 export function useQuantize({
@@ -112,13 +105,21 @@ export function useQuantize({
     onStepChange,
 }: Params) {
     const beginEdit = useImageEditGuard(imageSrc, false);
+    const runnerRef = useRef<ReturnType<typeof createQuantizeRunner> | null>(null);
+    useEffect(
+        () => () => {
+            runnerRef.current?.dispose();
+            runnerRef.current = null;
+        },
+        []
+    );
     const applyQuantize = async (canvasPreviewRef: React.RefObject<CanvasPreviewHandle | null>) => {
         const current = beginEdit();
         if (!current || !canvasPreviewRef.current || !imageSrc) return;
         const bump = (value: number) => {
             onProgress?.(clampProgress(value));
         };
-        const reportStep = (stepIndex: number, label: string, stepProgress = 0) => {
+        const reportStep = (stepIndex: number, label: MessageCode, stepProgress = 0) => {
             onStepChange?.({
                 stepIndex,
                 stepCount: QUANTIZE_STEP_COUNT,
@@ -127,19 +128,17 @@ export function useQuantize({
             });
         };
         // Yield to the event loop so the browser can paint the progress bar.
-        // setTimeout(0) schedules on the macrotask queue, guaranteeing a render
-        // opportunity between heavy synchronous blocks.
-        const yieldFrame = () => new Promise<void>((r) => setTimeout(r, 0));
+        const yieldFrame = yieldToEventLoop;
         bump(0.01);
         onStage?.('load');
-        reportStep(1, 'Loading image data', 0);
+        reportStep(1, LOADING_LABEL, 0);
         const blob = await canvasPreviewRef.current.exportImageBlob();
         if (!blob || !current()) return;
-        reportStep(1, 'Loading image data', 0.2);
+        reportStep(1, LOADING_LABEL, 0.2);
         bump(0.02);
         const img = await decodeImage(URL.createObjectURL(blob));
         if (!img || !current()) return;
-        reportStep(1, 'Loading image data', 0.4);
+        reportStep(1, LOADING_LABEL, 0.4);
         bump(0.04);
         try {
             if (typeof img.decode === 'function') {
@@ -148,7 +147,7 @@ export function useQuantize({
         } catch {
             // ignore decode errors; onload already fired
         }
-        reportStep(1, 'Loading image data', 0.6);
+        reportStep(1, LOADING_LABEL, 0.6);
         bump(0.06);
         await yieldFrame();
         if (!current()) return;
@@ -161,44 +160,21 @@ export function useQuantize({
         const ctx = c.getContext('2d');
         if (!ctx) return;
         ctx.drawImage(img, 0, 0, w, h);
-        const data = ctx.getImageData(0, 0, w, h);
-        reportStep(1, 'Loading image data', 1);
+        reportStep(1, LOADING_LABEL, 1);
         bump(0.1);
         await yieldFrame();
         if (!current()) return;
-        // helper to finalize alpha after postprocessing
-        const finalizeAlpha = (imgd: ImageData) => {
-            // Any partially transparent (0<alpha<255) pixel becomes fully opaque
-            const dd = imgd.data;
-            for (let i = 0; i < dd.length; i += 4) {
-                const a = dd[i + 3];
-                if (a > 0 && a < 255) dd[i + 3] = 255;
-            }
-        };
-        // Resolve the target first: it decides the intermediate palette size (Algorithm Weight),
-        // which is chosen automatically rather than set by the user. The checked palettes map to
-        // their enabled colors combined; when none can be found or none has enabled colors, the
-        // Apply falls back to Auto's count.
-        const paletteIds = selectedPaletteIds;
-        const namedPaletteColors = selectedPaletteColors(paletteIds, [
-            ...ALL_BUILTIN_PALETTES,
-            ...customPalettes.map((p) => ({ id: p.id, colors: enabledColors(p) })),
-        ]);
-        const target: QuantizeTarget =
-            namedPaletteColors.length > 0
-                ? { kind: 'fixed-palette', colors: namedPaletteColors }
-                : { kind: 'auto', finalColors };
-        const weight = autoAlgorithmWeight(
+        // The target decides the intermediate palette size (Algorithm Weight); see
+        // resolveQuantizeApply.
+        const { target, op } = resolveQuantizeApply({
             algorithm,
-            target.kind === 'fixed-palette'
-                ? { kind: 'fixed-palette' }
-                : { kind: 'auto', finalColors: target.finalColors }
-        );
-        const wasm = await quantizeWasmPasses();
-        if (!current()) return;
+            finalColors,
+            selectedPaletteIds,
+            customPalettes,
+            keepDetail,
+        });
         // Algorithm progress maps from 0.10 to 0.65.
-        // The algorithm functions now accept { onProgress } and yield internally.
-        const algorithmLabel = quantizeAlgorithmLabel(algorithm);
+        const algorithmLabel = ALGORITHM_LABELS[op.algorithm];
         const algoEnd = quantizeAlgorithmProgress(1);
         const algoProgress = (f: number) => {
             reportStep(2, algorithmLabel, f);
@@ -206,28 +182,6 @@ export function useQuantize({
         };
         onStage?.('algorithm');
         reportStep(2, algorithmLabel, 0);
-        if (algorithm === 'none') {
-            // no algorithm pass, leave data as-is for postprocessing
-        } else if (algorithm === 'median-cut')
-            await medianCutImageData(data, weight, { onProgress: algoProgress, wasm });
-        else if (algorithm === 'kmeans')
-            await kmeansImageData(data, weight, { onProgress: algoProgress, wasm });
-        else if (algorithm === 'octree')
-            await octreeImageData(data, weight, { onProgress: algoProgress, wasm });
-        else if (algorithm === 'wu')
-            await wuImageData(data, weight, { onProgress: algoProgress, wasm });
-        else await posterizeImageData(data, weight, { onProgress: algoProgress, wasm });
-        reportStep(2, algorithmLabel, 1);
-        bump(algoEnd);
-        await yieldFrame();
-        if (!current()) return;
-
-        // put algorithm result (or original) into canvas
-        onStage?.('post');
-        ctx.putImageData(data, 0, 0);
-        bump(0.68);
-        await yieldFrame();
-        if (!current()) return;
         // postprocessing: map to the selected palette, or auto (enforce finalColors)
         const postLabel = quantizePostLabel(target);
         const postEnd = quantizePostProgress(1);
@@ -235,104 +189,66 @@ export function useQuantize({
             reportStep(3, postLabel, f);
             bump(quantizePostProgress(f));
         };
-        reportStep(3, postLabel, 0);
-        const measured: { gap: PaletteGap | null } = { gap: null };
-        if (target.kind === 'auto') {
-            await enforcePaletteSizeAsync(data, target.finalColors, postProgress, { wasm });
-        } else {
-            await mapImageToPalette(data, target.colors, {
-                onProgress: postProgress,
-                wasm,
-                keepDetail,
-                onPaletteGap: (gap) => {
-                    measured.gap = gap;
-                },
-            });
-        }
-        ctx.putImageData(data, 0, 0);
-        reportStep(3, postLabel, 1);
-        bump(postEnd);
-        await yieldFrame();
-        if (!current()) return;
-        // Normalize any partial alpha AFTER post processing so uniqueness isn't skewed
-        finalizeAlpha(data);
-        ctx.putImageData(data, 0, 0);
-        bump(0.88);
-        await yieldFrame();
-        if (!current()) return;
-        // diagnostic: log final counts and what was applied
-
-        // immediate swatches
-        try {
-            onStage?.('swatches');
-            const swatchLabel = 'Collecting final swatches';
-            reportStep(4, swatchLabel, 0);
-            const dd = data.data;
-            const SWATCH_CAP = 2 ** 14;
-            const total = dd.length / 4;
-            const colors = await countImageColors(
-                dd,
-                (fraction) => {
-                    reportStep(4, swatchLabel, fraction);
-                    bump(quantizeSwatchProgress(fraction * total, total));
-                },
-                { wasm }
-            );
-            if (!current()) return;
-            let transparentCount = total;
-            for (const { count } of colors) transparentCount -= count;
-            // Most used first; the sort is stable, so equal counts keep first-appearance order.
-            const topLocal = [...colors]
-                .sort((a, b) => b.count - a.count)
-                .slice(0, Math.min(colors.length, SWATCH_CAP))
-                .map(({ key, count }) => {
-                    const r = (key >> 16) & 0xff;
-                    const g = (key >> 8) & 0xff;
-                    const b = key & 0xff;
-                    const hex =
-                        '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
-                    return { hex, hsl: rgbToHsl(r, g, b), count };
-                });
-            topLocal.sort((a, b) => {
-                if (a.hsl.h !== b.hsl.h) return a.hsl.h - b.hsl.h;
-                if (a.hsl.s !== b.hsl.s) return b.hsl.s - a.hsl.s;
-                return b.hsl.l - a.hsl.l;
-            });
-            const structured = topLocal.map((t) => ({
-                hex: t.hex,
-                a: 255,
-                count: t.count,
-                isTransparent: false,
-            }));
-            if (transparentCount > 0) {
-                structured.push({
-                    hex: '#000000',
-                    a: 0,
-                    count: transparentCount,
-                    isTransparent: true,
-                });
-            }
-            if (!current()) return;
-            onImmediateSwatches(structured);
+        const swatchLabel = SWATCH_LABEL;
+        // The passes and the swatch count run in the quantize worker (or here, without one).
+        runnerRef.current ??= createQuantizeRunner(quantizeRunnerDeps);
+        const quantized = await runnerRef.current.run({
+            readPixels: () => ctx.getImageData(0, 0, w, h),
+            settings: op,
+            wasm: getWasmEnabled(),
+            swatches: true,
+            isCurrent: current,
+            onAlgorithmProgress: algoProgress,
+            onAlgorithmDone: async () => {
+                reportStep(2, algorithmLabel, 1);
+                bump(algoEnd);
+                await yieldFrame();
+                if (!current()) return;
+                onStage?.('post');
+                bump(0.68);
+                await yieldFrame();
+                reportStep(3, postLabel, 0);
+            },
+            onPostProgress: postProgress,
+            onPostDone: async () => {
+                reportStep(3, postLabel, 1);
+                bump(postEnd);
+                await yieldFrame();
+            },
+            onSwatchesStart: async () => {
+                bump(0.88);
+                await yieldFrame();
+                onStage?.('swatches');
+                reportStep(4, swatchLabel, 0);
+            },
+            onSwatchProgress: (fraction) => {
+                reportStep(4, swatchLabel, fraction);
+                bump(quantizeSwatchProgress(fraction * w * h, w * h));
+            },
+        });
+        if (!quantized || !current()) return;
+        ctx.putImageData(new ImageData(quantized.pixels, w, h), 0, 0);
+        const measured = { gap: quantized.gap };
+        if (quantized.swatches) {
+            onImmediateSwatches(quantized.swatches);
             reportStep(4, swatchLabel, 1);
-        } catch (err) {
-            console.warn('immediate swatches failed', err);
+        } else {
+            console.warn('immediate swatches failed', quantized.swatchError);
         }
         bump(0.98);
         onStage?.('final');
-        reportStep(5, 'Encoding processed image', 0);
-        const outBlob = await new Promise<Blob | null>((res) =>
-            c.toBlob((b) => res(b), 'image/png')
-        );
+        reportStep(5, ENCODING_LABEL, 0);
+        const outBlob = await canvasToPngBlob(c);
         if (!outBlob || !current()) return;
-        reportStep(5, 'Encoding processed image', 1);
+        reportStep(5, ENCODING_LABEL, 1);
         bump(1);
         const url = createHistoryImageUrl(outBlob);
+        recordHistoryOp(url, imageSrc, op);
         setImage(url, true);
         onPaletteGap?.(
             target.kind === 'fixed-palette' && measured.gap
                 ? {
-                      paletteIds,
+                      paletteIds: selectedPaletteIds,
                       colors: target.colors,
                       imageSrc: url,
                       gap: measured.gap,

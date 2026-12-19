@@ -6,10 +6,8 @@ import {
     adaptiveMatrixFilaments,
     adaptiveStackMatrixFixture,
 } from './helpers/adaptiveStackMatrixFixture.ts';
-import { loadViteModule } from './helpers/viteModule.ts';
+import {planAdaptiveStackMatrix} from '../src/lib/stackMatrixPlanning.ts';
 
-type PlanningModule = typeof import('../src/lib/stackMatrixPlanning.ts');
-const planning = loadViteModule<PlanningModule>('/src/lib/stackMatrixPlanning.ts');
 const profileFingerprint = 'thin-backing-history-fixture';
 
 function measuredMatrix(depth: number, id = `matrix-${depth}`): StackMatrixCalibrationV1 {
@@ -55,8 +53,7 @@ function options(
     };
 }
 
-test('translucent backing keeps same-cap measured recipes reusable but distinguishes changed padding', async () => {
-    const { planAdaptiveStackMatrix } = await planning;
+test('translucent backing keeps same-cap measured recipes reusable but distinguishes changed padding', () => {
     const previous = measuredMatrix(4);
     const sameCap = planAdaptiveStackMatrix(options(4, [previous]));
     const changedCap = planAdaptiveStackMatrix(options(5, [previous]));
@@ -69,8 +66,7 @@ test('translucent backing keeps same-cap measured recipes reusable but distingui
     assert.ok(changedCap.candidates.some(({ stack }) => stack.join(',') === '0,0,0,0,1'));
 });
 
-test('translucent history preserves distinct backing thicknesses while deduplicating exact physical replicas', async () => {
-    const { planAdaptiveStackMatrix } = await planning;
+test('translucent history preserves distinct backing thicknesses while deduplicating exact physical replicas', () => {
     const previous = measuredMatrix(4);
     const deeper = measuredMatrix(5);
     const replica = measuredMatrix(4, 'exact-replica');
@@ -82,8 +78,7 @@ test('translucent history preserves distinct backing thicknesses while deduplica
     assert.deepEqual(plan, reordered);
 });
 
-test('opaque backing preserves useful-recipe reuse across different thickness caps', async () => {
-    const { planAdaptiveStackMatrix } = await planning;
+test('opaque backing preserves useful-recipe reuse across different thickness caps', () => {
     const plan = planAdaptiveStackMatrix(options(5, [measuredMatrix(4)], 0.05));
     assert.equal(plan.compatibleHistoryCount, 1);
     assert.equal(plan.measuredRecipeCount, 1);

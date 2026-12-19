@@ -46,7 +46,6 @@
         "crealityHi04MmNozzleAnd008Mm3": "Creality Hi，0.4 mm喷嘴，0.08 mm层高。切片预计5小时55分，含冲洗和料塔共72.10 g，换料9次。",
         "finishedNarutoLayeredPrintWithYellowHairOrangeClothingAnd": "完成的Naruto叠层打印件，带黄色头发、橙色服装和淡紫蓝天空",
         "theCompletedOvernightPrintPhotographedByItsMakerLightingAnd": "由创作者拍摄的通宵打印成品。照明与相机处理可能影响所示颜色。",
-        "openAnyPhotoAtFullSize": "可全尺寸打开任何照片。",
         "u1PrintNotes": "Snapmaker U1 打印笔记",
         "onBuildPlate": "打印板上的效果",
         "preparedImage": "处理后的 2D 图像",
@@ -122,8 +121,6 @@
         "terms": "条款",
         "heroTitle": "将像素化为<accent>可打印的层。</accent>",
         "creator": "作者：<name>{{creator}}</name>",
-        "photos_one": "{{count}}张照片",
-        "photos_other": "{{count}}张照片",
         "openPhoto": "全尺寸打开{{title}} — {{kind}} {{index}}",
         "originalArtwork": "原作：<credit>{{title}}</credit>",
         "themeLabel": "主题：{{theme}}"
@@ -162,10 +159,8 @@
     "docs": {
         "label": "文档",
         "contents": "目录",
-        "description": "将图像转换为可打印颜色层的用户指南。",
         "currentHeadings": "当前文档标题",
         "onThisPage": "本页内容",
-        "headingsInside": "<name>{{title}}</name>中的标题。",
         "startHere": "从这里开始",
         "printing": "3D与打印",
         "preparation": "2D图像准备",

@@ -1,31 +1,40 @@
 import { expect, test, type Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { decodeProject } from '../../src/lib/projectFile';
 import { openWithSample, SAMPLE_IMAGE_PATH } from './helpers/sampleImage';
+import { dropFile, makeRectsPngFile } from './helpers/testImages';
+import { currentSize, resizeApply, undoButton } from './helpers/workspace';
 
 interface HeldEncoding {
     holdNextEncoding: boolean;
     releaseEncoding?: () => void;
 }
-const currentSize = (page: Page) => page.getByText('Current', { exact: true }).locator('..');
-const resizeApply = (page: Page) =>
-    page
-        .getByTestId('image-resize-percent-slider')
-        .locator('..')
-        .locator('..')
-        .getByRole('button', { name: 'Apply', exact: true });
+const previewCanvas = (page: Page) => page.getByTestId('image-dropzone').locator('canvas').first();
+const previewPixels = (page: Page) =>
+    previewCanvas(page).evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+const contrastSlider = (page: Page) =>
+    page.getByText('Contrast', { exact: true }).first().locator('../..').getByRole('slider');
 
-async function image(page: Page, size: number) {
-    const png = await page.evaluate((size) => {
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = size;
-        const ctx = canvas.getContext('2d')!;
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(0, 0, size, size);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(size / 2, 0, size / 2, size);
-        return canvas.toDataURL().split(',')[1];
-    }, size);
-    return { name: `${size}.png`, mimeType: 'image/png', buffer: Buffer.from(png, 'base64') };
-}
+const image = (page: Page, size: number) =>
+    makeRectsPngFile(page, `${size}.png`, size, size, [
+        [0, 0, size, size, '#000000'],
+        [size / 2, 0, size / 2, size, '#ffffff'],
+    ]);
+
+const dispatchCtrlKey = (page: Page, key: string, code: string) =>
+    page.evaluate(
+        ({ key, code }) =>
+            window.dispatchEvent(
+                new KeyboardEvent('keydown', {
+                    key,
+                    code,
+                    ctrlKey: true,
+                    bubbles: true,
+                    cancelable: true,
+                })
+            ),
+        { key, code }
+    );
 async function holdNextEncoding(page: Page) {
     await page.evaluate(() => {
         (window as unknown as HeldEncoding).holdNextEncoding = true;
@@ -51,7 +60,7 @@ async function reloadAs(page: Page, platform: string) {
     await page.reload();
     // Whatever the reload restored, continue on the 1024×1024 sample.
     await page.getByTestId('image-file-input').setInputFiles(SAMPLE_IMAGE_PATH);
-    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(currentSize(page)).toContainText('1024 × 1024');
     await expect(resizeApply(page)).toBeEnabled();
 }
 
@@ -70,10 +79,12 @@ test.beforeEach(async ({ page }) => {
         };
     });
     await openWithSample(page);
-    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(currentSize(page)).toContainText('1024 × 1024');
+    // A new image starts a new project, so each test begins with an empty history.
     await page.getByTestId('image-file-input').setInputFiles(await image(page, 64));
-    await expect(currentSize(page)).toContainText('64x64');
+    await expect(currentSize(page)).toContainText('64 × 64');
     await expect(resizeApply(page)).toBeEnabled();
+    await expect(undoButton(page)).toBeDisabled();
 });
 
 for (const modifier of ['Control', 'Meta']) {
@@ -81,12 +92,12 @@ for (const modifier of ['Control', 'Meta']) {
         page,
     }) => {
         await resizeApply(page).click();
-        await expect(currentSize(page)).toContainText('32x32');
+        await expect(currentSize(page)).toContainText('32 × 32');
         await blur(page);
         await page.keyboard.press(`${modifier}+z`);
-        await expect(currentSize(page)).toContainText('64x64');
+        await expect(currentSize(page)).toContainText('64 × 64');
         await page.keyboard.press(`${modifier}+Shift+z`);
-        await expect(currentSize(page)).toContainText('32x32');
+        await expect(currentSize(page)).toContainText('32 × 32');
 
         // All editable targets retain their native editing shortcuts.
         for (const kind of ['text', 'number', 'textarea', 'select', 'contenteditable']) {
@@ -105,7 +116,7 @@ for (const modifier of ['Control', 'Meta']) {
                 el.focus();
             }, kind);
             await page.keyboard.press(`${modifier}+z`);
-            await expect(currentSize(page)).toContainText('32x32');
+            await expect(currentSize(page)).toContainText('32 × 32');
             await page.locator('#shortcut-focus').evaluate((el) => el.remove());
         }
         await page.getByTitle('Create new palette', { exact: true }).click();
@@ -115,23 +126,23 @@ for (const modifier of ['Control', 'Meta']) {
         // Focus a button: modal protection must not depend on a focused text input.
         await dialog.getByRole('button', { name: 'Cancel', exact: true }).focus();
         await page.keyboard.press(`${modifier}+z`);
-        await expect(currentSize(page)).toContainText('32x32');
+        await expect(currentSize(page)).toContainText('32 × 32');
         await expect(dialog).toBeVisible();
         await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
 
         await page.getByRole('button', { name: 'Crop', exact: true }).click();
         await blur(page);
         await page.keyboard.press(`${modifier}+z`);
-        await expect(currentSize(page)).toContainText('32x32');
+        await expect(currentSize(page)).toContainText('32 × 32');
         await page.getByRole('button', { name: 'Cancel crop', exact: true }).click();
         await page.getByRole('button', { name: '3D', exact: true }).click();
         await blur(page);
         await page.keyboard.press(`${modifier}+z`);
         await page.getByRole('button', { name: '2D', exact: true }).click();
-        await expect(currentSize(page)).toContainText('32x32');
+        await expect(currentSize(page)).toContainText('32 × 32');
         await blur(page);
         await page.keyboard.press(`${modifier}+z`);
-        await expect(currentSize(page)).toContainText('64x64');
+        await expect(currentSize(page)).toContainText('64 × 64');
     });
 }
 
@@ -142,10 +153,10 @@ test('@smoke Ctrl+Y redoes in 2D, respects fields and follows the physical Y key
     await reloadAs(page, 'Win32');
     const redo = page.locator('button[aria-label="Redo"]');
     await resizeApply(page).click();
-    await expect(currentSize(page)).toContainText('512x512');
+    await expect(currentSize(page)).toContainText('512 × 512');
     await blur(page);
     await page.keyboard.press('Control+z');
-    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(currentSize(page)).toContainText('1024 × 1024');
     await expect(redo).toBeEnabled();
 
     // A text field keeps its own redo shortcut. History updates within the key event,
@@ -166,27 +177,17 @@ test('@smoke Ctrl+Y redoes in 2D, respects fields and follows the physical Y key
     expect(await redo.isEnabled()).toBe(true);
     await page.keyboard.press('Control+Shift+y');
     expect(await redo.isEnabled()).toBe(true);
-    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(currentSize(page)).toContainText('1024 × 1024');
 
     await page.keyboard.press('Control+y');
-    await expect(currentSize(page)).toContainText('512x512');
+    await expect(currentSize(page)).toContainText('512 × 512');
     await expect(redo).toBeDisabled();
 
     // A Ukrainian layout reports `н` for the physical Y key.
     await page.keyboard.press('Control+z');
-    await expect(currentSize(page)).toContainText('1024x1024');
-    await page.evaluate(() =>
-        window.dispatchEvent(
-            new KeyboardEvent('keydown', {
-                key: 'н',
-                code: 'KeyY',
-                ctrlKey: true,
-                bubbles: true,
-                cancelable: true,
-            })
-        )
-    );
-    await expect(currentSize(page)).toContainText('512x512');
+    await expect(currentSize(page)).toContainText('1024 × 1024');
+    await dispatchCtrlKey(page, 'н', 'KeyY');
+    await expect(currentSize(page)).toContainText('512 × 512');
     await expect(redo).toBeDisabled();
 });
 
@@ -194,17 +195,17 @@ test('@smoke Ctrl+Y does not redo on macOS', async ({ page }) => {
     await reloadAs(page, 'MacIntel');
     const redo = page.locator('button[aria-label="Redo"]');
     await resizeApply(page).click();
-    await expect(currentSize(page)).toContainText('512x512');
+    await expect(currentSize(page)).toContainText('512 × 512');
     await blur(page);
     await page.keyboard.press('Meta+z');
-    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(currentSize(page)).toContainText('1024 × 1024');
     await page.keyboard.press('Control+y');
     expect(await redo.isEnabled()).toBe(true);
     await page.keyboard.press('Meta+y');
     expect(await redo.isEnabled()).toBe(true);
-    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(currentSize(page)).toContainText('1024 × 1024');
     await page.keyboard.press('Meta+Shift+z');
-    await expect(currentSize(page)).toContainText('512x512');
+    await expect(currentSize(page)).toContainText('512 × 512');
 });
 
 for (const operation of ['quantize', 'dedither']) {
@@ -218,35 +219,32 @@ for (const operation of ['quantize', 'dedither']) {
         await waitForEncoding(page);
         await expect(input).toBeDisabled();
         await expect(resizeApply(page)).toBeDisabled();
+        await expect(
+            page.getByRole('button', { name: 'Edit thresholds', exact: true })
+        ).toBeDisabled();
         await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
         await expect(
             page.getByRole('button', { name: 'Remove image', exact: true })
         ).toBeDisabled();
         // Programmatic change events must be guarded too, even when disabled UI is bypassed.
         await input.setInputFiles(rejectedFile);
-        const transfer = await page.evaluateHandle(
-            (bytes) => {
-                const data = new DataTransfer();
-                data.items.add(
-                    new File([new Uint8Array(bytes)], 'dropped.png', { type: 'image/png' })
-                );
-                return data;
-            },
-            [...rejectedFile.buffer]
-        );
-        await page.getByTestId('image-dropzone').dispatchEvent('drop', { dataTransfer: transfer });
-        await transfer.dispose();
+        await dropFile(page, page.getByTestId('image-dropzone'), {
+            ...rejectedFile,
+            name: 'dropped.png',
+        });
         await blur(page);
         await page.keyboard.press('Control+z');
         await page.keyboard.press('Meta+Shift+z');
-        await expect(currentSize(page)).toContainText('64x64');
+        await expect(currentSize(page)).toContainText('64 × 64');
         await releaseEncoding(page);
         await expect(input).toBeEnabled();
+        await expect(
+            page.getByRole('button', { name: 'Edit thresholds', exact: true })
+        ).toBeEnabled();
         await expect(page.getByTestId(`${operation}-apply`)).toBeEnabled();
+        // The processing result is the only step: the refused files added none.
         await page.getByRole('button', { name: 'Undo', exact: true }).click();
-        await expect(currentSize(page)).toContainText('64x64');
-        await page.getByRole('button', { name: 'Undo', exact: true }).click();
-        await expect(currentSize(page)).toContainText('1024x1024');
+        await expect(currentSize(page)).toContainText('64 × 64');
         await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
     });
 }
@@ -259,7 +257,7 @@ for (const replacement of ['import', 'quantize', 'dedither']) {
         await waitForEncoding(page);
         if (replacement === 'import') {
             await page.getByTestId('image-file-input').setInputFiles(file);
-            await expect(currentSize(page)).toContainText('48x48');
+            await expect(currentSize(page)).toContainText('48 × 48');
         } else {
             await page.getByTestId(`${replacement}-apply`).click();
             await expect(page.getByTestId(`${replacement}-apply`)).toBeEnabled();
@@ -282,11 +280,13 @@ for (const replacement of ['import', 'quantize', 'dedither']) {
             (window as unknown as HeldEncoding).holdNextEncoding = false;
         });
         await expect(resizeApply(page)).toBeEnabled();
-        await expect(currentSize(page)).toContainText(replacement === 'import' ? '48x48' : '64x64');
-        await page.getByRole('button', { name: 'Undo', exact: true }).click();
-        await expect(currentSize(page)).toContainText('64x64');
-        await page.getByRole('button', { name: 'Undo', exact: true }).click();
-        await expect(currentSize(page)).toContainText('1024x1024');
+        await expect(currentSize(page)).toContainText(replacement === 'import' ? '48 × 48' : '64 × 64');
+        // The import started a fresh history; processing added the only step. A late
+        // resize would have added another.
+        if (replacement !== 'import') {
+            await page.getByRole('button', { name: 'Undo', exact: true }).click();
+            await expect(currentSize(page)).toContainText('64 × 64');
+        }
         await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
     });
 }
@@ -295,7 +295,7 @@ for (const reenter of [false, true]) {
     test(`@smoke Cancel Crop discards a crop still saving${reenter ? ' after crop is reopened' : ''}`, async ({
         page,
     }) => {
-        const undo = page.getByRole('button', { name: 'Undo', exact: true });
+        const undo = undoButton(page);
         const redo = page.locator('button[aria-label="Redo"]');
         await page.getByRole('button', { name: 'Crop', exact: true }).click();
         await holdNextEncoding(page);
@@ -309,13 +309,12 @@ for (const reenter of [false, true]) {
         await expect(page.getByRole('button', { name: 'Cancel crop', exact: true })).toHaveCount(
             reenter ? 1 : 0
         );
-        await expect(currentSize(page)).toContainText('64x64');
+        await expect(currentSize(page)).toContainText('64 × 64');
         await expect(redo).toBeDisabled();
         if (reenter) await page.getByRole('button', { name: 'Cancel crop', exact: true }).click();
-        // History still holds only the import.
-        await undo.click();
-        await expect(currentSize(page)).toContainText('1024x1024');
+        // History is still empty after the import: the crop added no step.
         await expect(undo).toBeDisabled();
+        await expect(currentSize(page)).toContainText('64 × 64');
     });
 }
 
@@ -363,11 +362,10 @@ test('@smoke an import started before processing cannot land after processing co
             )
         )
         .toBe(true);
-    await expect(currentSize(page)).toContainText('64x64');
+    await expect(currentSize(page)).toContainText('64 × 64');
+    // Only the quantize is in history; the late import neither landed nor reset it.
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
-    await expect(currentSize(page)).toContainText('64x64');
-    await page.getByRole('button', { name: 'Undo', exact: true }).click();
-    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(currentSize(page)).toContainText('64 × 64');
     await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
 });
 
@@ -375,8 +373,8 @@ for (const operation of ['quantize', 'dedither']) {
     test(`@smoke a text draft survives ${operation} without output and still commits to history`, async ({
         page,
     }) => {
-        const preview = page.getByTestId('image-dropzone').locator('canvas').first();
-        const pixels = () => preview.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+        const preview = previewCanvas(page);
+        const pixels = () => previewPixels(page);
         const before = await pixels();
         await page.getByTestId('touchup-tool-text').click();
         const box = (await preview.boundingBox())!;
@@ -412,8 +410,8 @@ for (const operation of ['quantize', 'dedither']) {
         await expect.poll(async () => (await pixels()) !== before).toBe(true);
         await page.getByRole('button', { name: 'Undo', exact: true }).click();
         await expect.poll(pixels).toBe(before);
-        await page.getByRole('button', { name: 'Undo', exact: true }).click();
-        await expect(currentSize(page)).toContainText('1024x1024');
+        // The text is the only step: the failed processing added none.
+        await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
     });
 }
 
@@ -490,8 +488,8 @@ for (const operation of ['quantize', 'dedither']) {
     test(`@smoke a brush stroke still saving when ${operation} starts is rolled back`, async ({
         page,
     }) => {
-        const preview = page.getByTestId('image-dropzone').locator('canvas').first();
-        const pixels = () => preview.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+        const preview = previewCanvas(page);
+        const pixels = () => previewPixels(page);
         const before = await pixels();
         await page.getByTestId('touchup-tool-brush').click();
         const box = (await preview.boundingBox())!;
@@ -515,14 +513,14 @@ for (const operation of ['quantize', 'dedither']) {
         // Processing produced nothing and refused the stroke: canvas and history agree.
         await expect.poll(pixels).toBe(before);
         await page.getByTestId('touchup-tool-brush').click();
-        await page.getByRole('button', { name: 'Undo', exact: true }).click();
-        await expect(currentSize(page)).toContainText('1024x1024');
+        // Neither the stroke nor the processing added a step to the fresh history.
         await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
+        await expect.poll(pixels).toBe(before);
     });
 
     test(`@smoke a brush stroke in progress stops when ${operation} starts`, async ({ page }) => {
-        const preview = page.getByTestId('image-dropzone').locator('canvas').first();
-        const pixels = () => preview.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+        const preview = previewCanvas(page);
+        const pixels = () => previewPixels(page);
         const before = await pixels();
         await page.getByTestId('touchup-tool-brush').click();
         const box = (await preview.boundingBox())!;
@@ -544,9 +542,9 @@ for (const operation of ['quantize', 'dedither']) {
 
         await expect.poll(pixels).toBe(before);
         await page.getByTestId('touchup-tool-brush').click();
-        await page.getByRole('button', { name: 'Undo', exact: true }).click();
-        await expect(currentSize(page)).toContainText('1024x1024');
+        // Neither the stroke nor the processing added a step to the fresh history.
         await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
+        await expect.poll(pixels).toBe(before);
     });
 }
 
@@ -554,7 +552,7 @@ test('@smoke Ctrl+Z ignores an open select list and follows the physical Z key',
     page,
 }) => {
     await resizeApply(page).click();
-    await expect(currentSize(page)).toContainText('32x32');
+    await expect(currentSize(page)).toContainText('32 × 32');
     await page.getByRole('combobox').first().click();
     await expect(page.getByRole('listbox')).toBeVisible();
     // The open select hides the rest of the page from the accessibility tree.
@@ -565,38 +563,21 @@ test('@smoke Ctrl+Z ignores an open select list and follows the physical Z key',
     expect(await redo.isDisabled()).toBe(true);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('listbox')).toHaveCount(0);
-    await expect(currentSize(page)).toContainText('32x32');
+    await expect(currentSize(page)).toContainText('32 × 32');
     await expect(redo).toBeDisabled();
 
     // A Ukrainian layout reports `я` for the physical Z key.
     await blur(page);
-    await page.evaluate(() =>
-        window.dispatchEvent(
-            new KeyboardEvent('keydown', {
-                key: 'я',
-                code: 'KeyZ',
-                ctrlKey: true,
-                bubbles: true,
-                cancelable: true,
-            })
-        )
-    );
-    await expect(currentSize(page)).toContainText('64x64');
+    await dispatchCtrlKey(page, 'я', 'KeyZ');
+    await expect(currentSize(page)).toContainText('64 × 64');
     await expect(redo).toBeEnabled();
 });
 
 test('@smoke a keyboard adjustment commits before dedither takes the edit lock', async ({
     page,
 }) => {
-    const preview = page.getByTestId('image-dropzone').locator('canvas').first();
-    const pixels = () => preview.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
-    const before = await pixels();
-    await page
-        .getByText('Contrast', { exact: true })
-        .first()
-        .locator('../..')
-        .getByRole('slider')
-        .focus();
+    const before = await previewPixels(page);
+    await contrastSlider(page).focus();
     // Minimum contrast turns the black and white fixture grey.
     await page.keyboard.press('Home');
     // Clicking Dedither blurs the slider first; its commit must not wait a frame.
@@ -606,21 +587,14 @@ test('@smoke a keyboard adjustment commits before dedither takes the edit lock',
     await failProcessingEncodes(page, false);
     // Processing read the adjusted image, and the preview shows the slider's value.
     expect(await processingInputs(page)).toEqual([false]);
-    await expect.poll(pixels).not.toBe(before);
+    await expect.poll(() => previewPixels(page)).not.toBe(before);
 });
 
 test('@smoke a drag commit still pending a frame lands before dedither takes the edit lock', async ({
     page,
 }) => {
-    const preview = page.getByTestId('image-dropzone').locator('canvas').first();
-    const pixels = () => preview.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
-    const before = await pixels();
-    await page
-        .getByText('Contrast', { exact: true })
-        .first()
-        .locator('../..')
-        .getByRole('slider')
-        .focus();
+    const before = await previewPixels(page);
+    await contrastSlider(page).focus();
     await page.keyboard.press('Home');
     await failProcessingEncodes(page, true);
     // Release the drag, then move focus and click within the same frame, before the
@@ -633,18 +607,12 @@ test('@smoke a drag commit still pending a frame lands before dedither takes the
     await expect(page.getByTestId('dedither-apply')).toBeEnabled();
     await failProcessingEncodes(page, false);
     expect(await processingInputs(page)).toEqual([false]);
-    await expect.poll(pixels).not.toBe(before);
+    await expect.poll(() => previewPixels(page)).not.toBe(before);
 });
 
 test('@smoke a slider value React has not rendered yet still commits on blur', async ({ page }) => {
-    const preview = page.getByTestId('image-dropzone').locator('canvas').first();
-    const pixels = () => preview.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
-    const before = await pixels();
-    const slider = page
-        .getByText('Contrast', { exact: true })
-        .first()
-        .locator('../..')
-        .getByRole('slider');
+    const before = await previewPixels(page);
+    const slider = contrastSlider(page);
     await slider.focus();
     await failProcessingEncodes(page, true);
     // Change the value, move focus and click in one task, before React renders the change.
@@ -659,5 +627,30 @@ test('@smoke a slider value React has not rendered yet still commits on blur', a
     await expect(page.getByTestId('dedither-apply')).toBeEnabled();
     await failProcessingEncodes(page, false);
     expect(await processingInputs(page)).toEqual([false]);
-    await expect.poll(pixels).not.toBe(before);
+    await expect.poll(() => previewPixels(page)).not.toBe(before);
+});
+
+test('@smoke a resize clicked while a stroke is still saving is saved as a resize step', async ({
+    page,
+}) => {
+    await page.getByTestId('touchup-tool-brush').click();
+    const box = (await previewCanvas(page).boundingBox())!;
+    await holdNextEncoding(page);
+    await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.5);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.5, { steps: 8 });
+    await page.mouse.up();
+    await waitForEncoding(page);
+
+    // Resize waits for the stroke to land, then records its step from the stroke's image.
+    await resizeApply(page).click();
+    await releaseEncoding(page);
+    await expect(currentSize(page)).toContainText('32 × 32');
+
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Save project', exact: true }).click();
+    const bytes = await readFile((await (await download).path())!);
+    const history = (await decodeProject(new Blob([new Uint8Array(bytes)]))).history!;
+    expect(history.past.map((step) => step.kind)).toEqual(['image', 'patch']);
+    expect(history.current).toMatchObject({ kind: 'op', op: { type: 'resize' } });
 });

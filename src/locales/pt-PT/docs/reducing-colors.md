@@ -9,7 +9,7 @@ description: Compreenda a redução em duas etapas, as paletas fixas e a diferen
 
 A quantização substitui muitas cores por um conjunto menor, simplificando regiões usadas em Manual e Pintura automática 3D. Uma paleta 2D contém cores-alvo da imagem, não um perfil de filamentos nem previsões medidas da impressão.
 
-Recorte e redimensione primeiro. Se alterou os [ajustes de imagem](image-adjustments), clique em Aplicar nesse painel antes de quantizar.
+Recorte e redimensione primeiro; use o método de redimensionamento **Suave** antes de quantizar, ou **Nítido** para manter as cores exatas depois. Se alterou os [ajustes de imagem](image-adjustments), clique em Aplicar nesse painel antes de quantizar.
 
 ## O processo em duas etapas
 
@@ -22,7 +22,7 @@ O **Algoritmo** agrupa primeiro a origem numa paleta intermédia cujo tamanho o 
 | Paleta: Auto | Encontra cores dependentes da imagem e limita o número. |
 | Paleta: integrada, fornecedor ou personalizada | Mapeia a imagem intermédia para as cores ativadas de todas as paletas marcadas. Nem todas têm de aparecer. |
 | Manter detalhes | Apenas paletas fixas; desativado por predefinição. Mantém separadas as cores vizinhas quando a paleta o permite, com uma pequena perda de fidelidade de cor. |
-| Número de cores | Limite final de Auto: 2–256, predefinição 16. Com paletas fixas fica desativado e mostra quantas cores ativadas oferecem. |
+| Número de cores | Em Auto, o limite final é de 2 a 256 cores (16 por predefinição). Com paletas fixas, o campo fica oculto e o seletor de paletas mostra o número de cores ativas. |
 | Algoritmo | Método da primeira redução. Predefinição: K-means. |
 | Aplicar | Processa a imagem subjacente e cria um passo de Anular. Mudar uma definição só não recolore. |
 | Seta de reposição | Repõe Auto, 16 cores e K-means e desativa Manter detalhes. Não restaura uma imagem anterior. |
@@ -52,17 +52,17 @@ Uma paleta fixa só oferece as cores escolhidas. Após a eventual primeira redu�
 
 Pode marcar várias paletas na lista **Paleta**, por exemplo as paletas de fornecedores das bobinas que tem e uma paleta personalizada com cores extra. Aplicar mapeia então para as cores ativadas de todas as paletas marcadas em conjunto; uma cor presente em mais de uma conta uma só vez. O campo mostra quantas paletas estão marcadas e quantas cores reúnem. Marcar **Automático** desmarca as restantes, e desmarcar a última paleta regressa a Automático. Manter detalhes e a nota de cores em falta descrita abaixo abrangem todas as paletas marcadas.
 
-Com **Manter detalhes** ativado, o Kromacut escolhe as cores da paleta para todas as cores de origem em conjunto, em vez de uma de cada vez. Pondera a proximidade de cada cor face às arestas entre cores que se tocam: quando duas cores vizinhas se fundiriam numa só cor da paleta, pode mover uma delas para outra cor próxima para que a aresta continue visível, e penaliza a troca do lado mais claro. Pregas e contornos que a correspondência à cor mais próxima achata podem assim sobreviver, com uma diferença média de cor ligeiramente maior. Em fotografias carregadas pode acrescentar salpicos de uma cor próxima da paleta e, junto a um tom que falta na paleta, pode sombrear uma aresta ao contrário; compare por isso o resultado com Anular. A mesma imagem com as mesmas definições dá sempre o mesmo resultado. O interruptor dura a sessão e é desativado pela seta de reposição. Com o algoritmo Nenhum (apenas pós-processamento) numa fotografia, só as 1024 cores mais frequentes são escolhidas assim; as restantes ficam com a cor da paleta mais próxima.
+Com **Manter detalhes** ativado, o Kromacut escolhe as cores da paleta para todas as cores de origem em conjunto, em vez de uma de cada vez. Pondera a proximidade de cada cor face às arestas entre cores que se tocam: quando duas cores vizinhas se fundiriam numa só cor da paleta, pode mover uma delas para outra cor próxima para que a aresta continue visível, e penaliza a troca do lado mais claro. Pregas e contornos que a correspondência à cor mais próxima achata podem assim sobreviver, com uma diferença média de cor ligeiramente maior. Em fotografias carregadas pode acrescentar salpicos de uma cor próxima da paleta e, junto a um tom que falta na paleta, pode sombrear uma aresta ao contrário; compare por isso o resultado com Anular. A mesma imagem com as mesmas definições dá sempre o mesmo resultado. O interruptor dura a sessão, é guardado nos ficheiros de projeto e é desativado pela seta de reposição. Com o algoritmo Nenhum (apenas pós-processamento) numa fotografia, só as 1024 cores mais frequentes são escolhidas assim; as restantes ficam com a cor da paleta mais próxima.
 
 Depois de Aplicar com uma paleta fixa, surge uma nota quando pelo menos um quarto da imagem está a mais de ΔE 20 de todas as cores ativadas da paleta, por exemplo: «32% da imagem não tem nenhuma cor próxima nesta paleta, sobretudo tons escuros. Considere adicionar um filamento escuro.» Nenhuma correspondência recupera tons que faltam na paleta; acrescentar ou ativar uma cor mais próxima pode fazê-lo. A nota é apenas informativa: não altera nada e desaparece após Anular, qualquer outra edição da imagem ou uma alteração das paletas marcadas ou das suas cores. A percentagem conta apenas os píxeis visíveis, tal como ficam após o passo Algoritmo.
 
-As **Paletas de fornecedores** são referências não oficiais de nomes e cores hexadecimais. Os valores hexadecimais vêm das fontes indicadas aqui e podem diferir das cores nas páginas dos fabricantes. As paletas não garantem disponibilidade atual nem exatidão de impressão. Por exemplo, as cores Bambu usam a [tabela hexadecimal de filamentos da Bambu Lab](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). O Kromacut não tem afiliação nem aprovação dos fabricantes.
+As **Paletas de fornecedores** são referências não oficiais de nomes e cores hexadecimais. Não vêm integradas: abra o menu **Importar paleta** no cartão **Paleta**, escolha **Paletas da comunidade…** e transfira as gamas que usa. Consulte [Perfis e paletas da comunidade](community-profiles#downloading-a-supplier-palette). Os valores hexadecimais vêm das fontes indicadas aqui e podem diferir das cores nas páginas dos fabricantes. As paletas não garantem disponibilidade atual nem exatidão de impressão. Por exemplo, as cores Bambu usam a [tabela hexadecimal de filamentos da Bambu Lab](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). O Kromacut não tem afiliação nem aprovação dos fabricantes.
 
 Consulte as páginas de produto dos fabricantes. [Polymaker Panchroma Basic PLA](https://shop.polymaker.com/products/panchroma-pla) · [Prusament PLA](https://prusament.com/materials/pla/) · [Prusament PETG](https://prusament.com/materials/prusament-petg/) · [SUNLU PLA Classic](https://www.sunlu.com/products/pla-classic-filament) · [ELEGOO PLA (RFID)](https://www.elegoo.com/products/pla-filament-1-75mm-colored-1kg)
 
 Os valores de cor das paletas Polymaker, Prusament e SUNLU vêm da [Open Filament Database](https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9). Os valores de ELEGOO PLA (RFID) vêm de [Ganja Panda's community transcription of ELEGOO RFID color codes](https://github.com/Ganja-Panda/Elegoo-Centauri-Carbon-Series/blob/0290cfda6817c00e55c5f93b6de7d53dea42883f/README.md#-hueforge--elegoo-pla-filament-data). Ambas as fontes têm licença MIT.
 
-Paletas integradas e de fornecedores são só de leitura. Clone para personalizar. Use separadamente a [calibração de filamentos](calibration-theory) para o comportamento real de bobinas e camadas.
+Paletas integradas são só de leitura; clone uma para personalizar. Uma paleta de fabricante transferida é sua e pode editá-la. Use separadamente a [calibração de filamentos](calibration-theory) para o comportamento real de bobinas e camadas.
 
 ## Paletas personalizadas
 
@@ -70,12 +70,12 @@ Paletas integradas e de fornecedores são só de leitura. Clone para personaliza
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | Criar paleta | Dê nome e adicione pelo menos uma cor válida ativada. Fica como a única paleta marcada. |
 | Editar paleta selecionada | Altera a paleta, não os píxeis atuais. Aplique quantização depois. |
-| Adicionar cor | Acrescenta seletor, hexadecimal e nome opcional. Use `#RGB` ou `#RRGGBB`; linhas inválidas são omitidas ao guardar. |
+| Adicionar | Acrescenta seletor, hexadecimal e nome opcional. Use `#RGB` ou `#RRGGBB`; linhas inválidas são omitidas ao guardar. |
 | Nome opcional | Identifica a cor, por exemplo com a bobina. Não altera a correspondência. |
 | Ícone de olho | Desativa sem apagar. Tem de restar uma cor válida ativada. |
 | Remover linha | Apaga a linha; não pode remover a última. |
 | Clonar | Copia uma paleta diferente de Auto para uma personalizada editável, preservando nomes e estados desativados. |
-| Importar | Lê `.kpal` e informa entradas importadas, substituídas, duplicadas ou renomeadas. Marca apenas a primeira importada quando aplicável. |
+| Importar | **De um ficheiro…** lê `.kpal` e informa entradas importadas, substituídas, duplicadas ou renomeadas. Marca apenas a primeira importada quando aplicável. **Paletas da comunidade…** transfere uma paleta de fabricante. |
 | Exportar | Guarda a paleta personalizada em `.kpal`, com nomes e cores desativadas. Clone as integradas antes de exportar uma cópia editável. |
 | Eliminar paleta selecionada | Remove a paleta guardada e desmarca-a; sem outra marcada, Paleta regressa a Auto. Não apaga píxeis. |
 | Guardar / Cancelar | Confirma ou descarta o rascunho do editor. |
@@ -107,5 +107,21 @@ Clique numa amostra para abrir **Fundir em…** para essa cor, com a sua percent
 Recolorir e fundir alteram todas as correspondências exatas em toda a imagem. Use [Preencher ou Borracha](loading-images#touch-up-pixels) para alteração local.
 
 As instruções manuais ficam desativadas acima de 64 cores não transparentes. Menos cores podem simplificar mesmo abaixo disso, mas menos alvos não significam automaticamente menos trocas na pintura automática.
+
+### Filamentos mais próximos
+
+Clique numa amostra opaca e escolha **Filamentos mais próximos…** para listar os dez filamentos de referência mais próximos dessa cor segundo o ΔE (CIEDE2000), do mais próximo para o menos. As cores semitransparentes e transparentes não o oferecem. Os menus **Marca** e **Material** restringem a lista. As cores de referência são as cores ativas das paletas de fabricantes que transferiu, por isso transfira primeiro as marcas que consegue comprar.
+
+Clique numa sugestão para a escolher para essa cor e clique novamente para a remover. Pode escolher filamentos para várias cores; **Filamentos escolhidos** lista-os e a imagem pré-visualiza-os todos em direto. **Aplicar** substitui cada píxel totalmente opaco de cada cor escolhida pela cor do seu filamento em resolução total, num único passo de anulação; os píxeis semitransparentes com o mesmo RGB ficam como estão. Enquanto uma ferramenta de retoque ou de bordas estiver aberta, a pré-visualização fica oculta e **Aplicar** espera até fechar a ferramenta. **Limpar** descarta as escolhas, tal como qualquer outra alteração à imagem. **Guardar como paleta** guarda as cores dos filamentos escolhidos, com os nomes da marca e da cor, como paleta personalizada; filamentos com a mesma cor hexadecimal são guardados uma só vez. As paletas marcadas e o número de cores ficam como estão, por isso marque a nova paleta na lista **Paleta** quando a quiser usar.
+
+As cores de referência são amostras sRGB aproximadas das cartas de cores das marcas, não previsões de impressão calibradas. O ecrã, a espessura das camadas e as cores por baixo alteram o aspeto de um filamento impresso. Use as sugestões para pré-selecionar bobinas e depois verifique uma amostra impressa. Para cores previstas a partir dos seus próprios filamentos medidos, use a [Pintura automática](auto-paint).
+
+## Limiares de brilho em direto
+
+Em **Cores da imagem**, o cartão **Limiares de cor** tem **Editar limiares**, que associa o brilho da imagem a 2–64 cores. Se a imagem já tiver 8 cores ou menos, o editor começa com essas cores, da mais escura para a mais clara. As imagens ainda não reduzidas começam com preto, cinzento e branco.
+
+Arraste os triângulos de duas cores, mova o triângulo selecionado com as teclas de seta ou introduza limites de 1 a 255. Um píxel exatamente num limite fica na banda mais clara. Defina cada cor com a respetiva amostra ou campo hexadecimal, ou escolha uma paleta em **Paletas guardadas / de marca** para usar as cores da mais escura para a mais clara. Aumentar o **Número de cores** mantém as suas cores e mistura novas entre elas. Diminuí-lo mantém a cor mais clara e remove as cores imediatamente abaixo dela. Alterar o número, ou escolher uma paleta com outro número de cores, volta a distribuir os limites uniformemente. Um número escrito aplica-se quando prime Enter ou sai do campo; as setas do campo aplicam-no de imediato. **Distribuir limiares uniformemente** repõe os limites, e sempre que o editor abre eles começam uniformemente espaçados.
+
+A pré-visualização reduzida atualiza-se enquanto move um triângulo. **Mostrar original** compara com a imagem ajustada antes de atribuir as bandas. **Aplicar limiares** confirma o resultado na resolução original, preserva os píxeis transparentes e parcialmente transparentes e cria um passo para desfazer. Incorpora os ajustes em direto e repõe os respetivos controlos, tal como **Aplicar** no painel de ajustes. **Cancelar** ou Esc descarta o rascunho e interrompe uma aplicação em curso.
 
 Seguinte: [Remoção de pontilhamento e limpeza](dedithering-cleanup).

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { storedProfilesText } from './helpers/appStorage';
+import { STORAGE_KEYS, storedProfilesText } from './helpers/appStorage';
 
 test.describe('landing page smoke @smoke', () => {
     test('all showcase cards share headers, captions, image sizing and full-size links across screen sizes', async ({ page }, testInfo) => {
@@ -22,15 +22,19 @@ test.describe('landing page smoke @smoke', () => {
                 const card = cards.nth(index);
                 await expect(card.locator(':scope > header')).toHaveCount(1);
                 await expect(card.locator('header h3')).toHaveCount(1);
-                await expect(card.locator(':scope > footer')).toHaveCount(1);
-                await expect(card.locator('footer').getByText('Open any photo at full size.')).toHaveCount(1);
+                // A footer only holds links (post, artwork credit), so a card without them has none.
+                const footer = card.locator(':scope > footer');
+                expect(await footer.count()).toBeLessThanOrEqual(1);
+                if (await footer.count()) await expect(footer.getByRole('link').first()).toBeVisible();
+                await expect(card.getByText('Open any photo at full size.')).toHaveCount(0);
                 await expect(card.locator('img')).toHaveCount(count);
                 await expect(card.locator('figcaption')).toHaveCount(count);
-                await expect(card.locator('header').getByText(`${count} photos`, { exact: true })).toHaveCount(1);
+                await expect(card.locator('header').getByText(`${count} photos`, { exact: true })).toHaveCount(0);
                 const links = card.getByRole('link', { name: /at full size/ });
                 await expect(links).toHaveCount(count);
                 for (const link of await links.all()) {
                     const image = link.locator('img');
+                    await expect(link.locator('figcaption')).toHaveCount(1);
                     await image.scrollIntoViewIfNeeded();
                     await expect.poll(() => image.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
                     await expect(image).toHaveAttribute('alt', /^(?!landing\.).+/);
@@ -39,7 +43,7 @@ test.describe('landing page smoke @smoke', () => {
                     await expect(link).toHaveAttribute('target', '_blank');
                     if (index >= u1Projects.length) {
                         await expect(image).toHaveCSS('object-fit', 'contain');
-                        await expect(link).toHaveCSS('height', width >= 640 ? '320px' : '288px');
+                        await expect(image).toHaveCSS('height', width >= 640 ? '320px' : '288px');
                     }
                 }
             }
@@ -51,7 +55,8 @@ test.describe('landing page smoke @smoke', () => {
                 const artwork = card.locator('footer p a');
                 await expect(artwork).toHaveAttribute('href', `https://ro.pinterest.com/pin/${project.pin}/`);
                 await expect(artwork).toHaveText(project.artwork ?? project.title);
-                const frames = await card.locator('figure a').evaluateAll(links => links.map(link => link.getBoundingClientRect()));
+                // Cropped photos can be scaled past the edges of their visible frames.
+                const frames = await card.locator('figure > div').evaluateAll(elements => elements.map(frame => frame.getBoundingClientRect()));
                 for (const frame of frames) {
                     expect(frame.width / frame.height).toBeCloseTo(frames.length === 3 ? 1 : 0.8, 2);
                 }
@@ -164,7 +169,7 @@ test.describe('landing page smoke @smoke', () => {
             'kromacut.autopaint.profiles': '[{"id":"smoke"}]',
             'kromacut.palettes': '[{"id":"palette-smoke"}]',
             'kromacut:3d-print-settings': '{"layerHeight":0.2}',
-            'kromacut.autopaint.v1': '{"schemaVersion":2,"filaments":[]}',
+            [STORAGE_KEYS.autoPaint]: '{"schemaVersion":2,"filaments":[]}',
             'kromacut:3d-preview-mode': 'layered',
             theme: 'dark',
         };
@@ -180,16 +185,16 @@ test.describe('landing page smoke @smoke', () => {
         await expect(page.getByTestId('landing-page')).toBeVisible();
         await page.goto('/app');
         await expect(page.getByTestId('image-file-input')).toBeAttached();
-        await expect.poll(() => page.evaluate((values) => {
+        await expect.poll(() => page.evaluate(({ values, keys }) => {
             // Profiles move to IndexedDB on the app's first start; checked below.
-            const stableEntries = Object.entries(values).filter(([key]) => key !== 'kromacut.autopaint.v1' && key !== 'kromacut.autopaint.profiles');
-            const autoPaint = JSON.parse(localStorage.getItem('kromacut.autopaint.v1') ?? '{}');
+            const stableEntries = Object.entries(values).filter(([key]) => key !== keys.autoPaint && key !== keys.autoPaintProfiles);
+            const autoPaint = JSON.parse(localStorage.getItem(keys.autoPaint) ?? '{}');
             return stableEntries.every(([key, value]) => localStorage.getItem(key) === value)
                 && autoPaint.schemaVersion === 2
                 && Array.isArray(autoPaint.filaments)
                 && autoPaint.filaments.length === 0
                 && document.documentElement.classList.contains('dark');
-        }, persisted)).toBe(true);
+        }, { values: persisted, keys: STORAGE_KEYS })).toBe(true);
         await expect.poll(() => page.evaluate(() => localStorage.getItem('kromacut.autopaint.profiles'))).toBeNull();
         expect(await storedProfilesText(page)).toBe(persisted['kromacut.autopaint.profiles']);
 
@@ -234,10 +239,6 @@ test.describe('landing page smoke @smoke', () => {
         await page.addInitScript(() => localStorage.clear());
         await page.goto('/');
 
-        await expect(page.getByRole('navigation', { name: 'Mobile navigation' })).toBeVisible();
-        const mobileCommunityLinks = page.getByTestId('landing-mobile-community-links');
-        await expect(mobileCommunityLinks).toBeVisible();
-        await expect(mobileCommunityLinks.getByRole('link')).toHaveCount(4);
         await expect(page.getByTestId('landing-open-app')).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
         await expect.poll(() => page.getByTestId('landing-page').evaluate(
@@ -248,6 +249,44 @@ test.describe('landing page smoke @smoke', () => {
         await expect(page.getByText('Skip to workflow', { exact: true })).toBeFocused();
         await page.keyboard.press('Enter');
         await expect(page.locator('#workflow')).toBeFocused();
+
+        await page.goto('/');
+        const menu = page.getByRole('button', { name: 'Mobile navigation' });
+        const nav = page.getByRole('navigation', { name: 'Mobile navigation' });
+        await expect(nav).toBeHidden();
+        await menu.focus();
+        await page.keyboard.press('Enter');
+        await expect(nav.getByRole('link')).toHaveCount(3);
+        await expect(nav).toBeVisible();
+        const mobileCommunityLinks = page.getByTestId('landing-mobile-community-links');
+        await expect(mobileCommunityLinks).toBeVisible();
+        await expect(mobileCommunityLinks.getByRole('link')).toHaveCount(4);
+        await mobileCommunityLinks.getByRole('button', { name: /Theme:/ }).click();
+        await page.getByRole('button', { name: 'Light', exact: true }).click();
+        await expect(mobileCommunityLinks.getByRole('button', { name: 'Theme: light' })).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(nav).toBeHidden();
+        await expect(menu).toBeFocused();
+        await menu.click();
+        await nav.getByRole('link', { name: 'How it works' }).click();
+        await expect(nav).toBeHidden();
+        await expect(page.locator('#workflow')).toBeFocused();
+
+        const releases = page.getByRole('link', { name: 'Desktop releases', exact: true }).last();
+        const actions = releases.locator('..');
+        const buttons = actions.getByRole('link');
+        await expect(buttons).toHaveCount(2);
+        const width = (await actions.boundingBox())!.width;
+        for (const button of await buttons.all()) {
+            expect((await button.boundingBox())!.width).toBeCloseTo(width, 0);
+        }
+        for (const id of ['landing-footer-community', 'landing-footer-utility']) {
+            const links = page.getByTestId(id).getByRole('link');
+            const columns = await links.evaluateAll((items) =>
+                items.map((el) => el.getBoundingClientRect().left)
+            );
+            expect(new Set(columns).size).toBe(2);
+        }
     });
 
     test('landing theme picker persists light mode', async ({ page }) => {
@@ -279,7 +318,7 @@ test.describe('landing page smoke @smoke', () => {
         await expect(dialog.getByRole('link', { name: /Discord/ })).toBeVisible();
         await expect(dialog.getByRole('link', { name: 'r/kromacut on Reddit' })).toBeVisible();
         await expect(dialog.getByRole('link', { name: /GitHub/ })).toBeVisible();
-        await expect(dialog.getByRole('link', { name: /Support Me/ })).toBeVisible();
+        await expect(dialog.getByRole('link', { name: /Support me/ })).toBeVisible();
 
         // Shift+Tab from Close wraps to the last control, the experimental WebAssembly switch.
         await page.keyboard.press('Shift+Tab');
@@ -318,6 +357,6 @@ test.describe('landing page smoke @smoke', () => {
 
         await expect(page).toHaveURL(/\/docs\/overview$/);
         await expect(page.getByRole('heading', { name: 'Contents' })).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Back to app' })).toBeVisible();
+        await expect(page.getByTestId('docs-back-to-app')).toBeVisible();
     });
 });

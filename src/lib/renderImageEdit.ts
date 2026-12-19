@@ -1,6 +1,8 @@
 import { applyAdjustments, isAllDefault } from './applyAdjustments.ts';
+import { applyThresholdLookup, createThresholdLookup } from './thresholds.ts';
 import { applyReplacementLookup, createReplacementLookup } from './replaceImageColors.ts';
 import type { ImageEditSnapshot } from '../types';
+import { yieldToEventLoop } from './yield.ts';
 
 const TILE_SIZE = 128;
 const TILE_BYTES_WITH_HALO = (TILE_SIZE + 2) ** 2 * 4;
@@ -21,10 +23,13 @@ export async function renderImageEdit<Canvas extends HTMLCanvasElement | Offscre
         | null;
     if (!destination) throw new Error('Cannot create image-edit canvas');
 
-    const { adjustments, replacements } = edit;
+    const { adjustments, replacements, thresholds } = edit;
+    const bands = thresholds
+        ? createThresholdLookup(thresholds.boundaries, thresholds.colors)
+        : null;
     const lookup = createReplacementLookup(replacements ?? {});
     const adjust = !isAllDefault(adjustments);
-    if (!adjust && !lookup.size) {
+    if (!adjust && !lookup.size && !bands) {
         destination.drawImage(source, 0, 0);
         return output;
     }
@@ -49,7 +54,7 @@ export async function renderImageEdit<Canvas extends HTMLCanvasElement | Offscre
         for (let y = 0; y < height; y += TILE_SIZE) {
             for (let x = 0; x < width; x += TILE_SIZE) {
                 if (performance.now() - lastYield >= 12) {
-                    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+                    await yieldToEventLoop();
                     lastYield = performance.now();
                 }
                 signal.throwIfAborted();
@@ -64,8 +69,10 @@ export async function renderImageEdit<Canvas extends HTMLCanvasElement | Offscre
                 ctx.drawImage(source, left, top, w, h, 0, 0, w, h);
                 const pixels = ctx.getImageData(0, 0, w, h);
                 applyReplacementLookup(pixels.data, lookup);
+                const rendered = adjust ? applyAdjustments(pixels, adjustments, scratch) : pixels;
+                if (bands) applyThresholdLookup(rendered.data, bands);
                 destination.putImageData(
-                    adjust ? applyAdjustments(pixels, adjustments, scratch) : pixels,
+                    rendered,
                     left,
                     top,
                     x - left,

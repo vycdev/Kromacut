@@ -1,19 +1,20 @@
 ---
-title: Settings And Controls
+title: Settings and controls
 slug: settings-and-controls
 order: 80
 description: Header actions, themes, persistence, palettes, profiles, and workspace controls.
 ---
 
-# Settings And Controls
+# Settings and controls
 
 This page collects controls that affect the whole app or are easy to miss.
 
-## Header Controls
+## Header controls
 
 | Control       | What it does                                                                   |
 | ------------- | ------------------------------------------------------------------------------ |
 | Kromacut logo | Returns to the app while documentation is open; otherwise opens the home page. |
+| Back to app   | Shown while documentation is open; returns to the app.                         |
 | Settings      | Opens the settings dialog, including language, theme, resource, and update controls. |
 
 The theme selector offers **System**, **Dark**, and **Light**. **System** follows the operating system or browser color-scheme preference and updates when that preference changes. The theme choice is saved for later sessions.
@@ -24,7 +25,7 @@ Public pages also offer a language selector. Translated documentation uses share
 
 The settings dialog includes links to the documentation, Discord, Reddit, GitHub, and Patreon, and shows the current Kromacut version. **Privacy & local data**, **Terms & conditions**, and **Awards** are also available here and open in your browser in the selected language.
 
-In the desktop app, Settings also has an **Open in Slicer** row showing the slicer that **Open in Slicer** uses: **Ask every time**, **System default**, or the saved slicer's name and location. **Change** opens the slicer chooser and saves the slicer you pick without opening a file. **Forget** appears when a choice is saved and makes Kromacut ask again. See [Saving and cancelling](generating-exporting-output#saving-and-cancelling).
+In the desktop app, Settings also has an **Open in slicer** row showing the slicer that **Open in slicer** uses: **Ask every time**, **System default**, or the saved slicer's name and location. **Change** opens the slicer chooser and saves the slicer you pick without opening a file. **Forget** appears when a choice is saved and makes Kromacut ask again. See [Saving and cancelling](generating-exporting-output#saving-and-cancelling).
 
 The web and desktop editors check GitHub for announcements on opening and every 15 minutes while visible. This is on by default. GitHub receives normal connection information. The IDs of announcements already shown stay on your device. Turn off **In-app announcements** in Settings to stop these requests.
 
@@ -32,7 +33,7 @@ Each announcement appears once in this browser profile or desktop app and disapp
 
 Announcements can include formatted text, links and images. Loading an image shares normal connection information with the image host. Links open in a new tab or in your system browser.
 
-## Workspace Modes
+## Workspace modes
 
 Use the **2D** and **3D** buttons to switch between image preparation and model generation.
 
@@ -40,52 +41,54 @@ The vertical splitter between the controls panel and preview can be dragged. Mak
 
 Documentation pages use shareable `/docs/...` links. Opening one of those links takes you directly to the matching guide.
 
-On smaller screens, expand **Contents** to choose a guide or **On This Page** to jump to a section. Both close after selection to leave room for reading. Illustrations can be opened at full size by clicking them or focusing their link and pressing Enter.
+On smaller screens, expand **Contents** to choose a guide or **On this page** to jump to a section. Both close after selection to leave room for reading. Illustrations can be opened at full size by clicking them or focusing their link and pressing Enter.
 
 Most sidebar sections can be collapsed by their headings. Collapsing hides controls, not their effects: active adjustments, print settings and optimizer options still apply. Collapsed summaries and status dots help you spot active changes. Section open/closed state is remembered. Expanding a section does not reset it.
 
 **Undo / Redo** shares the image-editing history between 2D and 3D. It is not an undo stack for filament edits, calibration, layer heights or optimizer settings. Use each panel's own reset control where available, and rebuild after restoring an image state.
 
-In 2D, **Ctrl+Z** (**Cmd+Z** on macOS) undoes and **Ctrl+Shift+Z** (**Cmd+Shift+Z**) redoes an image edit. On Windows and Linux, **Ctrl+Y** also redoes. The shortcuts are ignored in editable fields, dialogs, popovers, menus and open lists, while cropping, during processing, and in 3D. See [2D History Shortcuts](image-adjustments#2d-history-shortcuts).
+In 2D, **Ctrl+Z** (**Cmd+Z** on macOS) undoes and **Ctrl+Shift+Z** (**Cmd+Shift+Z**) redoes an image edit. On Windows and Linux, **Ctrl+Y** also redoes. The shortcuts are ignored in editable fields, dialogs, popovers, menus and open lists, while cropping, during processing, and in 3D. See [2D history shortcuts](image-adjustments#2d-history-shortcuts).
 
-## Experimental Multi-plate Mode
+## Experimental multi-plate mode
 
 The **Multi-plate mode** switch in Settings is an unfinished workflow. It remembers the preference and can play a preview animation, but currently does not split the image, create tiles, distribute objects across plates, or change exported geometry. Leave it off for normal printing. Do not use it as a way to fit an oversized model on your bed.
 
-## Experimental WebAssembly Acceleration
+## Experimental WebAssembly acceleration
 
-The **WebAssembly acceleration** switch in Settings runs **Dedither**, and the color reduction behind **Apply** in **Quantization Settings**, with faster WebAssembly versions of the same steps. Color reduction gains the most on large photos. The switch is off by default. The result is identical pixel for pixel, so you can switch it on or off at any time. If the WebAssembly version cannot load or run, the standard version takes over and the step still finishes. Other tools are not affected yet.
+The **WebAssembly acceleration** switch in Settings runs **Dedither**, and the color reduction behind **Apply** in **Quantization settings**, with faster WebAssembly versions of the same steps. Color reduction gains the most on large photos. The switch is off by default. The result is identical pixel for pixel, so you can switch it on or off at any time. If the WebAssembly version cannot load or run, the standard version takes over and the step still finishes. Other tools are not affected yet.
 
-## Saved Print Settings
+## Saved print settings
 
-Kromacut remembers print settings such as **Pixel size**, **Layer height**, **First layer**, **Line width**, and **Smooth Meshing** in the browser.
+Kromacut remembers print settings such as **Pixel size**, **Layer height**, **First layer**, **Line width**, and **Smooth meshing** in the browser.
 
-Use the reset button in **3D Print Settings** if you want to return to the section's defaults, including 0.42 mm for effective line width.
+Use the reset button in **3D print settings** if you want to return to the section's defaults, including 0.42 mm for effective line width.
 
 Remembered settings are local to the current browser/site or desktop app. They are not a backup of the artwork or a complete saved project, and separate browsers or the desktop app need not share them. Export important palettes and filament profiles before clearing app/browser data. Loading a profile restores its filaments and evidence, not an image or a ready-built mesh.
 
-Filament profiles, with their calibration and appearance evidence, are kept in the browser's larger IndexedDB storage rather than the few megabytes of ordinary site storage. Profiles saved by earlier versions move there automatically the first time this version opens, unchanged. If IndexedDB is unavailable, as in some private windows, profiles stay in ordinary site storage, where very large calibration sets can fail to save. The recovery copy of the working image is kept in IndexedDB too; see [Undo, Download, And Clear](loading-images#undo-download-and-clear).
+Filament profiles, with their calibration and appearance evidence, are kept in the browser's larger IndexedDB storage rather than the few megabytes of ordinary site storage. Profiles saved by earlier versions move there automatically the first time this version opens, unchanged. If IndexedDB is unavailable, as in some private windows, profiles stay in ordinary site storage, where very large calibration sets can fail to save. The recovery copy of the working image is kept in IndexedDB too; see [Undo, download, and clear](loading-images#undo-download-and-clear).
 
-## Saved Auto-paint State
+## Saved Auto-paint state
 
 Auto-paint settings are preserved across sessions, including:
 
 - Filaments.
 - Paint mode.
-- Max Height and the calibration wedge's layer height.
+- Max height and the calibration wedge's layer height.
 - Enhanced color matching.
 - Preserve color separation, its unique-match ΔE limit, and whether every color requires a unique match.
 - Total repeat limit (shared extra filament appearances across the stack).
 - Transition detail and height dithering.
-- Line width (edited in **3D Print Settings**) for width warnings, isolated-speck cleanup, and height dithering, plus the saved **Omit isolated color specks** preference. The cleanup preference does not remove every width warning or control height dithering.
+- Line width (edited in **3D print settings**) for width warnings, isolated-speck cleanup, and height dithering, plus the saved **Omit isolated color specks** preference. The cleanup preference does not remove every width warning or control height dithering.
 - Flat Paint and its face-up, no-clear-layer preference.
 - Multi-head mode, head count, search depth, and color grouping.
+- Per-region stacks and Max filaments per layer.
+- Base layer and Filler. A deleted base filament falls back to None, and a deleted filler to Auto.
 - Optimizer algorithm and seed.
 - Region priority.
 
 Profiles are separate from this remembered state. Use profiles when you want named filament sets that can be loaded, imported, or exported.
 
-## Palette Files
+## Palette files
 
 Custom palettes are for 2D color reduction. Palette files use `.kpal`. Desktop palette export opens **Save As**; choose a writable location or cancel to keep working. Browser exports use the normal download flow.
 
@@ -93,11 +96,11 @@ Palette format version 2 adds two optional fields: `disabledColors` (colors kept
 
 Use custom palettes when you want the reduced image to match a known filament set or a fixed color collection.
 
-## Filament Profile Files
+## Filament profile files
 
 Auto-paint filament profiles are named sets of filaments that can be saved, loaded, imported, and exported. They use `.kfil` and store filament colors, names, hiding distance values, calibration data, saved Palette Proof records and judgments, and bounded Stack Matrix plans and measured colors when available. Older `.kapp` profile files can still be imported. Profiles saved by older versions stored uncalibrated values on the conventional TD scale; they are converted automatically (×0.1) when loaded or imported.
 
-Use the **upload icon** in the Auto-paint profile toolbar to import a file. An older same-ID file without appearance data is imported as a separate renamed copy instead of erasing newer calibration evidence, and a storage failure leaves the existing profile list unchanged with an error message. Use the **download icon** to export the current filament set. Exported files default to `.kfil`. When the loaded profile has unsaved filament edits, the export is a new “unsaved edits” profile without appearance evidence tied to the old filament identities.
+Use the **upload icon** in the Auto-paint profile toolbar and choose **From file…** to import a file, or **Community profiles…** to [download a shared profile](community-profiles). An older same-ID file without appearance data is imported as a separate renamed copy instead of erasing newer calibration evidence, and a storage failure leaves the existing profile list unchanged with an error message. Use the **download icon** to export the current filament set. Exported files default to `.kfil`. When the loaded profile has unsaved filament edits, the export is a new “unsaved edits” profile without appearance evidence tied to the old filament identities.
 
 ### Supported import formats
 
@@ -120,9 +123,9 @@ A short summary of how many profiles were imported, overwritten, skipped, or ren
 
 ### Importing from HueForge
 
-HueForge spool library exports (`.csv` or `.tsv`) can be imported directly. Use **Export Spools** in HueForge to save a CSV, then click the upload icon in the Auto-paint filament profile toolbar and select the file. The delimiter (comma or tab) is detected automatically from the header row. Each spool becomes a filament entry named `<Brand>-<Color Name>-<Hex>`, for example `Inland Basic-Light Brown-#BF9C81`. HueForge UUIDs are preserved as filament IDs so re-importing the same library does not create duplicates. HueForge TD values are treated as conventional backlit/lithophane TD inputs and converted to frontlit hiding distances during import.
+HueForge spool library exports (`.csv` or `.tsv`) can be imported directly. Use **Export Spools** in HueForge to save a CSV, then click the upload icon in the Auto-paint filament profile toolbar, choose **From file…** and select the file. The delimiter (comma or tab) is detected automatically from the header row. Each spool becomes a filament entry named `<Brand>-<Color Name>-<Hex>`, for example `Inland Basic-Light Brown-#BF9C81`. HueForge UUIDs are preserved as filament IDs so re-importing the same library does not create duplicates. HueForge TD values are treated as conventional backlit/lithophane TD inputs and converted to frontlit hiding distances during import.
 
-## Desktop Update Notices
+## Desktop update notices
 
 In the desktop app, Kromacut can show an update notice when a newer version is available. The notice lets you open the download page or dismiss the reminder.
 
@@ -130,7 +133,7 @@ Open **Settings** to check for updates manually. The desktop settings also inclu
 
 On Linux, AppImages with embedded update information can be updated with compatible tools such as AppImageUpdate. These tools use the release's `.AppImage.zsync` file to download changed parts. Older AppImages without update information need a one-time manual download of a supporting release. The `.zsync` file is not an installer, and Kromacut's update notice does not install updates automatically.
 
-## Desktop Auto-paint Diagnostics
+## Desktop Auto-paint diagnostics
 
 The desktop app can record structured information about new Auto-paint calculations. Open **Settings** and enable **Record Auto-paint diagnostics** before starting a calculation. The setting does not restart or record a result that was already computed.
 
@@ -144,7 +147,7 @@ Recording is intended for investigations and may create large files. Leave it di
 
 Desktop installations associate `.kfil` and legacy `.kapp` files with filament profiles, and `.kpal` files with palettes. Double-click a file to import and select it in Kromacut. If the app is already running, the file opens in its existing window. Normal validation, migration, duplicate handling, and calibration-preservation rules apply.
 
-Files opened from your desktop wait while a palette editor, calibration dialog, or profile Rename or Save New form is open. Finish or cancel that session to continue the queued imports; typed names and the profile being edited stay unchanged until then.
+Files opened from your desktop wait while a palette editor, calibration dialog, or profile Rename or Save new form is open. Finish or cancel that session to continue the queued imports; typed names and the profile being edited stay unchanged until then.
 
 Imports also wait while you edit a filament name or HD field, or while its color picker or **Convert from TD** popover is open. Leave the field or close the picker or popover to resume the queued imports; unsaved filament changes still require your choice before another profile replaces them.
 

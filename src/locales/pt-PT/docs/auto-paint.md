@@ -11,13 +11,13 @@ A pintura automática prevê camadas finas sobrepostas e escolhe alturas imprim�
 
 A pintura automática é o primeiro separador do 3D e é por ela que os novos utilizadores começam. O Kromacut memoriza se usou por último **Pintura automática** ou **Manual**. Defina [tamanho físico, alturas e largura efetiva](3d-mode#3d-print-settings), adicione filamentos realmente disponíveis, aguarde o cálculo e clique em **Gerar modelo 3D**. As entradas recalculam automaticamente; a geometria só atualiza ao gerar.
 
-Sem filamentos, a lista vazia oferece os [modelos de perfil](#templates) dos fornecedores como ponto de partida. Carregar um preenche a lista; retire as cores que não possui e calibre antes de imprimir.
+Sem filamentos, escolha **Explorar perfis da comunidade** para transferir um [perfil da comunidade](#community-profiles) ou adicione as suas bobinas.
 
 ## Paletas grandes e cancelamento
 
-O tempo de pesquisa depende das cores de destino distintas, não apenas das dimensões. A partir de 1024 cores, a correspondência melhorada apresenta orientações e aguarda **Iniciar Auto-paint**. Para fotografias, experimente primeiro **2D → Definições de quantização → Aplicar** com 16–32 cores. Desativar o **Limite total de repetições** ou escolher **Rápido** e **Compacto** também reduz o trabalho; estas escolhas podem alterar o resultado. O atalho configura as três opções e aguarda o início. As cores não são reduzidas automaticamente. O limiar é um aviso baseado em pesquisas Equilibrado com repetições medidas, não um limite de tempo; paletas mais pequenas também podem ser lentas com pesquisas mais profundas ou mais filamentos.
+O tempo de pesquisa depende das cores de destino distintas, não apenas das dimensões. A partir de 1024 cores, a correspondência melhorada apresenta orientações e aguarda **Iniciar pintura automática**. Para fotografias, experimente primeiro **2D → Definições de quantização → Aplicar** com 16–32 cores. Desativar o **Limite total de repetições** ou escolher **Rápido** e **Compacto** também reduz o trabalho; estas escolhas podem alterar o resultado. O atalho configura as três opções e aguarda o início. As cores não são reduzidas automaticamente. O limiar é um aviso baseado em pesquisas Equilibrado com repetições medidas, não um limite de tempo; paletas mais pequenas também podem ser lentas com pesquisas mais profundas ou mais filamentos.
 
-Durante a pesquisa de filamentos, **Cancelar Auto-paint** termina o processo em segundo plano. A pesquisa fica parada até **Iniciar Auto-paint** ou uma alteração das definições. Alterar as definições ou mudar para 2D também cancela o trabalho ativo. O progresso é aproximado, não uma estimativa de tempo. O cancelamento não cria um modelo novo; a pré-visualização anterior pode continuar visível. Após o cálculo, escolha **Gerar modelo 3D**.
+Durante a pesquisa de filamentos, **Cancelar pintura automática** termina o processo em segundo plano. A pesquisa fica parada até **Iniciar pintura automática** ou uma alteração das definições. Alterar as definições ou mudar para 2D também cancela o trabalho ativo. O progresso é aproximado, não uma estimativa de tempo. O cancelamento não cria um modelo novo; a pré-visualização anterior pode continuar visível. Após o cálculo, escolha **Gerar modelo 3D**.
 
 ## Entradas de filamento
 
@@ -27,11 +27,11 @@ Durante a pesquisa de filamentos, **Cancelar Auto-paint** termina o processo em 
 | **Amostra / Hex** | Escolha cor opaca ou hexadecimal. | Altera misturas e cor exportada. Introduza a cor real da bobina, não a desejada no resultado. |
 | **Nome** | Dê um nome útil. | Identifica a bobina. Vazio regressa a nome automático pela cor. |
 | **HD** | Distância frontal de ocultação, 0,01–2 mm. | HD menor oculta mais depressa. Maior precisa de espessura e transmite mais à mesma espessura. |
-| **Chip de estado** | Examine **Estimativa** ou a confiança calibrada; passe o rato para canais RGB. Clique para abrir o menu HD da linha. | Descreve evidência HD da linha, não exatidão global. |
+| **Chip de estado** | Examine **Estimativa** (ícone de varinha mágica nos telemóveis com ecrã estreito) ou a confiança calibrada; passe o rato para canais RGB. Clique para abrir o menu HD da linha. | Descreve evidência HD da linha, não exatidão global. |
 | **Calibrar este filamento…** | No menu do chip de estado, abra **Calibrar** com este filamento já selecionado. | Registe evidências físicas só desta bobina. |
 | **Estimar HD a partir da cor** | No menu do chip de estado, estime HD pela cor da amostra. | Suposição inicial, não medição. |
 | **Converter de TD…** | No menu do chip de estado, introduza TD convencional de litofania/retroiluminação e **Converta**. | Aproximadamente TD × 0,1, arredondado a 0,01 mm e limitado à gama HD. Não reconverta uma HD. |
-| **Lixo** | Remove a linha. | O filamento deixa de estar disponível. Perfis só mudam quando guardados. |
+| **Remover filamento** | No menu do chip de estado, remova a linha. | O filamento deixa de estar disponível. Perfis só mudam quando guardados. |
 | **Calibrar** | Abre HD, Prova de paleta ou Matriz. | Registe evidências físicas com [Fluxos de calibração](calibration-workflows). |
 
 Confirmar HD, converter TD ou usar **Estimar HD a partir da cor** apaga a calibração HD dessa linha. Mudar a cor calibrada desativa a calibração e usa uma estimativa pela cor. Regressar à cor medida pode reativar a calibração preservada, se não tiver sido apagada ou substituída. Mudar o nome não é medir.
@@ -44,24 +44,27 @@ Carregar um perfil substitui o conjunto de trabalho. **Alterações por guardar*
 
 | Ação | Resultado |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Guardar alterações no perfil atual** | Substitui o perfil editável. Desativado sem alterações, sem seleção ou com modelo de perfil. |
-| **Guardar como novo perfil** | Introduza nome não vazio para guardar separadamente, incluindo modelos modificados. |
-| **Renomear perfil selecionado** | Muda o nome, não filamentos. Indisponível para modelos ou sem seleção. |
-| **Importar perfil de ficheiro** | Lê `.kfil`, antigo `.kapp`, JSON ou CSV/TSV HueForge suportado. |
+| **Guardar alterações no perfil atual** | Substitui o perfil selecionado pelo conjunto atual. Desativado sem alterações ou sem seleção. |
+| **Guardar como novo perfil** | Introduza nome não vazio para guardar o conjunto atual como perfil separado. |
+| **Renomear perfil selecionado** | Muda o nome, não filamentos. Indisponível sem seleção. |
+| **Importar perfil → De um ficheiro…** | Lê `.kfil`, antigo `.kapp`, JSON ou CSV/TSV HueForge suportado. |
+| **Importar perfil → Perfis da comunidade…** | Transfere um perfil partilhado por outros utilizadores. Consulte [Perfis da comunidade](#community-profiles). |
 | **Exportar filamentos atuais como .kfil** | Exporta o conjunto. Ambiente de trabalho abre Guardar como; navegador segue transferência. Cancelar não muda calibração. |
-| **Eliminar perfil selecionado** | Remove o guardado. Exporte cópia antes se necessário. Modelos não se eliminam. |
+| **Eliminar perfil selecionado** | Remove o guardado. Exporte cópia antes se necessário. |
 
 As evidências de aparência pertencem a uma configuração exata. Enquanto houver alterações por guardar, as evidências do perfil não passam à pintura automática. Exportar cria outro perfil sem evidências incompatíveis antigas. A calibração HD por filamento é separada das matrizes e provas do perfil. Consulte [Compatibilidade e importação](settings-and-controls#filament-profile-files).
 
-### Modelos de perfil
+### Perfis da comunidade
 
-**Bambu Lab PLA Basic** — Fornecem cores anunciadas, nomes, marcas e HD estimadas. São só de leitura. Retire cores que não possui, calibre e **Guarde como novo perfil**. As referências não garantem um lote ou condição de observação. São não oficiais, não aprovações de fornecedores.
+**Importar perfil → Perfis da comunidade…** lista perfis de filamento partilhados através do repositório GitHub do Kromacut. **Transferir** guarda um como perfil seu e seleciona-o; a partir daí funciona offline e pode ser editado como qualquer outro perfil. Cada entrada mostra a impressora, o bico, as alturas de camada, o fundo e a iluminação com que foi medida.
 
-**Snapmaker U1 · SnapSpeed PLA** — As quatro matrizes foram medidas numa U1 com PLA SnapSpeed branco, preto, amarelo e vermelho, camadas de 0,08 mm e primeira camada de 0,2 mm. Escolha **Usar 0,08 mm** para aplicar a calibração. Guarde ou exporte o modelo sem alterações para conservar as 4096 medições. Confirme as cores com as suas bobinas.
+Os antigos modelos integrados também estão lá. **Snapmaker U1 · SnapSpeed PLA** inclui quatro matrizes medidas numa U1 com PLA branco, preto, amarelo e vermelho, camadas de 0,08 mm e primeira camada de 0,2 mm; defina as mesmas alturas de camada para as usar. **Bambu Lab PLA Basic (estimated)** usa cores anunciadas e HD estimadas: retire as cores que não possui e calibre as suas bobinas.
+
+Consulte [Perfis e paletas da comunidade](community-profiles) para saber o que significam os detalhes e quando calibrar os seus.
 
 ## Correspondência normal
 
-Com **Correspondência de cor melhorada desligada**, os filamentos ordenam-se do escuro ao claro por luminância e calculam-se transições, não pela ordem de adição. O mapeamento de alturas usa também luminância: normaliza brilho entre píxeis não transparentes mais escuro e mais claro, coloca esse intervalo entre fundação e topo e ajusta a camadas imprimíveis. Matizes diferentes com igual brilho podem receber a mesma altura independentemente da cor. Repetições, separação, pontilhamento e otimizador ficam inativos.
+Com **Correspondência de cor melhorada desligada**, os filamentos ordenam-se do escuro ao claro por luminância e calculam-se transições, não pela ordem de adição. O mapeamento de alturas usa também luminância: normaliza brilho entre píxeis não transparentes mais escuro e mais claro, coloca esse intervalo entre fundação e topo e ajusta a camadas imprimíveis. Com uma **Camada de base**, os píxeis mais escuros vão para a superfície prevista mais escura e não para a base descoberta, que pode ser mais clara. Matizes diferentes com igual brilho podem receber a mesma altura independentemente da cor. Repetições, separação, pontilhamento e otimizador ficam inativos.
 
 Use esta base simples para relevo guiado por brilho. A correspondência melhorada considera cor na sequência e atribuição de alturas, sendo adequada quando importam diferenças de matiz.
 
@@ -75,7 +78,7 @@ Um limite entre fronteiras válidas arredonda para baixo. Se as transições nor
 
 _Esquema. As faixas representam sequências de materiais, não misturas previstas._
 
-A fundação tem de atingir cerca de 95% de opacidade em cada canal RGB modelado. Um limite insuficiente rejeita em vez de tratar suporte translúcido como opaco. Aumente o limite ou use um filamento adequado à fundação com HD menor.
+Sem uma **Camada de base**, a fundação tem de atingir cerca de 95% de opacidade em cada canal RGB modelado. Um limite insuficiente rejeita em vez de tratar suporte translúcido como opaco. Aumente o limite ou use um filamento adequado à fundação com HD menor. Com uma base, a primeira cor pode ficar fina e deixar a base transparecer, e a Altura máxima inclui a base.
 
 A compressão pode eliminar cores intermédias úteis. Não é uma escala uniforme da mesma imagem. Em **Pintura plana**, o suporte é geometria adicional e a primeira camada difere do relevo. Verifique dimensões completas em **Modelo** e no laminador; Altura máxima não inclui a espessura do suporte.
 
@@ -233,9 +236,31 @@ Ative **Pilhas por região** para dar a cada cor da imagem a sua própria pilha 
 - As impressões em relevo precisam de mais trocas de ferramenta do que a sequência partilhada. As placas de pintura plana ficam normalmente mais finas, com aproximadamente o mesmo número de trocas de ferramenta.
 - O pontilhado de altura não se aplica, e as pilhas por região não podem ser combinadas com o modo multicabeças. Com a preservação da separação de cores ativa, as cores que ela mantém separadas continuam separadas nas suas próprias pilhas, dentro do seu limite. São planeadas até 128 cores da imagem, menos em imagens muito grandes; acima disso, o modelo usa a sequência partilhada, por isso reduza primeiro as paletas grandes em 2D.
 
+## Camada de base
+
+Em **Base**, **Camada de base** adiciona uma primeira camada de um filamento do teu perfil sob todo o modelo, por exemplo um verso preto ou branco uniforme. A base tem a espessura de uma primeira camada, com a altura de **Primeira camada** com que o modelo é criado; na Pintura plana virada para baixo, é arredondada para cima para camadas normais inteiras. A pintura automática planeia as suas próprias cores por cima: a primeira cor já não tem de ser uma fundação opaca, por isso a base pode transparecer através das camadas finas, e as cores previstas têm isso em conta. **Nenhuma** não adiciona base, como antes. Se eliminares o filamento da base do perfil, a escolha volta a Nenhuma.
+
+- Escolher o filamento com que a pintura automática começaria de qualquer forma não muda nada, porque esse filamento já é a fundação.
+- A base funciona com todos os métodos de impressão da pintura automática. Com a sequência de trocas partilhada, a impressão começa no filamento da base. Na Pintura plana virada para cima é a camada de baixo, e na Pintura plana virada para baixo é o verso da placa, impresso por último. As pilhas por região e o modo multicabeças mantêm-na como primeira camada de cada cor.
+- O filamento oculto nunca substitui a base. Só imprime camadas ocultas acima dela.
+- **Altura máxima** inclui a base.
+
+Mudar a base volta a executar a pintura automática, por isso os resultados são atualizados e o modelo fica marcado como desatualizado. As instruções de impressão acrescentam uma caixa **Camada de base** que indica o filamento da base.
+
+## Filamento para material oculto
+
+No interior de uma impressão, as camadas de cima podem esconder totalmente o material. Em **Filamento oculto**, **Material oculto** imprime esse material com outro filamento do seu perfil, por exemplo um barato ou abundante. O Kromacut só considera o material oculto se esse filamento não mudar nenhuma cor prevista mais de ΔE 1, por isso uma base escura fina sobre um filamento oculto claro fica como está. **Auto** mantém a base e o fundo como antes, tal como escolher o filamento da base.
+
+- Na Pintura plana e com pilhas por região, o filamento oculto imprime as camadas inferiores ocultas de cada cor e o fundo sob as colunas mais curtas. É mais um objeto de filamento, chamado Filler, a menos que o mesmo filamento imprima também camadas visíveis.
+- Com a sequência de trocas partilhada só podem mudar as camadas ocultas sob todas as cores, por isso normalmente nada fica oculto. Quando fica, a impressão começa com o filamento oculto, a seguir à camada de base, se estiver definida, e troca depois para a base.
+- No modo multicabeças, o filamento oculto vai para uma cabeça livre. Sem cabeça livre, vai para uma cabeça cujo filamento essas camadas já não precisam, e o plano das cabeças acrescenta um ponto de troca depois dessas camadas. Se não sobrar nenhuma cabeça livre, essas camadas mantêm o seu próprio filamento, e a linha sob a opção indica-o.
+- A linha sob a opção mostra que parte do modelo o filamento oculto imprime e quantas trocas ou trocas de ferramenta acrescenta ou poupa. Também avisa quando uma camada tem mais filamentos do que **Máx. de filamentos por camada**.
+
+Mudar o filamento oculto marca o modelo como desatualizado sem voltar a executar a pintura automática, por isso volte a gerá-lo para o aplicar. A pré-visualização 3D mostra essas partes na cor dele, e o intervalo de camadas mostra-as dentro do modelo. As instruções de impressão acrescentam uma caixa **Filamento oculto** que indica o que carregar, exceto com a sequência de trocas partilhada, em que o plano de trocas inclui o filamento oculto.
+
 ## Impressão multicabeças
 
-Ativa o modo multicabeças no Auto-paint e escolhe 2–8 cabeças e uma profundidade de pesquisa. Ao criar o modelo, a ordem dos filamentos é analisada em segundo plano e cada região da imagem recebe o seu próprio filamento em cada camada. A pré-visualização mostra a mistura simulada; as cores físicas mostram o filamento real. O modo multicabeças e o Flat Paint excluem-se mutuamente.
+Ativa o modo multicabeças na pintura automática e escolhe 2–8 cabeças e uma profundidade de pesquisa. Ao criar o modelo, a ordem dos filamentos é analisada em segundo plano e cada região da imagem recebe o seu próprio filamento em cada camada. A pré-visualização mostra a mistura simulada; as cores físicas mostram o filamento real. O modo multicabeças e a pintura plana excluem-se mutuamente.
 
 Ativar **Modo multicabeças** desativa **Pintura plana** e **Pilhas por região**, e ativar qualquer uma destas opções desativa **Modo multicabeças**. Uma nota breve junto ao interruptor indica que modo foi desativado.
 
@@ -243,6 +268,6 @@ Após criar o modelo com sucesso, segue o plano das cabeças nas instruções de
 
 Se a análise falhar ou não encontrar uma disposição utilizável que melhore o resultado, é criado o modelo normal de uma só cabeça e são apresentadas a cor inicial, as instruções de mudança de cor e uma notificação. Alterar a imagem cancela a análise pendente; cria novamente o modelo para a nova imagem.
 
-Para sequências, janelas, profundidade da pesquisa e o processo completo, consulta [Impressão multicabeças](multi-head-printing).
+As impressões de calibração usam o mesmo número de cabeças enquanto o modo multicabeças estiver ativo; consulta [Fluxos de calibração](calibration-workflows). Para sequências, janelas, profundidade da pesquisa e o processo completo, consulta [Impressão multicabeças](multi-head-printing).
 
 Seguinte: [Pintura plana](flat-paint), [Fluxos de calibração](calibration-workflows) ou [Geração e exportação](generating-exporting-output).

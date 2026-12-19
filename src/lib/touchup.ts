@@ -5,6 +5,8 @@
  * the palette that then flow into color slicing and the 3D model.
  */
 
+import { formatHexRgb, parseHexRgb } from './colorSpace.ts';
+
 /** A canvas-free view of RGBA pixel data (structurally matches ImageData). */
 export interface PixelSurface {
     data: Uint8ClampedArray;
@@ -16,25 +18,22 @@ export interface PixelSurface {
  * One horizontal run of a brush stamp, relative to the cursor pixel:
  * paint columns `dx0..dx1` (inclusive) on row `dy`.
  */
-export interface BrushSpan {
+interface BrushSpan {
     dy: number;
     dx0: number;
     dx1: number;
 }
 
 /** A brush span clipped and positioned within an image. */
-export interface PositionedBrushSpan {
+interface PositionedBrushSpan {
     y: number;
     x0: number;
     x1: number;
 }
 
-/** Parses a six-digit brush color into RGB channels. */
+/** Parses a `#rgb` or `#rrggbb` brush color into RGB channels; null when unreadable. */
 export function parseHexColor(hex: string): [number, number, number] | null {
-    const match = /^#?([0-9a-f]{6})$/i.exec(hex);
-    if (!match) return null;
-    const value = Number.parseInt(match[1], 16);
-    return [(value >> 16) & 0xff, (value >> 8) & 0xff, value & 0xff];
+    return parseHexRgb(hex);
 }
 
 /**
@@ -274,11 +273,7 @@ export function wrapTextLines(
 
 /** Formats RGB channels as a lowercase `#rrggbb` string. */
 export function rgbToHex(r: number, g: number, b: number): string {
-    const channel = (v: number) =>
-        Math.max(0, Math.min(255, Math.round(v)))
-            .toString(16)
-            .padStart(2, '0');
-    return `#${channel(r)}${channel(g)}${channel(b)}`;
+    return formatHexRgb(r, g, b);
 }
 
 /**

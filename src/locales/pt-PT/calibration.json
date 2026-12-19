@@ -189,7 +189,7 @@
       "discriminator": "discriminante",
       "fallback": "alternativa de recurso"
     },
-    "boardSummary": "{{width}} x {{height}} mm / {{targets}} / {{candidates}}",
+    "boardSummary": "{{width}} × {{height}} mm / {{targets}} / {{candidates}}",
     "targetCount_one": "{{count}} alvo",
     "targetCount_other": "{{count}} alvos",
     "candidateCount_one": "{{count}} candidato",
@@ -373,5 +373,23 @@
     "matrixSaveFailed": "Não foi possível guardar a matriz de empilhamentos",
     "matrixDeleteFailed": "Não foi possível eliminar a matriz de empilhamentos",
     "targetLimit_many": "Pode selecionar até {{count}} cores-alvo."
+  },
+  "heads": {
+    "empty": "VAZIA",
+    "headLoad": "C{{head}} {{filament}}",
+    "headSwap": "C{{head}} {{from}} → {{to}}",
+    "beforePrinting": "Antes de imprimir",
+    "noPause": "Não é preciso pausa: todos os filamentos cabem nas cabeças.",
+    "pauseAtLayer": "Pausa na camada {{layer}} (M600), depois recarregue:",
+    "hdBatchHint": "Um 3MF por cada lote que cabe nas suas cabeças. Se for preciso, cada lote faz uma pausa no topo da base para carregar as cores da cunha.",
+    "hdPrinterInfo": "Impressora de {{heads}} cabeças (do modo multicabeças). Cunhas: {{wedges}} · Lotes: {{batches}}",
+    "batchTitle": "Lote {{index}} de {{total}}",
+    "batchWedges": "Cunhas: {{wedges}}",
+    "saved": "Guardado",
+    "slicerHint": "No slicer, selecione um perfil de impressora de {{heads}} cabeças. Cada cabeça mostra o filamento com que começa.",
+    "proofSchedule": "Plano das cabeças ({{heads}} cabeças)",
+    "matrixChoose": "Escolha 2–{{max}} pela ordem do perfil.",
+    "matrixPinned": "Impressora de {{heads}} cabeças (do modo multicabeças): cada camada da placa pode usar qualquer filamento, por isso cada filamento precisa da sua própria cabeça. Assim, a placa tem no máximo {{max}} filamentos e imprime sem pausas.",
+    "matrixTooMany": "Esta matriz usa {{filaments}} filamentos, mais do que as suas {{heads}} cabeças, por isso é transferida como ficheiro de bico único/AMS."
   }
 }

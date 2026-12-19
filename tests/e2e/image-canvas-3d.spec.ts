@@ -1,8 +1,16 @@
-import { expect, test, type Page } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
+import { expect, test, type Page } from '@playwright/test';
+import { decodePng } from '../imageFixtures';
 import { inspectMeshIntegrity } from '../meshDiagnostics';
+import {
+    buildHistoryCount,
+    downloadModelFile,
+    lastBuildRecord,
+    parse3mfMeshXml,
+    read3mfModelXml,
+} from './helpers/model3d';
+import { STORAGE_KEYS } from '../../src/lib/storageKeys';
+import { currentSize, testAssetPath, TWO_COLOR_PROFILE_PATH } from './helpers/workspace';
 
 type Reads = { bitmaps: number; closes: number; images: number };
 type Build = {
@@ -13,10 +21,10 @@ type Build = {
 type Diagnostics = { lastBuild?: Build; buildHistory: Build[] };
 
 async function prepare(page: Page, fallback = false) {
-    await page.addInitScript((fallback) => {
+    await page.addInitScript(({ fallback, key }) => {
         localStorage.clear();
         localStorage.setItem(
-            'kromacut.autopaint.v1',
+            key,
             JSON.stringify({ schemaVersion: 2, filaments: [], paintMode: 'manual' })
         );
         localStorage.setItem(
@@ -58,7 +66,7 @@ async function prepare(page: Page, fallback = false) {
                 return image;
             }) as typeof createImageBitmap;
         }
-    }, fallback);
+    }, { fallback, key: STORAGE_KEYS.autoPaint });
     await page.goto('/app');
 }
 
@@ -72,19 +80,13 @@ async function importFixture(page: Page, bits: number) {
     // swatches with an <img> geometry decode assigns both halves to one layer.
     await page
         .getByTestId('image-file-input')
-        .setInputFiles(
-            fileURLToPath(new URL(`../assets/close-colors-display-p3-${bits}.png`, import.meta.url))
-        );
-    await expect(page.getByText('Current', { exact: true }).locator('..')).toContainText('32x32');
+        .setInputFiles(testAssetPath(`close-colors-display-p3-${bits}.png`));
+    await expect(currentSize(page)).toContainText('32 × 32');
     await expect(page.getByTestId('quantize-apply')).toBeEnabled();
 }
 
 async function build(page: Page) {
-    const before = await page.evaluate(
-        () =>
-            (window as unknown as { __KROMACUT_E2E: Diagnostics }).__KROMACUT_E2E.buildHistory
-                .length
-    );
+    const before = await buildHistoryCount(page);
     await expect(page.getByTestId('build-3d-model')).toBeEnabled();
     await page.getByTestId('build-3d-model').click();
     await expect
@@ -98,9 +100,7 @@ async function build(page: Page) {
             )
         )
         .toBeGreaterThan(before);
-    return page.evaluate(
-        () => (window as unknown as { __KROMACUT_E2E: Diagnostics }).__KROMACUT_E2E.lastBuild!
-    );
+    return (await lastBuildRecord<Build>(page))!;
 }
 
 async function expectLayers(page: Page) {
@@ -109,25 +109,45 @@ async function expectLayers(page: Page) {
     expect(result.layerMetrics.map((layer) => layer.activePixelCount)).toEqual([1024, 512]);
 }
 
-async function expectExportedLayers(page: Page) {
-    await page.getByTestId('download-3d-model').click();
-    const pending = page.waitForEvent('download');
-    await page.getByTestId('download-3mf').click();
-    const bytes = await readFile((await (await pending).path())!);
+/** The 3MF carries the build image losslessly, plus its thumbnails (#227). */
+async function expectExportedImage(bytes: Buffer) {
     const zip = await JSZip.loadAsync(bytes);
-    const xml = await zip.file('3D/3dmodel.model')!.async('string');
+    const png = async (path: string) => {
+        const file = zip.file(path);
+        expect(file, path).not.toBeNull();
+        return decodePng(await file!.async('uint8array'), path);
+    };
+    const source = await png('Metadata/kromacut-source.png');
+    expect([source.width, source.height]).toEqual([32, 32]);
+    const colors = new Map<string, number>();
+    for (let p = 0; p < source.rgba.length; p += 4) {
+        const key = Array.from(source.rgba.subarray(p, p + 4)).join(',');
+        colors.set(key, (colors.get(key) ?? 0) + 1);
+    }
+    // The two closely spaced halves stay apart, as they do in the model.
+    expect([...colors.values()]).toEqual([512, 512]);
+    for (const [path, size] of [
+        ['Metadata/thumbnail.png', 512],
+        ['Metadata/plate_1.png', 512],
+        ['Metadata/plate_1_small.png', 128],
+    ] as const) {
+        const thumbnail = await png(path);
+        expect([thumbnail.width, thumbnail.height], path).toEqual([size, size]);
+    }
+    const rels = await zip.file('_rels/.rels')!.async('string');
+    expect(rels).toContain(
+        'Target="/Metadata/thumbnail.png" Id="rel2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/thumbnail"'
+    );
+}
+
+async function expectExportedLayers(page: Page) {
+    const { bytes } = await downloadModelFile(page, '3mf');
+    await expectExportedImage(bytes);
+    const xml = await read3mfModelXml(bytes);
     const meshes = xml.match(/<mesh>[\s\S]*?<\/mesh>/g)!;
     expect(meshes).toHaveLength(2);
     for (const [index, mesh] of meshes.entries()) {
-        const positions = Float32Array.from(
-            [...mesh.matchAll(/<vertex x="([^"]+)" y="([^"]+)" z="([^"]+)"\s*\/>/g)].flatMap(
-                (vertex) => vertex.slice(1).map(Number)
-            )
-        );
-        const indices = [
-            ...mesh.matchAll(/<triangle v1="(\d+)" v2="(\d+)" v3="(\d+)"[^>]*\/>/g),
-        ].flatMap((triangle) => triangle.slice(1).map(Number));
-        const report = inspectMeshIntegrity({ positions, indices });
+        const report = inspectMeshIntegrity(parse3mfMeshXml(mesh));
         expect(report.isValid, JSON.stringify(report)).toBe(true);
         expect(report.signedVolume).toBeCloseTo(
             (index === 0 ? 1024 : 512) * 0.2 * 0.2 * (index === 0 ? 0.2 : 0.12),
@@ -135,6 +155,40 @@ async function expectExportedLayers(page: Page) {
         );
     }
 }
+
+test('@smoke a failed canvas read leaves a printable worker 3MF without dangling image references', async ({
+    page,
+}) => {
+    await prepare(page);
+    await importFixture(page, 8);
+    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('tab', { name: 'Manual', exact: true }).click();
+    await expectLayers(page);
+    // Fail only after the build, when the mesh worker requests the optional artwork.
+    const warnings: string[] = [];
+    page.on('console', (message) => {
+        if (message.type() === 'warning') warnings.push(message.text());
+    });
+    await page.evaluate(() => {
+        const original = CanvasRenderingContext2D.prototype.getImageData;
+        CanvasRenderingContext2D.prototype.getImageData = function (...args) {
+            if (args[2] === 32 && args[3] === 32) throw new RangeError('canvas read failed');
+            return original.apply(this, args);
+        };
+    });
+    const { bytes } = await downloadModelFile(page, '3mf');
+    expect(warnings.some((warning) => warning.includes('could not read canvas rows'))).toBe(true);
+    const zip = await JSZip.loadAsync(bytes);
+    expect(zip.file(/\.png$/)).toHaveLength(0);
+    expect(await zip.file('_rels/.rels')!.async('string')).not.toContain('thumbnail');
+    expect(await zip.file('Metadata/model_settings.config')!.async('string')).not.toContain(
+        'thumbnail_file'
+    );
+    const meshes = (await read3mfModelXml(bytes)).match(/<mesh>[\s\S]*?<\/mesh>/g)!;
+    expect(meshes).toHaveLength(2);
+    for (const mesh of meshes)
+        expect(inspectMeshIntegrity(parse3mfMeshXml(mesh)).isValid).toBe(true);
+});
 
 for (const bits of [8, 16]) {
     for (const fallback of [false, true]) {
@@ -198,11 +252,7 @@ test('@smoke Auto-paint analysis and Palette Proof read the shared profiled pixe
         .evaluateAll((elements) => elements.map((element) => element.getAttribute('title')!));
     expect(colors).toHaveLength(2);
     await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
-    await page
-        .getByTestId('autopaint-profile-import-input')
-        .setInputFiles(
-            fileURLToPath(new URL('../assets/filament-profiles/2_Colors.kapp', import.meta.url))
-        );
+    await page.getByTestId('autopaint-profile-import-input').setInputFiles(TWO_COLOR_PROFILE_PATH);
     await expect(page.getByTestId('build-3d-model')).toBeEnabled({ timeout: 60_000 });
     await page.getByRole('button', { name: 'Preview', exact: true }).click();
     const preview = page.getByRole('alertdialog');
@@ -221,7 +271,7 @@ test('@smoke Auto-paint analysis and Palette Proof read the shared profiled pixe
             );
         });
     expect(pixels.sort()).toEqual([...colors].sort());
-    await preview.getByRole('button', { name: 'Close', exact: true }).click();
+    await preview.getByRole('button', { name: 'Close', exact: true }).first().click();
     await page.getByRole('button', { name: 'Calibrate', exact: true }).click();
     const dialog = page.getByRole('alertdialog');
     await dialog.getByRole('tab', { name: 'Palette Proof' }).click();

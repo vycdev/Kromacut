@@ -59,11 +59,14 @@ for (const viewport of [
             await page.goto(`/docs/${doc.slug}`);
             const article = page.getByRole('article', { name: doc.title, exact: true });
             await expect(article).toBeVisible();
+            const contents = page.getByRole('button', { name: 'Contents', exact: true });
+            if (viewport.width === 390) await contents.click();
             await expect(
                 page
                     .getByRole('navigation', { name: 'Documentation', exact: true })
                     .locator(`a[href="/docs/${doc.slug}"]`)
             ).toHaveAttribute('aria-current', 'page');
+            if (viewport.width === 390) await contents.click();
             await expect(article.locator('img')).toHaveCount(doc.images.length);
             for (const alt of doc.images) {
                 const illustration = article.getByRole('img', { name: alt, exact: true });
@@ -89,11 +92,41 @@ for (const viewport of [
             expect(
                 await page.evaluate(() => document.documentElement.scrollWidth)
             ).toBeLessThanOrEqual(viewport.width);
+            // Only the guide pane scrolls. A hidden table header mustn't stretch the page.
+            expect(
+                await page.evaluate(() => document.documentElement.scrollHeight)
+            ).toBeLessThanOrEqual(viewport.height);
             await article.locator('h1').scrollIntoViewIfNeeded();
             await page.screenshot({ path: test.info().outputPath(`${doc.slug}-page.png`) });
         }
     });
 }
+
+test('@docs each next guide gets a full-width link, including multiple choices', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 375, height: 844 });
+    await page.goto('/docs/overview');
+    const article = page.getByRole('article');
+    const next = article.getByRole('link', { name: 'Next Quick start', exact: true });
+    await expect(next).toBeVisible();
+    expect((await next.boundingBox())!.width).toBeCloseTo((await article.boundingBox())!.width, 0);
+    await next.press('Enter');
+    await expect(page).toHaveURL(/\/docs\/quick-start$/);
+    const choices = article.getByRole('navigation', { name: 'Next' }).getByRole('link');
+    await expect(choices).toHaveCount(3);
+    const articleWidth = (await article.boundingBox())!.width;
+    for (const link of await choices.all()) {
+        expect((await link.boundingBox())!.width).toBeGreaterThan(articleWidth - 4);
+    }
+    await choices.last().click();
+    await expect(page.locator('#before-you-export')).toBeInViewport();
+    await page.goto('/ja/docs/overview');
+    await expect(article.getByRole('link', { name: /^次へ/ })).toHaveAttribute(
+        'href',
+        '/ja/docs/quick-start'
+    );
+});
 
 test('@docs direct anchor and keyboard navigation work', async ({ page }) => {
     await page.goto('/docs/generating-exporting-output#print-instructions');
@@ -103,19 +136,24 @@ test('@docs direct anchor and keyboard navigation work', async ({ page }) => {
     await target.focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/docs\/3d-mode$/);
-    await expect(page.getByRole('article', { name: '3D Mode', exact: true })).toBeVisible();
+    await expect(page.getByRole('article', { name: '3D mode', exact: true })).toBeVisible();
 });
 
 test('@docs mobile navigation leaves room to read and closes after selection', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/docs/3d-mode');
     const contents = page.getByRole('button', { name: 'Contents', exact: true });
-    const headings = page.getByRole('button', { name: 'On This Page', exact: true });
+    const headings = page.getByRole('button', { name: 'On this page', exact: true });
     await expect(contents).toHaveAttribute('aria-expanded', 'false');
     await expect(headings).toHaveAttribute('aria-expanded', 'false');
-    expect((await page.getByRole('main').boundingBox())!.height).toBeGreaterThan(550);
-
+    const guide = (await page.getByRole('main').boundingBox())!;
+    expect(guide.height).toBeGreaterThan(700);
+    expect((await contents.boundingBox())!.y).toBe((await headings.boundingBox())!.y);
+    expect((await headings.boundingBox())!.y).toBeLessThan(guide.y);
+    await headings.click();
+    await expect(headings).toHaveAttribute('aria-expanded', 'true');
     await contents.click();
+    await expect(headings).toHaveAttribute('aria-expanded', 'false');
     await expect(contents).toHaveAttribute('aria-expanded', 'true');
     await page
         .getByRole('navigation', { name: 'Documentation', exact: true })
@@ -132,6 +170,24 @@ test('@docs mobile navigation leaves room to read and closes after selection', a
         .click();
     await expect(headings).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('#face-up-no-clear-layer')).toBeInViewport();
+
+    // Both current links are below the first screenful of their short menus.
+    await page.goto('/docs/auto-paint#height-dithering');
+    await expect(page.locator('#height-dithering')).toBeInViewport();
+    const current = page.locator('#docs-headings-panel [aria-current="location"]');
+    await headings.click();
+    await expect(current).toHaveAttribute('href', '/docs/auto-paint#height-dithering');
+    await expect(current).toBeInViewport();
+    await contents.click();
+    await expect(page.locator('#docs-contents-panel [aria-current="page"]')).toBeInViewport();
+    await expect(page.locator('#height-dithering')).toBeInViewport();
+
+    // A long jump can skip every heading between the starting and ending paragraphs.
+    await contents.click();
+    await page.getByRole('main').evaluate((main) => main.scrollTo(0, main.scrollHeight));
+    await headings.click();
+    await expect(current).toHaveAttribute('href', '/docs/auto-paint#multi-head-printing');
+    await expect(current).toBeInViewport();
 });
 
 test('@docs static pages keep every guide and illustration without JavaScript', async ({

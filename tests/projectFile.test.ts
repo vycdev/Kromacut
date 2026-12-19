@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import JSZip from 'jszip';
+import { referenceFilamentsFromPalettes } from '../src/lib/filamentMatch.ts';
+import { importSupplierPalette } from '../src/lib/paletteManager.ts';
 import {
     checkZipDirectory,
     decodeProject,
     encodeProject,
     readProjectState,
 } from '../src/lib/projectFile.ts';
-import { loadViteModule } from './helpers/viteModule.ts';
+import {MAX_MAX_FILAMENTS_PER_LAYER, MIN_MAX_FILAMENTS_PER_LAYER} from '../src/lib/regionStacks.ts';
 
 const image = new Blob(
     [
@@ -42,6 +45,36 @@ test('project ZIP round-trips the image, optional settings and custom palette me
         new Uint8Array(await reopened.image.arrayBuffer()),
         new Uint8Array(await image.arrayBuffer())
     );
+});
+
+test('a project carries supplier colors into Closest filaments on a fresh device', async () => {
+    const supplier = { brand: 'Bambu Lab', line: 'PLA Basic', material: 'PLA' as const };
+    const palette = {
+        id: 'sup_bambu-pla-basic',
+        name: 'Bambu Lab PLA Basic',
+        version: 2,
+        createdAt: 1,
+        updatedAt: 1,
+        colors: ['#FFFFFF', '#000000'],
+        colorNames: ['White', 'Black'],
+        disabledColors: [1],
+        supplier,
+    };
+    const state = readProjectState({});
+    state.quantize.paletteIds = [palette.id];
+    state.quantize.palettes = [palette];
+    const reopened = await decodeProject(await encodeProject({ state, image }));
+    const [snapshot] = reopened.state.quantize.palettes;
+    assert.deepEqual(snapshot.supplier, supplier);
+    const restored = importSupplierPalette([], snapshot).palettes;
+    assert.deepEqual(referenceFilamentsFromPalettes(restored).map((f) => f.id), [
+        'bambu-pla-basic/white',
+    ]);
+
+    const invalid = { ...palette, supplier: { ...supplier, material: 'unknown' } };
+    const parsed = readProjectState({ quantize: { palettes: [invalid] } });
+    assert.equal(parsed.quantize.palettes[0].supplier, undefined);
+    assert.deepEqual(parsed.quantize.palettes[0].colors, palette.colors);
 });
 
 test('reads the current image from the earlier project prototype', async () => {
@@ -101,9 +134,6 @@ test('Per-region stacks and its filament limit round-trip within their bounds', 
     assert.equal(reopened.state.working3D.regionStacksMaxFilaments, 3);
     const clamped = readProjectState({ working3D: { regionStacksMaxFilaments: 99 } });
     assert.equal(clamped.working3D.regionStacksMaxFilaments, undefined);
-    const { MIN_MAX_FILAMENTS_PER_LAYER, MAX_MAX_FILAMENTS_PER_LAYER } = await loadViteModule<
-        typeof import('../src/lib/regionStacks.ts')
-    >('/src/lib/regionStacks.ts');
     for (const [limit, kept] of [
         [MIN_MAX_FILAMENTS_PER_LAYER, true],
         [MAX_MAX_FILAMENTS_PER_LAYER, true],
@@ -213,4 +243,79 @@ test('several checked palettes round-trip, and single-palette files still open',
     assert.deepEqual(single.quantize.paletteIds, ['c1']);
     assert.deepEqual(single.quantize.palettes[0]?.colors, ['#112233', '#445566']);
     assert.deepEqual(readProjectState({ quantize: { paletteId: 'auto' } }).quantize.paletteIds, []);
+});
+
+test('the hidden-material filler round-trips, and missing or invalid values load as Auto', async () => {
+    const state = readProjectState({ working3D: { fillerFilamentId: 'gray' } });
+    const reopened = await decodeProject(await encodeProject({ state, image }));
+    assert.equal(reopened.state.working3D.fillerFilamentId, 'gray');
+    // An ID no longer in the profile is kept; the app treats it as Auto.
+    const unknown = readProjectState({ working3D: { fillerFilamentId: 'deleted' } });
+    const reopenedUnknown = await decodeProject(await encodeProject({ state: unknown, image }));
+    assert.equal(reopenedUnknown.state.working3D.fillerFilamentId, 'deleted');
+    assert.equal(readProjectState({ working3D: { fillerFilamentId: null } }).working3D.fillerFilamentId, null);
+    assert.equal(readProjectState({ working3D: { fillerFilamentId: 7 } }).working3D.fillerFilamentId, null);
+    assert.equal('fillerFilamentId' in readProjectState({}).working3D, false);
+});
+
+/** A project with undo history, saved by the JSZip encoder before projects moved to fflate. */
+const jszipProject = readFileSync(new URL('./assets/projects/jszip-history.kproj', import.meta.url));
+
+async function assertJszipFixture(file: Blob) {
+    const project = await decodeProject(file);
+    assert.equal(project.state.name, 'JSZip fixture');
+    assert.equal(project.state.print.layerHeight, 0.16);
+    assert.equal(project.state.quantize.algorithm, 'wu');
+    assert.equal(project.image.type, 'image/png');
+    const history = project.history!;
+    assert.equal(history.appVersion, '4.6.0');
+    assert.equal(history.unreadable, 0);
+    assert.deepEqual(
+        history.past.map((step) => step.kind),
+        ['image', 'op', 'patch']
+    );
+    const patch = history.past[2];
+    assert.ok(patch.kind === 'patch');
+    assert.deepEqual([patch.x, patch.y, patch.text?.text], [1, 2, 'Hi']);
+    assert.equal(history.current?.kind, 'op');
+    assert.deepEqual(
+        history.future.map((step) => step.kind),
+        ['op', 'image']
+    );
+    return project;
+}
+
+test('opens projects the JSZip encoder saved, stored or deflated', async () => {
+    const project = await assertJszipFixture(new Blob([jszipProject]));
+    // The same archive with every entry deflated, as other ZIP tools may save it.
+    const source = await JSZip.loadAsync(jszipProject);
+    const deflated = new JSZip();
+    for (const [name, entry] of Object.entries(source.files)) {
+        if (!entry.dir) deflated.file(name, await entry.async('uint8array'));
+    }
+    await assertJszipFixture(
+        await deflated.generateAsync({ type: 'blob', compression: 'DEFLATE' })
+    );
+    // Saving it again writes the same entries, which JSZip (and so older builds) still reads.
+    const saved = await encodeProject(project);
+    const reread = await JSZip.loadAsync(await saved.arrayBuffer());
+    assert.deepEqual(Object.keys(reread.files).sort(), Object.keys(source.files).sort());
+    for (const name of Object.keys(source.files)) {
+        if (source.files[name].dir || name === 'project.json') continue;
+        assert.deepEqual(
+            await reread.files[name].async('uint8array'),
+            await source.files[name].async('uint8array'),
+            name
+        );
+    }
+    await assertJszipFixture(saved);
+});
+
+test('an entry that declares more expanded bytes than its limit is refused unread', async () => {
+    const archive = new JSZip();
+    archive.file('project.json', JSON.stringify({ format: 'kromacut-project', version: 1, state: {} }));
+    archive.file('image.png', new Uint8Array(129 * 1024 * 1024 + 1), { compression: 'DEFLATE' });
+    const file = await archive.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+    assert.ok(file.size < 1024 * 1024);
+    await assert.rejects(decodeProject(file), { message: 'tooLarge' });
 });

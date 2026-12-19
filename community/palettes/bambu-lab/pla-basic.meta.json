@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "brand": "Bambu Lab",
+  "line": "PLA Basic",
+  "material": "PLA",
+  "contributor": "vycdev",
+  "source": {
+    "url": "https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf",
+    "kind": "manufacturer",
+    "checkedOn": "2026-11-19",
+    "redistribution": "Existing chart transcription. The manufacturer did not specify a license on the chart."
+  },
+  "manufacturerUrl": "https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf"
+}

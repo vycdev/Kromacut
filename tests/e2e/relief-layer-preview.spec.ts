@@ -1,39 +1,32 @@
 import { expect, test } from '@playwright/test';
 import { chooseManualPaint } from './helpers/paintMode';
+import { uploadStripesPng } from './helpers/testImages';
+import { initAppStorage } from './helpers/workspace';
 
 test('@smoke relief layer handles step physical boundaries with the keyboard', async ({ page }) => {
-    await page.addInitScript(() => {
-        localStorage.clear();
-        Object.assign(window, { __KROMACUT_E2E: { buildHistory: [] } });
-        localStorage.setItem(
-            'kromacut:3d-print-settings',
-            JSON.stringify({
+    await initAppStorage(page, {
+        storage: {
+            'kromacut:3d-print-settings': {
                 pixelSize: 0.1,
                 layerHeight: 0.12,
                 slicerFirstLayerHeight: 0.2,
                 smoothMeshingStrength: 'none',
-            })
-        );
+            },
+        },
+        e2eHook: true,
     });
     await page.goto('/app');
-    const png = await page.evaluate(() => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 130;
-        canvas.height = 20;
-        const ctx = canvas.getContext('2d')!;
-        // Thirteen layers leave room to verify ten-layer moves without clamping.
-        for (let i = 0; i < 13; i++) {
+    // Thirteen layers leave room to verify ten-layer moves without clamping.
+    await uploadStripesPng(
+        page,
+        'thirteen-layer-relief.png',
+        130,
+        20,
+        Array.from({ length: 13 }, (_, i) => {
             const value = Math.round((i * 255) / 12);
-            ctx.fillStyle = `rgb(${value},${value},${value})`;
-            ctx.fillRect(i * 10, 0, 10, 20);
-        }
-        return canvas.toDataURL().split(',')[1];
-    });
-    await page.getByTestId('image-file-input').setInputFiles({
-        name: 'thirteen-layer-relief.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(png, 'base64'),
-    });
+            return `rgb(${value},${value},${value})`;
+        })
+    );
     await page.getByRole('button', { name: '3D', exact: true }).click();
     await chooseManualPaint(page);
     await page.getByTestId('build-3d-model').click();

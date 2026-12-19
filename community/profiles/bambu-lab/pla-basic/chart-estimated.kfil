@@ -1,0 +1,219 @@
+{
+  "id": "community-bambu-lab-pla-basic-estimated",
+  "name": "Bambu Lab PLA Basic (estimated)",
+  "version": 3,
+  "filaments": [
+    {
+      "id": "bambu-pla-basic/jade-white",
+      "color": "#FFFFFF",
+      "td": 0.71,
+      "name": "Jade White",
+      "brand": "Bambu Lab"
+    },
+    {
+      "id": "bambu-pla-basic/beige",
+      "color": "#F7E6DE",
+      "td": 0.63,
+      "name": "Beige",
+      "brand": "Bambu Lab"
+    },
+    {
+      "id": "bambu-pla-basic/light-gray",
+      "color": "#D1D3D5",
+      "td": 0.58,
+      "name": "Light Gray",
+      "brand": "Bambu Lab"
+    },
+    {
+      "id": "bambu-pla-basic/silver",
+      "color": "#A6A9AA",
+      "td": 0.41,
+      "name": "Silver",
+      "brand": "Bambu Lab"
+    },
+    {
+      "id": "bambu-pla-basic/gray",
+      "color": "#8E9089",
+      "td": 0.36,
+      "name": "Gray",
+      "brand": "Bambu Lab"
+    },
+    {
+      "id": "bambu-pla-basic/magenta",
+      "color": "#EC008C",
+      "td": 0.22,
+      "name": "Magenta",
+      "brand": "Bambu Lab"
+    },
+    {
+      "id": "bambu-pla-basic/pink",
+      "color": "#F55A74",
+      "td": 0.34,
+      "name": "Pink",
+      "brand": "Bambu Lab"
+    },
+    {
+      "id": "bambu-pla-basic/hot-pink",
+      "color": "#F5547C",
+      "td": 0.33,
+      "name": "Hot Pink",
+      "brand": "Bambu Lab"
+    },
+    {
+      "id": "bambu-pla-basic/orange",
+      "color": "#FF6A13",
+      "td": 0.37,
+      "name": "Orange",
+      "brand": "Bambu Lab"
+    },
+    {
+      "id": "bambu-pla-basic/pumpkin-orange",
+      "color": "#FF9016",
+      "td": 0.5,
+      "name": "Pumpkin Orange",
+      "brand": "Bambu Lab"
+    },
+    {
+      "id": "bambu-pla-basic/gold",
+      "color": "#E4BD68",
+      "td": 0.54,
+      "name": "Gold",
+      "brand": "Bambu Lab"
+    },
+    {
+      "id": "bambu-pla-basic/sunflower-yellow",
+      "color": "#FEC600",
+      "td": 0.58,
+      "name": "Sunflower Yellow",
+      "brand": "Bambu Lab"
+    },
+    {
+      "id": "bambu-pla-basic/yellow",
+      "color": "#F4EE2A",
+      "td": 0.65,
+      "name": "Yellow",
+      "brand": "Bambu Lab"
+    },
+    {
+      "id": "bambu-pla-basic/bright-green",
+      "color": "#BECF00",
+      "td": 0.57,
+      "name": "Bright Green",
+      "brand": "Bambu Lab"
+    },
+    {
+      "id": "bambu-pla-basic/bambu-green",
+      "color": "#00AE42",
+      "td": 0.39,
+      "name": "Bambu Green",
+      "brand": "Bambu Lab"
+    },
+    {
+      "id": "bambu-pla-basic/mistletoe-green",
+      "color": "#3F8E43",
+      "td": 0.34,
+      "name": "Mistletoe Green",
+      "brand": "Bambu Lab"
+    },
+    {
+      "id": "bambu-pla-basic/bronze",
+      "color": "#847D48",
+      "td": 0.38,
+      "name": "Bronze",
+      "brand": "Bambu Lab"
+    },
+    {
+      "id": "bambu-pla-basic/cocoa-brown",
+      "color": "#6F5034",
+      "td": 0.24,
+      "name": "Cocoa Brown",
+      "brand": "Bambu Lab"
+    },
+    {
+      "id": "bambu-pla-basic/brown",
+      "color": "#9D432C",
+      "td": 0.25,
+      "name": "Brown",
+      "brand": "Bambu Lab"
+    },
+    {
+      "id": "bambu-pla-basic/maroon-red",
+      "color": "#9D2235",
+      "td": 0.2,
+      "name": "Maroon Red",
+      "brand": "Bambu Lab"
+    },
+    {
+      "id": "bambu-pla-basic/red",
+      "color": "#C12E1F",
+      "td": 0.24,
+      "name": "Red",
+      "brand": "Bambu Lab"
+    },
+    {
+      "id": "bambu-pla-basic/turquoise",
+      "color": "#00B1B7",
+      "td": 0.44,
+      "name": "Turquoise",
+      "brand": "Bambu Lab"
+    },
+    {
+      "id": "bambu-pla-basic/cyan",
+      "color": "#0086D6",
+      "td": 0.37,
+      "name": "Cyan",
+      "brand": "Bambu Lab"
+    },
+    {
+      "id": "bambu-pla-basic/blue",
+      "color": "#0A2989",
+      "td": 0.21,
+      "name": "Blue",
+      "brand": "Bambu Lab"
+    },
+    {
+      "id": "bambu-pla-basic/cobalt-blue",
+      "color": "#0056B8",
+      "td": 0.29,
+      "name": "Cobalt Blue",
+      "brand": "Bambu Lab"
+    },
+    {
+      "id": "bambu-pla-basic/purple",
+      "color": "#5E43B7",
+      "td": 0.26,
+      "name": "Purple",
+      "brand": "Bambu Lab"
+    },
+    {
+      "id": "bambu-pla-basic/indigo-purple",
+      "color": "#482960",
+      "td": 0.17,
+      "name": "Indigo Purple",
+      "brand": "Bambu Lab"
+    },
+    {
+      "id": "bambu-pla-basic/blue-grey",
+      "color": "#5B6579",
+      "td": 0.28,
+      "name": "Blue Grey",
+      "brand": "Bambu Lab"
+    },
+    {
+      "id": "bambu-pla-basic/dark-gray",
+      "color": "#545454",
+      "td": 0.22,
+      "name": "Dark Gray",
+      "brand": "Bambu Lab"
+    },
+    {
+      "id": "bambu-pla-basic/black",
+      "color": "#000000",
+      "td": 0.08,
+      "name": "Black",
+      "brand": "Bambu Lab"
+    }
+  ],
+  "createdAt": 1795046400000,
+  "updatedAt": 1795046400000
+}

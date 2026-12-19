@@ -1,6 +1,9 @@
-import { readFile } from 'node:fs/promises';
 import JSZip from 'jszip';
 import { expect, test, type Page } from '@playwright/test';
+import { buildHistoryCount, downloadModelFile, lastBuildRecord } from './helpers/model3d';
+import { uploadRectsPng } from './helpers/testImages';
+import { STORAGE_KEYS } from '../../src/lib/storageKeys';
+import { openAutoPaintTab } from './helpers/workspace';
 
 type ExportSummary = {
     meshObjectNames: string[];
@@ -10,14 +13,13 @@ type ExportSummary = {
 };
 
 type HarnessWindow = Window & {
-    __KROMACUT_E2E: { buildHistory: unknown[]; lastBuild?: { status: string } };
     __KROMACUT_LAST_MESH?: unknown;
     __holdIdle: boolean;
     __releaseIdle: () => void;
 };
 
-async function summarize3MF(path: string): Promise<ExportSummary> {
-    const zip = await JSZip.loadAsync(await readFile(path));
+async function summarize3MF(bytes: Buffer): Promise<ExportSummary> {
+    const zip = await JSZip.loadAsync(bytes);
     const settings = (await zip.file('Metadata/model_settings.config')?.async('string')) ?? '';
     const project = JSON.parse(
         (await zip.file('Metadata/project_settings.config')?.async('string')) ?? '{}'
@@ -36,22 +38,16 @@ async function summarize3MF(path: string): Promise<ExportSummary> {
 }
 
 async function download3MF(page: Page) {
-    const item = page.getByTestId('download-3mf');
-    // The menu stays open after an export, so only toggle it when it is closed.
-    if (!(await item.isVisible())) await page.getByTestId('download-3d-model').click();
-    const [download] = await Promise.all([page.waitForEvent('download'), item.click()]);
-    return summarize3MF((await download.path())!);
+    const { bytes } = await downloadModelFile(page, '3mf');
+    return summarize3MF(bytes);
 }
-
-const completedBuilds = (page: Page) =>
-    page.evaluate(() => (window as unknown as HarnessWindow).__KROMACUT_E2E.buildHistory.length);
 
 test('@smoke a keyboard export during a rebuild never mixes the old mesh with the new settings', async ({
     page,
 }) => {
-    await page.addInitScript(() => {
+    await page.addInitScript((key) => {
         localStorage.setItem(
-            'kromacut.autopaint.v1',
+            key,
             JSON.stringify({
                 schemaVersion: 2,
                 paintMode: 'autopaint',
@@ -87,31 +83,22 @@ test('@smoke a keyboard export during a rebuild never mixes the old mesh with th
             w.__holdIdle = false;
             for (const callback of held.splice(0)) nativeRequestIdle(callback, { timeout: 300 });
         };
-    });
+    }, STORAGE_KEYS.autoPaint);
     await page.goto('/app');
-    const image = await page.evaluate(() => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 32;
-        canvas.height = 32;
-        const ctx = canvas.getContext('2d')!;
-        ['#000000', '#ffffff', '#e02020', '#2040e0', '#808080', '#f08080'].forEach((c, i) => {
-            ctx.fillStyle = c;
-            ctx.fillRect((i % 3) * 11, Math.floor(i / 3) * 16, 11, 16);
-        });
-        return canvas.toDataURL().split(',')[1];
-    });
-    await page.getByTestId('image-file-input').setInputFiles({
-        name: 'export-during-rebuild.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(image, 'base64'),
-    });
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
+    const colors = ['#000000', '#ffffff', '#e02020', '#2040e0', '#808080', '#f08080'];
+    await uploadRectsPng(
+        page,
+        'export-during-rebuild.png',
+        32,
+        32,
+        colors.map((c, i) => [(i % 3) * 11, Math.floor(i / 3) * 16, 11, 16, c] as const)
+    );
+    await openAutoPaintTab(page);
 
     // Build 1: routed across two heads, with a head-swap pause.
     const build = page.getByTestId('build-3d-model');
     await build.click();
-    await expect.poll(() => completedBuilds(page), { timeout: 120_000 }).toBe(1);
+    await expect.poll(() => buildHistoryCount(page), { timeout: 120_000 }).toBe(1);
     const routed = await download3MF(page);
     expect(routed.extruders.some((extruder) => extruder !== '1')).toBe(true);
     expect(routed.pauseLayers.length).toBeGreaterThan(0);
@@ -122,14 +109,8 @@ test('@smoke a keyboard export during a rebuild never mixes the old mesh with th
     await expect(multiHead).toHaveAttribute('data-state', 'unchecked');
     await page.evaluate(() => ((window as unknown as HarnessWindow).__holdIdle = true));
     await build.click();
-    await expect
-        .poll(() =>
-            page.evaluate(
-                () => (window as unknown as HarnessWindow).__KROMACUT_E2E.lastBuild?.status
-            )
-        )
-        .toBe('building');
-    await expect(page.getByText('Head Schedule', { exact: true })).toHaveCount(0);
+    await expect.poll(async () => (await lastBuildRecord(page))?.status).toBe('building');
+    await expect(page.getByText('Head schedule', { exact: true })).toHaveCount(0);
 
     // The old mesh is no longer offered for export, and the download menu is off.
     expect(
@@ -162,7 +143,7 @@ test('@smoke a keyboard export during a rebuild never mixes the old mesh with th
 
     // Once the rebuild finishes, the export is the single-head model with its own settings.
     await page.evaluate(() => (window as unknown as HarnessWindow).__releaseIdle());
-    await expect.poll(() => completedBuilds(page), { timeout: 120_000 }).toBe(2);
+    await expect.poll(() => buildHistoryCount(page), { timeout: 120_000 }).toBe(2);
     await expect(trigger).toBeEnabled();
     const single = await download3MF(page);
     expect(single.meshObjectNames).not.toEqual(routed.meshObjectNames);

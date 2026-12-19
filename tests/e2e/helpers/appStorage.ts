@@ -1,4 +1,7 @@
 import type { Page } from '@playwright/test';
+import { STORAGE_KEYS } from '../../../src/lib/storageKeys';
+
+export { STORAGE_KEYS };
 
 /**
  * Reads and writes the app's IndexedDB records from a spec. Opening never creates the
@@ -6,7 +9,27 @@ import type { Page } from '@playwright/test';
  * an empty database that the app would then fail to use.
  */
 
-export const PROFILES_KEY = 'kromacut.autopaint.profiles';
+export const PROFILES_KEY = STORAGE_KEYS.autoPaintProfiles;
+
+/** The JSON stored under `key` in the page's local storage, or null when there is none. */
+export function storedJson<T>(page: Page, key: string): Promise<T | null> {
+    return page.evaluate((key) => {
+        const raw = localStorage.getItem(key);
+        return raw === null ? null : JSON.parse(raw);
+    }, key);
+}
+
+/** The stored Auto-paint record (`autoPaintStorage.ts`): settings and the working filaments. */
+export interface StoredAutoPaint {
+    schemaVersion?: number;
+    filaments: { id: string; color: string; td: number; [field: string]: unknown }[];
+    [setting: string]: unknown;
+}
+
+/** The stored Auto-paint settings and working filament list; empty when nothing is stored. */
+export async function storedAutoPaint(page: Page): Promise<StoredAutoPaint> {
+    return (await storedJson<StoredAutoPaint>(page, STORAGE_KEYS.autoPaint)) ?? { filaments: [] };
+}
 
 /**
  * The stored profile list text. The app keeps it in IndexedDB and falls back to localStorage

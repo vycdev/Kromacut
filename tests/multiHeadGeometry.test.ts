@@ -1,30 +1,27 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
-import JSZip from 'jszip';
 import type { MultiHeadMeshPart } from '../src/lib/multiHeadGeometry.ts';
 import { buildMultiHeadSchedule } from '../src/lib/multiHeadSchedule.ts';
 import { applyPreviewColorMode } from '../src/lib/previewColorMode.ts';
 import type { MeshData } from '../src/lib/meshing.ts';
 import { inspectMeshIntegrity } from './meshDiagnostics.ts';
 import { multiHeadFixture } from './helpers/multiHeadFixture.ts';
-import { withViteTestServer } from './helpers/viteModule.ts';
 import { createFlatPaintMesher } from '../src/lib/flatPaintMeshing.ts';
-
-const {
-    generateMultiHeadMeshes,
+import {
     getMultiHeadRoutingPlan,
     multiHeadBuildSnapshot,
     multiHeadExportOptions,
     resolveNozzleIndex,
-} = await withViteTestServer(async (server) => ({
-    ...((await server.ssrLoadModule(
-        '/src/lib/multiHeadBuild.ts'
-    )) as typeof import('../src/lib/multiHeadBuild.ts')),
-    ...((await server.ssrLoadModule(
-        '/src/lib/multiHeadGeometry.ts'
-    )) as typeof import('../src/lib/multiHeadGeometry.ts')),
-}));
+} from '../src/lib/multiHeadBuild.ts';
+import { generateMultiHeadMeshes } from '../src/lib/multiHeadGeometry.ts';
+import {
+    export3mfArchive,
+    parseBaseMaterialNames,
+    parseMeshObjects,
+    parseModelSettingsPartExtruders,
+} from './helpers/archive3mf.ts';
+import { assertHealthyMesh, NO_YIELD_OPTIONS as noYield } from './helpers/meshAssertions.ts';
 
 function inputPixels(colors: string[], rows: string[]) {
     const data = new Uint8ClampedArray(rows.length * rows[0].length * 4);
@@ -38,11 +35,6 @@ function inputPixels(colors: string[], rows: string[]) {
 
 function sourceMesh(mesh: THREE.Mesh): MeshData {
     return mesh.geometry.userData.kromacutExportGeometry as MeshData;
-}
-
-function assertHealthy(mesh: MeshData, context: string) {
-    const report = inspectMeshIntegrity(mesh);
-    assert.equal(report.isValid, true, `${context}: ${JSON.stringify(report)}`);
 }
 
 function trianglesAtPrintPrecision(mesh: MeshData) {
@@ -74,25 +66,6 @@ function topBoundaryEdges(mesh: MeshData) {
         }
     }
     return new Set([...edges].filter(([, count]) => count === 1).map(([edge]) => edge));
-}
-
-function parseObjects(xml: string) {
-    return [...xml.matchAll(/<object\b([^>]+)>([\s\S]*?)<\/object>/g)]
-        .filter(([, , body]) => body.includes('<mesh>'))
-        .map(([, attributes, body]) => ({
-            id: attributes.match(/\bid="(\d+)"/)![1],
-            color: Number(attributes.match(/\bpindex="(\d+)"/)![1]),
-            mesh: {
-                positions: Float32Array.from(
-                    [...body.matchAll(/<vertex x="([^"]+)" y="([^"]+)" z="([^"]+)"/g)].flatMap(
-                        ([, x, y, z]) => [Number(x), Number(y), Number(z)]
-                    )
-                ),
-                indices: [...body.matchAll(/<triangle v1="(\d+)" v2="(\d+)" v3="(\d+)"/g)].flatMap(
-                    ([, a, b, c]) => [Number(a), Number(b), Number(c)]
-                ),
-            },
-        }));
 }
 
 /** Which closed extrusions own a source pixel's center on a particular layer? */
@@ -198,7 +171,7 @@ for (const strength of ['none', 'minimal', 'medium', 'aggressive'] as const) {
             const activeEvent = (layer: number) =>
                 schedule.findLast((event) => event.startLayer <= layer + 1)!;
             for (const part of parts) {
-                assertHealthy(sourceMesh(part.mesh), `preview layer ${part.layerIndex}`);
+                assertHealthyMesh(`preview layer ${part.layerIndex}`, sourceMesh(part.mesh));
                 const nozzle = part.mesh.userData.nozzleIndex as number;
                 assert.equal(
                     part.mesh.userData.kromacutFilamentHex,
@@ -211,141 +184,118 @@ for (const strength of ['none', 'minimal', 'medium', 'aggressive'] as const) {
                     part.mesh.userData.kromacutPreviewVirtualHex.slice(1).toUpperCase()
                 );
             }
-            await withViteTestServer(async (server) => {
-                const { exportObjectTo3MFBlob } = (await server.ssrLoadModule(
-                    '/src/lib/export3mf.ts'
-                )) as typeof import('../src/lib/export3mf.ts');
-                const options = {
-                    ...multiHeadExportOptions(plan),
-                    layerHeight: built.layerHeight,
-                    firstLayerHeight: built.slicerFirstLayerHeight,
-                    smoothMeshingStrength: strength,
-                    layerFilamentColors: built.autoPaintFilamentSwatches?.map(
-                        (swatch) => swatch.hex
-                    ),
-                };
-                const zip = await JSZip.loadAsync(
-                    await (await exportObjectTo3MFBlob(root, options)).arrayBuffer()
-                );
-                const model = await zip.file('3D/3dmodel.model')!.async('string');
-                const settings = await zip.file('Metadata/model_settings.config')!.async('string');
-                const project = JSON.parse(
-                    await zip.file('Metadata/project_settings.config')!.async('string')
-                );
-                const objects = parseObjects(model);
-                assert.equal(
-                    objects.length,
-                    parts.length,
-                    'retain every physical layer/region and its smoothed geometry'
-                );
-                const materials = [...model.matchAll(/<base name="([0-9A-F]+)"/g)].map(
-                    (match) => '#' + match[1]
-                );
-                const extruders = new Map(
-                    [
-                        ...settings.matchAll(
-                            /<part id="(\d+)"[\s\S]*?<metadata key="extruder" value="(\d+)"/g
-                        ),
-                    ].map(([, id, head]) => [id, Number(head)])
-                );
-                assert.equal(project.nozzle_diameter.length, state.multiHeadCount);
-                assert.deepEqual(project.filament_map, ['1', '2', '3']);
-                assert.equal(project.filament_map_mode, 'Manual');
-                const pauses = await zip
-                    .file('Metadata/custom_gcode_per_layer.xml')!
-                    .async('string');
-                const pauseLayers = [
-                    ...pauses.matchAll(
-                        /<layer top_z="([^"]+)"[^>]*extra="Swap heads \(layer (\d+)\)" gcode="M600"/g
-                    ),
-                ];
-                const expectedSwaps = schedule.filter(
-                    (event) => !event.isPrePrint && event.swapCount > 0
-                );
-                assert.deepEqual(
-                    pauseLayers.map((match) => Number(match[2])),
-                    expectedSwaps.map((event) => event.startLayer)
-                );
-                assert.deepEqual(
-                    pauseLayers.map((match) => Number(match[1])),
-                    expectedSwaps.map((event) =>
-                        Number(
-                            (
-                                built.slicerFirstLayerHeight +
-                                (event.startLayer - 1) * built.layerHeight
-                            ).toFixed(5)
-                        )
+            const options = {
+                ...multiHeadExportOptions(plan),
+                layerHeight: built.layerHeight,
+                firstLayerHeight: built.slicerFirstLayerHeight,
+                smoothMeshingStrength: strength,
+                layerFilamentColors: built.autoPaintFilamentSwatches?.map((swatch) => swatch.hex),
+            };
+            const archive = await export3mfArchive(root, options);
+            const { modelXml: model, modelSettingsXml: settings, projectSettings: project } =
+                archive;
+            const objects = parseMeshObjects(model);
+            assert.equal(
+                objects.length,
+                parts.length,
+                'retain every physical layer/region and its smoothed geometry'
+            );
+            const materials = parseBaseMaterialNames(model).map((hex) => '#' + hex);
+            const extruders = parseModelSettingsPartExtruders(settings);
+            assert.equal(
+                (project.nozzle_diameter as unknown[]).length,
+                state.multiHeadCount
+            );
+            assert.deepEqual(project.filament_map, ['1', '2', '3']);
+            assert.equal(project.filament_map_mode, 'Manual');
+            const pauses = await archive.readRequiredText('Metadata/custom_gcode_per_layer.xml');
+            const pauseLayers = [
+                ...pauses.matchAll(
+                    /<layer top_z="([^"]+)"[^>]*extra="Swap heads \(layer (\d+)\)" gcode="M600"/g
+                ),
+            ];
+            const expectedSwaps = schedule.filter(
+                (event) => !event.isPrePrint && event.swapCount > 0
+            );
+            assert.deepEqual(
+                pauseLayers.map((match) => Number(match[2])),
+                expectedSwaps.map((event) => event.startLayer)
+            );
+            assert.deepEqual(
+                pauseLayers.map((match) => Number(match[1])),
+                expectedSwaps.map((event) =>
+                    Number(
+                        (
+                            built.slicerFirstLayerHeight +
+                            (event.startLayer - 1) * built.layerHeight
+                        ).toFixed(5)
                     )
-                );
-                for (const [i, object] of objects.entries()) {
-                    const part = parts[i];
-                    assertHealthy(object.mesh, `export layer ${part.layerIndex}`);
-                    assert.equal(extruders.get(object.id), part.mesh.userData.nozzleIndex);
-                    assert.equal(materials[object.color], part.mesh.userData.kromacutFilamentHex);
-                    assert.deepEqual(
-                        trianglesAtPrintPrecision(object.mesh),
-                        trianglesAtPrintPrecision(sourceMesh(part.mesh)),
-                        'export must preserve every preview triangle at print precision'
-                    );
-                }
-                // Check actual occupied cells in both preview and the re-read
-                // archive, not just agreement between two metadata fields.
-                for (let layer = 0; layer < layers.length; layer++) {
-                    for (let y = 0; y < height; y++)
-                        for (let x = 0; x < width; x++) {
-                            const source = y * width + x;
-                            const px = (x + 0.5) * pixelSize,
-                                py = (height - y - 0.5) * pixelSize;
-                            const expected =
-                                data[source * 4 + 3] > 0 &&
-                                pixelHeights[source] >=
-                                    layers[layer].startZ + layers[layer].thickness - 1e-6;
-                            const indices = parts.flatMap((part, i) =>
-                                part.layerIndex === layer &&
-                                coversPixel(sourceMesh(part.mesh), px, py)
-                                    ? [i]
-                                    : []
-                            );
-                            assert.equal(
-                                indices.length,
-                                expected ? 1 : 0,
-                                `pixel (${x},${y}), layer ${layer}`
-                            );
-                            if (!expected) continue;
-                            const hex = colors[Number(rows[y][x])];
-                            const filament =
-                                state.filaments[result.colorLayerFilaments.get(hex)![layer]];
-                            const i = indices[0];
-                            assert.equal(
-                                parts[i].mesh.userData.kromacutFilamentHex,
-                                filament.color
-                            );
-                            assert.equal(
-                                parts[i].mesh.userData.kromacutPreviewVirtualHex,
-                                plan.perColorLayerColors.get(hex)![layer]
-                            );
-                            assert.ok(coversPixel(objects[i].mesh, px, py));
-                            assert.equal(materials[objects[i].color], filament.color);
-                            assert.equal(
-                                activeEvent(layer).nozzles[extruders.get(objects[i].id)! - 1]
-                                    .filamentId,
-                                filament.id
-                            );
-                        }
-                }
-                applyPreviewColorMode(root, 'physical');
-                const physicalZip = await JSZip.loadAsync(
-                    await (await exportObjectTo3MFBlob(root, options)).arrayBuffer()
-                );
-                const physicalModel = await physicalZip.file('3D/3dmodel.model')!.async('string');
-                const stable = (xml: string) =>
-                    xml.replace(/p:UUID="[0-9a-f-]+"/g, 'p:UUID="generated"');
+                )
+            );
+            for (const [i, object] of objects.entries()) {
+                const part = parts[i];
+                assertHealthyMesh(`export layer ${part.layerIndex}`, object.mesh);
+                assert.equal(extruders.get(object.id), part.mesh.userData.nozzleIndex);
                 assert.equal(
-                    stable(physicalModel),
-                    stable(model),
-                    'preview color mode never changes physical export'
+                    materials[object.materialIndex],
+                    part.mesh.userData.kromacutFilamentHex
                 );
-            });
+                assert.deepEqual(
+                    trianglesAtPrintPrecision(object.mesh),
+                    trianglesAtPrintPrecision(sourceMesh(part.mesh)),
+                    'export must preserve every preview triangle at print precision'
+                );
+            }
+            // Check actual occupied cells in both preview and the re-read
+            // archive, not just agreement between two metadata fields.
+            for (let layer = 0; layer < layers.length; layer++) {
+                for (let y = 0; y < height; y++)
+                    for (let x = 0; x < width; x++) {
+                        const source = y * width + x;
+                        const px = (x + 0.5) * pixelSize,
+                            py = (height - y - 0.5) * pixelSize;
+                        const expected =
+                            data[source * 4 + 3] > 0 &&
+                            pixelHeights[source] >=
+                                layers[layer].startZ + layers[layer].thickness - 1e-6;
+                        const indices = parts.flatMap((part, i) =>
+                            part.layerIndex === layer && coversPixel(sourceMesh(part.mesh), px, py)
+                                ? [i]
+                                : []
+                        );
+                        assert.equal(
+                            indices.length,
+                            expected ? 1 : 0,
+                            `pixel (${x},${y}), layer ${layer}`
+                        );
+                        if (!expected) continue;
+                        const hex = colors[Number(rows[y][x])];
+                        const filament =
+                            state.filaments[result.colorLayerFilaments.get(hex)![layer]];
+                        const i = indices[0];
+                        assert.equal(parts[i].mesh.userData.kromacutFilamentHex, filament.color);
+                        assert.equal(
+                            parts[i].mesh.userData.kromacutPreviewVirtualHex,
+                            plan.perColorLayerColors.get(hex)![layer]
+                        );
+                        assert.ok(coversPixel(objects[i].mesh, px, py));
+                        assert.equal(materials[objects[i].materialIndex], filament.color);
+                        assert.equal(
+                            activeEvent(layer).nozzles[extruders.get(objects[i].id)! - 1]
+                                .filamentId,
+                            filament.id
+                        );
+                    }
+            }
+            applyPreviewColorMode(root, 'physical');
+            const physicalModel = (await export3mfArchive(root, options)).modelXml;
+            const stable = (xml: string) =>
+                xml.replace(/p:UUID="[0-9a-f-]+"/g, 'p:UUID="generated"');
+            assert.equal(
+                stable(physicalModel),
+                stable(model),
+                'preview color mode never changes physical export'
+            );
         });
     }
 }
@@ -357,7 +307,6 @@ test('multi-head regions share every internal seam and tile the full layer with 
     const labels = new Uint8Array(16);
     for (let y = 0; y < 4; y++)
         for (let x = 0; x < 4; x++) labels[(3 - y) * 4 + x] = Number(rows[y][x]) + 1;
-    const noYield = { yieldIntervalMs: Infinity, onYield: async () => {} };
     for (const strength of ['none', 'minimal', 'medium', 'aggressive'] as const) {
         const mesher = await createFlatPaintMesher(labels, 4, 4, 0.1, strength, noYield);
         const entireLayer = await mesher(new Uint8Array(16).fill(1), noYield);
@@ -487,79 +436,67 @@ test('multi-head 3MF parts are named by print layer, head, and filament like the
         'hex fallback'
     );
 
-    await withViteTestServer(async (server) => {
-        const { exportObjectTo3MFBlob } = (await server.ssrLoadModule(
-            '/src/lib/export3mf.ts'
-        )) as typeof import('../src/lib/export3mf.ts');
-        const options = {
-            ...multiHeadExportOptions(plan),
-            layerHeight: built.layerHeight,
-            firstLayerHeight: built.slicerFirstLayerHeight,
-            smoothMeshingStrength: 'medium' as const,
-        };
-        const exportFiles = async () => {
-            const zip = await JSZip.loadAsync(
-                await (await exportObjectTo3MFBlob(root, options)).arrayBuffer()
-            );
-            const files = new Map<string, string>();
-            for (const path of Object.keys(zip.files).sort()) {
-                if (!zip.files[path].dir) files.set(path, await zip.file(path)!.async('string'));
-            }
-            return files;
-        };
-        const unescape = (value: string) =>
-            value
-                .replace(/&lt;/g, '<')
-                .replace(/&gt;/g, '>')
-                .replace(/&quot;/g, '"')
-                .replace(/&apos;/g, "'")
-                .replace(/&amp;/g, '&');
-        const partNames = (files: Map<string, string>) => ({
-            model: [
-                ...files
-                    .get('3D/3dmodel.model')!
-                    .matchAll(/<object\b[^>]*\bname="([^"]*)">\s*<mesh>/g),
-            ].map(([, name]) => unescape(name)),
-            settings: [
-                ...files
-                    .get('Metadata/model_settings.config')!
-                    .matchAll(/<part id="\d+"[^>]*>\s*<metadata key="name" value="([^"]*)"\/>/g),
-            ].map(([, name]) => unescape(name)),
-        });
-        // Names are the only difference from an export without them.
-        const withoutNames = (files: Map<string, string>) =>
-            new Map(
-                [...files].map(([path, text]) => [
-                    path,
-                    text
-                        .replace(/p:UUID="[0-9a-f-]+"/g, 'p:UUID="generated"')
-                        .replace(/(<object\b[^>]*\bname=")[^"]*(">\s*<mesh>)/g, '$1$2')
-                        .replace(
-                            /(<part id="\d+"[^>]*>\s*<metadata key="name" value=")[^"]*/g,
-                            '$1'
-                        ),
-                ])
-            );
-
-        const named = await exportFiles();
-        assert.deepEqual(partNames(named), { model: expected, settings: expected });
-        const escapedName = 'PLA &lt;Black&gt; &amp; &quot;Matte&quot;';
-        assert.ok(named.get('3D/3dmodel.model')!.includes(escapedName));
-        assert.ok(named.get('Metadata/model_settings.config')!.includes(escapedName));
-
-        // Before #201, multi-head parts fell back to the exported group index.
-        for (const part of parts) delete part.mesh.userData.kromacutPartName;
-        const unnamed = await exportFiles();
-        assert.deepEqual(
-            partNames(unnamed).model,
-            parts.map((part, i) => `Layer ${i + 1} (${part.mesh.userData.kromacutFilamentHex})`)
-        );
-        assert.deepEqual(
-            withoutNames(named),
-            withoutNames(unnamed),
-            'geometry, materials, extruders, object order, and pauses are unchanged'
-        );
+    const options = {
+        ...multiHeadExportOptions(plan),
+        layerHeight: built.layerHeight,
+        firstLayerHeight: built.slicerFirstLayerHeight,
+        smoothMeshingStrength: 'medium' as const,
+    };
+    const exportFiles = async () => {
+        const { zip } = await export3mfArchive(root, options);
+        const files = new Map<string, string>();
+        for (const path of Object.keys(zip.files).sort()) {
+            if (!zip.files[path].dir) files.set(path, await zip.file(path)!.async('string'));
+        }
+        return files;
+    };
+    const unescape = (value: string) =>
+        value
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&quot;/g, '"')
+            .replace(/&apos;/g, "'")
+            .replace(/&amp;/g, '&');
+    const partNames = (files: Map<string, string>) => ({
+        model: [
+            ...files.get('3D/3dmodel.model')!.matchAll(/<object\b[^>]*\bname="([^"]*)">\s*<mesh>/g),
+        ].map(([, name]) => unescape(name)),
+        settings: [
+            ...files
+                .get('Metadata/model_settings.config')!
+                .matchAll(/<part id="\d+"[^>]*>\s*<metadata key="name" value="([^"]*)"\/>/g),
+        ].map(([, name]) => unescape(name)),
     });
+    // Names are the only difference from an export without them.
+    const withoutNames = (files: Map<string, string>) =>
+        new Map(
+            [...files].map(([path, text]) => [
+                path,
+                text
+                    .replace(/p:UUID="[0-9a-f-]+"/g, 'p:UUID="generated"')
+                    .replace(/(<object\b[^>]*\bname=")[^"]*(">\s*<mesh>)/g, '$1$2')
+                    .replace(/(<part id="\d+"[^>]*>\s*<metadata key="name" value=")[^"]*/g, '$1'),
+            ])
+        );
+
+    const named = await exportFiles();
+    assert.deepEqual(partNames(named), { model: expected, settings: expected });
+    const escapedName = 'PLA &lt;Black&gt; &amp; &quot;Matte&quot;';
+    assert.ok(named.get('3D/3dmodel.model')!.includes(escapedName));
+    assert.ok(named.get('Metadata/model_settings.config')!.includes(escapedName));
+
+    // Before #201, multi-head parts fell back to the exported group index.
+    for (const part of parts) delete part.mesh.userData.kromacutPartName;
+    const unnamed = await exportFiles();
+    assert.deepEqual(
+        partNames(unnamed).model,
+        parts.map((part, i) => `Layer ${i + 1} (${part.mesh.userData.kromacutFilamentHex})`)
+    );
+    assert.deepEqual(
+        withoutNames(named),
+        withoutNames(unnamed),
+        'geometry, materials, extruders, object order, and pauses are unchanged'
+    );
 });
 
 test('multi-head regions visit only their own pixels, not the whole image (#191)', async () => {
@@ -603,7 +540,7 @@ test('multi-head regions visit only their own pixels, not the whole image (#191)
             part.mesh.geometry.dispose();
             if (part.layerIndex > 0) break;
             meshes++;
-            assertHealthy(sourceMesh(part.mesh), `region ${meshes}`);
+            assertHealthyMesh(`region ${meshes}`, sourceMesh(part.mesh));
         }
         const regions = scattered ? count / 2 : count;
         assert.equal(meshes, regions);

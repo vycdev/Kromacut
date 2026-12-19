@@ -17,7 +17,7 @@ const headingPattern = /^(#{1,6})\s+(.+?)\s*#*$/;
 const listPattern = /^(\s*)([-*+]|\d+[.)])\s+(.+)$/;
 const tableSeparatorPattern = /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/;
 
-function plainText(nodes: MarkdownInlineNode[]): string {
+export function plainText(nodes: MarkdownInlineNode[]): string {
     return nodes
         .map((node) => {
             if (node.type === 'text' || node.type === 'code') return node.value;

@@ -2,19 +2,18 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { buildPaletteProofSnapshot } from './helpers/paletteProofFixture.ts';
-import { loadViteModule } from './helpers/viteModule.ts';
+import {
+    buildPaletteProofSpec,
+    calculatePaletteProofFootprint,
+    enumerateFinalStackPrefixes,
+    paletteProofTargetMappingsForMode,
+    selectPaletteProofTargets,
+    selectPrefixCandidates,
+    validatePaletteProofSpec,
+} from '../src/lib/paletteProof.ts';
+import { englishMessageText } from '../src/lib/messageError.ts';
 
-type PaletteProofModule = typeof import('../src/lib/paletteProof.ts');
-
-let paletteProofModule: Promise<PaletteProofModule> | null = null;
-
-async function loadPaletteProofModule(): Promise<PaletteProofModule> {
-    paletteProofModule ??= loadViteModule<PaletteProofModule>('/src/lib/paletteProof.ts');
-    return paletteProofModule;
-}
-
-test('default target-row footprint is a touching 44 x 68 mm matrix', async () => {
-    const { calculatePaletteProofFootprint } = await loadPaletteProofModule();
+test('default target-row footprint is a touching 44 x 68 mm matrix', () => {
     assert.deepEqual(calculatePaletteProofFootprint(8, 5), { widthMm: 44, heightMm: 68 });
     assert.deepEqual(calculatePaletteProofFootprint(8, 5, 'target-rows', 0), {
         widthMm: 44,
@@ -23,8 +22,7 @@ test('default target-row footprint is a touching 44 x 68 mm matrix', async () =>
     assert.deepEqual(calculatePaletteProofFootprint(0, 5), { widthMm: 0, heightMm: 0 });
 });
 
-test('requested target and candidate counts resize the proof matrix', async () => {
-    const { buildPaletteProofSpec } = await loadPaletteProofModule();
+test('requested target and candidate counts resize the proof matrix', () => {
     const spec = buildPaletteProofSpec(buildPaletteProofSnapshot(6, 8), {
         targetCount: 3,
         candidateCount: 2,
@@ -37,8 +35,7 @@ test('requested target and candidate counts resize the proof matrix', async () =
     assert.equal(spec.cells.length, 6);
 });
 
-test('new proofs pack sorted touching candidates', async () => {
-    const { buildPaletteProofSpec, validatePaletteProofSpec } = await loadPaletteProofModule();
+test('new proofs pack sorted touching candidates', () => {
     const snapshot = buildPaletteProofSnapshot(8, 8);
     const touching = buildPaletteProofSpec(snapshot);
 
@@ -62,14 +59,13 @@ test('new proofs pack sorted touching candidates', async () => {
     overlappingReinforcement.layout.reinforcementLayers = 1;
     overlappingReinforcement.layout.reinforcementClearanceMm = 0.15;
     assert.ok(
-        validatePaletteProofSpec(snapshot, overlappingReinforcement).includes(
-            'layout reinforcement clearance overlaps adjacent cells'
-        )
+        validatePaletteProofSpec(snapshot, overlappingReinforcement)
+            .map(englishMessageText)
+            .includes('layout reinforcement clearance overlaps adjacent cells')
     );
 });
 
-test('final stack exposes exactly one non-empty prefix per physical layer', async () => {
-    const { enumerateFinalStackPrefixes } = await loadPaletteProofModule();
+test('final stack exposes exactly one non-empty prefix per physical layer', () => {
     const snapshot = buildPaletteProofSnapshot(7);
     const prefixes = enumerateFinalStackPrefixes(snapshot);
 
@@ -80,8 +76,7 @@ test('final stack exposes exactly one non-empty prefix per physical layer', asyn
     );
 });
 
-test('target selection is deterministic and retains the dominant target', async () => {
-    const { selectPaletteProofTargets } = await loadPaletteProofModule();
+test('target selection is deterministic and retains the dominant target', () => {
     const snapshot = buildPaletteProofSnapshot(8, 12);
     const first = selectPaletteProofTargets(snapshot, 8);
     const second = selectPaletteProofTargets(snapshot, 8);
@@ -91,8 +86,7 @@ test('target selection is deterministic and retains the dominant target', async 
     assert.ok(first.some((target) => target.id === 'target-1'));
 });
 
-test('prioritized targets stay first while automatic selection fills the remaining slots', async () => {
-    const { buildPaletteProofSpec, selectPaletteProofTargets } = await loadPaletteProofModule();
+test('prioritized targets stay first while automatic selection fills the remaining slots', () => {
     const snapshot = buildPaletteProofSnapshot(8, 12);
     const prioritizedTargetMappingIds = ['target-11', 'target-6'];
     const selected = selectPaletteProofTargets(snapshot, 5, undefined, prioritizedTargetMappingIds);
@@ -116,9 +110,7 @@ test('prioritized targets stay first while automatic selection fills the remaini
     );
 });
 
-test('fitted target mode reuses mapped preview colors and merges identical achievable colors', async () => {
-    const { buildPaletteProofSpec, paletteProofTargetMappingsForMode } =
-        await loadPaletteProofModule();
+test('fitted target mode reuses mapped preview colors and merges identical achievable colors', () => {
     const snapshot = buildPaletteProofSnapshot(3, 6);
     const fittedTargets = paletteProofTargetMappingsForMode(snapshot.targetMappings, 'fitted');
 
@@ -144,8 +136,7 @@ test('fitted target mode reuses mapped preview colors and merges identical achie
     assert.notEqual(fittedProof.id, buildPaletteProofSpec(snapshot, { targetCount: 3 }).id);
 });
 
-test('prioritized targets reject invalid or conflicting target sets', async () => {
-    const { buildPaletteProofSpec } = await loadPaletteProofModule();
+test('prioritized targets reject invalid or conflicting target sets', () => {
     const snapshot = buildPaletteProofSnapshot(8, 12);
 
     assert.throws(
@@ -173,8 +164,7 @@ test('prioritized targets reject invalid or conflicting target sets', async () =
     );
 });
 
-test('candidate selection keeps unique neighbors and deterministic boundary fallbacks', async () => {
-    const { enumerateFinalStackPrefixes, selectPrefixCandidates } = await loadPaletteProofModule();
+test('candidate selection keeps unique neighbors and deterministic boundary fallbacks', () => {
     const snapshot = buildPaletteProofSnapshot(6);
     const prefixes = enumerateFinalStackPrefixes(snapshot);
     const boundaryTarget = { ...snapshot.targetMappings[0], paletteIndex: 0 };
@@ -195,8 +185,7 @@ test('candidate selection keeps unique neighbors and deterministic boundary fall
     );
 });
 
-test('candidate selection honors bounded proof row counts', async () => {
-    const { enumerateFinalStackPrefixes, selectPrefixCandidates } = await loadPaletteProofModule();
+test('candidate selection honors bounded proof row counts', () => {
     const snapshot = buildPaletteProofSnapshot(6);
     const prefixes = enumerateFinalStackPrefixes(snapshot);
 
@@ -214,8 +203,7 @@ test('candidate selection honors bounded proof row counts', async () => {
     );
 });
 
-test('continuation keeps the previous best, local challengers, and at most one explorer', async () => {
-    const { enumerateFinalStackPrefixes, selectPrefixCandidates } = await loadPaletteProofModule();
+test('continuation keeps the previous best, local challengers, and at most one explorer', () => {
     const snapshot = buildPaletteProofSnapshot(8, 1);
     const offsets = [-35, -25, -16, 0, 3, 8, 25, 40];
     const prefixes = enumerateFinalStackPrefixes(snapshot).map((prefix, index) => ({
@@ -249,8 +237,7 @@ test('continuation keeps the previous best, local challengers, and at most one e
     );
 });
 
-test('continuation keeps one unseen explorer after the local neighborhood is exhausted', async () => {
-    const { buildPaletteProofSpec, validatePaletteProofSpec } = await loadPaletteProofModule();
+test('continuation keeps one unseen explorer after the local neighborhood is exhausted', () => {
     const original = buildPaletteProofSnapshot(8, 2);
     const offsets = [-40, -30, -25, 0, 3, 25, 35, 45];
     const snapshot = {
@@ -355,8 +342,7 @@ test('continuation keeps one unseen explorer after the local neighborhood is exh
     assert.equal(coverageProof.comparisonEnabled, true);
 });
 
-test('next-proof target selection rotates to targets not covered by the first proof', async () => {
-    const { buildPaletteProofSpec } = await loadPaletteProofModule();
+test('next-proof target selection rotates to targets not covered by the first proof', () => {
     const snapshot = buildPaletteProofSnapshot(8, 12);
     const first = buildPaletteProofSpec(snapshot, { targetCount: 4 });
     const firstTargetIds = new Set(first.columns.map((column) => column.targetMappingId));
@@ -374,8 +360,7 @@ test('next-proof target selection rotates to targets not covered by the first pr
     assert.ok(next.columns.some((column) => !firstTargetIds.has(column.targetMappingId)));
 });
 
-test('continuation keeps the requested target set and order', async () => {
-    const { buildPaletteProofSpec } = await loadPaletteProofModule();
+test('continuation keeps the requested target set and order', () => {
     const snapshot = buildPaletteProofSnapshot(8, 12);
     const targetMappingIds = [
         snapshot.targetMappings[7].id,
@@ -397,8 +382,7 @@ test('continuation keeps the requested target set and order', async () => {
     );
 });
 
-test('evidence roles use only versioned prefixes with finite scores', async () => {
-    const { enumerateFinalStackPrefixes, selectPrefixCandidates } = await loadPaletteProofModule();
+test('evidence roles use only versioned prefixes with finite scores', () => {
     const snapshot = buildPaletteProofSnapshot(6);
     const prefixes = enumerateFinalStackPrefixes(snapshot);
     const boundaryTarget = { ...snapshot.targetMappings[0], paletteIndex: 0 };
@@ -419,8 +403,7 @@ test('evidence roles use only versioned prefixes with finite scores', async () =
     );
 });
 
-test('short stacks reduce rows and disable comparisons with fewer than two prefixes', async () => {
-    const { buildPaletteProofSpec } = await loadPaletteProofModule();
+test('short stacks reduce rows and disable comparisons with fewer than two prefixes', () => {
     const threeLayerSpec = buildPaletteProofSpec(buildPaletteProofSnapshot(3, 2));
     const oneLayerSpec = buildPaletteProofSpec(buildPaletteProofSnapshot(1, 2));
 
@@ -431,8 +414,7 @@ test('short stacks reduce rows and disable comparisons with fewer than two prefi
     assert.equal(oneLayerSpec.comparisonEnabled, false);
 });
 
-test('proof spec keeps targets on screen and validates only physical stack prefixes', async () => {
-    const { buildPaletteProofSpec, validatePaletteProofSpec } = await loadPaletteProofModule();
+test('proof spec keeps targets on screen and validates only physical stack prefixes', () => {
     const snapshot = buildPaletteProofSnapshot(6, 8);
     const spec = buildPaletteProofSpec(snapshot);
 
@@ -455,16 +437,16 @@ test('proof spec keeps targets on screen and validates only physical stack prefi
     const staleSpec = structuredClone(spec);
     staleSpec.snapshotFingerprint = 'stale-final-stack';
     assert.ok(
-        validatePaletteProofSpec(snapshot, staleSpec).includes(
-            'snapshot fingerprint does not match'
-        )
+        validatePaletteProofSpec(snapshot, staleSpec)
+            .map(englishMessageText)
+            .includes('snapshot fingerprint does not match')
     );
 
     const foreignSpec = structuredClone(spec);
     foreignSpec.cells[0].canonicalStackKey = 'not-a-prefix';
     assert.ok(
-        validatePaletteProofSpec(snapshot, foreignSpec).some((error) =>
-            error.includes('references a non-prefix stack')
-        )
+        validatePaletteProofSpec(snapshot, foreignSpec)
+            .map(englishMessageText)
+            .some((error) => error.includes('references a non-prefix stack'))
     );
 });

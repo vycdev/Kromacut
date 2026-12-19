@@ -1,20 +1,18 @@
 import { expect, test } from '@playwright/test';
-import { fileURLToPath } from 'node:url';
 import { openWithSample } from './helpers/sampleImage';
-
-const twoColorProfile = fileURLToPath(
-    new URL('../assets/filament-profiles/2_Colors.kapp', import.meta.url)
-);
+import {
+    importFilamentProfile,
+    openAutoPaintTab,
+    TWO_COLOR_PROFILE_PATH,
+} from './helpers/workspace';
 
 test('@smoke Auto-paint help sits behind ⓘ and conflict notes appear only when a mode turns off', async ({
     page,
 }) => {
     await page.addInitScript(() => localStorage.clear());
     await openWithSample(page);
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
-    await page.getByTestId('autopaint-profile-import-input').setInputFiles(twoColorProfile);
-    await expect(page.getByText(/1 imported|1 overwritten/)).toBeVisible({ timeout: 30_000 });
+    await openAutoPaintTab(page);
+    await importFilamentProfile(page, TWO_COLOR_PROFILE_PATH, { timeout: 30_000 });
 
     // Help and conflict text is not shown until asked for.
     const multiHeadHelp = 'Turns Flat Paint and Per-region stacks off.';

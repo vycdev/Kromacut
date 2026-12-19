@@ -1,24 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { loadViteModule } from './helpers/viteModule.ts';
-
-type CalibrationModule = typeof import('../src/lib/calibration.ts');
-type ColorDifferenceModule = typeof import('../src/lib/colorDifference.ts');
-type ColorSpaceModule = typeof import('../src/lib/colorSpace.ts');
-
-let calibrationModule: Promise<CalibrationModule> | null = null;
-let colorDifferenceModule: Promise<ColorDifferenceModule> | null = null;
-let colorSpaceModule: Promise<ColorSpaceModule> | null = null;
-
-const loadCalibration = () =>
-    (calibrationModule ??= loadViteModule<CalibrationModule>('/src/lib/calibration.ts'));
-const loadColorDifference = () =>
-    (colorDifferenceModule ??= loadViteModule<ColorDifferenceModule>(
-        '/src/lib/colorDifference.ts'
-    ));
-const loadColorSpace = () =>
-    (colorSpaceModule ??= loadViteModule<ColorSpaceModule>('/src/lib/colorSpace.ts'));
+import {blendSrgbChannel} from '../src/lib/colorSpace.ts';
+import {deltaE2000} from '../src/lib/colorDifference.ts';
+import {OPACITY_JND, channelHdsForSubstrate, computeFrontlitCalibration, computeFrontlitCalibrationSession, deriveChannelTds, frontlitCalibrationDiagnostics, frontlitOpticsSourceForSubstrate, predictOpacityLayersForTds, sanitizeFrontlitCalibration, solveOpacityTransmission} from '../src/lib/calibration.ts';
+import { makeFrontlitCalibration } from './helpers/appearanceFixtures.ts';
 
 function hexToRgb(hex: string): [number, number, number] {
     const h = hex.replace(/^#/, '');
@@ -27,35 +13,10 @@ function hexToRgb(hex: string): [number, number, number] {
 
 /**
  * Simulate the physical opacity read for a filament that perfectly follows a
- * single-TD Beer-Lambert model: the smallest integer layer count whose over-black
- * blend is within `jnd` of the opaque filament color. Mirrors what a user would
+ * Beer-Lambert model: the smallest integer layer count whose over-base blend
+ * is within `jnd` of the opaque filament color. Mirrors what a user would
  * report off the printed wedge.
  */
-async function simulateOpacityRead(
-    filamentColor: string,
-    tdTrue: number,
-    layerHeight: number,
-    jnd: number,
-    maxLayers = 200,
-    baseColor = '#000000'
-): Promise<number> {
-    const { blendSrgbChannel } = await loadColorSpace();
-    const { deltaE2000 } = await loadColorDifference();
-    const rgb = hexToRgb(filamentColor);
-    const base = hexToRgb(baseColor);
-
-    for (let layers = 1; layers <= maxLayers; layers++) {
-        const t = Math.pow(10, -(layers * layerHeight) / tdTrue);
-        const blended: [number, number, number] = [
-            blendSrgbChannel(base[0], rgb[0], t),
-            blendSrgbChannel(base[1], rgb[1], t),
-            blendSrgbChannel(base[2], rgb[2], t),
-        ];
-        if (deltaE2000(blended, rgb) <= jnd) return layers;
-    }
-    return maxLayers;
-}
-
 async function simulateOpacityReadWithTds(
     filamentColor: string,
     tdTrue: [number, number, number],
@@ -64,8 +25,6 @@ async function simulateOpacityReadWithTds(
     maxLayers = 200,
     baseColor = '#000000'
 ): Promise<number> {
-    const { blendSrgbChannel } = await loadColorSpace();
-    const { deltaE2000 } = await loadColorDifference();
     const rgb = hexToRgb(filamentColor);
     const base = hexToRgb(baseColor);
 
@@ -81,8 +40,16 @@ async function simulateOpacityReadWithTds(
     return maxLayers;
 }
 
-test('solveOpacityTransmission tolerates more background for darker (lower-contrast) colors', async () => {
-    const { solveOpacityTransmission, OPACITY_JND } = await loadCalibration();
+const simulateOpacityRead = (
+    filamentColor: string,
+    tdTrue: number,
+    layerHeight: number,
+    jnd: number,
+    maxLayers = 200,
+    baseColor = '#000000'
+) => simulateOpacityReadWithTds(filamentColor, [tdTrue, tdTrue, tdTrue], layerHeight, jnd, maxLayers, baseColor);
+
+test('solveOpacityTransmission tolerates more background for darker (lower-contrast) colors', () => {
 
     const tWhite = solveOpacityTransmission('#ffffff', OPACITY_JND);
     const tDarkGray = solveOpacityTransmission('#282828', OPACITY_JND);
@@ -95,14 +62,12 @@ test('solveOpacityTransmission tolerates more background for darker (lower-contr
     assert.ok(tDarkGray! > 0 && tDarkGray! < 1);
 });
 
-test('solveOpacityTransmission returns undefined for colors that cannot beat the black base', async () => {
-    const { solveOpacityTransmission } = await loadCalibration();
+test('solveOpacityTransmission returns undefined for colors that cannot beat the black base', () => {
     assert.equal(solveOpacityTransmission('#000000'), undefined);
     assert.equal(solveOpacityTransmission('#020202'), undefined);
 });
 
 test('computeFrontlitCalibration recovers the true TD from a synthetic read (round-trip)', async () => {
-    const { computeFrontlitCalibration, OPACITY_JND } = await loadCalibration();
     const layerHeight = 0.04;
 
     const cases: Array<{ color: string; tdTrue: number }> = [
@@ -134,8 +99,7 @@ test('computeFrontlitCalibration recovers the true TD from a synthetic read (rou
     }
 });
 
-test('computeFrontlitCalibration: more layers to opacity means a larger TD for the same color', async () => {
-    const { computeFrontlitCalibration } = await loadCalibration();
+test('computeFrontlitCalibration: more layers to opacity means a larger TD for the same color', () => {
     const base = {
         filamentColor: '#3050c0',
         layerHeight: 0.04,
@@ -153,8 +117,7 @@ test('computeFrontlitCalibration: more layers to opacity means a larger TD for t
     );
 });
 
-test('deriveChannelTds anchors the brightest channel and shortens absorptive ones', async () => {
-    const { deriveChannelTds } = await loadCalibration();
+test('deriveChannelTds anchors the brightest channel and shortens absorptive ones', () => {
     const tdSingle = 0.4;
 
     const red = deriveChannelTds('#ff0000', tdSingle);
@@ -170,8 +133,6 @@ test('deriveChannelTds anchors the brightest channel and shortens absorptive one
 });
 
 test('a lighter base lets a near-black filament calibrate (round-trip over white)', async () => {
-    const { computeFrontlitCalibration, solveOpacityTransmission, OPACITY_JND } =
-        await loadCalibration();
 
     // Black over a black base has no contrast; over white it does.
     assert.equal(solveOpacityTransmission('#000000', OPACITY_JND, '#000000'), undefined);
@@ -206,12 +167,6 @@ test('a lighter base lets a near-black filament calibrate (round-trip over white
 });
 
 test('multi-base calibration refines constrained selectivity and stores reads', async () => {
-    const {
-        computeFrontlitCalibration,
-        deriveChannelTds,
-        OPACITY_JND,
-        predictOpacityLayersForTds,
-    } = await loadCalibration();
     const layerHeight = 0.04;
     const color = '#ffd43b';
     const trueTd = deriveChannelTds(color, 0.55, 0.9);
@@ -273,13 +228,7 @@ test('multi-base calibration refines constrained selectivity and stores reads', 
     }
 });
 
-test('a second informative base moves selectivity away from the quick prior without free RGB fitting', async () => {
-    const {
-        computeFrontlitCalibration,
-        deriveChannelTds,
-        OPACITY_JND,
-        predictOpacityLayersForTds,
-    } = await loadCalibration();
+test('a second informative base moves selectivity away from the quick prior without free RGB fitting', () => {
     const color = '#d83400';
     const layerHeight = 0.04;
     const trueStrength = 0.85;
@@ -315,7 +264,6 @@ test('a second informative base moves selectivity away from the quick prior with
 });
 
 test('session JND fit does not claim certainty when constrained wedge reads remain ambiguous', async () => {
-    const { computeFrontlitCalibrationSession, deriveChannelTds } = await loadCalibration();
     const layerHeight = 0.035;
     const trueJnd = 1.1;
     const cases: Array<{
@@ -367,36 +315,25 @@ test('session JND fit does not claim certainty when constrained wedge reads rema
     assert.ok(session.results.every((result) => result.ok));
 });
 
-test('unsupported orange-over-white uses the conservative quick curve instead of a red legacy fit', async () => {
-    const {
-        channelHdsForSubstrate,
-        frontlitCalibrationDiagnostics,
-        frontlitOpticsSourceForSubstrate,
-    } = await loadCalibration();
-    const { blendSrgbChannel } = await loadColorSpace();
+test('unsupported orange-over-white uses the conservative quick curve instead of a red legacy fit', () => {
     const filament = {
         id: 'orange',
         color: '#d83400',
         td: 0.3947626,
-        calibration: {
-            opacityLayers: 6,
+        calibration: makeFrontlitCalibration([0.3947626, 0.1105588, 0.0696702], {
             layerHeight: 0.08,
             firstLayerHeight: 0.4,
-            td: [0.3947626, 0.1105588, 0.0696702] as [number, number, number],
             tdSingleValue: 0.3947626,
-            jnd: 2,
-            baseColor: '#000000',
             confidence: 0.9,
-            basis: 'frontlit' as const,
             calibrationDate: '2026-08-30T00:00:00.000Z',
             reads: [
                 { baseColor: '#000000', opacityLayers: 6, mergeLayers: 5 },
                 { baseColor: '#f7d000', opacityLayers: 3, mergeLayers: 2 },
             ],
-            channelSource: 'measured' as const,
-            jndSource: 'default' as const,
+            channelSource: 'measured',
+            jndSource: 'default',
             filamentColor: '#d83400',
-        },
+        }),
     };
 
     const whiteTd = channelHdsForSubstrate(filament, '#ffffff');
@@ -427,8 +364,7 @@ test('unsupported orange-over-white uses the conservative quick curve instead of
     assert.ok(diagnostics.reads.every((read) => read.predictedOpacityLayers !== null));
 });
 
-test('merge reads validate the constrained curve and lower confidence without adding fit freedom', async () => {
-    const { computeFrontlitCalibration } = await loadCalibration();
+test('merge reads validate the constrained curve and lower confidence without adding fit freedom', () => {
     const common = {
         filamentColor: '#d83400',
         layerHeight: 0.08,
@@ -467,8 +403,7 @@ test('merge reads validate the constrained curve and lower confidence without ad
     assert.ok(quickContradicted.calibration.confidence < quickPlain.calibration.confidence);
 });
 
-test('session JND fit falls back when the synthetic JND is outside the accepted band', async () => {
-    const { computeFrontlitCalibrationSession, OPACITY_JND } = await loadCalibration();
+test('session JND fit falls back when the synthetic JND is outside the accepted band', () => {
     // These reads come from a synthetic session generated with a JND above the
     // accepted [1, 3] band. Do not record a session-fit JND for that case.
     const session = computeFrontlitCalibrationSession({
@@ -500,8 +435,7 @@ test('session JND fit falls back when the synthetic JND is outside the accepted 
     assert.equal(session.jnd, OPACITY_JND);
 });
 
-test('session JND fit falls back to the default for too little multi-base data', async () => {
-    const { computeFrontlitCalibrationSession, OPACITY_JND } = await loadCalibration();
+test('session JND fit falls back to the default for too little multi-base data', () => {
     const session = computeFrontlitCalibrationSession({
         filaments: [
             {
@@ -521,8 +455,7 @@ test('session JND fit falls back to the default for too little multi-base data',
     assert.equal(session.jnd, OPACITY_JND);
 });
 
-test('sanitizeFrontlitCalibration accepts only the new frontlit calibration shape', async () => {
-    const { computeFrontlitCalibration, sanitizeFrontlitCalibration } = await loadCalibration();
+test('sanitizeFrontlitCalibration accepts only the new frontlit calibration shape', () => {
     const result = computeFrontlitCalibration({
         filamentColor: '#ffffff',
         opacityLayers: 6,
@@ -573,8 +506,7 @@ test('sanitizeFrontlitCalibration accepts only the new frontlit calibration shap
     );
 });
 
-test('computeFrontlitCalibration rejects invalid reads and uncalibratable colors', async () => {
-    const { computeFrontlitCalibration } = await loadCalibration();
+test('computeFrontlitCalibration rejects invalid reads and uncalibratable colors', () => {
 
     const badLayers = computeFrontlitCalibration({
         filamentColor: '#3050c0',

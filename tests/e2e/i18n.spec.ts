@@ -3,11 +3,15 @@ import { readFile } from 'node:fs/promises';
 import commonRo from '../../src/locales/ro/common.json' with { type: 'json' };
 import { SUPPORTED_LANGUAGES, type AppLanguage } from '../../src/lib/languagePreferences';
 import {
-    fakeDesktopAfterLoad,
     fakeDesktopBeforeLoad,
     fakeDesktopCalls,
+    installDesktopSaveMock,
 } from './helpers/fakeDesktop';
+import { build3DModel, buildHistoryCount, downloadModelFile } from './helpers/model3d';
 import { requirePlaywrightConfig } from './helpers/playwrightConfig';
+import { uploadRectsPng } from './helpers/testImages';
+import { STORAGE_KEYS } from '../../src/lib/storageKeys';
+import { collectPageErrors, initAppStorage } from './helpers/workspace';
 
 requirePlaywrightConfig('playwright.i18n.config.ts', 'test:e2e:i18n');
 
@@ -51,14 +55,13 @@ test('desktop release notes switch languages without refetching or replacing the
 test('language changes live, persists, and leaves workspace print settings untouched', async ({
     page,
 }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
+    const errors = collectPageErrors(page);
     await page.goto('/app');
     await page.getByRole('button', { name: '3D', exact: true }).click();
     const width = page.getByTestId('print-effective-line-width');
     await width.fill('0.27');
     await width.press('Enter');
-    const stored = await page.evaluate(() => localStorage.getItem('kromacut.autopaint.v1'));
+    const stored = await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEYS.autoPaint);
     await page.getByRole('button', { name: 'Open settings' }).click();
     const language = page.getByTestId('app-language');
     await expect(language).toHaveRole('combobox');
@@ -72,8 +75,12 @@ test('language changes live, persists, and leaves workspace print settings untou
     await expect(page.getByText(commonRo.language.title, { exact: true })).toBeVisible();
     await expect(language).toBeEnabled();
     await page.getByRole('button', { name: commonRo.settings.close, exact: true }).click();
-    await expect(width).toHaveValue('0.27');
-    expect(await page.evaluate(() => localStorage.getItem('kromacut.autopaint.v1'))).toBe(stored);
+    // The same value, written with the Romanian decimal comma.
+    await expect(width).toHaveValue('0,27');
+    await expect(width).toHaveAttribute('aria-valuenow', '0.27');
+    expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEYS.autoPaint)).toBe(
+        stored
+    );
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('lang', 'ro');
     await page.getByRole('button', { name: commonRo.settings.open }).click();
@@ -317,69 +324,40 @@ test('the language selector keeps keyboard focus and cannot reopen while loading
 });
 
 test('switching language keeps the built mesh and exported STL unchanged', async ({ page }) => {
-    await page.addInitScript(() => {
-        localStorage.clear();
-        localStorage.setItem('kromacut.language.v1', 'en');
-        localStorage.setItem(
-            'kromacut.autopaint.v1',
-            JSON.stringify({
+    await initAppStorage(page, {
+        storage: {
+            'kromacut.language.v1': 'en',
+            [STORAGE_KEYS.autoPaint]: {
                 schemaVersion: 2,
                 filaments: [],
                 paintMode: 'manual',
                 ditherLineWidth: 0.21,
-            })
-        );
-        localStorage.setItem(
-            'kromacut:3d-print-settings',
-            JSON.stringify({
+            },
+            'kromacut:3d-print-settings': {
                 pixelSize: 0.2,
                 layerHeight: 0.12,
                 slicerFirstLayerHeight: 0.2,
                 smoothMeshing: false,
-            })
-        );
-        (window as Window & { __KROMACUT_E2E?: unknown }).__KROMACUT_E2E = { buildHistory: [] };
+            },
+        },
+        e2eHook: true,
     });
     await page.goto('/app');
-    const png = await page.evaluate(() => {
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = 24;
-        const context = canvas.getContext('2d')!;
-        context.fillStyle = '#ffffff';
-        context.fillRect(0, 0, 24, 24);
-        context.fillStyle = '#000000';
-        context.fillRect(8, 0, 8, 24);
-        return canvas.toDataURL('image/png').split(',')[1];
-    });
-    await page.getByTestId('image-file-input').setInputFiles({
-        name: 'language-invariance.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(png, 'base64'),
-    });
+    await uploadRectsPng(page, 'language-invariance.png', 24, 24, [
+        [0, 0, 24, 24, '#ffffff'],
+        [8, 0, 8, 24, '#000000'],
+    ]);
     await page.getByRole('button', { name: '3D', exact: true }).click();
-    const buildCount = () =>
-        page.evaluate(
-            () =>
-                (window as Window & { __KROMACUT_E2E?: { buildHistory: unknown[] } }).__KROMACUT_E2E
-                    ?.buildHistory.length ?? 0
-        );
-    await page.getByTestId('build-3d-model').click();
-    await expect.poll(buildCount).toBeGreaterThan(0);
-    const before = await buildCount();
-    const exportStl = async () => {
-        await page.getByTestId('download-3d-model').click();
-        const download = page.waitForEvent('download');
-        await page.getByTestId('download-stl').click();
-        const file = await download;
-        return (await readFile((await file.path())!)).subarray(80);
-    };
+    await build3DModel(page);
+    const before = await buildHistoryCount(page);
+    const exportStl = async () => (await downloadModelFile(page, 'stl')).bytes.subarray(80);
     const english = await exportStl();
     await page.getByRole('button', { name: 'Open settings' }).click();
     await selectLanguage(page, 'ro');
     await expect(page.locator('html')).toHaveAttribute('lang', 'ro');
     await page.getByRole('button', { name: commonRo.settings.close, exact: true }).click();
     expect(await exportStl()).toEqual(english);
-    expect(await buildCount()).toBe(before);
+    expect(await buildHistoryCount(page)).toBe(before);
 });
 
 test('all languages fit mobile settings and use bundled fonts', async ({ page }, testInfo) => {
@@ -402,6 +380,7 @@ test('all languages fit mobile settings and use bundled fonts', async ({ page },
     expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(844);
     await page.screenshot({ path: testInfo.outputPath('language-selector-mobile.png') });
     await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 320, height: 844 });
     for (const { code } of SUPPORTED_LANGUAGES) {
         const catalog = JSON.parse(await readFile(`src/locales/${code}/common.json`, 'utf8'));
         const selector = page.getByTestId('app-language');
@@ -413,6 +392,15 @@ test('all languages fit mobile settings and use bundled fonts', async ({ page },
         await expect(
             dialog.getByRole('heading', { name: catalog.settings.title, exact: true })
         ).toBeVisible();
+        const theme = dialog.getByRole('group', { name: catalog.settings.theme, exact: true });
+        const labels = theme.locator('button span');
+        await expect(labels).toHaveCount(3);
+        expect(
+            await labels.evaluateAll((items) =>
+                items.every((el) => el.scrollWidth <= el.clientWidth + 1)
+            ),
+            code
+        ).toBe(true);
         expect(
             await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth + 1),
             code
@@ -421,6 +409,10 @@ test('all languages fit mobile settings and use bundled fonts', async ({ page },
             await page.screenshot({ path: testInfo.outputPath(`settings-${code}.png`) });
         }
     }
+    const dialog = page.getByRole('dialog');
+    await dialog.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await expect(dialog.getByRole('heading', { level: 2 }).first()).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByRole('button').first()).toBeInViewport({ ratio: 1 });
     expect(externalFonts).toEqual([]);
 });
 
@@ -457,19 +449,7 @@ test('color picker accessibility stays translated through keyboard changes and l
     context,
 }) => {
     await page.goto('/app');
-    const png = await page.evaluate(() => {
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = 4;
-        const context = canvas.getContext('2d')!;
-        context.fillStyle = '#808080';
-        context.fillRect(0, 0, 4, 4);
-        return canvas.toDataURL('image/png').split(',')[1];
-    });
-    await page.getByTestId('image-file-input').setInputFiles({
-        name: 'gray.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(png, 'base64'),
-    });
+    await uploadRectsPng(page, 'gray.png', 4, 4, [[0, 0, 4, 4, '#808080']]);
     // A swatch opens Merge into…; Recolor… opens the color picker.
     await page.getByTitle(/#808080\s+alpha:/i).click();
     await page.getByRole('button', { name: 'Recolor…', exact: true }).click();
@@ -477,11 +457,13 @@ test('color picker accessibility stays translated through keyboard changes and l
     await other.goto('/app');
     await other.getByRole('button', { name: 'Open settings' }).click();
     await selectLanguage(other, 'ro');
-    const hue = page.getByRole('slider', { name: commonRo.colorPicker.hue, exact: true });
+    // Adjustments has its own Hue slider, so look only inside the color dialog.
+    const picker = page.getByRole('dialog');
+    const hue = picker.getByRole('slider', { name: commonRo.colorPicker.hue, exact: true });
     await expect(hue).toBeVisible();
     await hue.press('ArrowRight');
     await expect(hue).toHaveAttribute('aria-valuenow', '18');
-    const color = page.getByRole('slider', { name: commonRo.colorPicker.color, exact: true });
+    const color = picker.getByRole('slider', { name: commonRo.colorPicker.color, exact: true });
     await expect(color).toHaveAttribute(
         'aria-valuetext',
         commonRo.colorPicker.saturationBrightness
@@ -496,7 +478,7 @@ test('color picker accessibility stays translated through keyboard changes and l
             .replace('{{brightness}}', '50')
     );
     await expect(
-        page.getByRole('slider', { name: commonRo.colorPicker.alpha, exact: true })
+        picker.getByRole('slider', { name: commonRo.colorPicker.alpha, exact: true })
     ).toBeVisible();
 });
 
@@ -518,41 +500,24 @@ test('desktop save prompts translate without changing filenames or bytes', async
     await page.getByRole('button', { name: 'Open settings' }).click();
     await selectLanguage(page, 'ro');
     await expect(page.locator('html')).toHaveAttribute('lang', 'ro');
-    type SaveTestWindow = Window & {
-        saveTest: { calls: Array<{ command: string; args: unknown }>; chunks: number[][] };
-    };
-    await fakeDesktopAfterLoad(page, (desktop) => {
-        const state: SaveTestWindow['saveTest'] = { calls: [], chunks: [] };
-        (window as unknown as SaveTestWindow).saveTest = state;
-        desktop.handle('plugin:fs|write', ({ data }: { data: Uint8Array }) => {
-            state.chunks.push(Array.from(data));
-            return data.byteLength;
-        });
-        const replies: Record<string, unknown> = {
-            'plugin:dialog|save': 'C:\\prints\\my-model.stl',
-            'plugin:fs|open': 17,
-            'plugin:resources|close': undefined,
-            'plugin:dialog|message': 'Ok',
-        };
-        desktop.handle(Object.keys(replies), (args, command) => {
-            state.calls.push({ command, args });
-            return replies[command];
-        });
+    const desktopSave = await installDesktopSaveMock(page, {
+        selectedPath: 'C:\\prints\\my-model.stl',
+        initialOutcome: 'success',
+        rid: 17,
     });
-    const result = await page.evaluate(async () => {
+    const saved = await page.evaluate(async () => {
         const modulePath = '/src/hooks/saveBlobToFile.ts';
         const { saveBlobToFile } = await import(modulePath);
-        const saved = await saveBlobToFile(new Blob([new Uint8Array([0, 17, 200, 255])]), {
+        return saveBlobToFile(new Blob([new Uint8Array([0, 17, 200, 255])]), {
             defaultFileName: 'my-model.stl',
             extension: 'stl',
             filterName: 'STL model',
         });
-        const { calls, chunks } = (window as unknown as SaveTestWindow).saveTest;
-        return { saved, calls, chunks };
     });
-    expect(result.saved).toBe('C:\\prints\\my-model.stl');
-    expect(result.chunks.flat()).toEqual([0, 17, 200, 255]);
-    expect(result.calls[0]).toEqual({
+    const { calls, chunks } = await desktopSave.state();
+    expect(saved).toBe('C:\\prints\\my-model.stl');
+    expect(chunks.flat()).toEqual([0, 17, 200, 255]);
+    expect(calls[0]).toEqual({
         command: 'plugin:dialog|save',
         args: {
             options: {
@@ -562,10 +527,10 @@ test('desktop save prompts translate without changing filenames or bytes', async
             },
         },
     });
-    expect(result.calls.at(-1)).toEqual({
+    expect(calls.at(-1)).toEqual({
         command: 'plugin:dialog|message',
         args: {
-            message: messages.files.saved.replace('{{path}}', result.saved),
+            message: messages.files.saved.replace('{{path}}', saved!),
             title: 'Kromacut',
             kind: 'info',
         },
@@ -608,7 +573,7 @@ test('translated guides keep stable anchors and self-contained full-size diagram
     await selectLanguage(page, 'en');
     await page.getByRole('button', { name: 'Close settings', exact: true }).click();
     await expect(page).toHaveURL(/\/docs\/image-adjustments#preview-versus-apply$/);
-    await expect(page.getByRole('article', { name: 'Image Adjustments' })).toBeVisible();
+    await expect(page.getByRole('article', { name: 'Image adjustments' })).toBeVisible();
     await expect(page.locator('#preview-versus-apply')).toBeVisible();
     await expect(page.locator('link[rel="alternate"][hreflang="ja"]')).toHaveAttribute(
         'href',

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {
     applyPreviewRenderMode,
     createPreviewMaterialBaselines,
+    disposePreviewModel,
     TRANSPARENT_PREVIEW_OPACITY,
 } from '../src/lib/previewRenderMode.ts';
 import { applyPreviewColorMode } from '../src/lib/previewColorMode.ts';
@@ -158,4 +159,31 @@ test('inspection ordering remains unique for meshes at the same physical height'
         meshes.map((mesh) => mesh.renderOrder),
         [0, 0, 0]
     );
+});
+
+test('rebuilding releases shared geometry and both preview materials exactly once', () => {
+    const baselines = createPreviewMaterialBaselines();
+    for (const mode of ['color-accurate', 'shaded'] as const) {
+        const { root, normalMesh, normal, carrierMesh, carrier } = createPreviewRoot();
+        const shared = new THREE.Mesh(normalMesh.geometry, [normal, carrier]);
+        root.add(shared);
+        applyPreviewRenderMode(root, 'color-accurate', baselines);
+        const resources = [
+            normalMesh.geometry,
+            carrierMesh.geometry,
+            normal,
+            carrier,
+            normalMesh.material,
+            carrierMesh.material,
+            ...shared.material,
+        ];
+        const releases = resources.map(() => 0);
+        resources.forEach((resource, index) => {
+            resource.addEventListener('dispose', () => releases[index]++);
+        });
+        applyPreviewRenderMode(root, mode, baselines);
+        disposePreviewModel(root, baselines);
+        assert.equal(root.children.length, 0);
+        assert.deepEqual(releases, resources.map(() => 1));
+    }
 });

@@ -41,7 +41,7 @@ Altas luzes/Sombras cobrem gamas maiores do que Brancos/Pretos. Há sobreposiç�
 | Tonalidade | −100 a +100 | Acrescenta verde. | Acrescenta magenta, aumentando vermelho/azul e reduzindo verde. | Corrige ou introduz dominante; não é um perfil medido de câmara. |
 | Claridade | −100 a +100 | Suaviza contraste local. | Realça contraste e contornos locais. | Pode criar cores de bordo/halos que exigem quantização. Não recupera detalhe nem alarga linhas finas. |
 
-Exceto Exposição e Matiz, os controlos usam passos inteiros. O alfa não muda. A quantização tem outro comportamento: torna totalmente opacos os píxeis parcialmente transparentes.
+Exceto Exposição, que avança em passos de 0,01, os controlos usam passos inteiros. O alfa não muda. A quantização tem outro comportamento: torna totalmente opacos os píxeis parcialmente transparentes.
 
 ## Pré-visualizar e aplicar
 
@@ -57,6 +57,7 @@ A distinção importa:
 - **Cores da imagem** descreve píxeis subjacentes, pelo que as amostras não seguem ajustes em direto.
 - Os retoques editam a imagem subjacente; ajustes ativos reaplicam-se por cima.
 - Remover pontilhamento lê a imagem ajustada. Incorpore primeiro para não deixar ajustes ativos sobre o resultado processado.
+- **Aplicar limiares** e **Juntar zonas estreitas** também leem a imagem ajustada e depois incorporam os ajustes e repõem os controlos, tal como **Aplicar**.
 
 A sequência fiável é **pré-visualizar ajustes → aplicar ajustes → quantizar → examinar/limpar → gerar 3D**. Recorte e redimensione antes, quando possível.
 

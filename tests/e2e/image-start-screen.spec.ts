@@ -1,34 +1,42 @@
 import { expect, test, type Page } from '@playwright/test';
 import { storedImageSession } from './helpers/appStorage';
+import { dropFile, renderRectsPng } from './helpers/testImages';
+import { canvasSize, initAppStorage } from './helpers/workspace';
 
 const startScreen = (page: Page) => page.getByTestId('image-start-screen');
-const imageSize = (page: Page) => page.getByText(/^Image: \d+×\d+$/);
 
 async function openFresh(page: Page) {
-    await page.addInitScript(() => {
-        if (!sessionStorage.getItem('start-screen-test')) {
-            localStorage.clear();
-            localStorage.setItem('kromacut.language.v1', 'en');
-            sessionStorage.setItem('start-screen-test', 'started');
-        }
+    await initAppStorage(page, {
+        onceKey: 'start-screen-test',
+        storage: { 'kromacut.language.v1': 'en' },
     });
     await page.goto('/app');
 }
 
-async function smallPng(page: Page) {
-    const base64 = await page.evaluate(() => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 12;
-        canvas.height = 6;
-        const context = canvas.getContext('2d')!;
-        context.fillStyle = '#d02040';
-        context.fillRect(0, 0, 6, 6);
-        context.fillStyle = '#2040d0';
-        context.fillRect(6, 0, 6, 6);
-        return canvas.toDataURL().split(',')[1];
+const smallPng = (page: Page) =>
+    renderRectsPng(page, 12, 6, [
+        [0, 0, 6, 6, '#d02040'],
+        [6, 0, 6, 6, '#2040d0'],
+    ]);
+
+async function watchStartScreen(page: Page) {
+    await page.addInitScript(() => {
+        const seen = { startScreen: false };
+        Object.assign(window, { __startScreenSeen: seen });
+        new MutationObserver(() => {
+            if (document.querySelector('[data-testid="image-start-screen"]')) {
+                seen.startScreen = true;
+            }
+        }).observe(document, { childList: true, subtree: true });
     });
-    return Buffer.from(base64, 'base64');
 }
+
+const wasStartScreenSeen = (page: Page) =>
+    page.evaluate(
+        () =>
+            (window as unknown as { __startScreenSeen: { startScreen: boolean } }).__startScreenSeen
+                .startScreen
+    );
 
 test('@smoke a fresh start shows the drop zone, not a preloaded image', async ({ page }) => {
     await openFresh(page);
@@ -36,7 +44,7 @@ test('@smoke a fresh start shows the drop zone, not a preloaded image', async ({
     await expect(
         page.getByRole('heading', { name: 'Drop an image to start', exact: true })
     ).toBeVisible();
-    await expect(imageSize(page)).toHaveCount(0);
+    await expect(canvasSize(page)).toHaveCount(0);
     // Image tools wait for an image; the drop zone offers the only way in.
     for (const name of ['Crop', 'Download image', 'Remove image', 'Choose file', 'Undo']) {
         await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
@@ -50,13 +58,66 @@ test('@smoke Try a sample loads the bundled sample, which is not kept after a re
     await openFresh(page);
     await page.getByTestId('start-try-sample').click();
     await expect(startScreen(page)).toHaveCount(0);
-    await expect(imageSize(page)).toHaveText('Image: 1024×1024');
+    await expect(canvasSize(page)).toHaveText('1024 × 1024 px');
     await expect(page.getByTestId('touchup-tool-brush')).toBeEnabled();
 
     // The unedited sample is bundled, so nothing is stored and a reload starts fresh.
     await expect.poll(async () => (await storedImageSession(page))?.record ?? null).toBeNull();
     await page.reload();
     await expect(startScreen(page)).toBeVisible();
+});
+
+test('@smoke canvas arrows reveal hidden tools and disappear when they fit', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openFresh(page);
+    await page.getByTestId('start-try-sample').click();
+    const left = page.getByRole('button', { name: 'Scroll tools left' });
+    const right = page.getByRole('button', { name: 'Scroll tools right' });
+    const remove = page.getByRole('button', { name: 'Remove image', exact: true });
+    await expect(left).toBeHidden();
+    await right.press('Enter');
+    await expect(left).toBeVisible();
+    await expect(right).toBeHidden();
+    await expect(remove).toBeFocused();
+    await expect(remove).toBeInViewport({ ratio: 1 });
+    await left.press('Enter');
+    await expect(left).toBeHidden();
+    await expect(page.getByTestId('touchup-tool-brush')).toBeFocused();
+    await expect(right).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect(right).toBeHidden();
+    await expect(remove).toBeInViewport({ ratio: 1 });
+
+    // At 320 px Crop is partly clipped at the left edge when scrolled to the end.
+    await page.setViewportSize({ width: 320, height: 768 });
+    await page.getByTestId('preview-toolbar').evaluate((bar) => {
+        bar.scrollTo({ left: bar.scrollWidth, behavior: 'instant' });
+    });
+    await page.getByRole('button', { name: 'Border', exact: true }).focus();
+    await page.keyboard.press('Shift+Tab');
+    const crop = page.getByRole('button', { name: 'Crop', exact: true });
+    await expect(crop).toBeFocused();
+    await expect(crop).toBeInViewport({ ratio: 1 });
+});
+
+test('@smoke the Text color picker and hint stay reachable on narrow canvases', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 768 });
+    await openFresh(page);
+    await page.getByTestId('start-try-sample').click();
+    await page.getByTestId('touchup-tool-text').click();
+    const options = page.getByTestId('touchup-options');
+    const hint = 'Click the image and start typing';
+    await expect(options.getByTestId('touchup-color-chip')).toBeInViewport({ ratio: 1 });
+    const info = options.getByRole('button', { name: hint });
+    await info.press('Enter');
+    const tip = page.getByRole('dialog', { name: hint });
+    await expect(tip).toBeVisible();
+    await expect(tip).toHaveText(hint);
+    // Rotating the phone hides the trigger while its help is still pinned.
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(info).toBeHidden();
+    await expect(tip).toBeHidden();
+    await expect(options.getByText(hint)).toBeVisible();
 });
 
 test('@smoke Choose image and dropping a file both load the image', async ({ page }) => {
@@ -66,23 +127,19 @@ test('@smoke Choose image and dropping a file both load the image', async ({ pag
     const chooser = page.waitForEvent('filechooser');
     await page.getByTestId('start-choose-image').click();
     await (await chooser).setFiles({ name: 'chosen.png', mimeType: 'image/png', buffer: png });
-    await expect(imageSize(page)).toHaveText('Image: 12×6');
+    await expect(canvasSize(page)).toHaveText('12 × 6 px');
 
     // Remove image returns to the drop zone.
     await page.getByRole('button', { name: 'Remove image', exact: true }).click();
     await expect(startScreen(page)).toBeVisible();
 
-    const transfer = await page.evaluateHandle(
-        ({ bytes }) => {
-            const data = new DataTransfer();
-            data.items.add(new File([new Uint8Array(bytes)], 'dropped.png', { type: 'image/png' }));
-            return data;
-        },
-        { bytes: [...png] }
+    await dropFile(
+        page,
+        page.getByTestId('image-dropzone'),
+        { name: 'dropped.png', mimeType: 'image/png', buffer: png },
+        { dragover: true }
     );
-    await page.getByTestId('image-dropzone').dispatchEvent('dragover', { dataTransfer: transfer });
-    await page.getByTestId('image-dropzone').dispatchEvent('drop', { dataTransfer: transfer });
-    await expect(imageSize(page)).toHaveText('Image: 12×6');
+    await expect(canvasSize(page)).toHaveText('12 × 6 px');
     await expect(startScreen(page)).toHaveCount(0);
 });
 
@@ -95,28 +152,14 @@ test('@smoke a stored session reopens its image without flashing the drop zone',
         mimeType: 'image/png',
         buffer: await smallPng(page),
     });
-    await expect(imageSize(page)).toHaveText('Image: 12×6');
+    await expect(canvasSize(page)).toHaveText('12 × 6 px');
     await expect.poll(async () => (await storedImageSession(page))?.record ?? null).not.toBeNull();
 
     // Record whether the drop zone ever appears while the stored image is restored.
-    await page.addInitScript(() => {
-        const seen = { startScreen: false };
-        Object.assign(window, { __startScreenSeen: seen });
-        new MutationObserver(() => {
-            if (document.querySelector('[data-testid="image-start-screen"]')) {
-                seen.startScreen = true;
-            }
-        }).observe(document, { childList: true, subtree: true });
-    });
+    await watchStartScreen(page);
     await page.reload();
-    await expect(imageSize(page)).toHaveText('Image: 12×6');
-    expect(
-        await page.evaluate(
-            () =>
-                (window as unknown as { __startScreenSeen: { startScreen: boolean } })
-                    .__startScreenSeen.startScreen
-        )
-    ).toBe(false);
+    await expect(canvasSize(page)).toHaveText('12 × 6 px');
+    expect(await wasStartScreenSeen(page)).toBe(false);
 });
 
 test('@smoke a stored session read slower than startup still never shows the drop zone', async ({
@@ -128,17 +171,11 @@ test('@smoke a stored session read slower than startup still never shows the dro
         mimeType: 'image/png',
         buffer: await smallPng(page),
     });
-    await expect(imageSize(page)).toHaveText('Image: 12×6');
+    await expect(canvasSize(page)).toHaveText('12 × 6 px');
     await expect.poll(async () => (await storedImageSession(page))?.record ?? null).not.toBeNull();
 
+    await watchStartScreen(page);
     await page.addInitScript(() => {
-        const seen = { startScreen: false };
-        Object.assign(window, { __startScreenSeen: seen });
-        new MutationObserver(() => {
-            if (document.querySelector('[data-testid="image-start-screen"]')) {
-                seen.startScreen = true;
-            }
-        }).observe(document, { childList: true, subtree: true });
         // Hold the stored session's read past startup's 4 s wait: its transaction completes,
         // but the app hears about it only later.
         const transaction = IDBDatabase.prototype.transaction;
@@ -164,24 +201,21 @@ test('@smoke a stored session read slower than startup still never shows the dro
         } as typeof transaction;
     });
     await page.reload();
-    await expect(imageSize(page)).toHaveText('Image: 12×6', { timeout: 20_000 });
-    expect(
-        await page.evaluate(
-            () =>
-                (window as unknown as { __startScreenSeen: { startScreen: boolean } })
-                    .__startScreenSeen.startScreen
-        )
-    ).toBe(false);
+    await expect(canvasSize(page)).toHaveText('12 × 6 px', { timeout: 20_000 });
+    expect(await wasStartScreenSeen(page)).toBe(false);
 });
 
 test('@smoke focus moves on when Remove image or Try a sample disappears', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
     await openFresh(page);
     await page.getByTestId('start-try-sample').focus();
     await page.keyboard.press('Enter');
-    await expect(imageSize(page)).toHaveText('Image: 1024×1024');
+    await expect(canvasSize(page)).toHaveText('1024 × 1024 px');
     await expect(page.getByRole('button', { name: 'Choose file', exact: true })).toBeFocused();
 
-    await page.getByRole('button', { name: 'Remove image', exact: true }).focus();
+    const remove = page.getByRole('button', { name: 'Remove image', exact: true });
+    await expect(remove).toBeInViewport({ ratio: 1 });
+    await remove.focus();
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('start-choose-image')).toBeFocused();
 
@@ -219,7 +253,7 @@ test('@smoke only file drags light up the drop zone, and a drop on the card load
     await card.dispatchEvent('dragover', { dataTransfer: files });
     await expect(card).toHaveClass(/bg-primary\/10/);
     await card.dispatchEvent('drop', { dataTransfer: files });
-    await expect(imageSize(page)).toHaveText('Image: 12×6');
+    await expect(canvasSize(page)).toHaveText('12 × 6 px');
 });
 
 test('@smoke Try a sample works right after Remove image cancels a slow import', async ({
@@ -240,7 +274,7 @@ test('@smoke Try a sample works right after Remove image cancels a slow import',
     });
     await openFresh(page);
     await page.getByTestId('start-try-sample').click();
-    await expect(imageSize(page)).toHaveText('Image: 1024×1024');
+    await expect(canvasSize(page)).toHaveText('1024 × 1024 px');
 
     await page.evaluate(() => {
         (window as unknown as { __decodeHold: { hold: boolean } }).__decodeHold.hold = true;
@@ -255,12 +289,12 @@ test('@smoke Try a sample works right after Remove image cancels a slow import',
 
     // The cancelled import is still decoding, but it can no longer commit.
     await page.getByTestId('start-try-sample').click();
-    await expect(imageSize(page)).toHaveText('Image: 1024×1024');
+    await expect(canvasSize(page)).toHaveText('1024 × 1024 px');
     await page.evaluate(() =>
         (window as unknown as { __decodeHold: { release: () => void } }).__decodeHold.release()
     );
     await page.waitForTimeout(300);
-    await expect(imageSize(page)).toHaveText('Image: 1024×1024');
+    await expect(canvasSize(page)).toHaveText('1024 × 1024 px');
 });
 
 test('@smoke Remove image during startup recovery still focuses Choose image', async ({ page }) => {
@@ -271,7 +305,7 @@ test('@smoke Remove image during startup recovery still focuses Choose image', a
         mimeType: 'image/png',
         buffer: png,
     });
-    await expect(imageSize(page)).toHaveText('Image: 12×6');
+    await expect(canvasSize(page)).toHaveText('12 × 6 px');
     await expect.poll(async () => Boolean((await storedImageSession(page))?.record)).toBe(true);
 
     // Hold the restored image's decode, so recovery is still running when the user acts.
@@ -293,7 +327,7 @@ test('@smoke Remove image during startup recovery still focuses Choose image', a
     const chooser = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: 'Choose file', exact: true }).click();
     await (await chooser).setFiles({ name: 'replacement.png', mimeType: 'image/png', buffer: png });
-    await expect(imageSize(page)).toHaveText('Image: 12×6');
+    await expect(canvasSize(page)).toHaveText('12 × 6 px');
     await page.getByRole('button', { name: 'Remove image', exact: true }).focus();
     await page.keyboard.press('Enter');
     // The start screen waits for recovery, then takes the focus Remove image gave up.

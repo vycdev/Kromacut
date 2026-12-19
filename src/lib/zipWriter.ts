@@ -1,11 +1,27 @@
 import { Deflate } from 'fflate';
+import { crc32 } from './crc32.ts';
+
+export { crc32 };
 
 /** One file being written into a {@link StreamingZipWriter}. */
 export interface ZipEntryWriter {
-    /** Compresses and appends the next bytes of the file. */
+    /** Compresses (or stores) and appends the next bytes of the file. */
     write(bytes: Uint8Array): void;
     /** Finishes the file. */
     close(): void;
+    /**
+     * Drops the file: nothing of it reaches the archive, its name is free
+     * again and the next entry can begin. Does nothing once closed.
+     */
+    abort(): void;
+}
+
+export interface ZipEntryOptions {
+    /**
+     * Store the bytes uncompressed (method 0). For data that is already
+     * compressed, such as PNG, where deflating again only costs time.
+     */
+    store?: boolean;
 }
 
 export interface StreamingZipWriterOptions {
@@ -22,44 +38,6 @@ const UINT16_MAX = 0xffff;
 // Compressed bytes move into a Blob this often, so a large file does not stay
 // in the page's memory as typed arrays until the package is done.
 const BLOB_ROLL_BYTES = 32 * 1024 * 1024;
-
-let crcTables: Uint32Array | undefined;
-
-/** Four 256-entry tables, so the CRC can consume four bytes per step. */
-function crc32Tables(): Uint32Array {
-    if (crcTables) return crcTables;
-    crcTables = new Uint32Array(1024);
-    for (let n = 0; n < 256; n++) {
-        let c = n;
-        for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-        crcTables[n] = c >>> 0;
-    }
-    for (let n = 0; n < 256; n++) {
-        let c = crcTables[n];
-        for (let table = 1; table < 4; table++) {
-            c = crcTables[c & 0xff] ^ (c >>> 8);
-            crcTables[table * 256 + n] = c;
-        }
-    }
-    return crcTables;
-}
-
-/** Continues a CRC-32 over `bytes`; start from 0. */
-export function crc32(bytes: Uint8Array, crc = 0): number {
-    const t = crc32Tables();
-    let c = ~crc;
-    let i = 0;
-    for (const end = bytes.length - 3; i < end; i += 4) {
-        c ^= bytes[i] | (bytes[i + 1] << 8) | (bytes[i + 2] << 16) | (bytes[i + 3] << 24);
-        c =
-            t[768 + (c & 0xff)] ^
-            t[512 + ((c >>> 8) & 0xff)] ^
-            t[256 + ((c >>> 16) & 0xff)] ^
-            t[c >>> 24];
-    }
-    for (; i < bytes.length; i++) c = t[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
-    return ~c >>> 0;
-}
 
 /**
  * Which Zip64 fields an entry needs. A 32-bit field holding 0xFFFFFFFF means
@@ -182,35 +160,47 @@ export class StreamingZipWriter {
         this.writing = false;
     }
 
-    addFile(name: string, data: string | Uint8Array) {
-        const entry = this.beginFile(name);
+    addFile(name: string, data: string | Uint8Array, options: ZipEntryOptions = {}) {
+        const entry = this.beginFile(name, options);
         entry.write(typeof data === 'string' ? new TextEncoder().encode(data) : data);
         entry.close();
     }
 
-    beginFile(name: string): ZipEntryWriter {
+    beginFile(name: string, options: ZipEntryOptions = {}): ZipEntryWriter {
         this.beginEntry(name);
         const data = new BlobChunks();
         let crc = 0;
         let size = 0;
         let closed = false;
-        const deflate = new Deflate({ level: this.level }, (chunk) => {
-            data.push(chunk as Uint8Array<ArrayBuffer>);
-        });
+        const deflate = options.store
+            ? null
+            : new Deflate({ level: this.level }, (chunk) => {
+                  data.push(chunk as Uint8Array<ArrayBuffer>);
+              });
         return {
             write: (bytes) => {
                 if (closed) throw new Error(`ZIP entry already closed: ${name}`);
                 if (bytes.length === 0) return;
                 crc = crc32(bytes, crc);
                 size += bytes.length;
-                deflate.push(bytes);
+                // Stored bytes are kept, so copy them: the caller may reuse its buffer.
+                if (deflate) deflate.push(bytes);
+                else data.push(bytes.slice() as Uint8Array<ArrayBuffer>);
             },
             close: () => {
                 if (closed) return;
                 closed = true;
-                deflate.push(new Uint8Array(0), true);
+                deflate?.push(new Uint8Array(0), true);
                 const compressedSize = data.size;
-                this.appendEntry(name, 8, crc, compressedSize, size, data.take(), false);
+                const method = deflate ? 8 : 0;
+                this.appendEntry(name, method, crc, compressedSize, size, data.take(), false);
+                this.writing = false;
+            },
+            abort: () => {
+                if (closed) return;
+                closed = true;
+                data.take();
+                this.names.delete(name);
                 this.writing = false;
             },
         };

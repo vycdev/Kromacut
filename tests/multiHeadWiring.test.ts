@@ -12,12 +12,9 @@ import type {
     MultiHeadWorkerRequest,
     MultiHeadWorkerResponse,
 } from '../src/workers/multiHead.worker.ts';
-import { loadViteModule, withViteTestServer } from './helpers/viteModule.ts';
+import { withViteTestServer } from './helpers/viteModule.ts';
 import { multiHeadFixture } from './helpers/multiHeadFixture.ts';
-
-const { multiHeadBuildSnapshot } = await loadViteModule<
-    typeof import('../src/lib/multiHeadBuild.ts')
->('/src/lib/multiHeadBuild.ts');
+import { multiHeadBuildSnapshot } from '../src/lib/multiHeadBuild.ts';
 
 function fallbackSnapshot() {
     // The swap hook only reads these physical material runs from the result.
@@ -69,6 +66,7 @@ function fallbackSnapshot() {
         perColorLayerColors: new Map([['#112233', ['#ffffff']]]),
         colorLayerFilaments: new Map([['#112233', [1, 0]]]),
         colorPrintTopLayers: new Map([['#112233', 1]]),
+        colorPrintBottomLayers: new Map([['#112233', 0]]),
         windowRunFilaments: [['a', 'b']],
         nozzleAssignments: [[1, 0]],
         preWindowFilaments: ['a'],
@@ -87,6 +85,7 @@ test('failed multi-head builds retain the original physical stack and clear prev
         'perColorLayerColors',
         'colorLayerFilaments',
         'colorPrintTopLayers',
+        'colorPrintBottomLayers',
         'windowRunFilaments',
         'nozzleAssignments',
         'preWindowFilaments',
@@ -144,12 +143,29 @@ test('fallback instructions show the original start color and swaps in every lan
         const { useSwapPlan } = (await server.ssrLoadModule(
             '/src/hooks/useSwapPlan.ts'
         )) as typeof import('../src/hooks/useSwapPlan.ts');
+        const { BuildSettingsContext, useBuildSettingsStore } = (await server.ssrLoadModule(
+            '/src/hooks/useBuildSettings.ts'
+        )) as typeof import('../src/hooks/useBuildSettings.ts');
+        const { createBuildSettings } = (await server.ssrLoadModule(
+            '/src/lib/buildSettings.ts'
+        )) as typeof import('../src/lib/buildSettings.ts');
         const { i18n } = (await server.ssrLoadModule(
             '/src/lib/i18n.ts'
         )) as typeof import('../src/lib/i18n.ts');
         const render = (node: ReactNode) =>
             renderToStaticMarkup(createElement(I18nextProvider, { i18n }, node));
         const { built, state: requested } = fallbackSnapshot();
+        // The 3D controls read the requested settings from the store App provides.
+        function WithSettings({ children }: { children: ReactNode }) {
+            const store = useBuildSettingsStore({
+                persistAutoPaint: false,
+                persistPrintSettings: false,
+                initialSettings: createBuildSettings(requested),
+            });
+            return createElement(BuildSettingsContext.Provider, { value: store }, children);
+        }
+        const renderControls = (props: Record<string, unknown>) =>
+            render(createElement(WithSettings, null, createElement(ThreeDControls, props)));
         const options = {
             colorOrder: built.colorOrder,
             colorSliceHeights: built.colorSliceHeights,
@@ -238,7 +254,7 @@ test('fallback instructions show the original start color and swaps in every lan
                         onProfileRenameOpenChange: () => {},
                         onFilamentEditingChange: () => {},
                     };
-                    const controlsHtml = render(createElement(ThreeDControls, controlsProps));
+                    const controlsHtml = renderControls(controlsProps);
                     assert.ok(
                         controlsHtml.includes(catalog.printInstructions.startWithColor),
                         language
@@ -250,12 +266,10 @@ test('fallback instructions show the original start color and swaps in every lan
                     assert.ok(!controlsHtml.includes(catalog.multiHead.schedule), language);
                     const fixture = multiHeadFixture();
                     const routed = multiHeadBuildSnapshot(fixture.state, fixture.result);
-                    const routedHtml = render(
-                        createElement(ThreeDControls, {
-                            ...controlsProps,
-                            builtState: routed,
-                        })
-                    );
+                    const routedHtml = renderControls({
+                        ...controlsProps,
+                        builtState: routed,
+                    });
                     assert.ok(routedHtml.includes(catalog.multiHead.schedule), language);
                     assert.ok(routedHtml.includes(catalog.multiHead.empty), language);
                     assert.ok(
@@ -277,9 +291,8 @@ test('fallback instructions show the original start color and swaps in every lan
                 const pendingHtml = render(
                     createElement(PrintInstructions, { ...props, ...plan, multiHeadMode: true })
                 );
-                const action = catalog.multiHead.buildSchedulePrompt.match(
-                    /<action>(.*)<\/action>/
-                )[1];
+                const action =
+                    catalog.multiHead.buildSchedulePrompt.match(/<action>(.*)<\/action>/)[1];
                 assert.ok(pendingHtml.includes(action), language);
                 assert.ok(!pendingHtml.includes(catalog.printInstructions.colorSwapPlan), language);
                 await plan.copyToClipboard();
@@ -387,8 +400,11 @@ test('multi-head worker cancellation settles old requests and ignores late repli
             colorMode: 'color' as const,
             heightDithering: true,
             ditherContext: {
-                pixels: Object.defineProperty({ width: 1, height: 1, data: new Uint8ClampedArray([16, 16, 16, 255]) },
-                    'data', { enumerable: false }),
+                pixels: Object.defineProperty(
+                    { width: 1, height: 1, data: new Uint8ClampedArray([16, 16, 16, 255]) },
+                    'data',
+                    { enumerable: false }
+                ),
                 pixelSize: 0.1,
                 ditherLineWidth: 0.4,
             },
@@ -399,9 +415,16 @@ test('multi-head worker cancellation settles old requests and ignores late repli
             const oldWorker = FakeWorker.instances.at(-1)!;
             assert.equal(oldWorker.request.colorMode, 'color');
             assert.equal(oldWorker.request.heightDithering, true);
-            assert.deepEqual(structuredClone(oldWorker.request).ditherContext?.pixels.data,
-                params.ditherContext.pixels.data, 'the concealed source buffer must reach the worker');
-            assert.equal(params.ditherContext.pixels.data.byteLength, 4, 'retain the preview source buffer');
+            assert.deepEqual(
+                structuredClone(oldWorker.request).ditherContext?.pixels.data,
+                params.ditherContext.pixels.data,
+                'the concealed source buffer must reach the worker'
+            );
+            assert.equal(
+                params.ditherContext.pixels.data.byteLength,
+                4,
+                'retain the preview source buffer'
+            );
             const latest = hook.run(params);
             assert.equal(await old, null);
             assert.equal(oldWorker.terminated, true);

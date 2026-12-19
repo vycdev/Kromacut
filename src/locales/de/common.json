@@ -2,10 +2,10 @@
   "desktopFiles": {
     "invalidProfile": "Ungültige Profildatei",
     "failedTitle": "Datei konnte nicht geöffnet werden",
-    "failedDescription": "„{{name}}“ konnte nicht geöffnet werden. Prüfen Sie, ob es eine lesbare Kromacut-Datei unter 32 MiB ist und genügend lokaler Speicher verfügbar ist.",
-    "unavailable": "Das Öffnen von Dateien ist vorübergehend nicht verfügbar. Starten Sie Kromacut neu und versuchen Sie es erneut.",
+    "failedDescription": "„{{name}}“ konnte nicht geöffnet werden. Prüfe, ob es eine lesbare Kromacut-Datei unter 32 MiB ist und genügend lokaler Speicher verfügbar ist.",
+    "unavailable": "Das Öffnen von Dateien ist vorübergehend nicht verfügbar. Starte Kromacut neu und versuche es erneut.",
     "unsavedTitle": "Ungespeicherte Filamentänderungen",
-    "unsavedDescription": "Beim Öffnen von „{{name}}“ werden Ihre ungespeicherten Filamentänderungen ersetzt. Behalten Sie die Änderungen, um sie zuerst zu speichern, oder öffnen Sie das Profil, um sie zu verwerfen.",
+    "unsavedDescription": "Beim Öffnen von „{{name}}“ werden deine ungespeicherten Filamentänderungen ersetzt. Behalte die Änderungen, um sie zuerst zu speichern, oder öffne das Profil, um sie zu verwerfen.",
     "keepEdits": "Änderungen behalten",
     "openProfile": "Profil öffnen",
     "close": "Schließen"
@@ -40,10 +40,8 @@
     "notifications": "Mitteilungen in der App",
     "notificationsDescription": "Auf GitHub nach kurzen Nachrichten von Kromacut suchen.",
     "dismissAnnouncement": "Mitteilung schließen",
-    "resourcesDescription": "Anleitungen, Veröffentlichungen und Orte zum Teilen deiner Werke.",
     "openLinkFailed": "Diese Seite konnte nicht geöffnet werden. Versuche es erneut.",
     "docs": "Dokumentation",
-    "docsDescription": "Lerne den Arbeitsablauf und die Druckeinstellungen kennen.",
     "reddit": "r/kromacut auf Reddit",
     "patreon": "Unterstütze mich auf Patreon",
     "slicer": "Im Slicer öffnen",
@@ -61,9 +59,9 @@
   },
   "diagnostics": {
     "title": "Diagnose",
-    "description": "Reproduzierbare Auto-paint-Entscheidungen zur Untersuchung aufzeichnen.",
-    "record": "Auto-paint-Diagnosedaten aufzeichnen",
-    "recordDescription": "Schreibt für jede neue Auto-paint-Berechnung eine vollständig auf den Datenträger geschriebene JSONL-Datei. Die Dateien enthalten das aktive Filamentprofil, Kalibrierungsdaten, Kandidaten und das Endergebnis und können groß werden.",
+    "description": "Reproduzierbare Entscheidungen der Autofärbung zur Untersuchung aufzeichnen.",
+    "record": "Diagnosedaten der Autofärbung aufzeichnen",
+    "recordDescription": "Schreibt für jede neue Berechnung der Autofärbung eine vollständig auf den Datenträger geschriebene JSONL-Datei. Die Dateien enthalten das aktive Filamentprofil, Kalibrierungsdaten, Kandidaten und das Endergebnis und können groß werden.",
     "newCalculations": "Gilt nur für neue Berechnungen.",
     "openFolder": "Ordner öffnen",
     "folderFailed": "Der Diagnoseordner konnte nicht geöffnet werden."
@@ -87,7 +85,7 @@
     "downloadFailed": "Die Downloadseite konnte nicht geöffnet werden."
   },
   "starPrompt": {
-    "title": "Gefällt Ihnen Kromacut?",
+    "title": "Gefällt dir Kromacut?",
     "description": "Kromacut ist kostenlos und Open Source. Ein Stern auf GitHub hilft anderen Makern, es zu finden.",
     "star": "Auf GitHub mit Stern markieren",
     "later": "Nicht jetzt",
@@ -97,7 +95,7 @@
     "checkingImage": "Bild wird geprüft…",
     "restoringImage": "Dein letztes Bild wird wiederhergestellt…",
     "uploadImage": "Bitte lade eine Bilddatei hoch",
-    "resizeFailed": "Die Bildskalierung ist fehlgeschlagen. Einzelheiten stehen in der Konsole.",
+    "resizeFailed": "Die Bildskalierung ist fehlgeschlagen. Versuche es erneut oder wähle eine kleinere Größe.",
     "imageImportFailed": "Bild konnte nicht geöffnet werden",
     "imageDecodeFailed": "„{{name}}“ konnte nicht als Bild gelesen werden. Dein aktuelles Bild wurde beibehalten. Wähle eine gültige PNG-, JPEG- oder WebP-Datei.",
     "imageDecodeFailedNoImage": "„{{name}}“ konnte nicht als Bild gelesen werden. Wähle eine gültige PNG-, JPEG- oder WebP-Datei.",
@@ -109,6 +107,19 @@
     "slowBuild": "Der Aufbau des 3D-Modells kann aus folgenden Gründen langsam sein:",
     "continue": "Möchtest du fortfahren?",
     "cancel": "Abbrechen",
-    "buildAnyway": "Trotzdem erstellen"
+    "buildAnyway": "Trotzdem erstellen",
+    "crashTitle": "Etwas ist schiefgelaufen",
+    "crashBody": "Lade neu, um fortzufahren. Dein letztes Bild wird nach Möglichkeit wiederhergestellt.",
+    "reload": "Neu laden",
+    "dataFileProject": "„{{name}}“ ist ein Kromacut-Projekt. Öffne es mit Projekt öffnen.",
+    "dataFileProfile": "„{{name}}“ ist ein Filamentprofil. Nutze Profil importieren in der Autofärbung.",
+    "dataFilePalette": "„{{name}}“ ist eine Farbpalette. Füge sie mit Palette importieren hinzu.",
+    "unsupportedFormat": "„{{name}}“ ist eine {{format}}-Datei, die dieser Browser nicht öffnen kann. Speichere sie als PNG oder JPEG und versuche es erneut.",
+    "quantizeFailed": "Die Farbreduzierung ist fehlgeschlagen. Versuche es erneut oder nutze ein kleineres Bild.",
+    "nothingToPrint": "Nichts zu drucken",
+    "noVisiblePixels": "Dieses Bild ist vollständig transparent. Öffne ein Bild mit sichtbaren Pixeln."
+  },
+  "dialog": {
+    "close": "Schließen"
   }
 }

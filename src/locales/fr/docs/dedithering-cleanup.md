@@ -2,7 +2,7 @@
 title: Détramage et nettoyage
 slug: dedithering-cleanup
 order: 50
-description: Nettoyage du voisinage par couleurs exactes et effets sur les points isolés, les bords, la transparence et les îlots imprimables.
+description: Détramage, nettoyage des couleurs et aperçu selon la taille de buse avec fusion des zones étroites, et leurs effets sur les points isolés, les bords, la transparence et les détails imprimables.
 ---
 
 # Détramage et nettoyage
@@ -51,17 +51,45 @@ Des clics répétés sur Appliquer poursuivent le nettoyage de l’image déjà 
 La carte **Couleurs de l’image** contient une rangée **Nettoyer les couleurs** sous les pastilles. Les deux actions agissent sur l’image réduite actuelle : utilisez-les après **Paramètres de quantification** → **Appliquer**. Elles demandent 256 couleurs au plus, et chacune correspond à une seule étape **Annuler**. Contrairement au détramage, elles s’exécutent après la quantification.
 
 - **Nettoyer les bords** rattache les tons de flou et d’anticrénelage à la zone ou à la ligne dont ils font partie, si bien qu’un contour devient un ton continu au lieu d’un dégradé de couleurs intermédiaires. L’action n’utilise que des couleurs déjà présentes dans l’image, et la même image donne toujours le même résultat. La note sous les boutons indique combien de couleurs restent, réparties en couleurs de zone et couleurs de ligne.
-- **Fusionner les petites couleurs…** ouvre un assistant qui fusionne chaque couleur couvrant moins que la part choisie de l’image (par défaut **0,5 %**) avec la couleur restante la plus proche. Avant la fusion, il indique combien de couleurs sont sous le seuil et combien il en restera. La part ne compte que les pixels opaques ; les zones transparentes ne comptent pas.
+- **Fusionner les petites couleurs…** ouvre un assistant qui fusionne chaque couleur couvrant moins que la part choisie de l’image (par défaut **0,5 %**) avec la couleur restante la plus proche. Avant la fusion, il indique combien de couleurs il restera, et le bouton de fusion combien seront fusionnées. Le ⓘ à côté de « Garder les lignes fines » indique pourquoi une petite couleur reste : rien de proche n’existe, c’est une ligne fine, ou elle a absorbé de plus petites couleurs et dépassé le seuil. Échap ferme l’assistant. La part ne compte que les pixels opaques ; les zones transparentes ne comptent pas.
 
 Avec **Garder les lignes fines** activé (par défaut), les couleurs qui forment des lignes fines restent même lorsqu’elles sont petites, ce qui préserve les contours et les mèches. Une petite couleur sans couleur proche dans l’image, comme un petit œil ou un reflet, reste aussi. Désactivez Garder les lignes fines pour fusionner aussi les tons de ligne.
 
 Vérifiez ensuite les contours avec un fort zoom. Nettoyer les bords place chaque pixel mélangé d’un côté de son bord : les contours épais peuvent donc s’épaissir légèrement, et de minuscules détails entre deux couleurs peuvent changer. Utilisez Annuler pour comparer.
 
+## Aperçu selon la taille de buse
+
+La carte **Aperçu selon la taille de buse** en 2D propose le bouton **Comparer les largeurs de ligne**. Il affiche deux aperçus de l'image à sa taille d'impression, côte à côte, avec au départ une largeur de ligne de **0,42 mm** et de **0,21 mm**. La taille de départ est la largeur visible de l'image multipliée par la **Taille des pixels** des [Paramètres d'impression 3D](3d-mode). L'aperçu ne modifie jamais l'image, son historique d'annulation ni les réglages d'impression ; seul **Fusionner les zones étroites** (ci-dessous) modifie l'image.
+
+C'est une **estimation géométrique**, pas un parcours d'outil tranché. Elle ne tient compte que des zones de couleur de l'image, de la taille d'impression et de la largeur de ligne. L'extrusion, les parois, le remplissage et le mélange des couleurs ne sont pas modélisés : vérifiez le résultat dans votre trancheur.
+
+- **Impression estimée** garde les parties de chaque zone de couleur au moins aussi larges que la ligne, puis les laisse s'étendre pour remplir l'image. Les zones plus étroites que la ligne prennent la couleur d'une voisine plus large et les angles vifs s'arrondissent. Une couleur ne franchit jamais un espace transparent, et les zones étroites sans voisine plus large (en rose dans **Trop étroit**) sont affichées estompées. Si rien n'est assez large, l'aperçu le signale au lieu de deviner.
+- **Original** montre l'image telle qu'elle est, pour comparer.
+- **Trop étroit** assombrit tout ce qui est assez large et marque le reste. Les zones **ambre** touchent une couleur plus large qui les recouvrira probablement. Les zones **roses** n'ont pas de voisine plus large et peuvent s'imprimer fines, interrompues ou pas du tout. Les pourcentages comptent les pixels visibles, pas le risque d'échec d'impression.
+- **Fusionné** montre l'image telle que **Fusionner les zones étroites** la laisserait, avec la **Règle de fusion** choisie.
+
+Les deux aperçus partagent la même **Largeur** et la même **Hauteur** d'impression, la même vue et la même règle de fusion ; largeur et hauteur conservent les proportions de l'image. Chaque aperçu a sa propre **Largeur de ligne**. **Utiliser la taille d'impression 3D** rétablit la taille de départ.
+
+La taille est mesurée sur la partie visible de l'image. Les marges transparentes sont exclues, mais les pixels de bord faiblement semi-transparents comptent. Les grandes images sont prévisualisées avec environ un million de pixels carrés pour que l'aperçu reste fluide ; les lignes plus fines qu'un pixel d'aperçu gardent un pixel d'aperçu de large et apparaissent donc toujours comme trop étroites. Quand un pixel d'aperçu mesure au moins la moitié de la ligne, une note avertit que les détails les plus fins peuvent manquer.
+
+### Fusionner les zones étroites
+
+**Fusionner les zones étroites** modifie l'image pour que les zones trop étroites pour la ligne prennent une couleur voisine. Une zone est une surface d'un seul tenant d'une seule couleur exacte. Elle est trop étroite quand aucun point à l'intérieur n'a la place pour la ligne entière, le même test que **Trop étroit**. Cliquez sur l'aperçu dont vous voulez utiliser la largeur de ligne, vérifiez sa vue **Fusionné**, puis cliquez sur **Fusionner les zones étroites (… mm)** en bas de la boîte de dialogue.
+
+Choisissez une **Règle de fusion** :
+
+- **Couleur la plus proche** : chaque pixel étroit prend la couleur plus large la plus proche qu'il touche, mesurée à travers la zone étroite. Une ligne fine entre deux couleurs se partage entre elles, un peu comme dans **Impression estimée**.
+- **Couleur la plus semblable** : chaque zone étroite prend, en entier, la couleur plus large voisine qui lui ressemble le plus. En cas d'égalité, la couleur qui partage le plus long bord l'emporte.
+
+Seules les zones ambre changent. Les zones roses ne touchent aucune couleur plus large et restent telles quelles. Les couleurs ne franchissent jamais un espace transparent, et la transparence elle-même ne change jamais. La fusion s'exécute une seule fois : une zone étroite qui ne touche que d'autres zones étroites reste en place, même si sa voisine a été fusionnée ; la relancer peut donc fusionner un peu plus. La même image avec les mêmes réglages donne toujours le même résultat.
+
+La fusion agit sur chaque pixel de l'image, avec les réglages en direct intégrés, comme le fait **Appliquer** dans le panneau Réglages. C'est une seule étape **Annuler**, et elle attend la fin de la quantification, du détramage ou de toute autre modification de l'image. Les grandes images sont prévisualisées à taille réduite : le résultat peut donc différer légèrement de la vue **Fusionné**. Les images de plus de 16,8 mégapixels (4096 × 4096), marges transparentes comprises, ne peuvent pas être fusionnées : réduisez-les d'abord avec **Redimensionner l’image**, avec la méthode **Net** si les couleurs sont déjà réduites.
+
 ## Effet sur l’impression
 
 Retirer les pixels isolés d’une autre couleur peut supprimer de minuscules îlots, mais aussi des détails voulus. L’alpha participe au vote : le détramage peut donc élargir ou réduire la silhouette et ouvrir ou fermer des trous.
 
-Il travaille en **pixels de l’image**, pas en millimètres. Un détail de trois pixels à 0,1 mm/pixel mesure 0,3 mm avant les décisions ultérieures de maillage ou de découpe. Le détramage n’a pas de paramètre de diamètre de buse. Utilisez les [commandes de détails imprimables en 3D](3d-mode) et l’aperçu du logiciel de découpe pour vérifier les détails physiques.
+Il travaille en **pixels de l’image**, pas en millimètres. Un détail de trois pixels à 0,1 mm/pixel mesure 0,3 mm avant les décisions ultérieures de maillage ou de découpe. Le détramage n’a pas de paramètre de diamètre de buse. Utilisez l’[Aperçu selon la taille de buse](#nozzle-size-preview), les [commandes de détails imprimables en 3D](3d-mode#printable-detail) et l’aperçu de votre logiciel de découpe pour vérifier les détails physiques.
 
 ## Détramage et tramage de hauteur
 

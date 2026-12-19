@@ -44,11 +44,15 @@ La exportación 3MF conserva los colores físicos de los filamentos en pintura a
 
 Una vista automática puede mostrar docenas de mezclas hechas con pocas bobinas reales. El 3MF asigna esos filamentos reales a las capas físicas, no un material por mezcla prevista. Por eso, la vista habitual de colores del laminador puede diferir de la vista **Simulados** de Kromacut sin que las asignaciones estén mal. Compara con colores **Físicos** al comprobarlas.
 
-STL no contiene colores de filamento ni asignaciones automáticas de bobinas. Usa el plan copiado con los controles de cambio de color del laminador. Un 3MF sigue siendo un modelo, no G-code listo para ejecutar: elige impresora, boquilla, perfiles, temperaturas y velocidades, y después lamina.
+STL no contiene colores de filamento ni asignaciones automáticas de bobinas. Usa el plan copiado con los controles de cambio de color del laminador. Un 3MF sigue siendo un modelo, no G-code listo para ejecutar: elige impresora, boquilla, perfiles, temperaturas y velocidades, y después lamina. Un modelo con mucho detalle, como una foto grande con muchos colores, puede tener demasiado detalle para STL; descarga 3MF en su lugar.
 
 Para **Pintura plana**, el menú solo ofrece 3MF: contiene un objeto por filamento físico y, en la disposición predeterminada boca abajo, un soporte transparente. La disposición opcional boca arriba omite ese soporte. Un STL sin colores de una sola geometría de cualquiera de las placas no sería útil. Ambas orientaciones admiten todas las intensidades de **Malla suavizada**. Reconstruye el modelo después de cambiar la intensidad para aplicarla a la vista previa y a la geometría exportada.
 
 Los modelos **multicabezal** creados correctamente también ofrecen solo 3MF, porque STL no puede conservar sus asignaciones de cabezales. Si se crea en su lugar un modelo normal de un solo cabezal, STL sigue disponible.
+
+Los modelos en relieve creados con **Pilas por región** también ofrecen solo 3MF, porque cada color tiene su propia pila y el modelo contiene un objeto por filamento. Si una creación en relieve recurrió a la secuencia de filamentos compartida, STL sigue disponible.
+
+Al exportar una imagen como 3MF, Kromacut intenta guardar la imagen 2D editada con los colores reducidos como un PNG sin pérdida a tamaño completo en `Metadata/kromacut-source.png`. Si no se puede leer o incluir la imagen, aún puedes exportar el modelo sin el PNG. Un 3MF es un archivo ZIP: ábrelo con un programa de archivos comprimidos, o cópialo y cambia el nombre de la copia para que termine en `.zip`, para sacar la imagen. Una copia reducida de la imagen sirve de vista previa del archivo, así que los exploradores de archivos que muestran miniaturas 3MF y laminadores como Bambu Studio y los basados en Orca pueden mostrar la imagen en lugar de un modelo vacío. Un laminador que vuelva a guardar el proyecto puede sustituir esa vista previa por su propio render y omitir el PNG, así que conserva el 3MF que exportó Kromacut si quieres la imagen.
 
 ## Instrucciones de impresión
 
@@ -58,6 +62,8 @@ El panel **Instrucciones de impresión** proporciona:
 - **Empezar con el color**.
 - **Plan de cambios de color** con números de capa y alturas aproximadas.
 - Un botón **Copiar** para el plan completo en texto sin formato.
+- Un recuadro **Capa base** que indica el filamento de la base, cuando la pintura automática usa una [capa base](auto-paint#base-layer).
+- Un recuadro **Filamento oculto** que indica el filamento oculto, cuando la pintura automática usa un [filamento oculto](auto-paint#filler-for-hidden-material). En pintura plana y con pilas por región su objeto 3MF se llama Filler, o comparte objeto con un filamento visible del mismo tipo. Con la secuencia de cambios compartida no hay recuadro: el plan de cambios incluye el filamento oculto.
 
 Usa el plan copiado junto a la vista del laminador. Los números dependen de **Altura de capa** y **Primera capa**, así que mantén esos valores coherentes.
 
@@ -68,6 +74,8 @@ Usa el plan copiado junto a la vista del laminador. Los números dependen de **A
 Hay que interpretar con cuidado la altura aproximada: Manual muestra la Z superior de la nueva capa, mientras Pintura automática muestra la frontera del cambio de material. Usa el número de capa y comprueba la transición real laminada, no solo una Z que parezca coincidir. Los laminadores pueden etiquetar de forma distinta la capa seleccionada y el punto de inserción.
 
 En pintura plana no hay plan manual de cambios. El panel resume el flujo multimaterial elegido: asigna cada objeto 3MF a su filamento y usa transparente y voltea la impresión predeterminada boca abajo, o imprime boca arriba sin soporte. Ninguna disposición debe reflejarse en el laminador.
+
+Un relieve con **Pilas por región** tampoco tiene plan de cambios: exporta como 3MF, asigna cada objeto a su filamento (se necesita un AMS o un cambiador de herramientas) e imprímelo boca arriba sin reflejarlo. Las pilas por región en pintura plana siguen las instrucciones de pintura plana anteriores.
 
 Con el **Modo multicabezal**, una generación correcta muestra un **Programa de cabezales** en lugar del color inicial y el plan de cambios: antes de imprimir, carga los filamentos indicados en sus cabezales numerados, deja sin usar los cabezales marcados como **VACÍO** y recarga solo los cabezales marcados en cada punto de control de capa. Si la generación recurrió a un modelo de un solo cabezal, aparecen en su lugar el color inicial y el plan de cambios normales. Consulta [Impresión multicabezal](multi-head-printing#head-schedule-and-export).
 

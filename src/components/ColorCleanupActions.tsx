@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import React, { useState } from 'react';
-import { Merge, Sparkles, X } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { ChevronUp, Merge, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { InfoTip } from '@/components/ui/info-tip';
+import { NumberInput } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import {
@@ -22,9 +23,14 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
     // The draft stays as typed; only an in-range value updates the threshold, and blur
     // normalizes the field.
     const [thresholdText, setThresholdText] = useState(String(merge.threshold));
+    const mergeToggle = useRef<HTMLButtonElement>(null);
 
     if (unavailable === 'noImage') return null;
+    const mergeVisible = merge.open && unavailable === null;
     const preview = merge.preview;
+    const countStatus = merge.failed
+        ? t('colorCleanup.mergeCountFailed')
+        : t('colorCleanup.mergeCounting');
     // A result for the current image stays visible even when it leaves a single color.
     const note =
         unavailable === 'tooManyColors'
@@ -40,7 +46,7 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
                   })
                 : unavailable === 'tooFewColors'
                   ? t('colorCleanup.tooFewColors')
-                  : t('colorCleanup.hint');
+                  : null;
     // The counts and Merge follow the threshold only while the typed value is in range.
     const draft = Number.parseFloat(thresholdText);
     const draftInRange = draft >= MERGE_THRESHOLD_MIN && draft <= MERGE_THRESHOLD_MAX;
@@ -49,12 +55,30 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
         <div
             className="mt-3 flex flex-col gap-2 rounded-lg border border-border p-2.5"
             data-testid="color-cleanup"
+            onKeyDown={(e) => {
+                // Escape closes Merge small colors while focus is in this box, like the other
+                // cleanup tools, and returns focus to its button.
+                if (e.key !== 'Escape' || !mergeVisible || e.defaultPrevented) return;
+                e.preventDefault();
+                merge.setOpen(false);
+                mergeToggle.current?.focus();
+            }}
         >
-            <div className="text-xs font-semibold text-foreground">{t('colorCleanup.title')}</div>
-            <div className="flex gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                {t('colorCleanup.title')}
+                <InfoTip
+                    label={t('printing:autoPaintTab.aboutSetting', {
+                        setting: t('colorCleanup.title'),
+                    })}
+                >
+                    {t('colorCleanup.hint')}
+                </InfoTip>
+            </div>
+            <div className="flex flex-wrap gap-2">
                 <Button
                     size="sm"
-                    className="flex-1"
+                    variant={mergeVisible ? 'outline' : 'default'}
+                    className="h-auto min-h-8 flex-auto whitespace-normal py-1.5"
                     disabled={disabled}
                     onClick={() => void cleanup.cleanEdges()}
                     title={t('colorCleanup.cleanEdgesTitle')}
@@ -64,70 +88,61 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
                     {t('colorCleanup.cleanEdges')}
                 </Button>
                 <Button
+                    ref={mergeToggle}
                     size="sm"
                     variant="outline"
-                    className="flex-1"
+                    className="h-auto min-h-8 flex-auto whitespace-normal py-1.5 aria-expanded:border-border aria-expanded:bg-muted"
                     disabled={unavailable !== null}
-                    aria-expanded={merge.open}
+                    aria-expanded={mergeVisible}
                     aria-controls="color-cleanup-merge"
                     onClick={() => merge.setOpen(!merge.open)}
                     data-testid="color-cleanup-merge-toggle"
                 >
                     <Merge />
                     {t('colorCleanup.mergeSmallColors')}
+                    {mergeVisible && <ChevronUp aria-hidden />}
                 </Button>
             </div>
-            <p className="text-[11px] leading-snug text-muted-foreground" aria-live="polite">
+            {/* Stays in the accessibility tree while empty, so results are announced. */}
+            <p
+                className={note ? 'text-[11px] leading-snug text-muted-foreground' : 'sr-only'}
+                aria-live="polite"
+            >
                 {note}
             </p>
-            {merge.open && unavailable === null && (
+            {mergeVisible && (
                 <div
                     id="color-cleanup-merge"
-                    className="flex flex-col gap-2 rounded-lg border border-border p-2.5"
+                    className="flex flex-col gap-2 pt-1.5"
                     data-testid="color-cleanup-merge"
                 >
-                    <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-foreground">
-                            {t('colorCleanup.mergeTitle')}
-                        </span>
-                        <span className="flex-1" />
-                        <span
-                            className="text-xs text-muted-foreground"
-                            data-testid="merge-under-count"
-                        >
-                            {preview
-                                ? t('colorCleanup.mergeUnderCount', { count: preview.under })
-                                : merge.failed
-                                  ? t('colorCleanup.mergeCountFailed')
-                                  : t('colorCleanup.mergeCounting')}
-                        </span>
-                        {merge.failed && !preview && (
-                            <button
-                                type="button"
-                                onClick={merge.retry}
-                                className="text-xs font-medium text-primary hover:underline cursor-pointer"
-                                data-testid="merge-retry"
+                    {!preview && (
+                        <div className="flex items-center justify-between gap-2">
+                            <span
+                                className="text-xs text-muted-foreground"
+                                data-testid="merge-under-count"
                             >
-                                {t('colorCleanup.retry')}
-                            </button>
-                        )}
-                        <button
-                            type="button"
-                            onClick={() => merge.setOpen(false)}
-                            aria-label={t('colorCleanup.close')}
-                            className="h-6 w-6 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors select-none cursor-pointer"
-                        >
-                            <X className="w-3.5 h-3.5" />
-                        </button>
-                    </div>
+                                {countStatus}
+                            </span>
+                            {merge.failed && (
+                                <button
+                                    type="button"
+                                    onClick={merge.retry}
+                                    className="text-xs font-medium text-primary hover:underline cursor-pointer"
+                                    data-testid="merge-retry"
+                                >
+                                    {t('colorCleanup.retry')}
+                                </button>
+                            )}
+                        </div>
+                    )}
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
                         <Label htmlFor="merge-threshold" className="text-xs font-normal">
                             {t('colorCleanup.mergeUnder')}
                         </Label>
                         <div className="flex items-center gap-1">
-                            <Input
+                            <NumberInput
                                 id="merge-threshold"
-                                type="number"
                                 inputMode="decimal"
                                 min={MERGE_THRESHOLD_MIN}
                                 max={MERGE_THRESHOLD_MAX}
@@ -171,7 +186,6 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
                                 id="merge-keep-thin-lines"
                                 checked={merge.keepThinLines}
                                 onCheckedChange={merge.setKeepThinLines}
-                                aria-describedby="merge-keep-thin-lines-hint"
                                 data-testid="merge-keep-thin-lines"
                             />
                             <Label
@@ -180,19 +194,25 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
                             >
                                 {t('colorCleanup.keepThinLines')}
                             </Label>
+                            {/* What stays and why lives behind the ⓘ, not in the panel. */}
+                            <InfoTip
+                                label={t('printing:autoPaintTab.aboutSetting', {
+                                    setting: t('colorCleanup.keepThinLines'),
+                                })}
+                            >
+                                {merge.keepThinLines && t('colorCleanup.keepThinLinesHint')}
+                                {preview
+                                    ? ` ${t('colorCleanup.mergeKept', {
+                                          distinct: preview.keptDistinct,
+                                          lines: preview.keptLines,
+                                      })}`
+                                    : ` ${countStatus}`}
+                                {preview && preview.keptGrown > 0
+                                    ? ` ${t('colorCleanup.mergeKeptGrown', { grown: preview.keptGrown })}`
+                                    : null}
+                            </InfoTip>
                         </div>
                     </div>
-                    <p
-                        id="merge-keep-thin-lines-hint"
-                        className="text-[11px] leading-snug text-muted-foreground"
-                    >
-                        {preview
-                            ? t('colorCleanup.mergeKept', {
-                                  distinct: preview.keptDistinct,
-                                  lines: preview.keptLines,
-                              })
-                            : t('colorCleanup.keepThinLinesHint')}
-                    </p>
                     <Button
                         size="sm"
                         disabled={disabled || !draftInRange || !preview || preview.merged === 0}

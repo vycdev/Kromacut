@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { i18n, translate } from '@/lib/i18n';
-import { translateRuntimeMessage } from '@/lib/runtimeMessages';
+import { translateMessage } from '@/lib/runtimeMessages';
+import { messageCode } from '@/lib/messageCode';
+import { errorMessage } from '@/lib/messageError';
 import { useEffect, useMemo, useState } from 'react';
 import {
     AlertTriangle,
@@ -17,6 +19,7 @@ import {
 
 import PaletteProofImageTargetPicker from '@/components/PaletteProofImageTargetPicker';
 import { Button } from '@/components/ui/button';
+import { segmentClass } from '@/components/ui/segmented';
 import {
     Select,
     SelectContent,
@@ -30,10 +33,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { swatchTextColor } from '@/lib/colorUtils';
 import { saveBlobToFile } from '../hooks/saveBlobToFile';
+import type { ProfileManagerState } from '../hooks/useProfileManager';
 import {
     fingerprintAppearanceFilaments,
     getPaletteProofEvaluationState,
     type PaletteProofRecord,
+    type PaletteTargetJudgment,
     type PaletteTargetMatchQuality,
     type PaletteTargetResponse,
 } from '../lib/appearanceProfile';
@@ -47,34 +52,25 @@ import {
     paletteProofTargetMappingsForMode,
     selectPrefixCandidates,
     type PaletteProofCandidateRole,
-    type PaletteProofSpec,
     type PaletteProofTargetColorMode,
 } from '../lib/paletteProof';
-import { exportPaletteProof3MF } from '../lib/paletteProofExport';
+import { exportPaletteProof3MF, paletteProofHeadPlan } from '../lib/paletteProofExport';
+import CalibrationHeadLoads from './CalibrationHeadLoads';
 import { groupPaletteProofRecords, paletteProofTargetSetKey } from '../lib/paletteProofGroups';
 import { buildPaletteProofHistory } from '../lib/paletteProofHistory';
 import type { AutoPaintProfile } from '../lib/profileManager';
 import type { FinalPrintableStackSnapshot } from '../types/appearance';
+import type { Filament, RuntimeMessage } from '../types';
 
 interface PaletteProofPanelProps {
     snapshot?: FinalPrintableStackSnapshot;
     imageCanvas?: HTMLCanvasElement | null;
     profile?: AutoPaintProfile;
-    profileDirty?: boolean;
-    embedded?: boolean;
-    showTitle?: boolean;
-    onRegisterProof?: (
-        snapshot: FinalPrintableStackSnapshot,
-        proof: PaletteProofSpec
-    ) => PaletteProofRecord;
-    onSetTargetResponse?: (
-        proofId: string,
-        column: number,
-        response: PaletteTargetResponse | null
-    ) => void;
-    onCompleteEvaluation?: (proofId: string) => void;
-    onReopenEvaluation?: (proofId: string) => void;
-    onDeleteProof?: (proofId: string) => void;
+    profileManager: ProfileManagerState;
+    /** Head count of a multi-head printer when Auto-paint's Multi-head mode is on. */
+    heads?: number;
+    /** Working filaments, for head-schedule names (the saved profile may be stale). */
+    filaments?: readonly Filament[];
 }
 
 type PanelView = 'proof' | 'results';
@@ -128,19 +124,115 @@ function proofTimestamp(record: PaletteProofRecord): string {
     });
 }
 
+function TargetColumnBadge({
+    column,
+    showTooltip = false,
+}: {
+    column: {
+        column: number;
+        targetColor: { hex: string; rgb: readonly [number, number, number] };
+    };
+    showTooltip?: boolean;
+}) {
+    const { t } = useTranslation('calibration');
+    const targetLabel = t('proof.target', { value1: column.column + 1 });
+    return (
+        <div
+            className={
+                showTooltip
+                    ? 'flex items-center gap-2 sm:items-start'
+                    : 'flex min-w-0 items-start gap-2'
+            }
+        >
+            <div
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-border text-[10px] font-semibold"
+                style={{
+                    backgroundColor: column.targetColor.hex,
+                    color: swatchTextColor(column.targetColor.rgb),
+                }}
+                title={
+                    showTooltip
+                        ? t('proof.target3', {
+                              value1: column.column + 1,
+                              value2: column.targetColor.hex.toLowerCase(),
+                          })
+                        : undefined
+                }
+                aria-label={targetLabel}
+            >
+                {column.column + 1}
+            </div>
+            <div className={showTooltip ? 'min-w-0' : 'min-w-0 flex-1'}>
+                <p className={cn('text-[10px] font-medium', showTooltip && 'max-sm:text-xs')}>
+                    {targetLabel}
+                </p>
+                <p
+                    className={cn(
+                        'truncate text-[9px] text-muted-foreground',
+                        showTooltip && 'max-sm:text-xs'
+                    )}
+                >
+                    {column.targetColor.hex.toLowerCase()}
+                </p>
+            </div>
+        </div>
+    );
+}
+
+function ProofCountSelect({
+    label,
+    ariaLabel,
+    value,
+    options,
+    onValueChange,
+    disabled,
+    block = false,
+}: {
+    label: string;
+    ariaLabel: string;
+    value: number;
+    options: readonly number[];
+    onValueChange: (value: string) => void;
+    disabled?: boolean;
+    block?: boolean;
+}) {
+    return (
+        <label
+            className={`${block ? 'block ' : ''}space-y-1 text-[10px] font-medium text-muted-foreground`}
+        >
+            {label}
+            <Select value={String(value)} onValueChange={onValueChange} disabled={disabled}>
+                <SelectTrigger className="mt-1 h-8 text-xs text-foreground" aria-label={ariaLabel}>
+                    <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                    {options.map((count) => (
+                        <SelectItem key={count} value={String(count)} className="text-xs">
+                            {count}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+        </label>
+    );
+}
+
 export default function PaletteProofPanel({
     snapshot,
     imageCanvas,
     profile,
-    profileDirty = false,
-    embedded = false,
-    showTitle = true,
-    onRegisterProof,
-    onSetTargetResponse,
-    onCompleteEvaluation,
-    onReopenEvaluation,
-    onDeleteProof,
+    profileManager,
+    heads,
+    filaments,
 }: PaletteProofPanelProps) {
+    const {
+        isDirty: profileDirty,
+        handleRegisterPaletteProof: onRegisterProof,
+        handleSetPaletteTargetResponse: onSetTargetResponse,
+        handleCompletePaletteProofEvaluation: onCompleteEvaluation,
+        handleReopenPaletteProofEvaluation: onReopenEvaluation,
+        handleDeletePaletteProof: onDeleteProof,
+    } = profileManager;
     const { t } = useTranslation('calibration');
     const [requestedTargetCount, setRequestedTargetCount] = useState(PALETTE_PROOF_DEFAULT_TARGETS);
     const [requestedCandidateCount, setRequestedCandidateCount] = useState(
@@ -213,7 +305,7 @@ export default function PaletteProofPanel({
         targetColorMode,
     ]);
     const currentProofState = useMemo(() => {
-        if (!snapshot) return { spec: null, error: null };
+        if (!snapshot) return { spec: null, error: null as RuntimeMessage | null };
         try {
             return {
                 spec: buildPaletteProofSpec(snapshot, {
@@ -241,7 +333,7 @@ export default function PaletteProofPanel({
         } catch (error) {
             return {
                 spec: null,
-                error: error instanceof Error ? error.message : 'Could not build Palette Proof',
+                error: errorMessage(error, messageCode('calibration:runtime.proofBuildFailed')),
             };
         }
     }, [
@@ -280,8 +372,8 @@ export default function PaletteProofPanel({
     const [selectedProofId, setSelectedProofId] = useState<string>('');
     const [view, setView] = useState<PanelView>('proof');
     const [isExporting, setIsExporting] = useState(false);
-    const [exportError, setExportError] = useState<string | null>(null);
-    const [actionError, setActionError] = useState<string | null>(null);
+    const [exportError, setExportError] = useState<RuntimeMessage | null>(null);
+    const [actionError, setActionError] = useState<RuntimeMessage | null>(null);
     const [saved, setSaved] = useState(false);
     const [pendingDeleteProofId, setPendingDeleteProofId] = useState<string | null>(null);
     const targetCountOptions = Array.from({ length: maximumTargetCount }, (_, index) => index + 1);
@@ -321,6 +413,26 @@ export default function PaletteProofPanel({
         () => new Map(selectedSpec?.cells.map((cell) => [cell.id, cell]) ?? []),
         [selectedSpec]
     );
+    // Multi-head: which filament each head holds, and the reload pauses.
+    const headPlan = useMemo(() => {
+        if (heads === undefined || !selectedSnapshot || !selectedSpec?.comparisonEnabled) {
+            return null;
+        }
+        try {
+            return paletteProofHeadPlan(selectedSnapshot, selectedSpec, heads);
+        } catch {
+            return null;
+        }
+    }, [heads, selectedSnapshot, selectedSpec]);
+    const describeHeadFilament = (id: string) => {
+        // The snapshot is what the 3MF prints; names come from the working filaments.
+        const filament = filaments?.find((candidate) => candidate.id === id);
+        const layer = selectedSnapshot?.layers.find((candidate) => candidate.filamentId === id);
+        return {
+            name: filament?.name || layer?.filamentColor || id,
+            color: layer?.filamentColor ?? filament?.color ?? 'transparent',
+        };
+    };
     const prefixesByKey = useMemo(() => {
         if (selectedRecord) {
             return new Map(
@@ -364,7 +476,7 @@ export default function PaletteProofPanel({
         setSaved(false);
 
         try {
-            const blob = await exportPaletteProof3MF(selectedSnapshot, selectedSpec);
+            const blob = await exportPaletteProof3MF(selectedSnapshot, selectedSpec, { heads });
             const result = await saveBlobToFile(blob, {
                 defaultFileName: `kromacut-palette-proof-${selectedSpec.id.slice(-8)}.3mf`,
                 extension: '3mf',
@@ -376,90 +488,111 @@ export default function PaletteProofPanel({
                     onRegisterProof(selectedSnapshot, selectedSpec);
                 } catch (error) {
                     setActionError(
-                        `3MF saved, but results cannot be tracked: ${
-                            error instanceof Error ? error.message : 'profile update failed'
-                        }`
+                        messageCode('calibration:runtime.proofTrackingFailed', {
+                            error: errorMessage(
+                                error,
+                                messageCode('calibration:runtime.profileUpdateFailed')
+                            ),
+                        })
                     );
                 }
             }
         } catch (error) {
             console.error('Palette Proof export failed', error);
-            setExportError(error instanceof Error ? error.message : 'Palette Proof export failed');
+            setExportError(
+                errorMessage(error, messageCode('calibration:runtime.proofExportFailed'))
+            );
         } finally {
             setIsExporting(false);
         }
     };
 
-    const runProfileAction = (action: () => void) => {
+    const runProfileAction = (
+        action: () => void,
+        fallback = messageCode('calibration:runtime.proofSaveFailed')
+    ) => {
         setActionError(null);
         try {
             action();
         } catch (error) {
-            setActionError(error instanceof Error ? error.message : 'Could not save proof results');
+            setActionError(errorMessage(error, fallback));
         }
     };
 
-    const handleCellToggle = (column: number, cellId: string) => {
+    const updateTargetResponse = (
+        column: number,
+        build: (current?: PaletteTargetJudgment) => PaletteTargetResponse | null | undefined
+    ) => {
         if (!selectedRecord || !onSetTargetResponse || evaluation?.complete) return;
-        const current = judgmentsByColumn.get(column);
-        const selected = current?.response === 'closest' ? current.closestCellIds : [];
-        const closestCellIds = selected.includes(cellId)
-            ? selected.filter((candidate) => candidate !== cellId)
-            : [...selected, cellId];
-        runProfileAction(() =>
-            onSetTargetResponse(
-                selectedRecord.id,
-                column,
-                closestCellIds.length > 0
-                    ? {
-                          response: 'closest',
-                          closestCellIds,
-                          matchQuality:
-                              current?.response === 'closest'
-                                  ? (current.matchQuality ?? 'best-available')
-                                  : 'best-available',
-                      }
-                    : null
-            )
-        );
+        const response = build(judgmentsByColumn.get(column));
+        if (response === undefined) return;
+        runProfileAction(() => onSetTargetResponse(selectedRecord.id, column, response));
     };
 
-    const handleMatchQualityChange = (column: number, matchQuality: PaletteTargetMatchQuality) => {
-        if (!selectedRecord || !onSetTargetResponse || evaluation?.complete) return;
-        const current = judgmentsByColumn.get(column);
-        if (current?.response !== 'closest') return;
-        runProfileAction(() =>
-            onSetTargetResponse(selectedRecord.id, column, {
-                response: 'closest',
-                closestCellIds: current.closestCellIds,
-                matchQuality,
-            })
-        );
-    };
+    const handleCellToggle = (column: number, cellId: string) =>
+        updateTargetResponse(column, (current) => {
+            const selected = current?.response === 'closest' ? current.closestCellIds : [];
+            const closestCellIds = selected.includes(cellId)
+                ? selected.filter((candidate) => candidate !== cellId)
+                : [...selected, cellId];
+            return closestCellIds.length > 0
+                ? {
+                      response: 'closest',
+                      closestCellIds,
+                      matchQuality:
+                          current?.response === 'closest'
+                              ? (current.matchQuality ?? 'best-available')
+                              : 'best-available',
+                  }
+                : null;
+        });
 
-    const handleNoneToggle = (column: number) => {
-        if (!selectedRecord || !onSetTargetResponse || evaluation?.complete) return;
-        const current = judgmentsByColumn.get(column);
-        runProfileAction(() =>
-            onSetTargetResponse(
-                selectedRecord.id,
-                column,
-                current?.response === 'none' ? null : { response: 'none' }
-            )
+    const handleMatchQualityChange = (column: number, matchQuality: PaletteTargetMatchQuality) =>
+        updateTargetResponse(column, (current) =>
+            current?.response === 'closest'
+                ? {
+                      response: 'closest',
+                      closestCellIds: current.closestCellIds,
+                      matchQuality,
+                  }
+                : undefined
         );
-    };
+
+    const handleNoneToggle = (column: number) =>
+        updateTargetResponse(column, (current) =>
+            current?.response === 'none' ? null : { response: 'none' }
+        );
 
     const handleDeleteProof = () => {
         if (!selectedRecord || !onDeleteProof) return;
-        setActionError(null);
-        try {
+        runProfileAction(() => {
             onDeleteProof(selectedRecord.id);
             setPendingDeleteProofId(null);
             setProofGeneration({ mode: 'initial' });
             setView('proof');
-        } catch (error) {
-            setActionError(error instanceof Error ? error.message : 'Could not delete proof');
-        }
+        }, messageCode('calibration:runtime.proofDeleteFailed'));
+    };
+
+    const handleTargetCountChange = (value: string) => {
+        const nextTargetCount = Number(value);
+        setSelectedProofId('');
+        setRequestedTargetCount(nextTargetCount);
+        setPrioritizedTargetIds((current) => current.slice(0, nextTargetCount));
+    };
+
+    const resolveCellDisplay = (cellId: string) => {
+        const cell = cellsById.get(cellId);
+        const color = cell ? prefixesByKey.get(cell.canonicalStackKey) : undefined;
+        const isFoundation = cell?.physicalPatchId === 'foundation-reference';
+        return {
+            cell,
+            isFoundation,
+            label: isFoundation ? `${cellId} F` : cellId,
+            style: {
+                backgroundColor: color?.hex ?? '#000000',
+                color: color ? swatchTextColor(color.rgb) : '#ffffff',
+            },
+        };
     };
 
     const prepareNextProof = (generation: ProofGeneration) => {
@@ -524,10 +657,7 @@ export default function PaletteProofPanel({
             <section
                 data-testid="palette-proof-panel"
                 data-screen="target-selection"
-                className={cn(
-                    'min-w-0 max-w-full space-y-3',
-                    !embedded && 'mt-4 border-t border-border/50 pt-3'
-                )}
+                className="min-w-0 max-w-full space-y-3"
             >
                 <div className="flex items-start gap-2">
                     <Button
@@ -552,65 +682,50 @@ export default function PaletteProofPanel({
 
                 <div className="space-y-1.5">
                     <div
-                        className="grid grid-cols-2 gap-1 rounded-md bg-muted/40 p-1"
+                        className="grid grid-cols-2 gap-1 rounded-md bg-muted p-1"
                         role="group"
                         aria-label={t('proof.paletteProofTargetColorSource')}
                         data-testid="palette-proof-target-color-mode"
                     >
-                        <Button
-                            type="button"
-                            size="sm"
-                            variant={targetColorMode === 'original' ? 'default' : 'ghost'}
-                            className="h-7 text-[10px]"
-                            aria-pressed={targetColorMode === 'original'}
-                            onClick={() => handleTargetColorModeChange('original')}
-                        >
-                            {t('proof.originalImage')}
-                        </Button>
-                        <Button
-                            type="button"
-                            size="sm"
-                            variant={targetColorMode === 'fitted' ? 'default' : 'ghost'}
-                            className="h-7 text-[10px]"
-                            aria-pressed={targetColorMode === 'fitted'}
-                            onClick={() => handleTargetColorModeChange('fitted')}
-                        >
-                            {t('proof.fittedAchievable')}
-                        </Button>
+                        {(
+                            [
+                                ['original', 'proof.originalImage'],
+                                ['fitted', 'proof.fittedAchievable'],
+                            ] as const
+                        ).map(([mode, labelKey]) => (
+                            <Button
+                                key={mode}
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                className={segmentClass(
+                                    targetColorMode === mode,
+                                    'h-7 text-[10px]'
+                                )}
+                                aria-pressed={targetColorMode === mode}
+                                onClick={() => handleTargetColorModeChange(mode)}
+                            >
+                                {t(labelKey)}
+                            </Button>
+                        ))}
                     </div>
                     <p className="text-[9px] text-muted-foreground">
-                        {targetColorMode === 'fitted'
-                            ? t('proof.usesTheExactFittedColorsFromTheCurrent')
-                            : t('proof.usesTheProcessedImageColorsBeforeAppearanceFitting')}
+                        {t(
+                            targetColorMode === 'fitted'
+                                ? 'proof.usesTheExactFittedColorsFromTheCurrent'
+                                : 'proof.usesTheProcessedImageColorsBeforeAppearanceFitting'
+                        )}
                     </p>
                 </div>
 
-                <label className="block space-y-1 text-[10px] font-medium text-muted-foreground">
-                    {t('proof.totalProofTargets')}
-                    <Select
-                        value={String(targetCount)}
-                        onValueChange={(value) => {
-                            const nextTargetCount = Number(value);
-                            setSelectedProofId('');
-                            setRequestedTargetCount(nextTargetCount);
-                            setPrioritizedTargetIds((current) => current.slice(0, nextTargetCount));
-                        }}
-                    >
-                        <SelectTrigger
-                            className="mt-1 h-8 text-xs text-foreground"
-                            aria-label={t('proof.paletteProofTargetCount')}
-                        >
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {targetCountOptions.map((count) => (
-                                <SelectItem key={count} value={String(count)} className="text-xs">
-                                    {count}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </label>
+                <ProofCountSelect
+                    block
+                    label={t('proof.totalProofTargets')}
+                    ariaLabel={t('proof.paletteProofTargetCount')}
+                    value={targetCount}
+                    options={targetCountOptions}
+                    onValueChange={handleTargetCountChange}
+                />
 
                 <PaletteProofImageTargetPicker
                     imageCanvas={imageCanvas}
@@ -658,25 +773,15 @@ export default function PaletteProofPanel({
 
     if (currentProofState.error) {
         return (
-            <div
-                className={cn(
-                    'text-[10px] text-destructive',
-                    !embedded && 'mt-4 border-t border-border/50 pt-3'
-                )}
-            >
-                {translateRuntimeMessage(currentProofState.error)}
+            <div className="text-[10px] text-destructive">
+                {translateMessage(currentProofState.error)}
             </div>
         );
     }
 
     if (!selectedSpec) {
         return (
-            <div
-                className={cn(
-                    'rounded-md border border-border/60 bg-muted/20 p-4 text-sm text-muted-foreground',
-                    !embedded && 'mt-4'
-                )}
-            >
+            <div className="rounded-md border border-border/60 bg-muted/20 p-4 text-sm text-muted-foreground">
                 {t('proof.generateAnAutoPaintResultToCreateA')}
             </div>
         );
@@ -820,19 +925,11 @@ export default function PaletteProofPanel({
             data-testid="palette-proof-panel"
             data-screen="proof"
             data-proof-id={selectedSpec.id}
-            className={cn(
-                'min-w-0 max-w-full space-y-3',
-                !embedded && 'mt-4 border-t border-border/50 pt-3'
-            )}
+            className="min-w-0 max-w-full space-y-3"
         >
-            <div className="flex flex-wrap items-start gap-2">
-                <div className="min-w-0 flex-1 max-[480px]:basis-full">
-                    {showTitle && (
-                        <h4 className="text-xs font-semibold text-foreground">
-                            {t('proof.paletteProof')}
-                        </h4>
-                    )}
-                    <p className="text-[10px] text-muted-foreground tabular-nums">
+            <div className="flex flex-wrap items-start gap-2 max-[480px]:items-center">
+                <div className="min-w-0 flex-1">
+                    <p className="text-[10px] text-muted-foreground tabular-nums max-[480px]:text-xs">
                         {t('proof.boardSummary', {
                             width: selectedSpec.layout.widthMm,
                             height: selectedSpec.layout.heightMm,
@@ -882,6 +979,18 @@ export default function PaletteProofPanel({
                     </Button>
                 )}
             </div>
+
+            {headPlan && (
+                <div
+                    className="space-y-1.5 rounded-md border border-border/60 bg-muted/20 p-2"
+                    data-testid="palette-proof-head-schedule"
+                >
+                    <p className="text-[11px] font-semibold">
+                        {t('heads.proofSchedule', { heads })}
+                    </p>
+                    <CalibrationHeadLoads plan={headPlan} describe={describeHeadFilament} />
+                </div>
+            )}
 
             {selectedRecord && pendingDeleteProofId === selectedRecord.id && (
                 <div
@@ -957,68 +1066,25 @@ export default function PaletteProofPanel({
 
             {canEditCurrentProof && targetCountOptions.length > 0 && (
                 <div className="grid grid-cols-2 gap-2" data-testid="palette-proof-size-controls">
-                    <label className="space-y-1 text-[10px] font-medium text-muted-foreground">
-                        {t('proof.targets')}
-                        <Select
-                            value={String(targetCount)}
-                            onValueChange={(value) => {
-                                const nextTargetCount = Number(value);
-                                setSelectedProofId('');
-                                setRequestedTargetCount(nextTargetCount);
-                                setPrioritizedTargetIds((current) =>
-                                    current.slice(0, nextTargetCount)
-                                );
-                            }}
-                            disabled={proofGeneration.mode === 'continue'}
-                        >
-                            <SelectTrigger
-                                className="mt-1 h-8 text-xs text-foreground"
-                                aria-label={t('proof.paletteProofTargetCount')}
-                            >
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {targetCountOptions.map((count) => (
-                                    <SelectItem
-                                        key={count}
-                                        value={String(count)}
-                                        className="text-xs"
-                                    >
-                                        {count}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </label>
-                    <label className="space-y-1 text-[10px] font-medium text-muted-foreground">
-                        {t('proof.candidates')}
-                        <Select
-                            value={String(candidateCount)}
-                            onValueChange={(value) => {
-                                setSelectedProofId('');
-                                setRequestedCandidateCount(Number(value));
-                            }}
-                            disabled={candidateCountOptions.length <= 1}
-                        >
-                            <SelectTrigger
-                                className="mt-1 h-8 text-xs text-foreground"
-                                aria-label={t('proof.paletteProofCandidateCount')}
-                            >
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {candidateCountOptions.map((count) => (
-                                    <SelectItem
-                                        key={count}
-                                        value={String(count)}
-                                        className="text-xs"
-                                    >
-                                        {count}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </label>
+                    <ProofCountSelect
+                        label={t('proof.targets')}
+                        ariaLabel={t('proof.paletteProofTargetCount')}
+                        value={targetCount}
+                        options={targetCountOptions}
+                        onValueChange={handleTargetCountChange}
+                        disabled={proofGeneration.mode === 'continue'}
+                    />
+                    <ProofCountSelect
+                        label={t('proof.candidates')}
+                        ariaLabel={t('proof.paletteProofCandidateCount')}
+                        value={candidateCount}
+                        options={candidateCountOptions}
+                        onValueChange={(value) => {
+                            setSelectedProofId('');
+                            setRequestedCandidateCount(Number(value));
+                        }}
+                        disabled={candidateCountOptions.length <= 1}
+                    />
                 </div>
             )}
 
@@ -1058,15 +1124,15 @@ export default function PaletteProofPanel({
 
             {canEditCurrentProof && proofGeneration.mode !== 'continue' && (
                 <div
-                    className="flex items-center gap-2 rounded-md border border-border/70 bg-muted/20 p-2"
+                    className="flex items-center gap-2 rounded-md border border-border/70 bg-muted/20 p-2 max-sm:flex-wrap max-sm:p-2.5"
                     data-testid="palette-proof-target-summary"
                 >
                     <ImageIcon className="h-4 w-4 shrink-0 text-primary" />
                     <div className="min-w-0 flex-1">
-                        <p className="text-[10px] font-medium text-foreground">
+                        <p className="text-[10px] font-medium text-foreground max-sm:text-xs">
                             {t('proof.targetSelection')}
                         </p>
-                        <p className="truncate text-[9px] text-muted-foreground">
+                        <p className="text-xs text-muted-foreground sm:truncate sm:text-[9px]">
                             {targetColorMode === 'fitted'
                                 ? t('proof.fittedAchievable')
                                 : t('proof.originalImage')}
@@ -1086,7 +1152,7 @@ export default function PaletteProofPanel({
                         type="button"
                         size="sm"
                         variant="outline"
-                        className="h-7 shrink-0 px-2 text-[10px]"
+                        className="h-7 shrink-0 px-2 text-[10px] max-sm:h-8 max-sm:w-full max-sm:text-xs"
                         disabled={!imageCanvas}
                         onClick={() => setIsSelectingTargets(true)}
                     >
@@ -1119,55 +1185,21 @@ export default function PaletteProofPanel({
                                 data-testid={`palette-proof-map-target-${column.column + 1}`}
                                 data-target-mapping-id={column.targetMappingId}
                             >
-                                <div className="flex items-center gap-2 sm:items-start">
-                                    <div
-                                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-border text-[10px] font-semibold"
-                                        style={{
-                                            backgroundColor: column.targetColor.hex,
-                                            color: swatchTextColor(column.targetColor.rgb),
-                                        }}
-                                        title={t('proof.target3', {
-                                            value1: column.column + 1,
-                                            value2: column.targetColor.hex.toUpperCase(),
-                                        })}
-                                        aria-label={t('proof.target', {
-                                            value1: column.column + 1,
-                                        })}
-                                    >
-                                        {column.column + 1}
-                                    </div>
-                                    <div className="min-w-0">
-                                        <p className="text-[10px] font-medium">
-                                            {t('proof.target', { value1: column.column + 1 })}
-                                        </p>
-                                        <p className="truncate text-[9px] uppercase text-muted-foreground">
-                                            {column.targetColor.hex}
-                                        </p>
-                                    </div>
-                                </div>
-                                <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
+                                <TargetColumnBadge column={column} showTooltip />
+                                <div className="grid grid-cols-5 gap-1.5">
                                     {column.cellIds.map((cellId) => {
-                                        const cell = cellsById.get(cellId);
-                                        const color = cell
-                                            ? prefixesByKey.get(cell.canonicalStackKey)
-                                            : undefined;
-                                        const isFoundation =
-                                            cell?.physicalPatchId === 'foundation-reference';
+                                        const { cell, isFoundation, label, style } =
+                                            resolveCellDisplay(cellId);
                                         return (
                                             <div
                                                 key={cellId}
                                                 className={cn(
-                                                    'flex h-10 items-center justify-center rounded border text-[10px] font-semibold tabular-nums',
+                                                    'flex h-10 items-center justify-center rounded border text-[11px] font-semibold tabular-nums sm:text-[10px]',
                                                     isFoundation
                                                         ? 'border-dashed border-foreground/60'
                                                         : 'border-border/70'
                                                 )}
-                                                style={{
-                                                    backgroundColor: color?.hex ?? '#000000',
-                                                    color: color
-                                                        ? swatchTextColor(color.rgb)
-                                                        : '#ffffff',
-                                                }}
+                                                style={style}
                                                 title={
                                                     cell
                                                         ? t('proof.prefix', {
@@ -1184,7 +1216,7 @@ export default function PaletteProofPanel({
                                                 }
                                                 aria-label={cell?.id}
                                             >
-                                                {isFoundation ? `${cellId} F` : cellId}
+                                                {label}
                                             </div>
                                         );
                                     })}
@@ -1265,49 +1297,17 @@ export default function PaletteProofPanel({
                                             className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-2 py-2.5 sm:grid-cols-[5.5rem_minmax(0,1fr)_7.5rem]"
                                             data-testid={`palette-proof-result-column-${column.column + 1}`}
                                         >
-                                            <div className="flex min-w-0 items-start gap-2">
-                                                <div
-                                                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-border text-[10px] font-semibold"
-                                                    style={{
-                                                        backgroundColor: column.targetColor.hex,
-                                                        color: swatchTextColor(
-                                                            column.targetColor.rgb
-                                                        ),
-                                                    }}
-                                                    aria-label={t('proof.target', {
-                                                        value1: column.column + 1,
-                                                    })}
-                                                >
-                                                    {column.column + 1}
-                                                </div>
-                                                <div className="min-w-0 flex-1">
-                                                    <p className="text-[10px] font-medium">
-                                                        {t('proof.target', {
-                                                            value1: column.column + 1,
-                                                        })}
-                                                    </p>
-                                                    <p className="truncate text-[9px] uppercase text-muted-foreground">
-                                                        {column.targetColor.hex}
-                                                    </p>
-                                                </div>
-                                            </div>
+                                            <TargetColumnBadge column={column} />
                                             <div className="min-w-0">
                                                 <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
                                                     {column.cellIds.map((cellId) => {
-                                                        const cell = cellsById.get(cellId);
-                                                        const color = cell
-                                                            ? prefixesByKey.get(
-                                                                  cell.canonicalStackKey
-                                                              )
-                                                            : undefined;
+                                                        const { cell, isFoundation, label, style } =
+                                                            resolveCellDisplay(cellId);
                                                         const selected =
                                                             judgment?.response === 'closest' &&
                                                             judgment.closestCellIds.includes(
                                                                 cellId
                                                             );
-                                                        const isFoundation =
-                                                            cell?.physicalPatchId ===
-                                                            'foundation-reference';
                                                         return (
                                                             <button
                                                                 key={cellId}
@@ -1328,13 +1328,7 @@ export default function PaletteProofPanel({
                                                                         ? 'border-primary ring-2 ring-primary/50'
                                                                         : 'border-border hover:border-foreground/50'
                                                                 )}
-                                                                style={{
-                                                                    backgroundColor:
-                                                                        color?.hex ?? '#000000',
-                                                                    color: color
-                                                                        ? swatchTextColor(color.rgb)
-                                                                        : '#ffffff',
-                                                                }}
+                                                                style={style}
                                                                 aria-pressed={selected}
                                                                 aria-label={`${cellId}${
                                                                     isFoundation
@@ -1351,9 +1345,7 @@ export default function PaletteProofPanel({
                                                                         : t('proof.candidate')
                                                                 }`}
                                                             >
-                                                                {isFoundation
-                                                                    ? `${cellId} F`
-                                                                    : cellId}
+                                                                {label}
                                                                 {selected && (
                                                                     <Check className="absolute right-0.5 top-0.5 h-3 w-3" />
                                                                 )}
@@ -1553,14 +1545,10 @@ export default function PaletteProofPanel({
             </Tabs>
 
             {exportError && (
-                <p className="text-[10px] text-destructive">
-                    {translateRuntimeMessage(exportError)}
-                </p>
+                <p className="text-[10px] text-destructive">{translateMessage(exportError)}</p>
             )}
             {actionError && (
-                <p className="text-[10px] text-destructive">
-                    {translateRuntimeMessage(actionError)}
-                </p>
+                <p className="text-[10px] text-destructive">{translateMessage(actionError)}</p>
             )}
             {!selectedSpec.comparisonEnabled && (
                 <p className="text-[10px] text-muted-foreground">

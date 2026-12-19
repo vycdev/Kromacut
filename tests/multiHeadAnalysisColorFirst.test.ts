@@ -1,19 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { loadViteModule } from './helpers/viteModule.ts';
 import type { AutoPaintResult } from '../src/lib/autoPaint.ts';
 import type { AppearanceEffectiveOpticsModelV1 } from '../src/types/appearance.ts';
 import type { WindowFilament } from '../src/lib/multiHeadAnalysis.ts';
-import type { Filament } from '../src/types/index.ts';
-
-// These lib modules reach an extensionless-import graph, so load them through
-// Vite (matching the rest of the suite) rather than node's strip-types loader.
-const { generateAutoLayers, hexToRgb, deltaE, rgbToLab, rgbToHex } =
-    await loadViteModule<typeof import('../src/lib/autoPaint.ts')>('/src/lib/autoPaint.ts');
-const { buildColorStack, expandZonesToPrinterLayers, buildPixelData } = await loadViteModule<
-    typeof import('../src/lib/multiHeadAnalysis.ts')
->('/src/lib/multiHeadAnalysis.ts');
-const {
+import { generateAutoLayers, hexToRgb, deltaE, rgbToLab, rgbToHex } from '../src/lib/autoPaint.ts';
+import {
+    buildColorStack,
+    expandZonesToPrinterLayers,
+    buildPixelData,
+} from '../src/lib/multiHeadAnalysis.ts';
+import {
     buildPixelDataColorFirst,
     buildColorGroupedPixels,
     buildColorRuns,
@@ -23,22 +19,20 @@ const {
     COLOR_GROUP_CAP,
     MAX_MULTI_HEAD_HEADS,
     windowComboIndices,
-} = await loadViteModule<typeof import('../src/lib/multiHeadAnalysisColorFirst.ts')>(
-    '/src/lib/multiHeadAnalysisColorFirst.ts'
-);
-const { channelHds } =
-    await loadViteModule<typeof import('../src/lib/calibration.ts')>('/src/lib/calibration.ts');
-const { deltaE2000Lab } = await loadViteModule<typeof import('../src/lib/colorDifference.ts')>('/src/lib/colorDifference.ts');
-
-const { createPriorEffectiveOpticsModel, predictEffectiveAutoPaintColor } =
-    await loadViteModule<typeof import('../src/lib/effectiveOptics.ts')>('/src/lib/effectiveOptics.ts');
+} from '../src/lib/multiHeadAnalysisColorFirst.ts';
+import { channelHds } from '../src/lib/calibration.ts';
+import { deltaE2000Lab } from '../src/lib/colorDifference.ts';
+import {
+    createPriorEffectiveOpticsModel,
+    predictEffectiveAutoPaintColor,
+} from '../src/lib/effectiveOptics.ts';
+import {
+    makeFilament as filament,
+    makeGrayGradientSwatches as gradient,
+} from './helpers/appearanceFixtures.ts';
 
 const LAYER_HEIGHT = 0.12;
 const FIRST_LAYER_HEIGHT = 0.20;
-
-function filament(id: string, color: string, td: number, name?: string): Filament {
-    return { id, color, td, name };
-}
 
 const BLACK = filament('black', '#000000', 5.0, 'Black');
 const WHITE = filament('white', '#ffffff', 5.0, 'White');
@@ -50,14 +44,6 @@ const F1 = filament('f1', '#555555', 5.0, 'Dark');
 const F2 = filament('f2', '#aaaaaa', 5.0, 'Light');
 const F3 = filament('f3', '#ffffff', 5.0, 'VeryLight');
 const FOUR_FILAMENTS = [F0, F1, F2, F3];
-
-function gradient(n: number, count = 1): Array<{ hex: string; count: number }> {
-    return Array.from({ length: n }, (_, i) => {
-        const v = Math.round((i / (n - 1)) * 255);
-        const h = v.toString(16).padStart(2, '0');
-        return { hex: `#${h}${h}${h}`, count };
-    });
-}
 
 // ---------------------------------------------------------------------------
 // buildColorRuns
@@ -73,47 +59,28 @@ test('buildColorRuns — single run when all layers share the same filament', ()
     assert.equal(runs[0].endLayerIdx, layers.length - 1);
 });
 
-test('buildColorRuns — runs partition all layers with no gaps', () => {
-    const swatches = gradient(10);
-    const result = generateAutoLayers([BLACK, WHITE], swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const layers = expandZonesToPrinterLayers(result, [BLACK, WHITE], LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const runs = buildColorRuns(layers);
-
-    // Every layer index must appear in exactly one run.
-    let covered = 0;
-    for (const run of runs) {
-        assert.ok(run.startLayerIdx <= run.endLayerIdx, 'run must have at least one layer');
-        covered += run.endLayerIdx - run.startLayerIdx + 1;
+test('color runs partition every layer and merge adjacent equal filaments', () => {
+    const pair = [BLACK, WHITE];
+    const stack = generateAutoLayers(pair, gradient(10), LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
+    const layers = expandZonesToPrinterLayers(stack, pair, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
+    let next = 0;
+    let previous = -1;
+    for (const run of buildColorRuns(layers)) {
+        assert.equal(run.startLayerIdx, next);
+        assert.ok(run.endLayerIdx >= next);
+        assert.notEqual(run.filamentIdx, previous);
+        for (; next <= run.endLayerIdx; next++)
+            assert.equal(layers[next].filamentIdx, run.filamentIdx);
+        previous = run.filamentIdx;
     }
-    assert.equal(covered, layers.length, 'runs must cover every printer layer exactly once');
+    assert.equal(next, layers.length);
 });
-
-test('buildColorRuns — adjacent layers with different filaments each become their own run', () => {
-    const swatches = gradient(10);
-    const result = generateAutoLayers([BLACK, WHITE], swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const layers = expandZonesToPrinterLayers(result, [BLACK, WHITE], LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const runs = buildColorRuns(layers);
-
-    for (let i = 1; i < runs.length; i++) {
-        assert.notEqual(
-            runs[i].filamentIdx, runs[i - 1].filamentIdx,
-            `adjacent runs at indices ${i - 1} and ${i} should have different filaments`
-        );
-    }
-});
-
-// ---------------------------------------------------------------------------
-// Optical model — hiding distance must not be rescaled
-// ---------------------------------------------------------------------------
 
 test('expandZonesToPrinterLayers — layer td comes straight from channelHds (no second x0.1 scale)', () => {
     // Schema v2 stores frontlit hiding distance directly in filament.td. The
     // multi-head path must consume it through the shared channelHds() model, the
     // same as normal auto-paint — not multiply it by 0.1 again.
-    const filaments = [
-        filament('a', '#101010', 0.71, 'A'),
-        filament('b', '#e8e8e8', 0.42, 'B'),
-    ];
+    const filaments = [filament('a', '#101010', 0.71, 'A'), filament('b', '#e8e8e8', 0.42, 'B')];
     const swatches = gradient(24);
     const result = generateAutoLayers(filaments, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
     const layers = expandZonesToPrinterLayers(result, filaments, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
@@ -135,409 +102,211 @@ test('expandZonesToPrinterLayers — layer td comes straight from channelHds (no
     }
 });
 
-// ---------------------------------------------------------------------------
-// buildPixelDataColorFirst
-// ---------------------------------------------------------------------------
-
-test('buildPixelDataColorFirst — produces fewer entries than input swatches for a dense gradient', () => {
-    const swatches = gradient(200);
-    const result = generateAutoLayers([BLACK, WHITE], swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const layers = expandZonesToPrinterLayers(result, [BLACK, WHITE], LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const colorAtLayer = buildColorStack(layers);
-
-    const pixels = buildPixelDataColorFirst(
-        swatches, layers, colorAtLayer,
-        result.finalStack
-    );
-
-    assert.ok(pixels.length < swatches.length,
-        `expected color-first to collapse 200 swatches into fewer entries, got ${pixels.length}`);
-    assert.ok(pixels.length > 0, 'must produce at least one entry');
-});
-
-test('buildPixelDataColorFirst — counts sum to total input count', () => {
-    const swatches = gradient(200, 10);
-    const result = generateAutoLayers([BLACK, WHITE], swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const layers = expandZonesToPrinterLayers(result, [BLACK, WHITE], LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const colorAtLayer = buildColorStack(layers);
-
-    const pixels = buildPixelDataColorFirst(
-        swatches, layers, colorAtLayer,
-        result.finalStack
-    );
-
-    const totalCount = pixels.reduce((s, p) => s + p.count, 0);
-    const expectedCount = swatches.reduce((s, sw) => s + sw.count, 0);
-    assert.equal(totalCount, expectedCount);
-});
-
-test('buildPixelDataColorFirst — all actualErr values are non-negative', () => {
-    const swatches = gradient(100);
-    const result = generateAutoLayers([BLACK, WHITE], swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const layers = expandZonesToPrinterLayers(result, [BLACK, WHITE], LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const colorAtLayer = buildColorStack(layers);
-
-    const pixels = buildPixelDataColorFirst(
-        swatches, layers, colorAtLayer,
-        result.finalStack
-    );
-    for (const p of pixels) {
-        assert.ok(p.actualErr >= 0, `actualErr=${p.actualErr} at layerIdx=${p.layerIdx}`);
+test('color-first grouping reduces dense gradients while preserving weight', () => {
+    const pair = [BLACK, WHITE];
+    for (const swatches of [gradient(100), gradient(200), gradient(200, 10)]) {
+        const result = generateAutoLayers(pair, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
+        const layers = expandZonesToPrinterLayers(result, pair, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
+        const pixels = buildPixelDataColorFirst(
+            swatches,
+            layers,
+            buildColorStack(layers),
+            result.finalStack
+        );
+        assert.ok(pixels.length > 0 && pixels.length < swatches.length);
+        assert.equal(
+            pixels.reduce((sum, p) => sum + p.count, 0),
+            swatches.length * swatches[0].count
+        );
+        for (const p of pixels) assert.ok(p.actualErr >= 0);
     }
 });
-
-// ---------------------------------------------------------------------------
-// runMultiHeadLayerAnalysisColorFirst
-// ---------------------------------------------------------------------------
 
 test('runMultiHeadLayerAnalysisColorFirst — returns empty for insufficient data', () => {
-    const result = generateAutoLayers([BLACK, WHITE], gradient(10), LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
+    const result = generateAutoLayers(
+        [BLACK, WHITE],
+        gradient(10),
+        LAYER_HEIGHT,
+        FIRST_LAYER_HEIGHT
+    );
     const emptyShape = {
-        windows: [], patchedLayers: [],
-        colorLayerFilaments: new Map(), windowRunFilaments: [], nozzleAssignments: [],
-        preWindowFilaments: [], nonWindowedRanges: [],
+        windows: [],
+        patchedLayers: [],
+        colorLayerFilaments: new Map(),
+        windowRunFilaments: [],
+        nozzleAssignments: [],
+        preWindowFilaments: [],
+        nonWindowedRanges: [],
     };
     assert.deepEqual(
-        runMultiHeadLayerAnalysisColorFirst([BLACK], result, gradient(10), LAYER_HEIGHT, FIRST_LAYER_HEIGHT, 2),
+        runMultiHeadLayerAnalysisColorFirst(
+            [BLACK],
+            result,
+            gradient(10),
+            LAYER_HEIGHT,
+            FIRST_LAYER_HEIGHT,
+            2
+        ),
         emptyShape
     );
     assert.deepEqual(
-        runMultiHeadLayerAnalysisColorFirst([BLACK, WHITE], result, [], LAYER_HEIGHT, FIRST_LAYER_HEIGHT, 2),
+        runMultiHeadLayerAnalysisColorFirst(
+            [BLACK, WHITE],
+            result,
+            [],
+            LAYER_HEIGHT,
+            FIRST_LAYER_HEIGHT,
+            2
+        ),
         emptyShape
     );
 });
 
-// ---------------------------------------------------------------------------
-// colorLayerFilaments + non-overlapping windows
-// ---------------------------------------------------------------------------
-
-test('runMultiHeadLayerAnalysisColorFirst — selected windows never overlap', () => {
-    const swatches = gradient(40);
-    const result = generateAutoLayers(FOUR_FILAMENTS, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const { windows } = runMultiHeadLayerAnalysisColorFirst(
-        FOUR_FILAMENTS, result, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT, 2
-    );
-    const sorted = [...windows].sort((a, b) => a.windowStart - b.windowStart);
-    for (let i = 1; i < sorted.length; i++) {
-        assert.ok(
-            sorted[i].windowStart > sorted[i - 1].windowEnd,
-            `windows overlap: [${sorted[i - 1].windowStart}-${sorted[i - 1].windowEnd}] and ` +
-            `[${sorted[i].windowStart}-${sorted[i].windowEnd}]`
+for (const size of [40, 200]) {
+    test(`two heads preserve layers and give distinct filament paths for ${size} colors`, () => {
+        const swatches = gradient(size);
+        const stack = generateAutoLayers(
+            FOUR_FILAMENTS,
+            swatches,
+            LAYER_HEIGHT,
+            FIRST_LAYER_HEIGHT
         );
-    }
-});
+        const original = expandZonesToPrinterLayers(
+            stack,
+            FOUR_FILAMENTS,
+            LAYER_HEIGHT,
+            FIRST_LAYER_HEIGHT
+        );
+        const { windows, colorLayerFilaments, patchedLayers } = runMultiHeadLayerAnalysisColorFirst(
+            FOUR_FILAMENTS,
+            stack,
+            swatches,
+            LAYER_HEIGHT,
+            FIRST_LAYER_HEIGHT,
+            2
+        );
+        assert.ok(windows.length > 0);
+        const sorted = [...windows].sort((a, b) => a.windowStart - b.windowStart);
+        for (let i = 1; i < sorted.length; i++)
+            assert.ok(sorted[i].windowStart > sorted[i - 1].windowEnd);
 
-test('runMultiHeadLayerAnalysisColorFirst — colorLayerFilaments has one entry per input colour', () => {
-    const swatches = gradient(40);
-    const knownHexes = new Set(swatches.map((s) => s.hex));
-    const result = generateAutoLayers(FOUR_FILAMENTS, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const { windows, colorLayerFilaments } = runMultiHeadLayerAnalysisColorFirst(
-        FOUR_FILAMENTS, result, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT, 2
-    );
-    if (windows.length === 0) return; // no windows selected with this input — invariant only applies when windows exist
-    for (const hex of colorLayerFilaments.keys()) {
-        assert.ok(knownHexes.has(hex), `colorLayerFilaments has unknown hex "${hex}"`);
-    }
-    assert.ok(colorLayerFilaments.size > 0, 'expected at least one colour mapping');
-});
-
-test('runMultiHeadLayerAnalysisColorFirst — every colour sequence has length = patchedLayers and valid indices', () => {
-    const swatches = gradient(40);
-    const result = generateAutoLayers(FOUR_FILAMENTS, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const { colorLayerFilaments, patchedLayers } = runMultiHeadLayerAnalysisColorFirst(
-        FOUR_FILAMENTS, result, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT, 2
-    );
-    for (const [hex, seq] of colorLayerFilaments) {
-        assert.equal(seq.length, patchedLayers.length, `seq length mismatch for "${hex}"`);
-        for (const fi of seq) {
-            assert.ok(fi >= 0 && fi < FOUR_FILAMENTS.length, `filamentIdx ${fi} out of range for "${hex}"`);
+        assert.equal(patchedLayers.length, original.length);
+        const valid = (index: number) => index >= 0 && index < FOUR_FILAMENTS.length;
+        for (const [i, layer] of patchedLayers.entries()) {
+            assert.ok(valid(layer.filamentIdx));
+            assert.equal(layer.startZ, original[i].startZ);
         }
-    }
-});
-
-test('runMultiHeadLayerAnalysisColorFirst — at least two colours differ somewhere in their layer sequences', () => {
-    const swatches = gradient(40);
-    const result = generateAutoLayers(FOUR_FILAMENTS, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const { colorLayerFilaments, windows } = runMultiHeadLayerAnalysisColorFirst(
-        FOUR_FILAMENTS, result, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT, 2
-    );
-    if (windows.length === 0) return; // nothing to mix
-    const seqs = [...colorLayerFilaments.values()].map((s) => s.join(','));
-    const distinct = new Set(seqs).size;
-    assert.ok(distinct > 1, 'expected per-colour variety in filament sequences, all were identical');
-});
-
-// ---------------------------------------------------------------------------
-// patchedLayers
-// ---------------------------------------------------------------------------
-
-test('runMultiHeadLayerAnalysisColorFirst — patchedLayers is empty when fewer than 2 filaments provided', () => {
-    const result = generateAutoLayers([BLACK, WHITE], gradient(10), LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const { patchedLayers } = runMultiHeadLayerAnalysisColorFirst(
-        [BLACK], result, gradient(10), LAYER_HEIGHT, FIRST_LAYER_HEIGHT, 2
-    );
-    assert.equal(patchedLayers.length, 0);
-});
+        assert.deepEqual(new Set(colorLayerFilaments.keys()), new Set(swatches.map((s) => s.hex)));
+        const paths = new Set<string>();
+        for (const [hex, seq] of colorLayerFilaments) {
+            assert.equal(seq.length, patchedLayers.length, hex);
+            assert.ok(seq.every(valid), hex);
+            paths.add(seq.join(','));
+        }
+        assert.ok(paths.size > 1);
+    });
+}
 
 test('runMultiHeadLayerAnalysisColorFirst — patchedLayers is empty when window loop finds no valid windows', () => {
     // With only 2 filaments and N=2, buildColorRuns produces 2 runs. The only possible window
     // [run0, run1] starts at layer 0 (the opaque foundation) and is always skipped.
     // This exercises the "no windows after sliding" path, distinct from the N<2 early-return.
-    const result = generateAutoLayers([BLACK, WHITE], gradient(10), LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
+    const result = generateAutoLayers(
+        [BLACK, WHITE],
+        gradient(10),
+        LAYER_HEIGHT,
+        FIRST_LAYER_HEIGHT
+    );
     const { windows, patchedLayers } = runMultiHeadLayerAnalysisColorFirst(
-        [BLACK, WHITE], result, gradient(10), LAYER_HEIGHT, FIRST_LAYER_HEIGHT, 2
+        [BLACK, WHITE],
+        result,
+        gradient(10),
+        LAYER_HEIGHT,
+        FIRST_LAYER_HEIGHT,
+        2
     );
     assert.equal(windows.length, 0, 'expected no windows when only window spans foundation');
     assert.equal(patchedLayers.length, 0);
 });
 
-test('runMultiHeadLayerAnalysisColorFirst — patchedLayers is non-empty when windows are found', () => {
-    const swatches = gradient(200);
-    const result = generateAutoLayers(FOUR_FILAMENTS, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const { windows, patchedLayers } = runMultiHeadLayerAnalysisColorFirst(
-        FOUR_FILAMENTS, result, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT, 2
-    );
-    if (windows.length === 0) return; // guard: no windows found, skip
-    assert.ok(patchedLayers.length > 0, 'patchedLayers must be non-empty when windows were applied');
-});
-
-test('runMultiHeadLayerAnalysisColorFirst — patchedLayers filamentIdx values are all in range', () => {
-    const swatches = gradient(200);
-    const result = generateAutoLayers(FOUR_FILAMENTS, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const { patchedLayers } = runMultiHeadLayerAnalysisColorFirst(
-        FOUR_FILAMENTS, result, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT, 2
-    );
-    for (let i = 0; i < patchedLayers.length; i++) {
-        assert.ok(
-            patchedLayers[i].filamentIdx >= 0 && patchedLayers[i].filamentIdx < FOUR_FILAMENTS.length,
-            `patchedLayers[${i}].filamentIdx = ${patchedLayers[i].filamentIdx} out of range`
+test('two-run assignments start above the foundation and use only available slots', () => {
+    const { windowRuns, wEnd, layers, base, windowFilaments, pixels } = windowSetup(2);
+    const start = windowRuns[0].startLayerIdx;
+    const affected = pixels.filter((p) => p.layerIdx >= start).reduce((sum, p) => sum + p.count, 0);
+    // Also cover indistinguishable candidates without filament metadata.
+    for (const candidates of [
+        windowFilaments,
+        windowFilaments.map(({ td }) => ({ rgb: base, td })),
+    ]) {
+        const { errorFactor, assignments, affectedCount } = computeColorOptimalAssignments(
+            windowRuns,
+            wEnd,
+            layers,
+            base,
+            candidates,
+            pixels
         );
-    }
-});
-
-test('runMultiHeadLayerAnalysisColorFirst — patchedLayers length matches original layer count', () => {
-    const swatches = gradient(200);
-    const result = generateAutoLayers(FOUR_FILAMENTS, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const { windows, patchedLayers } = runMultiHeadLayerAnalysisColorFirst(
-        FOUR_FILAMENTS, result, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT, 2
-    );
-    if (windows.length === 0) return; // no windows selected with this input — invariant only applies when windows exist
-    const originalLayers = expandZonesToPrinterLayers(result, FOUR_FILAMENTS, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    assert.equal(patchedLayers.length, originalLayers.length,
-        'patchedLayers must have the same number of entries as the original layer stack');
-});
-
-test('runMultiHeadLayerAnalysisColorFirst — patchedLayers startZ values are monotonically non-decreasing', () => {
-    const swatches = gradient(200);
-    const result = generateAutoLayers(FOUR_FILAMENTS, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const { patchedLayers } = runMultiHeadLayerAnalysisColorFirst(
-        FOUR_FILAMENTS, result, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT, 2
-    );
-    for (let i = 1; i < patchedLayers.length; i++) {
-        assert.ok(
-            patchedLayers[i].startZ >= patchedLayers[i - 1].startZ,
-            `patchedLayers[${i}].startZ=${patchedLayers[i].startZ} < patchedLayers[${i-1}].startZ=${patchedLayers[i-1].startZ}`
-        );
-    }
-});
-
-// ---------------------------------------------------------------------------
-// computeColorOptimalAssignments — direct unit tests
-// ---------------------------------------------------------------------------
-
-test('computeColorOptimalAssignments — errorFactor is non-negative', () => {
-    const swatches = gradient(40, 5);
-    const result = generateAutoLayers(FOUR_FILAMENTS, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const layers = expandZonesToPrinterLayers(result, FOUR_FILAMENTS, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const colorAtLayer = buildColorStack(layers);
-    const runs = buildColorRuns(layers);
-    const pixels = buildPixelDataColorFirst(
-        swatches, layers, colorAtLayer, result.finalStack
-    );
-    if (runs.length < 3) return; // need at least 3 runs to pick a non-foundation window
-
-    const N = 2;
-    const windowRuns = runs.slice(1, 1 + N); // skip run 0 (foundation)
-    const wEnd = windowRuns[N - 1].endLayerIdx;
-    const uniqueIndices = [...new Set(windowRuns.map((r) => r.filamentIdx))];
-    const windowFilaments: WindowFilament[] = uniqueIndices.map((fi) => ({
-        filamentIdx: fi,
-        filamentId: FOUR_FILAMENTS[fi].id,
-        rgb: hexToRgb(FOUR_FILAMENTS[fi].color),
-        td: channelHds(FOUR_FILAMENTS[fi]),
-    }));
-
-    const { errorFactor } = computeColorOptimalAssignments(
-        windowRuns, wEnd, layers, colorAtLayer[windowRuns[0].startLayerIdx - 1], windowFilaments, pixels
-    );
-    assert.ok(errorFactor >= -1e-9, `errorFactor should be >= 0, got ${errorFactor}`);
-});
-
-test('computeColorOptimalAssignments — affectedCount matches pixels in and above the window', () => {
-    const swatches = gradient(40, 5);
-    const result = generateAutoLayers(FOUR_FILAMENTS, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const layers = expandZonesToPrinterLayers(result, FOUR_FILAMENTS, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const colorAtLayer = buildColorStack(layers);
-    const runs = buildColorRuns(layers);
-    const pixels = buildPixelDataColorFirst(
-        swatches, layers, colorAtLayer, result.finalStack
-    );
-    if (runs.length < 3) return;
-
-    const N = 2;
-    const windowRuns = runs.slice(1, 1 + N);
-    const wStart = windowRuns[0].startLayerIdx;
-    const wEnd = windowRuns[N - 1].endLayerIdx;
-    const uniqueIndices = [...new Set(windowRuns.map((r) => r.filamentIdx))];
-    const windowFilaments: WindowFilament[] = uniqueIndices.map((fi) => ({
-        rgb: colorAtLayer[wStart - 1],
-        td: channelHds(FOUR_FILAMENTS[fi]),
-    }));
-
-    const { affectedCount } = computeColorOptimalAssignments(
-        windowRuns, wEnd, layers, colorAtLayer[wStart - 1], windowFilaments, pixels
-    );
-    const expectedCount = pixels
-        .filter((p) => p.layerIdx >= wStart)
-        .reduce((s, p) => s + p.count, 0);
-    assert.equal(affectedCount, expectedCount);
-});
-
-test('computeColorOptimalAssignments — non-null assignments have length equal to windowRuns.length', () => {
-    const swatches = gradient(40, 5);
-    const result = generateAutoLayers(FOUR_FILAMENTS, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const layers = expandZonesToPrinterLayers(result, FOUR_FILAMENTS, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const colorAtLayer = buildColorStack(layers);
-    const runs = buildColorRuns(layers);
-    const pixels = buildPixelDataColorFirst(
-        swatches, layers, colorAtLayer, result.finalStack
-    );
-    if (runs.length < 3) return;
-
-    const N = 2;
-    const windowRuns = runs.slice(1, 1 + N);
-    const wStart = windowRuns[0].startLayerIdx;
-    const uniqueIndices = [...new Set(windowRuns.map((r) => r.filamentIdx))];
-    const windowFilaments: WindowFilament[] = uniqueIndices.map((fi) => ({
-        rgb: colorAtLayer[wStart - 1],
-        td: channelHds(FOUR_FILAMENTS[fi]),
-    }));
-
-    const { assignments } = computeColorOptimalAssignments(
-        windowRuns, windowRuns[N - 1].endLayerIdx, layers,
-        colorAtLayer[wStart - 1], windowFilaments, pixels
-    );
-    for (let i = 0; i < assignments.length; i++) {
-        const a = assignments[i];
-        if (a !== null) {
-            assert.equal(a.length, N, `assignments[${i}] has wrong length`);
-            for (const slot of a) {
-                assert.ok(slot >= 0 && slot < windowFilaments.length,
-                    `assignments[${i}] slot ${slot} out of range [0, ${windowFilaments.length})`);
-            }
+        if (candidates === windowFilaments) assert.ok(errorFactor >= -1e-9);
+        else assert.ok(Number.isFinite(errorFactor));
+        assert.equal(affectedCount, affected);
+        assert.equal(assignments.length, pixels.length);
+        for (const [i, assignment] of assignments.entries()) {
+            if (pixels[i].layerIdx < start) assert.equal(assignment, null);
+            if (assignment === null) continue;
+            assert.equal(assignment.length, windowRuns.length);
+            for (const slot of assignment) assert.ok(slot >= 0 && slot < candidates.length);
         }
     }
 });
 
-test('computeColorOptimalAssignments — pixels outside the window have null assignments', () => {
-    const swatches = gradient(40, 5);
-    const result = generateAutoLayers(FOUR_FILAMENTS, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const layers = expandZonesToPrinterLayers(result, FOUR_FILAMENTS, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const colorAtLayer = buildColorStack(layers);
-    const runs = buildColorRuns(layers);
-    const pixels = buildPixelDataColorFirst(
-        swatches, layers, colorAtLayer, result.finalStack
-    );
-    if (runs.length < 3) return;
-
-    const N = 2;
-    const windowRuns = runs.slice(1, 1 + N);
-    const wStart = windowRuns[0].startLayerIdx;
-    const uniqueIndices = [...new Set(windowRuns.map((r) => r.filamentIdx))];
-    const windowFilaments: WindowFilament[] = uniqueIndices.map((fi) => ({
-        rgb: colorAtLayer[wStart - 1],
-        td: channelHds(FOUR_FILAMENTS[fi]),
-    }));
-
-    const { assignments } = computeColorOptimalAssignments(
-        windowRuns, windowRuns[N - 1].endLayerIdx, layers,
-        colorAtLayer[wStart - 1], windowFilaments, pixels
-    );
-    for (let i = 0; i < pixels.length; i++) {
-        if (pixels[i].layerIdx < wStart) {
-            assert.equal(assignments[i], null,
-                `pixel at layerIdx ${pixels[i].layerIdx} (before window start ${wStart}) should have null assignment`);
+test('each nozzle schedule uses every requested slot once and leaves spare heads idle', () => {
+    const schedules: [number, string[][]][] = [
+        [2, []],
+        [2, [['A']]],
+        [2, [['A', 'B']]],
+        [
+            2,
+            [
+                ['A', 'B'],
+                ['C', 'D'],
+                ['E', 'F'],
+            ],
+        ],
+        [
+            3,
+            [
+                ['A', 'B', 'C'],
+                ['D', 'E'],
+                ['F', 'G', 'H'],
+            ],
+        ],
+        [3, [['A', 'B'], ['C'], ['D', 'E', 'F']]],
+    ];
+    for (const [heads, windows] of schedules) {
+        const result = optimizeNozzleAssignments(windows, heads);
+        assert.equal(result.length, windows.length);
+        for (const [i, runs] of windows.entries()) {
+            const slots = runs.map((_, j) => j);
+            while (slots.length < heads) slots.unshift(-1);
+            assert.deepEqual(
+                [...result[i]].sort((a, b) => a - b),
+                slots
+            );
         }
     }
 });
 
-// ---------------------------------------------------------------------------
-// optimizeNozzleAssignments — direct unit tests
-// ---------------------------------------------------------------------------
-
-test('optimizeNozzleAssignments — returns empty for empty input', () => {
-    assert.deepEqual(optimizeNozzleAssignments([], 2), []);
-});
-
-test('optimizeNozzleAssignments — output length equals number of windows', () => {
-    assert.equal(optimizeNozzleAssignments([['A', 'B'], ['C', 'D'], ['E', 'F']], 2).length, 3);
-});
-
-test('optimizeNozzleAssignments — single window assigns every run to exactly one nozzle', () => {
-    const result = optimizeNozzleAssignments([['A', 'B']], 2);
-    assert.equal(result.length, 1);
-    const assgn = result[0];
-    assert.equal(assgn.length, 2); // one slot per nozzle
-    const active = assgn.filter((r) => r !== -1);
-    assert.equal(active.length, 2, 'both nozzles must be active when K = N');
-    assert.ok(assgn.includes(0), 'run slot 0 must be assigned');
-    assert.ok(assgn.includes(1), 'run slot 1 must be assigned');
-});
-
-test('optimizeNozzleAssignments — each run slot appears exactly once per window', () => {
-    const windows = [['A', 'B', 'C'], ['D', 'E'], ['F', 'G', 'H']];
-    const result = optimizeNozzleAssignments(windows, 3);
-    for (let w = 0; w < windows.length; w++) {
-        const K = windows[w].length;
-        const assigned = result[w].filter((r) => r !== -1);
-        assert.equal(new Set(assigned).size, K,
-            `window ${w}: each of ${K} run slots must appear exactly once`);
-    }
-});
-
-test('optimizeNozzleAssignments — slot indices are valid or -1', () => {
-    const windows = [['A', 'B'], ['C'], ['D', 'E', 'F']];
-    const result = optimizeNozzleAssignments(windows, 3);
-    for (let w = 0; w < windows.length; w++) {
-        const K = windows[w].length;
-        for (const r of result[w]) {
-            assert.ok(r === -1 || (r >= 0 && r < K),
-                `window ${w}: slot ${r} is out of range [0, ${K})`);
-        }
-    }
-});
-
-test('optimizeNozzleAssignments — repeated identical windows produce zero swaps after window 0', () => {
-    // Same two filaments every window — optimal schedule never changes nozzle load.
-    const windows = [['A', 'B'], ['A', 'B'], ['A', 'B']];
-    const result = optimizeNozzleAssignments(windows, 2);
-    // Verify nozzle carry-forward: for windows 1 and 2, each nozzle gets the same
-    // run index as window 0 (or remains idle with the same filament), meaning 0 swaps.
-    // Since K = N = 2 and filaments repeat, the same injection is optimal every time.
-    assert.equal(result[1][0], result[0][0], 'nozzle 1 should keep the same run assignment');
-    assert.equal(result[1][1], result[0][1], 'nozzle 2 should keep the same run assignment');
-    assert.equal(result[2][0], result[0][0]);
-    assert.equal(result[2][1], result[0][1]);
-});
-
-test('optimizeNozzleAssignments — K < N windows leave some nozzles idle', () => {
-    // Window with only 1 run and N=2 nozzles: exactly one nozzle active, one idle.
-    const result = optimizeNozzleAssignments([['A']], 2);
-    const assgn = result[0];
-    const active = assgn.filter((r) => r !== -1);
-    const idle   = assgn.filter((r) => r === -1);
-    assert.equal(active.length, 1, 'exactly one nozzle should be active');
-    assert.equal(idle.length,   1, 'exactly one nozzle should be idle');
+test('repeating the same two filaments needs no more nozzle swaps', () => {
+    const [first, second, third] = optimizeNozzleAssignments(
+        [
+            ['A', 'B'],
+            ['A', 'B'],
+            ['A', 'B'],
+        ],
+        2
+    );
+    assert.deepEqual(second, first);
+    assert.deepEqual(third, first);
 });
 
 // ---------------------------------------------------------------------------
@@ -778,7 +547,6 @@ test('runMultiHeadLayerAnalysisColorFirst — color mode produces a valid, compl
         filaments, result, colors, LAYER_HEIGHT, FIRST_LAYER_HEIGHT, 3, 'balanced', 'color'
     );
 
-
     if (col.patchedLayers.length === 0) {
         // A no-op result is a valid outcome — no window improved on the base
         // stack. Everything downstream must be able to treat it as "not a
@@ -806,16 +574,18 @@ test('runMultiHeadLayerAnalysisColorFirst — color mode produces a valid, compl
 // ---------------------------------------------------------------------------
 
 /** Set up a real non-foundation window from the FOUR_FILAMENTS gradient fixture. */
-function windowSetup() {
+function windowSetup(N = 3) {
     const swatches = gradient(40, 5);
     const result = generateAutoLayers(FOUR_FILAMENTS, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const layers = expandZonesToPrinterLayers(result, FOUR_FILAMENTS, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
+    const layers = expandZonesToPrinterLayers(
+        result,
+        FOUR_FILAMENTS,
+        LAYER_HEIGHT,
+        FIRST_LAYER_HEIGHT
+    );
     const colorAtLayer = buildColorStack(layers);
     const runs = buildColorRuns(layers);
-    const pixels = buildPixelDataColorFirst(
-        swatches, layers, colorAtLayer, result.finalStack
-    );
-    const N = 3;
+    const pixels = buildPixelDataColorFirst(swatches, layers, colorAtLayer, result.finalStack);
     const windowRuns = runs.slice(1, 1 + N);
     const uniqueIndices = [...new Set(windowRuns.map((r) => r.filamentIdx))];
     const windowFilaments: WindowFilament[] = uniqueIndices.map((fi) => ({
@@ -824,6 +594,8 @@ function windowSetup() {
         rgb: hexToRgb(FOUR_FILAMENTS[fi].color),
         td: channelHds(FOUR_FILAMENTS[fi]),
     }));
+    assert.equal(windowRuns.length, N);
+    assert.ok(uniqueIndices.length >= 2);
     const currentEntry = windowRuns.map((r) => uniqueIndices.indexOf(r.filamentIdx));
     return {
         windowRuns,
@@ -833,7 +605,6 @@ function windowSetup() {
         windowFilaments,
         pixels,
         currentEntry,
-        ok: runs.length >= 1 + N && uniqueIndices.length >= 2,
     };
 }
 
@@ -852,60 +623,48 @@ test('windowComboIndices — sampled windows keep every change within one short 
     const budget = 65536;
     const current = [3, 1, 4, 1, 5, 2, 6];
     const yielded = [...windowComboIndices(K, N, budget, current)];
-    assert.equal(yielded.length, budget + 1, 'sampling must not evaluate more than the budget allows');
+    assert.equal(
+        yielded.length,
+        budget + 1,
+        'sampling must not evaluate more than the budget allows'
+    );
     const seen = new Set(yielded);
     const index = (entry: number[]) => entry.reduce((sum, digit, j) => sum + digit * K ** j, 0);
     assert.equal(yielded[0], index(current));
     for (let p = 0; p + 4 <= N; p++) {
         for (let v = 0; v < K ** 4; v++) {
             const entry = current.slice();
-            for (let t = 0, rest = v; t < 4; t++, rest = Math.floor(rest / K)) entry[p + t] = rest % K;
+            for (let t = 0, rest = v; t < 4; t++, rest = Math.floor(rest / K))
+                entry[p + t] = rest % K;
             assert.ok(seen.has(index(entry)), `missing ${entry.join(',')}`);
         }
     }
 });
 
-test('computeColorOptimalAssignments — a small combo budget forces deterministic sampling', () => {
+test('budgeted assignments are deterministic and converge to exhaustive search', () => {
     const s = windowSetup();
-    if (!s.ok) return;
-
-    const call = () => computeColorOptimalAssignments(
-        s.windowRuns, s.wEnd, s.layers, s.base, s.windowFilaments, s.pixels, 3, s.currentEntry
-    );
-    const a = call();
-    const b = call();
-    assert.equal(a.errorFactor, b.errorFactor);
-    assert.deepEqual(a.assignments, b.assignments);
-});
-
-test('computeColorOptimalAssignments — budget ≥ K^N matches the exhaustive scan', () => {
-    const s = windowSetup();
-    if (!s.ok) return;
-    const exhaustive = computeColorOptimalAssignments(
-        s.windowRuns, s.wEnd, s.layers, s.base, s.windowFilaments, s.pixels, Infinity, s.currentEntry
-    );
-    const budgeted = computeColorOptimalAssignments(
-        s.windowRuns, s.wEnd, s.layers, s.base, s.windowFilaments, s.pixels, 1_000_000, s.currentEntry
-    );
-    assert.equal(budgeted.errorFactor, exhaustive.errorFactor);
-    assert.deepEqual(budgeted.assignments, exhaustive.assignments);
-});
-
-test('computeColorOptimalAssignments — an extreme budget of 1 still returns a valid, stable result', () => {
-    const s = windowSetup();
-    if (!s.ok) return;
-    const call = () => computeColorOptimalAssignments(
-        s.windowRuns, s.wEnd, s.layers, s.base, s.windowFilaments, s.pixels, 1, s.currentEntry
-    );
-    const a = call();
-    const b = call();
-    assert.ok(Number.isFinite(a.errorFactor), 'errorFactor must be finite (no NaN from budget math)');
-    assert.equal(a.errorFactor, b.errorFactor);
-    for (const entry of a.assignments) {
-        if (entry === null) continue;
-        assert.equal(entry.length, s.windowRuns.length);
-        for (const slot of entry) {
-            assert.ok(slot >= 0 && slot < s.windowFilaments.length);
+    const search = (budget: number) =>
+        computeColorOptimalAssignments(
+            s.windowRuns,
+            s.wEnd,
+            s.layers,
+            s.base,
+            s.windowFilaments,
+            s.pixels,
+            budget,
+            s.currentEntry
+        );
+    const exhaustive = search(Infinity);
+    assert.deepEqual(search(1_000_000), exhaustive);
+    for (const budget of [1, 2, 3]) {
+        const sampled = search(budget);
+        assert.deepEqual(search(budget), sampled);
+        assert.ok(Number.isFinite(sampled.errorFactor));
+        assert.ok(sampled.errorFactor <= exhaustive.errorFactor + 1e-9);
+        for (const entry of sampled.assignments) {
+            if (entry === null) continue;
+            assert.equal(entry.length, s.windowRuns.length);
+            for (const slot of entry) assert.ok(slot >= 0 && slot < s.windowFilaments.length);
         }
     }
 });
@@ -939,18 +698,6 @@ test('findConsensusCombo path — same searchDepth run twice yields identical st
         [...a.colorLayerFilaments.entries()].sort(),
         [...b.colorLayerFilaments.entries()].sort()
     );
-});
-
-test('computeColorOptimalAssignments — sampling never beats the exhaustive optimum', () => {
-    const s = windowSetup();
-    if (!s.ok) return;
-    const exhaustive = computeColorOptimalAssignments(
-        s.windowRuns, s.wEnd, s.layers, s.base, s.windowFilaments, s.pixels
-    ).errorFactor;
-    const sampled = computeColorOptimalAssignments(
-        s.windowRuns, s.wEnd, s.layers, s.base, s.windowFilaments, s.pixels, 2, s.currentEntry
-    ).errorFactor;
-    assert.ok(sampled <= exhaustive + 1e-9, `sampled ${sampled} > exhaustive ${exhaustive}`);
 });
 
 test('runMultiHeadLayerAnalysisColorFirst — head count clamped to MAX_MULTI_HEAD_HEADS', () => {

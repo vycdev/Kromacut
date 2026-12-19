@@ -30,7 +30,7 @@ import {
 import { channelHds } from './calibration.ts';
 import { createPriorEffectiveOpticsModel, resolveEffectiveTransitionOptics } from './effectiveOptics.ts';
 import { deltaE2000Lab, type Lab } from './colorDifference.ts';
-import { multiHeadColorTopLayers } from './multiHeadColorHeights.ts';
+import { multiHeadColorPrintedLayers } from './multiHeadColorHeights.ts';
 
 /**
  * Fallback filament for a window that references a filament index no longer in
@@ -43,7 +43,7 @@ const FALLBACK_FILAMENT = { color: '#000000', td: 0.5 };
  * All swatches that share the same layerIdx are merged: targetRgb is their
  * frequency-weighted centroid and count is the sum of their pixel counts.
  */
-export interface ColorFirstPixel {
+interface ColorFirstPixel {
     targetRgb: RGB;
     layerIdx: number;
     /** ΔE between the centroid color and the actual stack color at layerIdx. */
@@ -142,7 +142,7 @@ export const MAX_MULTI_HEAD_HEADS = 8;
  * rest. At or below the budget the scan is exhaustive. No RNG is involved, so
  * repeated runs on the same input produce identical stacks.
  */
-export const COMBO_BUDGET_BY_DEPTH: Record<'fast' | 'balanced' | 'thorough', number> = {
+const COMBO_BUDGET_BY_DEPTH: Record<'fast' | 'balanced' | 'thorough', number> = {
     fast: 4096,
     balanced: 65536,
     thorough: 1_048_576,
@@ -355,7 +355,7 @@ export function buildColorGroupedPixels(
  * A contiguous run of printer layers that all share the same filament.
  * Windows are defined in terms of runs, not individual layers.
  */
-export interface ColorRun {
+interface ColorRun {
     filamentIdx: number;
     /** First printer-layer index in this run (inclusive). */
     startLayerIdx: number;
@@ -812,6 +812,8 @@ export interface ColorFirstResult {
     colorLayerFilaments: Map<string, number[]>;
     /** Actual per-color printed tops when dither pixels were supplied. -1 means absent. */
     colorPrintTopLayers?: Map<string, number>;
+    /** Actual per-color lowest printed tops when dither pixels were supplied. -1 means absent. */
+    colorPrintBottomLayers?: Map<string, number>;
     /**
      * Unique filament IDs required by final printable color paths in each window.
      * These slots index nozzleAssignments; windows[w].filamentIds retains the
@@ -883,7 +885,6 @@ export function optimizeNozzleAssignments(
 
     const state: (string | null)[] = new Array(N).fill(null);
     const result: number[][] = [];
-    let bestCost = 0;
     for (let w = 0; w < W; w++) {
         const runs = windowRunFilaments[w];
         const required = new Set(runs);
@@ -910,35 +911,10 @@ export function optimizeNozzleAssignments(
             if (victim === -1) throw new Error('Window requires more filaments than available nozzles');
             state[victim] = runs[r];
             assignment[victim] = r;
-            if (w > 0) bestCost++;
         }
         result.push(assignment);
     }
 
-    console.group(`[optimizeNozzleAssignments] ${W} windows × ${N} nozzles → min swaps: ${bestCost}`);
-    for (let w = 0; w < W; w++) {
-        const runs = windowRunFilaments[w];
-        const assgn = result[w];
-        console.log(
-            `  w${w}: ` +
-            assgn.map((r, k) =>
-                `N${k+1}→${r === -1 ? 'idle' : (runs[r] ?? '?')}`
-            ).join('  ') +
-            `  (${assgn.filter(r => r !== -1).length} active)`
-        );
-    }
-    // Show what each nozzle carries at each window (including idle carry-forward).
-    let traceState = new Array(N).fill('');
-    console.log('  Nozzle state trace:');
-    for (let w = 0; w < W; w++) {
-        const runs = windowRunFilaments[w];
-        const assgn = result[w];
-        const newState = assgn.map((r, k) => r === -1 ? traceState[k] : (runs[r] ?? '?'));
-        const changes = newState.filter((fid, k) => fid !== traceState[k]).length;
-        console.log(`    w${w}: [${newState.join(' | ')}]  (+${changes} swaps)`);
-        traceState = newState;
-    }
-    console.groupEnd();
     return result;
 }
 
@@ -960,7 +936,6 @@ export function runMultiHeadLayerAnalysisColorFirst(
     const empty: ColorFirstResult = { windows: [], patchedLayers: [], colorLayerFilaments: new Map(), windowRunFilaments: [], nozzleAssignments: [], preWindowFilaments: [], nonWindowedRanges: [] };
 
     if (N < 2 || result.transitionZones.length === 0 || imageSwatches.length === 0) {
-        console.log('[MultiHead ColorFirst] Insufficient data (need ≥2 filaments and image swatches).');
         return empty;
     }
 
@@ -977,7 +952,6 @@ export function runMultiHeadLayerAnalysisColorFirst(
     // heads stay empty, so extra heads never leave nothing to search.
     const windowSize = Math.min(N, runs.length - 1);
     if (windowSize < 2) {
-        console.log(`[MultiHead ColorFirst] Not enough color runs above the foundation for a window (${runs.length} runs).`);
         return empty;
     }
     const effectiveOptics = result.finalStack.appearanceModel.effectiveOptics;
@@ -1032,7 +1006,6 @@ export function runMultiHeadLayerAnalysisColorFirst(
     // Layers already claimed by a selected window — windows must not overlap so
     // that each layer has exactly one per-colour assignment source.
     const layerUsed: boolean[] = new Array(layers.length).fill(false);
-    const heads = filaments.slice(0, N).map((f, i) => `[${i}] ${f.name ?? f.color}`).join('  ');
     // searchDepth controls three knobs together, so the tier label is honest:
     //   fast:      high threshold + half the iteration budget + small combo budget
     //              → fewer windows opened, fewer filament orders tried, quick exit
@@ -1045,12 +1018,6 @@ export function runMultiHeadLayerAnalysisColorFirst(
     const maxIter = searchDepth === 'fast'
         ? Math.max(1, Math.floor(runs.length / windowSize / 2))
         : Math.floor(runs.length / windowSize);
-
-    console.group(
-        `[MultiHead ColorFirst] N=${N} heads | ${pixels.length} color groups` +
-        ` (from ${imageSwatches.length} swatches) | iterative`
-    );
-    console.log(`  Heads: ${heads}`);
 
     for (let iter = 0; iter < maxIter; iter++) {
         // Rebuild the blended color stack from the (possibly patched) layers.
@@ -1151,17 +1118,8 @@ export function runMultiHeadLayerAnalysisColorFirst(
 
         selectedWindows.push(w);
         windowRunInfo.push({ runs: bestWindowRuns, uniqueIndices: bestUniqueIndices, assignmentCache });
-
-        console.log(
-            `  ★ iter ${iter + 1}  W[${String(wStart).padStart(3)}–${String(wEnd).padStart(3)}]` +
-            `  Z: ${layers[wStart].startZ.toFixed(3)}–${(layers[wEnd].startZ + layers[wEnd].thickness).toFixed(3)} mm` +
-            `  |  [${w.currentFilaments.join(' → ')}]` +
-            `  |  errorFactor: ${bestErrorFactor.toFixed(4)}`
-        );
     }
 
-    console.log(`  Total: ${selectedWindows.length} window(s) applied.`);
-    console.groupEnd();
     if (selectedWindows.length === 0) return empty;
 
     // Reconcile each color group on its own realized stack. Start with the
@@ -1230,7 +1188,7 @@ export function runMultiHeadLayerAnalysisColorFirst(
     // considers only the layers each physical color can print, including those
     // reachable through shared height-dithering blocks. Zero-weight
     // regions remain requirements; complete path suffixes above them do not.
-    const colorTopLayers = multiHeadColorTopLayers(
+    const { tops: colorTopLayers, bottoms: colorBottomLayers } = multiHeadColorPrintedLayers(
         result.finalStack, colorLayerFilaments.keys(),
         layers.map((layer) => layer.startZ + layer.thickness),
         heightDithering ? layerHeight : undefined,
@@ -1346,54 +1304,13 @@ export function runMultiHeadLayerAnalysisColorFirst(
         ? nonWindowedRanges[0].nozzleFilaments.filter(Boolean)
         : [];
 
-    // Debug: show what filaments each window/range needs and what the optimizer chose.
-    console.group('[MultiHead] full print-order schedule');
-    for (const evt of allPrintEvents) {
-        if (evt.type === 'window') {
-            const selIdx = evt.selIdx!;
-            const w = selectedWindows[selIdx];
-            const runs = windowRunFilaments[selIdx];
-            const assgn = nozzleAssignments[selIdx] ?? [];
-            console.log(
-                `  WIN  W[${w.windowStart}–${w.windowEnd}]` +
-                ` Z:${w.windowBottomZ.toFixed(3)}–${w.windowTopZ.toFixed(3)} mm` +
-                `  filaments: [${runs.map((id) => {
-                    const hex = filaments.find(f => f.id === id)?.color ?? id;
-                    return `${hex}(idx${filaments.findIndex(f => f.id === id)})`;
-                }).join(', ')}]`
-            );
-            console.log(
-                `    nozzle assignments: ` +
-                assgn.map((r, k) => {
-                    const fid = r === -1 ? 'idle' : (runs[r] ?? '?');
-                    const hex = r === -1 ? '-' : (filaments.find(f => f.id === fid)?.color ?? fid);
-                    return `N${k+1}→${r === -1 ? 'idle' : hex}`;
-                }).join('  ')
-            );
-        } else {
-            const nr = nonWindowedRanges.find(r => r.rangeStart === evt.rangeStart);
-            console.log(
-                `  VIRT L[${evt.rangeStart}–${evt.rangeEnd}]` +
-                `  filaments: [${evt.filaments.map(id => filaments.find(f => f.id === id)?.color ?? id).join(', ')}]`
-            );
-            if (nr) {
-                console.log(
-                    `    realized: ` +
-                    nr.nozzleFilaments.map((fid, k) => {
-                        const hex = fid ? (filaments.find(f => f.id === fid)?.color ?? fid) : 'idle';
-                        return `N${k+1}→${hex}`;
-                    }).join('  ')
-                );
-            }
-        }
-    }
-    console.groupEnd();
-
     return {
         windows: selectedWindows,
         patchedLayers: layers.slice(),
         colorLayerFilaments,
-        ...(heightDithering && ditherContext ? { colorPrintTopLayers: colorTopLayers } : {}),
+        ...(heightDithering && ditherContext
+            ? { colorPrintTopLayers: colorTopLayers, colorPrintBottomLayers: colorBottomLayers }
+            : {}),
         windowRunFilaments,
         nozzleAssignments,
         preWindowFilaments,

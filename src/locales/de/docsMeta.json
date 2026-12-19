@@ -4,27 +4,31 @@
     "description": "Physische Abmessungen, manuelle Farbstapel, Netzerzeugung und Vorschausteuerung."
   },
   "auto-paint": {
-    "title": "Auto-paint-Steuerung",
+    "title": "Steuerung der Autofärbung",
     "description": "Filamentdaten, druckbare Details, Farbabstimmung, Höhenbegrenzungen und Zuverlässigkeit."
   },
   "calibration-theory": {
     "title": "Kalibrierungstheorie",
-    "description": "Optik und Mathematik hinter Deckdistanz-, Palette-Proof- und Stack-Matrix-Kalibrierung."
+    "description": "Optik und Mathematik hinter der Kalibrierung von Deckdistanz, Palettenprobe und Stapelmatrix."
   },
   "calibration-workflows": {
     "title": "Kalibrierabläufe",
     "description": "Kalibrierwerkzeug auswählen, Steuerelemente verstehen und erkennen, welche Messungen für den nächsten Druck gelten."
   },
+  "community-profiles": {
+    "title": "Community-Profile und -Paletten",
+    "description": "Von anderen Nutzern geteilte Filamentprofile und Herstellerpaletten herunterladen und erkennen, wann du selbst kalibrieren solltest."
+  },
   "dedithering-cleanup": {
     "title": "Rasterglättung und Bereinigung",
-    "description": "Nachbarschaftsbereinigung nach exakter Farbe und ihre Auswirkungen auf Punkte, Kanten, Transparenz und druckbare Inseln."
+    "description": "Rasterglättung, Farbbereinigung und die Düsengrößen-Vorschau mit dem Verschmelzen schmaler Bereiche sowie ihre Auswirkungen auf Punkte, Kanten, Transparenz und druckbare Details."
   },
   "faq": {
     "title": "Häufige Fragen",
     "description": "Kurze Antworten auf häufige Fragen zu Kromacut."
   },
   "flat-paint": {
-    "title": "Flat Paint",
+    "title": "Flachdruck",
     "description": "Stufenrelief, transparente Träger mit Bildseite unten und offene Platten mit Bildseite oben."
   },
   "generating-exporting-output": {

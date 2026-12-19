@@ -1,0 +1,147 @@
+/**
+ * The image's distinct colors as the Swatches panel lists them: exact RGBA colors with pixel
+ * counts and center/edge weights, darkest hue group first, plus one bucket for fully
+ * transparent pixels. React-free so the 2D view and the command-line tool list the same colors.
+ */
+import { rgbToHsl } from './color.ts';
+import { formatHexRgb } from './colorSpace.ts';
+import { createCenterEdgeWeight } from './regionWeighting.ts';
+import type { ImageSwatchEntry } from '../types/index.ts';
+
+/** Defined in src/types so the shared types module never imports from lib. */
+export type { ImageSwatchEntry };
+
+export interface ImageSwatchScan {
+    swatches: ImageSwatchEntry[];
+    /** Size of the opaque pixels' bounding box, or the image size when none is opaque. */
+    opaqueWidth: number;
+    opaqueHeight: number;
+}
+
+/** Most colors a scan keeps, by pixel count. */
+export const IMAGE_SWATCH_CAP = 2 ** 14;
+
+export interface ImageSwatchScanner {
+    /** Count a `tileWidth`-wide RGBA tile whose top-left pixel is (x, y). */
+    addTile(data: ArrayLike<number>, x: number, y: number, tileWidth: number): void;
+    finish(): ImageSwatchScan;
+}
+
+export function createImageSwatchScanner(
+    width: number,
+    height: number,
+    cap = IMAGE_SWATCH_CAP
+): ImageSwatchScanner {
+    // Precompute the size-dependent weighting terms once so the
+    // per-pixel scan stays a couple of multiplies per call.
+    const spatialWeightFor = createCenterEdgeWeight(width, height);
+    const spatialWeights = { center: 0, edge: 0 };
+    const map = new Map<number, { count: number; centerWeight: number; edgeWeight: number }>();
+    let transparentCount = 0;
+    let minOpaqueX = width;
+    let minOpaqueY = height;
+    let maxOpaqueX = -1;
+    let maxOpaqueY = -1;
+
+    return {
+        addTile(data, x, y, sw) {
+            for (let i = 0; i < data.length; i += 4) {
+                const a = data[i + 3];
+                if (a === 0) {
+                    // accumulate fully transparent pixels into a single bucket
+                    transparentCount++;
+                    continue;
+                }
+                const pixelOffset = i / 4;
+                const px = x + (pixelOffset % sw);
+                const py = y + Math.floor(pixelOffset / sw);
+                if (px < minOpaqueX) minOpaqueX = px;
+                if (py < minOpaqueY) minOpaqueY = py;
+                if (px > maxOpaqueX) maxOpaqueX = px;
+                if (py > maxOpaqueY) maxOpaqueY = py;
+                // include alpha in the key so semi-transparent colors are preserved
+                const r = data[i];
+                const g = data[i + 1];
+                const b = data[i + 2];
+                const key = ((r << 24) | (g << 16) | (b << 8) | a) >>> 0;
+                spatialWeightFor(px, py, spatialWeights);
+                const centerWeight = spatialWeights.center;
+                const edgeWeight = spatialWeights.edge;
+                const existing = map.get(key);
+                if (existing) {
+                    existing.count++;
+                    existing.centerWeight += centerWeight;
+                    existing.edgeWeight += edgeWeight;
+                } else {
+                    map.set(key, { count: 1, centerWeight, edgeWeight });
+                }
+            }
+        },
+        finish() {
+            const top = Array.from(map.entries())
+                .sort((a, b) => b[1].count - a[1].count)
+                .slice(0, Math.min(map.size, cap))
+                .map((entry) => {
+                    const key = entry[0];
+                    // decode unsigned 32-bit key with alpha in the low byte
+                    const r = (key >>> 24) & 0xff;
+                    const g = (key >>> 16) & 0xff;
+                    const b = (key >>> 8) & 0xff;
+                    const a = key & 0xff;
+                    const hex = formatHexRgb(r, g, b);
+                    return {
+                        hex,
+                        a,
+                        hsl: rgbToHsl(r, g, b),
+                        freq: entry[1].count,
+                        centerWeight: entry[1].centerWeight,
+                        edgeWeight: entry[1].edgeWeight,
+                    };
+                });
+            top.sort((a, b) => {
+                if (a.hsl.h !== b.hsl.h) return a.hsl.h - b.hsl.h;
+                if (a.hsl.s !== b.hsl.s) return b.hsl.s - a.hsl.s;
+                return b.hsl.l - a.hsl.l;
+            });
+            // Present colors from darkest to lightest (reverse the previous ordering)
+            top.reverse();
+            const swatches: ImageSwatchEntry[] = top.map((t) => ({
+                hex: t.hex,
+                a: t.a,
+                count: t.freq,
+                centerWeight: t.centerWeight,
+                edgeWeight: t.edgeWeight,
+                isTransparent: t.a === 0,
+            }));
+            if (transparentCount > 0) {
+                // preserve the single fully-transparent bucket
+                swatches.push({
+                    hex: '#000000',
+                    a: 0,
+                    count: transparentCount,
+                    centerWeight: 0,
+                    edgeWeight: 0,
+                    isTransparent: true,
+                });
+            }
+            const hasOpaquePixels = maxOpaqueX >= minOpaqueX && maxOpaqueY >= minOpaqueY;
+            return {
+                swatches,
+                opaqueWidth: hasOpaquePixels ? maxOpaqueX - minOpaqueX + 1 : width,
+                opaqueHeight: hasOpaquePixels ? maxOpaqueY - minOpaqueY + 1 : height,
+            };
+        },
+    };
+}
+
+/** Scan a whole RGBA image at once. */
+export function scanImageSwatches(
+    data: ArrayLike<number>,
+    width: number,
+    height: number,
+    cap = IMAGE_SWATCH_CAP
+): ImageSwatchScan {
+    const scanner = createImageSwatchScanner(width, height, cap);
+    scanner.addTile(data, 0, 0, width);
+    return scanner.finish();
+}

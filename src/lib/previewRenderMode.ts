@@ -32,7 +32,7 @@ interface PreviewMeshBaseline {
     colorAccurateMaterial?: MeshMaterial;
 }
 
-export interface PreviewMaterialBaselines {
+interface PreviewMaterialBaselines {
     materials: WeakMap<THREE.Material, PreviewMaterialBaseline>;
     meshes: WeakMap<THREE.Mesh, PreviewMeshBaseline>;
 }
@@ -213,33 +213,34 @@ function applyRenderState(material: PreviewMaterial, next: PreviewMaterialBaseli
     return true;
 }
 
-function applyMeshRenderOrder(
-    mesh: THREE.Mesh,
-    mode: PreviewRenderMode,
-    baselines: PreviewMaterialBaselines,
-    inspectionOrder: number
-): boolean {
-    let baseline = baselines.meshes.get(mesh);
-    if (!baseline) {
-        baseline = { renderOrder: mesh.renderOrder, material: mesh.material };
-        baselines.meshes.set(mesh, baseline);
-    }
-
-    const nextRenderOrder =
-        mode === 'transparent' || mode === 'wireframe'
-            ? 1000 + inspectionOrder
-            : baseline.renderOrder;
-    if (mesh.renderOrder === nextRenderOrder) return false;
-
-    mesh.renderOrder = nextRenderOrder;
-    return true;
-}
-
 export function createPreviewMaterialBaselines(): PreviewMaterialBaselines {
     return {
         materials: new WeakMap(),
         meshes: new WeakMap(),
     };
+}
+
+// A preview may have rendered both the original and the color-accurate materials.
+// Detaching meshes alone leaves the renderer's geometry and material caches live.
+export function disposePreviewModel(root: THREE.Object3D, baselines: PreviewMaterialBaselines) {
+    const geometries = new Set<THREE.BufferGeometry>();
+    const materials = new Set<THREE.Material>();
+    root.traverse((object) => {
+        if (!(object instanceof THREE.Mesh)) return;
+        geometries.add(object.geometry);
+        const baseline = baselines.meshes.get(object);
+        for (const entry of [object.material, baseline?.material, baseline?.colorAccurateMaterial]) {
+            if (Array.isArray(entry)) entry.forEach((material) => materials.add(material));
+            else if (entry) materials.add(entry);
+        }
+        baselines.meshes.delete(object);
+    });
+    for (const geometry of geometries) geometry.dispose();
+    for (const material of materials) {
+        baselines.materials.delete(material);
+        material.dispose();
+    }
+    root.clear();
 }
 
 /**
@@ -299,7 +300,14 @@ export function applyPreviewRenderMode(
         changed =
             applyColorAccurateMeshMaterial(mesh, meshBaseline, mode === 'color-accurate') ||
             changed;
-        changed = applyMeshRenderOrder(mesh, mode, baselines, inspectionOrder) || changed;
+        const order =
+            mode === 'transparent' || mode === 'wireframe'
+                ? 1000 + inspectionOrder
+                : meshBaseline.renderOrder;
+        if (mesh.renderOrder !== order) {
+            mesh.renderOrder = order;
+            changed = true;
+        }
 
         const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
         for (const material of materials) {

@@ -267,7 +267,7 @@ test('heightfield faces mesh a stacked photo with the same solid and fewer trian
 
     const built = buildHeightfieldTriangles(heightUnits, width, height, pixelSize);
     assert.ok(built, 'every face triangulates');
-    const positions = Float32Array.from(built.triangles);
+    const positions = built.triangles.toFloat32Array();
     const mesh = { positions, indices: Array.from({ length: positions.length / 3 }, (_, i) => i) };
     const report = inspectMeshIntegrity(mesh, { edgeEpsilon: 1e-5 });
     assert.equal(report.isValid, true, JSON.stringify(report));

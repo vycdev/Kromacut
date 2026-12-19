@@ -2,14 +2,16 @@ import { expect, test, type Page } from '@playwright/test';
 import commonRo from '../../src/locales/ro/common.json' with { type: 'json' };
 import publicRo from '../../src/locales/ro/public.json' with { type: 'json' };
 import { fakeDesktopBeforeLoad } from './helpers/fakeDesktop';
+import { initAppStorage } from './helpers/workspace';
 
 type LegalLinkTestWindow = Window & { legalLinkTest: { calls: string[]; fail: boolean } };
 
 async function prepare(page: Page, desktop = false) {
-    await page.addInitScript(() => {
-        localStorage.clear();
-        localStorage.setItem('kromacut.language.v1', 'en');
-        localStorage.setItem('legal-link-workspace-sentinel', 'preserved');
+    await initAppStorage(page, {
+        storage: {
+            'kromacut.language.v1': 'en',
+            'legal-link-workspace-sentinel': 'preserved',
+        },
     });
     if (desktop) {
         await fakeDesktopBeforeLoad(page, (native) => {

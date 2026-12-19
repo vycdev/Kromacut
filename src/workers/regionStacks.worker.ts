@@ -7,6 +7,8 @@
 
 import { planRegionStacks, type RegionStackPlanOptions } from '../lib/regionStacks';
 import type { RegionStackPlan } from '../types';
+import { workerErrorFields } from '../lib/messageError.ts';
+import type { MessageCode } from '../types';
 
 export interface RegionStacksWorkerRequest extends RegionStackPlanOptions {
     id: number;
@@ -16,6 +18,8 @@ export interface RegionStacksWorkerResponse {
     id: number;
     result?: RegionStackPlan | null;
     error?: string;
+    /** The catalog code of `error`, when it has one. */
+    errorCode?: MessageCode;
 }
 
 self.onmessage = (e: MessageEvent<RegionStacksWorkerRequest>) => {
@@ -26,7 +30,7 @@ self.onmessage = (e: MessageEvent<RegionStacksWorkerRequest>) => {
     } catch (err) {
         const response: RegionStacksWorkerResponse = {
             id,
-            error: err instanceof Error ? err.message : String(err),
+            ...workerErrorFields(err),
         };
         self.postMessage(response);
     }

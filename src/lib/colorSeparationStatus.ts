@@ -1,39 +1,59 @@
+import type { MessageCode } from '../types/index.ts';
 import type { ColorSeparationReport } from './autoPaint';
-import { translateRuntimeMessage } from './runtimeMessages.ts';
+import { messageCode, renderMessageCode, type MessageTranslator } from './messageCode.ts';
 
-function formatReportedDeltaE(value: number): string {
-    return Number.isFinite(value) ? Number(value.toFixed(3)).toString() : 'unavailable';
+function reportedDeltaE(value: number): string | MessageCode {
+    return Number.isFinite(value)
+        ? Number(value.toFixed(3)).toString()
+        : messageCode('messages:separation.unavailable');
 }
 
-export function formatColorSeparationStatus(
+/** The color separation status as message codes, one per part, in display order. */
+export function colorSeparationStatusMessages(
     report: ColorSeparationReport,
     extraRepeatCount: number = 0
-): string {
+): MessageCode[] {
     const parts = [
-        `${report.uniquelyPreservedWithinThresholdCount}/${report.requestedColorCount} colors preserved within ΔE ${report.maximumAllowedDeltaE}`,
+        messageCode('messages:separation.preserved', {
+            preserved: String(report.uniquelyPreservedWithinThresholdCount),
+            requested: String(report.requestedColorCount),
+            limit: String(report.maximumAllowedDeltaE),
+        }),
     ];
     if (report.mergedColorCount > 0) {
-        parts.push(
-            report.mergedColorCount === 1
-                ? '1 color dropped and merged into a preserved color'
-                : `${report.mergedColorCount} colors dropped and merged into preserved colors`
-        );
+        parts.push(messageCode('messages:separation.merged', { count: report.mergedColorCount }));
     }
     parts.push(
-        `${report.assignedDistinctColorCount} printable surface ${report.assignedDistinctColorCount === 1 ? 'color' : 'colors'} used from ${report.printableColorCount} available`
+        messageCode('messages:separation.used', {
+            count: report.assignedDistinctColorCount,
+            available: String(report.printableColorCount),
+        })
     );
     if (report.unmappedColorCount > 0) {
         parts.push(
-            report.unmappedColorCount === 1
-                ? '1 image color has no printable mapping'
-                : `${report.unmappedColorCount} image colors have no printable mapping`
+            messageCode('messages:separation.unmapped', { count: report.unmappedColorCount })
         );
     }
-    parts.push(`worst preserved ΔE ${formatReportedDeltaE(report.maximumPreservedDeltaE)}`);
+    parts.push(
+        messageCode('messages:separation.worst', {
+            error: reportedDeltaE(report.maximumPreservedDeltaE),
+        })
+    );
     parts.push(
         extraRepeatCount > 0
-            ? `${extraRepeatCount} additional filament ${extraRepeatCount === 1 ? 'run' : 'runs'} used`
-            : 'no repeated filament runs needed'
+            ? messageCode('messages:separation.repeat', { count: extraRepeatCount })
+            : messageCode('messages:separation.noRepeat')
     );
-    return parts.map(translateRuntimeMessage).join(' · ');
+    return parts;
+}
+
+/** The status line, rendered with `t` (the app's selected language, or `englishT`). */
+export function formatColorSeparationStatus(
+    report: ColorSeparationReport,
+    extraRepeatCount: number,
+    t: MessageTranslator
+): string {
+    return colorSeparationStatusMessages(report, extraRepeatCount)
+        .map((part) => renderMessageCode(part, t))
+        .join(' · ');
 }

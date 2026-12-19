@@ -1,10 +1,36 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { crc32, deflateSync } from 'node:zlib';
 import { openWithSample } from './helpers/sampleImage';
+import { dropFile } from './helpers/testImages';
+import {
+    currentSize,
+    redoButton,
+    resizeApply,
+    testAssetPath,
+    undoButton,
+} from './helpers/workspace';
 
-const source = fileURLToPath(new URL('../assets/rocco__source.png', import.meta.url));
+const source = testAssetPath('rocco__source.png');
+const jpegAsset = testAssetPath('3888x2916p.jpg');
+const CORRUPT_PNG = {
+    name: 'corrupt.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('this is plain text, not image data'),
+};
+
+async function openSampleClean(page: Page) {
+    await page.addInitScript(() => localStorage.clear());
+    await openWithSample(page);
+}
+
+/** Answers the unsaved-changes prompt that a new image opens after an edit. */
+async function discardUnsavedChanges(page: Page) {
+    await page
+        .getByTestId('unsaved-project-dialog')
+        .getByRole('button', { name: "Don't save", exact: true })
+        .click();
+}
 
 /** A valid, all-black 1-bit grayscale PNG of the given size. */
 function blackPng(width: number, height: number): Buffer {
@@ -44,27 +70,22 @@ function sizedSvg(width: number, height: number) {
 test('@smoke unreadable image files report an error and keep the current image', async ({
     page,
 }) => {
-    await page.addInitScript(() => localStorage.clear());
-    await openWithSample(page);
+    await openSampleClean(page);
     const input = page.getByTestId('image-file-input');
-    const current = page.getByText('Current', { exact: true }).locator('..');
+    const current = currentSize(page);
     const error = page.getByTestId('image-import-error');
     await input.setInputFiles(source);
-    await expect(current).toContainText('1000x835');
+    await expect(current).toContainText('1000 × 835');
     await expect(error).toHaveCount(0);
 
     // A file that claims to be a PNG but cannot be decoded.
-    await input.setInputFiles({
-        name: 'corrupt.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from('this is plain text, not image data'),
-    });
+    await input.setInputFiles(CORRUPT_PNG);
     await expect(error).toBeVisible();
     await expect(error).toContainText("Couldn't open image");
     await expect(error).toContainText(
         '“corrupt.png” could not be read as an image. Your current image was kept.'
     );
-    await expect(current).toContainText('1000x835');
+    await expect(current).toContainText('1000 × 835');
 
     await page.getByRole('button', { name: 'Dismiss image error' }).click();
     await expect(error).toHaveCount(0);
@@ -78,7 +99,7 @@ test('@smoke unreadable image files report an error and keep the current image',
         buffer: bytes.subarray(0, Math.floor(bytes.length / 3)),
     });
     await expect(error).toContainText('“truncated.png” could not be read as an image.');
-    await expect(current).toContainText('1000x835');
+    await expect(current).toContainText('1000 × 835');
 
     await input.setInputFiles({
         name: 'notes.txt',
@@ -86,13 +107,11 @@ test('@smoke unreadable image files report an error and keep the current image',
         buffer: Buffer.from('not an image'),
     });
     await expect(error).toContainText('Please upload an image file');
-    await expect(current).toContainText('1000x835');
+    await expect(current).toContainText('1000 × 835');
 
-    // Failed imports add no history: one undo returns to the starter image.
-    const undo = page.getByRole('button', { name: 'Undo', exact: true });
-    await undo.click();
-    await expect(current).toContainText('1024x1024');
-    await expect(undo).toBeDisabled();
+    // The import started a fresh history, and failed imports add nothing to it.
+    await expect(undoButton(page)).toBeDisabled();
+    await expect(redoButton(page)).toBeDisabled();
 
     // A successful import clears the previous error.
     await input.setInputFiles({
@@ -103,19 +122,44 @@ test('@smoke unreadable image files report an error and keep the current image',
     await expect(error).toBeVisible();
     await input.setInputFiles(source);
     await expect(error).toHaveCount(0);
-    await expect(current).toContainText('1000x835');
+    await expect(current).toContainText('1000 × 835');
+});
+
+test('@smoke a PNG with damaged image data is refused and keeps the current image', async ({
+    page,
+}) => {
+    await openSampleClean(page);
+    const input = page.getByTestId('image-file-input');
+    const current = currentSize(page);
+    const error = page.getByTestId('image-import-error');
+    await input.setInputFiles(source);
+    await expect(current).toContainText('1000 × 835');
+
+    // Bytes flipped inside IDAT with the end marker intact (#289). Current Firefox and
+    // WebKit decode this to a blank image instead of failing.
+    await input.setInputFiles(testAssetPath('image-formats/quadrants-damaged.png'));
+    await expect(error).toBeVisible();
+    await expect(error).toContainText("Couldn't open image");
+    await expect(error).toContainText(
+        '“quadrants-damaged.png” could not be read as an image. Your current image was kept.'
+    );
+    await expect(current).toContainText('1000 × 835');
+
+    // The undamaged original still opens.
+    await input.setInputFiles(testAssetPath('image-formats/quadrants.png'));
+    await expect(error).toHaveCount(0);
+    await expect(current).toContainText('64 × 40');
 });
 
 test('@smoke images over the canvas size limit report their size and keep the current image', async ({
     page,
 }) => {
-    await page.addInitScript(() => localStorage.clear());
-    await openWithSample(page);
+    await openSampleClean(page);
     const input = page.getByTestId('image-file-input');
-    const current = page.getByText('Current', { exact: true }).locator('..');
+    const current = currentSize(page);
     const error = page.getByTestId('image-import-error');
     await input.setInputFiles(source);
-    await expect(current).toContainText('1000x835');
+    await expect(current).toContainText('1000 × 835');
 
     // Small in pixels, but over the per-dimension import bound.
     const wide = { ...sizedSvg(65536, 8), name: 'wide.svg' };
@@ -124,16 +168,13 @@ test('@smoke images over the canvas size limit report their size and keep the cu
     await expect(error).toContainText(
         '“wide.svg” is 65536×8 pixels, which is too large to open. Your current image was kept. Resize it to 16384×16384 pixels or smaller and try again.'
     );
-    await expect(current).toContainText('1000x835');
+    await expect(current).toContainText('1000 × 835');
 
-    // The refused image adds no history: one undo returns to the starter image.
-    const undo = page.getByRole('button', { name: 'Undo', exact: true });
-    await undo.click();
-    await expect(current).toContainText('1024x1024');
-    await expect(undo).toBeDisabled();
-    await expect(error).toHaveCount(0);
+    // The import started a fresh history, and the refused image adds nothing to it.
+    await expect(undoButton(page)).toBeDisabled();
 
     await page.getByRole('button', { name: 'Remove image', exact: true }).click();
+    await expect(error).toHaveCount(0);
     await input.setInputFiles(wide);
     await expect(error).toContainText(
         '“wide.svg” is 65536×8 pixels, which is too large to open. Resize it to 16384×16384 pixels or smaller and try again.'
@@ -150,7 +191,7 @@ test('@smoke images over the canvas size limit report their size and keep the cu
             mimeType: 'image/png',
             buffer: blackPng(width, height),
         });
-        await expect(current).toContainText(`${width}x${height}`);
+        await expect(current).toContainText(`${width} × ${height}`);
     }
     await expect(error).toHaveCount(0);
 });
@@ -158,29 +199,24 @@ test('@smoke images over the canvas size limit report their size and keep the cu
 test('@smoke images over the canvas area limit are refused through the file picker and drag-drop', async ({
     page,
 }) => {
-    await page.addInitScript(() => localStorage.clear());
-    await openWithSample(page);
-    const current = page.getByText('Current', { exact: true }).locator('..');
+    await openSampleClean(page);
+    const current = currentSize(page);
     await page.getByTestId('image-file-input').setInputFiles(source);
-    await expect(current).toContainText('1000x835');
+    await expect(current).toContainText('1000 × 835');
     const large = sizedSvg(17000, 17000);
     const error = page.getByTestId('image-import-error');
     await page.getByTestId('image-file-input').setInputFiles(large);
     await expect(error).toContainText('17000×17000');
-    await expect(current).toContainText('1000x835');
+    await expect(current).toContainText('1000 × 835');
 
     await page.getByRole('button', { name: 'Dismiss image error' }).click();
-    const dataTransfer = await page.evaluateHandle((svg) => {
-        const transfer = new DataTransfer();
-        transfer.items.add(new File([svg], 'dropped.svg', { type: 'image/svg+xml' }));
-        return transfer;
-    }, large.buffer.toString());
-    await page.getByTestId('image-dropzone').dispatchEvent('drop', { dataTransfer });
-    await dataTransfer.dispose();
+    await dropFile(page, page.getByTestId('image-dropzone'), {
+        ...large,
+        name: 'dropped.svg',
+    });
     await expect(error).toContainText('“dropped.svg” is 17000×17000 pixels');
-    await expect(current).toContainText('1000x835');
-    await page.getByRole('button', { name: 'Undo', exact: true }).click();
-    await expect(current).toContainText('1024x1024');
+    await expect(current).toContainText('1000 × 835');
+    // The import started a fresh history, and neither refused file adds to it.
     await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
 });
 
@@ -205,17 +241,16 @@ for (const device of [
             });
         }, device);
         await openWithSample(page);
-        const current = page.getByText('Current', { exact: true }).locator('..');
+        const current = currentSize(page);
         const input = page.getByTestId('image-file-input');
         await input.setInputFiles(source);
-        await expect(current).toContainText('1000x835');
+        await expect(current).toContainText('1000 × 835');
         await input.setInputFiles(sizedSvg(9000, 9000));
         await expect(page.getByTestId('image-import-error')).toContainText(
             '9000×9000 pixels, which is too large to open. Your current image was kept. Resize it to 4096×4096 pixels or smaller'
         );
-        await expect(current).toContainText('1000x835');
-        await page.getByRole('button', { name: 'Undo', exact: true }).click();
-        await expect(current).toContainText('1024x1024');
+        await expect(current).toContainText('1000 × 835');
+        // The import started a fresh history, and the refused file adds nothing to it.
         await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
     });
 }
@@ -256,14 +291,14 @@ test('@smoke canvas privacy noise allows valid imports and still rejects blank p
     });
     await openWithSample(page);
     const input = page.getByTestId('image-file-input');
-    const current = page.getByText('Current', { exact: true }).locator('..');
+    const current = currentSize(page);
     const error = page.getByTestId('image-import-error');
     const alphas = () =>
         page.evaluate(
             () => (window as unknown as { canvasProbeAlphas: number[] }).canvasProbeAlphas
         );
     await input.setInputFiles(source);
-    await expect(current).toContainText('1000x835');
+    await expect(current).toContainText('1000 × 835');
     await expect(error).toHaveCount(0);
     await expect.poll(alphas).toContain(252);
 
@@ -274,9 +309,8 @@ test('@smoke canvas privacy noise allows valid imports and still rejects blank p
     await input.setInputFiles(source);
     await expect(error).toContainText('Your current image was kept.');
     await expect.poll(alphas).toContain(3);
-    await expect(current).toContainText('1000x835');
-    await page.getByRole('button', { name: 'Undo', exact: true }).click();
-    await expect(current).toContainText('1024x1024');
+    await expect(current).toContainText('1000 × 835');
+    // The first import started a fresh history, and the refused one adds nothing to it.
     await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
 });
 
@@ -303,9 +337,9 @@ for (const failure of ['silent', 'throw'] as const) {
         }, failure);
         await openWithSample(page);
         const input = page.getByTestId('image-file-input');
-        const current = page.getByText('Current', { exact: true }).locator('..');
+        const current = currentSize(page);
         await input.setInputFiles(source);
-        await expect(current).toContainText('1000x835');
+        await expect(current).toContainText('1000 × 835');
         for (const [width, height] of [
             [32768, 8],
             [8, 32768],
@@ -318,7 +352,7 @@ for (const failure of ['silent', 'throw'] as const) {
             await expect(page.getByTestId('image-import-error')).toContainText(
                 `${width}×${height} pixels, which is too large to open. Your current image was kept.`
             );
-            await expect(current).toContainText('1000x835');
+            await expect(current).toContainText('1000 × 835');
         }
     });
 }
@@ -326,22 +360,16 @@ for (const failure of ['silent', 'throw'] as const) {
 test('@smoke removing the image clears the import error and later errors omit the kept-image note', async ({
     page,
 }) => {
-    await page.addInitScript(() => localStorage.clear());
-    await openWithSample(page);
+    await openSampleClean(page);
     const input = page.getByTestId('image-file-input');
     const error = page.getByTestId('image-import-error');
-    const corrupt = {
-        name: 'corrupt.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from('this is plain text, not image data'),
-    };
-    await input.setInputFiles(corrupt);
+    await input.setInputFiles(CORRUPT_PNG);
     await expect(error).toBeVisible();
 
     await page.getByRole('button', { name: 'Remove image', exact: true }).click();
     await expect(error).toHaveCount(0);
 
-    await input.setInputFiles(corrupt);
+    await input.setInputFiles(CORRUPT_PNG);
     await expect(error).toContainText(
         '“corrupt.png” could not be read as an image. Choose a valid PNG, JPEG, or WebP file.'
     );
@@ -351,51 +379,51 @@ test('@smoke removing the image clears the import error and later errors omit th
 test('@smoke the import error closes when the image changes and does not come back', async ({
     page,
 }) => {
-    await page.addInitScript(() => localStorage.clear());
-    await openWithSample(page);
+    await openSampleClean(page);
     const input = page.getByTestId('image-file-input');
-    const current = page.getByText('Current', { exact: true }).locator('..');
+    const current = currentSize(page);
     const error = page.getByTestId('image-import-error');
-    const undo = page.getByRole('button', { name: 'Undo', exact: true });
-    const redo = page.getByRole('button', { name: 'Redo', exact: true });
-    const corrupt = {
-        name: 'corrupt.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from('this is plain text, not image data'),
-    };
+    const undo = undoButton(page);
+    const redo = redoButton(page);
     await input.setInputFiles(source);
-    await expect(current).toContainText('1000x835');
-    await input.setInputFiles(corrupt);
+    await expect(current).toContainText('1000 × 835');
+    // A new image starts a fresh history; a resize gives Undo a step to change the image.
+    await resizeApply(page).click();
+    await expect(current).toContainText('500 × 418');
+    await input.setInputFiles(CORRUPT_PNG);
+    await discardUnsavedChanges(page);
     await expect(error).toContainText('Your current image was kept.');
+    await expect(current).toContainText('500 × 418');
 
     await undo.click();
-    await expect(current).toContainText('1024x1024');
+    await expect(current).toContainText('1000 × 835');
     await expect(error).toHaveCount(0);
     // Redo returns to the image the import failed on; the notice stays closed.
     await redo.click();
-    await expect(current).toContainText('1000x835');
+    await expect(current).toContainText('500 × 418');
     await expect(error).toHaveCount(0);
 
     // A failure with no image loaded must not later claim an image was kept
     // once Undo brings one back.
     await page.getByRole('button', { name: 'Remove image', exact: true }).click();
-    await input.setInputFiles(corrupt);
+    await input.setInputFiles(CORRUPT_PNG);
+    // Remove image keeps the undo steps, so they are still unsaved and the import asks first.
+    await discardUnsavedChanges(page);
     await expect(error).toBeVisible();
     await expect(error).not.toContainText('current image was kept');
     await undo.click();
-    await expect(current).toContainText('1024x1024');
+    await expect(current).toContainText('1000 × 835');
     await expect(error).toHaveCount(0);
 });
 
 test('@smoke valid JPEG and SVG files still import', async ({ page }) => {
-    await page.addInitScript(() => localStorage.clear());
-    await openWithSample(page);
+    await openSampleClean(page);
     const input = page.getByTestId('image-file-input');
-    const current = page.getByText('Current', { exact: true }).locator('..');
+    const current = currentSize(page);
     const error = page.getByTestId('image-import-error');
 
-    await input.setInputFiles(fileURLToPath(new URL('../assets/3888x2916p.jpg', import.meta.url)));
-    await expect(current).toContainText('3888x2916');
+    await input.setInputFiles(jpegAsset);
+    await expect(current).toContainText('3888 × 2916');
 
     // SVGs skip the createImageBitmap check, which Chrome does not support for them.
     await input.setInputFiles({
@@ -405,7 +433,7 @@ test('@smoke valid JPEG and SVG files still import', async ({ page }) => {
             '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><rect width="40" height="30" fill="red"/></svg>'
         ),
     });
-    await expect(current).toContainText('40x30');
+    await expect(current).toContainText('40 × 30');
     await expect(error).toHaveCount(0);
 });
 
@@ -481,10 +509,9 @@ test('@smoke raster imports share one decode through validation, preview, and sw
             },
         });
     });
-    await page.addInitScript(() => localStorage.clear());
-    await openWithSample(page);
+    await openSampleClean(page);
     const input = page.getByTestId('image-file-input');
-    const current = page.getByText('Current', { exact: true }).locator('..');
+    const current = currentSize(page);
     const state = () =>
         page.evaluate(() => {
             const w = window as unknown as {
@@ -503,9 +530,9 @@ test('@smoke raster imports share one decode through validation, preview, and sw
                 imageLoads: w.imageSrcs.filter((src) => w.importUrls.includes(src)).length,
             };
         });
-    await expect(current).toContainText('1024x1024');
+    await expect(current).toContainText('1024 × 1024');
 
-    await input.setInputFiles(fileURLToPath(new URL('../assets/3888x2916p.jpg', import.meta.url)));
+    await input.setInputFiles(jpegAsset);
     await expect.poll(state).toEqual({
         bitmapCalls: 1,
         bitmapCloses: 0,
@@ -524,7 +551,7 @@ test('@smoke raster imports share one decode through validation, preview, and sw
         const w = window as unknown as { heldImageBitmaps: Array<() => void> };
         w.heldImageBitmaps.splice(0).forEach((run) => run());
     });
-    await expect(current).toContainText('3888x2916');
+    await expect(current).toContainText('3888 × 2916');
     await expect(page.getByTestId('image-import-busy')).toHaveCount(0);
     await expect(page.getByText('Updating…', { exact: true })).toHaveCount(0);
     expect(await state()).toEqual({
@@ -536,13 +563,23 @@ test('@smoke raster imports share one decode through validation, preview, and sw
     });
 
     // History retains URLs, not open bitmaps. A revisit decodes once for all
-    // consumers, and never tries to draw the now-closed validation bitmap.
-    await page.getByRole('button', { name: 'Undo', exact: true }).click();
-    await expect(current).toContainText('1024x1024');
-    await page.getByRole('button', { name: 'Redo', exact: true }).click();
-    await expect(current).toContainText('3888x2916');
+    // consumers, and never tries to draw the now-closed validation bitmap. A new
+    // image starts a fresh history, so a resize gives Undo the import to return to;
+    // it decodes the PNG the preview exports, not the imported file.
+    await resizeApply(page).click();
+    await expect(current).toContainText('1944 × 1458');
     await expect(page.getByText('Updating…', { exact: true })).toHaveCount(0);
     expect(await state()).toEqual({
+        bitmapCalls: 1,
+        bitmapCloses: 1,
+        historyCalls: 0,
+        historyCloses: 0,
+        imageLoads: 0,
+    });
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect(current).toContainText('3888 × 2916');
+    await expect(page.getByText('Updating…', { exact: true })).toHaveCount(0);
+    await expect.poll(state).toEqual({
         bitmapCalls: 1,
         bitmapCloses: 1,
         historyCalls: 1,
@@ -552,10 +589,9 @@ test('@smoke raster imports share one decode through validation, preview, and sw
 });
 
 test('@smoke image files without a MIME type import by extension', async ({ page }) => {
-    await page.addInitScript(() => localStorage.clear());
-    await openWithSample(page);
+    await openSampleClean(page);
     const dropzone = page.getByTestId('image-dropzone');
-    const current = page.getByText('Current', { exact: true }).locator('..');
+    const current = currentSize(page);
     const error = page.getByTestId('image-import-error');
     // Some platforms report an empty File.type for valid images.
     const drop = async (name: string) => {
@@ -571,16 +607,16 @@ test('@smoke image files without a MIME type import by extension', async ({ page
         }, name);
         await dropzone.dispatchEvent('drop', { dataTransfer });
     };
-    await expect(current).toContainText('1024x1024');
+    await expect(current).toContainText('1024 × 1024');
 
     await drop('no-type.png');
-    await expect(current).toContainText('37x23');
+    await expect(current).toContainText('37 × 23');
     await expect(error).toHaveCount(0);
 
     // Without an image extension, the file is still refused as a non-image.
     await drop('no-type.txt');
     await expect(error).toContainText('Please upload an image file');
-    await expect(current).toContainText('37x23');
+    await expect(current).toContainText('37 × 23');
 });
 
 test('@smoke image edits made while an import is being checked cancel that import', async ({
@@ -633,15 +669,14 @@ test('@smoke image edits made while an import is being checked cancel that impor
             revokeUrl(url);
         };
     });
-    await page.addInitScript(() => localStorage.clear());
-    await openWithSample(page);
+    await openSampleClean(page);
     const input = page.getByTestId('image-file-input');
-    const current = page.getByText('Current', { exact: true }).locator('..');
+    const current = currentSize(page);
     const error = page.getByTestId('image-import-error');
-    const undo = page.getByRole('button', { name: 'Undo', exact: true });
-    const redo = page.getByRole('button', { name: 'Redo', exact: true });
+    const undo = undoButton(page);
+    const redo = redoButton(page);
     const removeImage = page.getByRole('button', { name: 'Remove image', exact: true });
-    const jpeg = fileURLToPath(new URL('../assets/3888x2916p.jpg', import.meta.url));
+    const jpeg = jpegAsset;
     const held = () =>
         page.evaluate(
             () => (window as unknown as { heldImageBitmaps: unknown[] }).heldImageBitmaps.length
@@ -659,37 +694,45 @@ test('@smoke image edits made while an import is being checked cancel that impor
             const w = window as unknown as { heldImageBitmaps: Array<() => void> };
             w.heldImageBitmaps.splice(0).forEach((run) => run());
         });
-    await expect(current).toContainText('1024x1024');
+    await expect(current).toContainText('1024 × 1024');
 
     // Undo while an import is pending: the undone state and its redo entry survive.
+    // A new image starts a fresh history, so a resize gives Undo a step, and each
+    // later import first asks about the unsaved changes.
     await input.setInputFiles(source);
-    await expect(current).toContainText('1000x835');
+    await expect(current).toContainText('1000 × 835');
+    await resizeApply(page).click();
+    await expect(current).toContainText('500 × 418');
     await hold(true);
     await input.setInputFiles(jpeg);
+    await discardUnsavedChanges(page);
     await expect.poll(held).toBe(1);
     await expect(page.getByTestId('image-import-busy')).toBeVisible();
     await undo.click();
     await expect(page.getByTestId('image-import-busy')).toHaveCount(0);
-    await expect(current).toContainText('1024x1024');
+    await expect(current).toContainText('1000 × 835');
     await release();
     await expect.poll(revoked).toEqual(['3888x2916p.jpg']);
-    await expect(current).toContainText('1024x1024');
+    await expect(current).toContainText('1000 × 835');
     await expect(redo).toBeEnabled();
     await expect(undo).toBeDisabled();
 
     // Remove image while an import is pending: the preview stays empty and the
-    // history is unchanged.
+    // history is unchanged. Removing releases the first source, the current image.
     await input.setInputFiles(source);
+    await discardUnsavedChanges(page);
     await expect.poll(held).toBe(1);
     await removeImage.click();
     // With no image the start screen shows and the image tools, Remove included, hide.
     await expect(page.getByTestId('image-start-screen')).toBeVisible();
     await expect(removeImage).toHaveCount(0);
     await release();
-    await expect.poll(revoked).toEqual(['3888x2916p.jpg', 'rocco__source.png']);
+    await expect
+        .poll(revoked)
+        .toEqual(['3888x2916p.jpg', 'rocco__source.png', 'rocco__source.png']);
     await expect(page.getByTestId('image-start-screen')).toBeVisible();
     await expect(removeImage).toHaveCount(0);
-    await expect(page.getByText('1000x835')).toHaveCount(0);
+    await expect(page.getByText('1000 × 835')).toHaveCount(0);
     await expect(undo).toBeDisabled();
     await expect(redo).toBeEnabled();
     await expect(error).toHaveCount(0);
@@ -713,29 +756,22 @@ test('@smoke imports are refused while quantize is running', async ({ page }) =>
             w.heldToBlobs.push(() => toBlob.apply(this, args));
         };
     });
-    await page.addInitScript(() => localStorage.clear());
-    await openWithSample(page);
+    await openSampleClean(page);
     const input = page.getByTestId('image-file-input');
     const dropzone = page.getByTestId('image-dropzone');
-    const current = page.getByText('Current', { exact: true }).locator('..');
+    const current = currentSize(page);
     const chooseFile = page.getByRole('button', { name: 'Choose file', exact: true });
-    const undo = page.getByRole('button', { name: 'Undo', exact: true });
+    const undo = undoButton(page);
     const apply = page.getByTestId('quantize-apply');
-    await expect(current).toContainText('1024x1024');
+    await expect(current).toContainText('1024 × 1024');
 
     // Drops import normally while nothing is processing.
-    const sourceDrop = await page.evaluateHandle(
-        (bytes) => {
-            const transfer = new DataTransfer();
-            transfer.items.add(
-                new File([new Uint8Array(bytes)], 'rocco__source.png', { type: 'image/png' })
-            );
-            return transfer;
-        },
-        [...readFileSync(source)]
-    );
-    await dropzone.dispatchEvent('drop', { dataTransfer: sourceDrop });
-    await expect(current).toContainText('1000x835');
+    await dropFile(page, dropzone, {
+        name: 'rocco__source.png',
+        mimeType: 'image/png',
+        buffer: readFileSync(source),
+    });
+    await expect(current).toContainText('1000 × 835');
 
     await page.evaluate(() => {
         (window as unknown as { holdToBlob: boolean }).holdToBlob = true;
@@ -765,13 +801,11 @@ test('@smoke imports are refused while quantize is running', async ({ page }) =>
     await expect(apply).toBeEnabled();
     await expect(chooseFile).toBeEnabled();
     await expect(input).toBeEnabled();
-    await expect(current).toContainText('1000x835');
+    await expect(current).toContainText('1000 × 835');
 
-    // History is starter -> source -> quantized source. Had the drop been taken,
-    // it would sit between source and the quantized result.
+    // History is source -> quantized source; the drop started no new history.
     await undo.click();
-    await undo.click();
-    await expect(current).toContainText('1024x1024');
+    await expect(current).toContainText('1000 × 835');
     await expect(undo).toBeDisabled();
-    await expect(page.getByText('37x23')).toHaveCount(0);
+    await expect(page.getByText('37 × 23')).toHaveCount(0);
 });

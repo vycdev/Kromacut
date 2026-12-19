@@ -1,0 +1,486 @@
+import { useCallback, useRef, useState } from 'react';
+import {
+    createHistoryImageUrl,
+    historyImageBlob,
+    revokeHistoryImageUrl,
+} from '../lib/historyImageBlobs';
+import {
+    changedBounds,
+    createPendingStep,
+    cropPixels,
+    discardPendingStep,
+    historyStepFor,
+    isPendingStep,
+    knownChecksum,
+    moveHistoryStepSource,
+    pendingStep,
+    pixelChecksum,
+    recordHistoryStep,
+    rememberChecksum,
+    textTouchUpFor,
+    type StepDescriptor,
+} from '../lib/historySteps';
+import { loadImageCanvas } from '../lib/imageCanvas';
+import {
+    inspectProjectImage,
+    MAX_PROJECT_HISTORY,
+    projectHistoryFits,
+    type ProjectHistory,
+    type ProjectStep,
+} from '../lib/projectFile';
+import { canvasToPngBlob, pixelsToCanvas, readCanvasPixels } from './canvasTools';
+import { createReplaySession, replayHistoryStep } from './historyReplay';
+import type { useImageHistory } from './useImageHistory';
+
+type History = ReturnType<typeof useImageHistory>;
+
+/** Something about the opened project's undo steps the user should know. */
+export type HistoryNotice =
+    /** Steps the file had that this version cannot read; they were left out. */
+    | { kind: 'unreadable'; count: number }
+    /** Rebuilt steps that differ from the saved ones; `version` saved the project. */
+    | { kind: 'mismatch'; version: string }
+    /** Steps that could not be rebuilt and were removed. */
+    | { kind: 'failed'; count: number };
+
+interface ReplayProgress {
+    done: number;
+    total: number;
+}
+
+interface Params {
+    imageSrc: string | null;
+    past: readonly string[];
+    future: readonly string[];
+    importedFileFor: (src: string) => Blob | undefined;
+    replaceHistoryEntries: History['replaceHistoryEntries'];
+    removeHistoryEntries: History['removeHistoryEntries'];
+    undo: History['undo'];
+    redo: History['redo'];
+    appVersion: string;
+}
+
+function release(canvas: HTMLCanvasElement | null | undefined) {
+    if (canvas) canvas.width = canvas.height = 1;
+}
+
+function toProjectStep(step: StepDescriptor, checksum: string): ProjectStep {
+    if (step.kind === 'op') return { kind: 'op', op: step.op, checksum };
+    return {
+        kind: 'patch',
+        x: step.x,
+        y: step.y,
+        image: step.image,
+        checksum,
+        ...(step.text ? { text: step.text } : {}),
+    };
+}
+
+function toDescriptor(step: Exclude<ProjectStep, { kind: 'image' }>): StepDescriptor {
+    if (step.kind === 'op') return { kind: 'op', op: step.op };
+    return {
+        kind: 'patch',
+        x: step.x,
+        y: step.y,
+        image: step.image,
+        ...(step.text ? { text: step.text } : {}),
+    };
+}
+
+/**
+ * Saves the 2D undo history with a project and brings it back on open. Steps are saved as the
+ * operations that made them where possible. Opened steps stay placeholders until Undo or Redo
+ * needs them; then they are rebuilt from the step before, and checked against the saved
+ * checksum.
+ */
+export function useProjectHistory({
+    imageSrc,
+    past,
+    future,
+    importedFileFor,
+    replaceHistoryEntries,
+    removeHistoryEntries,
+    undo,
+    redo,
+    appVersion,
+}: Params) {
+    // Read during async work, which must see the history as it is now.
+    const latest = useRef({ imageSrc, past, future });
+    latest.current = { imageSrc, past, future };
+    const [progress, setProgress] = useState<ReplayProgress | null>(null);
+    /** True while steps are being rebuilt; edits wait for it. */
+    const replayingRef = useRef(false);
+    const [notice, setNotice] = useState<HistoryNotice | null>(null);
+    // The Kromacut version that saved the opened project's steps.
+    const savedVersion = useRef('');
+
+    const loadCanvas = useCallback(
+        (src: string) => loadImageCanvas(src, () => true, importedFileFor(src)),
+        [importedFileFor]
+    );
+
+    const checksumOf = useCallback(
+        async (src: string) => {
+            const known = knownChecksum(src);
+            if (known) return known;
+            const canvas = await loadCanvas(src);
+            if (!canvas) throw new Error('Cannot decode history image');
+            try {
+                const checksum = await pixelChecksum({
+                    data: readCanvasPixels(canvas),
+                    width: canvas.width,
+                    height: canvas.height,
+                });
+                rememberChecksum(src, checksum);
+                return checksum;
+            } finally {
+                release(canvas);
+            }
+        },
+        [loadCanvas]
+    );
+
+    /**
+     * Rebuilds the placeholders up to `target`, oldest first. Returns the rebuilt URLs by
+     * placeholder and the placeholders removed because they could not be rebuilt.
+     */
+    const rebuild = useCallback(
+        async (target: string) => {
+            const rebuilt = new Map<string, string>();
+            const removed = new Set<string>();
+            const { imageSrc: current, past: undoSteps, future: redoSteps } = latest.current;
+            if (!isPendingStep(target) || replayingRef.current) return { rebuilt, removed };
+            // With the image removed, the undo side still rebuilds from its own first image.
+            const sequence = current
+                ? [...undoSteps, current, ...[...redoSteps].reverse()]
+                : [...undoSteps];
+            const index = sequence.indexOf(target);
+            if (index < 0) return { rebuilt, removed };
+            let start = index;
+            while (start > 0 && isPendingStep(sequence[start - 1])) start--;
+            const total = index - start + 1;
+            replayingRef.current = true;
+            setProgress({ done: 0, total });
+            const session = createReplaySession(new AbortController().signal);
+            let mismatch = false;
+            let failedAt = -1;
+            try {
+                for (let i = start; i <= index; i++) {
+                    const id = sequence[i];
+                    const previous =
+                        i > 0 ? (rebuilt.get(sequence[i - 1]) ?? sequence[i - 1]) : null;
+                    const entry = pendingStep(id);
+                    try {
+                        if (!entry || !previous) throw new Error('History step unavailable');
+                        const source = await loadCanvas(previous);
+                        if (!source) throw new Error('Cannot decode history image');
+                        let blob: Blob;
+                        try {
+                            blob = await replayHistoryStep(source, entry.step, session);
+                        } finally {
+                            release(source);
+                        }
+                        const url = createHistoryImageUrl(blob);
+                        let actual: string;
+                        try {
+                            actual = await checksumOf(url);
+                        } catch (error) {
+                            // Never reaches history, so nothing else would release it.
+                            revokeHistoryImageUrl(url);
+                            throw error;
+                        }
+                        recordHistoryStep(url, previous, entry.step);
+                        if (actual !== entry.checksum) mismatch = true;
+                        rebuilt.set(id, url);
+                    } catch (error) {
+                        console.warn('Undo step could not be rebuilt', error);
+                        failedAt = i;
+                        break;
+                    }
+                    setProgress({ done: i - start + 1, total });
+                }
+            } finally {
+                session.dispose();
+                replayingRef.current = false;
+                setProgress(null);
+            }
+            if (failedAt >= 0) {
+                // A step that cannot be rebuilt takes every step built from it along.
+                // On the undo side that is every placeholder up to the current image; steps saved
+                // whole after it keep their own pixels. On the redo side it is everything after.
+                const lost =
+                    index < undoSteps.length
+                        ? sequence.slice(failedAt, undoSteps.length).filter(isPendingStep)
+                        : sequence.slice(failedAt);
+                for (const id of lost) removed.add(id);
+            }
+            if (rebuilt.size) {
+                for (const [id, url] of rebuilt) moveHistoryStepSource(id, url);
+                replaceHistoryEntries(rebuilt);
+            }
+            // Work that continues before the next render (a save) sees the history as it now is.
+            const settle = (list: readonly string[]) =>
+                list.filter((src) => !removed.has(src)).map((src) => rebuilt.get(src) ?? src);
+            latest.current = {
+                imageSrc: current,
+                past: settle(undoSteps),
+                future: settle(redoSteps),
+            };
+            if (removed.size) {
+                removeHistoryEntries(removed);
+                setNotice({ kind: 'failed', count: removed.size });
+            } else if (mismatch) {
+                setNotice({ kind: 'mismatch', version: savedVersion.current });
+            }
+            return { rebuilt, removed };
+        },
+        [checksumOf, loadCanvas, removeHistoryEntries, replaceHistoryEntries]
+    );
+
+    /** Rebuilds the step Undo or Redo moves to; false when it must not move. */
+    const prepareStep = useCallback(
+        async (target: string | undefined) => {
+            if (replayingRef.current) return false;
+            if (!target || !isPendingStep(target)) return true;
+            const { rebuilt, removed } = await rebuild(target);
+            // Removed steps leave a step that is already built next in line.
+            return rebuilt.has(target) || removed.has(target);
+        },
+        [rebuild]
+    );
+
+    const undoStep = useCallback(async () => {
+        if (await prepareStep(latest.current.past.at(-1))) undo();
+    }, [prepareStep, undo]);
+
+    const redoStep = useCallback(async () => {
+        if (await prepareStep(latest.current.future.at(-1))) redo();
+    }, [prepareStep, redo]);
+
+    /**
+     * Call before Remove image. The redo steps rebuilt from the removed image lose their source,
+     * so they are dropped; redo steps saved whole, and the steps built from those, stay.
+     */
+    const forgetRedoFromCurrent = useCallback(() => {
+        const orphaned = new Set<string>();
+        for (const src of [...latest.current.future].reverse()) {
+            if (!isPendingStep(src)) break;
+            orphaned.add(src);
+        }
+        if (orphaned.size) removeHistoryEntries(orphaned);
+    }, [removeHistoryEntries]);
+
+    /** The step's pixels as a PNG, for a step saved whole. */
+    const pngOf = useCallback(
+        async (src: string) => {
+            const edit = historyImageBlob(src);
+            if (edit?.type === 'image/png') return edit;
+            // Imports and the sample are saved as the pixels Kromacut decoded.
+            const canvas = await loadCanvas(src);
+            if (!canvas) throw new Error('Cannot decode history image');
+            try {
+                const blob = await canvasToPngBlob(canvas);
+                if (!blob) throw new Error('Cannot encode history image');
+                return blob;
+            } finally {
+                release(canvas);
+            }
+        },
+        [loadCanvas]
+    );
+
+    /** How `src` is saved, given the step before it (null: it starts the undo side). */
+    const describe = useCallback(
+        async (src: string, previous: string | null): Promise<ProjectStep> => {
+            if (previous === null) return { kind: 'image', image: await pngOf(src) };
+            const waiting = pendingStep(src);
+            if (waiting) return toProjectStep(waiting.step, waiting.checksum);
+            const known = historyStepFor(src, previous);
+            if (known) return toProjectStep(known, await checksumOf(src));
+            if (isPendingStep(previous)) return { kind: 'image', image: await pngOf(src) };
+            // No recorded operation (a touch-up, or a step crash recovery brought back): save
+            // the pixels that changed.
+            const [before, after] = await Promise.all([loadCanvas(previous), loadCanvas(src)]);
+            try {
+                if (!before || !after) throw new Error('Cannot decode history image');
+                const afterPixels = {
+                    data: readCanvasPixels(after),
+                    width: after.width,
+                    height: after.height,
+                };
+                const bounds = changedBounds(
+                    { data: readCanvasPixels(before), width: before.width, height: before.height },
+                    afterPixels
+                );
+                if (!bounds) return { kind: 'image', image: await pngOf(src) };
+                const region = cropPixels(
+                    afterPixels,
+                    bounds.x,
+                    bounds.y,
+                    bounds.width,
+                    bounds.height
+                );
+                const canvas = pixelsToCanvas(
+                    region.data.buffer as ArrayBuffer,
+                    region.width,
+                    region.height
+                );
+                const image = await canvasToPngBlob(canvas);
+                release(canvas);
+                if (!image) throw new Error('Cannot encode history image');
+                const checksum = knownChecksum(src) ?? (await pixelChecksum(afterPixels));
+                rememberChecksum(src, checksum);
+                const text = textTouchUpFor(src);
+                const step: StepDescriptor = {
+                    kind: 'patch',
+                    x: bounds.x,
+                    y: bounds.y,
+                    image,
+                    ...(text ? { text } : {}),
+                };
+                recordHistoryStep(src, previous, step);
+                return toProjectStep(step, checksum);
+            } finally {
+                release(before);
+                release(after);
+            }
+        },
+        [checksumOf, loadCanvas, pngOf]
+    );
+
+    /**
+     * The history to save with a project whose current image takes `imageBytes`, or undefined
+     * when there is none. When the steps don't fit the file, the farthest are left out,
+     * alternating between undo and redo; the new oldest undo step is then saved whole.
+     */
+    const captureHistory = useCallback(
+        async (imageBytes: number): Promise<ProjectHistory | undefined> => {
+            const { imageSrc: current, future: redoSteps } = latest.current;
+            if (!current) return undefined;
+            let kept = latest.current.past.slice(-MAX_PROJECT_HISTORY);
+            /**
+             * The undo side as saved. Its oldest step is saved whole, so it needs pixels (a
+             * placeholder is rebuilt first) that a project can hold; steps that fail either are
+             * left out, as the steps before them would be.
+             */
+            const describePast = async (): Promise<ProjectStep[]> => {
+                while (kept.length) {
+                    if (isPendingStep(kept[0])) {
+                        const { rebuilt, removed } = await rebuild(kept[0]);
+                        kept = kept
+                            .filter((src) => !removed.has(src))
+                            .map((src) => rebuilt.get(src) ?? src);
+                        if (kept.length && isPendingStep(kept[0])) kept = kept.slice(1);
+                        continue;
+                    }
+                    const base = await describe(kept[0], null);
+                    const fits =
+                        base.kind === 'image' &&
+                        (await inspectProjectImage(base.image).then(
+                            () => true,
+                            () => false
+                        ));
+                    if (!fits) {
+                        kept = kept.slice(1);
+                        continue;
+                    }
+                    const steps: ProjectStep[] = [base];
+                    for (let index = 1; index < kept.length; index++) {
+                        steps.push(await describe(kept[index], kept[index - 1]));
+                    }
+                    return steps;
+                }
+                return [];
+            };
+            let pastSteps = await describePast();
+            let currentStep: Exclude<ProjectStep, { kind: 'image' }> | undefined;
+            if (kept.length) {
+                const step = await describe(current, kept[kept.length - 1]);
+                if (step.kind !== 'image') currentStep = step;
+            }
+            const redoOrder = [...redoSteps].reverse().slice(0, MAX_PROJECT_HISTORY);
+            let futureSteps: ProjectStep[] = [];
+            for (const [index, src] of redoOrder.entries()) {
+                futureSteps.push(await describe(src, index === 0 ? current : redoOrder[index - 1]));
+            }
+            const history = (): ProjectHistory => ({
+                appVersion,
+                past: pastSteps,
+                ...(currentStep && pastSteps.length ? { current: currentStep } : {}),
+                future: futureSteps,
+                unreadable: 0,
+            });
+            // Too large for the file: leave out the farthest steps, alternating sides.
+            let trimPast = pastSteps.length >= futureSteps.length;
+            while (
+                (pastSteps.length || futureSteps.length) &&
+                !projectHistoryFits(history(), imageBytes)
+            ) {
+                if ((trimPast && pastSteps.length) || !futureSteps.length) {
+                    kept = kept.slice(1);
+                    pastSteps = await describePast();
+                } else {
+                    futureSteps = futureSteps.slice(0, -1);
+                }
+                trimPast = !trimPast;
+            }
+            return pastSteps.length || futureSteps.length ? history() : undefined;
+        },
+        [appVersion, describe, rebuild]
+    );
+
+    /**
+     * History entries for an opened project's saved steps, with `currentSrc` as its current
+     * image. `discard` releases them if the project is not opened after all.
+     */
+    const adoptHistory = useCallback((history: ProjectHistory | undefined, currentSrc: string) => {
+        const created: string[] = [];
+        const entry = (step: ProjectStep) => {
+            if (step.kind === 'image') {
+                const url = createHistoryImageUrl(step.image);
+                if (step.checksum) rememberChecksum(url, step.checksum);
+                created.push(url);
+                return url;
+            }
+            const id = createPendingStep(toDescriptor(step), step.checksum);
+            created.push(id);
+            return id;
+        };
+        const pastEntries = history?.past.map(entry) ?? [];
+        const futureEntries = (history?.future.map(entry) ?? []).reverse();
+        return {
+            past: pastEntries,
+            future: futureEntries,
+            /** Call once the project is open. */
+            commit: () => {
+                savedVersion.current = history?.appVersion ?? '';
+                const last = pastEntries.at(-1);
+                if (history?.current && last) {
+                    recordHistoryStep(currentSrc, last, toDescriptor(history.current));
+                    rememberChecksum(currentSrc, history.current.checksum);
+                }
+                setNotice(
+                    history?.unreadable ? { kind: 'unreadable', count: history.unreadable } : null
+                );
+            },
+            discard: () => {
+                for (const url of created) {
+                    if (isPendingStep(url)) discardPendingStep(url);
+                    else revokeHistoryImageUrl(url);
+                }
+            },
+        };
+    }, []);
+
+    return {
+        undo: undoStep,
+        redo: redoStep,
+        replayProgress: progress,
+        replayingRef,
+        notice,
+        dismissNotice: () => setNotice(null),
+        captureHistory,
+        adoptHistory,
+        forgetRedoFromCurrent,
+    };
+}

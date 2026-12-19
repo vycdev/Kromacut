@@ -10,7 +10,7 @@ import {
  * Fixed shapes for golden checks of the Border tool: each entry hashes the results of every
  * position, holes setting and width below for one shape and corner style.
  */
-export interface GoldenShape {
+interface GoldenShape {
     name: string;
     width: number;
     height: number;

@@ -1,110 +1,65 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { NextBestColorResult } from '../lib/nextBestColor';
-import type { Filament } from '../types';
+import type { Filament, RuntimeMessage } from '../types';
+import type { AppearanceEffectiveOpticsModelV1 } from '../types/appearance';
 import type {
     NextBestColorWorkerRequest,
     NextBestColorWorkerResponse,
 } from '../workers/nextBestColor.worker';
+import { messageCode } from '../lib/messageCode.ts';
+import { useWorkerTask } from './useWorkerJob';
 
 export interface UseNextBestColorWorkerResult {
     result: NextBestColorResult | null;
     isComputing: boolean;
-    error?: string;
+    error?: RuntimeMessage;
     requestSuggestion: (
         filaments: Filament[],
-        imageSwatches: Array<{ hex: string; count?: number }>
+        imageSwatches: Array<{ hex: string; count?: number }>,
+        effectiveOptics?: AppearanceEffectiveOpticsModelV1
     ) => void;
     reset: () => void;
 }
 
-let nextRequestId = 1;
+const createNextBestColorWorker = () =>
+    new Worker(new URL('../workers/nextBestColor.worker.ts', import.meta.url), { type: 'module' });
+const NEXT_BEST_COLOR_WORKER = {
+    label: 'Next-best-color worker',
+    failedCode: messageCode('messages:workers.nextColorFailed'),
+    unreadableCode: messageCode('messages:workers.nextColorUnreadable'),
+};
 
 export function useNextBestColorWorker(): UseNextBestColorWorkerResult {
     const [result, setResult] = useState<NextBestColorResult | null>(null);
-    const [isComputing, setIsComputing] = useState(false);
-    const [error, setError] = useState<string | undefined>(undefined);
-
-    const workerRef = useRef<Worker | null>(null);
-    const activeRequestIdRef = useRef(0);
-
-    const cancelWorker = useCallback(() => {
-        workerRef.current?.terminate();
-        workerRef.current = null;
-    }, []);
-
-    const finishRequest = useCallback(
-        (id: number, nextError?: string, nextResult?: NextBestColorResult) => {
-            if (id !== activeRequestIdRef.current) return;
-
-            activeRequestIdRef.current = 0;
-            cancelWorker();
-            setIsComputing(false);
-            setError(nextError);
-            setResult(nextError ? null : (nextResult ?? null));
-        },
-        [cancelWorker]
-    );
+    const { isComputing, error, run, cancel, clearError } = useWorkerTask<
+        NextBestColorWorkerRequest,
+        NextBestColorWorkerResponse,
+        NextBestColorResult
+    >(createNextBestColorWorker, NEXT_BEST_COLOR_WORKER);
 
     const reset = useCallback(() => {
-        activeRequestIdRef.current = 0;
-        cancelWorker();
+        cancel();
+        clearError();
         setResult(null);
-        setIsComputing(false);
-        setError(undefined);
-    }, [cancelWorker]);
+    }, [cancel, clearError]);
 
     const requestSuggestion = useCallback(
-        (filaments: Filament[], imageSwatches: Array<{ hex: string; count?: number }>) => {
+        (
+            filaments: Filament[],
+            imageSwatches: Array<{ hex: string; count?: number }>,
+            effectiveOptics?: AppearanceEffectiveOpticsModelV1
+        ) => {
             if (filaments.length === 0 || imageSwatches.length === 0) {
                 reset();
                 return;
             }
-
-            cancelWorker();
-            const id = nextRequestId++;
-            activeRequestIdRef.current = id;
             setResult(null);
-            setIsComputing(true);
-            setError(undefined);
-
-            try {
-                const worker = new Worker(
-                    new URL('../workers/nextBestColor.worker.ts', import.meta.url),
-                    { type: 'module' }
-                );
-                workerRef.current = worker;
-
-                worker.onmessage = (e: MessageEvent<NextBestColorWorkerResponse>) => {
-                    const response = e.data;
-                    finishRequest(response.id, response.error, response.result);
-                };
-
-                worker.onerror = (err) => {
-                    finishRequest(id, err.message || 'Next-best-color worker failed');
-                };
-
-                worker.onmessageerror = () => {
-                    finishRequest(id, 'Next-best-color worker returned an unreadable result');
-                };
-
-                const request: NextBestColorWorkerRequest = { id, filaments, imageSwatches };
-                worker.postMessage(request);
-            } catch (postError) {
-                finishRequest(
-                    id,
-                    postError instanceof Error ? postError.message : String(postError)
-                );
-            }
+            void run((id) => ({ id, filaments, imageSwatches, effectiveOptics })).then((next) => {
+                if (next) setResult(next);
+            });
         },
-        [cancelWorker, finishRequest, reset]
+        [reset, run]
     );
-
-    useEffect(() => {
-        return () => {
-            activeRequestIdRef.current = 0;
-            cancelWorker();
-        };
-    }, [cancelWorker]);
 
     return { result, isComputing, error, requestSuggestion, reset };
 }

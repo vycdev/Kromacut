@@ -1,9 +1,10 @@
 import { KV_STORE, openKromacutDb, transactionDone } from './kromacutDb.ts';
 import { SUPPORTED_LANGUAGES, type AppLanguage } from './languagePreferences.ts';
+import { STORAGE_KEYS } from './storageKeys.ts';
 
 export const NOTIFICATIONS_URL =
     'https://raw.githubusercontent.com/vycdev/Kromacut/refs/heads/notifications/notifications.json';
-export const NOTIFICATIONS_ENABLED_KEY = 'kromacut:notifications-enabled';
+export const NOTIFICATIONS_ENABLED_KEY = STORAGE_KEYS.notificationsEnabled;
 export const NOTIFICATION_POLL_MS = 15 * 60 * 1000;
 
 /** Remote copy can point at web pages, never app routes, files or script URLs. */

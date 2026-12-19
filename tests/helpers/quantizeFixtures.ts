@@ -15,7 +15,7 @@ import { rgbaDigest } from './deditherFixtures.ts';
 
 export const quantizeGoldensPath = resolve(testAssetsRoot, 'quantize-goldens.json');
 
-export interface QuantizeFixture {
+interface QuantizeFixture {
     name: string;
     width: number;
     height: number;
@@ -65,7 +65,7 @@ export function noisyFixture(
 }
 
 /** The sample images plus noisy synthetic ones with transparency. */
-export function quantizeFixtures(): QuantizeFixture[] {
+function quantizeFixtures(): QuantizeFixture[] {
     const png = (name: string, path: string): QuantizeFixture => {
         const image = readPngFixture(path);
         return {
@@ -98,7 +98,7 @@ export const QUANTIZE_PALETTES: Record<string, string[]> = {
 
 type Algorithm = (data: ImageData, weight: number, opts?: AlgoOptions) => Promise<ImageData>;
 
-export const QUANTIZERS: Record<string, Algorithm> = {
+const QUANTIZERS: Record<string, Algorithm> = {
     kmeans: kmeansImageData,
     wu: wuImageData,
     'median-cut': medianCutImageData,
@@ -106,7 +106,7 @@ export const QUANTIZERS: Record<string, Algorithm> = {
     posterize: posterizeImageData,
 };
 
-export interface QuantizeCase {
+interface QuantizeCase {
     key: string;
     fixture: QuantizeFixture;
     /** Runs the case on `data` in place; returns the palette gap when the case measures one. */

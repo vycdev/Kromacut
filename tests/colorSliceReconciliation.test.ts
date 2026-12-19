@@ -1,0 +1,148 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+    isResetSliceState,
+    luminanceSliceOrder,
+    reconcileColorSlices,
+    resetSliceHeights,
+    snapDisplayedSliceHeights,
+} from '../src/lib/colorSliceReconciliation.ts';
+
+const black = { hex: '#000000', a: 255 };
+const gray = { hex: '#808080', a: 255 };
+const white = { hex: '#ffffff', a: 255 };
+const red = { hex: '#ff0000', a: 255 };
+
+const base = {
+    previousFiltered: [],
+    previousHeights: [],
+    previousOrder: [],
+    layerHeight: 0.2,
+    firstLayerHeight: 0.2,
+    pendingLayerReset: false,
+    pendingFirstLayerReset: false,
+};
+
+test('a first palette starts dark to light at one layer each', () => {
+    const result = reconcileColorSlices({ ...base, filtered: [white, black, gray] });
+    assert.deepEqual(result.order, [1, 2, 0]);
+    assert.deepEqual(result.heights, [0.2, 0.2, 0.2]);
+    assert.equal(result.layerResetApplied, false);
+    assert.equal(result.firstLayerResetApplied, false);
+});
+
+test('surviving colors keep their height and place; new colors append dark to light', () => {
+    const result = reconcileColorSlices({
+        ...base,
+        filtered: [white, red, gray],
+        previousFiltered: [gray, white],
+        previousHeights: [1.2, 0.6],
+        // White was printed first, then gray.
+        previousOrder: [1, 0],
+    });
+    assert.deepEqual(result.order, [0, 2, 1]);
+    assert.deepEqual(result.heights, [0.6, 0.2, 1.2]);
+});
+
+test('carried heights snap to the current grid, the first color to the first-layer grid', () => {
+    const result = reconcileColorSlices({
+        ...base,
+        filtered: [black, white],
+        previousFiltered: [black, white],
+        previousHeights: [0.5, 0.75],
+        previousOrder: [0, 1],
+        layerHeight: 0.2,
+        firstLayerHeight: 0.3,
+    });
+    // First: 0.3 + n × 0.2 → 0.5; later: n × 0.2 → 0.8.
+    assert.deepEqual(result.heights, [0.5, 0.8]);
+});
+
+test('the same color with a different alpha is a different slice', () => {
+    const result = reconcileColorSlices({
+        ...base,
+        filtered: [{ hex: '#000000', a: 128 }],
+        previousFiltered: [black],
+        previousHeights: [1],
+        previousOrder: [0],
+    });
+    assert.deepEqual(result.heights, [0.2]);
+});
+
+test('invalid stored heights fall back to one layer', () => {
+    const result = reconcileColorSlices({
+        ...base,
+        filtered: [black, gray, white],
+        previousFiltered: [black, gray, white],
+        previousHeights: [Number.NaN, -1, 20],
+        previousOrder: [0, 1, 2],
+    });
+    // 20 mm is capped to the tallest printable step at or below 10 mm.
+    assert.deepEqual(result.heights, [0.2, 0.2, 10]);
+});
+
+test('pending resets apply once colors are back, and only then', () => {
+    const empty = reconcileColorSlices({
+        ...base,
+        filtered: [],
+        pendingLayerReset: true,
+        pendingFirstLayerReset: true,
+    });
+    assert.equal(empty.layerResetApplied, false);
+    assert.equal(empty.firstLayerResetApplied, false);
+
+    const layerReset = reconcileColorSlices({
+        ...base,
+        filtered: [black, white],
+        previousFiltered: [black, white],
+        previousHeights: [1, 2],
+        previousOrder: [0, 1],
+        layerHeight: 0.12,
+        firstLayerHeight: 0.24,
+        pendingLayerReset: true,
+    });
+    assert.equal(layerReset.layerResetApplied, true);
+    assert.deepEqual(layerReset.heights, [0.24, 0.12]);
+
+    const firstReset = reconcileColorSlices({
+        ...base,
+        filtered: [black, white],
+        previousFiltered: [black, white],
+        previousHeights: [1, 2],
+        previousOrder: [0, 1],
+        firstLayerHeight: 0.6,
+        pendingFirstLayerReset: true,
+    });
+    assert.equal(firstReset.firstLayerResetApplied, true);
+    assert.deepEqual(firstReset.heights, [0.6, 2]);
+});
+
+test('reset heights use one printable first layer, then one layer per color', () => {
+    assert.deepEqual(resetSliceHeights([1, 1, 1], [2, 0, 1], 0.08, 0.2), [0.08, 0.08, 0.2]);
+    // A first layer thinner than a regular layer prints as one regular layer.
+    assert.deepEqual(resetSliceHeights([1, 1], [1, 0], 0.2, 0.1), [0.2, 0.2]);
+});
+
+test('snapping keeps the same array when every color is already on the grid', () => {
+    const heights = [0.2, 0.6];
+    assert.equal(snapDisplayedSliceHeights(heights, [0, 1], 0.2, 0.2), heights);
+
+    const off = [0.25, 0.61, Number.NaN];
+    const snapped = snapDisplayedSliceHeights(off, [1, 0, 2], 0.2, 0.3);
+    assert.notEqual(snapped, off);
+    // Index 1 is displayed first: 0.3 + n × 0.2.
+    assert.deepEqual(snapped.slice(0, 2), [0.2, 0.7]);
+    assert.ok(Number.isNaN(snapped[2]));
+});
+
+test('reset state means dark-to-light order at minimum heights', () => {
+    const filtered = [white, black, gray];
+    const order = luminanceSliceOrder(filtered);
+    assert.deepEqual(order, [1, 2, 0]);
+    assert.equal(isResetSliceState(filtered, order, [0.2, 0.3, 0.2], 0.2, 0.3), true);
+    assert.equal(isResetSliceState(filtered, [2, 1, 0], [0.2, 0.3, 0.2], 0.2, 0.3), false);
+    assert.equal(isResetSliceState(filtered, order, [0.4, 0.3, 0.2], 0.2, 0.3), false);
+    // Missing heights count as one layer.
+    assert.equal(isResetSliceState([black, white], [0, 1], [0.2], 0.2, 0.2), true);
+    assert.equal(isResetSliceState([], [], [], 0.2, 0.2), true);
+});

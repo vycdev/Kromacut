@@ -28,6 +28,7 @@
         "deditherPass": "正在进行第 {{pass}} 次去抖色",
         "cleanEdges": "正在清理边缘",
         "mergeSmallColors": "正在合并小颜色",
+        "mergeNarrowRegions": "正在合并过窄区域",
         "addBorder": "正在添加描边",
         "quantize": "正在减色",
         "processing": "正在处理",
@@ -45,7 +46,13 @@
         "smoothCaps": "正在生成平滑网格顶底面",
         "smoothCollectWalls": "正在收集平滑网格侧壁",
         "smoothWalls": "正在生成平滑网格侧壁",
-        "smoothComplete": "平滑网格几何已完成"
+        "smoothComplete": "平滑网格几何已完成",
+        "solidEdges": "正在追踪实体边缘",
+        "solidCaps": "正在生成实体顶底面",
+        "solidWalls": "正在生成实体侧壁",
+        "solidSplitWalls": "正在拆分实体侧壁",
+        "solidContacts": "正在分离实体接触处",
+        "solidComplete": "实体网格已完成"
     },
     "files": {
         "save": "保存{{format}}",
@@ -56,21 +63,24 @@
         "threeMf": "3MF 模型",
         "profile": "耗材配置",
         "palette": "调色板",
-    "noImage": "没有可下载的图像",
-        "imageFailed": "图像导出失败，请查看控制台了解详情。",
+        "project": "Kromacut 项目",
+        "noImage": "没有可下载的图像",
+        "imageFailed": "图像导出失败。请重试。",
         "modelNotReady": "3D 模型尚未准备好",
-        "stlFailed": "STL 导出失败，请查看控制台了解详情。",
-        "threeMfFailed": "3MF 导出失败，请查看控制台了解详情。",
+        "stlFailed": "STL 导出失败。请重试，或改为下载 3MF。",
+        "threeMfFailed": "3MF 导出失败。请重试。",
         "slicerFailed": "无法在切片软件中打开 3MF。请改用“下载 3MF”保存。",
         "noMeshes": "没有可导出的网格",
         "noStlMeshes": "未找到可导出的网格",
-        "triangleLimit": "STL 导出超出了二进制 STL 的三角面数量上限",
+        "triangleLimit": "模型的三角面过多，无法导出 STL。",
         "modelXml": "无法编码完整的 3MF 模型 XML",
         "metadataFilename": "无效的 3MF 元数据文件名：{{name}}",
         "metadataType": "无效的 3MF 元数据内容类型：{{type}}",
+        "metadataReserved": "保留的 3MF 元数据文件名：{{name}}",
         "metadataDuplicate": "重复的 3MF 元数据文件名：{{name}}",
         "groupColorMissing": "导出组“{{name}}”缺少 kromacutFilamentHex",
-        "groupColorsMixed": "导出组“{{name}}”包含多种耗材颜色"
+        "groupColorsMixed": "导出组“{{name}}”包含多种耗材颜色",
+        "stlTooDetailed": "模型细节过多，无法导出 STL。请缩小图像尺寸或减少颜色数量。"
     },
     "workers": {
         "autoPaintFailed": "自动配色后台任务失败",
@@ -93,7 +103,7 @@
         "saveFailed": "无法保存配置更改。原有配置及选择未变，请释放浏览器存储空间后重试。",
         "backgroundSaveFailed": "最近的配置更改无法保存，关闭 Kromacut 后将会丢失。请导出配置以保留它们，然后释放浏览器存储空间。",
         "storageDegraded": "这次无法加载已保存的配置，因此列表可能显示为空。重新启动 Kromacut 即可找回；现在保存的配置会与它们一起保留。",
-        "estimated": "已加载 {{name}} — 遮盖距离由颜色估算，请在打印前校准。",
+        "estimated": "已加载 {{name}}。请在打印前校准。",
         "unsavedExport": "已将未保存的耗材更改导出为新配置，未包含不兼容的校准依据。",
         "exportFailed": "无法导出耗材配置，请重新尝试保存。",
         "proofNeedsProfile": "跟踪配色校样前，请先保存一个已命名的耗材配置",
@@ -115,7 +125,8 @@
         "matrixDeleteSave": "删除此叠层校准矩阵前，请先保存或撤销耗材更改",
         "matrixDeleteFailed": "无法保存叠层校准矩阵删除操作",
         "importSaveFailed": "无法保存导入内容。原有配置未变，请释放浏览器存储空间后重试。",
-        "none": "未找到配置"
+        "none": "未找到配置",
+        "downloaded": "已下载 {{name}}。"
     },
     "palettes": {
         "newSaveFailed": "无法保存新调色板。原有调色板未变，请释放浏览器存储空间后重试。",
@@ -126,7 +137,8 @@
         "cloned": "已复制为“{{name}}”",
         "invalid": "无效的调色板文件",
         "exportFailed": "无法导出调色板。请重试保存。",
-    "none": "未找到调色板"
+        "none": "未找到调色板",
+        "downloaded": "已下载 {{name}}。"
     },
     "calibration": {
         "readRequired": "请至少输入一项不透明度读数。",
@@ -149,6 +161,7 @@
         "imported": "已导入 {{count}} 项",
         "overwritten": "已覆盖 {{count}} 项",
         "skipped": "已跳过 {{count}} 项（重复）",
+        "rejected": "{{count}} 项未导入（过大或无法读取）",
         "renamed": "已重命名 {{count}} 项"
     },
     "separation": {
@@ -170,6 +183,7 @@
         "opaqueFoundation": "可打印高度上限不足以容纳不透明底层。请增大最大高度，或选择遮盖距离更短的耗材。",
         "sliceGrid": "自动配色的最终叠层设置与要求的切片网格不匹配",
         "topology": "无法在保持拓扑结构的情况下对平滑顶底面进行三角剖分",
+        "flatPaintTopology": "无法在保持拓扑结构的情况下对像素（{{x}}, {{y}}）处的平面打印顶底面进行三角剖分",
         "repeatLimit": "优化器生成了 {{actual}} 次耗材重复使用，超过上限 {{limit}}",
         "detailDimensions": "可打印细节模拟要求尺寸为正整数",
         "detailPixels": "可打印细节模拟的 RGBA 数据与尺寸不符",
@@ -290,5 +304,8 @@
         "patchFoundation": "- {{id}}：基础层边缘，叠层前缀 {{prefix}}，{{role}}",
         "patchCell": "- {{id}}：矩阵单元格 {{cell}}，叠层前缀 {{prefix}}，{{role}}",
         "viewTop": "请在通常评价所用的照明下观察打印件顶面。"
+    },
+    "errors": {
+        "outOfMemory": "内存不足。请关闭其他标签页，或使用更小的图像或更少的颜色。"
     }
 }

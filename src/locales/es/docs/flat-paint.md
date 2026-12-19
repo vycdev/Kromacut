@@ -43,6 +43,8 @@ Activa esta opción para retirar el soporte transparente:
 
 Estas disposiciones tienen geometrías distintas. Vuelve a pulsar **Generar modelo 3D** al cambiar la opción. Dar la vuelta a una exportación antigua no la convierte entre disposiciones.
 
+Con una **Capa base**, la base es la capa inferior boca arriba y el reverso de la placa boca abajo, que se imprime al final. Con un **Filamento oculto**, las capas inferiores ocultas de cada color y el fondo detrás de las columnas más cortas pueden imprimirse con el filamento oculto, como un objeto más llamado Filler, salvo que ese filamento imprima también capas visibles. Consulta [Capa base](auto-paint#base-layer) y [Filamento para el material oculto](auto-paint#filler-for-hidden-material).
+
 ## Comparar los flujos
 
 | Flujo | Cara de observación | Geometría | Asignación en el laminador |

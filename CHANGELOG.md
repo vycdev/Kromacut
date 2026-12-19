@@ -4,9 +4,52 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+## v4.5.0 - 2026-12-19
+
+Check which details will survive your nozzle width, choose the filament for the base and hidden layers, and calibrate several print heads together. Save a project and pick up your 2D edits on another device.
+
+### Upgrade notes
+
+- **Download the profiles and palettes you use.** The Snapmaker U1 · SnapSpeed PLA and Bambu Lab PLA Basic templates have moved to **Import → Community profiles…** in Auto-paint. Your working filaments stay in place. For the measured U1 stacks, set **Layer height** to 0.08 mm and **First layer height** to 0.2 mm. The Bambu profile is estimated.
+- **Older projects and saved selections keep their supplier palettes.** If a palette is missing on this device, you can still save the project offline. Before reducing colors, download the missing lines from **Community palettes…** in the Palette card or uncheck them. Downloading restores their colors and keeps the rest of your selection. Downloaded palettes work offline.
+- **Save before switching images.** Loading another image or the sample starts a new project and clears the previous Undo history. Kromacut offers to save when the image or its history has changed. Older projects open with a fresh history. Rebuild the 3D model after opening any project.
+- **Check the sliced print.** A 3MF includes a generic printer profile. Select your printer, such as **Snapmaker U1** in Snapmaker Orca, before slicing. Check placement, both layer heights, the head assignments and every reload pause against **Print instructions**. Confirm that your firmware handles M600 before relying on a pause.
+- **Check what you share.** An image 3MF now normally includes the full-resolution edited image. A project can contain earlier edits and pixels you removed.
+
 ### Added
 
-- **Community showcase** - Skelly, Pizza Cat, Red Portrait and Naruto on the Snapmaker U1 pair finished prints with their artwork or Kromacut previews. Open any photo at full size or follow the links to the print notes and artwork.
+- **Nozzle size preview and Merge narrow regions (#286, #291, #311).** Compare two line widths at the same print size, starting at 0.42 and 0.21 mm. Highlight details that may disappear and preview merging them into a nearby or similar color. Merges respect transparent gaps. Large previews are sampled. Apply works at full resolution up to 16,777,216 pixels, including transparent margins, as one Undo step.
+- **Color thresholds (#282).** Map brightness to 2–64 color bands, adjust boundaries with the mouse, keyboard or numeric fields, and preview your colors live. Apply keeps transparency and bakes in adjustments.
+- **Community profiles and palettes (#307).** Browse measurement details and calibration prints, download local copies, or [contribute a profile or palette](https://github.com/vycdev/Kromacut/blob/v4.5.0/community/README.md). The catalog comes from GitHub when opened. Edited copies are kept. New projects preserve supplier information with the selected colors.
+- **Closest filaments (#285).** Pick an opaque image color to compare up to ten matches from enabled supplier swatches. Filter by brand or material, preview replacements, then recolor or save a palette. Chart colors can differ from a print.
+- **Base layer and Filler (#292, #283).** Give an Auto-paint model a solid first layer and use a different filament for material hidden above it. The base counts toward maximum height and color prediction. Filler keeps predicted changes within ΔE 1 and respects available heads. Review its effect on swaps before printing. Both choices are saved in projects.
+- **Multi-head calibration (#295).** Hiding distance wedges come in batches with head loads and reload instructions. Palette Proof includes a head schedule. Both 3MF exports mark reloads with M600. Stack Matrix uses one filament per head without pauses.
+- **Undo and Redo in project files (#294).** A `.kproj` can carry up to 30 steps each way. The first Undo can take time while edits replay. Kromacut flags differences and skipped steps. The 16-megapixel image and 128 MiB archive limits can shorten history. Earlier versions open the current image without the history.
+- **Image previews in 3MF (#284, #304).** File browsers and slicers can show the artwork. Kromacut reads the edited image in small groups of rows. When embedding succeeds, you can recover the full-size PNG from `Metadata/kromacut-source.png` in the original archive. A failed image read still leaves a printable model.
+- **Command line (#287).** With Node.js 22.18 or newer, inspect files, process images, plan stacks and export STL or 3MF from a checkout. Exports check mesh topology by default. See the [CLI guide](https://github.com/vycdev/Kromacut/blob/v4.5.0/docs/CLI.md) for examples and JSON output.
+- **Community showcase (#279).** Four U1 prints pair finished results with artwork or previews. These examples already appeared on the website after v4.4.0.
+- **Image import checks (#290, #299).** On-demand tests cover Chromium, Firefox, WebKit and the Windows desktop WebView2 runtime.
+
+### Changed
+
+- **Resize and Crop (#294).** Smooth blends neighboring colors. Sharp keeps existing colors. Crops align to whole pixels so edits can be replayed.
+- **Workspace and guides (#301, #305, #314–#321).** Phones keep the preview above the controls, with scrollable tools and more room for calibration and results. The first build can open Community profiles directly. Number formatting follows the app language. The guides and controls use consistent names across all twelve languages.
+- **Responsiveness (#281, #302).** Model building, export and color reduction can run in workers. Guides and language-specific fonts load on demand. Auto-paint, Wu quantization and smooth meshing reuse more calculations.
+- **Experimental WebAssembly (#288, #306).** The optional accelerator now handles K-means and Median Cut color selection. On a 1024 × 768 photo with 465,000 colors, the recorded 64-color K-means time fell from 2.2 s to 0.5 s and Median Cut from 256 ms to 36 ms. Larger color sets can fall back to JavaScript.
+- **Saved settings and imports (#302, #313).** Invalid settings fall back individually. Profile imports skip unusable filaments and reject profiles over 256 filaments. Palette imports skip sets over 4,096 colors. Existing saved collections remain readable.
+- **Pull request checks (#300, #303, #308).** Browser suites run in balanced groups, parallel unit tests use the same files as the serial suite with up to eight workers, and macOS Rust jobs can retry when a runner never starts.
+
+### Fixed
+
+- **Snapmaker Orca and U1 (#302, #312).** Image and calibration 3MFs sit away from the plate origin. Near the U1’s 270 mm limit, the margins shrink to keep both edges on the plate. They use an infill pattern compatible with 100% density and omit nozzle settings that triggered import warnings. Single-nozzle calibration files list each filament diameter.
+- **Desktop downloads.** Publication stops if the matching draft or any required installer or AppImage update file is missing or incomplete. The Debian install command uses the exact package filename.
+- **Large images (#281, #313).** Compact STL uses typed arrays. In the recorded 12 MP photo test, memory use fell from about 8.5 GB to 2 GB. If a model is too detailed for STL, try 3MF. Worker memory failures no longer retry the same work on the page. Rebuilding releases the previous preview's graphics resources.
+- **Imports and recovery (#299, #313).** Damaged PNGs leave the current image untouched. Unsupported files, failed edits, missing 3D previews and oversized projects give clearer recovery steps. Opening a project waits for an active export.
+- **Calibration and predictions (#281, #302, #314).** Leaving a hiding distance field without editing it preserves its precision and calibration. Suggest next filament uses the fitted optical model. Calibration changes warn if another tab changed the active profile.
+- **Saved data (#302, #309, #313).** A damaged palette no longer hides the rest. Newer profile, palette and print setting data is better preserved when read and saved again. Older `.kapp` and current `.kfil` profiles still import.
+- **Controls and translations (#302, #305, #315–#321).** Labels and actions fit narrow panes, Escape cancels Crop, and more sliders have screen reader labels. Build failures and calibration instructions use the selected language.
+
+Thanks to JohnSt99 for live brightness thresholds. See the [detailed development notes and measurements](https://github.com/vycdev/Kromacut/blob/faf9ecb89822a758253f1de62b366273e5cfaa29/CHANGELOG.md#unreleased).
 
 ## v4.4.0 - 2026-12-12
 

@@ -1,5 +1,5 @@
 import { ShapeUtils, Vector2 } from 'three';
-import type { SmoothMeshingStrength } from '../types/index.ts';
+import type { MessageCode, SmoothMeshingStrength } from '../types/index.ts';
 import {
     traceMaskBoundarySteps,
     triangulateCapRegion,
@@ -7,6 +7,9 @@ import {
     type CapPolygon,
     type MaskBoundary,
 } from './capRegions.ts';
+import { messageCode } from './messageCode.ts';
+import { MessageError } from './messageError.ts';
+import { nextAnimationFrame } from './yield.ts';
 
 export interface MeshData {
     positions: Float32Array;
@@ -31,7 +34,8 @@ export interface MeshProgress {
         | 'rectangles'
         | 'caps'
         | 'walls';
-    label: string;
+    /** What the stage shows: one shared code per stage. */
+    label: MessageCode;
     progress: number;
 }
 
@@ -158,9 +162,30 @@ function countActivePixels(activePixels: PixelMask) {
     return activePixelCount;
 }
 
-function meshLabel(mesher: 'greedy' | 'smooth', label: string) {
-    return mesher === 'smooth' ? label.replace('mesh', 'smooth mesh') : label;
+/** What each meshing stage shows, for the greedy and the smooth mesher. */
+const MESH_STEPS: Record<MeshMetrics['mesher'], Record<MeshStage, MessageCode>> = {
+    greedy: {
+        rectangles: messageCode('messages:progress.meshRectangles'),
+        caps: messageCode('messages:progress.meshCaps'),
+        collectWalls: messageCode('messages:progress.meshCollectWalls'),
+        walls: messageCode('messages:progress.meshWalls'),
+        complete: messageCode('messages:progress.meshComplete'),
+    },
+    smooth: {
+        rectangles: messageCode('messages:progress.smoothRectangles'),
+        caps: messageCode('messages:progress.smoothCaps'),
+        collectWalls: messageCode('messages:progress.smoothCollectWalls'),
+        walls: messageCode('messages:progress.smoothWalls'),
+        complete: messageCode('messages:progress.smoothComplete'),
+    },
+};
+type MeshStage = 'rectangles' | 'caps' | 'collectWalls' | 'walls' | 'complete';
+
+/** The label a mesher reports for one of its stages. */
+export function meshStepLabel(mesher: MeshMetrics['mesher'], stage: MeshStage): MessageCode {
+    return MESH_STEPS[mesher][stage];
 }
+const SMOOTHING_STEP = messageCode('printing:threeDView.generatingSmoothMesh');
 
 function triangleArea2(a: Vector2, b: Vector2, c: Vector2) {
     return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
@@ -496,94 +521,73 @@ function* relaxBoundaryVertices(
     const { maxMove, iterations, relaxation, finalRelaxation } =
         SMOOTH_PRESETS[strength === 'none' ? 'medium' : strength];
     const stride = width + 1;
-    const clampToBounds = ([x, y]: [number, number]): [number, number] => [
-        Math.max(0, Math.min(width, x)),
-        Math.max(0, Math.min(height, y)),
-    ];
-
-    const clampMove = (
-        originX: number,
-        originY: number,
-        [targetX, targetY]: [number, number]
-    ): [number, number] => {
-        const dx = targetX - originX;
-        const dy = targetY - originY;
-        const distance = Math.hypot(dx, dy);
-
-        if (distance <= maxMove || distance <= 1e-8) {
-            return clampToBounds([targetX, targetY]);
-        }
-
-        const scale = maxMove / distance;
-        return clampToBounds([originX + dx * scale, originY + dy * scale]);
-    };
-
-    let positions = new Map<number, [number, number]>();
-    const origins = new Map<number, [number, number]>();
-    const movableNeighbors = pinJunctions ? new Map<number, Set<number>>() : boundaryNeighbors;
     const chunkSize = 256;
-    let processed = 0;
+    // Resolve grid keys once. Each offset addresses an x/y pair in both buffers.
+    const offsets = new Map<number, number>();
+    let positions: number[] = [];
+    function offsetFor(key: number) {
+        const existing = offsets.get(key);
+        if (existing !== undefined) return existing;
+        const offset = positions.length;
+        offsets.set(key, offset);
+        positions.push(key % stride, Math.floor(key / stride));
+        return offset;
+    }
 
+    const movable: { offset: number; x: number; y: number; neighbors: number[] }[] = [];
+    let processed = 0;
     for (const [key, neighbors] of boundaryNeighbors) {
-        // Pinned junctions always use their original grid coordinates. Keep
-        // them out of every subsequent pass, especially on dense label grids.
-        if (!pinJunctions || neighbors.size === 2) {
-            const x = key % stride;
-            const y = Math.floor(key / stride);
-            origins.set(key, [x, y]);
-            positions.set(key, [x, y]);
-            if (pinJunctions) movableNeighbors.set(key, neighbors);
+        // A pinned junction can still be a neighbor. Its coordinates stay fixed in both buffers.
+        if (neighbors.size >= 2 && (!pinJunctions || neighbors.size === 2)) {
+            const offset = offsetFor(key);
+            movable.push({
+                offset,
+                x: positions[offset],
+                y: positions[offset + 1],
+                neighbors: Array.from(neighbors, offsetFor),
+            });
         }
         if (++processed % chunkSize === 0) yield (processed / boundaryNeighbors.size) * 0.1;
     }
     yield 0.1;
 
+    let next = positions.slice();
     for (let iteration = 0; iteration < iterations; iteration++) {
-        const nextPositions = new Map<number, [number, number]>();
-        const iterationRelaxation = iteration === iterations - 1 ? finalRelaxation : relaxation;
+        const amount = iteration === iterations - 1 ? finalRelaxation : relaxation;
         processed = 0;
-
-        for (const [key, neighbors] of movableNeighbors) {
-            const origin = origins.get(key)!;
-            const current = positions.get(key)!;
-
-            if (neighbors.size < 2) {
-                nextPositions.set(key, current);
-            } else {
-                let averageX = 0;
-                let averageY = 0;
-                for (const neighbor of neighbors) {
-                    const neighborPosition = positions.get(neighbor) ?? [
-                        neighbor % stride,
-                        Math.floor(neighbor / stride),
-                    ];
-                    averageX += neighborPosition[0];
-                    averageY += neighborPosition[1];
-                }
-                averageX /= neighbors.size;
-                averageY /= neighbors.size;
-
-                const candidate = clampMove(origin[0], origin[1], [
-                    current[0] + (averageX - current[0]) * iterationRelaxation,
-                    current[1] + (averageY - current[1]) * iterationRelaxation,
-                ]);
-
-                nextPositions.set(key, candidate);
+        for (const { offset, x, y, neighbors } of movable) {
+            let sumX = 0;
+            let sumY = 0;
+            for (const neighbor of neighbors) {
+                sumX += positions[neighbor];
+                sumY += positions[neighbor + 1];
             }
+
+            const currentX = positions[offset];
+            const currentY = positions[offset + 1];
+            let targetX = currentX + (sumX / neighbors.length - currentX) * amount;
+            let targetY = currentY + (sumY / neighbors.length - currentY) * amount;
+            const dx = targetX - x;
+            const dy = targetY - y;
+            const distance = Math.hypot(dx, dy);
+            if (distance > maxMove && distance > 1e-8) {
+                const scale = maxMove / distance;
+                targetX = x + dx * scale;
+                targetY = y + dy * scale;
+            }
+            next[offset] = Math.max(0, Math.min(width, targetX));
+            next[offset + 1] = Math.max(0, Math.min(height, targetY));
             if (++processed % chunkSize === 0) {
-                yield 0.1 + ((iteration + processed / movableNeighbors.size) / iterations) * 0.9;
+                yield 0.1 + ((iteration + processed / movable.length) / iterations) * 0.9;
             }
         }
-
-        // The next pass only reads this map. Reuse it directly rather than
-        // clearing and copying every boundary position after each iteration.
-        positions = nextPositions;
+        [positions, next] = [next, positions];
         yield 0.1 + ((iteration + 1) / iterations) * 0.9;
     }
 
-    return (x: number, y: number): [number, number] => {
-        const key = y * stride + x;
-        return positions.get(key) ?? [x, y];
+    return (x, y) => {
+        const offset = offsets.get(y * stride + x);
+        return offset === undefined ? [x, y] : [positions[offset], positions[offset + 1]];
     };
 }
 
@@ -612,18 +616,13 @@ export async function createBoundaryVertexMapperAsync(
 ): Promise<GridVertexMapper> {
     const work = relaxBoundaryVertices(boundaryNeighbors, width, height, strength, pinJunctions);
     const yieldIntervalMs = options.yieldIntervalMs ?? 8;
-    const yieldControl =
-        options.onYield ??
-        (() =>
-            new Promise<void>((resolve) => {
-                requestAnimationFrame(() => resolve());
-            }));
+    const yieldControl = options.onYield ?? nextAnimationFrame;
     let lastYield = performance.now();
     let step = work.next();
     while (!step.done) {
         options.onProgress?.({
             phase: 'smoothing',
-            label: 'Generating smooth mesh',
+            label: SMOOTHING_STEP,
             progress: step.value,
         });
         if (performance.now() - lastYield >= yieldIntervalMs) {
@@ -699,12 +698,7 @@ async function generateGridMesh(
     let vertCount = 0;
     const activePixelCount = countActivePixels(activePixels);
     const yieldIntervalMs = options.yieldIntervalMs ?? 8;
-    const yieldControl =
-        options.onYield ??
-        (() =>
-            new Promise<void>((resolve) => {
-                requestAnimationFrame(() => resolve());
-            }));
+    const yieldControl = options.onYield ?? nextAnimationFrame;
     let lastYield = performance.now();
     let lastReportedProgress = 0;
     const reportProgress = (progress: MeshProgress) => {
@@ -764,7 +758,7 @@ async function generateGridMesh(
     const visited = new Uint8Array(width * height);
     reportProgress({
         phase: 'rectangles',
-        label: meshLabel(options.mesher, 'Finding mesh rectangles'),
+        label: MESH_STEPS[options.mesher].rectangles,
         progress: 0,
     });
 
@@ -806,7 +800,7 @@ async function generateGridMesh(
         }
         reportProgress({
             phase: 'rectangles',
-            label: meshLabel(options.mesher, 'Finding mesh rectangles'),
+            label: MESH_STEPS[options.mesher].rectangles,
             progress: progressInUnitSpan(y, height, 0, 0.28),
         });
         await maybeYield();
@@ -835,7 +829,7 @@ async function generateGridMesh(
 
     reportProgress({
         phase: 'caps',
-        label: meshLabel(options.mesher, 'Building mesh caps'),
+        label: MESH_STEPS[options.mesher].caps,
         progress: 0.42,
     });
 
@@ -948,7 +942,7 @@ async function generateGridMesh(
             ? triangulateBoundaryPreservingVertices(facePoints, roundedFacePoints, capAreaEpsilon)
             : ShapeUtils.triangulateShape(facePoints, []);
         if (!faces) {
-            throw new Error('Unable to triangulate a smoothed cap without breaking topology');
+            throw new MessageError('messages:model.topology');
         }
 
         for (const [a, b, c] of faces) {
@@ -982,10 +976,7 @@ async function generateGridMesh(
 
     reportProgress({
         phase: 'walls',
-        label:
-            options.mesher === 'smooth'
-                ? 'Smooth mesh geometry complete'
-                : 'Mesh geometry complete',
+        label: MESH_STEPS[options.mesher].complete,
         progress: 1,
     });
 
@@ -1069,7 +1060,7 @@ async function generateGridMesh(
 
         reportProgress({
             phase: 'caps',
-            label: meshLabel(options.mesher, 'Building mesh caps'),
+            label: MESH_STEPS[options.mesher].caps,
             progress: 0.5,
         });
         for (let region = 0; region < regionCount; region++) {
@@ -1117,7 +1108,7 @@ async function generateGridMesh(
             }
             reportProgress({
                 phase: 'caps',
-                label: meshLabel(options.mesher, 'Building mesh caps'),
+                label: MESH_STEPS[options.mesher].caps,
                 progress: progressInUnitSpan(region, regionCount, 0.5, 0.5),
             });
             await maybeYield();
@@ -1133,7 +1124,7 @@ async function generateGridMesh(
 
         reportProgress({
             phase: 'walls',
-            label: meshLabel(options.mesher, 'Collecting mesh walls'),
+            label: MESH_STEPS[options.mesher].collectWalls,
             progress: 0.62,
         });
 
@@ -1142,31 +1133,20 @@ async function generateGridMesh(
         const westWalls = new Map<number, number[]>();
         const eastWalls = new Map<number, number[]>();
 
+        const addWall = (walls: Map<number, number[]>, line: number, along: number) => {
+            const cells = walls.get(line);
+            if (cells) cells.push(along);
+            else walls.set(line, [along]);
+        };
+        // Row-major traversal already orders each line's cells along its axis.
         for (let y = 0; y < height; y++) {
             for (let x = 0; x < width; x++) {
-                if (!meshingPixels[y * width + x]) continue;
-
-                if (y === 0 || !meshingPixels[(y - 1) * width + x]) {
-                    if (!northWalls.has(y)) northWalls.set(y, []);
-                    northWalls.get(y)!.push(x);
-                }
-
-                if (y === height - 1 || !meshingPixels[(y + 1) * width + x]) {
-                    const wallY = y + 1;
-                    if (!southWalls.has(wallY)) southWalls.set(wallY, []);
-                    southWalls.get(wallY)!.push(x);
-                }
-
-                if (x === 0 || !meshingPixels[y * width + (x - 1)]) {
-                    if (!westWalls.has(x)) westWalls.set(x, []);
-                    westWalls.get(x)!.push(y);
-                }
-
-                if (x === width - 1 || !meshingPixels[y * width + (x + 1)]) {
-                    const wallX = x + 1;
-                    if (!eastWalls.has(wallX)) eastWalls.set(wallX, []);
-                    eastWalls.get(wallX)!.push(y);
-                }
+                const i = y * width + x;
+                if (!meshingPixels[i]) continue;
+                if (y === 0 || !meshingPixels[i - width]) addWall(northWalls, y, x);
+                if (y === height - 1 || !meshingPixels[i + width]) addWall(southWalls, y + 1, x);
+                if (x === 0 || !meshingPixels[i - 1]) addWall(westWalls, x, y);
+                if (x === width - 1 || !meshingPixels[i + 1]) addWall(eastWalls, x + 1, y);
             }
 
             await maybeYield();
@@ -1174,115 +1154,37 @@ async function generateGridMesh(
 
         reportProgress({
             phase: 'walls',
-            label: meshLabel(options.mesher, 'Building mesh walls'),
+            label: MESH_STEPS[options.mesher].walls,
             progress: 0.8,
         });
 
-        const mergeAndEmitHorizontalWalls = (
-            wallMap: Map<number, number[]>,
-            yCoord: number,
-            isSouth: boolean
-        ) => {
-            const xCoords = wallMap.get(yCoord);
-            if (!xCoords || xCoords.length === 0) return;
+        // Merge contiguous wall cells, keeping every cap vertex to avoid T-junctions.
+        // Swapping the axes reverses winding, so north and east face the same way here.
+        for (const walls of [northWalls, southWalls, westWalls, eastWalls]) {
+            const vertical = walls === westWalls || walls === eastWalls;
+            const reverse = walls === northWalls || walls === eastWalls;
+            const splits = vertical ? verticesAtX : verticesAtY;
+            for (const [line, cells] of walls) {
+                const required = splits.get(line);
+                let start = cells[0];
+                for (let i = 0; i < cells.length; i++) {
+                    const end = cells[i] + 1;
+                    if (cells[i + 1] === end && !required?.has(end)) continue;
 
-            xCoords.sort((a, b) => a - b);
-
-            const requiredVertices = verticesAtY.get(yCoord) || new Set<number>();
-
-            let runStart = xCoords[0];
-            let runEnd = runStart + 1;
-
-            for (let i = 1; i <= xCoords.length; i++) {
-                const nextX = i < xCoords.length ? xCoords[i] : -1;
-                const isContiguous = nextX === runEnd;
-                const mustSplit = requiredVertices.has(runEnd) && isContiguous;
-
-                if (!isContiguous || mustSplit || i === xCoords.length) {
-                    const wTL = getOrAddVertex(runStart, yCoord, true);
-                    const wTR = getOrAddVertex(runEnd, yCoord, true);
-                    const wBR = getOrAddVertex(runEnd, yCoord, false);
-                    const wBL = getOrAddVertex(runStart, yCoord, false);
-
-                    if (isSouth) {
-                        addQuadCCW(wBL, wTL, wTR, wBR);
-                    } else {
-                        addQuadCCW(wBR, wTR, wTL, wBL);
-                    }
-
-                    if (mustSplit && isContiguous) {
-                        runStart = runEnd;
-                        runEnd = runStart + 1;
-                    } else if (i < xCoords.length) {
-                        runStart = nextX;
-                        runEnd = runStart + 1;
-                    }
-                } else {
-                    runEnd = nextX + 1;
+                    const x0 = vertical ? line : start;
+                    const x1 = vertical ? line : end;
+                    const y0 = vertical ? start : line;
+                    const y1 = vertical ? end : line;
+                    const topLeft = getOrAddVertex(x0, y0, true);
+                    const topRight = getOrAddVertex(x1, y1, true);
+                    const bottomRight = getOrAddVertex(x1, y1, false);
+                    const bottomLeft = getOrAddVertex(x0, y0, false);
+                    if (reverse) addQuadCCW(bottomRight, topRight, topLeft, bottomLeft);
+                    else addQuadCCW(bottomLeft, topLeft, topRight, bottomRight);
+                    start = cells[i + 1];
                 }
+                await maybeYield();
             }
-        };
-
-        const mergeAndEmitVerticalWalls = (
-            wallMap: Map<number, number[]>,
-            xCoord: number,
-            isEast: boolean
-        ) => {
-            const yCoords = wallMap.get(xCoord);
-            if (!yCoords || yCoords.length === 0) return;
-
-            yCoords.sort((a, b) => a - b);
-
-            const requiredVertices = verticesAtX.get(xCoord) || new Set<number>();
-
-            let runStart = yCoords[0];
-            let runEnd = runStart + 1;
-
-            for (let i = 1; i <= yCoords.length; i++) {
-                const nextY = i < yCoords.length ? yCoords[i] : -1;
-                const isContiguous = nextY === runEnd;
-                const mustSplit = requiredVertices.has(runEnd) && isContiguous;
-
-                if (!isContiguous || mustSplit || i === yCoords.length) {
-                    const wTL = getOrAddVertex(xCoord, runStart, true);
-                    const wTR = getOrAddVertex(xCoord, runEnd, true);
-                    const wBR = getOrAddVertex(xCoord, runEnd, false);
-                    const wBL = getOrAddVertex(xCoord, runStart, false);
-
-                    if (isEast) {
-                        addQuadCCW(wBR, wTR, wTL, wBL);
-                    } else {
-                        addQuadCCW(wBL, wTL, wTR, wBR);
-                    }
-
-                    if (mustSplit && isContiguous) {
-                        runStart = runEnd;
-                        runEnd = runStart + 1;
-                    } else if (i < yCoords.length) {
-                        runStart = nextY;
-                        runEnd = runStart + 1;
-                    }
-                } else {
-                    runEnd = nextY + 1;
-                }
-            }
-        };
-
-        for (const [y] of northWalls) {
-            mergeAndEmitHorizontalWalls(northWalls, y, false);
-            await maybeYield();
-        }
-        for (const [y] of southWalls) {
-            mergeAndEmitHorizontalWalls(southWalls, y, true);
-            await maybeYield();
-        }
-        for (const [x] of westWalls) {
-            mergeAndEmitVerticalWalls(westWalls, x, false);
-            await maybeYield();
-        }
-        for (const [x] of eastWalls) {
-            mergeAndEmitVerticalWalls(eastWalls, x, true);
-            await maybeYield();
         }
     }
 }

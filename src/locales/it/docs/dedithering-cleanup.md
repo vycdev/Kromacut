@@ -2,7 +2,7 @@
 title: Rimozione dithering e pulizia
 slug: dedithering-cleanup
 order: 50
-description: Pulizia dei vicini per colore esatto e relativi effetti su puntini, bordi, trasparenza e isole stampabili.
+description: Rimozione dithering, pulizia dei colori e anteprima per dimensione dell’ugello con unione delle zone strette, e i loro effetti su puntini, bordi, trasparenza e dettagli stampabili.
 ---
 
 # Rimozione dithering e pulizia
@@ -51,24 +51,52 @@ Clic ripetuti continuano a pulire l’immagine già pulita, non confrontano indi
 La scheda **Colori dell'immagine** ha una riga **Ripulisci i colori** sotto i campioni. Entrambe le azioni lavorano sull’immagine ridotta attuale, quindi usale dopo **Impostazioni di quantizzazione** → **Applica**. Richiedono al massimo 256 colori e ognuna è un solo passo di **Annulla azione**. A differenza della rimozione del dithering, vengono eseguite dopo la quantizzazione.
 
 - **Ripulisci i bordi** assegna i toni di sfocatura e anti-aliasing alla zona o alla linea a cui appartengono, così un contorno diventa un tono continuo invece di una sfumatura di colori intermedi. Usa solo colori già presenti nell’immagine e la stessa immagine dà sempre lo stesso risultato. La nota sotto i pulsanti indica quanti colori restano, divisi in colori di zona e colori di linea.
-- **Unisci i colori piccoli…** apre un aiuto che unisce ogni colore che copre meno della quota scelta dell’immagine (predefinita **0,5%**) al colore rimanente più vicino. Prima dell’unione mostra quanti colori sono sotto la soglia e quanti ne resteranno. La quota conta solo i pixel opachi; le aree trasparenti non contano.
+- **Unisci i colori piccoli…** apre un aiuto che unisce ogni colore che copre meno della quota scelta dell’immagine (predefinita **0,5%**) al colore rimanente più vicino. Prima dell’unione mostra quanti colori resteranno, e il pulsante di unione quanti ne verranno uniti. La ⓘ accanto a «Mantieni le linee sottili» indica perché un colore piccolo resta: non esiste nulla di simile, è una linea sottile, oppure ha assorbito colori più piccoli e ha superato la soglia. Esc chiude l’aiuto. La quota conta solo i pixel opachi; le aree trasparenti non contano.
 
 Con **Mantieni le linee sottili** attivo (predefinito), i colori che formano linee sottili restano anche se sono piccoli, così contorni e ciocche si conservano. Resta anche un colore piccolo senza nulla di simile nell’immagine, come un piccolo occhio o un riflesso. Disattiva Mantieni le linee sottili per unire anche i toni delle linee.
 
 Controlla poi i contorni con un forte ingrandimento. Ripulisci i bordi sposta ogni pixel sfumato su un lato del suo bordo, quindi i contorni spessi possono diventare un po’ più marcati e piccoli dettagli tra due colori possono cambiare. Usa Annulla azione per confrontare.
 
+## Anteprima per dimensione dell'ugello
+
+La scheda **Anteprima per dimensione dell'ugello** in 2D ha il pulsante **Confronta larghezze di linea**. Mostra due anteprime affiancate dell'immagine alla sua dimensione di stampa, partendo da una larghezza di linea di **0,42 mm** e di **0,21 mm**. La dimensione iniziale è la larghezza visibile dell'immagine per la **Dimensione pixel** delle [Impostazioni di stampa 3D](3d-mode). L'anteprima non modifica mai l'immagine, la sua cronologia di annullamento o le impostazioni di stampa; solo **Unisci zone strette** (più sotto) modifica l'immagine.
+
+È una **stima geometrica**, non un percorso utensile generato dallo slicer. Considera solo le aree di colore dell'immagine, la dimensione di stampa e la larghezza di linea. Estrusione, pareti, riempimento e fusione dei colori non sono modellati, quindi controlla il risultato nel tuo slicer.
+
+- **Stampa stimata** mantiene le parti di ogni area di colore larghe almeno quanto la linea, poi le lascia espandere fino a riempire l'immagine. Le aree più strette della linea prendono il colore di una vicina più larga e gli angoli vivi si arrotondano. Un colore non salta mai uno spazio trasparente, e le aree strette senza una vicina più larga (rosa in **Troppo stretto**) sono mostrate sbiadite. Se nulla è abbastanza largo, l'anteprima lo dice invece di tirare a indovinare.
+- **Originale** mostra l'immagine com'è ora, per confronto.
+- **Troppo stretto** scurisce tutto ciò che è abbastanza largo e segna il resto. Le aree **ambra** sono accanto a un colore più largo che probabilmente le assorbirà. Le aree **rosa** non hanno una vicina più larga e possono stamparsi sottili, interrotte o per niente. Le percentuali contano i pixel visibili, non la probabilità di una stampa fallita.
+- **Unito** mostra l'immagine come la lascerebbe **Unisci zone strette**, con la **Regola di unione** scelta.
+
+Entrambe le anteprime condividono la stessa **Larghezza** e **Altezza** di stampa, la stessa vista e la stessa regola di unione; larghezza e altezza mantengono le proporzioni dell'immagine. Ogni anteprima ha la propria **Larghezza linea**. **Usa la dimensione di stampa 3D** ripristina la dimensione iniziale.
+
+La dimensione è misurata sulla parte visibile dell'immagine. I margini trasparenti sono esclusi, ma i pixel di bordo appena semitrasparenti contano. Le immagini grandi sono mostrate con circa un milione di pixel quadrati, così l'anteprima resta reattiva; le linee più sottili di un pixel dell'anteprima restano larghe un pixel, quindi risultano comunque troppo strette. Quando un pixel dell'anteprima misura almeno metà linea, una nota avvisa che i dettagli più fini potrebbero mancare.
+
+### Unire le zone strette
+
+**Unisci zone strette** modifica l'immagine in modo che le aree troppo strette per la linea prendano un colore vicino. Un'area è una zona continua di un unico colore esatto. È troppo stretta quando nessun punto al suo interno ha spazio per l'intera linea, lo stesso test di **Troppo stretto**. Fai clic sull'anteprima di cui vuoi usare la larghezza di linea, controlla la sua vista **Unito**, poi fai clic su **Unisci zone strette (… mm)** in fondo alla finestra.
+
+Scegli una **Regola di unione**:
+
+- **Colore più vicino**: ogni pixel stretto prende il colore più largo più vicino che tocca, misurato attraverso l'area stretta. Una linea sottile tra due colori si divide tra i due, un po' come in **Stampa stimata**.
+- **Colore più simile**: ogni area stretta prende, per intero, il colore più largo confinante che le somiglia di più. In caso di parità vince il colore che condivide il bordo più lungo.
+
+Cambiano solo le aree ambra. Le aree rosa non toccano nessun colore più largo e restano invariate. I colori non saltano mai uno spazio trasparente e la trasparenza stessa non cambia mai. L'unione viene eseguita una sola volta: un'area stretta che tocca solo altre aree strette resta, anche se la sua vicina è stata unita, quindi ripeterla può unire un po' di più. La stessa immagine con le stesse impostazioni dà sempre lo stesso risultato.
+
+L'unione lavora su ogni pixel dell'immagine, con le regolazioni attive già incorporate, come fa **Applica** nel pannello Regolazioni. È un solo passo di **Annulla azione** e attende che quantizzazione, rimozione dithering o un'altra modifica dell'immagine siano terminate. Le immagini grandi sono mostrate in anteprima a dimensione ridotta, quindi il risultato può differire leggermente dalla vista **Unito**. Le immagini oltre 16,8 megapixel (4096 × 4096), margini trasparenti inclusi, non possono essere unite: rimpiccioliscile prima con **Ridimensiona immagine**, usando il metodo **Nitido** se i colori sono già ridotti.
+
 ## Effetto sulla stampa
 
 Eliminare pixel isolati di altro colore può togliere piccole isole, ma anche dettagli voluti. L’alfa partecipa al voto, quindi la pulizia può allargare o restringere la sagoma e aprire o chiudere fori.
 
-Lavora in **pixel dell’immagine**, non millimetri. Tre pixel a 0,1 mm/pixel occupano 0,3 mm prima di mesh e slicing. Non c’è un campo per il diametro dell’ugello. Usa i [controlli 3D dei dettagli stampabili](3d-mode) e l’anteprima dello slicer per verificare le forme fisiche.
+Lavora in **pixel dell’immagine**, non millimetri. Tre pixel a 0,1 mm/pixel occupano 0,3 mm prima di mesh e slicing. Non c’è un campo per il diametro dell’ugello. Usa l’[Anteprima per dimensione dell'ugello](#nozzle-size-preview), i [controlli 3D dei dettagli stampabili](3d-mode#printable-detail) e l’anteprima del tuo slicer per verificare le forme fisiche.
 
 ## Rimozione dithering e dithering dell’altezza
 
 | Strumento | Dove | Cosa cambia |
 | ---------------- | ---------------- | -------------------------------------------------------------------------------- |
 | Rimuovi dithering | 2D | Regioni di colore esatto e potenzialmente contorno trasparente della sorgente. |
-| Dithering dell’altezza | Auto-paint in 3D | Schema di altezze superficiali generato per approssimare i colori. |
+| Dithering dell’altezza | Pittura automatica in 3D | Schema di altezze superficiali generato per approssimare i colori. |
 
 Uno non attiva l’altro. Non applicare la pulizia se vuoi preservare pixel art o puntinismo intenzionale.
 

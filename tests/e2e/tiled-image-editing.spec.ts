@@ -1,4 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { uploadRectsPng } from './helpers/testImages';
+import { canvasSize } from './helpers/workspace';
 
 type RenderProbe = {
     workers: number;
@@ -11,22 +13,8 @@ type RenderProbe = {
 
 async function loadImage(page: Page) {
     await page.goto('/app');
-    const png = await page.evaluate(async () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 387;
-        canvas.height = 269;
-        const ctx = canvas.getContext('2d')!;
-        ctx.fillStyle = '#C04020';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve));
-        return [...new Uint8Array(await blob!.arrayBuffer())];
-    });
-    await page.getByTestId('image-file-input').setInputFiles({
-        name: 'tiled-edits.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(png),
-    });
-    await expect(page.getByText('Image: 387×269', { exact: true })).toBeVisible();
+    await uploadRectsPng(page, 'tiled-edits.png', 387, 269, [[0, 0, 387, 269, '#C04020']]);
+    await expect(canvasSize(page, '387 × 269 px')).toBeVisible();
 }
 
 test('@smoke adjustment preview reuses one worker, cancels old requests, and can retry', async ({
@@ -192,7 +180,7 @@ test('@smoke Dedither still lands when 3D opens while its input is being prepare
     await page.goto('/app');
     // A dithered photo, so Dedither has pixels to change.
     await page.getByTestId('image-file-input').setInputFiles('tests/assets/rocco__source.png');
-    await expect(page.getByText('Image: 1000×835', { exact: true })).toBeVisible();
+    await expect(canvasSize(page, '1000 × 835 px')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
     await page.getByTestId('dedither-apply').click();
     // The input export is waiting in the worker; leaving 2D unmounts the preview.
@@ -233,61 +221,118 @@ test('@smoke touch-ups wait while Apply renders, and the panel keeps its values 
     await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-test('@smoke a touch-up still saving when Apply is clicked lands first as its own step', async ({
-    page,
-}) => {
+async function holdTouchUpPngResults(page: Page) {
     await page.addInitScript(() => {
-        const held: Array<() => void> = [];
-        const state = { hold: false, held: 0, release: () => held.splice(0).forEach((f) => f()) };
-        (window as unknown as { toBlobHold: typeof state }).toBlobHold = state;
+        const queue: Array<() => void> = [];
+        const state: PngHold = {
+            hold: false,
+            held: 0,
+            release: () => {
+                state.hold = false;
+                queue.splice(0).forEach((deliver) => deliver());
+            },
+        };
+        (window as unknown as { toBlobHold: PngHold }).toBlobHold = state;
         const toBlob = HTMLCanvasElement.prototype.toBlob;
         HTMLCanvasElement.prototype.toBlob = function (...args: Parameters<typeof toBlob>) {
             if (!state.hold) return toBlob.apply(this, args);
             state.held++;
-            held.push(() => toBlob.apply(this, args));
+            queue.push(() => toBlob.apply(this, args));
         };
     });
+    return {
+        start: () =>
+            page.evaluate(() => {
+                (window as unknown as { toBlobHold: PngHold }).toBlobHold.hold = true;
+            }),
+        held: () =>
+            page.evaluate(() => (window as unknown as { toBlobHold: PngHold }).toBlobHold.held),
+        release: () =>
+            page.evaluate(() =>
+                (window as unknown as { toBlobHold: PngHold }).toBlobHold.release()
+            ),
+    };
+}
+
+const centerPixel = (canvas: Locator) =>
+    canvas.evaluate((element: HTMLCanvasElement) =>
+        Array.from(
+            element.getContext('2d')!.getImageData(element.width >> 1, element.height >> 1, 1, 1)
+                .data
+        )
+    );
+
+test('@smoke a touch-up still saving when Apply is clicked lands first as its own step', async ({
+    page,
+}) => {
+    const png = await holdTouchUpPngResults(page);
     await loadImage(page);
-    const hold = (on: boolean) =>
-        page.evaluate((on) => {
-            const state = (window as unknown as { toBlobHold: { hold: boolean } }).toBlobHold;
-            state.hold = on;
-        }, on);
-    const held = () =>
-        page.evaluate(
-            () => (window as unknown as { toBlobHold: { held: number } }).toBlobHold.held
-        );
     const slider = page.getByRole('slider').first();
     await slider.focus();
     await slider.press('ArrowRight');
     await slider.press('Tab');
 
     const canvas = page.getByTestId('image-dropzone').locator('canvas').first();
-    const centre = () =>
-        canvas.evaluate((element: HTMLCanvasElement) =>
-            Array.from(
-                element
-                    .getContext('2d')!
-                    .getImageData(element.width >> 1, element.height >> 1, 1, 1).data
-            )
-        );
     await page.getByTestId('touchup-tool-fill').click();
-    await hold(true);
+    await png.start();
     await canvas.click();
-    await expect.poll(held).toBe(1);
+    await expect.poll(png.held).toBe(1);
     await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
-    await hold(false);
-    await page.evaluate(() =>
-        (window as unknown as { toBlobHold: { release: () => void } }).toBlobHold.release()
-    );
+    await png.release();
     await expect(
         page.getByRole('button', { name: 'Reset all adjustments', exact: true })
     ).toBeDisabled();
-    await expect.poll(centre).toEqual([0, 0, 0, 255]);
+    await expect.poll(() => centerPixel(canvas)).toEqual([0, 0, 0, 255]);
     // Undo removes Apply only; the fill is its own step underneath.
     const undo = page.getByRole('button', { name: 'Undo', exact: true });
     await undo.click();
-    await expect.poll(centre).toEqual([0, 0, 0, 255]);
+    await expect.poll(() => centerPixel(canvas)).toEqual([0, 0, 0, 255]);
     await undo.click();
-    await expect.poll(centre).not.toEqual([0, 0, 0, 255]);
+    await expect.poll(() => centerPixel(canvas)).not.toEqual([0, 0, 0, 255]);
+});
+
+test('@smoke threshold Apply waits for a pending touch-up to land as its own undo step', async ({
+    page,
+}) => {
+    const png = await holdTouchUpPngResults(page);
+    await loadImage(page);
+    const canvas = page.getByTestId('image-dropzone').locator('canvas').first();
+    const initial = [192, 64, 32, 255];
+    const filled = [0, 0, 0, 255];
+    await expect.poll(() => centerPixel(canvas)).toEqual(initial);
+    await page.getByTestId('touchup-tool-fill').click();
+    await png.start();
+    await canvas.click();
+    await expect.poll(png.held).toBe(1);
+    await expect.poll(() => centerPixel(canvas)).toEqual(filled);
+
+    await page.getByRole('button', { name: 'Edit thresholds', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Color thresholds' });
+    const apply = dialog.getByRole('button', { name: 'Apply thresholds', exact: true });
+    await expect(dialog).toBeVisible();
+    // An unsettled capture needs one frame plus a canvas copy. Give it several frames to
+    // (wrongly) enable Apply while the touch-up encode is still held.
+    await page.evaluate(
+        () =>
+            new Promise<void>((resolve) => {
+                let frames = 10;
+                const tick = () => (--frames ? requestAnimationFrame(tick) : resolve());
+                requestAnimationFrame(tick);
+            })
+    );
+    await expect(apply).toBeDisabled();
+    expect(await png.held()).toBe(1);
+    await png.release();
+    await expect(apply).toBeEnabled();
+
+    await dialog.getByLabel('Color 2', { exact: true }).fill('#ffffff');
+    await dialog.getByLabel('Color 1', { exact: true }).fill('#404040');
+    await apply.click();
+    await expect(dialog).toHaveCount(0);
+    await expect.poll(() => centerPixel(canvas)).toEqual([64, 64, 64, 255]);
+    const undo = page.getByRole('button', { name: 'Undo', exact: true });
+    await undo.click();
+    await expect.poll(() => centerPixel(canvas)).toEqual(filled);
+    await undo.click();
+    await expect.poll(() => centerPixel(canvas)).toEqual(initial);
 });

@@ -14,6 +14,7 @@ Cette page rassemble les commandes qui affectent toute l’application ou passen
 | Commande | Fonction |
 | ------------- | ------------------------------------------------------------------------------ |
 | Logo Kromacut | Revient à l’application lorsque la documentation est ouverte ; sinon, ouvre la page d’accueil. |
+| Retour à l’application | Visible lorsque la documentation est ouverte ; revient à l’application. |
 | Paramètres | Ouvre la boîte des paramètres, avec les commandes de langue, thème, ressources et mises à jour. |
 
 Le sélecteur de thème propose **Système**, **Sombre** et **Clair**. **Système** suit la préférence de couleurs du système d’exploitation ou du navigateur et se met à jour lorsqu’elle change. Le thème choisi est conservé pour les sessions suivantes.
@@ -80,6 +81,8 @@ Les paramètres de peinture automatique sont conservés entre sessions, notammen
 - La largeur de ligne, modifiée dans **Paramètres d’impression 3D**, pour les avertissements de largeur, le nettoyage des points isolés et le tramage de hauteur, ainsi que la préférence **Omettre les points de couleur isolés**. Cette préférence de nettoyage ne supprime pas tous les avertissements de largeur et ne contrôle pas le tramage de hauteur.
 - La peinture à plat et sa préférence face vers le haut sans couche transparente.
 - Le mode multi-têtes, le nombre de têtes, la profondeur de recherche et le regroupement des couleurs.
+- Les empilements par région et le réglage Filaments max. par couche.
+- La couche de base et le filament caché. Un filament de base supprimé revient à Aucune, et un filament caché supprimé revient à Auto.
 - L’algorithme d’optimisation et sa graine.
 - La priorité régionale.
 
@@ -97,7 +100,7 @@ Utilisez des palettes personnalisées pour faire correspondre l’image réduite
 
 Les profils de filaments de peinture automatique sont des jeux nommés que vous pouvez enregistrer, charger, importer et exporter. Ils utilisent `.kfil` et conservent les couleurs, noms, distances de masquage, données d’étalonnage, épreuves de palette et évaluations enregistrées, ainsi que des plans de matrice d’empilements et couleurs mesurées de taille limitée lorsqu’ils sont disponibles. Les anciens profils `.kapp` restent importables. Les profils d’anciennes versions stockaient les valeurs non étalonnées sur l’échelle TD conventionnelle ; elles sont converties automatiquement (×0,1) au chargement ou à l’import.
 
-Utilisez l’**icône d’importation** de la barre de profils pour importer un fichier. Un ancien fichier de même identifiant sans données d’apparence est importé comme copie distincte renommée au lieu d’effacer les observations d’étalonnage plus récentes ; en cas d’échec de stockage, la liste existante reste inchangée et un message d’erreur apparaît. Utilisez l’**icône de téléchargement** pour exporter le jeu de filaments actuel. Les fichiers exportés utilisent `.kfil` par défaut. Si le profil chargé contient des modifications de filaments non enregistrées, l’export crée un nouveau profil « modifications non enregistrées », sans les observations d’apparence liées aux anciennes identités de filaments.
+Utilisez l’**icône d’importation** de la barre de profils et choisissez **Depuis un fichier…** pour importer un fichier, ou **Profils de la communauté…** pour [télécharger un profil partagé](community-profiles). Un ancien fichier de même identifiant sans données d’apparence est importé comme copie distincte renommée au lieu d’effacer les observations d’étalonnage plus récentes ; en cas d’échec de stockage, la liste existante reste inchangée et un message d’erreur apparaît. Utilisez l’**icône de téléchargement** pour exporter le jeu de filaments actuel. Les fichiers exportés utilisent `.kfil` par défaut. Si le profil chargé contient des modifications de filaments non enregistrées, l’export crée un nouveau profil « modifications non enregistrées », sans les observations d’apparence liées aux anciennes identités de filaments.
 
 ### Formats d’import pris en charge
 
@@ -120,7 +123,7 @@ Un bref bilan du nombre de profils importés, remplacés, ignorés ou renommés 
 
 ### Importer depuis HueForge
 
-Les exports de bibliothèque de bobines HueForge (`.csv` ou `.tsv`) sont directement importables. Utilisez **Export Spools** dans HueForge pour enregistrer un CSV, puis cliquez sur l’icône d’importation de la barre de profils de peinture automatique et sélectionnez le fichier. Le séparateur (virgule ou tabulation) est détecté automatiquement dans l’en-tête. Chaque bobine devient une entrée de filament nommée `<Brand>-<Color Name>-<Hex>`, par exemple `Inland Basic-Light Brown-#BF9C81`. Les UUID HueForge sont conservés comme identifiants de filament afin que réimporter la même bibliothèque ne crée pas de doublons. Les valeurs TD HueForge sont considérées comme des TD conventionnelles pour rétroéclairage/lithophanie et converties en distances de masquage frontales à l’import.
+Les exports de bibliothèque de bobines HueForge (`.csv` ou `.tsv`) sont directement importables. Utilisez **Export Spools** dans HueForge pour enregistrer un CSV, puis cliquez sur l’icône d’importation de la barre de profils de peinture automatique, choisissez **Depuis un fichier…** et sélectionnez le fichier. Le séparateur (virgule ou tabulation) est détecté automatiquement dans l’en-tête. Chaque bobine devient une entrée de filament nommée `<Brand>-<Color Name>-<Hex>`, par exemple `Inland Basic-Light Brown-#BF9C81`. Les UUID HueForge sont conservés comme identifiants de filament afin que réimporter la même bibliothèque ne crée pas de doublons. Les valeurs TD HueForge sont considérées comme des TD conventionnelles pour rétroéclairage/lithophanie et converties en distances de masquage frontales à l’import.
 
 ## Avis de mise à jour sur ordinateur
 

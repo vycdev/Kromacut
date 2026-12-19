@@ -39,8 +39,8 @@
                 "dir": true
             },
             "3D/3dmodel.model": {
-                "bytes": 26062,
-                "sha256": "e6c7be1fa6fe753b047a94de3cbe94da5519fc76a2320e9cd584b8abafcec8d2",
+                "bytes": 26106,
+                "sha256": "c77d199475e0258b254827cf7a08687ec9192d36068482a393e4767c3970eff8",
                 "counts": "objects 6, vertices 212, triangles 404"
             },
             "Metadata/": {
@@ -55,8 +55,8 @@
                 "sha256": "496c949b4b51c5df9e00d23db267faf50fd143a055c75b9d0f6bac5612a3d1ee"
             },
             "Metadata/project_settings.config": {
-                "bytes": 1017,
-                "sha256": "6f55a165dc5b38595ad173c3c5d659c7d721c5b3d8680ee6f1c8eeecb2580829"
+                "bytes": 1068,
+                "sha256": "09e5bd606306865090d108738a793b1105d3ad1eddfd3132c82c86d1977e2bed"
             },
             "Metadata/kromacut-note.json": {
                 "bytes": 7,
@@ -93,8 +93,8 @@
                 "dir": true
             },
             "3D/3dmodel.model": {
-                "bytes": 33755,
-                "sha256": "30c869d2a497d4d358a7174dd3dd99da2baf3545ffc97f7791cf72e2e99cc49a",
+                "bytes": 33805,
+                "sha256": "9f11cccfb24a7da2c2832b749693a9e042e54cbea34b1bcee9e3319d29c00957",
                 "counts": "objects 6, vertices 258, triangles 496"
             },
             "Metadata/": {
@@ -109,8 +109,8 @@
                 "sha256": "496c949b4b51c5df9e00d23db267faf50fd143a055c75b9d0f6bac5612a3d1ee"
             },
             "Metadata/project_settings.config": {
-                "bytes": 1017,
-                "sha256": "6f55a165dc5b38595ad173c3c5d659c7d721c5b3d8680ee6f1c8eeecb2580829"
+                "bytes": 1068,
+                "sha256": "09e5bd606306865090d108738a793b1105d3ad1eddfd3132c82c86d1977e2bed"
             },
             "Metadata/kromacut-note.json": {
                 "bytes": 7,
@@ -146,8 +146,8 @@
                 "dir": true
             },
             "3D/3dmodel.model": {
-                "bytes": 91124,
-                "sha256": "2926d9ebb9cfbdf2bcca6dd84257d7587cb191c6b647f3a2e21b4e31e9c9bc76",
+                "bytes": 91168,
+                "sha256": "bee8c7b62dea9e561f7937976e7acc6a4805d7ba3194ee70e51839a77fbfe8b0",
                 "counts": "objects 6, vertices 730, triangles 1432"
             },
             "Metadata/": {
@@ -162,8 +162,8 @@
                 "sha256": "496c949b4b51c5df9e00d23db267faf50fd143a055c75b9d0f6bac5612a3d1ee"
             },
             "Metadata/project_settings.config": {
-                "bytes": 1017,
-                "sha256": "14d110359d9f2d53860efc0c7d57aa7a145eec7efe4af772d1fae821a2b76f8b"
+                "bytes": 1068,
+                "sha256": "691e9b30c45109d34ed1450649c9e11087758b1f967b749800004196149e78a9"
             }
         }
     },
@@ -195,8 +195,8 @@
                 "dir": true
             },
             "3D/3dmodel.model": {
-                "bytes": 130200,
-                "sha256": "dee811cf43e0fab41292233df320773856a3c426e430f889745a390bc58e3d44",
+                "bytes": 130244,
+                "sha256": "5ce5d4255e6c0bca2df0fc3898578e5990c87219a779c857378b905076a20b87",
                 "counts": "objects 7, vertices 1041, triangles 2050"
             },
             "Metadata/": {
@@ -211,8 +211,8 @@
                 "sha256": "496c949b4b51c5df9e00d23db267faf50fd143a055c75b9d0f6bac5612a3d1ee"
             },
             "Metadata/project_settings.config": {
-                "bytes": 1130,
-                "sha256": "d1054c56f0ae277c2709dad65314ae4a54ddca588142418b212e09eaa17e8695"
+                "bytes": 1181,
+                "sha256": "af5703b856704b1a4ef0aff08f227f96d88889ed13d52710a2c091c8be1ad773"
             }
         }
     },
@@ -244,8 +244,8 @@
                 "dir": true
             },
             "3D/3dmodel.model": {
-                "bytes": 254318,
-                "sha256": "12405c75a6305e5d38a43da45909d85ebf6c96348df3309315adeb3c141ee94e",
+                "bytes": 254365,
+                "sha256": "621df3302c7ed9f1c63e55b03cebbea6e150741629c2ec36ce2db9995a4f6b28",
                 "counts": "objects 7, vertices 2022, triangles 3984"
             },
             "Metadata/": {
@@ -260,8 +260,8 @@
                 "sha256": "496c949b4b51c5df9e00d23db267faf50fd143a055c75b9d0f6bac5612a3d1ee"
             },
             "Metadata/project_settings.config": {
-                "bytes": 1130,
-                "sha256": "d1054c56f0ae277c2709dad65314ae4a54ddca588142418b212e09eaa17e8695"
+                "bytes": 1181,
+                "sha256": "af5703b856704b1a4ef0aff08f227f96d88889ed13d52710a2c091c8be1ad773"
             }
         }
     },
@@ -293,8 +293,8 @@
                 "dir": true
             },
             "3D/3dmodel.model": {
-                "bytes": 21494670,
-                "sha256": "4abd353d5d63d126502b69d815a556fbd06bbb56b1a6b266574f740b8124bdf0",
+                "bytes": 21494711,
+                "sha256": "58de875732c3cc1b552749b077412eda4df04e6e09c9d604743ca54bde8e65bc",
                 "counts": "objects 2, vertices 240002, triangles 240000"
             },
             "Metadata/": {
@@ -309,8 +309,8 @@
                 "sha256": "496c949b4b51c5df9e00d23db267faf50fd143a055c75b9d0f6bac5612a3d1ee"
             },
             "Metadata/project_settings.config": {
-                "bytes": 563,
-                "sha256": "5ec43c02ed18b94d0af99b05c600f16cba63c4d14c8ce868eb7202b83d9df7c0"
+                "bytes": 614,
+                "sha256": "9f23419f513fc6b063a93c9a797153fd9c0b6c0d6ad554824fe4373b18e2ee6b"
             }
         }
     },
@@ -343,8 +343,8 @@
                 "dir": true
             },
             "3D/3dmodel.model": {
-                "bytes": 133360,
-                "sha256": "e4b9fdef319f6c09f998b0f8fc5a5c26bea0ddc58e0620124eeed445a89d2e0e",
+                "bytes": 133404,
+                "sha256": "bdfcfcfa20d73125d98de2280441907d8e64b655fe5e2a91b5c5c4d464146ab2",
                 "counts": "objects 20, vertices 1142, triangles 2100"
             },
             "Metadata/": {
@@ -359,8 +359,8 @@
                 "sha256": "496c949b4b51c5df9e00d23db267faf50fd143a055c75b9d0f6bac5612a3d1ee"
             },
             "Metadata/project_settings.config": {
-                "bytes": 3985,
-                "sha256": "ee16f2ff1f6cdb33b893f175ad6c0596b295c6f58267497d103f6aa04a88277b"
+                "bytes": 3855,
+                "sha256": "3c13d3b5ca214076707b5b3ab067862dc52eb3b3d51bf4751285f7effdd045f2"
             },
             "Metadata/custom_gcode_per_layer.xml": {
                 "bytes": 567,

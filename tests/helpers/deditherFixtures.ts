@@ -2,14 +2,14 @@ import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { logoFixturePath, readPngFixture, testAssetsRoot } from '../imageFixtures.ts';
 
-export interface DeditherFixture {
+interface DeditherFixture {
     name: string;
     width: number;
     height: number;
     rgba: Uint8ClampedArray;
 }
 
-export interface DeditherCase {
+interface DeditherCase {
     key: string;
     fixture: DeditherFixture;
     weight: number;

@@ -12,7 +12,7 @@ import {
     labOf,
 } from '../src/lib/edgeClean.ts';
 import { i18n } from '../src/lib/i18n.ts';
-import { translateRuntimeMessage } from '../src/lib/runtimeMessages.ts';
+import { translateMessage } from '../src/lib/runtimeMessages.ts';
 import {
     mergeColorStats,
     mergeSmallColors,
@@ -236,6 +236,27 @@ test('Merge small colors keeps a small distinct color (ΔE guard) and thin lines
     assert.equal(merged.target[2], 2);
 });
 
+test('Merge small colors counts a small color that grows past the threshold as kept', () => {
+    // The two greens are far from red and blue but close to each other. The smaller merges into
+    // the larger, which then covers more than 1% and stays.
+    const plan = planMergeSmallColors(
+        stats([
+            [RED, 6000],
+            [BLUE, 3900],
+            [[40, 160, 60], 60],
+            [[45, 165, 65], 50],
+        ]),
+        { thresholdPercent: 1, keepThinLines: true }
+    );
+    assert.deepEqual([...plan.target], [0, 1, 2, 2]);
+    assert.equal(plan.under, 2);
+    assert.equal(plan.merged, 1);
+    assert.equal(plan.keptDistinct, 0);
+    assert.equal(plan.keptLines, 0);
+    assert.equal(plan.keptGrown, 1);
+    assert.equal(plan.under, plan.merged + plan.keptDistinct + plan.keptLines + plan.keptGrown);
+});
+
 test('Merge small colors never merges below two colors', () => {
     const plan = planMergeSmallColors(
         stats([
@@ -426,13 +447,22 @@ test('the cleanup progress labels are localized runtime messages', async () => {
     assert.equal(en.progress.cleanEdges, 'Cleaning edges');
     assert.equal(en.progress.mergeSmallColors, 'Merging small colors');
     const hook = readFileSync('src/hooks/useColorCleanup.ts', 'utf8');
-    assert.ok(hook.includes("'Cleaning edges'") && hook.includes("'Merging small colors'"));
+    assert.ok(
+        hook.includes("messageCode('messages:progress.cleanEdges')") &&
+            hook.includes("messageCode('messages:progress.mergeSmallColors')")
+    );
     const de = JSON.parse(readFileSync('src/locales/de/messages.json', 'utf8'));
     i18n.addResourceBundle('de', 'messages', de, true, true);
     try {
         await i18n.changeLanguage('de');
-        assert.equal(translateRuntimeMessage('Cleaning edges'), de.progress.cleanEdges);
-        assert.equal(translateRuntimeMessage('Merging small colors'), de.progress.mergeSmallColors);
+        assert.equal(
+            translateMessage({ key: 'messages:progress.cleanEdges' }),
+            de.progress.cleanEdges
+        );
+        assert.equal(
+            translateMessage({ key: 'messages:progress.mergeSmallColors' }),
+            de.progress.mergeSmallColors
+        );
     } finally {
         await i18n.changeLanguage('en');
     }

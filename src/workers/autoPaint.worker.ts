@@ -1,27 +1,24 @@
 /**
  * Web Worker for auto-paint computation.
  *
- * Offloads the heavy `generateAutoLayers` call (which includes the
- * filament-order optimizer) to a background thread so the UI stays
- * responsive while the algorithm runs.
+ * Offloads Auto-paint (the appearance fit and the filament-order optimizer) to a background
+ * thread so the UI stays responsive. Both steps are the shared src/lib/autoPaintInputs.ts calls
+ * the command line runs, timed separately here for diagnostics.
  */
 
-import {
-    DEFAULT_TRANSITION_OPACITY,
-    generateAutoLayers,
-    type AutoPaintImageSwatch,
-    type AutoPaintResult,
-} from '../lib/autoPaint';
+import type { AutoPaintImageSwatch, AutoPaintResult } from '../lib/autoPaint';
 import type { AutoPaintRepeatLimit, Filament } from '../types';
 import type { OptimizerOptions } from '../lib/optimizer';
-import { fitAppearanceRankModel } from '../lib/appearanceModel';
-import { fingerprintAppearanceFilaments, type AppearanceProfileV1 } from '../lib/appearanceProfile';
+import { type AppearanceProfileV1 } from '../lib/appearanceProfile';
+import { fitAutoPaintAppearanceModel, generateAutoPaintLayers } from '../lib/autoPaintInputs';
 import {
     buildAutoPaintDiagnosticRunResult,
     type AutoPaintDiagnosticRunResultV1,
     type AutoPaintDiagnosticTimingV1,
 } from '../lib/autoPaintDiagnostics';
 import type { OptimizerDiagnosticEvent } from '../lib/optimizer';
+import { workerErrorFields } from '../lib/messageError.ts';
+import type { MessageCode } from '../types';
 
 type WorkerOptimizerOptions = Omit<OptimizerOptions, 'onProgress' | 'onDiagnostic'>;
 
@@ -35,6 +32,8 @@ export interface AutoPaintWorkerRequest {
     enhancedColorMatch?: boolean;
     maxRepeatedSwaps?: AutoPaintRepeatLimit;
     optimizerOptions?: Partial<WorkerOptimizerOptions>;
+    /** Fixed base layer filament under the stack (#95); null or missing is none. */
+    baseFilamentId?: string | null;
     /** JSON transport avoids recursively cloning a large evidence graph on the UI thread. */
     appearanceJson?: string;
     /** Legacy/direct-worker input retained for compatibility with focused tests. */
@@ -49,6 +48,8 @@ interface AutoPaintWorkerResult {
     /** Shares the result object in the same structured clone to avoid a second large message. */
     diagnosticResult?: AutoPaintDiagnosticRunResultV1;
     error?: string;
+    /** The catalog code of `error`, when it has one. */
+    errorCode?: MessageCode;
 }
 
 export interface AutoPaintWorkerProgress {
@@ -102,14 +103,7 @@ self.onmessage = (e: MessageEvent<AutoPaintWorkerRequest>) => {
             ? (JSON.parse(req.appearanceJson) as AppearanceProfileV1)
             : req.appearance;
         const fitStartedAt = performance.now();
-        const appearanceModel = fitAppearanceRankModel(appearance, {
-            filamentProfileFingerprint: fingerprintAppearanceFilaments(req.filaments),
-            layerHeight: req.layerHeight,
-            firstLayerHeight: Math.max(req.layerHeight, req.firstLayerHeight),
-            transitionOpacity:
-                req.optimizerOptions?.transitionOpacity ?? DEFAULT_TRANSITION_OPACITY,
-            filaments: req.filaments,
-        });
+        const appearanceModel = fitAutoPaintAppearanceModel({ ...req, appearance });
         const appearanceFitMs = performance.now() - fitStartedAt;
         if (req.diagnostics) {
             const diagnostic: AutoPaintWorkerDiagnostic = {
@@ -140,24 +134,21 @@ self.onmessage = (e: MessageEvent<AutoPaintWorkerRequest>) => {
         }
         const optimizerEvents: OptimizerDiagnosticEvent[] = [];
         const generationStartedAt = performance.now();
-        const result = generateAutoLayers(
-            req.filaments,
-            req.imageSwatches,
-            req.layerHeight,
-            req.firstLayerHeight,
-            req.maxHeight,
-            req.enhancedColorMatch,
-            (req.maxRepeatedSwaps ?? 0) > 0,
+        const result = generateAutoPaintLayers(
             {
-                ...req.optimizerOptions,
-                onProgress: reportProgress,
-                ...(req.diagnostics
-                    ? {
-                          onDiagnostic: (event: OptimizerDiagnosticEvent) => {
-                              optimizerEvents.push(event);
-                          },
-                      }
-                    : {}),
+                ...req,
+                appearance,
+                optimizerOptions: {
+                    ...req.optimizerOptions,
+                    onProgress: reportProgress,
+                    ...(req.diagnostics
+                        ? {
+                              onDiagnostic: (event: OptimizerDiagnosticEvent) => {
+                                  optimizerEvents.push(event);
+                              },
+                          }
+                        : {}),
+                },
             },
             appearanceModel
         );
@@ -183,7 +174,7 @@ self.onmessage = (e: MessageEvent<AutoPaintWorkerRequest>) => {
     } catch (err) {
         const response: AutoPaintWorkerResult = {
             id: req.id,
-            error: err instanceof Error ? err.message : String(err),
+            ...workerErrorFields(err),
         };
         self.postMessage(response);
     }

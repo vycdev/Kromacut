@@ -29,7 +29,9 @@
  * are and stop the cross-section walk like the image border does.
  */
 
-export interface EdgeCleanOptions {
+import { paletteColorLab } from './colorSpace.ts';
+
+interface EdgeCleanOptions {
     /** Cross-section half-width in pixels. */
     radius?: number;
     /** A core color needs at least this share of its pixels to be interior. */
@@ -57,7 +59,7 @@ export interface EdgeCleanOptions {
     lineFitMaxChromaExcess?: number;
 }
 
-export const EDGE_CLEAN_DEFAULTS: Required<EdgeCleanOptions> = {
+const EDGE_CLEAN_DEFAULTS: Required<EdgeCleanOptions> = {
     radius: 4,
     coreInteriorRatio: 0.12,
     coreMinInterior: 9,
@@ -122,21 +124,9 @@ export function countOpaqueColors(data: Uint8ClampedArray, limit = Infinity): nu
     return seen.size;
 }
 
-const SRGB_TO_LINEAR = Float64Array.from({ length: 256 }, (_, i) => {
-    const u = i / 255;
-    return u <= 0.04045 ? u / 12.92 : Math.pow((u + 0.055) / 1.055, 2.4);
-});
-const labF = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
-
 /** CIE Lab (D65) of a 0xRRGGBB color, as [L, a, b]. */
 export function labOf(rgb: number): [number, number, number] {
-    const r = SRGB_TO_LINEAR[(rgb >> 16) & 255];
-    const g = SRGB_TO_LINEAR[(rgb >> 8) & 255];
-    const b = SRGB_TO_LINEAR[rgb & 255];
-    const fx = labF((r * 0.4124564 + g * 0.3575761 + b * 0.1804375) / 0.95047);
-    const fy = labF(r * 0.2126729 + g * 0.7151522 + b * 0.072175);
-    const fz = labF((r * 0.0193339 + g * 0.119192 + b * 0.9503041) / 1.08883);
-    return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+    return paletteColorLab((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
 }
 
 /** Lab triplets for a palette, flattened: [L0, a0, b0, L1, …]. */
@@ -154,7 +144,7 @@ const DIRS: readonly (readonly [number, number, number])[] = [
     [1, -1, Math.SQRT2],
 ];
 
-export interface EdgeAnalysis {
+interface EdgeAnalysis {
     /** Output palette index per pixel (-1 where the input pixel was not fully opaque). */
     out: Int32Array;
     /** Pixels per color in the input, before duplicates fold. */

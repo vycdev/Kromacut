@@ -1,22 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openWithSample } from './helpers/sampleImage';
+import { currentSize, swatchTitles, undoButton } from './helpers/workspace';
 
-const currentSize = (page: Page) => page.getByText('Current', { exact: true }).locator('..');
 const swatchCount = (page: Page) =>
     page.getByTitle('Number of opaque color swatches (transparent excluded)');
-/** Every swatch's color and pixel count, which pins the image's color histogram. */
-const swatchTitles = (page: Page) =>
-    page
-        .locator('button[title*="alpha:"][title*="count:"]')
-        .evaluateAll((buttons) => buttons.map((b) => b.getAttribute('title')).sort());
-const undo = (page: Page) => page.getByRole('button', { name: 'Undo', exact: true });
 
 test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => localStorage.clear());
     await openWithSample(page);
-    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(currentSize(page)).toContainText('1024 × 1024');
     await page.getByTestId('image-file-input').setInputFiles('tests/assets/rocco__source.png');
-    await expect(currentSize(page)).toContainText('1000x835');
+    await expect(currentSize(page)).toContainText('1000 × 835');
     // A reduced image to clean up: K-means, 64 colors.
     await page.locator('#final-colors').fill('64');
     await page.locator('#final-colors').press('Tab');
@@ -36,7 +30,7 @@ test('@smoke Clean edges reduces the colors in one Undo step', async ({ page }) 
     await expect(swatchCount(page)).toHaveText(String(after));
     await expect(page.getByTestId('color-cleanup-clean-edges')).toBeEnabled();
 
-    await undo(page).click();
+    await undoButton(page).click();
     await expect(swatchCount(page)).toHaveText('64');
     expect(await swatchTitles(page)).toEqual(before);
     await expect(note).toHaveCount(0);
@@ -54,10 +48,8 @@ test('@smoke Merge small colors previews its count and merges in one Undo step',
         'true'
     );
     await expect(helper.getByTestId('merge-threshold')).toHaveValue('0.5');
-    await expect(helper.getByTestId('merge-under-count')).toHaveText(
-        /^\d+ colors? under the threshold$/
-    );
     const result = helper.getByTestId('merge-result-count');
+    await expect(result).toHaveText(/^→ \d+ colors?$/);
     const withLines = Number((await result.textContent())!.match(/(\d+)/)![1]);
     expect(withLines).toBeLessThan(64);
 
@@ -91,7 +83,7 @@ test('@smoke Merge small colors previews its count and merges in one Undo step',
     // The helper stays open and counts again on the merged image.
     await expect(helper.getByTestId('merge-result-count')).toHaveText(/→ \d+ colors?/);
 
-    await undo(page).click();
+    await undoButton(page).click();
     await expect(swatchCount(page)).toHaveText('64');
     expect(await swatchTitles(page)).toEqual(before);
 });

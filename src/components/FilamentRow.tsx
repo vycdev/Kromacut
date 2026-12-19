@@ -1,20 +1,20 @@
 import { useTranslation } from 'react-i18next';
 import React, { useEffect, useRef, useState } from 'react';
-import { Input } from '@/components/ui/input';
+import { Input, NumberInput } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Trash2, Wand2, ArrowRightLeft, ChevronDown, FlaskConical } from 'lucide-react';
-import { HexColorPicker } from '@/components/ui/localized-color-picker';
+import { HexColorPickerBody } from '@/components/ui/localized-color-picker';
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import type { Filament } from '../types';
 import { estimateHidingDistanceFromColor } from '../lib/colorUtils';
 import { colorEditUpdateForFilament } from '../lib/filamentUpdates';
-import { translateRuntimeMessage } from '../lib/runtimeMessages';
+import { translateMessage } from '../lib/runtimeMessages';
 import {
     activeFrontlitCalibration,
     channelHds,
     computeProfileConfidence,
-    getConfidenceLabel,
+    confidenceLabelMessage,
     getConfidenceColor,
     FRONTLIT_TD_SCALE,
     MIN_HIDING_DISTANCE,
@@ -22,6 +22,12 @@ import {
 
 const HD_MIN = MIN_HIDING_DISTANCE;
 const HD_MAX = 2;
+
+/**
+ * The HD as the field shows it, rounded to the field's 0.01 step. A measured or downloaded HD keeps
+ * its full precision until someone types a different value.
+ */
+const hdText = (hd: number) => String(Math.round(hd * 100) / 100);
 
 interface FilamentRowProps {
     filament: Filament;
@@ -36,10 +42,14 @@ function MenuItem({
     icon,
     onSelect,
     children,
+    destructive = false,
+    title,
 }: {
     icon: React.ReactNode;
     onSelect: () => void;
     children: React.ReactNode;
+    destructive?: boolean;
+    title?: string;
 }) {
     return (
         <button
@@ -47,7 +57,13 @@ function MenuItem({
             role="menuitem"
             tabIndex={-1}
             onClick={onSelect}
-            className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm text-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground cursor-pointer [&_svg]:h-4 [&_svg]:w-4 [&_svg]:flex-shrink-0 [&_svg]:text-muted-foreground"
+            title={title}
+            className={cn(
+                'flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none transition-colors cursor-pointer [&_svg]:h-4 [&_svg]:w-4 [&_svg]:flex-shrink-0',
+                destructive
+                    ? 'text-destructive hover:bg-destructive/10 focus-visible:bg-destructive/10 [&_svg]:text-destructive'
+                    : 'text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground [&_svg]:text-muted-foreground'
+            )}
         >
             {icon}
             <span className="min-w-0 flex-1">{children}</span>
@@ -64,7 +80,7 @@ const FilamentRow = React.memo(function FilamentRow({
 }: FilamentRowProps) {
     const { t } = useTranslation('printing');
     // Local state for the input value to allow free typing
-    const [localTd, setLocalTd] = useState<string>(filament.td.toString());
+    const [localTd, setLocalTd] = useState<string>(hdText(filament.td));
     // Local state for color to allow smooth dragging without frequent parent updates
     const [localColor, setLocalColor] = useState<string>(filament.color);
     // Local state for name — auto-generates from color when no custom name is set
@@ -82,7 +98,7 @@ const FilamentRow = React.memo(function FilamentRow({
         calibration: activeCalibration,
         transmissionDistance: filament.td,
     });
-    const confidenceLabel = translateRuntimeMessage(getConfidenceLabel(confidence));
+    const confidenceLabel = translateMessage(confidenceLabelMessage(confidence));
     const confidenceColorClass = getConfidenceColor(confidence);
     const isCalibrated = !!activeCalibration;
     const statusLabel = isCalibrated ? confidenceLabel : t('filamentRow.estimate');
@@ -105,7 +121,10 @@ const FilamentRow = React.memo(function FilamentRow({
     // A click elsewhere closes the TD popover without pulling focus back to the chip.
     const convertInteractedOutsideRef = useRef(false);
     const [inputFocused, setInputFocused] = useState(false);
-    const editing = inputFocused || colorOpen || convertOpen || localColor !== filament.color;
+    // The status menu counts too: Remove lives there, so removing a row mid-edit ends the
+    // edit by unmounting it rather than by a blur when the menu opens.
+    const editing =
+        inputFocused || colorOpen || convertOpen || menuOpen || localColor !== filament.color;
 
     // OS opens do not blur the active input. Hold them until drafts are committed,
     // including color changes still waiting for the debounced parent update.
@@ -123,7 +142,7 @@ const FilamentRow = React.memo(function FilamentRow({
 
     // Sync local TD state if prop changes externally
     useEffect(() => {
-        setLocalTd(filament.td.toString());
+        setLocalTd(hdText(filament.td));
     }, [filament.td]);
 
     // Sync local color state if prop changes externally
@@ -178,8 +197,14 @@ const FilamentRow = React.memo(function FilamentRow({
 
     const handleBlur = () => {
         let val = parseFloat(localTd);
+        const shown = hdText(filament.td);
         if (isNaN(val)) {
-            setLocalTd(filament.td.toString());
+            setLocalTd(shown);
+            return;
+        }
+        // Leaving the field unchanged keeps the stored HD and its calibration.
+        if (val === Number(shown)) {
+            setLocalTd(shown);
             return;
         }
         val = Math.min(HD_MAX, Math.max(HD_MIN, val));
@@ -256,7 +281,7 @@ const FilamentRow = React.memo(function FilamentRow({
     return (
         <div
             data-testid="filament-row"
-            className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-md border border-border/40 bg-card hover:border-border/80 transition-colors"
+            className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-md border border-border/40 bg-card hover:border-border/80 transition-colors max-[400px]:gap-1"
             onFocusCapture={(event) => {
                 // Portal inputs are protected by their popover's open state;
                 // unmounting them does not reliably fire a blur event.
@@ -276,7 +301,7 @@ const FilamentRow = React.memo(function FilamentRow({
             {/* Swatch and name share one group so the name keeps a usable width;
                 in a narrow sidebar the HD controls wrap below instead of
                 squeezing it. */}
-            <div className="flex min-w-[6rem] flex-1 items-center gap-1.5">
+            <div className="flex min-w-[6rem] flex-1 items-center gap-1.5 max-[400px]:min-w-19 max-[400px]:gap-1">
                 {/* Color Picker Popover */}
                 <Popover
                     open={colorOpen}
@@ -294,20 +319,13 @@ const FilamentRow = React.memo(function FilamentRow({
                         />
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-3" align="start">
-                        <div className="space-y-3">
-                            <h4 className="font-medium text-sm">{t('filamentRow.pickColor')}</h4>
-                            <HexColorPicker color={localColor} onChange={setLocalColor} />
-                            <div className="flex gap-2 items-center">
-                                <span className="text-xs text-muted-foreground">
-                                    {t('filamentRow.hex')}
-                                </span>
-                                <Input
-                                    value={localColor}
-                                    onChange={(e) => setLocalColor(e.target.value)}
-                                    className="h-7 text-xs font-mono"
-                                />
-                            </div>
-                        </div>
+                        <HexColorPickerBody
+                            title={t('filamentRow.pickColor')}
+                            color={localColor}
+                            onPickerChange={setLocalColor}
+                            onHexChange={setLocalColor}
+                            hexLabel={t('filamentRow.hex')}
+                        />
                     </PopoverContent>
                 </Popover>
 
@@ -323,11 +341,11 @@ const FilamentRow = React.memo(function FilamentRow({
                     onBlur={handleNameBlur}
                     onKeyDown={handleNameKeyDown}
                     placeholder={t('filamentRow.name')}
-                    className="h-8 text-sm flex-1 min-w-0"
+                    className="h-8 text-sm flex-1 min-w-0 text-ellipsis max-[400px]:px-1.5"
                 />
             </div>
 
-            <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5 max-[400px]:gap-1">
                 {/* Hiding Distance Input */}
                 <div
                     className="relative w-[4.25rem] flex-shrink-0"
@@ -338,17 +356,19 @@ const FilamentRow = React.memo(function FilamentRow({
                         { channels: channelText }
                     )}
                 >
-                    <Input
-                        type="number"
+                    <NumberInput
                         min={HD_MIN}
                         max={HD_MAX}
                         step={0.01}
                         data-testid="filament-hd-input"
+                        aria-label={t('filamentRow.hdInputLabel', {
+                            name: filament.name?.trim() || filament.color,
+                        })}
                         value={localTd}
                         onChange={(e) => setLocalTd(e.target.value)}
                         onBlur={handleBlur}
                         onKeyDown={handleKeyDown}
-                        className="h-8 text-sm pl-2 pr-7"
+                        className="h-8 text-sm pl-2 pr-7 max-[400px]:pl-1.5"
                     />
                     <div className="absolute right-1.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">
                         HD
@@ -410,11 +430,22 @@ const FilamentRow = React.memo(function FilamentRow({
                                         className={cn(
                                             'flex h-8 w-[5rem] items-center justify-center gap-1 rounded-md px-1 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer',
                                             isCalibrated
-                                                ? `bg-muted/50 hover:bg-muted ${confidenceColorClass}`
-                                                : 'border border-dashed border-border/60 text-muted-foreground/70 hover:border-border hover:text-muted-foreground'
+                                                ? `bg-muted/50 hover:bg-muted max-[400px]:w-auto max-[400px]:min-w-16 max-[400px]:gap-0.5 max-[400px]:px-0.5 ${confidenceColorClass}`
+                                                : 'border border-dashed border-border/60 text-muted-foreground/70 hover:border-border hover:text-muted-foreground max-[400px]:w-10.5 max-[400px]:border-border max-[400px]:text-muted-foreground'
                                         )}
                                     >
-                                        <span className="min-w-0 truncate text-[10px] font-medium">
+                                        {!isCalibrated && (
+                                            <Wand2
+                                                className="hidden size-4 max-[400px]:block"
+                                                aria-hidden
+                                            />
+                                        )}
+                                        <span
+                                            className={cn(
+                                                'min-w-0 truncate text-[10px] font-medium',
+                                                !isCalibrated && 'max-[400px]:hidden'
+                                            )}
+                                        >
                                             {statusLabel}
                                         </span>
                                         <ChevronDown
@@ -461,7 +492,7 @@ const FilamentRow = React.memo(function FilamentRow({
                                             onSelect={() => {
                                                 const estimated =
                                                     estimateHidingDistanceFromColor(localColor);
-                                                setLocalTd(estimated.toString());
+                                                setLocalTd(hdText(estimated));
                                                 onUpdate(filament.id, {
                                                     td: estimated,
                                                     calibration: undefined,
@@ -481,6 +512,22 @@ const FilamentRow = React.memo(function FilamentRow({
                                             }
                                         >
                                             {t('filamentRow.convertFromTdMenu')}
+                                        </MenuItem>
+                                        {/* Remove lives here, so the name field keeps the row's room. */}
+                                        <div
+                                            role="separator"
+                                            className="-mx-1 my-1 h-px bg-border"
+                                        />
+                                        <MenuItem
+                                            icon={<Trash2 />}
+                                            destructive
+                                            title={t('filamentRow.removeFilament')}
+                                            onSelect={() => {
+                                                setMenuOpen(false);
+                                                onRemove(filament.id);
+                                            }}
+                                        >
+                                            {t('filamentRow.removeFilament')}
                                         </MenuItem>
                                     </div>
                                 </PopoverContent>
@@ -513,8 +560,7 @@ const FilamentRow = React.memo(function FilamentRow({
                                 )}
                             </p>
                             <div className="flex gap-2">
-                                <Input
-                                    type="number"
+                                <NumberInput
                                     min={0.1}
                                     max={20}
                                     step={0.1}
@@ -537,17 +583,6 @@ const FilamentRow = React.memo(function FilamentRow({
                         </div>
                     </PopoverContent>
                 </Popover>
-
-                {/* Delete Button */}
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => onRemove(filament.id)}
-                    className="h-8 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer"
-                    title={t('filamentRow.removeFilament')}
-                >
-                    <Trash2 className="w-4 h-4" />
-                </Button>
             </div>
         </div>
     );

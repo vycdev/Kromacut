@@ -4,10 +4,14 @@ import type {
     AppearanceEffectiveOpticsModelV1,
     AppearanceSubstrateInteractionV1,
 } from '../types/appearance';
-import { channelHds, channelHdsForSubstrate, quickFrontlitChannelHds } from './calibration';
-import { deltaE2000 } from './colorDifference';
-import { linearChannelToSrgb, srgbChannelToLinear } from './colorSpace';
-import { fingerprintJson } from './fingerprint';
+import { channelHds, channelHdsForSubstrate, quickFrontlitChannelHds } from './calibration.ts';
+import { deltaE2000 } from './colorDifference.ts';
+import { linearChannelToSrgb, parseHexRgb, srgbChannelToLinear } from './colorSpace.ts';
+import { fingerprintJson } from './fingerprint.ts';
+import type { EffectiveTransitionOptics } from '../types/index.ts';
+
+/** Defined in src/types so the shared types module never imports from lib. */
+export type { EffectiveTransitionOptics };
 
 export interface EffectiveOpticsFitSample {
     id: string;
@@ -35,17 +39,6 @@ export interface ResolvedEffectiveFilamentOptics {
     color: readonly [number, number, number];
     hdChannels: readonly [number, number, number];
     transmissionExponent: number;
-}
-
-/** One contiguous run, including its conservative continuation beyond measured support. */
-export interface EffectiveTransitionOptics {
-    color: readonly [number, number, number];
-    hdChannels: readonly [number, number, number];
-    transmissionExponent: number;
-    substrateHdMultiplier: number;
-    maxFittedThickness: number;
-    fallbackColor: readonly [number, number, number];
-    fallbackHdChannels: readonly [number, number, number];
 }
 
 interface RecipeRun {
@@ -199,12 +192,7 @@ function roundModelValue(value: number): number {
 }
 
 function parseHexColor(hex: string): [number, number, number] {
-    const normalized = hex.replace(/^#/, '').padEnd(6, '0').slice(0, 6);
-    return [
-        Number.parseInt(normalized.slice(0, 2), 16) || 0,
-        Number.parseInt(normalized.slice(2, 4), 16) || 0,
-        Number.parseInt(normalized.slice(4, 6), 16) || 0,
-    ];
+    return parseHexRgb(hex) ?? [0, 0, 0];
 }
 
 function toLinear(rgb: readonly [number, number, number]): [number, number, number] {

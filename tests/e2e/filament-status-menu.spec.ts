@@ -1,27 +1,26 @@
 import { expect, test, type Page } from '@playwright/test';
 import { estimateHidingDistanceFromColor } from '../../src/lib/colorUtils';
+import { initAppStorage } from './helpers/workspace';
+import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 
-const AUTOPAINT_KEY = 'kromacut.autopaint.v1';
+const AUTOPAINT_KEY = STORAGE_KEYS.autoPaint;
 
 /** Opens 3D Auto-paint once with two seeded filaments; reloads keep what the app saved. */
 async function openWithFilaments(page: Page) {
-    await page.addInitScript((key) => {
-        if (sessionStorage.getItem('filament-status-menu-test')) return;
-        localStorage.clear();
-        localStorage.setItem('kromacut.language.v1', 'en');
-        localStorage.setItem(
-            key,
-            JSON.stringify({
+    await initAppStorage(page, {
+        onceKey: 'filament-status-menu-test',
+        storage: {
+            'kromacut.language.v1': 'en',
+            [AUTOPAINT_KEY]: {
                 schemaVersion: 2,
                 paintMode: 'autopaint',
                 filaments: [
                     { id: 'red', color: '#e02020', td: 1.5 },
                     { id: 'white', color: '#ffffff', td: 0.6 },
                 ],
-            })
-        );
-        sessionStorage.setItem('filament-status-menu-test', 'started');
-    }, AUTOPAINT_KEY);
+            },
+        },
+    });
     await page.goto('/app');
     await page.getByRole('button', { name: '3D', exact: true }).click();
     await expect(page.getByRole('tab', { name: 'Auto-paint', exact: true })).toHaveAttribute(
@@ -44,6 +43,31 @@ const savedTd = (page: Page, id: string) =>
 
 const chip = (page: Page, index = 0) => page.getByTestId('filament-status-chip').nth(index);
 const hdInput = (page: Page, index = 0) => page.getByTestId('filament-hd-input').nth(index);
+
+test('@smoke estimated and calibrated filaments stay on one row at 320px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 844 });
+    // Keep the fixture's longest confidence label as the calibration ages.
+    await page.clock.setFixedTime(new Date('2026-11-15T12:00:00Z'));
+    await openWithFilaments(page);
+    const name = page.getByTestId('filament-row').first().getByRole('textbox');
+    const checkRow = async () => {
+        const top = (await name.boundingBox())!.y;
+        expect((await hdInput(page).boundingBox())!.y).toBeCloseTo(top, 0);
+        expect((await chip(page).boundingBox())!.y).toBeCloseTo(top, 0);
+    };
+    await expect(chip(page)).toHaveAccessibleName('HD status: Estimate');
+    await expect(chip(page).getByText('Estimate')).toBeHidden();
+    await checkRow();
+
+    await page
+        .getByTestId('autopaint-profile-import-input')
+        .setInputFiles('tests/assets/filament-profiles/8_Colors_Calibrated_Frontlit.kfil');
+    const confidence = chip(page).getByText('Excellent');
+    await expect(confidence).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    expect(await confidence.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await checkRow();
+});
 
 test('@smoke the filament status chip replaces the wand and TD buttons with a keyboard menu', async ({
     page,
@@ -68,16 +92,17 @@ test('@smoke the filament status chip replaces the wand and TD buttons with a ke
         'Calibrate this filament…',
         'Estimate HD from color',
         'Convert from TD…',
+        'Remove filament',
     ]);
     await expect(menu.getByRole('menuitem').first()).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await expect(menu.getByRole('menuitem').nth(1)).toBeFocused();
     await page.keyboard.press('End');
-    await expect(menu.getByRole('menuitem').nth(2)).toBeFocused();
+    await expect(menu.getByRole('menuitem').nth(3)).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await expect(menu.getByRole('menuitem').first()).toBeFocused();
     await page.keyboard.press('ArrowUp');
-    await expect(menu.getByRole('menuitem').nth(2)).toBeFocused();
+    await expect(menu.getByRole('menuitem').nth(3)).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(menu).toHaveCount(0);
     await expect(chip(page)).toBeFocused();
@@ -88,7 +113,7 @@ test('@smoke the filament status chip replaces the wand and TD buttons with a ke
     await page.keyboard.press('Escape');
     await expect(chip(page)).toBeFocused();
     await page.keyboard.press('ArrowUp');
-    await expect(menu.getByRole('menuitem').nth(2)).toBeFocused();
+    await expect(menu.getByRole('menuitem').nth(3)).toBeFocused();
     await page.keyboard.press('Escape');
 });
 

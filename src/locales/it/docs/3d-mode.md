@@ -9,7 +9,7 @@ description: Dimensioni fisiche, pile di colori manuali, mesh e controlli dell�
 
 La modalità 3D trasforma i colori dell’immagine in strati fisici. Prepara l’immagine in 2D, scegli dimensioni e metodo di stampa, quindi fai clic su **Crea modello 3D**. Cambiare un’impostazione non rigenera automaticamente il modello visualizzato.
 
-Usa **Auto-paint** per prevedere le miscele dei tuoi filamenti reali e trovare una pila adatta all’immagine. Usa **Manuale** per scegliere personalmente l’ordine dei colori e gli spessori. A un avvio da zero il 3D si apre su **Auto-paint**; in seguito Kromacut ricorda quello usato per ultimo. Nessun metodo aziona la stampante: esporta il modello e controllalo nello slicer.
+Usa **Pittura automatica** per prevedere le miscele dei tuoi filamenti reali e trovare una pila adatta all’immagine. Usa **Manuale** per scegliere personalmente l’ordine dei colori e gli spessori. A un avvio da zero il 3D si apre su **Pittura automatica**; in seguito Kromacut ricorda quello usato per ultimo. Nessun metodo aziona la stampante: esporta il modello e controllalo nello slicer.
 
 ## Impostazioni di stampa 3D
 
@@ -20,7 +20,7 @@ La scheda mostra **Dimensione pixel** e **Larghezza linea**, poi **Altezza dello
 | **Dimensione pixel** | Millimetri per pixel dell’immagine in entrambe le direzioni orizzontali. | La riga **Modello** sotto i campi stima larghezza, altezza e profondità fisiche prima della generazione. |
 | **Altezza dello strato** | Il passo verticale regolare usato per altezze e cambi. | Deve corrispondere allo slicer. Strati più sottili offrono altezze più precise, non linee di estrusione più strette. |
 | **Primo strato** | Il primo passo sopra il piatto. | Va impostata separatamente. Il primo colore deve essere spesso almeno quanto il maggiore tra altezza regolare e altezza del primo strato. |
-| **Larghezza linea** | Larghezza di estrusione usata dai controlli dei dettagli stampabili e dal dithering dell’altezza di Auto-paint. | Usa la larghezza di linea prevista dallo slicer, non il diametro dell’ugello o la dimensione pixel. Non modifica il profilo della stampante. |
+| **Larghezza linea** | Larghezza di estrusione usata dai controlli dei dettagli stampabili e dal dithering dell’altezza della pittura automatica. | Usa la larghezza di linea prevista dallo slicer, non il diametro dell’ugello o la dimensione pixel. Non modifica il profilo della stampante. |
 | **Mesh levigata** | Trasforma i bordi a gradini dei pixel in contorni connessi levigati. | Modifica la geometria esportata, non solo l’illuminazione. Non aggiunge dettagli all’immagine e non stira la superficie. |
 | **Reimposta** | Ripristina 0,1 mm/pixel, strati regolari da 0,12 mm, primo strato da 0,2 mm, larghezza della linea da 0,42 mm e levigatura disattivata. | Riporta anche gli spessori manuali al minimo, mantenendo l’ordine attuale dei colori. |
 
@@ -32,7 +32,7 @@ Un’immagine larga 1.000 pixel a **0,1 mm/pixel** produce un modello largo circ
 
 _Schema. Dimensioni XY, risoluzione dell’immagine e larghezza di estrusione sono controlli separati._
 
-Per mantenere una larghezza di 100 mm con 2.000 pixel, usa **0,05 mm/pixel**. Più pixel possono descrivere bordi più fini, ma la stampante conserva il limite della larghezza di estrusione. Imposta **Larghezza linea** nelle **Impostazioni di stampa 3D**, quindi usa l’[anteprima dei dettagli stampabili](auto-paint#printable-detail) di Auto-paint per esaminare questo limite.
+Per mantenere una larghezza di 100 mm con 2.000 pixel, usa **0,05 mm/pixel**. Più pixel possono descrivere bordi più fini, ma la stampante conserva il limite della larghezza di estrusione. Imposta **Larghezza linea** nelle **Impostazioni di stampa 3D**, quindi usa l’[anteprima dei dettagli stampabili](auto-paint#printable-detail) della pittura automatica per esaminare questo limite.
 
 Aumentare la dimensione pixel non riduce il numero di pixel né rende intrinsecamente più economica la generazione della mesh. Per una generazione più leggera, ridimensiona o ritaglia in [modalità 2D](loading-images), oppure semplifica la tavolozza.
 
@@ -40,7 +40,7 @@ Aumentare la dimensione pixel non riduce il numero di pixel né rende intrinseca
 
 Copia la larghezza di estrusione prevista dallo slicer in **Larghezza linea**. Accetta valori da 0,1 a 2 mm. Reimpostare le **Impostazioni di stampa 3D** la riporta a 0,42 mm insieme agli altri valori predefiniti della sezione. Modificare questo campo non cambia il profilo della stampante.
 
-Auto-paint usa questa larghezza per l’anteprima degli avvisi di larghezza, la pulizia facoltativa dei puntini di colore isolati e la dimensione dei blocchi del dithering dell’altezza. I controlli per esaminare gli avvisi o escludere i puntini isolati restano in [Auto-paint](auto-paint#printable-detail). Un avviso non significa che un dettaglio verrà rimosso o non sia stampabile.
+La pittura automatica usa questa larghezza per l’anteprima degli avvisi di larghezza, la pulizia facoltativa dei puntini di colore isolati e la dimensione dei blocchi del dithering dell’altezza. I controlli per esaminare gli avvisi o escludere i puntini isolati restano in [Pittura automatica](auto-paint#printable-detail). Un avviso non significa che un dettaglio verrà rimosso o non sia stampabile.
 
 ### Altezze degli strati e limiti validi
 
@@ -50,7 +50,7 @@ Se il **Primo strato** è più sottile dell'**Altezza dello strato**, Kromacut u
 
 Cambiare **Altezza dello strato** reimposta gli spessori manuali al nuovo passo regolare, poi applica il minimo del primo colore. Cambiare **Primo strato** reimposta il primo colore al nuovo minimo. Imposta questi valori prima di regolare i cursori e ricontrolla il piano se cambiano.
 
-I campi accettano intervalli ampi: 0,01–10 mm/pixel per la dimensione pixel, 0,01–10 mm per l’altezza dello strato e 0–10 mm per il primo strato. Sono limiti di immissione, non impostazioni consigliate per la stampante; il primo colore viene comunque allineato al minimo fisico. Usa valori supportati da ugello, materiale e slicer. Un’altezza più fine modifica le ricette disponibili in Auto-paint; non rende automaticamente compatibile la calibrazione esistente.
+I campi accettano intervalli ampi: 0,01–10 mm/pixel per la dimensione pixel, 0,01–10 mm per l’altezza dello strato e 0–10 mm per il primo strato. Sono limiti di immissione, non impostazioni consigliate per la stampante; il primo colore viene comunque allineato al minimo fisico. Usa valori supportati da ugello, materiale e slicer. Un’altezza più fine modifica le ricette disponibili nella pittura automatica; non rende automaticamente compatibile la calibrazione esistente.
 
 ## Modalità manuale
 
@@ -66,7 +66,7 @@ Per esempio, imposta il nero a **0,20 mm**, il rosso a **0,16 mm** e il bianco a
 
 Trascina le righe dall’alto verso il basso nell’ordine di stampa. La prima riga parte dal piatto. Le righe successive si stampano sopra le precedenti solo dove l’immagine lo richiede, formando un rilievo a gradini. Spostare un colore cambia il materiale sottostante, l’altezza della superficie e la sequenza dei cambi. Una riga spostata al primo posto viene alzata al minimo del primo strato quando necessario.
 
-L’anteprima e l’esportazione manuali usano i colori dell’immagine, non il modello HD di Auto-paint. Uno strato sottile di rosso sul nero può risultare più scuro del campione anche se l’anteprima manuale appare rossa. Scegli materiali e spessori di conseguenza.
+L’anteprima e l’esportazione manuali usano i colori dell’immagine, non il modello HD della pittura automatica. Uno strato sottile di rosso sul nero può risultare più scuro del campione anche se l’anteprima manuale appare rossa. Scegli materiali e spessori di conseguenza.
 
 ### Regolare e reimpostare gli spessori
 
@@ -97,41 +97,41 @@ _Confronto schematico dei contorni, non una simulazione dello slicer._
 
 Usala per contorni curvi o diagonali che appaiono troppo scalettati. Lasciala disattivata per pixel art intenzionale o bordi esatti sulla griglia. Nessuna delle due scelte ripara dettagli troppo piccoli da stampare o inventa risoluzione assente nella sorgente.
 
-Mesh levigata funziona anche con [Flat Paint](flat-paint). Entrambi gli orientamenti mantengono una lastra piatta e confini condivisi tra colori; scegli un’intensità e ricrea il modello.
+Mesh levigata funziona anche con [Pittura piatta](flat-paint). Entrambi gli orientamenti mantengono una lastra piatta e confini condivisi tra colori; scegli un’intensità e ricrea il modello.
 
-## Auto-paint
+## Pittura automatica
 
-Auto-paint accetta colori reali dei filamenti e **Distanza di copertura (HD)**, prevede le miscele e associa i colori dell’immagine ad altezze stampabili. Leggi [Controlli Auto-paint](auto-paint) per tutti i controlli di filamenti, corrispondenza, dettagli e affidabilità.
+La pittura automatica accetta colori reali dei filamenti e **Distanza di copertura (HD)**, prevede le miscele e associa i colori dell’immagine ad altezze stampabili. Leggi [Controlli della pittura automatica](auto-paint) per tutti i controlli di filamenti, corrispondenza, dettagli e affidabilità.
 
-La scheda raggruppa le impostazioni in **Filamenti**, **Dimensioni**, **Corrispondenza colori**, **Metodo di stampa** e **Ottimizzatore**. Passa il puntatore sull’ⓘ accanto a un’impostazione o toccalo per una breve spiegazione.
+La scheda raggruppa le impostazioni in **Filamenti**, **Dimensioni**, **Corrispondenza colori**, **Metodo di stampa**, **Base**, **Filamento nascosto** e **Ottimizzatore**. Passa il puntatore sull’ⓘ accanto a un’impostazione o toccalo per una breve spiegazione.
 
 ## Calibrare la distanza di copertura del filamento
 
-**Calibra**, sotto l’elenco dei filamenti, apre **Distanza di copertura**, **Palette Proof** e **Stack Matrix**. Segui [Flussi di calibrazione](calibration-workflows) per stampare e registrare i risultati, oppure [Teoria della calibrazione](calibration-theory) per il modello ottico.
+**Calibra**, sotto l’elenco dei filamenti, apre **Distanza di copertura**, **Prova di tavolozza** e **Matrice di pile**. Segui [Flussi di calibrazione](calibration-workflows) per stampare e registrare i risultati, oppure [Teoria della calibrazione](calibration-theory) per il modello ottico.
 
 ## Profili filamenti
 
 I profili salvano set di filamenti con nome e dati compatibili. Le modifiche non salvate non vengono scritte automaticamente nel profilo selezionato. Vedi [Filamenti e profili](auto-paint#filament-profiles) e [file dei profili](settings-and-controls#filament-profile-files).
 
-### Modelli
+### Profili della community
 
-Profili filamento non ufficiali. Verifica i colori con le tue bobine. [Modelli](auto-paint#templates) · Bambu Lab PLA Basic / Snapmaker U1 · SnapSpeed PLA (0.08 mm)
+**Importa → Profili della community…** scarica profili filamento condivisi da altri utenti, come **Snapmaker U1 · SnapSpeed PLA** con pile misurate a 0,08 mm. Vedi [Profili della community](auto-paint#community-profiles).
 
 ## Altezza massima
 
-Il limite accorcia le transizioni di Auto-paint su confini validi degli strati, ma non può rimuovere la base opaca. Leggi [Altezza massima](auto-paint#max-height), compresa l’avvertenza sul supporto trasparente di Flat Paint.
+Il limite accorcia le transizioni della pittura automatica su confini validi degli strati, ma non può rimuovere la base opaca, a meno che non sia impostato uno **Strato di base**. Leggi [Altezza massima](auto-paint#max-height), compresa l’avvertenza sul supporto trasparente della pittura piatta.
 
 ## Dettagli stampabili
 
-Imposta **Larghezza linea** nelle **Impostazioni di stampa 3D**, quindi usa **Anteprima** in Auto-paint per esaminare le regioni sottili dei colori sorgente. **Escludi puntini di colore isolati** sostituisce facoltativamente i colori usati solo in minuscoli puntini circondati da un altro colore, mantenendo linee sottili e dettagli collegati. Gli avvisi e i conteggi dei pixel effettivamente esclusi sono mostrati separatamente. Vedi [Dettagli stampabili](auto-paint#printable-detail).
+Imposta **Larghezza linea** nelle **Impostazioni di stampa 3D**, quindi usa **Anteprima** nella pittura automatica per esaminare le regioni sottili dei colori sorgente. **Escludi puntini di colore isolati** sostituisce facoltativamente i colori usati solo in minuscoli puntini circondati da un altro colore, mantenendo linee sottili e dettagli collegati. Gli avvisi e i conteggi dei pixel effettivamente esclusi sono mostrati separatamente. Vedi [Dettagli stampabili](auto-paint#printable-detail).
 
 ## Corrispondenza colori avanzata
 
 Cerca ordini dei materiali con ripetizioni, requisiti di colori distinti o dithering spaziale dell’altezza. Queste opzioni bilanciano copertura cromatica, spessore, cambi e calcolo. Vedi [Corrispondenza colori avanzata](auto-paint#enhanced-color-matching).
 
-## Flat Paint
+## Pittura piatta
 
-Crea una lastra multimateriale anziché un rilievo a gradini, con la faccia in giù su un supporto trasparente oppure con la faccia in su senza supporto. Leggi [Flat Paint](flat-paint) prima di esportare, perché direzione di osservazione e assegnazioni degli oggetti sono importanti.
+Crea una lastra multimateriale anziché un rilievo a gradini, con la faccia in giù su un supporto trasparente oppure con la faccia in su senza supporto. Leggi [Pittura piatta](flat-paint) prima di esportare, perché direzione di osservazione e assegnazioni degli oggetti sono importanti.
 
 ## Impostazioni ottimizzatore
 
@@ -139,13 +139,13 @@ Crea una lastra multimateriale anziché un rilievo a gradini, con la faccia in g
 
 ## Zone di transizione e affidabilità
 
-Dopo il calcolo di Auto-paint, alterna il riquadro destro tra **Modello 3D** e **Risultati**. Una piccola etichetta **Obsoleto** segnala un modello creato prima dell’ultimo risultato; non blocca mai il modello. Le zone descrivono sequenze fisiche; l’affidabilità descrive dati disponibili e limiti del modello, non la precisione di stampa misurata. Vedi [Vista dei risultati](auto-paint#results-view) e [Leggere il risultato](auto-paint#transition-zones-and-confidence).
+Dopo il calcolo della pittura automatica, alterna il riquadro destro tra **Modello 3D** e **Risultati**. Una piccola etichetta **Obsoleto** segnala un modello creato prima dell’ultimo risultato; non blocca mai il modello. Le zone descrivono sequenze fisiche; l’affidabilità descrive dati disponibili e limiti del modello, non la precisione di stampa misurata. Vedi [Vista dei risultati](auto-paint#results-view) e [Leggere il risultato](auto-paint#transition-zones-and-confidence).
 
-## Palette Proof
+## Prova di tavolozza
 
 Confronta un provino stampato con colori selezionati dell’immagine e registra quali candidati corrispondono. Vedi [Flussi di calibrazione](calibration-workflows#palette-proof-compare-artwork-colors).
 
-## Stack Matrix
+## Matrice di pile
 
 Fotografa una tavola di ricette salvata, verifica l’allineamento e salva i colori misurati per pile compatibili. Vedi [Flussi di calibrazione](calibration-workflows#stack-matrix-photograph-known-recipes).
 
@@ -161,12 +161,12 @@ La fotocamera rimane appena fuori dal modello in entrambe le proiezioni. Lo zoom
 | **Ombreggiato** | Esaminare rilievo e forma illuminati. | Solo anteprima; l’illuminazione cambia il colore apparente. |
 | **Trasparente** | Vedere gli strati sovrapposti. | Solo anteprima; non rende trasparente il filamento. |
 | **Reticolo** | Esaminare i bordi dei dettagli colorati per strato. | Solo anteprima; non sono percorsi di estrusione. |
-| **Colori anteprima** | Alternare miscele simulate da Auto-paint e colori fisici dei filamenti. | Solo anteprima. Le esportazioni mantengono le assegnazioni reali dei materiali. |
+| **Colori anteprima** | Alternare miscele simulate dalla pittura automatica e colori fisici dei filamenti. | Solo anteprima. Le esportazioni mantengono le assegnazioni reali dei materiali. |
 | **Cambio camera** | Passare dalla profondità prospettica all’allineamento ortografico senza scorcio. | Solo anteprima. Angolo di vista e zoom vengono mantenuti tra le modalità. |
 | **Annulla / Ripeti** | Percorrere la cronologia condivisa delle modifiche all’immagine. | Non annulla i campi 3D o le modifiche ai filamenti. Rigenera dopo una modifica all’immagine. |
 | **Scarica** | Esportare lo STL o il 3MF generato. | Usa l’ultimo modello generato, non le impostazioni della barra laterale non applicate. |
 
-La modalità di visualizzazione e la scelta tra colori simulati e fisici vengono ricordate. **Colori anteprima** appare solo per un modello Auto-paint già generato.
+La modalità di visualizzazione e la scelta tra colori simulati e fisici vengono ricordate. **Colori anteprima** appare solo per un modello della pittura automatica già generato.
 
 ## Anteprima degli strati
 
@@ -178,8 +178,8 @@ Porta il focus su una maniglia e usa le frecce per spostarti di uno strato stamp
 
 _Schema. Nascondere uno strato sullo schermo non lo elimina mai dall’esportazione._
 
-Flat Paint ha una traccia semplice perché più materiali possono occupare lo stesso strato stampato. Orbita sotto la disposizione predefinita a faccia in giù per vedere l’immagine.
+La pittura piatta ha una traccia semplice perché più materiali possono occupare lo stesso strato stampato. Orbita sotto la disposizione predefinita a faccia in giù per vedere l’immagine.
 
-Un calcolo Auto-paint fallito può lasciare visibile l’ultima generazione riuscita. Non considerarla una prova che le nuove impostazioni abbiano funzionato. Le istruzioni di stampa usano l’istantanea generata, quando esiste. Risolvi l’errore, genera nuovamente, poi esamina ed esporta.
+Un calcolo della pittura automatica fallito può lasciare visibile l’ultima generazione riuscita. Non considerarla una prova che le nuove impostazioni abbiano funzionato. Le istruzioni di stampa usano l’istantanea generata, quando esiste. Risolvi l’errore, genera nuovamente, poi esamina ed esporta.
 
-Prosegui con: [Controlli Auto-paint](auto-paint), [Flat Paint](flat-paint) o [Generazione ed esportazione](generating-exporting-output).
+Prosegui con: [Controlli della pittura automatica](auto-paint), [Pittura piatta](flat-paint) o [Generazione ed esportazione](generating-exporting-output).

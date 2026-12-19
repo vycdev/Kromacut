@@ -1,3 +1,5 @@
+import { snapToPrintableGridRaw } from './colorSliceHeight.ts';
+
 /**
  * Quantize a height map in place, optionally distributing fractional heights
  * with block-aware Stucki diffusion. Zero pixels are transparent.
@@ -32,7 +34,8 @@ export function quantizeHeightMap(
     // Actual printability still needs checking in the slicer. Edges
     // between different quantized heights are protected from
     // dithering to avoid staircase artifacts that expose wrong
-    // colors.  When OFF, simple rounding is used.
+    // colors.  When OFF, simple rounding is used. Height maps snap without 8-decimal
+    // rounding: they become Float32 vertices directly, and exported geometry must not change.
     if (layerHeight > 0 && heightDithering) {
         // --- Step 2a: Snap everything to the grid first ---
         const snappedMap = new Float32Array(boxW * boxH);
@@ -42,10 +45,13 @@ export function quantizeHeightMap(
                 snappedMap[mi] = 0;
                 continue;
             }
-            const delta = Math.max(0, h - slicerFirstLayerHeight);
-            let s = slicerFirstLayerHeight + Math.round(delta / layerHeight) * layerHeight;
-            s = Math.max(minModelH, Math.min(maxModelH, s));
-            snappedMap[mi] = s;
+            snappedMap[mi] = snapToPrintableGridRaw(
+                h,
+                layerHeight,
+                slicerFirstLayerHeight,
+                minModelH,
+                maxModelH
+            );
         }
 
         // --- Step 2b: Identify edge pixels ---
@@ -131,19 +137,14 @@ export function quantizeHeightMap(
                 const bi = by * bW + bx;
                 if (blockCnt[bi] === 0) continue;
 
-                let snapped: number;
-                if (blockHasEdge[bi]) {
-                    // Edge block: no dithering, use simple snap
-                    const delta = Math.max(0, blockAvg[bi] - slicerFirstLayerHeight);
-                    snapped =
-                        slicerFirstLayerHeight + Math.round(delta / layerHeight) * layerHeight;
-                } else {
-                    const adjusted = blockAvg[bi] + errBuf[bi];
-                    const delta = Math.max(0, adjusted - slicerFirstLayerHeight);
-                    snapped =
-                        slicerFirstLayerHeight + Math.round(delta / layerHeight) * layerHeight;
-                }
-                snapped = Math.max(minModelH, Math.min(maxModelH, snapped));
+                // Edge blocks are not dithered: they snap their average alone.
+                let snapped = snapToPrintableGridRaw(
+                    blockHasEdge[bi] ? blockAvg[bi] : blockAvg[bi] + errBuf[bi],
+                    layerHeight,
+                    slicerFirstLayerHeight,
+                    minModelH,
+                    maxModelH
+                );
                 // Keep diffusion inside the block's original adjacent
                 // layer pair. In particular, incoming error must not
                 // dither an exact match or a calibrated anchor. The
@@ -198,10 +199,13 @@ export function quantizeHeightMap(
         for (let mi = 0; mi < boxW * boxH; mi++) {
             const h = pixelHeightMap[mi];
             if (h <= 0) continue;
-            const delta = Math.max(0, h - slicerFirstLayerHeight);
-            let snapped = slicerFirstLayerHeight + Math.round(delta / layerHeight) * layerHeight;
-            snapped = Math.max(minModelH, Math.min(maxModelH, snapped));
-            pixelHeightMap[mi] = snapped;
+            pixelHeightMap[mi] = snapToPrintableGridRaw(
+                h,
+                layerHeight,
+                slicerFirstLayerHeight,
+                minModelH,
+                maxModelH
+            );
         }
     }
 }

@@ -5,18 +5,44 @@ import { resolve } from 'node:path';
 
 import {
     parseHueForgeCSV,
+    CURRENT_PROFILE_VERSION,
+    buildProfileExportSnapshot,
+    createProfile,
+    exportProfileBlob,
+    importProfiles,
+    loadLastProfileId,
+    loadProfiles,
+    parseProfileFile,
+    profileFilamentsEqual,
+    profileFileName,
+    renameProfile,
+    sanitizeProfileFilament,
+    saveProfilesToStorage,
     repairDuplicateFilamentIds,
     type AutoPaintProfile,
 } from '../src/lib/profileManager.ts';
-import { TEMPLATE_PROFILES } from '../src/data/supplierFilaments.ts';
-import { loadViteModule } from './helpers/viteModule.ts';
+import { testWithStorage } from './helpers/memoryStorage.ts';
+import { makeFrontlitCalibration } from './helpers/appearanceFixtures.ts';
 
-type ProfileManagerModule = typeof import('../src/lib/profileManager.ts');
+const PROFILES_KEY = 'kromacut.autopaint.profiles';
+const LAST_PROFILE_KEY = 'kromacut.autopaint.lastProfileId';
 
-let profileManagerModule: Promise<ProfileManagerModule> | null = null;
+const makeAppearance = (proofId: string) => ({
+    schemaVersion: 1 as const,
+    proofs: [{ id: proofId } as never],
+    viewingSessions: [],
+    targetJudgments: [],
+    stackMatrices: [],
+});
 
-const loadProfileManager = () =>
-    (profileManagerModule ??= loadViteModule<ProfileManagerModule>('/src/lib/profileManager.ts'));
+const makeProfile = (
+    overrides: Partial<AutoPaintProfile> & Pick<AutoPaintProfile, 'id' | 'name' | 'filaments'>
+): AutoPaintProfile => ({
+    version: 3,
+    createdAt: 1,
+    updatedAt: 1,
+    ...overrides,
+});
 
 const oldPhotoCalibration = {
     measurements: [{ color: '#ffffff', rgb: [245, 240, 230], thickness: 0.4 }],
@@ -27,26 +53,11 @@ const oldPhotoCalibration = {
     calibrationDate: '2025-01-01T00:00:00.000Z',
 };
 
-function createMemoryStorage() {
-    const values = new Map<string, string>();
-    return {
-        getItem: (key: string) => (values.has(key) ? values.get(key)! : null),
-        setItem: (key: string, value: string) => {
-            values.set(key, value);
-        },
-        removeItem: (key: string) => {
-            values.delete(key);
-        },
-    };
-}
-
-test('auto-paint profile exports use kfil filenames', async () => {
-    const { profileFileName } = await loadProfileManager();
+test('auto-paint profile exports use kfil filenames', () => {
     assert.equal(profileFileName('PLA Basic White'), 'PLA_Basic_White.kfil');
 });
 
-test('OS-opened profile duplicates resolve to the saved item while preserving import safeguards', async () => {
-    const { createProfile, importProfiles } = await loadProfileManager();
+test('OS-opened profile duplicates resolve to the saved item while preserving import safeguards', () => {
     const saved = createProfile('Saved profile', [{ id: 'white', color: '#ffffff', td: 0.6 }]);
     const duplicate = { ...saved, id: 'different-id', name: 'File profile' };
     const result = importProfiles([saved], [duplicate]);
@@ -59,23 +70,13 @@ test('OS-opened profile duplicates resolve to the saved item while preserving im
     assert.deepEqual(importProfiles([saved], [null as never]).resolved, []);
 });
 
-test('dirty profile exports use a fresh id and omit incompatible appearance evidence', async () => {
-    const { buildProfileExportSnapshot } = await loadProfileManager();
-    const active: AutoPaintProfile = {
+test('dirty profile exports use a fresh id and omit incompatible appearance evidence', () => {
+    const active = makeProfile({
         id: 'saved-profile',
         name: 'Saved Profile',
-        version: 3,
         filaments: [{ id: 'old-filament', color: '#111111', td: 0.2 }],
-        appearance: {
-            schemaVersion: 1,
-            proofs: [{ id: 'saved-proof' } as never],
-            viewingSessions: [],
-            targetJudgments: [],
-            stackMatrices: [],
-        },
-        createdAt: 1,
-        updatedAt: 1,
-    };
+        appearance: makeAppearance('saved-proof'),
+    });
     const exported = buildProfileExportSnapshot(
         active,
         [{ id: 'edited-filament', color: '#222222', td: 0.3 }],
@@ -88,8 +89,7 @@ test('dirty profile exports use a fresh id and omit incompatible appearance evid
     assert.equal(exported.filaments[0].id, 'edited-filament');
 });
 
-test('profile dirty equality includes stable filament identity', async () => {
-    const { profileFilamentsEqual } = await loadProfileManager();
+test('profile dirty equality includes stable filament identity', () => {
     assert.equal(
         profileFilamentsEqual(
             [{ id: 'first-id', color: '#ffffff', td: 0.4 }],
@@ -309,17 +309,14 @@ Inland Basic\t#bf9c81\tLight Brown\t1.7`;
     assert.equal(profile.filaments[0].brand, 'Inland Basic');
 });
 
-test('auto-paint profiles can be renamed without changing filament data', async () => {
-    const { renameProfile } = await loadProfileManager();
-    const profiles: AutoPaintProfile[] = [
-        {
+test('auto-paint profiles can be renamed without changing filament data', () => {
+    const profiles = [
+        makeProfile({
             id: 'profile-1',
             name: 'Original Name',
             version: 1,
-            createdAt: 1,
-            updatedAt: 1,
             filaments: [{ id: 'filament-1', color: '#ffffff', td: 2.5 }],
-        },
+        }),
     ];
 
     const renamed = renameProfile(profiles, 'profile-1', '  New Name  ');
@@ -329,25 +326,22 @@ test('auto-paint profiles can be renamed without changing filament data', async 
     assert.ok(renamed[0].updatedAt >= profiles[0].updatedAt);
 });
 
-test('profile imports strip legacy photo calibration objects', async () => {
-    const { importProfiles } = await loadProfileManager();
+test('profile imports strip legacy photo calibration objects', () => {
     const incoming = [
-        {
+        makeProfile({
             id: 'profile-old',
             name: 'Legacy Profile',
             version: 1,
-            createdAt: 1,
-            updatedAt: 1,
             filaments: [
                 {
                     id: 'filament-old',
                     color: '#ffffff',
                     td: 3.5,
-                    calibration: oldPhotoCalibration,
+                    calibration: oldPhotoCalibration as never,
                 },
             ],
-        },
-    ] as unknown as AutoPaintProfile[];
+        }),
+    ];
 
     const result = importProfiles([], incoming);
 
@@ -355,31 +349,20 @@ test('profile imports strip legacy photo calibration objects', async () => {
     assert.equal(result.imported[0].filaments[0].calibration, undefined);
 });
 
-test('same-id legacy imports cannot erase newer appearance calibration evidence', async () => {
-    const { importProfiles } = await loadProfileManager();
-    const existing: AutoPaintProfile = {
+test('same-id legacy imports cannot erase newer appearance calibration evidence', () => {
+    const existing = makeProfile({
         id: 'calibrated-profile',
         name: 'Calibrated Profile',
-        version: 3,
         filaments: [{ id: 'filament-1', color: '#ffffff', td: 0.4 }],
-        appearance: {
-            schemaVersion: 1,
-            proofs: [{ id: 'calibrated-proof' } as never],
-            viewingSessions: [],
-            targetJudgments: [],
-            stackMatrices: [],
-        },
-        createdAt: 1,
+        appearance: makeAppearance('calibrated-proof'),
         updatedAt: 2,
-    };
-    const legacy = {
+    });
+    const legacy = makeProfile({
         id: existing.id,
         name: existing.name,
         version: 2,
         filaments: structuredClone(existing.filaments),
-        createdAt: 1,
-        updatedAt: 1,
-    } as AutoPaintProfile;
+    });
     const result = importProfiles([existing], [legacy]);
 
     assert.equal(result.overwritten.length, 0);
@@ -392,26 +375,17 @@ test('same-id legacy imports cannot erase newer appearance calibration evidence'
     assert.equal(result.imported[0].name, 'Calibrated Profile (2)');
 });
 
-test('native profile imports reject duplicate filament ids without overwriting evidence', async () => {
-    const { importProfiles, parseProfileFile } = await loadProfileManager();
-    const existing: AutoPaintProfile = {
+test('native profile imports reject duplicate filament ids without overwriting evidence', () => {
+    const existing = makeProfile({
         id: 'calibrated-profile-with-unique-filaments',
         name: 'Safe Calibrated Profile',
-        version: 3,
         filaments: [
             { id: 'white', color: '#ffffff', td: 0.4 },
             { id: 'black', color: '#000000', td: 0.1 },
         ],
-        appearance: {
-            schemaVersion: 1,
-            proofs: [{ id: 'keep-this-proof' } as never],
-            viewingSessions: [],
-            targetJudgments: [],
-            stackMatrices: [],
-        },
-        createdAt: 1,
+        appearance: makeAppearance('keep-this-proof'),
         updatedAt: 2,
-    };
+    });
     const parsed = parseProfileFile(
         JSON.stringify({
             ...existing,
@@ -431,46 +405,24 @@ test('native profile imports reject duplicate filament ids without overwriting e
     assert.deepEqual(result.skipped, ['Safe Calibrated Profile (duplicate filament ids)']);
 });
 
-test('stored profiles repair duplicate filament ids without risking later data loss', async () => {
-    const { loadProfiles, saveProfilesToStorage } = await loadProfileManager();
-    const existingStorage = Reflect.get(globalThis, 'localStorage') as
-        | ReturnType<typeof createMemoryStorage>
-        | undefined;
-    const storage = existingStorage ?? createMemoryStorage();
-    if (!existingStorage) {
-        Object.defineProperty(globalThis, 'localStorage', {
-            configurable: true,
-            value: storage,
-        });
-    }
+testWithStorage(
+    'stored profiles repair duplicate filament ids without risking later data loss',
+    (storage) => {
+        const duplicateProfile = JSON.stringify([
+            makeProfile({
+                // Exercise duplicate-id repair and reserved-profile-id migration
+                // together so both values remain stable after the single rewrite.
+                id: 'tpl_stored-duplicate-filaments',
+                name: 'Stored Invalid Profile',
+                filaments: [
+                    { id: 'duplicate', color: '#ffffff', td: 0.4 },
+                    { id: 'duplicate', color: '#000000', td: 0.1 },
+                ],
+                appearance: makeAppearance('ambiguous-proof'),
+            }),
+        ]);
 
-    const storageKey = 'kromacut.autopaint.profiles';
-    const previousProfiles = storage.getItem(storageKey);
-    const duplicateProfile = JSON.stringify([
-        {
-            // Exercise duplicate-id repair and reserved-profile-id migration
-            // together so both values remain stable after the single rewrite.
-            id: 'tpl_stored-duplicate-filaments',
-            name: 'Stored Invalid Profile',
-            version: 3,
-            createdAt: 1,
-            updatedAt: 1,
-            filaments: [
-                { id: 'duplicate', color: '#ffffff', td: 0.4 },
-                { id: 'duplicate', color: '#000000', td: 0.1 },
-            ],
-            appearance: {
-                schemaVersion: 1,
-                proofs: [{ id: 'ambiguous-proof' }],
-                viewingSessions: [],
-                targetJudgments: [],
-                stackMatrices: [],
-            },
-        },
-    ]);
-
-    try {
-        storage.setItem(storageKey, duplicateProfile);
+        storage.setItem(PROFILES_KEY, duplicateProfile);
         const loaded = loadProfiles();
         assert.equal(loaded.length, 1);
         assert.deepEqual(
@@ -485,140 +437,71 @@ test('stored profiles repair duplicate filament ids without risking later data l
             name: 'Unrelated Profile',
         };
         assert.equal(saveProfilesToStorage([...loaded, additional]), true);
-        const persisted = JSON.parse(storage.getItem(storageKey)!) as AutoPaintProfile[];
+        const persisted = JSON.parse(storage.getItem(PROFILES_KEY)!) as AutoPaintProfile[];
         assert.equal(persisted.length, 2);
         assert.deepEqual(
             persisted[0].filaments.map((filament) => filament.id),
             ['duplicate', 'duplicate-2']
         );
         assert.equal(persisted[0].appearance, undefined);
-    } finally {
-        if (previousProfiles === null) {
-            storage.removeItem(storageKey);
-        } else {
-            storage.setItem(storageKey, previousProfiles);
-        }
-        if (!existingStorage) Reflect.deleteProperty(globalThis, 'localStorage');
     }
-});
+);
 
-test('stored reserved profile migration preserves the last-selected custom profile', async () => {
-    const { loadLastProfileId, loadProfiles } = await loadProfileManager();
-    const existingStorage = Reflect.get(globalThis, 'localStorage') as
-        | ReturnType<typeof createMemoryStorage>
-        | undefined;
-    const storage = existingStorage ?? createMemoryStorage();
-    if (!existingStorage) {
-        Object.defineProperty(globalThis, 'localStorage', {
-            configurable: true,
-            value: storage,
-        });
-    }
-
-    const storageKey = 'kromacut.autopaint.profiles';
-    const lastProfileKey = 'kromacut.autopaint.lastProfileId';
-    const reservedId = 'tpl_selected-custom-profile';
-    const previousProfiles = storage.getItem(storageKey);
-    const previousLastProfileId = storage.getItem(lastProfileKey);
-    try {
+testWithStorage(
+    'stored reserved profile migration preserves the last-selected custom profile',
+    (storage) => {
+        const reservedId = 'tpl_selected-custom-profile';
         storage.setItem(
-            storageKey,
+            PROFILES_KEY,
             JSON.stringify([
-                {
+                makeProfile({
                     id: reservedId,
                     name: 'Selected Custom Profile',
-                    version: 3,
-                    createdAt: 1,
-                    updatedAt: 1,
                     filaments: [{ id: 'white', color: '#ffffff', td: 0.4 }],
-                },
+                }),
             ])
         );
-        storage.setItem(lastProfileKey, reservedId);
+        storage.setItem(LAST_PROFILE_KEY, reservedId);
 
         const loaded = loadProfiles();
         assert.equal(loaded.length, 1);
         assert.notEqual(loaded[0].id, reservedId);
         assert.equal(loadLastProfileId(), loaded[0].id);
-        const persisted = JSON.parse(storage.getItem(storageKey)!) as AutoPaintProfile[];
+        const persisted = JSON.parse(storage.getItem(PROFILES_KEY)!) as AutoPaintProfile[];
         assert.equal(persisted[0].id, loaded[0].id);
-    } finally {
-        if (previousProfiles === null) storage.removeItem(storageKey);
-        else storage.setItem(storageKey, previousProfiles);
-        if (previousLastProfileId === null) storage.removeItem(lastProfileKey);
-        else storage.setItem(lastProfileKey, previousLastProfileId);
-        if (!existingStorage) Reflect.deleteProperty(globalThis, 'localStorage');
     }
-});
+);
 
-test('reserved profile migration leaves last selection unchanged when persistence fails', async () => {
-    const { loadProfiles } = await loadProfileManager();
-    const existingStorage = Reflect.get(globalThis, 'localStorage') as
-        | ReturnType<typeof createMemoryStorage>
-        | undefined;
-    const storage = existingStorage ?? createMemoryStorage();
-    if (!existingStorage) {
-        Object.defineProperty(globalThis, 'localStorage', {
-            configurable: true,
-            value: storage,
-        });
-    }
+testWithStorage(
+    'reserved profile migration leaves last selection unchanged when persistence fails',
+    (storage) => {
+        const reservedId = 'tpl_failed-profile-migration';
+        const raw = JSON.stringify([
+            makeProfile({
+                id: reservedId,
+                name: 'Unpersisted Custom Profile',
+                filaments: [{ id: 'white', color: '#ffffff', td: 0.4 }],
+            }),
+        ]);
+        storage.setItem(PROFILES_KEY, raw);
+        storage.setItem(LAST_PROFILE_KEY, reservedId);
 
-    const storageKey = 'kromacut.autopaint.profiles';
-    const lastProfileKey = 'kromacut.autopaint.lastProfileId';
-    const reservedId = 'tpl_failed-profile-migration';
-    const raw = JSON.stringify([
-        {
-            id: reservedId,
-            name: 'Unpersisted Custom Profile',
-            version: 3,
-            createdAt: 1,
-            updatedAt: 1,
-            filaments: [{ id: 'white', color: '#ffffff', td: 0.4 }],
-        },
-    ]);
-    const previousProfiles = storage.getItem(storageKey);
-    const previousLastProfileId = storage.getItem(lastProfileKey);
-    storage.setItem(storageKey, raw);
-    storage.setItem(lastProfileKey, reservedId);
-
-    const originalSetItem = storage.setItem;
-    storage.setItem = (key: string, value: string) => {
-        if (key === storageKey) throw new Error('quota exceeded');
-        originalSetItem.call(storage, key, value);
-    };
-    try {
+        const originalSetItem = storage.setItem;
+        storage.setItem = (key: string, value: string) => {
+            if (key === PROFILES_KEY) throw new Error('quota exceeded');
+            originalSetItem.call(storage, key, value);
+        };
         const loaded = loadProfiles();
         assert.equal(loaded.length, 1);
         assert.notEqual(loaded[0].id, reservedId);
-        assert.equal(storage.getItem(storageKey), raw);
-        assert.equal(storage.getItem(lastProfileKey), reservedId);
-    } finally {
-        storage.setItem = originalSetItem;
-        if (previousProfiles === null) storage.removeItem(storageKey);
-        else storage.setItem(storageKey, previousProfiles);
-        if (previousLastProfileId === null) storage.removeItem(lastProfileKey);
-        else storage.setItem(lastProfileKey, previousLastProfileId);
-        if (!existingStorage) Reflect.deleteProperty(globalThis, 'localStorage');
+        assert.equal(storage.getItem(PROFILES_KEY), raw);
+        assert.equal(storage.getItem(LAST_PROFILE_KEY), reservedId);
     }
-});
+);
 
-test('profile creation repairs working-state collisions and storage rejects invalid profiles', async () => {
-    const { createProfile, saveProfilesToStorage } = await loadProfileManager();
-    const existingStorage = Reflect.get(globalThis, 'localStorage') as
-        | ReturnType<typeof createMemoryStorage>
-        | undefined;
-    const storage = existingStorage ?? createMemoryStorage();
-    if (!existingStorage) {
-        Object.defineProperty(globalThis, 'localStorage', {
-            configurable: true,
-            value: storage,
-        });
-    }
-
-    const storageKey = 'kromacut.autopaint.profiles';
-    const previousProfiles = storage.getItem(storageKey);
-    try {
+testWithStorage(
+    'profile creation repairs working-state collisions and storage rejects invalid profiles',
+    (storage) => {
         const created = createProfile('Recovered Working State', [
             { id: 'same', color: '#ffffff', td: 0.4 },
             { id: 'same', color: '#000000', td: 0.1 },
@@ -634,124 +517,70 @@ test('profile creation repairs working-state collisions and storage rejects inva
             filaments: created.filaments.map((filament) => ({ ...filament, id: 'collision' })),
         };
         assert.equal(saveProfilesToStorage([invalid]), false);
-        assert.deepEqual(JSON.parse(storage.getItem(storageKey)!), [created]);
-    } finally {
-        if (previousProfiles === null) {
-            storage.removeItem(storageKey);
-        } else {
-            storage.setItem(storageKey, previousProfiles);
-        }
-        if (!existingStorage) Reflect.deleteProperty(globalThis, 'localStorage');
+        assert.deepEqual(JSON.parse(storage.getItem(PROFILES_KEY)!), [created]);
     }
-});
+);
 
-test('stored auto-paint profiles strip legacy photo calibration objects on load', async () => {
-    const { loadProfiles } = await loadProfileManager();
-    const existingStorage = Reflect.get(globalThis, 'localStorage') as
-        | ReturnType<typeof createMemoryStorage>
-        | undefined;
-    const storage = existingStorage ?? createMemoryStorage();
-    if (!existingStorage) {
-        Object.defineProperty(globalThis, 'localStorage', {
-            configurable: true,
-            value: storage,
-        });
-    }
+testWithStorage(
+    'stored auto-paint profiles strip legacy photo calibration objects on load',
+    (storage) => {
+        storage.setItem(
+            PROFILES_KEY,
+            JSON.stringify([
+                makeProfile({
+                    id: 'profile-stored',
+                    name: 'Stored Legacy Profile',
+                    version: 1,
+                    filaments: [
+                        {
+                            id: 'filament-stored',
+                            color: '#ffffff',
+                            td: 3.5,
+                            calibration: oldPhotoCalibration as never,
+                        },
+                    ],
+                }),
+            ])
+        );
 
-    const previousProfiles = storage.getItem('kromacut.autopaint.profiles');
-    storage.setItem(
-        'kromacut.autopaint.profiles',
-        JSON.stringify([
-            {
-                id: 'profile-stored',
-                name: 'Stored Legacy Profile',
-                version: 1,
-                createdAt: 1,
-                updatedAt: 1,
-                filaments: [
-                    {
-                        id: 'filament-stored',
-                        color: '#ffffff',
-                        td: 3.5,
-                        calibration: oldPhotoCalibration,
-                    },
-                ],
-            },
-        ])
-    );
-
-    try {
         const loaded = loadProfiles();
         assert.equal(loaded.length, 1);
         assert.equal(loaded[0].filaments[0].calibration, undefined);
-    } finally {
-        if (previousProfiles === null) {
-            storage.removeItem('kromacut.autopaint.profiles');
-        } else {
-            storage.setItem('kromacut.autopaint.profiles', previousProfiles);
-        }
-        if (!existingStorage) Reflect.deleteProperty(globalThis, 'localStorage');
     }
-});
+);
 
-test('stored profiles reuse an unchanged sanitized snapshot and invalidate on external writes', async () => {
-    const { loadProfiles } = await loadProfileManager();
-    const existingStorage = Reflect.get(globalThis, 'localStorage') as
-        | ReturnType<typeof createMemoryStorage>
-        | undefined;
-    const storage = existingStorage ?? createMemoryStorage();
-    if (!existingStorage) {
-        Object.defineProperty(globalThis, 'localStorage', {
-            configurable: true,
-            value: storage,
-        });
-    }
+testWithStorage(
+    'stored profiles reuse an unchanged sanitized snapshot and invalidate on external writes',
+    (storage) => {
+        const storedProfile = (id: string) =>
+            JSON.stringify([
+                makeProfile({
+                    id,
+                    name: `Profile ${id}`,
+                    filaments: [{ id: 'filament', color: '#ffffff', td: 0.5 }],
+                }),
+            ]);
 
-    const storageKey = 'kromacut.autopaint.profiles';
-    const previousProfiles = storage.getItem(storageKey);
-    const storedProfile = (id: string) =>
-        JSON.stringify([
-            {
-                id,
-                name: `Profile ${id}`,
-                version: 3,
-                createdAt: 1,
-                updatedAt: 1,
-                filaments: [{ id: 'filament', color: '#ffffff', td: 0.5 }],
-            },
-        ]);
-
-    try {
-        storage.setItem(storageKey, storedProfile('cached-a'));
+        storage.setItem(PROFILES_KEY, storedProfile('cached-a'));
         const first = loadProfiles();
         assert.strictEqual(loadProfiles(), first);
 
-        storage.setItem(storageKey, storedProfile('cached-b'));
+        storage.setItem(PROFILES_KEY, storedProfile('cached-b'));
         const changed = loadProfiles();
         assert.notStrictEqual(changed, first);
         assert.equal(changed[0].id, 'cached-b');
-    } finally {
-        if (previousProfiles === null) {
-            storage.removeItem(storageKey);
-        } else {
-            storage.setItem(storageKey, previousProfiles);
-        }
-        if (!existingStorage) Reflect.deleteProperty(globalThis, 'localStorage');
     }
-});
+);
 
-test('v1 profile imports migrate uncalibrated tds to hiding distances', async () => {
-    const { importProfiles, CURRENT_PROFILE_VERSION } = await loadProfileManager();
+test('v1 profile imports migrate uncalibrated tds to hiding distances', () => {
     const incoming = [
-        {
+        makeProfile({
             id: 'profile-v1',
             name: 'Legacy Scale Profile',
             version: 1,
-            createdAt: 1,
-            updatedAt: 1,
             filaments: [{ id: 'f-uncal', color: '#ffffff', td: 4.0 }],
-        },
-    ] as unknown as AutoPaintProfile[];
+        }),
+    ];
 
     const result = importProfiles([], incoming);
     assert.equal(result.imported.length, 1);
@@ -759,30 +588,22 @@ test('v1 profile imports migrate uncalibrated tds to hiding distances', async ()
     assert.ok(Math.abs(result.imported[0].filaments[0].td - 0.4) < 1e-12);
 });
 
-test('v1 profile imports re-sync calibrated tds to the measured scalar', async () => {
-    const { importProfiles } = await loadProfileManager();
-    const calibration = {
-        opacityLayers: 6,
+test('v1 profile imports re-sync calibrated tds to the measured scalar', () => {
+    const calibration = makeFrontlitCalibration([0.4, 0.45, 0.5], {
         layerHeight: 0.08,
         firstLayerHeight: 0.16,
-        td: [0.4, 0.45, 0.5],
         tdSingleValue: 0.5,
-        jnd: 2,
-        baseColor: '#000000',
         confidence: 0.9,
-        basis: 'frontlit',
         calibrationDate: '2026-07-01T00:00:00.000Z',
-    };
+    });
     const incoming = [
-        {
+        makeProfile({
             id: 'profile-v1-cal',
             name: 'Legacy Calibrated Profile',
             version: 1,
-            createdAt: 1,
-            updatedAt: 1,
             filaments: [{ id: 'f-cal', color: '#ffffff', td: 0.5, calibration }],
-        },
-    ] as unknown as AutoPaintProfile[];
+        }),
+    ];
 
     const result = importProfiles([], incoming);
     assert.equal(result.imported.length, 1);
@@ -792,18 +613,14 @@ test('v1 profile imports re-sync calibrated tds to the measured scalar', async (
 });
 
 test('v2 profile imports are not re-scaled (double-import idempotence)', async () => {
-    const { importProfiles, exportProfileBlob, parseProfileFile, CURRENT_PROFILE_VERSION } =
-        await loadProfileManager();
     const incoming = [
-        {
+        makeProfile({
             id: 'profile-v2',
             name: 'HD Profile',
             version: CURRENT_PROFILE_VERSION,
-            createdAt: 1,
-            updatedAt: 1,
             filaments: [{ id: 'f-hd', color: '#ffffff', td: 0.4 }],
-        },
-    ] as unknown as AutoPaintProfile[];
+        }),
+    ];
 
     const first = importProfiles([], incoming);
     assert.equal(first.imported[0].filaments[0].td, 0.4);
@@ -821,9 +638,7 @@ test('v2 profile imports are not re-scaled (double-import idempotence)', async (
     assert.equal(stored!.filaments[0].td, 0.4);
 });
 
-test('calibrated frontlit fixture imports without rescaling measured hiding distances', async () => {
-    const { importProfiles, parseProfileFile, CURRENT_PROFILE_VERSION } =
-        await loadProfileManager();
+test('calibrated frontlit fixture imports without rescaling measured hiding distances', () => {
     const raw = readFileSync(
         resolve(process.cwd(), 'tests/assets/filament-profiles/8_Colors_Calibrated_Frontlit.kfil'),
         'utf8'
@@ -856,43 +671,27 @@ test('calibrated frontlit fixture imports without rescaling measured hiding dist
     }
 });
 
-test('stored v1/v2 profiles migrate to v3 without re-scaling v2 hiding distances', async () => {
-    const { loadProfiles, CURRENT_PROFILE_VERSION } = await loadProfileManager();
-    const existingStorage = Reflect.get(globalThis, 'localStorage') as
-        | ReturnType<typeof createMemoryStorage>
-        | undefined;
-    const storage = existingStorage ?? createMemoryStorage();
-    if (!existingStorage) {
-        Object.defineProperty(globalThis, 'localStorage', {
-            configurable: true,
-            value: storage,
-        });
-    }
+testWithStorage(
+    'stored v1/v2 profiles migrate to v3 without re-scaling v2 hiding distances',
+    (storage) => {
+        storage.setItem(
+            PROFILES_KEY,
+            JSON.stringify([
+                makeProfile({
+                    id: 'stored-v1',
+                    name: 'Stored Legacy Scale',
+                    version: 1,
+                    filaments: [{ id: 'f1', color: '#f7d000', td: 6.3 }],
+                }),
+                makeProfile({
+                    id: 'stored-v2',
+                    name: 'Stored HD',
+                    version: 2,
+                    filaments: [{ id: 'f2', color: '#f7d000', td: 0.63 }],
+                }),
+            ])
+        );
 
-    const previousProfiles = storage.getItem('kromacut.autopaint.profiles');
-    storage.setItem(
-        'kromacut.autopaint.profiles',
-        JSON.stringify([
-            {
-                id: 'stored-v1',
-                name: 'Stored Legacy Scale',
-                version: 1,
-                createdAt: 1,
-                updatedAt: 1,
-                filaments: [{ id: 'f1', color: '#f7d000', td: 6.3 }],
-            },
-            {
-                id: 'stored-v2',
-                name: 'Stored HD',
-                version: 2,
-                createdAt: 1,
-                updatedAt: 1,
-                filaments: [{ id: 'f2', color: '#f7d000', td: 0.63 }],
-            },
-        ])
-    );
-
-    try {
         const loaded = loadProfiles();
         assert.equal(loaded.length, 2);
         const v1 = loaded.find((p) => p.id === 'stored-v1');
@@ -902,30 +701,17 @@ test('stored v1/v2 profiles migrate to v3 without re-scaling v2 hiding distances
         assert.equal(v2!.filaments[0].td, 0.63, 'v2 td untouched');
         assert.equal(v1!.version, CURRENT_PROFILE_VERSION);
         assert.equal(v2!.version, CURRENT_PROFILE_VERSION);
-    } finally {
-        if (previousProfiles === null) {
-            storage.removeItem('kromacut.autopaint.profiles');
-        } else {
-            storage.setItem('kromacut.autopaint.profiles', previousProfiles);
-        }
-        if (!existingStorage) Reflect.deleteProperty(globalThis, 'localStorage');
     }
-});
+);
 
-test('loading a calibrated filament backfills the calibrated swatch color', async () => {
-    const { sanitizeProfileFilament } = await loadProfileManager();
-    const frontlitCalibration = {
+test('loading a calibrated filament backfills the calibrated swatch color', () => {
+    const frontlitCalibration = makeFrontlitCalibration([0.49, 0.51, 0.5], {
         opacityLayers: 7,
         layerHeight: 0.08,
         firstLayerHeight: 0.16,
-        td: [0.49, 0.51, 0.5],
-        tdSingleValue: 0.51,
-        jnd: 2,
-        baseColor: '#000000',
         confidence: 0.9,
-        basis: 'frontlit',
         calibrationDate: '2026-07-02T00:00:00.000Z',
-    };
+    });
     // Legacy record (no filamentColor) → backfilled with the current color.
     const legacy = sanitizeProfileFilament({
         id: 'f',
@@ -946,45 +732,38 @@ test('loading a calibrated filament backfills the calibrated swatch color', asyn
     assert.equal(stamped!.calibration!.filamentColor, '#ffffff');
 });
 
-test('loading a filament rejects non-positive hiding distances', async () => {
-    const { sanitizeProfileFilament } = await loadProfileManager();
-
+test('loading a filament rejects non-positive hiding distances', () => {
     assert.equal(sanitizeProfileFilament({ id: 'zero', color: '#ffffff', td: 0 }), null);
     assert.equal(sanitizeProfileFilament({ id: 'negative', color: '#ffffff', td: -0.1 }), null);
 });
 
-test('profile import re-assigns ids that collide with reserved template ids', async () => {
-    const { importProfiles } = await loadProfileManager();
-    const template = TEMPLATE_PROFILES[0];
-    const incoming: AutoPaintProfile[] = [
-        {
+test('profile import re-assigns ids that collide with reserved template ids', () => {
+    // Ids the built-in templates used stay reserved for user data.
+    const template = { id: 'tpl_bambu-pla-basic' };
+    const incoming = [
+        makeProfile({
             id: template.id,
             name: 'Sneaky Template Impersonator',
             version: 2,
-            createdAt: 1,
-            updatedAt: 1,
             filaments: [{ id: 'filament-1', color: '#123456', td: 0.15 }],
-        },
+        }),
     ];
 
-    const reserved = new Set(TEMPLATE_PROFILES.map((p) => p.id));
+    const reserved = new Set(['tpl_bambu-pla-basic']);
     const result = importProfiles([], incoming, reserved);
 
     assert.equal(result.imported.length, 1);
     assert.notEqual(result.imported[0].id, template.id);
 });
 
-test('profile import re-assigns any tpl_-prefixed id even without an explicit reserved set', async () => {
-    const { importProfiles } = await loadProfileManager();
-    const incoming: AutoPaintProfile[] = [
-        {
+test('profile import re-assigns any tpl_-prefixed id even without an explicit reserved set', () => {
+    const incoming = [
+        makeProfile({
             id: 'tpl_future-template',
             name: 'Future Template Impersonator',
             version: 2,
-            createdAt: 1,
-            updatedAt: 1,
             filaments: [{ id: 'filament-1', color: '#123456', td: 0.15 }],
-        },
+        }),
     ];
 
     const result = importProfiles([], incoming);
@@ -993,47 +772,34 @@ test('profile import re-assigns any tpl_-prefixed id even without an explicit re
     assert.notEqual(result.imported[0].id, 'tpl_future-template');
 });
 
-test('profile import keeps non-reserved ids unchanged', async () => {
-    const { importProfiles } = await loadProfileManager();
-    const incoming: AutoPaintProfile[] = [
-        {
+test('profile import keeps non-reserved ids unchanged', () => {
+    const incoming = [
+        makeProfile({
             id: 'user-profile-1',
             name: 'User Profile',
             version: 2,
-            createdAt: 1,
-            updatedAt: 1,
             filaments: [{ id: 'filament-1', color: '#123456', td: 0.15 }],
-        },
+        }),
     ];
 
-    const reserved = new Set(TEMPLATE_PROFILES.map((p) => p.id));
+    const reserved = new Set(['tpl_bambu-pla-basic']);
     const result = importProfiles([], incoming, reserved);
 
     assert.equal(result.imported[0].id, 'user-profile-1');
 });
 
-test('profile imports preserve profiles that differ only by filament brand', async () => {
-    const { importProfiles } = await loadProfileManager();
-    const makeProfile = (id: string, brand: string): AutoPaintProfile => ({
-        id,
-        name: `Profile ${brand}`,
-        version: 2,
-        createdAt: 1,
-        updatedAt: 1,
-        filaments: [
-            {
-                id: 'filament-1',
-                color: '#FFFFFF',
-                td: 0.7,
-                name: 'White',
-                brand,
-            },
-        ],
-    });
+test('profile imports preserve profiles that differ only by filament brand', () => {
+    const makeBrandProfile = (id: string, brand: string) =>
+        makeProfile({
+            id,
+            name: `Profile ${brand}`,
+            version: 2,
+            filaments: [{ id: 'filament-1', color: '#FFFFFF', td: 0.7, name: 'White', brand }],
+        });
 
     const result = importProfiles(
-        [makeProfile('profile-a', 'Brand A')],
-        [makeProfile('profile-b', 'Brand B')]
+        [makeBrandProfile('profile-a', 'Brand A')],
+        [makeBrandProfile('profile-b', 'Brand B')]
     );
 
     assert.equal(result.imported.length, 1);
@@ -1043,3 +809,143 @@ test('profile imports preserve profiles that differ only by filament brand', asy
         ['Brand A', 'Brand B']
     );
 });
+
+testWithStorage(
+    'profiles written by a newer build are saved back unchanged unless edited here',
+    (storage) => {
+        const newer = {
+            ...makeProfile({
+                id: 'from-newer-build',
+                name: 'Newer',
+                filaments: [{ id: 'n1', color: '#ffffff', td: 0.4 }],
+            }),
+            version: CURRENT_PROFILE_VERSION + 1,
+            futureField: { kept: true },
+        };
+        const newerAppearance = makeProfile({
+            id: 'newer-appearance',
+            name: 'Newer appearance',
+            filaments: [{ id: 'a1', color: '#000000', td: 0.1 }],
+            appearance: { ...makeAppearance('proof'), schemaVersion: 2 } as never,
+        });
+        const current = makeProfile({
+            id: 'current',
+            name: 'Current',
+            filaments: [{ id: 'c1', color: '#ff0000', td: 0.3 }],
+        });
+        storage.setItem(PROFILES_KEY, JSON.stringify([newer, newerAppearance, current]));
+
+        const loaded = loadProfiles();
+        assert.equal(loaded.length, 3);
+        // Renaming another profile saves the whole list; the newer records stay as stored.
+        assert.equal(saveProfilesToStorage(renameProfile(loaded, 'current', 'Renamed')), true);
+        const saved = JSON.parse(storage.getItem(PROFILES_KEY)!);
+        assert.deepEqual(saved[0], newer);
+        assert.deepEqual(saved[1], newerAppearance);
+        assert.equal(saved[2].name, 'Renamed');
+
+        // A profile edited in this build is saved in this build's format.
+        const reloaded = loadProfiles();
+        assert.equal(
+            saveProfilesToStorage(renameProfile(reloaded, 'from-newer-build', 'Edited')),
+            true
+        );
+        const edited = JSON.parse(storage.getItem(PROFILES_KEY)!)[0];
+        assert.equal(edited.name, 'Edited');
+        assert.equal(edited.version, CURRENT_PROFILE_VERSION);
+        assert.equal(edited.futureField, undefined);
+    }
+);
+
+testWithStorage(
+    "a newer build's imported profile is saved and exported as the file had it until edited",
+    (storage) => {
+        const newerFile = {
+            ...makeProfile({
+                id: 'from-newer-file',
+                name: 'Shared',
+                filaments: [{ id: 'n1', color: '#000000', td: 0.1 }],
+                appearance: { ...makeAppearance('proof'), schemaVersion: 2 } as never,
+            }),
+            version: CURRENT_PROFILE_VERSION + 1,
+            futureField: { kept: true },
+        };
+        const existing = makeProfile({
+            id: 'existing',
+            name: 'Shared',
+            filaments: [{ id: 'e1', color: '#ffffff', td: 0.3 }],
+        });
+        const result = importProfiles([existing], parseProfileFile(JSON.stringify(newerFile))!);
+        const [imported] = result.imported;
+        assert.equal(imported.name, 'Shared (2)', 'the name clash renames the import');
+
+        // Saving and exporting it unchanged keep the newer file, under its imported name.
+        assert.equal(saveProfilesToStorage(result.profiles), true);
+        const expected = { ...newerFile, name: imported.name };
+        assert.deepEqual(JSON.parse(storage.getItem(PROFILES_KEY)!)[1], expected);
+        const exported = buildProfileExportSnapshot(imported, imported.filaments, false);
+        assert.deepEqual(JSON.parse(JSON.stringify(exported)), expected);
+
+        // Editing it here saves this build's format.
+        const edited = renameProfile(result.profiles, imported.id, 'Edited');
+        assert.equal(saveProfilesToStorage(edited), true);
+        assert.equal(
+            JSON.parse(storage.getItem(PROFILES_KEY)!)[1].version,
+            CURRENT_PROFILE_VERSION
+        );
+    }
+);
+
+test("an updated newer build's file is not mistaken for the one already imported", () => {
+    const newerFile = (proofId: string) => ({
+        ...makeProfile({
+            id: 'from-newer-file',
+            name: 'Newer',
+            filaments: [{ id: 'n1', color: '#000000', td: 0.1 }],
+            appearance: { ...makeAppearance(proofId), schemaVersion: 2 } as never,
+        }),
+        version: CURRENT_PROFILE_VERSION + 1,
+    });
+    const first = importProfiles([], [newerFile('first-proof')]);
+    // The same file again matches what is saved.
+    const again = importProfiles(first.profiles, [newerFile('first-proof')]);
+    assert.equal(again.imported.length, 0);
+    assert.equal(again.resolved[0], first.imported[0]);
+    // Newer evidence this build cannot read is imported beside it, not skipped as a match.
+    const updated = importProfiles(first.profiles, [newerFile('updated-proof')]);
+    assert.equal(updated.imported.length, 1);
+    assert.equal(updated.profiles.length, 2);
+    const [copy] = updated.imported;
+    const exported = buildProfileExportSnapshot(copy, copy.filaments, false);
+    assert.match(JSON.stringify(exported), /updated-proof/);
+});
+
+testWithStorage(
+    "a newer build's unchanged profile exports as stored and is not overwritten by a same-id import",
+    (storage) => {
+        const newerAppearance = makeProfile({
+            id: 'newer-appearance',
+            name: 'Newer appearance',
+            filaments: [{ id: 'a1', color: '#000000', td: 0.1 }],
+            appearance: { ...makeAppearance('proof'), schemaVersion: 2 } as never,
+        });
+        storage.setItem(PROFILES_KEY, JSON.stringify([newerAppearance]));
+        const [loaded] = loadProfiles();
+        assert.equal(loaded.appearance, undefined, 'this build cannot read the evidence');
+
+        // Exporting it unchanged keeps the newer evidence in the backup.
+        const exported = buildProfileExportSnapshot(loaded, loaded.filaments, false);
+        assert.deepEqual(JSON.parse(JSON.stringify(exported)), newerAppearance);
+
+        // An older file with the same id is imported as a copy beside it.
+        const legacy = makeProfile({
+            id: 'newer-appearance',
+            name: 'Newer appearance',
+            filaments: [{ id: 'a1', color: '#000000', td: 0.2 }],
+        });
+        const result = importProfiles([loaded], [legacy]);
+        assert.equal(result.profiles.length, 2);
+        assert.equal(result.profiles[0], loaded);
+        assert.notEqual(result.profiles[1].id, 'newer-appearance');
+    }
+);

@@ -26,7 +26,7 @@ export interface MultiHeadScheduleEvent {
     isPrePrint?: boolean;
 }
 
-export interface BuildMultiHeadScheduleParams {
+interface BuildMultiHeadScheduleParams {
     multiHeadWindows?: WindowResult[];
     nozzleAssignments?: number[][];
     windowRunFilaments?: string[][];

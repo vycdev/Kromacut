@@ -1,90 +1,90 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import test from 'node:test';
 
-import {
-    centerWeightAt,
-    createCenterEdgeWeight,
-    createCenterWeight,
-    createEdgeWeight,
-    edgeWeightAt,
-} from '../src/lib/regionWeighting.ts';
-import { loadViteModule } from './helpers/viteModule.ts';
+import { createCenterEdgeWeight } from '../src/lib/regionWeighting.ts';
+import { clusterImageColors, deltaELab, hexToRgb, rgbToLab } from '../src/lib/autoPaint.ts';
 
-type AutoPaintModule = typeof import('../src/lib/autoPaint.ts');
-let autoPaintModule: Promise<AutoPaintModule> | null = null;
+function referenceCenterEdgeWeight(
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    strength = 0.5
+) {
+    const centerX = width / 2;
+    const centerY = height / 2;
+    const maxDistance = Math.hypot(centerX, centerY);
+    const nearestDistance =
+        maxDistance > 0
+            ? Math.hypot(
+                  Math.abs(Math.floor(width / 2) - centerX),
+                  Math.abs(Math.floor(height / 2) - centerY)
+              ) / maxDistance
+            : 0;
+    const distance = maxDistance === 0 ? 0 : Math.hypot(x - centerX, y - centerY) / maxDistance;
 
-async function loadAutoPaintModule(): Promise<AutoPaintModule> {
-    autoPaintModule ??= loadViteModule<AutoPaintModule>('/src/lib/autoPaint.ts');
-    return autoPaintModule;
+    const denominator = 2 * (1 - Math.min(0.999, Math.max(0, strength)));
+    const centerMin = Math.exp(-1 / denominator);
+    const centerMax = Math.exp(-(nearestDistance ** 2 / denominator));
+    const centerRange = centerMax - centerMin;
+    const center =
+        centerRange > 0 ? (Math.exp(-(distance ** 2 / denominator)) - centerMin) / centerRange : 1;
+
+    const edgeMin = nearestDistance ** 1.35;
+    const edgeRange = 1 - edgeMin;
+    const edge = edgeRange > 0 ? (distance ** 1.35 - edgeMin) / edgeRange : 1;
+    return { center, edge };
 }
 
-test('precomputed weight factories match the scalar helpers exactly', () => {
+test('combined center and edge weights match the radial reference formula across image sizes', () => {
+    const out = { center: 0, edge: 0 };
     for (const [width, height] of [
         [1, 1],
         [4, 4],
         [5, 3],
         [16, 9],
-    ]) {
-        const center = createCenterWeight(width, height);
-        const edge = createEdgeWeight(width, height);
-
-        for (let y = 0; y < height; y++) {
-            for (let x = 0; x < width; x++) {
-                assert.ok(Math.abs(center(x, y) - centerWeightAt(x, y, width, height)) < 1e-12);
-                assert.ok(Math.abs(edge(x, y) - edgeWeightAt(x, y, width, height)) < 1e-12);
-            }
-        }
-    }
-});
-
-test('combined center and edge weights exactly match separate lookups', () => {
-    for (const [width, height] of [
-        [1, 1],
-        [8, 5],
         [127, 96],
     ]) {
-        const center = createCenterWeight(width, height);
-        const edge = createEdgeWeight(width, height);
         const combined = createCenterEdgeWeight(width, height);
-        const out = { center: 0, edge: 0 };
         for (let y = 0; y < height; y += Math.max(1, Math.floor(height / 7))) {
             for (let x = 0; x < width; x += Math.max(1, Math.floor(width / 7))) {
                 combined(x, y, out);
-                assert.equal(out.center, center(x, y));
-                assert.equal(out.edge, edge(x, y));
+                const expected = referenceCenterEdgeWeight(x, y, width, height);
+                assert.ok(Math.abs(out.center - expected.center) < 1e-12);
+                assert.ok(Math.abs(out.edge - expected.edge) < 1e-12);
             }
         }
     }
 });
 
 test('center and edge weights favor opposite image regions', () => {
-    const width = 9;
-    const height = 9;
-    const center = centerWeightAt(4, 4, width, height);
-    const corner = centerWeightAt(0, 0, width, height);
-    const edgeCenter = edgeWeightAt(4, 4, width, height);
-    const edgeCorner = edgeWeightAt(0, 0, width, height);
+    const combined = createCenterEdgeWeight(9, 9);
+    const center = { center: 0, edge: 0 };
+    const corner = { center: 0, edge: 0 };
+    combined(4, 4, center);
+    combined(0, 0, corner);
 
-    assert.ok(center > corner, 'center mode should favor the center');
-    assert.ok(edgeCorner > edgeCenter, 'edge mode should favor the border');
+    assert.ok(center.center > corner.center, 'center mode should favor the center');
+    assert.ok(corner.edge > center.edge, 'edge mode should favor the border');
 });
 
 test('center weight strength of one remains finite', () => {
-    const center = createCenterWeight(4, 4, 1);
-    const values = Array.from({ length: 16 }, (_, index) =>
-        center(index % 4, Math.floor(index / 4))
-    );
-
-    assert.ok(values.every((value) => Number.isFinite(value)));
-    assert.ok(values.every((value) => value >= 0 && value <= 1));
+    const combined = createCenterEdgeWeight(4, 4, 1);
+    const out = { center: 0, edge: 0 };
+    for (let y = 0; y < 4; y++) {
+        for (let x = 0; x < 4; x++) {
+            combined(x, y, out);
+            assert.ok(Number.isFinite(out.center) && out.center >= 0 && out.center <= 1);
+            assert.ok(Number.isFinite(out.edge) && out.edge >= 0 && out.edge <= 1);
+        }
+    }
 });
 
-test('spatial color totals prioritize a center disc or an edge border as selected', async () => {
-    const { clusterImageColors, deltaELab, hexToRgb, rgbToLab } = await loadAutoPaintModule();
+test('spatial color totals prioritize a center disc or an edge border as selected', () => {
     const width = 25;
     const height = 25;
+    const spatialWeightFor = createCenterEdgeWeight(width, height);
+    const weights = { center: 0, edge: 0 };
     let redCenter = 0;
     let blueCenter = 0;
     let redEdge = 0;
@@ -93,14 +93,13 @@ test('spatial color totals prioritize a center disc or an edge border as selecte
     for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
             const isRedCenterDisc = Math.hypot(x - width / 2, y - height / 2) <= 9;
-            const centerWeight = centerWeightAt(x, y, width, height);
-            const edgeWeight = edgeWeightAt(x, y, width, height);
+            spatialWeightFor(x, y, weights);
             if (isRedCenterDisc) {
-                redCenter += centerWeight;
-                redEdge += edgeWeight;
+                redCenter += weights.center;
+                redEdge += weights.edge;
             } else {
-                blueCenter += centerWeight;
-                blueEdge += edgeWeight;
+                blueCenter += weights.center;
+                blueEdge += weights.edge;
             }
         }
     }
@@ -137,13 +136,4 @@ test('spatial color totals prioritize a center disc or an edge border as selecte
         weightFor(edgeClusters, blueLab) > weightFor(edgeClusters, redLab),
         'edge mode should rank the blue border above the red center disc'
     );
-});
-
-test('the auto-paint worker path does not create an image-sized region map', () => {
-    const autoPaintSource = readFileSync(resolve('src', 'lib', 'autoPaint.ts'), 'utf8');
-    const workerSource = readFileSync(resolve('src', 'workers', 'autoPaint.worker.ts'), 'utf8');
-
-    assert.doesNotMatch(autoPaintSource, /generate(?:Center|Edge)WeightedMapSimple/);
-    assert.doesNotMatch(autoPaintSource, /regionWeights/);
-    assert.doesNotMatch(workerSource, /regionWeightingMode|imageDimensions/);
 });

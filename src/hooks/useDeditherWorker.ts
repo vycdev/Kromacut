@@ -8,10 +8,12 @@
  * JavaScript, which gives the same pixels, if it cannot load or run.
  */
 
-import { useCallback, useRef } from 'react';
+import { useCallback } from 'react';
 import type { DeditherSettings } from '../lib/dedither';
 import type { DeditherJobRequest, DeditherJobResponse } from '../lib/deditherJob';
 import { getWasmEnabled } from '../lib/experimentalFeatures';
+import { runPixelJob, type PixelJob } from '../lib/workerClient';
+import { useWorkerJob } from './useWorkerJob';
 
 export interface DeditherProgress {
     pass: number;
@@ -31,96 +33,55 @@ export interface UseDeditherWorkerResult {
     cancel: () => void;
 }
 
-let nextId = 1;
 let warnedFallback = false;
 
-export function useDeditherWorker(): UseDeditherWorkerResult {
-    const workerRef = useRef<Worker | null>(null);
-    const pendingResolveRef = useRef<
-        ((result: Uint8ClampedArray<ArrayBuffer> | null) => void) | null
-    >(null);
+/** The worker job for one dedither; also used to replay project history. */
+export function deditherJob(
+    width: number,
+    height: number,
+    settings: DeditherSettings,
+    onProgress?: (progress: DeditherProgress) => void
+): PixelJob<DeditherJobRequest, DeditherJobResponse, Uint8ClampedArray<ArrayBuffer>> {
+    return {
+        createWorker: () =>
+            new Worker(new URL('../workers/dedither.worker.ts', import.meta.url), {
+                type: 'module',
+            }),
+        workerLabel: 'Dedither worker',
+        onMessage: (response) => {
+            if (response.type === 'progress') {
+                onProgress?.(response);
+                return;
+            }
+            if (response.type === 'error') throw new Error(response.error);
+            if (response.fallbackReason && !warnedFallback) {
+                warnedFallback = true;
+                console.warn(
+                    `Dedither used JavaScript instead of WebAssembly: ${response.fallbackReason}`
+                );
+            }
+            return new Uint8ClampedArray(response.pixels);
+        },
+        buildRequest: (id, buffer) => ({
+            id,
+            width,
+            height,
+            pixels: buffer,
+            settings,
+            backend: getWasmEnabled() ? 'wasm' : 'js',
+        }),
+    };
+}
 
-    const cancel = useCallback(() => {
-        workerRef.current?.terminate();
-        workerRef.current = null;
-        pendingResolveRef.current?.(null);
-        pendingResolveRef.current = null;
-    }, []);
+export function useDeditherWorker(): UseDeditherWorkerResult {
+    const { run: runJob, cancel } = useWorkerJob(false);
 
     const run = useCallback<UseDeditherWorkerResult['run']>(
-        (pixels, width, height, settings, onProgress) => {
-            cancel();
-            const id = nextId++;
-
-            return new Promise((resolve, reject) => {
-                const finish = () => {
-                    pendingResolveRef.current = null;
-                    workerRef.current?.terminate();
-                    workerRef.current = null;
-                };
-                const fail = (message: string) => {
-                    if (pendingResolveRef.current !== resolve) return;
-                    finish();
-                    reject(new Error(message));
-                };
-                pendingResolveRef.current = resolve;
-                let worker: Worker;
-                try {
-                    worker = new Worker(new URL('../workers/dedither.worker.ts', import.meta.url), {
-                        type: 'module',
-                    });
-                    workerRef.current = worker;
-                } catch (err) {
-                    fail(err instanceof Error ? err.message : String(err));
-                    return;
-                }
-
-                worker.onmessage = (e: MessageEvent<DeditherJobResponse>) => {
-                    const response = e.data;
-                    if (response.id !== id || pendingResolveRef.current !== resolve) return;
-                    if (response.type === 'progress') {
-                        onProgress?.(response);
-                    } else if (response.type === 'error') {
-                        fail(response.error);
-                    } else {
-                        finish();
-                        if (response.fallbackReason && !warnedFallback) {
-                            warnedFallback = true;
-                            console.warn(
-                                `Dedither used JavaScript instead of WebAssembly: ${response.fallbackReason}`
-                            );
-                        }
-                        resolve(new Uint8ClampedArray(response.pixels));
-                    }
-                };
-                worker.onerror = (err) => {
-                    err.preventDefault();
-                    fail(err.message || 'Dedither worker failed');
-                };
-                worker.onmessageerror = () => fail('Dedither worker returned an unreadable result');
-
-                // Transfer a buffer that holds exactly these pixels.
-                const owned =
-                    pixels.byteOffset === 0 && pixels.byteLength === pixels.buffer.byteLength
-                        ? pixels
-                        : pixels.slice();
-                const buffer = owned.buffer as ArrayBuffer;
-                const request: DeditherJobRequest = {
-                    id,
-                    width,
-                    height,
-                    pixels: buffer,
-                    settings,
-                    backend: getWasmEnabled() ? 'wasm' : 'js',
-                };
-                try {
-                    worker.postMessage(request, [buffer]);
-                } catch (err) {
-                    fail(err instanceof Error ? err.message : String(err));
-                }
-            });
-        },
-        [cancel]
+        (pixels, width, height, settings, onProgress) =>
+            runJob((signal) =>
+                runPixelJob(pixels, deditherJob(width, height, settings, onProgress), signal)
+            ),
+        [runJob]
     );
 
     return { run, cancel };

@@ -1,6 +1,7 @@
 // Lightweight image algorithms for Kromacut
 // Each function operates on an ImageData instance and returns the modified ImageData.
 
+import { bt601Luma } from './colorSpace.ts';
 import {
     PaletteGapCounter,
     createYielder,
@@ -14,14 +15,20 @@ import {
     type PaletteGap,
 } from './paletteMapping.ts';
 import {
+    COLOR_LOOKUP_MAX_COLORS,
     COLOR_PASS_MAX_COLORS,
+    KMEANS_MAX_COLORS,
+    MEDIAN_CUT_MAX_COLORS,
+    WasmColorPasses,
     WasmPassError,
+    packLargeLookup,
     packLookup,
     packRgb,
     wasmApplyLookup,
     wasmColorHistogram,
+    wasmKMeans,
+    wasmMedianCut,
     type LookupMode,
-    type WasmColorPasses,
 } from './colorPassesWasm.ts';
 
 /** sRGB (0–255 per channel) to CIE Lab, D65 white; shared with fixed-palette mapping. */
@@ -89,18 +96,20 @@ function passTick(onProgress?: (frac: number) => void) {
 
 /**
  * The opaque colors and their pixel counts, in order of first appearance, counted in WebAssembly.
- * Null when JavaScript has to count instead: no kernels, too many colors for them, or a kernel
- * failed (which drops the kernels).
+ * Null when JavaScript has to count instead: no kernels, kernels from before the hand-over of
+ * colors past their limit on an image with that many, or a kernel failed (which drops the
+ * kernels).
  */
 async function wasmHistogramAsync(
     d: Uint8ClampedArray,
     onProgress: ((frac: number) => void) | undefined,
-    wasm: WasmColorPasses | undefined
+    wasm: WasmColorPasses | undefined,
+    handOver?: boolean
 ): Promise<{ keys: Uint32Array; counts: Uint32Array } | null> {
     const kernels = wasm?.kernels;
     if (!kernels || d.length % 4 !== 0) return null;
     try {
-        const histogram = await wasmColorHistogram(kernels, d, passTick(onProgress));
+        const histogram = await wasmColorHistogram(kernels, d, passTick(onProgress), handOver);
         if (histogram) onProgress?.(1);
         return histogram;
     } catch (error) {
@@ -119,6 +128,7 @@ async function wasmEntriesAsync(
     const histogram = await wasmHistogramAsync(d, onProgress, wasm);
     if (!histogram) return null;
     const { keys, counts } = histogram;
+    // Sized up front, as `histogramToEntries` builds them too.
     const entries: HistogramEntry[] = new Array(keys.length);
     for (let i = 0; i < keys.length; i++) {
         const key = keys[i];
@@ -212,9 +222,23 @@ async function applyLookupAsync(
     wasm?: WasmColorPasses,
     mode: LookupMode = QUANTIZER_LOOKUP
 ) {
-    if (wasm?.kernels && lookup.size <= COLOR_PASS_MAX_COLORS) {
-        const { keys, values } = packLookup(lookup);
-        const start = await wasmApplyLookupAsync(d, keys, values, onProgress, wasm, mode);
+    const kernels = wasm?.kernels;
+    const packed = !kernels
+        ? null
+        : lookup.size <= COLOR_PASS_MAX_COLORS
+          ? packLookup(lookup)
+          : lookup.size <= COLOR_LOOKUP_MAX_COLORS
+            ? await packLargeLookup(kernels, lookup, createYielder())
+            : null;
+    if (wasm && packed) {
+        const start = await wasmApplyLookupAsync(
+            d,
+            packed.keys,
+            packed.values,
+            onProgress,
+            wasm,
+            mode
+        );
         if (start === null) return;
         await applyLookupJs(d, lookup, mode, start, onProgress);
     } else {
@@ -259,9 +283,11 @@ async function wasmApplyLookupAsync(
     mode: LookupMode
 ): Promise<number | null> {
     const kernels = wasm.kernels;
-    if (!kernels || d.length % 4 !== 0 || keys.length > COLOR_PASS_MAX_COLORS) return 0;
+    if (!kernels || d.length % 4 !== 0 || keys.length > COLOR_LOOKUP_MAX_COLORS) return 0;
     try {
-        await wasmApplyLookup(kernels, d, keys, values, mode, passTick(onProgress));
+        if (!(await wasmApplyLookup(kernels, d, keys, values, mode, passTick(onProgress)))) {
+            return 0;
+        }
         onProgress?.(1);
         return null;
     } catch (error) {
@@ -274,15 +300,20 @@ async function wasmApplyLookupAsync(
 
 /** Convert a histogram Map into the entry array used by all algorithms. */
 function histogramToEntries(map: Map<number, number>) {
-    const entries: { key: number; r: number; g: number; b: number; count: number }[] = [];
+    // Sized up front, like `wasmEntriesAsync`'s: the quantizers that read entries slow down once
+    // they have seen arrays of both kinds, as after a WebAssembly Apply and a JavaScript one.
+    const entries: { key: number; r: number; g: number; b: number; count: number }[] = new Array(
+        map.size
+    );
+    let i = 0;
     map.forEach((count, key) => {
-        entries.push({
+        entries[i++] = {
             key,
             r: (key >> 16) & 0xff,
             g: (key >> 8) & 0xff,
             b: key & 0xff,
             count,
-        });
+        };
     });
     return entries;
 }
@@ -306,7 +337,7 @@ export async function posterizeImageData(
         const scale = steps > 0 ? 255 / steps : 0;
         const total = d.length / 4;
         for (let i = 0; i < d.length; i += 4) {
-            const l = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            const l = bt601Luma(d[i], d[i + 1], d[i + 2]);
             const idx = steps > 0 ? Math.round((l * steps) / 255) : 0;
             const v = Math.round(idx * scale);
             d[i] = d[i + 1] = d[i + 2] = v;
@@ -374,6 +405,55 @@ export async function posterizeImageData(
     return enforcePaletteSizeAsync(data, weight, (f) => opts?.onProgress?.(0.5 + f * 0.5), opts);
 }
 
+type HistogramEntry = ReturnType<typeof histogramToEntries>[number];
+/** Source color → output RGB, as a `Map` or packed for the kernels (see `packLookup`). */
+type ColorLookup = Map<number, [number, number, number]> | PackedLookup;
+interface PackedLookup {
+    keys: Uint32Array;
+    values: Uint32Array;
+}
+
+// The quantizers differ in how they choose a color for each histogram entry.
+// All four apply the mapping in place and use Ward merging for the final count.
+async function quantizeHistogram(
+    data: ImageData,
+    weight: number,
+    opts: AlgoOptions | undefined,
+    buildLookup: (
+        entries: HistogramEntry[],
+        limit: number,
+        opts?: AlgoOptions
+    ) => ColorLookup | Promise<ColorLookup>,
+    mappingStart: 0.4 | 0.5
+) {
+    const pixels = data.data;
+    const limit = Math.max(2, Math.min(256, Math.floor(weight)));
+    const entries = await buildEntriesAsync(pixels, (f) => opts?.onProgress?.(f * 0.2), opts?.wasm);
+    if (entries.length <= limit) {
+        return enforcePaletteSizeAsync(data, limit, (f) => opts?.onProgress?.(0.2 + f * 0.8), opts);
+    }
+    opts?.onProgress?.(0.2);
+    const lookup = await buildLookup(entries, limit, opts);
+    const span = mappingStart === 0.4 ? 0.3 : 0.2;
+    const mappingProgress = (f: number) => opts?.onProgress?.(mappingStart + f * span);
+    if (lookup instanceof Map) {
+        await applyLookupAsync(pixels, lookup, mappingProgress, opts?.wasm);
+    } else {
+        // Only a WebAssembly step returns a packed lookup; the pass falls back on its own.
+        const wasm = opts?.wasm ?? new WasmColorPasses(null);
+        await applyPackedLookupAsync(
+            pixels,
+            lookup.keys,
+            lookup.values,
+            mappingProgress,
+            wasm,
+            QUANTIZER_LOOKUP
+        );
+    }
+    opts?.onProgress?.(0.7);
+    return enforcePaletteSizeAsync(data, limit, (f) => opts?.onProgress?.(0.7 + f * 0.3), opts);
+}
+
 /**
  * Median-cut quantization: builds a palette of up to `weight` colors
  * by recursively splitting color boxes along the longest channel at the
@@ -384,23 +464,57 @@ export async function medianCutImageData(
     weight: number,
     opts?: AlgoOptions
 ): Promise<ImageData> {
-    const d = data.data;
-    weight = Math.max(2, Math.min(256, Math.floor(weight)));
+    return quantizeHistogram(data, weight, opts, medianCutLookup, 0.4);
+}
 
-    // Build histogram of unique colors to reduce work
-    const entries = await buildEntriesAsync(d, (f) => opts?.onProgress?.(f * 0.2), opts?.wasm);
+async function medianCutLookup(
+    entries: HistogramEntry[],
+    weight: number,
+    opts?: AlgoOptions
+): Promise<ColorLookup> {
+    // A JavaScript redo after a failed kernel must not move the progress bar back.
+    const steady = { ...opts, onProgress: monotonic(opts?.onProgress) };
+    return (
+        (await wasmMedianCutLookup(entries, weight, steady)) ??
+        medianCutLookupJs(entries, weight, steady)
+    );
+}
 
-    if (entries.length <= weight) {
-        return enforcePaletteSizeAsync(
-            data,
-            weight,
-            (f) => opts?.onProgress?.(0.2 + f * 0.8),
-            opts
-        );
+/**
+ * `medianCutLookupJs` in WebAssembly, packed for the lookup pass, or null when JavaScript has to
+ * choose: no kernels or no Median Cut kernel, too many colors for them, a weight the kernel does
+ * not take, or a kernel failed (which drops the kernels).
+ */
+async function wasmMedianCutLookup(
+    entries: HistogramEntry[],
+    weight: number,
+    opts?: AlgoOptions
+): Promise<PackedLookup | null> {
+    const wasm = opts?.wasm;
+    const kernels = wasm?.kernels;
+    if (!wasm || !kernels || entries.length > MEDIAN_CUT_MAX_COLORS) return null;
+    if (!Number.isInteger(weight) || weight < 1 || weight > 256) return null;
+    const keys = new Uint32Array(entries.length);
+    const counts = new Uint32Array(entries.length);
+    for (let i = 0; i < entries.length; i++) {
+        keys[i] = entries[i].key;
+        counts[i] = entries[i].count;
     }
+    // Same progress range as the JavaScript choice: 0.2 to 0.4 of the step.
+    const progress = (f: number) => opts?.onProgress?.(0.2 + 0.2 * f);
+    try {
+        const lookup = await wasmMedianCut(kernels, keys, counts, weight, passTick(progress));
+        if (!lookup) return null;
+        progress(1);
+        return lookup;
+    } catch (error) {
+        if (!(error instanceof WasmPassError)) throw error;
+        wasm.fail(error.cause);
+        return null;
+    }
+}
 
-    opts?.onProgress?.(0.2);
-
+function medianCutLookupJs(entries: HistogramEntry[], weight: number, opts?: AlgoOptions) {
     type Box = {
         items: typeof entries;
         rMin: number;
@@ -512,15 +626,8 @@ export async function medianCutImageData(
             lookup.set(it.key, [rr, gg, bb]);
         }
     }
-
-    // apply lookup
-    await applyLookupAsync(d, lookup, (f) => opts?.onProgress?.(0.4 + f * 0.3), opts?.wasm);
-    opts?.onProgress?.(0.7);
-
-    return enforcePaletteSizeAsync(data, weight, (f) => opts?.onProgress?.(0.7 + f * 0.3), opts);
+    return lookup;
 }
-
-// (default export consolidated at end)
 
 /**
  * K-means color quantization (weighted by pixel counts).
@@ -531,21 +638,58 @@ export async function kmeansImageData(
     weight: number,
     opts?: AlgoOptions
 ): Promise<ImageData> {
-    const d = data.data;
-    weight = Math.max(2, Math.min(256, Math.floor(weight)));
+    return quantizeHistogram(data, weight, opts, kmeansLookup, 0.5);
+}
 
-    // Build unique color entries with counts
-    const entries = await buildEntriesAsync(d, (f) => opts?.onProgress?.(f * 0.2), opts?.wasm);
+async function kmeansLookup(
+    entries: HistogramEntry[],
+    weight: number,
+    opts?: AlgoOptions
+): Promise<ColorLookup> {
+    // A JavaScript redo after a failed kernel must not move the progress bar back.
+    const steady = { ...opts, onProgress: monotonic(opts?.onProgress) };
+    return (
+        (await wasmKMeansLookup(entries, weight, steady)) ?? kmeansLookupJs(entries, weight, steady)
+    );
+}
 
-    if (entries.length <= weight)
-        return enforcePaletteSizeAsync(
-            data,
-            weight,
-            (f) => opts?.onProgress?.(0.2 + f * 0.8),
-            opts
-        );
+/**
+ * `kmeansLookupJs` in WebAssembly, packed for the lookup pass, or null when JavaScript has to
+ * choose: no kernels or no K-means kernel, too many colors for them, a weight the kernel does not
+ * take (such as NaN, which JavaScript turns into one centroid), or a kernel failed (which drops
+ * the kernels).
+ */
+async function wasmKMeansLookup(
+    entries: HistogramEntry[],
+    weight: number,
+    opts?: AlgoOptions
+): Promise<PackedLookup | null> {
+    const wasm = opts?.wasm;
+    const kernels = wasm?.kernels;
+    if (!wasm || !kernels || entries.length > KMEANS_MAX_COLORS) return null;
+    if (!Number.isInteger(weight) || weight < 1 || weight > 256) return null;
+    const keys = new Uint32Array(entries.length);
+    const counts = new Uint32Array(entries.length);
+    for (let i = 0; i < entries.length; i++) {
+        keys[i] = entries[i].key;
+        counts[i] = entries[i].count;
+    }
+    // Same progress range as the JavaScript choice: 0.2 to 0.5 of the step.
+    const progress = (f: number) => opts?.onProgress?.(0.2 + 0.3 * f);
+    try {
+        const seed = opts?.seed ?? KMEANS_SEED;
+        const values = await wasmKMeans(kernels, keys, counts, weight, seed, passTick(progress));
+        if (!values) return null;
+        progress(1);
+        return { keys, values };
+    } catch (error) {
+        if (!(error instanceof WasmPassError)) throw error;
+        wasm.fail(error.cause);
+        return null;
+    }
+}
 
-    opts?.onProgress?.(0.2);
+async function kmeansLookupJs(entries: HistogramEntry[], weight: number, opts?: AlgoOptions) {
     // helper: squared distance
     const dist2 = (
         a: { r: number; g: number; b: number },
@@ -687,12 +831,7 @@ export async function kmeansImageData(
     }
 
     opts?.onProgress?.(0.5);
-
-    // apply mapping
-    await applyLookupAsync(d, lookup, (f) => opts?.onProgress?.(0.5 + f * 0.2), opts?.wasm);
-    opts?.onProgress?.(0.7);
-
-    return enforcePaletteSizeAsync(data, weight, (f) => opts?.onProgress?.(0.7 + f * 0.3), opts);
+    return lookup;
 }
 
 /**
@@ -704,21 +843,10 @@ export async function octreeImageData(
     weight: number,
     opts?: AlgoOptions
 ): Promise<ImageData> {
-    const d = data.data;
-    weight = Math.max(2, Math.min(256, Math.floor(weight)));
+    return quantizeHistogram(data, weight, opts, octreeLookup, 0.4);
+}
 
-    // build histogram of unique colors
-    const entries = await buildEntriesAsync(d, (f) => opts?.onProgress?.(f * 0.2), opts?.wasm);
-
-    if (entries.length <= weight)
-        return enforcePaletteSizeAsync(
-            data,
-            weight,
-            (f) => opts?.onProgress?.(0.2 + f * 0.8),
-            opts
-        );
-
-    opts?.onProgress?.(0.2);
+function octreeLookup(entries: HistogramEntry[], weight: number, opts?: AlgoOptions) {
     const MAX_DEPTH = 8;
 
     type Node = {
@@ -848,21 +976,8 @@ export async function octreeImageData(
     }
 
     opts?.onProgress?.(0.4);
-
-    await applyLookupAsync(d, lookup, (f) => opts?.onProgress?.(0.4 + f * 0.3), opts?.wasm);
-    opts?.onProgress?.(0.7);
-
-    return enforcePaletteSizeAsync(data, weight, (f) => opts?.onProgress?.(0.7 + f * 0.3), opts);
+    return lookup;
 }
-
-export default {
-    posterizeImageData,
-    medianCutImageData,
-    kmeansImageData,
-    octreeImageData,
-    wuImageData,
-    mapImageToPalette,
-};
 
 /**
  * Wu color quantization (fast, high-quality). Builds 3D moments over a
@@ -874,21 +989,10 @@ export async function wuImageData(
     weight: number,
     opts?: AlgoOptions
 ): Promise<ImageData> {
-    const d = data.data;
-    weight = Math.max(2, Math.min(256, Math.floor(weight)));
+    return quantizeHistogram(data, weight, opts, wuLookup, 0.5);
+}
 
-    // Build histogram of unique colors to reduce work (weighted entries)
-    const entries = await buildEntriesAsync(d, (f) => opts?.onProgress?.(f * 0.2), opts?.wasm);
-
-    if (entries.length <= weight)
-        return enforcePaletteSizeAsync(
-            data,
-            weight,
-            (f) => opts?.onProgress?.(0.2 + f * 0.8),
-            opts
-        );
-
-    opts?.onProgress?.(0.2);
+function wuLookup(entries: HistogramEntry[], weight: number, opts?: AlgoOptions) {
     // Wu uses a 33x33x33 cube (indices 0..32) where colors are quantized by >> 3
     const SIDE = 33;
     const SIZE = SIDE * SIDE * SIDE;
@@ -915,435 +1019,138 @@ export async function wuImageData(
         m2[idx] += (e.r * e.r + e.g * e.g + e.b * e.b) * e.count;
     }
 
-    // compute cumulative moments: each cell becomes the sum over [1..r]x[1..g]x[1..b].
-    // `area*` carries the running (g, b) plane sum for the current r slice.
-    const areaW = new Float64Array(SIDE);
-    const areaR = new Float64Array(SIDE);
-    const areaG = new Float64Array(SIDE);
-    const areaB = new Float64Array(SIDE);
-    const areaM2 = new Float64Array(SIDE);
-    for (let r = 1; r < SIDE; r++) {
-        areaW.fill(0);
-        areaR.fill(0);
-        areaG.fill(0);
-        areaB.fill(0);
-        areaM2.fill(0);
-        for (let g = 1; g < SIDE; g++) {
-            let rowW = 0,
-                rowR = 0,
-                rowG = 0,
-                rowB = 0,
-                rowM2 = 0;
-            for (let b = 1; b < SIDE; b++) {
-                const idx = getIndex(r, g, b);
-                rowW += vwt[idx];
-                rowR += vmr[idx];
-                rowG += vmg[idx];
-                rowB += vmb[idx];
-                rowM2 += m2[idx];
-                areaW[b] += rowW;
-                areaR[b] += rowR;
-                areaG[b] += rowG;
-                areaB[b] += rowB;
-                areaM2[b] += rowM2;
-
-                const prev = getIndex(r - 1, g, b);
-                vwt[idx] = vwt[prev] + areaW[b];
-                vmr[idx] = vmr[prev] + areaR[b];
-                vmg[idx] = vmg[prev] + areaG[b];
-                vmb[idx] = vmb[prev] + areaB[b];
-                m2[idx] = m2[prev] + areaM2[b];
+    // Prefix sums for each weight, channel and squared magnitude use the same
+    // order of accumulation. Index zero is padding on all three axes.
+    const area = new Float64Array(SIDE);
+    for (const moment of [vwt, vmr, vmg, vmb, m2]) {
+        for (let r = 1; r < SIDE; r++) {
+            area.fill(0);
+            for (let g = 1; g < SIDE; g++) {
+                let row = 0;
+                for (let b = 1; b < SIDE; b++) {
+                    const i = getIndex(r, g, b);
+                    row += moment[i];
+                    area[b] += row;
+                    moment[i] = moment[i - SIDE * SIDE] + area[b];
+                }
             }
         }
     }
 
-    const vol = (
-        array: Float64Array,
-        r0: number,
-        r1: number,
-        g0: number,
-        g1: number,
-        b0: number,
-        b1: number
-    ) => {
-        const idx = (r: number, g: number, b: number) => getIndex(r, g, b);
-        const a = array[idx(r1, g1, b1)];
-        const b_ = array[idx(r1, g1, b0 - 1)];
-        const c = array[idx(r1, g0 - 1, b1)];
-        const d = array[idx(r0 - 1, g1, b1)];
-        const e = array[idx(r1, g0 - 1, b0 - 1)];
-        const f = array[idx(r0 - 1, g1, b0 - 1)];
-        const g_ = array[idx(r0 - 1, g0 - 1, b1)];
-        const h = array[idx(r0 - 1, g0 - 1, b0 - 1)];
-        return a - b_ - c - d + e + f + g_ - h;
-    };
+    type Box = { r0: number; r1: number; g0: number; g1: number; b0: number; b1: number };
+    function sum(values: Float64Array, { r0, r1, g0, g1, b0, b1 }: Box) {
+        return (
+            values[getIndex(r1, g1, b1)] -
+            values[getIndex(r1, g1, b0 - 1)] -
+            values[getIndex(r1, g0 - 1, b1)] -
+            values[getIndex(r0 - 1, g1, b1)] +
+            values[getIndex(r1, g0 - 1, b0 - 1)] +
+            values[getIndex(r0 - 1, g1, b0 - 1)] +
+            values[getIndex(r0 - 1, g0 - 1, b1)] -
+            values[getIndex(r0 - 1, g0 - 1, b0 - 1)]
+        );
+    }
+    const magnitude = (r: number, g: number, b: number) => r * r + g * g + b * b;
+    function variance(box: Box) {
+        const w = sum(vwt, box);
+        return w ? sum(m2, box) - magnitude(sum(vmr, box), sum(vmg, box), sum(vmb, box)) / w : 0;
+    }
 
-    const volumeWeight = (box: {
-        r0: number;
-        r1: number;
-        g0: number;
-        g1: number;
-        b0: number;
-        b1: number;
-    }) => vol(vwt, box.r0, box.r1, box.g0, box.g1, box.b0, box.b1);
-
-    const volumeMoment = (box: {
-        r0: number;
-        r1: number;
-        g0: number;
-        g1: number;
-        b0: number;
-        b1: number;
-    }) => ({
-        r: vol(vmr, box.r0, box.r1, box.g0, box.g1, box.b0, box.b1),
-        g: vol(vmg, box.r0, box.r1, box.g0, box.g1, box.b0, box.b1),
-        b: vol(vmb, box.r0, box.r1, box.g0, box.g1, box.b0, box.b1),
-    });
-
-    const volumeM2 = (box: {
-        r0: number;
-        r1: number;
-        g0: number;
-        g1: number;
-        b0: number;
-        b1: number;
-    }) => vol(m2, box.r0, box.r1, box.g0, box.g1, box.b0, box.b1);
-
-    const variance = (box: {
-        r0: number;
-        r1: number;
-        g0: number;
-        g1: number;
-        b0: number;
-        b1: number;
-    }) => {
-        const w = volumeWeight(box);
-        if (w === 0) return 0;
-        const m = volumeMoment(box);
-        const m2v = volumeM2(box);
-        const dr = m.r * m.r + m.g * m.g + m.b * m.b;
-        return m2v - dr / w;
-    };
-
-    type Box = {
-        r0: number;
-        r1: number;
-        g0: number;
-        g1: number;
-        b0: number;
-        b1: number;
-        vol?: number;
-    };
-
-    const createBox = (): Box => ({
-        r0: 1,
-        r1: SIDE - 1,
-        g0: 1,
-        g1: SIDE - 1,
-        b0: 1,
-        b1: SIDE - 1,
-    });
-
-    // maximize variance reduction for a given box along a chosen axis
-    const maximize = (box: Box, dir: 'r' | 'g' | 'b') => {
-        let bestScore = -1;
-        let bestPos = -1;
-        const wholeR = volumeMoment(box).r;
-        const wholeG = volumeMoment(box).g;
-        const wholeB = volumeMoment(box).b;
-        const wholeW = volumeWeight(box);
-
-        if (dir === 'r') {
-            for (let i = box.r0; i < box.r1; i++) {
-                const box1 = {
-                    r0: box.r0,
-                    r1: i,
-                    g0: box.g0,
-                    g1: box.g1,
-                    b0: box.b0,
-                    b1: box.b1,
-                };
-                const w1 = volumeWeight(box1);
-                const w2 = wholeW - w1;
-                if (w1 === 0 || w2 === 0) continue;
-                const m1 = volumeMoment(box1);
-                const m2_ = {
-                    r: wholeR - m1.r,
-                    g: wholeG - m1.g,
-                    b: wholeB - m1.b,
-                };
+    // Visit red, green, blue in order. Strict improvement retains the first split on ties.
+    const axes = [
+        ['r0', 'r1'],
+        ['g0', 'g1'],
+        ['b0', 'b1'],
+    ] as const;
+    function split(box: Box): [Box, Box] {
+        const w = sum(vwt, box),
+            r = sum(vmr, box),
+            g = sum(vmg, box),
+            b = sum(vmb, box);
+        let bestScore = 0;
+        let cut = 0;
+        let axis: (typeof axes)[number] = axes[0];
+        for (const candidate of axes) {
+            const [low, high] = candidate;
+            const left = { ...box };
+            for (let i = box[low]; i < box[high]; i++) {
+                left[high] = i;
+                const count = sum(vwt, left);
+                if (!count || count === w) continue;
+                const lr = sum(vmr, left),
+                    lg = sum(vmg, left),
+                    lb = sum(vmb, left);
                 const score =
-                    (m1.r * m1.r + m1.g * m1.g + m1.b * m1.b) / w1 +
-                    (m2_.r * m2_.r + m2_.g * m2_.g + m2_.b * m2_.b) / w2;
+                    magnitude(lr, lg, lb) / count + magnitude(r - lr, g - lg, b - lb) / (w - count);
                 if (score > bestScore) {
                     bestScore = score;
-                    bestPos = i;
-                }
-            }
-        } else if (dir === 'g') {
-            for (let i = box.g0; i < box.g1; i++) {
-                const box1 = {
-                    r0: box.r0,
-                    r1: box.r1,
-                    g0: box.g0,
-                    g1: i,
-                    b0: box.b0,
-                    b1: box.b1,
-                };
-                const w1 = volumeWeight(box1);
-                const w2 = wholeW - w1;
-                if (w1 === 0 || w2 === 0) continue;
-                const m1 = volumeMoment(box1);
-                const m2_ = {
-                    r: wholeR - m1.r,
-                    g: wholeG - m1.g,
-                    b: wholeB - m1.b,
-                };
-                const score =
-                    (m1.r * m1.r + m1.g * m1.g + m1.b * m1.b) / w1 +
-                    (m2_.r * m2_.r + m2_.g * m2_.g + m2_.b * m2_.b) / w2;
-                if (score > bestScore) {
-                    bestScore = score;
-                    bestPos = i;
-                }
-            }
-        } else {
-            for (let i = box.b0; i < box.b1; i++) {
-                const box1 = {
-                    r0: box.r0,
-                    r1: box.r1,
-                    g0: box.g0,
-                    g1: box.g1,
-                    b0: box.b0,
-                    b1: i,
-                };
-                const w1 = volumeWeight(box1);
-                const w2 = wholeW - w1;
-                if (w1 === 0 || w2 === 0) continue;
-                const m1 = volumeMoment(box1);
-                const m2_ = {
-                    r: wholeR - m1.r,
-                    g: wholeG - m1.g,
-                    b: wholeB - m1.b,
-                };
-                const score =
-                    (m1.r * m1.r + m1.g * m1.g + m1.b * m1.b) / w1 +
-                    (m2_.r * m2_.r + m2_.g * m2_.g + m2_.b * m2_.b) / w2;
-                if (score > bestScore) {
-                    bestScore = score;
-                    bestPos = i;
+                    axis = candidate;
+                    cut = i;
                 }
             }
         }
-        return { score: bestScore, pos: bestPos };
-    };
+        // If no split separates colors, bisect the longest axis (green wins ties, then blue).
+        if (!bestScore) {
+            const red = box.r1 - box.r0,
+                green = box.g1 - box.g0,
+                blue = box.b1 - box.b0;
+            axis = green >= red && green >= blue ? axes[1] : blue >= red ? axes[2] : axes[0];
+            cut = Math.floor((box[axis[0]] + box[axis[1]]) / 2);
+        }
+        return [
+            { ...box, [axis[1]]: cut },
+            { ...box, [axis[0]]: cut + 1 },
+        ];
+    }
 
-    // partition boxes
-    const boxes: Box[] = [createBox()];
-
+    const boxes: Box[] = [{ r0: 1, r1: SIDE - 1, g0: 1, g1: SIDE - 1, b0: 1, b1: SIDE - 1 }];
+    const variances = [variance(boxes[0])];
     while (boxes.length < weight) {
-        // find box with largest variance
-        let maxVar = -1;
-        let idx = -1;
-        for (let i = 0; i < boxes.length; i++) {
-            const v = variance(boxes[i]);
-            if (v > maxVar) {
-                maxVar = v;
-                idx = i;
-            }
-        }
-        if (idx === -1 || maxVar <= 0) break;
-
-        const box = boxes[idx];
-        // try splits along each axis
-        const rSplit = maximize(box, 'r');
-        const gSplit = maximize(box, 'g');
-        const bSplit = maximize(box, 'b');
-
-        // pick best split
-        const best = [
-            { dir: 'r', score: rSplit.score, pos: rSplit.pos },
-            { dir: 'g', score: gSplit.score, pos: gSplit.pos },
-            { dir: 'b', score: bSplit.score, pos: bSplit.pos },
-        ].sort((a, b) => b.score - a.score)[0];
-
-        if (best.score <= 0 || best.pos < 0) {
-            // Fallback median split on the largest axis to ensure progress
-            const rRange = box.r1 - box.r0;
-            const gRange = box.g1 - box.g0;
-            const bRange = box.b1 - box.b0;
-            let dir: 'r' | 'g' | 'b' = 'r';
-            if (gRange >= rRange && gRange >= bRange) dir = 'g';
-            else if (bRange >= rRange && bRange >= gRange) dir = 'b';
-            let mid = 0;
-            if (dir === 'r') mid = Math.floor((box.r0 + box.r1) / 2);
-            else if (dir === 'g') mid = Math.floor((box.g0 + box.g1) / 2);
-            else mid = Math.floor((box.b0 + box.b1) / 2);
-
-            let b1: Box, b2: Box;
-            if (dir === 'r') {
-                b1 = {
-                    r0: box.r0,
-                    r1: mid,
-                    g0: box.g0,
-                    g1: box.g1,
-                    b0: box.b0,
-                    b1: box.b1,
-                };
-                b2 = {
-                    r0: mid + 1,
-                    r1: box.r1,
-                    g0: box.g0,
-                    g1: box.g1,
-                    b0: box.b0,
-                    b1: box.b1,
-                };
-            } else if (dir === 'g') {
-                b1 = {
-                    r0: box.r0,
-                    r1: box.r1,
-                    g0: box.g0,
-                    g1: mid,
-                    b0: box.b0,
-                    b1: box.b1,
-                };
-                b2 = {
-                    r0: box.r0,
-                    r1: box.r1,
-                    g0: mid + 1,
-                    g1: box.g1,
-                    b0: box.b0,
-                    b1: box.b1,
-                };
-            } else {
-                b1 = {
-                    r0: box.r0,
-                    r1: box.r1,
-                    g0: box.g0,
-                    g1: box.g1,
-                    b0: box.b0,
-                    b1: mid,
-                };
-                b2 = {
-                    r0: box.r0,
-                    r1: box.r1,
-                    g0: box.g0,
-                    g1: box.g1,
-                    b0: mid + 1,
-                    b1: box.b1,
-                };
-            }
-            boxes.splice(idx, 1, b1);
-            boxes.push(b2);
-            continue;
-        }
-
-        // create two new boxes by splitting
-        let box1: Box, box2: Box;
-        if (best.dir === 'r') {
-            box1 = {
-                r0: box.r0,
-                r1: best.pos,
-                g0: box.g0,
-                g1: box.g1,
-                b0: box.b0,
-                b1: box.b1,
-            };
-            box2 = {
-                r0: best.pos + 1,
-                r1: box.r1,
-                g0: box.g0,
-                g1: box.g1,
-                b0: box.b0,
-                b1: box.b1,
-            };
-        } else if (best.dir === 'g') {
-            box1 = {
-                r0: box.r0,
-                r1: box.r1,
-                g0: box.g0,
-                g1: best.pos,
-                b0: box.b0,
-                b1: box.b1,
-            };
-            box2 = {
-                r0: box.r0,
-                r1: box.r1,
-                g0: best.pos + 1,
-                g1: box.g1,
-                b0: box.b0,
-                b1: box.b1,
-            };
-        } else {
-            box1 = {
-                r0: box.r0,
-                r1: box.r1,
-                g0: box.g0,
-                g1: box.g1,
-                b0: box.b0,
-                b1: best.pos,
-            };
-            box2 = {
-                r0: box.r0,
-                r1: box.r1,
-                g0: box.g0,
-                g1: box.g1,
-                b0: best.pos + 1,
-                b1: box.b1,
-            };
-        }
-        // replace current box with box1 and push box2
-        boxes.splice(idx, 1, box1);
-        boxes.push(box2);
+        let index = 0;
+        for (let i = 1; i < boxes.length; i++) if (variances[i] > variances[index]) index = i;
+        if (variances[index] <= 0) break;
+        const [left, right] = split(boxes[index]);
+        boxes[index] = left;
+        boxes.push(right);
+        variances[index] = variance(left);
+        variances.push(variance(right));
     }
 
-    // compute palette (average color in each box)
-    const palette: [number, number, number][] = boxes.map((b) => {
-        const w = volumeWeight(b);
-        if (w === 0) return [0, 0, 0];
-        const m = volumeMoment(b);
-        return [Math.round(m.r / w), Math.round(m.g / w), Math.round(m.b / w)];
+    // The boxes partition the entire 32^3 cube. Fill each cell once so mapping
+    // an image color no longer needs a linear search through the palette.
+    const cube = new Uint8Array(SIZE);
+    const palette = boxes.map((box, index): [number, number, number] => {
+        const w = sum(vwt, box);
+        if (!w) return [0, 0, 0];
+        for (let r = box.r0; r <= box.r1; r++) {
+            for (let g = box.g0; g <= box.g1; g++) {
+                cube.fill(index, getIndex(r, g, box.b0), getIndex(r, g, box.b1) + 1);
+            }
+        }
+        return [
+            Math.round(sum(vmr, box) / w),
+            Math.round(sum(vmg, box) / w),
+            Math.round(sum(vmb, box) / w),
+        ];
     });
-
-    // build lookup from original color to palette color by locating which box contains its quantized coords
     const lookup = new Map<number, [number, number, number]>();
-    for (let pi = 0; pi < palette.length; pi++) {
-        // not needed here; we'll map by checking boxes per entry
-    }
-
     for (const e of entries) {
-        const ir = (e.r >> 3) + 1;
-        const ig = (e.g >> 3) + 1;
-        const ib = (e.b >> 3) + 1;
-        let found = false;
-        for (let bi = 0; bi < boxes.length; bi++) {
-            const box = boxes[bi];
-            if (
-                ir >= box.r0 &&
-                ir <= box.r1 &&
-                ig >= box.g0 &&
-                ig <= box.g1 &&
-                ib >= box.b0 &&
-                ib <= box.b1
-            ) {
-                lookup.set(e.key, palette[bi]);
-                found = true;
-                break;
-            }
-        }
-        if (!found) lookup.set(e.key, palette[0]);
+        const cell = getIndex((e.r >> 3) + 1, (e.g >> 3) + 1, (e.b >> 3) + 1);
+        lookup.set(e.key, palette[cube[cell]]);
     }
 
     opts?.onProgress?.(0.5);
-
-    // apply mapping
-    await applyLookupAsync(d, lookup, (f) => opts?.onProgress?.(0.5 + f * 0.2), opts?.wasm);
-    opts?.onProgress?.(0.7);
-
-    return enforcePaletteSizeAsync(data, weight, (f) => opts?.onProgress?.(0.7 + f * 0.3), opts);
+    return lookup;
 }
 
-type HistogramEntry = ReturnType<typeof histogramToEntries>[number];
+export default {
+    posterizeImageData,
+    medianCutImageData,
+    kmeansImageData,
+    octreeImageData,
+    wuImageData,
+    mapImageToPalette,
+};
 
 /**
  * Ward merge, the Auto "Number of Colors" step. Repeatedly merges the two color clusters with
@@ -1549,7 +1356,7 @@ export async function enforcePaletteSizeAsync(
 }
 
 /** Options for `mapImageToPalette`. */
-export interface MapToPaletteOptions extends AlgoOptions {
+interface MapToPaletteOptions extends AlgoOptions {
     /**
      * "Keep detail": choose the palette color of every source color together, so touching colors
      * that differ in the source stay different when the palette allows it. Off by default; off
@@ -1622,9 +1429,13 @@ export async function mapImageToPalette(
 
     const progress = monotonic(opts?.onProgress);
     // With WebAssembly: count the colors, map each once, then replace them in one pass. When the
-    // kernels cannot count this image, the single JavaScript pass below is cheaper than a recount.
+    // kernels stop counting (more colors than they hold), the single JavaScript pass
+    // below is cheaper than finishing the count.
     const wasm = opts?.wasm;
-    const histogram = await wasmHistogramAsync(d, (f) => progress(f * 0.4), wasm);
+    // Stop at the first color past the kernel's: the single JavaScript pass costs about as much as
+    // finishing the count, and much less than a count that turns out to have more colors than any
+    // lookup takes, which an image whose colors show up late can only tell at the end.
+    const histogram = await wasmHistogramAsync(d, (f) => progress(f * 0.4), wasm, false);
     if (histogram && wasm) {
         const { keys, counts } = histogram;
         const values = new Uint32Array(keys.length);

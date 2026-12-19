@@ -4,6 +4,7 @@ import {
     HexColorPicker as BaseHexColorPicker,
     RgbaColorPicker as BaseRgbaColorPicker,
 } from 'react-colorful';
+import { Input } from '@/components/ui/input';
 
 /**
  * react-colorful 5 exposes no labels for its internal sliders. Keep its proven
@@ -79,5 +80,66 @@ export function RgbaColorPicker(props: ComponentProps<typeof BaseRgbaColorPicker
         <LocalizedPicker>
             <BaseRgbaColorPicker {...props} />
         </LocalizedPicker>
+    );
+}
+
+/** Shared body for hex color picker popovers, with optional image-palette chips. */
+export function HexColorPickerBody({
+    title,
+    color,
+    pickerColor = color,
+    onPickerChange,
+    onHexChange,
+    hexLabel,
+    hexTestId,
+    paletteColors,
+    paletteLabel,
+    paletteChipLabel,
+}: {
+    title: string;
+    color: string;
+    pickerColor?: string;
+    onPickerChange: (hex: string) => void;
+    onHexChange: (hex: string) => void;
+    hexLabel: string;
+    hexTestId?: string;
+    paletteColors?: readonly string[];
+    paletteLabel?: string;
+    paletteChipLabel?: (hex: string) => string;
+}) {
+    return (
+        <div className="space-y-3">
+            <h4 className="font-medium text-sm">{title}</h4>
+            <HexColorPicker color={pickerColor} onChange={onPickerChange} />
+            {paletteColors && paletteColors.length > 0 && (
+                <div className="space-y-1.5">
+                    {paletteLabel && (
+                        <span className="text-xs text-muted-foreground">{paletteLabel}</span>
+                    )}
+                    <div className="grid grid-cols-8 gap-1.5 max-h-24 overflow-y-auto pr-1">
+                        {paletteColors.map((hex) => (
+                            <button
+                                key={hex}
+                                type="button"
+                                title={hex}
+                                aria-label={paletteChipLabel ? paletteChipLabel(hex) : hex}
+                                onClick={() => onPickerChange(hex)}
+                                className="w-5 h-5 rounded-full border border-border shadow-sm cursor-pointer transition-transform hover:scale-110"
+                                style={{ backgroundColor: hex }}
+                            />
+                        ))}
+                    </div>
+                </div>
+            )}
+            <div className="flex gap-2 items-center">
+                <span className="text-xs text-muted-foreground">{hexLabel}</span>
+                <Input
+                    value={color}
+                    onChange={(e) => onHexChange(e.target.value)}
+                    className="h-7 text-xs font-mono"
+                    data-testid={hexTestId}
+                />
+            </div>
+        </div>
     );
 }

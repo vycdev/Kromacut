@@ -255,7 +255,7 @@ test.describe('custom 404 @not-found', () => {
         await page.goBack();
         await expect(page).toHaveURL(/\/docs\/overview$/);
         await expect(page.getByRole('article', { name: 'Overview', exact: true })).toBeVisible();
-        await expect(page).toHaveTitle('Overview | Kromacut Docs');
+        await expect(page).toHaveTitle('Overview | Kromacut docs');
         await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
             'content',
             'index,follow'
@@ -296,7 +296,7 @@ test.describe('custom 404 @not-found', () => {
                 ).toBeVisible();
             } else {
                 await expect(page).toHaveURL(/\/app$/);
-                await expect(page).toHaveTitle('Kromacut App - Image to 3D Print Tool');
+                await expect(page).toHaveTitle('Kromacut app - Image to 3D print tool');
             }
             await expect(page.getByTestId('not-found-page')).toHaveCount(0);
             await expect(page.locator('meta[name="not-found-document-sentinel"]')).toHaveAttribute(

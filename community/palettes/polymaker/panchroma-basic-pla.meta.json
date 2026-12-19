@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "brand": "Polymaker",
+  "line": "Panchroma Basic PLA",
+  "material": "PLA",
+  "contributor": "vycdev",
+  "source": {
+    "url": "https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9/data/panchroma/PLA/basic_pla",
+    "kind": "community",
+    "checkedOn": "2026-11-19",
+    "redistribution": "MIT"
+  },
+  "manufacturerUrl": "https://shop.polymaker.com/products/panchroma-pla"
+}

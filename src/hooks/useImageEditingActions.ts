@@ -1,6 +1,6 @@
 import { useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { CanvasPreviewHandle } from '../components/CanvasPreview';
+import type { CanvasPreviewHandle } from '../types/workspace';
 import { ADJUSTMENT_DEFAULTS } from '../lib/applyAdjustments';
 import { decodeImage } from '../lib/decodeImage';
 import { calculateImageResizeDimensions } from '../lib/imageResize';
@@ -9,7 +9,26 @@ import type { useImageImport } from './useImageImport';
 import type { useImageCanvas } from './useImageCanvas';
 import type { useProcessingState } from './useProcessingState';
 import type { useQuantize } from './useQuantize';
+import { canvasToPngBlob, pixelsToCanvas } from './canvasTools';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
+import {
+    recordHistoryOp,
+    recordTextTouchUp,
+    type HistoryOp,
+    type TextTouchUp,
+} from '../lib/historySteps';
+import { resampleImage, type ResizeMode } from '../lib/resample';
+import { NARROW_MERGE_TOO_LARGE } from '../lib/narrowRegionMerge';
+import type { MessageCode, NarrowMergeSettings, ProgressStep, ThresholdCapture } from '../types';
+import { messageCode } from '../lib/messageCode.ts';
+import { failureText } from '../lib/failureMessage.ts';
+import { afterNextPaint, nextAnimationFrame, yieldToEventLoop } from '../lib/yield';
+
+export async function settleTouchUpsBeforeCapture(preview: CanvasPreviewHandle) {
+    await preview.settleTouchUps?.();
+    // Let React render the image those saves committed before taking the guard.
+    await afterNextPaint();
+}
 
 interface Params {
     imageSrc: string | null;
@@ -22,18 +41,17 @@ interface Params {
     prepareImageCanvas: ReturnType<typeof useImageCanvas>['prepareImageCanvas'];
     invalidate: () => void;
     setImage: (url: string, pushHistory: boolean) => void;
+    /** A new image or the sample starts a new project: history starts again from it. */
+    startImage: (url: string) => void;
     clearCurrent: () => void;
+    /** The live adjustments, which threshold captures read. */
+    adjustments: Record<string, number>;
     resetTouchUp: () => void;
     setAdjustments: (values: Record<string, number>) => void;
     resetAdjustmentsPanel: () => void;
     exitCrop: () => void;
     processing: ReturnType<typeof useProcessingState>;
-    setProcessingStep: (step: {
-        stepIndex: number;
-        stepCount: number;
-        label?: string;
-        stepProgress?: number;
-    }) => void;
+    setProcessingStep: (step: ProgressStep) => void;
     quantize: ReturnType<typeof useQuantize>['applyQuantize'];
     /** A new image, the sample, or Remove image replaces the workspace. */
     onWorkspaceReplaced?: () => void;
@@ -51,7 +69,9 @@ export function useImageEditingActions({
     prepareImageCanvas,
     invalidate,
     setImage,
+    startImage,
     clearCurrent,
+    adjustments,
     resetTouchUp,
     setAdjustments,
     resetAdjustmentsPanel,
@@ -94,8 +114,13 @@ export function useImageEditingActions({
         operation.current.busy = false;
         operation.current.generation++;
     };
-    const commit = (blob: Blob) => {
+    // Edits that wait for a pending stroke run on after it lands, so the image they start from
+    // is the latest one, not the one this render saw.
+    const latestImageSrc = useRef(imageSrc);
+    latestImageSrc.current = imageSrc;
+    const commit = (blob: Blob, op?: HistoryOp) => {
         const url = createHistoryImageUrl(blob);
+        if (op) recordHistoryOp(url, latestImageSrc.current, op);
         invalidate();
         setImage(url, true);
         return url;
@@ -111,7 +136,7 @@ export function useImageEditingActions({
             resetTouchUp();
             invalidate();
             prepareImageCanvas(url, canvas, sourceFile);
-            setImage(url, true);
+            startImage(url);
             onWorkspaceReplaced?.();
         });
     };
@@ -120,7 +145,7 @@ export function useImageEditingActions({
         if (!beginEdit()) return;
         resetTouchUp();
         invalidate();
-        setImage(src, true);
+        startImage(src);
         onWorkspaceReplaced?.();
     };
     const clearImage = () => {
@@ -130,7 +155,11 @@ export function useImageEditingActions({
         onWorkspaceReplaced?.();
         if (inputRef.current) inputRef.current.value = '';
     };
-    const resizeCurrentImage = async (percent: number) => {
+    const resizeCurrentImage = async (percent: number, mode: ResizeMode) => {
+        // A stroke still being saved lands as its own step first, so the resize reads the
+        // image its history step is recorded from.
+        const preview = canvasPreviewRef.current;
+        if (preview?.hasPendingTouchUps?.()) await settleTouchUpsBeforeCapture(preview);
         const current = beginEdit();
         if (!current || !canvasPreviewRef.current || !imageSrc) return;
         let sourceUrl: string | null = null;
@@ -146,26 +175,48 @@ export function useImageEditingActions({
                 percent
             );
             if (target.width >= img.naturalWidth && target.height >= img.naturalHeight) return;
-            const canvas = document.createElement('canvas');
-            canvas.width = target.width;
-            canvas.height = target.height;
-            const ctx = canvas.getContext('2d');
-            if (!ctx) return;
-            ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = 'high';
-            ctx.drawImage(img, 0, 0, target.width, target.height);
-            const blob = await new Promise<Blob | null>((resolve) =>
-                canvas.toBlob(resolve, 'image/png')
+            const source = document.createElement('canvas');
+            source.width = img.naturalWidth;
+            source.height = img.naturalHeight;
+            const sourceCtx = source.getContext('2d');
+            if (!sourceCtx) return;
+            sourceCtx.drawImage(img, 0, 0, source.width, source.height);
+            const data = sourceCtx.getImageData(0, 0, source.width, source.height);
+            source.width = source.height = 1;
+            // Kromacut's own resamplers give the same pixels in every browser.
+            const pixels = await resampleImage(data, target.width, target.height, mode, {
+                yieldNow: yieldToEventLoop,
+            });
+            if (!current()) return;
+            const canvas = pixelsToCanvas(
+                pixels.buffer as ArrayBuffer,
+                target.width,
+                target.height
             );
-            if (blob && current()) commit(blob);
+            const blob = await canvasToPngBlob(canvas);
+            canvas.width = canvas.height = 1;
+            if (blob && current())
+                commit(blob, {
+                    type: 'resize',
+                    width: target.width,
+                    height: target.height,
+                    mode,
+                });
         } catch (error) {
             if (current()) {
                 console.warn('Image resize failed', error);
-                alert(t('app.resizeFailed'));
+                alert(failureText(t('app.resizeFailed'), error, t));
             }
         } finally {
             if (sourceUrl) URL.revokeObjectURL(sourceUrl);
         }
+    };
+    const commitAdjustedImage = (blob: Blob, op?: HistoryOp) => {
+        if (!beginEdit()) return false;
+        commit(blob, op);
+        setAdjustments(ADJUSTMENT_DEFAULTS);
+        resetAdjustmentsPanel();
+        return true;
     };
     // Apply renders in the background. Until it lands, the adjustment controls and touch-up
     // input are paused and slider commits are ignored, so a change made meanwhile is not baked
@@ -180,20 +231,12 @@ export function useImageEditingActions({
         setBakingAdjustments(true);
         let current: (() => boolean) | null = null;
         try {
-            if (preview.hasPendingTouchUps?.()) {
-                await preview.settleTouchUps?.();
-                // Let React render the image those saves committed before taking the guard.
-                await new Promise<void>((resolve) =>
-                    requestAnimationFrame(() => setTimeout(resolve, 0))
-                );
-            }
+            if (preview.hasPendingTouchUps?.()) await settleTouchUpsBeforeCapture(preview);
             current = beginEdit();
             if (!current || !canvasPreviewRef.current) return;
             const blob = await canvasPreviewRef.current.exportAdjustedImageBlob?.(values);
             if (!blob || !current()) return;
-            commit(blob);
-            setAdjustments(ADJUSTMENT_DEFAULTS);
-            resetAdjustmentsPanel();
+            commitAdjustedImage(blob, { type: 'adjust', adjustments: values });
         } catch (error) {
             if (current?.()) {
                 console.warn('Bake adjustments failed', error);
@@ -203,15 +246,35 @@ export function useImageEditingActions({
             if (--baking.current === 0) setBakingAdjustments(false);
         }
     };
+    /** Null when aborted or superseded; the caller's guard reopens the session then. */
+    const captureThresholdSnapshot = async (
+        signal: AbortSignal
+    ): Promise<ThresholdCapture | null> => {
+        const preview = canvasPreviewRef.current;
+        if (!preview || signal.aborted) return null;
+        if (preview.hasPendingTouchUps?.()) await settleTouchUpsBeforeCapture(preview);
+        if (signal.aborted) return null;
+        const current = beginEdit();
+        if (!current) return { error: 'busy' };
+        // The adjustments the capture renders with, recorded with the threshold step.
+        const captured = { ...adjustments };
+        const image = await canvasPreviewRef.current?.captureEditedImage(signal);
+        if (signal.aborted) return null;
+        if (!current()) return { error: 'busy' };
+        return image ? { image, adjustments: captured } : { error: 'empty' };
+    };
     /** True while an Apply is rendering; slider commits wait for it. */
     const isBakingAdjustments = () => baking.current > 0;
     const saveCrop = async () => {
+        const session = cropSession.current;
+        const preview = canvasPreviewRef.current;
+        if (preview?.hasPendingTouchUps?.()) await settleTouchUpsBeforeCapture(preview);
+        if (session !== cropSession.current) return;
         const current = beginEdit();
         if (!current || !canvasPreviewRef.current) return;
-        const session = cropSession.current;
-        const blob = await canvasPreviewRef.current.exportCroppedImage();
-        if (!blob || !current() || session !== cropSession.current) return;
-        commit(blob);
+        const crop = await canvasPreviewRef.current.exportCroppedImage();
+        if (!crop || !current() || session !== cropSession.current) return;
+        commit(crop.blob, { type: 'crop', ...crop.rect });
         exitCrop();
     };
     const cancelCrop = () => {
@@ -220,31 +283,36 @@ export function useImageEditingActions({
     };
     // CanvasPreview already binds asynchronous strokes to their source and tool session.
     const touchUpGeneration = operation.current.generation;
-    const commitTouchUp = (blob: Blob) => {
+    const commitTouchUp = (blob: Blob, text?: TextTouchUp) => {
         if (
             processingActive ||
             operation.current.busy ||
             touchUpGeneration !== operation.current.generation
         )
             return;
-        return commit(blob);
+        const url = commit(blob);
+        if (text) recordTextTouchUp(url, text);
+        return url;
     };
     const applyQuantize: Params['quantize'] = async (canvasRef) => {
         const current = beginProcessingEdit();
         if (!current) return;
         processing.setIsQuantizing(true);
-        processing.setProcessingLabel('Quantizing...');
+        processing.setProcessingLabel(messageCode('messages:progress.quantize'));
         setProcessingStep({
             stepIndex: 1,
             stepCount: 5,
-            label: 'Loading image data',
+            label: messageCode('messages:progress.loadImage'),
             stepProgress: 0,
         });
         processing.setProcessingProgress(0);
         processing.setProcessingIndeterminate(false);
         try {
-            await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+            await nextAnimationFrame();
             if (current()) await quantize(canvasRef);
+        } catch (error) {
+            console.warn('Quantize failed', error);
+            if (current()) alert(failureText(t('app.quantizeFailed'), error, t));
         } finally {
             endProcessingEdit();
             processing.setIsQuantizing(false);
@@ -252,34 +320,81 @@ export function useImageEditingActions({
             processing.setProcessingIndeterminate(false);
         }
     };
-    const onDeditherWorkingChange = (working: boolean) => {
-        processing.setIsDedithering(working);
+    const setToolWorking = (
+        setFlag: (working: boolean) => void,
+        working: boolean,
+        processingLabel: MessageCode,
+        stepLabel = processingLabel
+    ) => {
+        setFlag(working);
         if (working) {
-            processing.setProcessingLabel('Dedithering...');
-            setProcessingStep({
-                stepIndex: 1,
-                stepCount: 1,
-                label: 'Dedithering pass 1',
-                stepProgress: 0,
-            });
+            processing.setProcessingLabel(processingLabel);
+            setProcessingStep({ stepIndex: 1, stepCount: 1, label: stepLabel, stepProgress: 0 });
             processing.setProcessingProgress(0);
             processing.setProcessingIndeterminate(false);
         } else {
             endProcessingEdit();
         }
     };
+    /**
+     * Merges regions too narrow for the nozzle line at full resolution (the nozzle preview's
+     * Apply). It owns the image-edit lock like Merge small colors, so it waits for Quantize or
+     * Dedither and they wait for it. The live adjustments are baked in, as with Apply in the
+     * adjustments panel, and the result is one history entry, so one Undo restores the image.
+     */
+    const mergeNarrowRegions = async (settings: NarrowMergeSettings) => {
+        const preview = canvasPreviewRef.current;
+        if (!preview?.mergeNarrowRegions) return;
+        if (preview.hasPendingTouchUps?.()) await settleTouchUpsBeforeCapture(preview);
+        const current = beginProcessingEdit();
+        if (!current) return;
+        const label = messageCode('messages:progress.mergeNarrowRegions');
+        // The adjustments the merge bakes in, recorded with its history step.
+        const baked = { ...adjustments };
+        const controller = new AbortController();
+        setToolWorking(processing.setIsCleaningColors, true, label);
+        processing.setProcessingIndeterminate(true);
+        try {
+            await nextAnimationFrame();
+            if (!current()) return;
+            const result = await canvasPreviewRef.current?.mergeNarrowRegions?.(
+                settings,
+                controller.signal
+            );
+            if (!current() || !result) return;
+            if (!result.image) {
+                alert(t('workspace:nozzlePreview.mergeNothing'));
+                return;
+            }
+            commit(result.image, { type: 'narrowMerge', adjustments: baked, ...settings });
+            setAdjustments(ADJUSTMENT_DEFAULTS);
+            resetAdjustmentsPanel();
+        } catch (error) {
+            if (!current()) return;
+            console.warn('Merging narrow regions failed', error);
+            alert(
+                t(
+                    error instanceof Error && error.message === NARROW_MERGE_TOO_LARGE
+                        ? 'workspace:nozzlePreview.mergeTooLargeAlert'
+                        : 'workspace:nozzlePreview.mergeFailed'
+                )
+            );
+        } finally {
+            controller.abort();
+            processing.setProcessingIndeterminate(false);
+            setToolWorking(processing.setIsCleaningColors, false, label);
+        }
+    };
+    const onDeditherWorkingChange = (working: boolean) =>
+        setToolWorking(
+            processing.setIsDedithering,
+            working,
+            messageCode('messages:progress.dedither'),
+            messageCode('messages:progress.deditherPass', { pass: 1 })
+        );
     /** Clean edges and Merge small colors own the edit lock like Dedither does. */
-    const onColorCleanupWorkingChange = (working: boolean, label: string) => {
-        processing.setIsCleaningColors(working);
-        if (working) {
-            processing.setProcessingLabel(label);
-            setProcessingStep({ stepIndex: 1, stepCount: 1, label, stepProgress: 0 });
-            processing.setProcessingProgress(0);
-            processing.setProcessingIndeterminate(false);
-        } else {
-            endProcessingEdit();
-        }
-    };
+    const onColorCleanupWorkingChange = (working: boolean, label: MessageCode) =>
+        setToolWorking(processing.setIsCleaningColors, working, label);
     return {
         beginEdit,
         beginProcessingEdit,
@@ -291,11 +406,14 @@ export function useImageEditingActions({
         bakeAdjustments,
         bakingAdjustments,
         isBakingAdjustments,
+        captureThresholdSnapshot,
+        commitAdjustedImage,
         saveCrop,
         cancelCrop,
         commitTouchUp,
         applyQuantize,
         onDeditherWorkingChange,
         onColorCleanupWorkingChange,
+        mergeNarrowRegions,
     };
 }

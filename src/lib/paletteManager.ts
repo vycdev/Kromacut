@@ -1,15 +1,33 @@
-import type { CustomPalette } from '../types';
+import type { CustomPalette, SupplierPaletteInfo } from '../types';
+import { mergeImport, parseCollectionFile, type ImportSummary } from './collectionImport.ts';
 import { deduplicateName } from './nameUtils.ts';
 import { toHex6 } from './colorUtils.ts';
-import { isSupplierPaletteId } from './reservedIds.ts';
 import { normalizePaletteSelection } from './paletteSelection.ts';
+import { STORAGE_KEYS } from './storageKeys.ts';
 
+/**
+ * Palette record versions. Each change so far has been additive, so no migration runs on load:
+ * - v1: id, name and colors.
+ * - v2: optional `disabledColors` (and later `colorNames` and `supplier`); a v1 palette loads with
+ *   every color enabled.
+ * A palette keeps the version and any fields it was stored with, so a newer build's palette is
+ * saved back with them rather than downgraded.
+ */
 export const CURRENT_PALETTE_VERSION = 2;
+/** Most colors an imported palette may hold, the limit projects and undo history use. */
+export const MAX_IMPORTED_PALETTE_COLORS = 4096;
 
-const PALETTES_STORAGE_KEY = 'kromacut.palettes';
-const LAST_PALETTE_KEY = 'kromacut.palettes.lastId';
-const SELECTED_PALETTE_KEY = 'kromacut.palettes.selected';
-const SELECTED_PALETTE_IDS_KEY = 'kromacut.palettes.selectedIds';
+const PALETTES_STORAGE_KEY = STORAGE_KEYS.palettes;
+const LAST_PALETTE_KEY = STORAGE_KEYS.palettesLastId;
+const SELECTED_PALETTE_KEY = STORAGE_KEYS.palettesSelected;
+const SELECTED_PALETTE_IDS_KEY = STORAGE_KEYS.palettesSelectedIds;
+/** Where stored palettes that could not be parsed are kept before a save replaces them. */
+export const UNREADABLE_PALETTES_KEY = STORAGE_KEYS.palettesUnreadable;
+
+/** Stored entries the last load could not read; saving keeps them rather than dropping them. */
+let unreadablePaletteEntries: unknown[] = [];
+/** Stored text the last load could not parse as a list; backed up before the next save. */
+let unreadablePalettesRaw: string | null = null;
 
 /* ---------------------------------------------------------------------------
  * localStorage helpers
@@ -20,16 +38,11 @@ const SELECTED_PALETTE_IDS_KEY = 'kromacut.palettes.selectedIds';
  * in-range integer indices, sorted ascending. Returns undefined (all enabled)
  * when the value is missing/invalid, empty, or would disable every color.
  */
-export function normalizeDisabledColors(
-    colors: string[],
-    disabled: unknown
-): number[] | undefined {
+export function normalizeDisabledColors(colors: string[], disabled: unknown): number[] | undefined {
     if (!Array.isArray(disabled)) return undefined;
     const indices = [
         ...new Set(
-            disabled.filter(
-                (i): i is number => Number.isInteger(i) && i >= 0 && i < colors.length
-            )
+            disabled.filter((i): i is number => Number.isInteger(i) && i >= 0 && i < colors.length)
         ),
     ].sort((a, b) => a - b);
     if (indices.length === 0 || indices.length >= colors.length) return undefined;
@@ -55,15 +68,41 @@ export function normalizeColorNames(colors: string[], names: unknown): string[] 
     return normalized;
 }
 
-/** Apply normalized disabled indices / color names, dropping empty fields. */
+const SUPPLIER_MATERIALS = new Set(['PLA', 'PETG']);
+
+/** Keep a downloaded supplier palette's brand, line and material when they are well formed. */
+export function normalizeSupplierInfo(value: unknown): SupplierPaletteInfo | undefined {
+    if (!value || typeof value !== 'object') return undefined;
+    const { brand, line, material } = value as Record<string, unknown>;
+    if (
+        typeof brand !== 'string' ||
+        !brand.trim() ||
+        typeof line !== 'string' ||
+        !line.trim() ||
+        typeof material !== 'string' ||
+        !SUPPLIER_MATERIALS.has(material)
+    ) {
+        return undefined;
+    }
+    return {
+        brand: brand.trim().slice(0, 60),
+        line: line.trim().slice(0, 60),
+        material: material as SupplierPaletteInfo['material'],
+    };
+}
+
+/** Apply normalized disabled indices / color names / supplier info, dropping empty fields. */
 function normalizeCustomPalette(palette: CustomPalette): CustomPalette {
     const disabled = normalizeDisabledColors(palette.colors, palette.disabledColors);
     const names = normalizeColorNames(palette.colors, palette.colorNames);
+    const supplier = normalizeSupplierInfo(palette.supplier);
     const normalized = { ...palette };
     if (disabled) normalized.disabledColors = disabled;
     else delete normalized.disabledColors;
     if (names) normalized.colorNames = names;
     else delete normalized.colorNames;
+    if (supplier) normalized.supplier = supplier;
+    else delete normalized.supplier;
     return normalized;
 }
 
@@ -74,25 +113,54 @@ export function enabledColors(palette: CustomPalette): string[] {
     return palette.colors.filter((_, i) => !disabled.has(i));
 }
 
+/** A stored palette this build can use, or null. Optional fields are normalized afterwards. */
+function readStoredPalette(value: unknown): CustomPalette | null {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+    const palette = value as Record<string, unknown>;
+    if (
+        typeof palette.id !== 'string' ||
+        typeof palette.name !== 'string' ||
+        !Array.isArray(palette.colors) ||
+        !palette.colors.every((color) => typeof color === 'string')
+    ) {
+        return null;
+    }
+    return palette as unknown as CustomPalette;
+}
+
+/**
+ * The stored custom palettes. An entry that cannot be read is skipped and kept aside, and stored
+ * text that is not a list is kept aside whole, so the next save never loses them.
+ */
 export function loadCustomPalettes(reservedIds?: Set<string>): CustomPalette[] {
+    unreadablePaletteEntries = [];
+    unreadablePalettesRaw = null;
     try {
         const raw = localStorage.getItem(PALETTES_STORAGE_KEY);
         if (!raw) return [];
-        const parsed = JSON.parse(raw) as CustomPalette[];
-        if (!Array.isArray(parsed)) return [];
+        let parsed: unknown;
+        try {
+            parsed = JSON.parse(raw);
+        } catch {
+            parsed = undefined;
+        }
+        if (!Array.isArray(parsed)) {
+            unreadablePalettesRaw = raw;
+            return [];
+        }
         let migrated = false;
         const reassignedPaletteIds = new Map<string, string>();
         const palettes = parsed
-            .filter(
-                (p) =>
-                    typeof p.id === 'string' &&
-                    typeof p.name === 'string' &&
-                    Array.isArray(p.colors)
-            )
+            .flatMap((entry: unknown) => {
+                const palette = readStoredPalette(entry);
+                if (!palette) unreadablePaletteEntries.push(entry);
+                return palette ? [palette] : [];
+            })
             // A reserved (built-in) id in storage would shadow the built-in and
-            // be undeletable — re-assign such palettes a fresh user id.
+            // be undeletable — re-assign such palettes a fresh user id. Supplier
+            // (`sup_`) ids are no longer built in: downloaded community palettes keep them.
             .map((p) => {
-                if (isSupplierPaletteId(p.id) || reservedIds?.has(p.id)) {
+                if (reservedIds?.has(p.id)) {
                     migrated = true;
                     const id = crypto.randomUUID();
                     // Preserve the palette that a duplicated id resolved to
@@ -130,17 +198,28 @@ export function loadCustomPalettes(reservedIds?: Set<string>): CustomPalette[] {
     }
 }
 
-/** Persist custom palettes, returning false when browser storage rejects the write. */
+/**
+ * Persist custom palettes, returning false when browser storage rejects the write. Stored entries
+ * the last load could not read are written back after them, and stored text it could not parse is
+ * first copied to `UNREADABLE_PALETTES_KEY`.
+ */
 export function saveCustomPalettes(palettes: CustomPalette[]): boolean {
     try {
-        localStorage.setItem(PALETTES_STORAGE_KEY, JSON.stringify(palettes));
+        if (unreadablePalettesRaw !== null) {
+            localStorage.setItem(UNREADABLE_PALETTES_KEY, unreadablePalettesRaw);
+            unreadablePalettesRaw = null;
+        }
+        localStorage.setItem(
+            PALETTES_STORAGE_KEY,
+            JSON.stringify([...palettes, ...unreadablePaletteEntries])
+        );
         return true;
     } catch {
         return false;
     }
 }
 
-export function loadLastCustomPaletteId(): string | null {
+function loadLastCustomPaletteId(): string | null {
     try {
         return localStorage.getItem(LAST_PALETTE_KEY);
     } catch {
@@ -148,7 +227,7 @@ export function loadLastCustomPaletteId(): string | null {
     }
 }
 
-export function saveLastCustomPaletteId(id: string | null) {
+function saveLastCustomPaletteId(id: string | null) {
     try {
         if (id) {
             localStorage.setItem(LAST_PALETTE_KEY, id);
@@ -160,19 +239,11 @@ export function saveLastCustomPaletteId(id: string | null) {
     }
 }
 
-export function loadSelectedPalette(): string | null {
+function loadSelectedPalette(): string | null {
     try {
         return localStorage.getItem(SELECTED_PALETTE_KEY);
     } catch {
         return null;
-    }
-}
-
-export function saveSelectedPalette(id: string) {
-    try {
-        localStorage.setItem(SELECTED_PALETTE_KEY, id);
-    } catch {
-        // ignore
     }
 }
 
@@ -350,14 +421,31 @@ function paletteContentEqual(a: CustomPalette, b: CustomPalette): boolean {
     return na.length === nb.length && na.every((v, i) => v === nb[i]);
 }
 
-export interface ImportPaletteResult {
+const KNOWN_PALETTE_FIELDS = new Set([
+    'id',
+    'name',
+    'version',
+    'colors',
+    'disabledColors',
+    'colorNames',
+    'supplier',
+    'createdAt',
+    'updatedAt',
+]);
+
+/** The fields of a palette this build does not know, as stable JSON. */
+function unknownPaletteFields(palette: CustomPalette): string {
+    const record = palette as unknown as Record<string, unknown>;
+    return JSON.stringify(
+        Object.keys(record)
+            .filter((key) => !KNOWN_PALETTE_FIELDS.has(key))
+            .sort()
+            .map((key) => [key, record[key]])
+    );
+}
+
+interface ImportPaletteResult extends ImportSummary<CustomPalette> {
     palettes: CustomPalette[];
-    imported: CustomPalette[];
-    /** Accepted files in input order, including already-saved content matches. */
-    resolved: CustomPalette[];
-    skipped: string[];
-    overwritten: string[];
-    renamed: string[];
 }
 
 /**
@@ -366,7 +454,7 @@ export interface ImportPaletteResult {
  * - Content match (same colors + disabled set + names): skip
  * - Name match (different content): rename with numeric suffix
  *
- * Ids in `reservedIds` (built-in / supplier palette ids) are never accepted
+ * Ids in `reservedIds` (built-in palette ids) are never accepted
  * from a file; such palettes get a fresh UUID instead.
  */
 export function importCustomPalettes(
@@ -379,12 +467,19 @@ export function importCustomPalettes(
         imported: [],
         resolved: [],
         skipped: [],
+        rejected: [],
         overwritten: [],
         renamed: [],
     };
 
     for (const raw of incoming) {
         if (!raw || typeof raw.name !== 'string' || !Array.isArray(raw.colors)) continue;
+        // Projects and undo history keep at most this many; a larger palette would freeze the
+        // editor and drop out of saved projects.
+        if (raw.colors.length > MAX_IMPORTED_PALETTE_COLORS) {
+            result.rejected!.push(`${raw.name} (too many colors)`);
+            continue;
+        }
 
         // Filter invalid color entries and remap disabled indices / names with
         // them so per-color data stays attached to the right color.
@@ -406,57 +501,63 @@ export function importCustomPalettes(
 
         const now = Date.now();
         const incomingId =
-            raw.id &&
-            typeof raw.id === 'string' &&
-            !reservedIds?.has(raw.id) &&
-            !isSupplierPaletteId(raw.id)
+            raw.id && typeof raw.id === 'string' && !reservedIds?.has(raw.id)
                 ? raw.id
                 : crypto.randomUUID();
+        // Like a stored palette, a newer build's palette keeps the fields this build cannot read.
+        const newer = typeof raw.version === 'number' && raw.version > CURRENT_PALETTE_VERSION;
         const palette: CustomPalette = normalizeCustomPalette({
+            ...(newer ? structuredClone(raw) : {}),
             id: incomingId,
             name: raw.name,
             version: typeof raw.version === 'number' ? raw.version : CURRENT_PALETTE_VERSION,
             colors: validEntries.map((e) => e.color),
             disabledColors: validEntries.flatMap((e, i) => (e.wasDisabled ? [i] : [])),
             colorNames: validEntries.map((e) => e.name),
+            supplier: raw.supplier,
             createdAt: typeof raw.createdAt === 'number' ? raw.createdAt : now,
             updatedAt: now,
         });
 
-        // 1. ID match → overwrite
-        const idMatch = result.palettes.findIndex((p) => p.id === palette.id);
-        if (idMatch !== -1) {
-            result.palettes[idMatch] = { ...palette, updatedAt: now };
-            result.overwritten.push(palette.name);
-            result.imported.push(result.palettes[idMatch]);
-            result.resolved.push(result.palettes[idMatch]);
-            continue;
-        }
-
-        // 2. Content match (same colors + disabled set + names) → skip
-        const contentMatch = result.palettes.find((p) => paletteContentEqual(p, palette));
-        if (contentMatch) {
-            result.resolved.push(contentMatch);
-            result.skipped.push(`${palette.name} (matches "${contentMatch.name}")`);
-            continue;
-        }
-
-        // 3. Name match → rename
-        const nameMatch = result.palettes.some((p) => p.name === palette.name);
-        if (nameMatch) {
-            palette.name = deduplicateName(
-                palette.name,
-                result.palettes.map((p) => p.name)
-            );
-            result.renamed.push(palette.name);
-        }
-
-        result.palettes.push(palette);
-        result.imported.push(palette);
-        result.resolved.push(palette);
+        // A newer palette matches a saved one only when the fields this build cannot read match too.
+        mergeImport(
+            result.palettes,
+            result,
+            palette,
+            newer
+                ? (saved, incoming) =>
+                      paletteContentEqual(saved, incoming) &&
+                      unknownPaletteFields(saved) === unknownPaletteFields(incoming)
+                : paletteContentEqual
+        );
     }
 
     return result;
+}
+
+/**
+ * Add a supplier palette downloaded from the community catalog or restored from a project. While
+ * its catalog id is free it is saved under that id, which older projects and the filament matcher
+ * rely on, even beside an ordinary palette with the same colors. When the id is taken (the user
+ * edited an earlier download, which is never overwritten) an identical copy of the same supplier
+ * line is reused, or else the palette is added as a copy.
+ */
+export function importSupplierPalette(
+    existing: CustomPalette[],
+    palette: CustomPalette,
+    reservedIds?: Set<string>
+): ImportPaletteResult {
+    const taken = existing.some((saved) => saved.id === palette.id);
+    const sameLine = (saved: CustomPalette) =>
+        !!saved.supplier &&
+        saved.supplier.brand === palette.supplier?.brand &&
+        saved.supplier.line === palette.supplier?.line;
+    const result = importCustomPalettes(
+        taken ? existing.filter(sameLine) : [],
+        [taken ? { ...palette, id: '' } : palette],
+        reservedIds
+    );
+    return { ...result, palettes: [...existing, ...result.imported] };
 }
 
 /**
@@ -464,16 +565,7 @@ export function importCustomPalettes(
  * Accepts a single palette object or an array.
  */
 export function parseCustomPaletteFile(json: string): CustomPalette[] | null {
-    try {
-        const parsed = JSON.parse(json);
-        if (Array.isArray(parsed)) return parsed;
-        if (parsed && typeof parsed === 'object' && Array.isArray(parsed.colors)) {
-            return [parsed as CustomPalette];
-        }
-        return null;
-    } catch {
-        return null;
-    }
+    return parseCollectionFile<CustomPalette>(json, 'colors');
 }
 
 /** Build an export blob for a custom palette. */

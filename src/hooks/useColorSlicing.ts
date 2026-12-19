@@ -1,33 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Swatch, ThreeDControlsStateShape } from '../types';
-import { hexLuminance } from '../lib/colorUtils';
-import { reconcileColorOrder } from '../lib/colorOrder';
+import { printableFirstLayerHeight } from '../lib/colorSliceHeight';
 import {
-    printableFirstLayerHeight,
-    reconcileColorSliceHeight,
-    snapColorSliceHeight,
-} from '../lib/colorSliceHeight';
+    isResetSliceState,
+    luminanceSliceOrder,
+    reconcileColorSlices,
+    resetSliceHeights,
+    snapDisplayedSliceHeights,
+} from '../lib/colorSliceReconciliation';
 
-/** Reset the colors in `order` to their minimums: one first layer for the first, one layer after. */
-function resetSliceHeights(
-    heights: number[],
-    order: number[],
-    layerHeight: number,
-    firstLayerHeight: number
-): number[] {
-    const next = heights.slice();
-    order.forEach((fi, idx) => {
-        next[fi] = Number(
-            (idx === 0
-                ? printableFirstLayerHeight(layerHeight, firstLayerHeight)
-                : layerHeight
-            ).toFixed(8)
-        );
-    });
-    return next;
-}
-
-export interface UseColorSlicingOptions {
+interface UseColorSlicingOptions {
     swatches: Swatch[] | null;
     layerHeight: number;
     slicerFirstLayerHeight: number;
@@ -134,48 +116,23 @@ export function useColorSlicing({
     useEffect(() => {
         if (filtered.length === 0) return;
 
-        const prevFiltered = prevFilteredRef.current || [];
-        const prevHeights = prevHeightsRef.current || [];
-        const prevOrder = prevOrderRef.current || [];
-
-        // Map prior heights by (hex,a) signature for quick lookup.
-        const heightMap = new Map<string, number>();
-        for (let i = 0; i < prevFiltered.length; i++) {
-            const pf = prevFiltered[i];
-            const key = pf.hex + ':' + pf.a;
-            const prevHeight = prevHeights[i];
-            if (typeof prevHeight === 'number' && isFinite(prevHeight) && prevHeight >= 0) {
-                heightMap.set(key, prevHeight);
-            }
-        }
-
-        const nextOrder = reconcileColorOrder(filtered, prevFiltered, prevOrder);
-        let nextHeights = filtered.map((s, index) =>
-            reconcileColorSliceHeight(
-                heightMap.get(s.hex + ':' + s.a),
-                layerHeightRef.current,
-                firstLayerHeightRef.current,
-                index === nextOrder[0]
-            )
-        );
-        if (pendingLayerResetRef.current && nextOrder.length > 0) {
-            pendingLayerResetRef.current = false;
-            nextHeights = resetSliceHeights(
-                nextHeights,
-                nextOrder,
-                layerHeightRef.current,
-                firstLayerHeightRef.current
-            );
-        }
-        if (pendingFirstLayerResetRef.current && nextOrder.length > 0) {
-            pendingFirstLayerResetRef.current = false;
-            nextHeights[nextOrder[0]] = Number(
-                printableFirstLayerHeight(
-                    layerHeightRef.current,
-                    firstLayerHeightRef.current
-                ).toFixed(8)
-            );
-        }
+        const {
+            order: nextOrder,
+            heights: nextHeights,
+            layerResetApplied,
+            firstLayerResetApplied,
+        } = reconcileColorSlices({
+            filtered,
+            previousFiltered: prevFilteredRef.current || [],
+            previousHeights: prevHeightsRef.current || [],
+            previousOrder: prevOrderRef.current || [],
+            layerHeight: layerHeightRef.current,
+            firstLayerHeight: firstLayerHeightRef.current,
+            pendingLayerReset: pendingLayerResetRef.current,
+            pendingFirstLayerReset: pendingFirstLayerResetRef.current,
+        });
+        if (layerResetApplied) pendingLayerResetRef.current = false;
+        if (firstLayerResetApplied) pendingFirstLayerResetRef.current = false;
         setColorSliceHeights(nextHeights);
 
         setColorOrder(nextOrder);
@@ -207,8 +164,7 @@ export function useColorSlicing({
     const handleResetHeights = useCallback(() => {
         if (filtered.length === 0) return;
 
-        const indices = filtered.map((_, i) => i);
-        indices.sort((a, b) => hexLuminance(filtered[a].hex) - hexLuminance(filtered[b].hex));
+        const indices = luminanceSliceOrder(filtered);
 
         const nextHeights = [...colorSliceHeights];
         indices.forEach((fi, idx) => {
@@ -252,53 +208,23 @@ export function useColorSlicing({
         if (displayOrder.length === 0) return;
 
         // Snap the latest heights, not this render's: a print-setting reset may already be queued.
-        setColorSliceHeights((prev) => {
-            let changed = false;
-            const next = prev.slice();
-
-            displayOrder.forEach((fi, idx) => {
-                const current = next[fi];
-                if (typeof current !== 'number' || !isFinite(current)) return;
-
-                const snapped = snapColorSliceHeight(
-                    current,
-                    layerHeight,
-                    slicerFirstLayerHeight,
-                    idx === 0
-                );
-                if (Math.abs(current - snapped) > 1e-6) {
-                    next[fi] = snapped;
-                    changed = true;
-                }
-            });
-
-            return changed ? next : prev;
-        });
+        setColorSliceHeights((prev) =>
+            snapDisplayedSliceHeights(prev, displayOrder, layerHeight, slicerFirstLayerHeight)
+        );
     }, [filtered, displayOrder, colorSliceHeights, layerHeight, slicerFirstLayerHeight]);
 
     // Check if the current state already matches what reset would produce
-    const isResetState = useMemo(() => {
-        if (filtered.length === 0) return true;
-        // compute the luminance-sorted order
-        const lumOrder = filtered.map((_, i) => i);
-        lumOrder.sort((a, b) => hexLuminance(filtered[a].hex) - hexLuminance(filtered[b].hex));
-        // compare order
-        if (displayOrder.length !== lumOrder.length) return false;
-        for (let i = 0; i < lumOrder.length; i++) {
-            if (displayOrder[i] !== lumOrder[i]) return false;
-        }
-        // compare heights
-        for (let idx = 0; idx < lumOrder.length; idx++) {
-            const fi = lumOrder[idx];
-            const expected =
-                idx === 0
-                    ? printableFirstLayerHeight(layerHeight, slicerFirstLayerHeight)
-                    : layerHeight;
-            const actual = colorSliceHeights[fi] ?? layerHeight;
-            if (Math.abs(actual - expected) > 1e-6) return false;
-        }
-        return true;
-    }, [filtered, displayOrder, colorSliceHeights, layerHeight, slicerFirstLayerHeight]);
+    const isResetState = useMemo(
+        () =>
+            isResetSliceState(
+                filtered,
+                displayOrder,
+                colorSliceHeights,
+                layerHeight,
+                slicerFirstLayerHeight
+            ),
+        [filtered, displayOrder, colorSliceHeights, layerHeight, slicerFirstLayerHeight]
+    );
 
     return {
         filtered,

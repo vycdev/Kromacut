@@ -9,9 +9,13 @@ description: Problemi comuni e prime soluzioni da provare.
 
 Parti da qui se un risultato è errato o un controllo disattivato.
 
-## Auto-paint è lento con una piccola foto
+## La pittura automatica è lenta con una piccola foto
 
-Una piccola foto non quantizzata può contenere migliaia di colori distinti, valutati per molte pile candidate. Riduci i colori in **2D → Impostazioni di quantizzazione → Applica** (inizia con 16–32), disattiva le ripetizioni o scegli **Veloce / Compatto**. Da 1.024 colori di destinazione, la corrispondenza avanzata mostra indicazioni e attende **Avvia Auto-paint**. Usa **Annulla Auto-paint** per interrompere la ricerca; riavvia o modifica le impostazioni. La percentuale non indica il tempo restante. Vedi [Auto-paint](auto-paint).
+Una piccola foto non quantizzata può contenere migliaia di colori distinti, valutati per molte pile candidate. Riduci i colori in **2D → Impostazioni di quantizzazione → Applica** (inizia con 16–32), disattiva le ripetizioni o scegli **Veloce / Compatto**. Da 1.024 colori di destinazione, la corrispondenza avanzata mostra indicazioni e attende **Avvia pittura automatica**. Usa **Annulla pittura automatica** per interrompere la ricerca; riavvia o modifica le impostazioni. La percentuale non indica il tempo restante. Vedi [Pittura automatica](auto-paint).
+
+## Un’Immagine Non Si Apre
+
+**Impossibile aprire l’immagine** significa che il file non è stato letto per intero, di solito perché è danneggiato o scaricato solo in parte. L’immagine attuale viene mantenuta. Kromacut rifiuta un PNG danneggiato in ogni browser e nella versione desktop, anche se un altro visualizzatore ne mostra una parte o un’immagine vuota. Scarica o esporta di nuovo il file, poi importa la nuova copia. Vedi [Caricamento delle immagini](loading-images). Le foto HEIC degli iPhone, i file TIFF, PSD e formati simili si aprono solo se il browser sa decodificarli; altrimenti l'errore indica il formato, quindi salva il file come PNG o JPEG. Progetti, profili di filamenti e tavolozze si aprono con i propri pulsanti **Apri progetto** e **Importa**.
 
 ## Un’Immagine È Troppo Grande Per Essere Aperta
 
@@ -27,13 +31,13 @@ Le impostazioni vengono applicate solo facendo clic su **Genera modello 3D**. Mo
 
 ## Istruzioni cambi disattivate
 
-In Manuale, oltre 64 colori disattivano le istruzioni. Torna a **2D**, usa **Impostazioni di quantizzazione** e riduci a 64 o meno. Flat Paint non ha cambi manuali perché uno strato può contenere diversi filamenti.
+In Manuale, oltre 64 colori disattivano le istruzioni. Torna a **2D**, usa **Impostazioni di quantizzazione** e riduci a 64 o meno. La pittura piatta non ha cambi manuali perché uno strato può contenere diversi filamenti.
 
 ## Il modello è troppo alto
 
 Prova nell’ordine:
 
-1. In Auto-paint riduci **Altezza massima**, osservando compressione delle transizioni.
+1. Nella pittura automatica riduci **Altezza massima**, osservando compressione delle transizioni.
 2. In Manuale verifica i colori. Molti colori creano molti spessori sovrapposti e quindi altezza.
 3. Riduci in **2D** se non serve ogni colore come strato distinto.
 4. In Manuale riduci uno o più spessori.
@@ -47,7 +51,7 @@ Riduci **Dimensione pixel**. Ritaglia prima bordi o sfondo inutilizzati.
 
 Usa **Rimuovi dithering** dopo la riduzione. Se restano troppi pixel isolati, prova meno colori o un altro algoritmo.
 
-## Auto-paint sembra inaccurato
+## La pittura automatica sembra imprecisa
 
 Cause comuni:
 
@@ -63,7 +67,7 @@ Verifica separatamente **Modello di aspetto**. Un punteggio alto non garantisce 
 
 ## Un interruttore ne ha spento un altro
 
-**Mantieni separazione dei colori** e **Dithering dell’altezza** restano esclusivi perché assegnano i colori sorgente alle altezze stampabili in modi diversi. **Mesh levigata** e **Flat Paint** possono essere usati insieme; ricrea il modello dopo ogni modifica. Vedi [Flat Paint](flat-paint) e [Auto-paint](auto-paint).
+**Mantieni separazione dei colori** e **Dithering dell’altezza** restano esclusivi perché assegnano i colori sorgente alle altezze stampabili in modi diversi. **Pittura piatta** e **Modalità multi-testa** si disattivano a vicenda, come **Modalità multi-testa** e **Pile per regione**. Disattivare **Corrispondenza colori avanzata** disattiva anche **Mantieni separazione dei colori** e **Dithering dell’altezza**. **Mesh levigata** e **Pittura piatta** possono essere usati insieme; ricrea il modello dopo ogni modifica. Vedi [Pittura piatta](flat-paint) e [Pittura automatica](auto-paint).
 
 ## La separazione colori non trova risultati
 
@@ -77,9 +81,9 @@ Fai **Applica** in Regolazioni per incorporare l’aspetto prima di quantizzare,
 
 **Unisci a…** sposta i pixel di un colore in un altro colore. Non è una gomma, a meno che la destinazione sia il campione trasparente. Per ritagliare, unisci al campione trasparente, imposta alfa zero con **Ricolora…** o usa Gomma. La quantizzazione può rendere opachi pixel semitrasparenti: ricontrolla la sagoma.
 
-## Raccogliere una traccia diagnostica Auto-paint
+## Raccogliere una traccia diagnostica della pittura automatica
 
-Per indagare nella versione desktop, attiva **Registra diagnostica Auto-paint** in **Impostazioni**, avvia un nuovo calcolo e usa **Apri cartella** per il `.jsonl`. Attiva prima dell’avvio. Generare una mesh da risultato già calcolato non registra quel calcolo. Vedi [Diagnostica Auto-paint desktop](settings-and-controls#desktop-auto-paint-diagnostics) prima di condividere.
+Per indagare nella versione desktop, attiva **Registra la diagnostica della pittura automatica** in **Impostazioni**, avvia un nuovo calcolo e usa **Apri cartella** per il `.jsonl`. Attiva prima dell’avvio. Generare una mesh da risultato già calcolato non registra quel calcolo. Vedi [Diagnostica desktop della pittura automatica](settings-and-controls#desktop-auto-paint-diagnostics) prima di condividere.
 
 ## La generazione 3D è lenta
 
@@ -89,7 +93,7 @@ Immagini grandi, tanti colori, strati e levigatura aumentano i tempi. Prova:
 - Ridurre colori.
 - Disattivare **Mesh levigata**.
 - Ridurre risoluzione con **Ridimensiona immagine**. Abbassare solo Dimensione pixel rimpicciolisce la stessa mesh, non la semplifica.
-- Semplificare Auto-paint.
+- Semplificare la pittura automatica.
 
 ## Il file esportato ha colori inattesi
 
@@ -111,10 +115,10 @@ Un avviso che indica la creazione di un normale modello a testa singola signific
 
 ## Ritaglio o modifiche eccessive
 
-Usa **Annulla**. Ripeti è disponibile se annulli troppo.
+Usa **Annulla**. Ripeti è disponibile se annulli troppo. Annulla non torna oltre il caricamento di una nuova immagine o dell’esempio, perché questo avvia un nuovo progetto; per recuperare il lavoro precedente, apri il progetto `.kproj` che hai salvato.
 
 ## L’app si è chiusa per errore o è stata ricaricata
 
-Riapri Kromacut nello stesso browser o nella stessa app desktop. L’ultima immagine di lavoro torna con fino a 30 passi di Annulla e 30 di Ripeti. Le regolazioni non applicate, le selezioni di ritaglio, le bozze di testo e i modelli 3D costruiti non tornano: ricostruisci il modello. Non viene ripristinato nulla dopo **Rimuovi immagine**, in una finestra privata che scarta i dati del sito o dopo aver cancellato i dati dell’app o del browser. Vedi [Annullare, scaricare e svuotare](loading-images#undo-download-and-clear).
+Se Kromacut mostra **Si è verificato un problema**, fai clic su **Ricarica**. Se una creazione o un'esportazione indica **Memoria insufficiente**, chiudi altre schede, oppure ridimensiona l'immagine o riducine i colori, poi riprova. Riapri Kromacut nello stesso browser o nella stessa app desktop. L’ultima immagine di lavoro torna con fino a 30 passi di Annulla e 30 di Ripeti. Le regolazioni non applicate, le selezioni di ritaglio, le bozze di testo e i modelli 3D costruiti non tornano: ricostruisci il modello. Non viene ripristinato nulla dopo **Rimuovi immagine**, in una finestra privata che scarta i dati del sito o dopo aver cancellato i dati dell’app o del browser. Vedi [Annullare, scaricare e svuotare](loading-images#undo-download-and-clear).
 
 Successivo: [Domande frequenti](faq).

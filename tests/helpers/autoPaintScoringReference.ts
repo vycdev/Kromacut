@@ -46,7 +46,8 @@ export async function loadAutoPaintScoringReference(): Promise<
         name: 'frozen-auto-paint-scoring-reference',
         enforce: 'pre',
         transform(code, id) {
-            if (!id.split('?')[0].replace(/\\/g, '/').endsWith('/src/lib/autoPaint.ts')) return;
+            if (!id.split('?')[0].replace(/\\/g, '/').endsWith('/src/lib/autoPaintModel.ts'))
+                return;
             const ast = ts.createSourceFile(id, code, ts.ScriptTarget.Latest, true);
             const declarations = ast.statements
                 .filter(ts.isFunctionDeclaration)

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { RgbaColorPicker } from '@/components/ui/localized-color-picker';
+import { formatHexByte, formatHexRgb, parseHexRgb } from '@/lib/colorSpace';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
@@ -8,7 +9,8 @@ import { CollapsibleCard } from '@/components/CollapsibleCard';
 import { Pipette, X } from 'lucide-react';
 import { Popover, PopoverAnchor } from '@/components/ui/popover';
 import { SwatchMergePopover } from '@/components/SwatchMergePopover';
-import type { SwatchInspector } from '@/hooks/useSwatchInspector';
+import type { FilamentMatch, SwatchInspector } from '@/types/workspace';
+import { FilamentMatchPanel } from '@/components/FilamentMatchPanel';
 import {
     formatShare,
     loadSwatchViewPrefs,
@@ -43,8 +45,24 @@ interface Props {
     onSwatchMerge?: (from: SwatchEntry, to: SwatchEntry) => boolean;
     /** Starts a recolor; false when it can't start yet. */
     onSwatchApply?: (original: SwatchEntry, newHex: string) => boolean;
+    /** Closest reference filaments for a color, shared with the canvas preview. */
+    filamentMatch?: FilamentMatch;
+    /** Bakes the chosen filament colors in; false when it can't start yet. */
+    onApplyFilaments?: (replacements: Record<string, string>) => boolean;
+    /** Saves the chosen filament colors as a custom palette; false when it failed. */
+    onSaveFilamentPalette?: (name: string, colors: string[], names: string[]) => boolean;
     /** Actions row under the swatches (Clean up colors). */
     children?: React.ReactNode;
+}
+
+function formatRgbaHex(r: number, g: number, b: number, a: number): string {
+    return formatHexRgb(r, g, b) + formatHexByte(a * 255);
+}
+
+/** The color part of `rrggbb` or `rrggbbaa` (no `#`); the alpha byte is read separately. */
+function readRgb(hex: string): { r: number; g: number; b: number } {
+    const [r, g, b] = parseHexRgb(hex.slice(0, 6)) ?? [0, 0, 0];
+    return { r, g, b };
 }
 
 /** Ends pick mode and closes the popover when the card collapses or the panel unmounts. */
@@ -61,6 +79,9 @@ export const SwatchesPanel: React.FC<Props> = ({
     inspector,
     onSwatchMerge,
     onSwatchApply,
+    filamentMatch,
+    onApplyFilaments,
+    onSaveFilamentPalette,
     children,
 }) => {
     const { t, i18n } = useTranslation('workspace');
@@ -214,18 +235,11 @@ export const SwatchesPanel: React.FC<Props> = ({
         if (openSwatch) {
             // initialize picker color and RGBA from the swatch
             const hex = (openSwatch.hex || '#000000').replace(/^#/, '');
-            const r = parseInt(hex.slice(0, 2), 16) || 0;
-            const g = parseInt(hex.slice(2, 4), 16) || 0;
-            const b = parseInt(hex.slice(4, 6), 16) || 0;
+            const { r, g, b } = readRgb(hex);
             const a = typeof openSwatch.a === 'number' ? openSwatch.a / 255 : 1;
             setRgba({ r, g, b, a });
             // include alpha byte in the displayed hex (RRGGBBAA)
-            const aHex = Math.round(a * 255)
-                .toString(16)
-                .padStart(2, '0');
-            setPickerColor(
-                '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('') + aHex
-            );
+            setPickerColor(formatRgbaHex(r, g, b, a));
         }
     }, [openSwatch]);
 
@@ -275,14 +289,15 @@ export const SwatchesPanel: React.FC<Props> = ({
                                 type="button"
                                 size="sm"
                                 variant={inspector.pickActive ? 'default' : 'outline'}
-                                className="h-7 text-xs"
+                                className="h-9 w-9 px-0"
                                 disabled={!inspector.enabled}
                                 aria-pressed={inspector.pickActive}
+                                aria-label={t('swatchesPanel.pickFromImage')}
+                                title={t('swatchesPanel.pickFromImage')}
                                 data-testid="swatch-pick-from-image"
                                 onClick={() => inspector.setPickActive(!inspector.pickActive)}
                             >
                                 <Pipette aria-hidden />
-                                {t('swatchesPanel.pickFromImage')}
                             </Button>
                         </SwatchViewControls>
                         <Popover
@@ -319,6 +334,18 @@ export const SwatchesPanel: React.FC<Props> = ({
                                         setOpenSwatch(inspector.selected);
                                         select(null);
                                     }}
+                                    onFilaments={
+                                        // Opaque colors only: Apply swaps exact opaque pixels, so
+                                        // a semi-transparent swatch of the same RGB stays its own.
+                                        filamentMatch && inspector.selected.a === 255
+                                            ? () => {
+                                                  // Focus moves to the suggestions instead.
+                                                  skipReturnFocusRef.current = true;
+                                                  filamentMatch.openFor(inspector.selected!.hex);
+                                                  select(null);
+                                              }
+                                            : undefined
+                                    }
                                     onMerge={() => {
                                         const from = inspector.selected;
                                         const to = inspector.target;
@@ -344,6 +371,26 @@ export const SwatchesPanel: React.FC<Props> = ({
                             ) : null}
                         </Popover>
                         <SwatchReadout shown={shown} locale={locale} />
+                        {filamentMatch ? (
+                            <FilamentMatchPanel
+                                match={filamentMatch}
+                                onApply={onApplyFilaments}
+                                // The applied colors are recounted and the panel closes; keep
+                                // focus in the card, as Recolor and Merge do.
+                                onApplied={() => panelRef.current?.focus()}
+                                onSavePalette={onSaveFilamentPalette}
+                                onClose={(color) => {
+                                    // Back to the opaque swatch of that color, if still listed.
+                                    const swatch = ordered.find(
+                                        (e) =>
+                                            e.swatch.a === 255 &&
+                                            e.swatch.hex.toLowerCase() === color
+                                    );
+                                    focusSwatch(swatch ? swatchKey(swatch.swatch) : null);
+                                }}
+                                locale={locale}
+                            />
+                        ) : null}
                         {children}
                     </div>
                 )}
@@ -360,7 +407,7 @@ export const SwatchesPanel: React.FC<Props> = ({
                     onKeyDown={(e) => {
                         if (e.key === 'Escape') closeModal();
                     }}
-                    className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm outline-none"
+                    className="fixed inset-0 bg-background/70 z-50 flex items-center justify-center p-4 backdrop-blur-sm outline-none"
                 >
                     <Card className="w-full max-w-sm border border-border/50 shadow-xl">
                         {/* Header */}
@@ -387,23 +434,9 @@ export const SwatchesPanel: React.FC<Props> = ({
                             <div className="flex justify-center">
                                 <RgbaColorPicker
                                     color={rgba}
-                                    onChange={(c: {
-                                        r: number;
-                                        g: number;
-                                        b: number;
-                                        a: number;
-                                    }) => {
+                                    onChange={(c) => {
                                         setRgba(c);
-                                        const aHex = Math.round(c.a * 255)
-                                            .toString(16)
-                                            .padStart(2, '0');
-                                        setPickerColor(
-                                            '#' +
-                                                [c.r, c.g, c.b]
-                                                    .map((v) => v.toString(16).padStart(2, '0'))
-                                                    .join('') +
-                                                aHex
-                                        );
+                                        setPickerColor(formatRgbaHex(c.r, c.g, c.b, c.a));
                                     }}
                                 />
                             </div>
@@ -419,28 +452,18 @@ export const SwatchesPanel: React.FC<Props> = ({
                                         const v = e.target.value;
                                         if (/^#?[0-9a-fA-F]{0,8}$/.test(v)) {
                                             const hex = v.startsWith('#') ? v.slice(1) : v;
-                                            if (hex.length === 8) {
-                                                const r = parseInt(hex.slice(0, 2), 16) || 0;
-                                                const g = parseInt(hex.slice(2, 4), 16) || 0;
-                                                const b = parseInt(hex.slice(4, 6), 16) || 0;
-                                                const a =
-                                                    (parseInt(hex.slice(6, 8), 16) || 255) / 255;
+                                            if (hex.length === 8 || hex.length === 6) {
+                                                const rgb = readRgb(hex);
                                                 setRgba((p) => ({
                                                     ...p,
-                                                    r,
-                                                    g,
-                                                    b,
-                                                    a,
-                                                }));
-                                            } else if (hex.length === 6) {
-                                                const r = parseInt(hex.slice(0, 2), 16) || 0;
-                                                const g = parseInt(hex.slice(2, 4), 16) || 0;
-                                                const b = parseInt(hex.slice(4, 6), 16) || 0;
-                                                setRgba((p) => ({
-                                                    ...p,
-                                                    r,
-                                                    g,
-                                                    b,
+                                                    ...rgb,
+                                                    ...(hex.length === 8
+                                                        ? {
+                                                              a:
+                                                                  (parseInt(hex.slice(6, 8), 16) ||
+                                                                      255) / 255,
+                                                          }
+                                                        : null),
                                                 }));
                                             }
                                             setPickerColor(v.startsWith('#') ? v : '#' + v);
@@ -462,33 +485,16 @@ export const SwatchesPanel: React.FC<Props> = ({
                                 </Button>
 
                                 <Button
-                                    className="flex-1 bg-green-600 hover:bg-green-700 text-white font-semibold transition-all duration-200 shadow-md hover:shadow-lg hover:scale-105 active:scale-95"
+                                    className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold transition-all duration-200 shadow-md hover:shadow-lg hover:scale-105 active:scale-95"
                                     onClick={() => {
                                         if (!openSwatch) return;
                                         let hex = pickerColor || '';
-                                        const normFromRgba = () => {
-                                            const { r, g, b, a } = rgba;
-                                            const aHex = Math.round(a * 255)
-                                                .toString(16)
-                                                .padStart(2, '0');
-                                            return (
-                                                '#' +
-                                                [r, g, b]
-                                                    .map((v) => v.toString(16).padStart(2, '0'))
-                                                    .join('') +
-                                                aHex
-                                            );
-                                        };
                                         if (!/^#?[0-9a-fA-F]{6,8}$/.test(hex)) {
-                                            hex = normFromRgba();
+                                            hex = formatRgbaHex(rgba.r, rgba.g, rgba.b, rgba.a);
                                         } else {
-                                            if (!hex.startsWith('#')) hex = '#' + hex;
-                                            hex = '#' + hex.slice(1).toLowerCase();
+                                            hex = `#${hex.replace(/^#/, '').toLowerCase()}`;
                                             if (hex.length === 7) {
-                                                const aHex = Math.round(rgba.a * 255)
-                                                    .toString(16)
-                                                    .padStart(2, '0');
-                                                hex = hex + aHex;
+                                                hex += formatHexByte(rgba.a * 255);
                                             }
                                         }
                                         // Not started yet (another edit is being saved): stay open.

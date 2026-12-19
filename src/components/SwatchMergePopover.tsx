@@ -1,12 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import React, { useRef } from 'react';
-import { Merge, Pipette, X } from 'lucide-react';
+import { Merge, Pipette, SwatchBook, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PopoverContent } from '@/components/ui/popover';
 import { formatShare, swatchKey } from '@/lib/swatchView';
 import { rgbaToHex, swatchRgba } from '@/lib/colorMerge';
 import { SwatchChip, type PanelSwatch } from '@/components/ImageColorsView';
-import type { MergeSuggestion } from '@/hooks/useSwatchInspector';
+import type { MergeSuggestion } from '@/types/workspace';
 
 interface Props {
     swatch: PanelSwatch;
@@ -17,6 +17,8 @@ interface Props {
     target: PanelSwatch | null;
     onTarget: (swatch: PanelSwatch | null) => void;
     onRecolor: () => void;
+    /** Opens the closest reference filaments for this color; omitted unless it is fully opaque. */
+    onFilaments?: () => void;
     onMerge: () => void;
     onClose: () => void;
     /** Focus the swatch the popover belongs to after it closes. */
@@ -45,6 +47,7 @@ export const SwatchMergePopover: React.FC<Props> = ({
     target,
     onTarget,
     onRecolor,
+    onFilaments,
     onMerge,
     onClose,
     onReturnFocus,
@@ -72,16 +75,19 @@ export const SwatchMergePopover: React.FC<Props> = ({
                     // Clearing a picked target removes its chip; keep focus in the popover.
                     if (chosen && !suggested.has(key)) closeRef.current?.focus();
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-md border px-1.5 py-1 font-mono text-xs cursor-pointer transition-colors ${
+                className={`flex min-h-8 flex-wrap items-center gap-x-1.5 rounded-md border px-1.5 py-1 text-left text-xs font-medium cursor-pointer transition-colors ${
                     chosen
                         ? 'border-primary bg-primary/10 text-foreground'
                         : 'border-border/70 hover:border-primary hover:bg-accent'
                 }`}
             >
-                <SwatchChip swatch={s} className="h-3.5 w-3.5 rounded-sm border border-border/70" />
-                {name(s)}
+                <SwatchChip
+                    swatch={s}
+                    className="size-4.5 shrink-0 rounded border border-border/70"
+                />
+                <span className="wrap-anywhere">{name(s)}</span>
                 {deltaE !== undefined ? (
-                    <span className="text-muted-foreground">
+                    <span className="ml-auto whitespace-nowrap tabular-nums text-muted-foreground">
                         {t('swatchesPanel.deltaE', {
                             value: new Intl.NumberFormat(locale, {
                                 maximumFractionDigits: deltaE < 10 ? 1 : 0,
@@ -99,7 +105,7 @@ export const SwatchMergePopover: React.FC<Props> = ({
             sideOffset={6}
             collisionPadding={8}
             // A short window scrolls the popover instead of pushing Merge out of reach.
-            className="w-[var(--radix-popover-trigger-width)] min-w-64 max-w-[calc(100vw-2rem)] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto p-3 space-y-3"
+            className="w-[var(--radix-popover-trigger-width)] max-sm:w-[calc(100vw-2rem)] min-w-64 max-w-[calc(100vw-2rem)] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto p-3 space-y-3"
             data-testid="swatch-merge-popover"
             aria-label={t('swatchesPanel.mergeDialogLabel', { color: name(swatch) })}
             onInteractOutside={(e) => {
@@ -142,48 +148,61 @@ export const SwatchMergePopover: React.FC<Props> = ({
             </div>
             <div className="space-y-2">
                 <div className="text-sm font-semibold">{t('swatchesPanel.mergeInto')}</div>
-                {touching.length > 0 ? (
-                    <section className="space-y-1" aria-label={t('swatchesPanel.touchingColors')}>
-                        <div className="text-xs text-muted-foreground">
-                            {t('swatchesPanel.touchingColors')}
-                        </div>
-                        <div className="flex flex-wrap gap-1.5" data-testid="merge-touching">
-                            {touching.map((s) => chip(s.swatch, undefined, 'merge-target'))}
-                        </div>
-                    </section>
-                ) : null}
-                {closest.length > 0 ? (
-                    <section className="space-y-1" aria-label={t('swatchesPanel.closestColors')}>
-                        <div className="text-xs text-muted-foreground">
-                            {t('swatchesPanel.closestColors')}
-                        </div>
-                        <div className="flex flex-wrap gap-1.5" data-testid="merge-closest">
-                            {closest.map((s) => chip(s.swatch, s.deltaE, 'merge-target'))}
-                        </div>
-                    </section>
-                ) : null}
-                {target && !suggested.has(swatchKey(target)) ? (
-                    <section className="space-y-1" aria-label={t('swatchesPanel.pickedTarget')}>
-                        <div className="text-xs text-muted-foreground">
-                            {t('swatchesPanel.pickedTarget')}
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                            {chip(target, undefined, 'merge-target')}
-                        </div>
-                    </section>
-                ) : null}
+                {[
+                    touching.length > 0 && {
+                        label: t('swatchesPanel.touchingColors'),
+                        testId: 'merge-touching',
+                        chips: touching.map((s) => chip(s.swatch, undefined, 'merge-target')),
+                    },
+                    closest.length > 0 && {
+                        label: t('swatchesPanel.closestColors'),
+                        testId: 'merge-closest',
+                        chips: closest.map((s) => chip(s.swatch, s.deltaE, 'merge-target')),
+                    },
+                    target &&
+                        !suggested.has(swatchKey(target)) && {
+                            label: t('swatchesPanel.pickedTarget'),
+                            chips: chip(target, undefined, 'merge-target'),
+                        },
+                ]
+                    .filter((g): g is Exclude<typeof g, false | null | undefined> => Boolean(g))
+                    .map((group) => (
+                        <section key={group.label} className="space-y-1" aria-label={group.label}>
+                            <div className="text-xs text-muted-foreground">{group.label}</div>
+                            <div className="grid grid-cols-2 gap-1.5" data-testid={group.testId}>
+                                {group.chips}
+                            </div>
+                        </section>
+                    ))}
                 <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <Pipette className="h-3.5 w-3.5 shrink-0" aria-hidden />
                     {t('swatchesPanel.orClickImage')}
                 </p>
             </div>
-            <div className="flex gap-2">
-                <Button type="button" variant="outline" className="shrink-0" onClick={onRecolor}>
-                    {t('swatchesPanel.recolor')}
-                </Button>
+            <div className="flex flex-wrap gap-2">
                 <Button
                     type="button"
-                    className="flex-1 min-w-0"
+                    variant="outline"
+                    className="flex-auto max-w-full max-sm:px-2.5"
+                    onClick={onRecolor}
+                >
+                    {t('swatchesPanel.recolor')}
+                </Button>
+                {onFilaments ? (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="flex-auto max-w-full max-sm:px-2.5"
+                        onClick={onFilaments}
+                        data-testid="swatch-filaments"
+                    >
+                        <SwatchBook aria-hidden />
+                        <span className="truncate">{t('filamentMatch.open')}</span>
+                    </Button>
+                ) : null}
+                <Button
+                    type="button"
+                    className="basis-full min-w-0"
                     disabled={!target}
                     onClick={onMerge}
                     data-testid="merge-apply"

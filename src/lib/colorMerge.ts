@@ -8,8 +8,11 @@
  * alpha) is left exactly as it was. React-free so it can be unit tested and reused by workers.
  */
 import { deltaE2000 } from './colorDifference.ts';
+import { formatHexByte } from './colorSpace.ts';
+import type { Rgba } from '../types/index.ts';
 
-export type Rgba = readonly [r: number, g: number, b: number, a: number];
+/** Defined in src/types so the shared types module never imports from lib. */
+export type { Rgba };
 
 /** Canonical form of a swatch color: fully transparent is always [0, 0, 0, 0]. */
 export function swatchRgba(hex: string, a: number): Rgba {
@@ -33,7 +36,7 @@ export function parseRgbaHex(hex: string): Rgba {
 
 /** "#rrggbb", with an alpha suffix only when the color is not fully opaque. */
 export function rgbaToHex([r, g, b, a]: Rgba): string {
-    const hex = (v: number) => v.toString(16).padStart(2, '0');
+    const hex = formatHexByte;
     return `#${hex(r)}${hex(g)}${hex(b)}${a === 255 ? '' : hex(a)}`;
 }
 

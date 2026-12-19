@@ -9,9 +9,13 @@ description: Problèmes courants et premières pistes de résolution.
 
 Commencez ici lorsqu’un résultat paraît incorrect ou qu’une commande est désactivée.
 
-## Auto-paint est lent sur une petite photo
+## La peinture automatique est lente sur une petite photo
 
-Une petite photo non quantifiée peut contenir des milliers de couleurs distinctes, évaluées pour de nombreuses piles. Réduisez les couleurs dans **2D → Paramètres de quantification → Appliquer** (commencez par 16–32), désactivez les répétitions ou choisissez **Rapide / Compact**. À partir de 1 024 couleurs cibles, la correspondance améliorée affiche des conseils et attend **Lancer Auto-paint**. Pendant la recherche, **Annuler Auto-paint** permet de l’arrêter ; relancez-la ou modifiez les réglages. Le pourcentage ne donne pas de durée restante. Voir [Auto-paint](auto-paint).
+Une petite photo non quantifiée peut contenir des milliers de couleurs distinctes, évaluées pour de nombreuses piles. Réduisez les couleurs dans **2D → Paramètres de quantification → Appliquer** (commencez par 16–32), désactivez les répétitions ou choisissez **Rapide / Compact**. À partir de 1 024 couleurs cibles, la correspondance améliorée affiche des conseils et attend **Lancer la peinture automatique**. Pendant la recherche, **Annuler la peinture automatique** permet de l’arrêter ; relancez-la ou modifiez les réglages. Le pourcentage ne donne pas de durée restante. Voir [Peinture automatique](auto-paint).
+
+## Une Image Ne S’Ouvre Pas
+
+**Impossible d’ouvrir l’image** signifie que le fichier n’a pas pu être lu en entier, généralement parce qu’il est endommagé ou seulement partiellement téléchargé. L’image actuelle est conservée. Kromacut refuse un PNG endommagé dans tous les navigateurs et dans l’application de bureau, même si une autre visionneuse en affiche une partie ou une image vide. Téléchargez ou exportez à nouveau le fichier, puis importez la nouvelle copie. Voir [Chargement des images](loading-images). Les photos HEIC des iPhone, ainsi que les formats TIFF, PSD et similaires, ne s’ouvrent que si le navigateur sait les décoder ; sinon, l’erreur nomme le format : enregistrez alors le fichier en PNG ou JPEG. Les projets, profils de filaments et palettes s’ouvrent avec leurs propres boutons **Ouvrir un projet** et **Importer**.
 
 ## Une Image Est Trop Grande Pour Être Ouverte
 
@@ -63,7 +67,7 @@ Vérifiez séparément la ligne **Modèle d’apparence**. Un score global élev
 
 ## Une option en a désactivé une autre
 
-**Préserver la séparation des couleurs** et **Tramage de hauteur** restent exclusifs, car ils affectent différemment les couleurs sources aux hauteurs imprimables. **Maillage lissé** et **Peinture à plat** peuvent être utilisés ensemble ; reconstruisez après toute modification. Consultez [Peinture à plat](flat-paint) et [Peinture automatique](auto-paint).
+**Préserver la séparation des couleurs** et **Tramage de hauteur** restent exclusifs, car ils affectent différemment les couleurs sources aux hauteurs imprimables. **Peinture à plat** et **Mode multi-têtes** se désactivent l’un l’autre, tout comme **Mode multi-têtes** et **Empilements par région**. Désactiver **Correspondance des couleurs améliorée** désactive aussi **Préserver la séparation des couleurs** et **Tramage de hauteur**. **Maillage lissé** et **Peinture à plat** peuvent être utilisés ensemble ; reconstruisez après toute modification. Consultez [Peinture à plat](flat-paint) et [Peinture automatique](auto-paint).
 
 ## La séparation des couleurs ne trouve aucun résultat
 
@@ -111,10 +115,10 @@ Un message indiquant qu’un modèle normal à une seule tête a été généré
 
 ## Le recadrage ou les retouches sont allés trop loin
 
-Utilisez **Annuler**. Rétablir est disponible si vous annulez trop loin.
+Utilisez **Annuler**. Rétablir est disponible si vous annulez trop loin. L’annulation ne remonte pas au-delà du chargement d’une nouvelle image ou de l’exemple, car cela démarre un nouveau projet ; pour retrouver un travail antérieur, ouvrez le projet `.kproj` que vous avez enregistré.
 
 ## L’application a planté ou s’est rechargée
 
-Rouvrez Kromacut dans le même navigateur ou la même application de bureau. La dernière image de travail revient avec jusqu’à 30 étapes d’annulation et 30 de rétablissement. Les ajustements non appliqués, les sélections de recadrage, les brouillons de texte et les modèles 3D construits ne reviennent pas : reconstruisez le modèle. Rien n’est restauré après **Retirer l’image**, dans une fenêtre privée qui efface les données du site, ni après l’effacement des données de l’application ou du navigateur. Voir [Annuler, télécharger et vider](loading-images#undo-download-and-clear).
+Si Kromacut affiche **Un problème est survenu**, cliquez sur **Recharger**. Si une création ou un export indique **Mémoire insuffisante**, fermez d’autres onglets, ou redimensionnez l’image ou réduisez ses couleurs, puis réessayez. Rouvrez Kromacut dans le même navigateur ou la même application de bureau. La dernière image de travail revient avec jusqu’à 30 étapes d’annulation et 30 de rétablissement. Les ajustements non appliqués, les sélections de recadrage, les brouillons de texte et les modèles 3D construits ne reviennent pas : reconstruisez le modèle. Rien n’est restauré après **Retirer l’image**, dans une fenêtre privée qui efface les données du site, ni après l’effacement des données de l’application ou du navigateur. Voir [Annuler, télécharger et vider](loading-images#undo-download-and-clear).
 
 Suite : [FAQ](faq).

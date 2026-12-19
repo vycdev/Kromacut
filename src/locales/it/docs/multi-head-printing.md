@@ -7,18 +7,18 @@ description: Pianificare assegnazioni dei filamenti, ricariche delle teste ed es
 
 # Stampa multitesta
 
-La modalità multitesta riorganizza la pila stampabile scelta da [Auto-paint](auto-paint). Ogni regione dell’immagine può usare un filamento diverso sullo stesso strato. Più teste mantengono disponibili i filamenti tra le ricariche manuali; l’analisi cerca corrispondenze cromatiche previste migliori e pianifica le ricariche necessarie. Le pause possono diminuire, ma non è garantito.
+La modalità multitesta riorganizza la pila stampabile scelta da [Pittura automatica](auto-paint). Ogni regione dell’immagine può usare un filamento diverso sullo stesso strato. Più teste mantengono disponibili i filamenti tra le ricariche manuali; l’analisi cerca corrispondenze cromatiche previste migliori e pianifica le ricariche necessarie. Le pause possono diminuire, ma non è garantito.
 
 ## Prerequisiti
 
-- Usa **Auto-paint** con almeno un filamento nell’elenco, poi attiva la **Modalità multi-testa**.
+- Usa **Pittura automatica** con almeno un filamento nell’elenco, poi attiva la **Modalità multi-testa**.
 - Scegli **2–8 teste** e una **Profondità di ricerca**, poi **Crea modello 3D**. Servono almeno due filamenti disponibili per formare una finestra utile.
 
-La modalità multitesta e **Flat Paint** si escludono a vicenda. Calibra i filamenti che possiedi davvero; vedi [Teoria della calibrazione](calibration-theory). Modalità, numero di teste e profondità di ricerca vengono ricordati tra le sessioni. Ricrea il modello dopo aver modificato i dati.
+Attivare la modalità multitesta disattiva **Pittura piatta** e **Pile per regione**, e attivare una di queste due disattiva la modalità multitesta. Calibra i filamenti che possiedi davvero; vedi [Teoria della calibrazione](calibration-theory). Modalità, numero di teste e profondità di ricerca vengono ricordati tra le sessioni. Ricrea il modello dopo aver modificato i dati.
 
 ## Sequenze e finestre
 
-Una **sequenza** è un blocco contiguo di strati che usano un solo filamento nella pila Auto-paint. Il suo spessore deriva dal risultato stampabile di Auto-paint, compresi calibrazione e vincoli di altezza, non soltanto dalla luminosità dell’immagine originale.
+Una **sequenza** è un blocco contiguo di strati che usano un solo filamento nella pila della pittura automatica. Il suo spessore deriva dal risultato stampabile della pittura automatica, compresi calibrazione e vincoli di altezza, non soltanto dalla luminosità dell’immagine originale.
 
 Una **finestra** comprende N sequenze consecutive. N è limitato dal numero di teste scelto, dai filamenti disponibili e dalle sequenze sopra la prima, che mantiene sempre il suo filamento; le teste non necessarie restano contrassegnate come **VUOTA** nel programma delle teste. L’analisi seleziona finestre utili senza sovrapposizioni; non raggruppa automaticamente tutte le sequenze. Le sequenze esterne alle finestre selezionate mantengono il filamento previsto e sono incluse nel programma delle teste.
 
@@ -44,7 +44,7 @@ Entro il budget di ogni profondità vengono provate tutte le combinazioni. Gli s
 
 Prima della ricerca, Kromacut raggruppa la tavolozza nei colori obiettivo da riprodurre. Il controllo **Raggruppamento dei colori** stabilisce come:
 
-- **Per strato (attuale)** — i colori assegnati allo stesso strato di stampa nel risultato Auto-paint vengono uniti in un unico obiettivo. Tonalità diverse possono quindi condividere un obiettivo. È presente al massimo un gruppo obiettivo per strato occupato.
+- **Per strato (attuale)** — i colori assegnati allo stesso strato di stampa nel risultato della pittura automatica vengono uniti in un unico obiettivo. Tonalità diverse possono quindi condividere un obiettivo. È presente al massimo un gruppo obiettivo per strato occupato.
 - **Per colore (tonalità)** — le tonalità distinte possono rimanere obiettivi separati sui rispettivi strati di stampa originali. Le tavolozze grandi vengono ridotte entro un limite di gruppi, mantenendo almeno un gruppo per strato occupato; i colori di strati diversi non vengono mai uniti.
 
 Il raggruppamento per colore non garantisce un errore cromatico inferiore o più colori stampati. I risultati dipendono dall’immagine, dalla calibrazione dei filamenti, dal numero di testine e dalle finestre selezionate. Stime rapide delle miscele propongono una lista limitata di candidati. Gli ordini selezionati e i percorsi finali delle regioni vengono valutati con il modello completo di aspetto calibrato e CIEDE2000 ponderato per l’utilizzo, usando i colori originali di ogni gruppo. La costruzione può richiedere più tempo. I colori stampabili restano limitati dai filamenti e dalle loro sovrapposizioni fisiche.
@@ -58,10 +58,13 @@ Dopo una creazione riuscita, l’anteprima mostra il colore simulato assegnato a
 - Prima di stampare, carica ciascun filamento elencato nella sua testa numerata. Lascia inutilizzate le teste contrassegnate come **VUOTA**.
 - A ogni punto di controllo indicato per strato, ricarica soltanto le teste contrassegnate. I carichi invariati vengono mantenuti; non ogni confine di finestra richiede una pausa.
 - Esporta in **3MF** per conservare la geometria assegnata, i colori fisici dei filamenti e le assegnazioni alle teste. Il file registra il numero di teste scelto come numero di estrusori e aggiunge marcatori di pausa **M600** ai punti di cambio del programma. Per i modelli multi-testa il menu di download offre solo 3MF, perché STL non può conservare queste assegnazioni.
+- Con un **Filamento nascosto**, il Programma delle teste lo carica su una testa libera, o su una testa il cui filamento non serve più a quegli strati, con un punto di cambio dopo di essi. Se nessuna testa è libera, gli strati nascosti mantengono il proprio filamento. Vedi [Filamento per il materiale nascosto](auto-paint#filler-for-hidden-material).
 
 ![Tre teste mantengono i filamenti invariati tra le fasi; solo i carichi modificati richiedono ricariche manuali.](02_nozzle_swap_schedule.svg)
 
-Usa una stampante multitesta compatibile. Prima di stampare, verifica nel programma di slicing le assegnazioni delle teste, le altezze del primo strato e degli strati regolari e la gestione delle pause. Un punto di controllo può richiedere la ricarica di più teste.
+Usa una stampante multitesta compatibile. Il 3MF contiene solo un profilo stampante generico: prima dello slicing seleziona la tua stampante nel programma di slicing, ad esempio **Snapmaker U1** in Snapmaker Orca. Prima di stampare, verifica nel programma di slicing le assegnazioni delle teste, le altezze del primo strato e degli strati regolari e la gestione delle pause. Un punto di controllo può richiedere la ricarica di più teste.
+
+Le stampe di calibrazione usano lo stesso numero di teste. Vedi [Flussi di calibrazione](calibration-workflows) per i lotti della distanza di copertura, il programma delle teste della prova di tavolozza e il limite di filamenti della matrice di pile.
 
 ## Ripiego e ricreazione
 

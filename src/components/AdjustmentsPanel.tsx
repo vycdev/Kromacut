@@ -2,8 +2,8 @@ import { useTranslation } from 'react-i18next';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
-import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
-import { Check, RotateCcw } from 'lucide-react';
+import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
+import { Check } from 'lucide-react';
 import type { SliderDef } from '@/lib/sliderDefs';
 
 interface Props {
@@ -146,16 +146,12 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
                     ) : undefined
                 }
                 actions={
-                    <button
-                        type="button"
+                    <ResetButton
                         onClick={handleResetAll}
                         disabled={allDefault}
                         title={t('adjustmentsPanel.resetAllAdjustmentsToDefault')}
-                        aria-label={t('adjustmentsPanel.resetAllAdjustments')}
-                        className="h-7 w-7 flex-shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-amber-600 hover:bg-amber-600/15 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-muted-foreground select-none cursor-pointer"
-                    >
-                        <RotateCcw className="w-4 h-4" />
-                    </button>
+                        ariaLabel={t('adjustmentsPanel.resetAllAdjustments')}
+                    />
                 }
             >
                 <div className="space-y-4">
@@ -168,8 +164,10 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
                                     <span className="font-medium text-foreground">
                                         {t(s.labelKey)}
                                     </span>
-                                    <div className="flex items-center gap-2">
-                                        <span className="px-2 py-1 rounded-full bg-primary/10 text-primary text-xs font-mono font-semibold">
+                                    <div className="flex items-center gap-2 [&>button:disabled]:invisible">
+                                        <span
+                                            className={`rounded-full px-2 py-1 text-xs ${isDefault ? 'font-medium tabular-nums text-muted-foreground' : 'bg-primary/10 text-primary font-mono font-semibold'}`}
+                                        >
                                             {displayVal}
                                             {s.unitKey
                                                 ? ` ${t(s.unitKey)}`
@@ -177,8 +175,8 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
                                                   ? ` ${s.unit}`
                                                   : ''}
                                         </span>
-                                        <button
-                                            type="button"
+                                        <ResetButton
+                                            size="sm"
                                             onClick={(e) => {
                                                 e.preventDefault();
                                                 e.stopPropagation();
@@ -188,16 +186,15 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
                                             title={t('adjustmentsPanel.resetSettingDefault', {
                                                 setting: t(s.labelKey),
                                             })}
-                                            aria-label={t('adjustmentsPanel.resetSetting', {
+                                            ariaLabel={t('adjustmentsPanel.resetSetting', {
                                                 setting: t(s.labelKey),
                                             })}
-                                            className="h-5 w-5 flex-shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-amber-600 hover:bg-amber-600/15 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-muted-foreground select-none cursor-pointer"
-                                        >
-                                            <RotateCcw className="w-3.5 h-3.5" />
-                                        </button>
+                                        />
                                     </div>
                                 </div>
                                 <Slider
+                                    centered
+                                    aria-label={t(s.labelKey)}
                                     disabled={disabled}
                                     min={s.min}
                                     max={s.max}
@@ -223,7 +220,7 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
                 <Button
                     type="button"
                     onClick={handleBake}
-                    className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold transition-all duration-200 shadow-md hover:shadow-lg active:scale-95 gap-1.5"
+                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold transition-all duration-200 shadow-md hover:shadow-lg active:scale-95 gap-1.5"
                     title={t('adjustmentsPanel.applyBakeAdjustmentsToTheImage')}
                     aria-label={t('adjustmentsPanel.applyAdjustments')}
                 >
@@ -236,5 +233,3 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
 );
 
 AdjustmentsPanel.displayName = 'AdjustmentsPanel';
-
-export default AdjustmentsPanel;

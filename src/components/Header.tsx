@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import LanguageSetting from './LanguageSetting';
 import { Button } from '@/components/ui/button';
+import { SEGMENT_GROUP, segmentClass } from '@/components/ui/segmented';
 import {
     AlertCircle,
     BookOpen,
@@ -21,6 +22,7 @@ import {
     FileJson,
     FolderOpen,
     ExternalLink,
+    ArrowLeft,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Switch } from '@/components/ui/switch';
@@ -30,15 +32,8 @@ import {
     openDesktopReleasesPage,
     type VersionInfo,
 } from '@/lib/desktopUpdates';
-import {
-    applyResolvedTheme,
-    applyThemeMode,
-    getStoredThemeMode,
-    saveThemeMode,
-    subscribeToSystemTheme,
-    THEME_STORAGE_KEY,
-    type ThemeMode,
-} from '@/lib/theme';
+import { useThemeMode } from '@/hooks/useThemeMode';
+import type { ThemeMode } from '@/lib/theme';
 import {
     getUpdateCheckOnStartup,
     saveUpdateCheckOnStartup,
@@ -74,6 +69,7 @@ interface SlicerSetting {
 }
 
 interface Props {
+    modeTabs: React.ReactNode;
     notifications: { enabled: boolean; change: (enabled: boolean) => void };
     docsOpen: boolean;
     onBackToApp: () => void;
@@ -90,7 +86,84 @@ const legalLinks = [
     { path: '/awards', labelKey: 'public:navigation.awards' },
 ] as const;
 
+function useStoredToggle(
+    get: () => boolean,
+    save: (enabled: boolean) => void,
+    subscribe: (listener: (enabled: boolean) => void) => () => void,
+    enabled = true
+) {
+    const [value, setValue] = React.useState(get);
+    React.useEffect(() => (enabled ? subscribe(setValue) : undefined), [enabled, subscribe]);
+    const update = React.useCallback(
+        (next: boolean) => {
+            save(next);
+            setValue(next);
+        },
+        [save]
+    );
+    return [value, update] as const;
+}
+
+function SettingsSwitchRow({
+    id,
+    title,
+    description,
+    checked,
+    onCheckedChange,
+    ariaLabel,
+    testId,
+    icon,
+    footer,
+}: {
+    id: string;
+    title: string;
+    description: string;
+    checked: boolean;
+    onCheckedChange: (checked: boolean) => void;
+    ariaLabel: string;
+    testId?: string;
+    icon?: React.ReactNode;
+    footer?: React.ReactNode;
+}) {
+    return (
+        <div className="rounded-md border border-border bg-background p-3">
+            <div className={`flex ${icon ? 'items-start' : 'items-center'} justify-between gap-4`}>
+                <label htmlFor={id} className="min-w-0 cursor-pointer">
+                    <div
+                        className={
+                            icon
+                                ? 'flex items-center gap-2 text-sm font-medium text-foreground'
+                                : 'text-sm font-medium text-foreground'
+                        }
+                    >
+                        {icon}
+                        {title}
+                    </div>
+                    <div
+                        className={
+                            icon
+                                ? 'mt-1 text-xs leading-5 text-muted-foreground'
+                                : 'mt-1 text-xs text-muted-foreground'
+                        }
+                    >
+                        {description}
+                    </div>
+                </label>
+                <Switch
+                    id={id}
+                    checked={checked}
+                    onCheckedChange={onCheckedChange}
+                    aria-label={ariaLabel}
+                    data-testid={testId}
+                />
+            </div>
+            {footer}
+        </div>
+    );
+}
+
 export const Header: React.FC<Props> = ({
+    modeTabs,
     docsOpen,
     onBackToApp,
     onOpenDocs,
@@ -98,13 +171,30 @@ export const Header: React.FC<Props> = ({
     notifications,
 }) => {
     const { t, i18n } = useTranslation('common');
-    const [themeMode, setThemeMode] = React.useState<ThemeMode>(() => getStoredThemeMode());
+    const [themeMode, setTheme] = useThemeMode();
     const [settingsOpen, setSettingsOpen] = React.useState(false);
-    const [checkOnStartup, setCheckOnStartup] = React.useState(() => getUpdateCheckOnStartup());
-    const [multiPlateEnabled, setMultiPlateEnabled] = React.useState(() => getMultiPlateEnabled());
-    const [wasmEnabled, setWasmEnabled] = React.useState(() => getWasmEnabled());
-    const [diagnosticsEnabled, setDiagnosticsEnabled] = React.useState(() =>
-        getAutoPaintDiagnosticsEnabled()
+    const isDesktopApp = isDesktopUpdateSupported();
+    const [checkOnStartup, setStartupUpdateChecks] = useStoredToggle(
+        getUpdateCheckOnStartup,
+        saveUpdateCheckOnStartup,
+        subscribeToUpdateCheckOnStartup,
+        isDesktopApp
+    );
+    const [multiPlateEnabled, updateMultiPlate] = useStoredToggle(
+        getMultiPlateEnabled,
+        saveMultiPlateEnabled,
+        subscribeToMultiPlateEnabled
+    );
+    const [wasmEnabled, setWasm] = useStoredToggle(
+        getWasmEnabled,
+        saveWasmEnabled,
+        subscribeToWasmEnabled
+    );
+    const [diagnosticsEnabled, setDiagnostics] = useStoredToggle(
+        getAutoPaintDiagnosticsEnabled,
+        saveAutoPaintDiagnosticsEnabled,
+        subscribeToAutoPaintDiagnosticsEnabled,
+        isDesktopApp
     );
     const [diagnosticsError, setDiagnosticsError] = React.useState('');
     const [legalLinkFailed, setLegalLinkFailed] = React.useState(false);
@@ -122,7 +212,6 @@ export const Header: React.FC<Props> = ({
     const slicerTitleId = React.useId();
     const slicerCurrentId = React.useId();
     const diagnosticsSwitchId = React.useId();
-    const isDesktopApp = isDesktopUpdateSupported();
     const settingsButtonRef = React.useRef<HTMLButtonElement>(null);
     const settingsDialogRef = React.useRef<HTMLDivElement>(null);
     const slicerChangeRef = React.useRef<HTMLButtonElement>(null);
@@ -174,48 +263,6 @@ export const Header: React.FC<Props> = ({
     }, [settingsOpen]);
 
     React.useEffect(() => {
-        applyThemeMode(themeMode);
-
-        if (themeMode !== 'system') {
-            return;
-        }
-
-        return subscribeToSystemTheme((resolvedTheme) => {
-            applyResolvedTheme(resolvedTheme);
-        });
-    }, [themeMode]);
-
-    React.useEffect(() => {
-        const handleStorageChange = (event: StorageEvent) => {
-            if (event.key === THEME_STORAGE_KEY) {
-                setThemeMode(getStoredThemeMode());
-            }
-        };
-
-        window.addEventListener('storage', handleStorageChange);
-        return () => window.removeEventListener('storage', handleStorageChange);
-    }, []);
-
-    React.useEffect(() => {
-        if (!isDesktopUpdateSupported()) return;
-
-        return subscribeToUpdateCheckOnStartup(setCheckOnStartup);
-    }, []);
-
-    React.useEffect(() => {
-        return subscribeToMultiPlateEnabled(setMultiPlateEnabled);
-    }, []);
-
-    React.useEffect(() => {
-        return subscribeToWasmEnabled(setWasmEnabled);
-    }, []);
-
-    React.useEffect(() => {
-        if (!isDesktopApp) return;
-        return subscribeToAutoPaintDiagnosticsEnabled(setDiagnosticsEnabled);
-    }, [isDesktopApp]);
-
-    React.useEffect(() => {
         if (settingsOpen) return;
 
         setUpdateStatus('idle');
@@ -224,27 +271,11 @@ export const Header: React.FC<Props> = ({
         setDiagnosticsError('');
     }, [settingsOpen]);
 
-    const setTheme = (nextThemeMode: ThemeMode) => {
-        saveThemeMode(nextThemeMode);
-        setThemeMode(nextThemeMode);
-    };
-
-    const setStartupUpdateChecks = (enabled: boolean) => {
-        saveUpdateCheckOnStartup(enabled);
-        setCheckOnStartup(enabled);
-    };
-
     const setMultiPlate = (enabled: boolean) => {
-        saveMultiPlateEnabled(enabled);
-        setMultiPlateEnabled(enabled);
+        updateMultiPlate(enabled);
         // Enabling plays a full-screen unlock flourish; close settings first so it
         // plays over the app rather than on top of the open dialog.
         if (enabled) setSettingsOpen(false);
-    };
-
-    const setDiagnostics = (enabled: boolean) => {
-        saveAutoPaintDiagnosticsEnabled(enabled);
-        setDiagnosticsEnabled(enabled);
     };
 
     const handleOpenDiagnosticsDirectory = async () => {
@@ -332,14 +363,29 @@ export const Header: React.FC<Props> = ({
                     </a>
                 )}
             </div>
+            {!docsOpen && <div className="w-42 max-w-3/5 sm:hidden">{modeTabs}</div>}
             <div className="flex gap-2.5 items-center">
+                {docsOpen && (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={onBackToApp}
+                        data-testid="docs-back-to-app"
+                        className="h-8 gap-1.5 border-border bg-transparent hover:bg-muted hover:border-border"
+                    >
+                        <ArrowLeft className="h-4 w-4" aria-hidden />
+                        {t('navigation.backToApp')}
+                    </Button>
+                )}
                 <Button
                     ref={settingsButtonRef}
                     size="icon"
+                    variant="ghost"
                     onClick={() => setSettingsOpen(true)}
                     title={t('settings.open')}
                     aria-label={t('settings.open')}
-                    className="h-8 w-8 bg-secondary hover:bg-secondary/80 text-secondary-foreground font-semibold transition-all duration-200 shadow-md hover:shadow-lg hover:scale-105 active:scale-95 shadow-black/20 dark:shadow-white/30 dark:border dark:border-white/20"
+                    className="h-8 w-8 bg-transparent"
                 >
                     <Settings className="w-4 h-4" />
                 </Button>
@@ -354,10 +400,10 @@ export const Header: React.FC<Props> = ({
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby={settingsTitleId}
-                        className="max-h-[min(90vh,42rem)] w-[min(92vw,36rem)] overflow-y-auto rounded-lg border border-border bg-popover p-5 text-popover-foreground shadow-2xl"
+                        className="max-h-[min(90vh,42rem)] w-[min(92vw,36rem)] overflow-y-auto scroll-pt-16 rounded-lg border border-border bg-popover px-5 pb-5 text-popover-foreground shadow-2xl"
                         onClick={(event) => event.stopPropagation()}
                     >
-                        <div className="mb-5 flex items-center justify-between gap-4">
+                        <div className="sticky top-0 z-10 -mx-5 mb-5 flex items-center justify-between gap-4 border-b bg-popover px-5 py-3">
                             <h2
                                 id={settingsTitleId}
                                 className="text-lg font-semibold text-foreground"
@@ -371,7 +417,7 @@ export const Header: React.FC<Props> = ({
                                 onClick={() => setSettingsOpen(false)}
                                 aria-label={t('settings.close')}
                                 title={t('settings.close')}
-                                className="h-8 w-8"
+                                className="h-8 w-8 bg-transparent"
                             >
                                 <X className="w-4 h-4" />
                             </Button>
@@ -381,62 +427,48 @@ export const Header: React.FC<Props> = ({
                             <div className="text-sm font-medium text-foreground">
                                 {t('settings.theme')}
                             </div>
-                            <div className="grid gap-2 sm:grid-cols-3">
-                                <button
-                                    type="button"
-                                    onClick={() => setTheme('system')}
-                                    aria-pressed={themeMode === 'system'}
-                                    className={cn(
-                                        'flex h-10 items-center justify-center gap-2 rounded-md border px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-                                        themeMode === 'system'
-                                            ? 'border-primary bg-primary text-primary-foreground shadow-md'
-                                            : 'border-border bg-background hover:bg-muted'
-                                    )}
-                                >
-                                    <Monitor className="w-4 h-4" />
-                                    {t('settings.system')}
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setTheme('dark')}
-                                    aria-pressed={themeMode === 'dark'}
-                                    className={cn(
-                                        'flex h-10 items-center justify-center gap-2 rounded-md border px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-                                        themeMode === 'dark'
-                                            ? 'border-primary bg-primary text-primary-foreground shadow-md'
-                                            : 'border-border bg-background hover:bg-muted'
-                                    )}
-                                >
-                                    <Moon className="w-4 h-4" />
-                                    {t('settings.dark')}
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setTheme('light')}
-                                    aria-pressed={themeMode === 'light'}
-                                    className={cn(
-                                        'flex h-10 items-center justify-center gap-2 rounded-md border px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-                                        themeMode === 'light'
-                                            ? 'border-primary bg-primary text-primary-foreground shadow-md'
-                                            : 'border-border bg-background hover:bg-muted'
-                                    )}
-                                >
-                                    <Sun className="w-4 h-4" />
-                                    {t('settings.light')}
-                                </button>
+                            <div
+                                role="group"
+                                aria-label={t('settings.theme')}
+                                className={cn('grid grid-cols-3 gap-1', SEGMENT_GROUP)}
+                            >
+                                {(
+                                    [
+                                        {
+                                            value: 'system',
+                                            label: t('settings.system'),
+                                            icon: Monitor,
+                                        },
+                                        { value: 'dark', label: t('settings.dark'), icon: Moon },
+                                        { value: 'light', label: t('settings.light'), icon: Sun },
+                                    ] satisfies Array<{
+                                        value: ThemeMode;
+                                        label: string;
+                                        icon: typeof Monitor;
+                                    }>
+                                ).map(({ value, label, icon: Icon }) => (
+                                    <button
+                                        key={value}
+                                        type="button"
+                                        onClick={() => setTheme(value)}
+                                        aria-pressed={themeMode === value}
+                                        className={segmentClass(
+                                            themeMode === value,
+                                            'flex min-h-8 min-w-0 items-center justify-center gap-2 px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:flex-col max-sm:gap-1 max-sm:px-1 max-sm:py-2 max-sm:text-xs'
+                                        )}
+                                    >
+                                        <Icon className="w-4 h-4 shrink-0" />
+                                        <span className="[overflow-wrap:anywhere]">{label}</span>
+                                    </button>
+                                ))}
                             </div>
                         </section>
 
                         <LanguageSetting />
 
                         <section className="mt-5 space-y-3 border-t border-border pt-5">
-                            <div>
-                                <div className="text-sm font-medium text-foreground">
-                                    {t('settings.resources')}
-                                </div>
-                                <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                                    {t('settings.resourcesDescription')}
-                                </p>
+                            <div className="text-sm font-medium text-foreground">
+                                {t('settings.resources')}
                             </div>
                             <div className="space-y-2">
                                 <button
@@ -445,75 +477,73 @@ export const Header: React.FC<Props> = ({
                                         setSettingsOpen(false);
                                         onOpenDocs();
                                     }}
-                                    className="group flex w-full items-center gap-3 rounded-lg bg-muted/50 p-3 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    className="group flex w-full items-center gap-3 rounded-lg bg-muted/50 px-3 py-2 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 >
-                                    <span className="flex size-9 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                                    <span className="flex size-7 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                                         <BookOpen className="h-4 w-4" />
                                     </span>
-                                    <span className="min-w-0 flex-1">
-                                        <span className="block text-sm font-semibold text-foreground">
-                                            {t('settings.docs')}
-                                        </span>
-                                        <span className="mt-0.5 block text-xs text-muted-foreground">
-                                            {t('settings.docsDescription')}
-                                        </span>
+                                    <span className="min-w-0 flex-1 text-sm font-semibold text-foreground">
+                                        {t('settings.docs')}
                                     </span>
                                     <ChevronRight className="h-4 w-4 flex-shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
                                 </button>
 
                                 <div className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-muted/30 p-1 min-[520px]:grid-cols-4">
-                                    <a
-                                        href="https://discord.gg/nU63sFMcnX"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        onClick={() => setSettingsOpen(false)}
-                                        className="flex items-center justify-center gap-2 rounded-md px-2 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-background hover:text-foreground hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                    >
-                                        <MessageCircle
-                                            aria-hidden="true"
-                                            className="h-4 w-4 flex-shrink-0 text-indigo-500"
-                                        />
-                                        Discord
-                                    </a>
-                                    <a
-                                        href="https://www.reddit.com/r/kromacut/"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        onClick={() => setSettingsOpen(false)}
-                                        aria-label={t('settings.reddit')}
-                                        className="flex items-center justify-center gap-2 rounded-md px-2 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-background hover:text-foreground hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                    >
-                                        <img
-                                            src={redditIcon}
-                                            alt=""
-                                            className="h-4 w-4 flex-shrink-0 dark:invert"
-                                        />
-                                        Reddit
-                                    </a>
-                                    <a
-                                        href="https://github.com/vycdev/Kromacut"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        onClick={() => setSettingsOpen(false)}
-                                        className="flex items-center justify-center gap-2 rounded-md px-2 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-background hover:text-foreground hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                    >
-                                        <Github
-                                            aria-hidden="true"
-                                            className="h-4 w-4 flex-shrink-0 text-foreground"
-                                        />
-                                        GitHub
-                                    </a>
-                                    <a
-                                        href="https://www.patreon.com/cw/vycdev"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        onClick={() => setSettingsOpen(false)}
-                                        aria-label={t('settings.patreon')}
-                                        className="flex items-center justify-center gap-2 rounded-md px-2 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-background hover:text-foreground hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                    >
-                                        <Heart className="h-4 w-4 flex-shrink-0 text-rose-400" />
-                                        Patreon
-                                    </a>
+                                    {[
+                                        {
+                                            href: 'https://discord.gg/nU63sFMcnX',
+                                            label: 'Discord',
+                                            icon: (
+                                                <MessageCircle
+                                                    aria-hidden="true"
+                                                    className="h-4 w-4 flex-shrink-0 text-indigo-500"
+                                                />
+                                            ),
+                                        },
+                                        {
+                                            href: 'https://www.reddit.com/r/kromacut/',
+                                            label: 'Reddit',
+                                            ariaLabel: t('settings.reddit'),
+                                            icon: (
+                                                <img
+                                                    src={redditIcon}
+                                                    alt=""
+                                                    className="h-4 w-4 flex-shrink-0 dark:invert"
+                                                />
+                                            ),
+                                        },
+                                        {
+                                            href: 'https://github.com/vycdev/Kromacut',
+                                            label: 'GitHub',
+                                            icon: (
+                                                <Github
+                                                    aria-hidden="true"
+                                                    className="h-4 w-4 flex-shrink-0 text-foreground"
+                                                />
+                                            ),
+                                        },
+                                        {
+                                            href: 'https://www.patreon.com/cw/vycdev',
+                                            label: 'Patreon',
+                                            ariaLabel: t('settings.patreon'),
+                                            icon: (
+                                                <Heart className="h-4 w-4 flex-shrink-0 text-rose-400" />
+                                            ),
+                                        },
+                                    ].map((item) => (
+                                        <a
+                                            key={item.label}
+                                            href={item.href}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            onClick={() => setSettingsOpen(false)}
+                                            aria-label={item.ariaLabel}
+                                            className="flex items-center justify-center gap-2 rounded-md px-2 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-background hover:text-foreground hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        >
+                                            {item.icon}
+                                            {item.label}
+                                        </a>
+                                    ))}
                                 </div>
                                 <div className="grid gap-1 min-[520px]:grid-cols-2">
                                     {legalLinks.map((link) => {
@@ -668,42 +698,31 @@ export const Header: React.FC<Props> = ({
                                     </p>
                                 </div>
 
-                                <div className="rounded-md border border-border bg-background p-3">
-                                    <div className="flex items-start justify-between gap-4">
-                                        <label
-                                            htmlFor={diagnosticsSwitchId}
-                                            className="min-w-0 cursor-pointer"
-                                        >
-                                            <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                                                <FileJson className="h-4 w-4 text-primary" />
-                                                {t('diagnostics.record')}
-                                            </div>
-                                            <div className="mt-1 text-xs leading-5 text-muted-foreground">
-                                                {t('diagnostics.recordDescription')}
-                                            </div>
-                                        </label>
-                                        <Switch
-                                            id={diagnosticsSwitchId}
-                                            checked={diagnosticsEnabled}
-                                            onCheckedChange={setDiagnostics}
-                                            aria-label={t('diagnostics.record')}
-                                        />
-                                    </div>
-                                    <div className="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3">
-                                        <span className="text-xs text-muted-foreground">
-                                            {t('diagnostics.newCalculations')}
-                                        </span>
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant="outline"
-                                            onClick={handleOpenDiagnosticsDirectory}
-                                        >
-                                            <FolderOpen className="h-4 w-4" />
-                                            {t('diagnostics.openFolder')}
-                                        </Button>
-                                    </div>
-                                </div>
+                                <SettingsSwitchRow
+                                    id={diagnosticsSwitchId}
+                                    icon={<FileJson className="h-4 w-4 text-primary" />}
+                                    title={t('diagnostics.record')}
+                                    description={t('diagnostics.recordDescription')}
+                                    checked={diagnosticsEnabled}
+                                    onCheckedChange={setDiagnostics}
+                                    ariaLabel={t('diagnostics.record')}
+                                    footer={
+                                        <div className="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3">
+                                            <span className="text-xs text-muted-foreground">
+                                                {t('diagnostics.newCalculations')}
+                                            </span>
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={handleOpenDiagnosticsDirectory}
+                                            >
+                                                <FolderOpen className="h-4 w-4" />
+                                                {t('diagnostics.openFolder')}
+                                            </Button>
+                                        </div>
+                                    }
+                                />
 
                                 {diagnosticsError && (
                                     <div
@@ -742,27 +761,14 @@ export const Header: React.FC<Props> = ({
                                     </Button>
                                 </div>
 
-                                <div className="rounded-md border border-border bg-background p-3">
-                                    <div className="flex items-center justify-between gap-4">
-                                        <label
-                                            htmlFor={updateStartupSwitchId}
-                                            className="min-w-0 cursor-pointer"
-                                        >
-                                            <div className="text-sm font-medium text-foreground">
-                                                {t('updates.startup')}
-                                            </div>
-                                            <div className="mt-1 text-xs text-muted-foreground">
-                                                {t('updates.startupDescription')}
-                                            </div>
-                                        </label>
-                                        <Switch
-                                            id={updateStartupSwitchId}
-                                            checked={checkOnStartup}
-                                            onCheckedChange={setStartupUpdateChecks}
-                                            aria-label={t('updates.startupLabel')}
-                                        />
-                                    </div>
-                                </div>
+                                <SettingsSwitchRow
+                                    id={updateStartupSwitchId}
+                                    title={t('updates.startup')}
+                                    description={t('updates.startupDescription')}
+                                    checked={checkOnStartup}
+                                    onCheckedChange={setStartupUpdateChecks}
+                                    ariaLabel={t('updates.startupLabel')}
+                                />
 
                                 <div aria-live="polite" className="space-y-2">
                                     {updateStatus === 'available' && availableUpdate && (
@@ -818,52 +824,23 @@ export const Header: React.FC<Props> = ({
                             <div className="text-sm font-medium text-foreground">
                                 {t('settings.experimental')}
                             </div>
-                            <div className="rounded-md border border-border bg-background p-3">
-                                <div className="flex items-center justify-between gap-4">
-                                    <label
-                                        htmlFor={multiPlateSwitchId}
-                                        className="min-w-0 cursor-pointer"
-                                    >
-                                        <div className="text-sm font-medium text-foreground">
-                                            {t('settings.multiPlate')}
-                                        </div>
-                                        <div className="mt-1 text-xs text-muted-foreground">
-                                            {t('settings.multiPlateDescription')}
-                                        </div>
-                                    </label>
-                                    <Switch
-                                        id={multiPlateSwitchId}
-                                        checked={multiPlateEnabled}
-                                        onCheckedChange={setMultiPlate}
-                                        aria-label={t('settings.multiPlateEnable')}
-                                    />
-                                </div>
-                            </div>
-                            <div className="rounded-md border border-border bg-background p-3">
-                                <div className="flex items-center justify-between gap-4">
-                                    <label
-                                        htmlFor={wasmSwitchId}
-                                        className="min-w-0 cursor-pointer"
-                                    >
-                                        <div className="text-sm font-medium text-foreground">
-                                            {t('settings.wasm')}
-                                        </div>
-                                        <div className="mt-1 text-xs text-muted-foreground">
-                                            {t('settings.wasmDescription')}
-                                        </div>
-                                    </label>
-                                    <Switch
-                                        id={wasmSwitchId}
-                                        checked={wasmEnabled}
-                                        onCheckedChange={(enabled) => {
-                                            saveWasmEnabled(enabled);
-                                            setWasmEnabled(enabled);
-                                        }}
-                                        aria-label={t('settings.wasmEnable')}
-                                        data-testid="settings-wasm-switch"
-                                    />
-                                </div>
-                            </div>
+                            <SettingsSwitchRow
+                                id={multiPlateSwitchId}
+                                title={t('settings.multiPlate')}
+                                description={t('settings.multiPlateDescription')}
+                                checked={multiPlateEnabled}
+                                onCheckedChange={setMultiPlate}
+                                ariaLabel={t('settings.multiPlateEnable')}
+                            />
+                            <SettingsSwitchRow
+                                id={wasmSwitchId}
+                                title={t('settings.wasm')}
+                                description={t('settings.wasmDescription')}
+                                checked={wasmEnabled}
+                                onCheckedChange={setWasm}
+                                ariaLabel={t('settings.wasmEnable')}
+                                testId="settings-wasm-switch"
+                            />
                         </section>
 
                         <div className="mt-5 flex items-center justify-between border-t border-border pt-4 text-xs text-muted-foreground">
@@ -876,5 +853,3 @@ export const Header: React.FC<Props> = ({
         </header>
     );
 };
-
-export default Header;

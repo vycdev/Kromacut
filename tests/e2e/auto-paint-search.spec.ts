@@ -1,9 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fileURLToPath } from 'node:url';
-
-const profile = fileURLToPath(
-    new URL('../assets/filament-profiles/4_Colors.kapp', import.meta.url)
-);
+import { setSwitchState } from './helpers/model3d';
+import {
+    currentSize,
+    FOUR_COLOR_PROFILE_PATH,
+    importFilamentProfile,
+    openAutoPaintTab,
+} from './helpers/workspace';
 
 async function setup(page: Page, colors: number) {
     // Hold only optimizer work so cancellation races are reproducible on fast CI
@@ -69,16 +71,10 @@ async function setup(page: Page, colors: number) {
         mimeType: 'image/png',
         buffer: Buffer.from(png, 'base64'),
     });
-    await expect(page.getByText('Current', { exact: true }).locator('..')).toContainText(
-        `64x${Math.ceil(colors / 64)}`
-    );
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await page.getByRole('tab', { name: 'Auto-paint' }).click();
-    await page.getByTestId('autopaint-profile-import-input').setInputFiles(profile);
-    await expect(page.getByText(/1 imported|1 overwritten/)).toBeVisible();
-    const enhanced = page.getByTestId('autopaint-enhanced-color-match');
-    if ((await enhanced.getAttribute('data-state')) !== 'checked') await enhanced.click();
-    await expect(enhanced).toHaveAttribute('data-state', 'checked');
+    await expect(currentSize(page)).toContainText(`64 × ${Math.ceil(colors / 64)}`);
+    await openAutoPaintTab(page);
+    await importFilamentProfile(page, FOUR_COLOR_PROFILE_PATH);
+    await setSwitchState(page, 'autopaint-enhanced-color-match', true);
 }
 
 async function starts(page: Page) {

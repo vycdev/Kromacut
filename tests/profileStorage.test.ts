@@ -1,3 +1,4 @@
+import { createMemoryStorage, type MemoryStorage } from './helpers/memoryStorage.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -28,27 +29,6 @@ import {
 } from '../src/lib/profileManager.ts';
 
 const LAST_PROFILE_KEY = 'kromacut.autopaint.lastProfileId';
-
-function createMemoryStorage(initial: Record<string, string> = {}) {
-    const values = new Map(Object.entries(initial));
-    return {
-        values,
-        get length() {
-            return values.size;
-        },
-        key: (index: number) => [...values.keys()][index] ?? null,
-        clear: () => values.clear(),
-        getItem: (key: string) => (values.has(key) ? values.get(key)! : null),
-        setItem: (key: string, value: string) => {
-            values.set(key, value);
-        },
-        removeItem: (key: string) => {
-            values.delete(key);
-        },
-    };
-}
-
-type MemoryStorage = ReturnType<typeof createMemoryStorage>;
 
 function createRecordStore(initial: string | null = null) {
     const store = {
@@ -106,11 +86,35 @@ async function withStorage(storage: MemoryStorage, run: () => Promise<void>) {
     }
 }
 
+const initWith = (store: ProfileRecordStore | null, storage: MemoryStorage) =>
+    initProfileStorage({ openStore: async () => store, storage });
+
+const loadedIds = () => loadProfiles().map((profile) => profile.id);
+const parsedIds = (raw: string | null) =>
+    (JSON.parse(raw!) as { id: string }[]).map((profile) => profile.id);
+
+function withQuotaFailureOnKey(
+    storage: MemoryStorage,
+    blockedKey: string,
+    run: () => void | Promise<void>
+): Promise<void> {
+    const setItem = storage.setItem;
+    storage.setItem = (key, value) => {
+        if (key === blockedKey) throw new DOMException('full', 'QuotaExceededError');
+        setItem(key, value);
+    };
+    return Promise.resolve()
+        .then(run)
+        .finally(() => {
+            storage.setItem = setItem;
+        });
+}
+
 test('fresh install stores profiles in IndexedDB and leaves localStorage alone', async () => {
     const storage = createMemoryStorage();
     const store = createRecordStore();
     await withStorage(storage, async () => {
-        const backend = await initProfileStorage({ openStore: async () => store, storage });
+        const backend = await initWith(store, storage);
         assert.equal(backend, 'indexedDB');
         assert.deepEqual(loadProfiles(), []);
         assert.deepEqual(store.writes, []);
@@ -121,10 +125,7 @@ test('fresh install stores profiles in IndexedDB and leaves localStorage alone',
 
         assert.equal(store.value, JSON.stringify([profile]));
         assert.equal(storage.getItem(PROFILES_STORAGE_KEY), null);
-        assert.deepEqual(
-            loadProfiles().map((p) => p.id),
-            [profile.id]
-        );
+        assert.deepEqual(loadedIds(), [profile.id]);
     });
 });
 
@@ -137,7 +138,7 @@ test('existing localStorage profiles move to IndexedDB unchanged', async () => {
     });
     const store = createRecordStore();
     await withStorage(storage, async () => {
-        const backend = await initProfileStorage({ openStore: async () => store, storage });
+        const backend = await initWith(store, storage);
 
         assert.equal(backend, 'indexedDB');
         // The stored text is byte-identical, so nothing is re-sanitized or reordered.
@@ -146,10 +147,7 @@ test('existing localStorage profiles move to IndexedDB unchanged', async () => {
         // Other keys keep their names and values.
         assert.equal(storage.getItem(LAST_PROFILE_KEY), 'two');
         assert.equal(storage.getItem('kromacut.autopaint.v1'), '{"paintMode":"autopaint"}');
-        assert.deepEqual(
-            loadProfiles().map((profile) => profile.id),
-            ['one', 'two']
-        );
+        assert.deepEqual(loadedIds(), ['one', 'two']);
     });
 });
 
@@ -159,25 +157,16 @@ test('an interrupted migration finishes on the next startup without duplicating 
     const storage = createMemoryStorage({ [PROFILES_STORAGE_KEY]: raw });
     const store = createRecordStore(raw);
     await withStorage(storage, async () => {
-        assert.equal(
-            await initProfileStorage({ openStore: async () => store, storage }),
-            'indexedDB'
-        );
+        assert.equal(await initWith(store, storage), 'indexedDB');
         assert.equal(store.value, raw);
         assert.deepEqual(store.writes, [], 'identical data needs no second write');
         assert.equal(storage.getItem(PROFILES_STORAGE_KEY), null);
-        assert.deepEqual(
-            loadProfiles().map((profile) => profile.id),
-            ['one', 'two']
-        );
+        assert.deepEqual(loadedIds(), ['one', 'two']);
     });
 
     // Running it again is a no-op.
     await withStorage(storage, async () => {
-        assert.equal(
-            await initProfileStorage({ openStore: async () => store, storage }),
-            'indexedDB'
-        );
+        assert.equal(await initWith(store, storage), 'indexedDB');
         assert.equal(store.value, raw);
         assert.deepEqual(store.writes, []);
     });
@@ -189,15 +178,9 @@ test('a failed IndexedDB write keeps the localStorage profiles and backend', asy
     const store = createRecordStore();
     store.failWrites = true;
     await withStorage(storage, async () => {
-        assert.equal(
-            await initProfileStorage({ openStore: async () => store, storage }),
-            'localStorage'
-        );
+        assert.equal(await initWith(store, storage), 'localStorage');
         assert.equal(storage.getItem(PROFILES_STORAGE_KEY), raw);
-        assert.deepEqual(
-            loadProfiles().map((profile) => profile.id),
-            ['one']
-        );
+        assert.deepEqual(loadedIds(), ['one']);
 
         // Saving keeps working exactly as before: synchronously, in localStorage.
         const profile = createProfile('Second', [{ id: 'b', color: '#000000', td: 0.3 }]);
@@ -212,10 +195,7 @@ test('a migration that does not read back intact keeps localStorage', async () =
     const store = createRecordStore();
     store.corruptReadBack = true;
     await withStorage(storage, async () => {
-        assert.equal(
-            await initProfileStorage({ openStore: async () => store, storage }),
-            'localStorage'
-        );
+        assert.equal(await initWith(store, storage), 'localStorage');
         assert.equal(storage.getItem(PROFILES_STORAGE_KEY), raw);
     });
 });
@@ -274,17 +254,14 @@ test('migration keeps a localStorage copy that another tab changed meanwhile', a
         storage.setItem(PROFILES_STORAGE_KEY, newer);
     };
     await withStorage(storage, async () => {
-        await initProfileStorage({ openStore: async () => store, storage });
+        await initWith(store, storage);
         assert.equal(storage.getItem(PROFILES_STORAGE_KEY), newer);
     });
     // The next startup merges the other tab's profile in.
     await withStorage(storage, async () => {
-        await initProfileStorage({ openStore: async () => store, storage });
+        await initWith(store, storage);
         assert.equal(storage.getItem(PROFILES_STORAGE_KEY), null);
-        assert.deepEqual(
-            loadProfiles().map((profile) => profile.id),
-            ['one', 'other-tab']
-        );
+        assert.deepEqual(loadedIds(), ['one', 'other-tab']);
     });
 });
 
@@ -292,10 +269,7 @@ test('unreadable localStorage text is left untouched', async () => {
     const storage = createMemoryStorage({ [PROFILES_STORAGE_KEY]: '{not json' });
     const store = createRecordStore();
     await withStorage(storage, async () => {
-        assert.equal(
-            await initProfileStorage({ openStore: async () => store, storage }),
-            'localStorage'
-        );
+        assert.equal(await initWith(store, storage), 'localStorage');
         assert.equal(storage.getItem(PROFILES_STORAGE_KEY), '{not json');
         assert.deepEqual(store.writes, []);
     });
@@ -330,7 +304,7 @@ test('a failed background write falls back to localStorage', async () => {
     const storage = createMemoryStorage();
     const store = createRecordStore();
     await withStorage(storage, async () => {
-        await initProfileStorage({ openStore: async () => store, storage });
+        await initWith(store, storage);
         store.failWrites = true;
         const profile = createProfile('Kept', [{ id: 'a', color: '#ffffff', td: 0.4 }]);
         assert.equal(saveProfilesToStorage([profile]), true);
@@ -338,15 +312,12 @@ test('a failed background write falls back to localStorage', async () => {
 
         assert.equal(profileStorageBackend(), 'localStorage');
         assert.equal(storage.getItem(PROFILES_STORAGE_KEY), JSON.stringify([profile]));
-        assert.deepEqual(
-            loadProfiles().map((p) => p.id),
-            [profile.id]
-        );
+        assert.deepEqual(loadedIds(), [profile.id]);
     });
     // The next startup moves the fallback copy back into IndexedDB.
     store.failWrites = false;
     await withStorage(storage, async () => {
-        await initProfileStorage({ openStore: async () => store, storage });
+        await initWith(store, storage);
         assert.equal(storage.getItem(PROFILES_STORAGE_KEY), null);
         assert.equal(JSON.parse(store.value!)[0].name, 'Kept');
     });
@@ -359,7 +330,7 @@ test('a write that fails in both stores is reported and retried on the next save
     };
     const store = createRecordStore();
     await withStorage(storage, async () => {
-        await initProfileStorage({ openStore: async () => store, storage });
+        await initWith(store, storage);
         let failures = 0;
         const unsubscribe = subscribeToProfileSaveFailures(() => failures++);
         store.failWrites = true;
@@ -382,7 +353,7 @@ test('rapid saves write in order and end with the latest list', async () => {
     const storage = createMemoryStorage();
     const store = createRecordStore();
     await withStorage(storage, async () => {
-        await initProfileStorage({ openStore: async () => store, storage });
+        await initWith(store, storage);
         for (let count = 1; count <= 5; count++) {
             writeStoredProfiles(
                 profileList(...Array.from({ length: count }, (_, index) => ({ id: `p${index}` })))
@@ -398,7 +369,7 @@ test('a profile deleted during a localStorage fallback stays deleted', async () 
     const storage = createMemoryStorage();
     const store = createRecordStore(profileList({ id: 'keep' }, { id: 'deleted' }));
     await withStorage(storage, async () => {
-        await initProfileStorage({ openStore: async () => store, storage });
+        await initWith(store, storage);
         assert.equal(storage.getItem(PROFILES_MOVED_KEY), '1');
         store.failWrites = true;
         writeStoredProfiles(profileList({ id: 'keep' }));
@@ -408,11 +379,8 @@ test('a profile deleted during a localStorage fallback stays deleted', async () 
     });
     store.failWrites = false;
     await withStorage(storage, async () => {
-        await initProfileStorage({ openStore: async () => store, storage });
-        assert.deepEqual(
-            loadProfiles().map((profile) => profile.id),
-            ['keep']
-        );
+        await initWith(store, storage);
+        assert.deepEqual(loadedIds(), ['keep']);
         assert.equal(storage.getItem(PROFILES_STORAGE_KEY), null);
         assert.equal(storage.getItem(PROFILES_SOURCE_KEY), null);
     });
@@ -424,10 +392,7 @@ test('a session that cannot read moved profiles never overwrites them', async ()
     const store = createRecordStore(saved);
     await withStorage(storage, async () => {
         // IndexedDB fails this time: the list looks empty, and the session says so.
-        assert.equal(
-            await initProfileStorage({ openStore: async () => null, storage }),
-            'localStorage'
-        );
+        assert.equal(await initWith(null, storage), 'localStorage');
         assert.equal(profileStorageDegraded(), true);
         assert.deepEqual(loadProfiles(), []);
         // Re-importing an older backup of the same profile stamps it as newer.
@@ -440,7 +405,7 @@ test('a session that cannot read moved profiles never overwrites them', async ()
         assert.match(storage.getItem(PROFILES_SOURCE_KEY)!, /^degraded:/);
     });
     await withStorage(storage, async () => {
-        await initProfileStorage({ openStore: async () => store, storage });
+        await initWith(store, storage);
         const profiles = JSON.parse(store.value!) as {
             id: string;
             name: string;
@@ -468,7 +433,7 @@ test('a full store frees the image recovery copy before giving up on profiles', 
         await write(raw);
     };
     await withStorage(storage, async () => {
-        await initProfileStorage({ openStore: async () => store, storage });
+        await initWith(store, storage);
         let relieved = 0;
         setProfileQuotaRelief(async () => {
             relieved++;
@@ -488,26 +453,19 @@ test('a fallback marker whose list was never written does not replace IndexedDB'
     const store = createRecordStore(profileList({ id: 'a' }, { id: 'b' }));
     await withStorage(storage, async () => {
         // The leftover list merges in; pretend its removal was skipped by another tab.
-        await initProfileStorage({ openStore: async () => store, storage });
+        await initWith(store, storage);
         storage.setItem(PROFILES_STORAGE_KEY, profileList({ id: 'old' }));
-        const setItem = storage.setItem;
-        storage.setItem = (key, value) => {
-            if (key === PROFILES_STORAGE_KEY) throw new DOMException('full', 'QuotaExceededError');
-            setItem(key, value);
-        };
-        store.failWrites = true;
-        writeStoredProfiles(profileList({ id: 'a' }, { id: 'b' }, { id: 'c' }));
-        await flushStoredProfiles();
-        storage.setItem = setItem;
+        await withQuotaFailureOnKey(storage, PROFILES_STORAGE_KEY, async () => {
+            store.failWrites = true;
+            writeStoredProfiles(profileList({ id: 'a' }, { id: 'b' }, { id: 'c' }));
+            await flushStoredProfiles();
+        });
     });
     store.failWrites = false;
     await withStorage(storage, async () => {
-        await initProfileStorage({ openStore: async () => store, storage });
-        assert.deepEqual(
-            loadProfiles().map((profile) => profile.id),
-            // Merged, not replaced: the stale marker did not apply to the leftover list.
-            ['old', 'a', 'b']
-        );
+        await initWith(store, storage);
+        // Merged, not replaced: the stale marker did not apply to the leftover list.
+        assert.deepEqual(loadedIds(), ['old', 'a', 'b']);
     });
 });
 
@@ -515,7 +473,7 @@ test('a complete fallback list stays complete across a restart without IndexedDB
     const storage = createMemoryStorage();
     const store = createRecordStore(profileList({ id: 'a' }, { id: 'b' }));
     await withStorage(storage, async () => {
-        await initProfileStorage({ openStore: async () => store, storage });
+        await initWith(store, storage);
         store.failWrites = true;
         // Delete b; IndexedDB fails, so the complete list falls back to localStorage.
         writeStoredProfiles(profileList({ id: 'a' }));
@@ -523,22 +481,16 @@ test('a complete fallback list stays complete across a restart without IndexedDB
     });
     await withStorage(storage, async () => {
         // IndexedDB is still unavailable on the next start.
-        await initProfileStorage({ openStore: async () => null, storage });
+        await initWith(null, storage);
         assert.equal(profileStorageDegraded(), false);
-        assert.deepEqual(
-            loadProfiles().map((profile) => profile.id),
-            ['a']
-        );
+        assert.deepEqual(loadedIds(), ['a']);
         writeStoredProfiles(profileList({ id: 'a' }, { id: 'c' }));
         assert.match(storage.getItem(PROFILES_SOURCE_KEY)!, /^fallback:/);
     });
     store.failWrites = false;
     await withStorage(storage, async () => {
-        await initProfileStorage({ openStore: async () => store, storage });
-        assert.deepEqual(
-            loadProfiles().map((profile) => profile.id),
-            ['a', 'c']
-        );
+        await initWith(store, storage);
+        assert.deepEqual(loadedIds(), ['a', 'c']);
     });
 });
 
@@ -582,7 +534,7 @@ test('a fallback list does not replace a newer save another tab made meanwhile',
     const storage = createMemoryStorage();
     const store = createRecordStore(profileList({ id: 'a' }, { id: 'b' }));
     await withStorage(storage, async () => {
-        await initProfileStorage({ openStore: async () => store, storage });
+        await initWith(store, storage);
         store.failWrites = true;
         // This tab deletes b, but its write fails and the list falls back.
         writeStoredProfiles(profileList({ id: 'a' }));
@@ -592,26 +544,19 @@ test('a fallback list does not replace a newer save another tab made meanwhile',
     store.failWrites = false;
     store.value = profileList({ id: 'a' }, { id: 'b' }, { id: 'other-tab' });
     await withStorage(storage, async () => {
-        await initProfileStorage({ openStore: async () => store, storage });
-        assert.deepEqual(
-            loadProfiles().map((profile) => profile.id),
-            ['a', 'b', 'other-tab']
-        );
+        await initWith(store, storage);
+        assert.deepEqual(loadedIds(), ['a', 'b', 'other-tab']);
     });
 });
 
 test('a marker that cannot be written fails the save before the list changes', async () => {
     const storage = createMemoryStorage({ [PROFILES_MOVED_KEY]: '1' });
     await withStorage(storage, async () => {
-        await initProfileStorage({ openStore: async () => null, storage });
-        const setItem = storage.setItem;
-        storage.setItem = (key, value) => {
-            if (key === PROFILES_SOURCE_KEY) throw new DOMException('full', 'QuotaExceededError');
-            setItem(key, value);
-        };
-        assert.throws(() => writeStoredProfiles(profileList({ id: 'x' })));
-        assert.equal(storage.getItem(PROFILES_STORAGE_KEY), null);
-        storage.setItem = setItem;
+        await initWith(null, storage);
+        await withQuotaFailureOnKey(storage, PROFILES_SOURCE_KEY, () => {
+            assert.throws(() => writeStoredProfiles(profileList({ id: 'x' })));
+            assert.equal(storage.getItem(PROFILES_STORAGE_KEY), null);
+        });
     });
 });
 
@@ -623,9 +568,8 @@ test('a recovered copy whose id is taken by a different profile gets its own id'
         { id: 'p', name: 'P', updatedAt: 5 },
         { id: takenId, name: 'Unrelated', updatedAt: 1 }
     );
-    const merged = JSON.parse(mergeStoredProfileLists(local, indexed, { source: 'degraded' })!);
     assert.deepEqual(
-        merged.map((profile: { id: string }) => profile.id),
+        parsedIds(mergeStoredProfileLists(local, indexed, { source: 'degraded' })!),
         ['p', takenId, `${takenId}-2`]
     );
 });
@@ -634,27 +578,20 @@ test('a failed list write keeps an earlier fallback list complete', async () => 
     const storage = createMemoryStorage();
     const store = createRecordStore(profileList({ id: 'a' }, { id: 'b' }));
     await withStorage(storage, async () => {
-        await initProfileStorage({ openStore: async () => store, storage });
+        await initWith(store, storage);
         store.failWrites = true;
         // Delete b: the write falls back, and this list is the complete one.
         writeStoredProfiles(profileList({ id: 'a' }));
         await flushStoredProfiles();
         // The next save's list write hits the quota after its marker was written.
-        const setItem = storage.setItem;
-        storage.setItem = (key, value) => {
-            if (key === PROFILES_STORAGE_KEY) throw new DOMException('full', 'QuotaExceededError');
-            setItem(key, value);
-        };
-        assert.throws(() => writeStoredProfiles(profileList({ id: 'a' }, { id: 'c' })));
-        storage.setItem = setItem;
+        await withQuotaFailureOnKey(storage, PROFILES_STORAGE_KEY, () => {
+            assert.throws(() => writeStoredProfiles(profileList({ id: 'a' }, { id: 'c' })));
+        });
     });
     store.failWrites = false;
     await withStorage(storage, async () => {
-        await initProfileStorage({ openStore: async () => store, storage });
-        assert.deepEqual(
-            loadProfiles().map((profile) => profile.id),
-            ['a']
-        );
+        await initWith(store, storage);
+        assert.deepEqual(loadedIds(), ['a']);
     });
 });
 
@@ -673,7 +610,7 @@ test('migration keeps a same-text list that another tab saved with a different m
         return result;
     };
     await withStorage(storage, async () => {
-        await initProfileStorage({ openStore: async () => store, storage });
+        await initWith(store, storage);
         assert.equal(storage.getItem(PROFILES_STORAGE_KEY), list);
         assert.notEqual(storage.getItem(PROFILES_SOURCE_KEY), null);
     });
@@ -692,10 +629,7 @@ test('a moved flag refused for lack of space is stored once the copy is freed', 
     };
     const store = createRecordStore();
     await withStorage(storage, async () => {
-        assert.equal(
-            await initProfileStorage({ openStore: async () => store, storage }),
-            'indexedDB'
-        );
+        assert.equal(await initWith(store, storage), 'indexedDB');
         assert.equal(store.value, raw);
         assert.equal(storage.getItem(PROFILES_STORAGE_KEY), null);
         assert.equal(storage.getItem(PROFILES_MOVED_KEY), '1');
@@ -705,25 +639,19 @@ test('a moved flag refused for lack of space is stored once the copy is freed', 
 test('a moved flag that can never be stored still frees the copy and loses nothing', async () => {
     const raw = profileList({ id: 'one' }, { id: 'deleted-later' });
     const storage = createMemoryStorage({ [PROFILES_STORAGE_KEY]: raw });
-    const setItem = storage.setItem;
-    storage.setItem = (key, value) => {
-        if (key === PROFILES_MOVED_KEY) throw new DOMException('full', 'QuotaExceededError');
-        setItem(key, value);
-    };
     const store = createRecordStore();
-    await withStorage(storage, async () => {
-        await initProfileStorage({ openStore: async () => store, storage });
-        assert.equal(storage.getItem(PROFILES_STORAGE_KEY), null);
-        // A deletion in IndexedDB is not undone by a leftover copy on the next start.
-        writeStoredProfiles(profileList({ id: 'one' }));
-        await flushStoredProfiles();
-    });
-    await withStorage(storage, async () => {
-        await initProfileStorage({ openStore: async () => store, storage });
-        assert.deepEqual(
-            loadProfiles().map((profile) => profile.id),
-            ['one']
-        );
+    await withQuotaFailureOnKey(storage, PROFILES_MOVED_KEY, async () => {
+        await withStorage(storage, async () => {
+            await initWith(store, storage);
+            assert.equal(storage.getItem(PROFILES_STORAGE_KEY), null);
+            // A deletion in IndexedDB is not undone by a leftover copy on the next start.
+            writeStoredProfiles(profileList({ id: 'one' }));
+            await flushStoredProfiles();
+        });
+        await withStorage(storage, async () => {
+            await initWith(store, storage);
+            assert.deepEqual(loadedIds(), ['one']);
+        });
     });
 });
 
@@ -734,7 +662,7 @@ test("a failed write keeps another tab's fallback marker for the list that stays
     // Tab B is already running on a different IndexedDB list.
     const storeB = createRecordStore(profileList({ id: 'a' }, { id: 'deleted' }, { id: 'x' }));
     await withStorage(storage, async () => {
-        await initProfileStorage({ openStore: async () => storeB, storage });
+        await initWith(storeB, storage);
         // Meanwhile tab A deleted a profile and fell back, complete relative to listA.
         storage.setItem(PROFILES_STORAGE_KEY, tabA);
         storage.setItem(
@@ -742,25 +670,18 @@ test("a failed write keeps another tab's fallback marker for the list that stays
             `fallback:${profileListChecksum(tabA)}:${profileListChecksum(listA)}`
         );
         // Tab B falls back too, but its list write hits the quota after its marker.
-        const setItem = storage.setItem;
-        storage.setItem = (key, value) => {
-            if (key === PROFILES_STORAGE_KEY) throw new DOMException('full', 'QuotaExceededError');
-            setItem(key, value);
-        };
-        storeB.failWrites = true;
-        writeStoredProfiles(profileList({ id: 'b-only' }));
-        await flushStoredProfiles();
-        storage.setItem = setItem;
+        await withQuotaFailureOnKey(storage, PROFILES_STORAGE_KEY, async () => {
+            storeB.failWrites = true;
+            writeStoredProfiles(profileList({ id: 'b-only' }));
+            await flushStoredProfiles();
+        });
         assert.match(storage.getItem(PROFILES_SOURCE_KEY)!, /\|fallback:/);
     });
     // IndexedDB still holds the list tab A was based on, so tab A's deletion holds.
     const store = createRecordStore(listA);
     await withStorage(storage, async () => {
-        await initProfileStorage({ openStore: async () => store, storage });
-        assert.deepEqual(
-            loadProfiles().map((profile) => profile.id),
-            ['a']
-        );
+        await initWith(store, storage);
+        assert.deepEqual(loadedIds(), ['a']);
     });
 });
 
@@ -769,6 +690,12 @@ test('a migration that changes IndexedDB tells open tabs to reload', async () =>
     const messages: unknown[] = [];
     otherTab.onmessage = (event) => messages.push(event.data);
     const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+    // Delivery can take longer than settle() on a busy machine, so wait for the message itself.
+    const received = async () => {
+        for (let waited = 0; messages.length === 0 && waited < 5000; waited += 10) {
+            await new Promise((resolve) => setTimeout(resolve, 10));
+        }
+    };
     try {
         const store = createRecordStore(profileList({ id: 'a' }));
         // An older app version wrote a list to localStorage after the move.
@@ -776,15 +703,15 @@ test('a migration that changes IndexedDB tells open tabs to reload', async () =>
             [PROFILES_STORAGE_KEY]: profileList({ id: 'from-old-tab' }),
         });
         await withStorage(storage, async () => {
-            await initProfileStorage({ openStore: async () => store, storage });
-            await settle();
+            await initWith(store, storage);
+            await received();
         });
         assert.deepEqual(messages, ['changed']);
 
         // A copy that changes nothing says nothing.
         const unchanged = createMemoryStorage({ [PROFILES_STORAGE_KEY]: store.value! });
         await withStorage(unchanged, async () => {
-            await initProfileStorage({ openStore: async () => store, storage: unchanged });
+            await initWith(store, unchanged);
             await settle();
         });
         assert.deepEqual(messages, ['changed']);
@@ -797,7 +724,7 @@ test("a save from a tab that missed another tab's change keeps the profiles that
     const storage = createMemoryStorage();
     const store = createRecordStore(profileList({ id: 'a' }, { id: 'x' }));
     await withStorage(storage, async () => {
-        await initProfileStorage({ openStore: async () => store, storage });
+        await initWith(store, storage);
         // Before this tab hears about it, another tab migrates in an older version's profile.
         store.value = profileList({ id: 'a' }, { id: 'x' }, { id: 'migrated' });
         let reloads = 0;
@@ -806,14 +733,8 @@ test("a save from a tab that missed another tab's change keeps the profiles that
         writeStoredProfiles(profileList({ id: 'a' }, { id: 'b' }));
         await flushStoredProfiles();
         unsubscribe();
-        assert.deepEqual(
-            JSON.parse(store.value!).map((profile: { id: string }) => profile.id),
-            ['a', 'b', 'migrated']
-        );
-        assert.deepEqual(
-            loadProfiles().map((profile) => profile.id),
-            ['a', 'b', 'migrated']
-        );
+        assert.deepEqual(parsedIds(store.value), ['a', 'b', 'migrated']);
+        assert.deepEqual(loadedIds(), ['a', 'b', 'migrated']);
         assert.equal(reloads, 1);
     });
 });
@@ -842,16 +763,13 @@ test('a save queued behind a merging write keeps the other tab’s profiles too'
         const storage = createMemoryStorage();
         const store = createRecordStore(profileList({ id: 'a' }, { id: 'x' }));
         await withStorage(storage, async () => {
-            await initProfileStorage({ openStore: async () => store, storage });
+            await initWith(store, storage);
             store.value = profileList({ id: 'a' }, { id: 'x' }, { id: 'migrated' });
             // Two saves in a row: the second is queued while the first commits.
             writeStoredProfiles(profileList({ id: 'a' }, { id: 'b' }));
             writeStoredProfiles(second);
             await flushStoredProfiles();
-            assert.deepEqual(
-                JSON.parse(store.value!).map((profile: { id: string }) => profile.id),
-                expected
-            );
+            assert.deepEqual(parsedIds(store.value), expected);
         });
     }
 });

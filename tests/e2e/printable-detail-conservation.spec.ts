@@ -1,35 +1,33 @@
 import { expect, test, type Page } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
-
-const twoColorProfile = fileURLToPath(
-    new URL('../assets/filament-profiles/2_Colors.kapp', import.meta.url)
-);
+import { build3DModel, downloadModelFile, expectValidBinaryStl } from './helpers/model3d';
+import {
+    collectPageErrors,
+    importFilamentProfile,
+    initAppStorage,
+    openAutoPaintTab,
+    TWO_COLOR_PROFILE_PATH,
+} from './helpers/workspace';
+import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 
 async function openFixture(page: Page, speck: boolean) {
-    await page.addInitScript(() => {
-        localStorage.clear();
-        localStorage.setItem(
-            'kromacut.autopaint.v1',
-            JSON.stringify({
+    await initAppStorage(page, {
+        storage: {
+            [STORAGE_KEYS.autoPaint]: {
                 schemaVersion: 2,
                 filaments: [],
                 paintMode: 'manual',
                 ditherLineWidth: 0.21,
                 optimizerAlgorithm: 'fast',
                 optimizerSeed: 42,
-            })
-        );
-        localStorage.setItem(
-            'kromacut:3d-print-settings',
-            JSON.stringify({
+            },
+            'kromacut:3d-print-settings': {
                 pixelSize: 0.2,
                 layerHeight: 0.12,
                 slicerFirstLayerHeight: 0.2,
                 smoothMeshing: false,
-            })
-        );
-        (window as Window & { __KROMACUT_E2E?: unknown }).__KROMACUT_E2E = { buildHistory: [] };
+            },
+        },
+        e2eHook: true,
     });
     await page.goto('/app');
     await expect(page.getByTestId('image-file-input')).toBeAttached();
@@ -54,10 +52,8 @@ async function openFixture(page: Page, speck: boolean) {
         mimeType: 'image/png',
         buffer: Buffer.from(png, 'base64'),
     });
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
-    await page.getByTestId('autopaint-profile-import-input').setInputFiles(twoColorProfile);
-    await expect(page.getByText(/1 imported|1 overwritten/)).toBeVisible();
+    await openAutoPaintTab(page);
+    await importFilamentProfile(page, TWO_COLOR_PROFILE_PATH);
     await expect(page.getByTestId('printable-detail-summary')).toBeVisible();
     return page.getByTestId('autopaint-omit-at-risk-pixels');
 }
@@ -73,49 +69,21 @@ async function resultPixels(page: Page) {
     const pixels = await canvas.evaluate((element: HTMLCanvasElement) =>
         Array.from(element.getContext('2d')!.getImageData(0, 0, 64, 64).data)
     );
-    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Close', exact: true }).first().click();
     return pixels;
 }
 
 async function exportStl(page: Page) {
-    const previous = await page.evaluate(
-        () =>
-            (
-                window as Window & {
-                    __KROMACUT_E2E?: { buildHistory?: unknown[] };
-                }
-            ).__KROMACUT_E2E?.buildHistory?.length ?? 0
-    );
-    const build = page.getByTestId('build-3d-model');
-    await expect(build).toBeEnabled();
-    await build.click();
-    await expect
-        .poll(() =>
-            page.evaluate(
-                () =>
-                    (
-                        window as Window & {
-                            __KROMACUT_E2E?: { buildHistory?: unknown[] };
-                        }
-                    ).__KROMACUT_E2E?.buildHistory?.length ?? 0
-            )
-        )
-        .toBeGreaterThan(previous);
-    await page.getByTestId('download-3d-model').click();
-    const downloadPromise = page.waitForEvent('download');
-    await page.getByTestId('download-stl').click();
-    const download = await downloadPromise;
-    const bytes = await readFile((await download.path())!);
-    expect(bytes.readUInt32LE(80)).toBeGreaterThan(0);
-    expect(bytes.length).toBe(84 + bytes.readUInt32LE(80) * 50);
+    await build3DModel(page);
+    const { bytes } = await downloadModelFile(page, 'stl');
+    expectValidBinaryStl(bytes);
     return bytes.subarray(80);
 }
 
 test('@smoke printable-detail omission preserves linework in matching, preview, and exported geometry', async ({
     page,
 }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
+    const errors = collectPageErrors(page);
     const omission = await openFixture(page, false);
     const before = await resultPixels(page);
     expect(before.slice((8 + 20 * 64) * 4, (8 + 20 * 64) * 4 + 4)).toEqual([0, 0, 0, 255]);

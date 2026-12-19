@@ -5,7 +5,7 @@
 <text x="32" y="44" class="heading" data-i18n="buildCapturesTheModelYouWillExport">Build captures the model you will export</text>
 <rect x="32" y="75" width="272" height="285" rx="12" class="panel"/><text x="52" y="110" class="label" data-i18n="label1Prepare">1. Prepare</text>
 <text x="52" y="150" data-i18n="imagePrintSettings">Image + print settings</text><text x="52" y="185" data-i18n="filamentsCalibration">Filaments + calibration</text><text x="52" y="220" data-i18n="manualOrAutoPaint">Manual or Auto-paint</text>
-<rect x="52" y="261" width="232" height="60" rx="8" fill="#126641"/><text x="168" y="298" text-anchor="middle" data-i18n="build3DModel">Build 3D Model</text>
+<rect x="52" y="261" width="232" height="60" rx="8" fill="#126641"/><text x="168" y="298" text-anchor="middle" data-i18n="build3DModel">Build 3D model</text>
 <path d="M314 211h28m-9-9 9 9-9 9" fill="none" stroke="#38bdf8" stroke-width="3"/>
 <rect x="352" y="75" width="260" height="285" rx="12" class="panel"/><text x="372" y="110" class="label" data-i18n="label2InspectTheBuild">2. Inspect the build</text>
 <rect x="399" y="258" width="167" height="28" fill="#a78bfa"/><rect x="426" y="230" width="140" height="28" fill="#38bdf8"/><rect x="493" y="202" width="73" height="28" fill="#fbbf24"/>

@@ -7,18 +7,18 @@ description: Planifier les affectations de filaments, les rechargements des têt
 
 # Impression multi-têtes
 
-Le mode multi-têtes réorganise l’empilement imprimable choisi par [Auto-paint](auto-paint). Chaque région de l’image peut utiliser un filament différent sur une même couche. Plusieurs têtes gardent les filaments disponibles entre les rechargements manuels ; l’analyse recherche de meilleures correspondances de couleurs prédites et planifie les rechargements nécessaires. Moins de pauses sont possibles, mais ce n’est pas garanti.
+Le mode multi-têtes réorganise l’empilement imprimable choisi par la [peinture automatique](auto-paint). Chaque région de l’image peut utiliser un filament différent sur une même couche. Plusieurs têtes gardent les filaments disponibles entre les rechargements manuels ; l’analyse recherche de meilleures correspondances de couleurs prédites et planifie les rechargements nécessaires. Moins de pauses sont possibles, mais ce n’est pas garanti.
 
 ## Prérequis
 
-- Utilisez **Auto-paint** avec au moins un filament dans sa liste, puis activez le **Mode multi-têtes**.
+- Utilisez **Peinture automatique** avec au moins un filament dans sa liste, puis activez le **Mode multi-têtes**.
 - Choisissez **2 à 8 têtes** et une **Profondeur de recherche**, puis **Construire le modèle 3D**. L’analyse nécessite au moins deux filaments disponibles pour former une fenêtre utile.
 
-Le mode multi-têtes et **Flat Paint** sont incompatibles. Étalonnez les filaments que vous possédez réellement ; voir [Théorie de l’étalonnage](calibration-theory). Le mode, le nombre de têtes et la profondeur de recherche sont conservés entre les sessions. Reconstruisez après toute modification des paramètres.
+Activer le mode multi-têtes désactive la **Peinture à plat** et les **Empilements par région**, et activer l’une ou l’autre de ces options désactive le mode multi-têtes. Étalonnez les filaments que vous possédez réellement ; voir [Théorie de l’étalonnage](calibration-theory). Le mode, le nombre de têtes et la profondeur de recherche sont conservés entre les sessions. Reconstruisez après toute modification des paramètres.
 
 ## Séquences et fenêtres
 
-Une **séquence** est un bloc de couches contiguës utilisant un seul filament dans l’empilement Auto-paint. Son épaisseur provient du résultat imprimable d’Auto-paint, étalonnage et contraintes de hauteur compris, et pas seulement de la luminosité de l’image source.
+Une **séquence** est un bloc de couches contiguës utilisant un seul filament dans l’empilement de la peinture automatique. Son épaisseur provient du résultat imprimable de la peinture automatique, étalonnage et contraintes de hauteur compris, et pas seulement de la luminosité de l’image source.
 
 Une **fenêtre** couvre N séquences consécutives. N est limité par le nombre de têtes choisi, les filaments disponibles et les séquences situées au-dessus de la première, qui conserve toujours son filament ; les têtes inutiles restent marquées **VIDE** dans le planning des têtes. L’analyse sélectionne des fenêtres utiles sans chevauchement ; elle ne regroupe pas automatiquement toutes les séquences. Les séquences hors des fenêtres sélectionnées conservent leur filament prévu et figurent dans le planning des têtes.
 
@@ -44,7 +44,7 @@ Dans le budget de chaque profondeur, toutes les combinaisons sont testées. Au-d
 
 Avant la recherche, Kromacut regroupe les couleurs de votre palette en couleurs cibles à reproduire. Le réglage **Regroupement des couleurs** détermine comment :
 
-- **Par couche (actuel)** — les couleurs affectées à une même couche imprimable du résultat Auto-paint sont réunies en une cible. Des teintes différentes peuvent donc partager une cible. Il existe au plus un groupe cible par couche occupée.
+- **Par couche (actuel)** — les couleurs affectées à une même couche imprimable du résultat de la peinture automatique sont réunies en une cible. Des teintes différentes peuvent donc partager une cible. Il existe au plus un groupe cible par couche occupée.
 - **Par couleur (par teinte)** — les teintes distinctes peuvent rester des cibles séparées sur leurs couches d’impression d’origine. Les grandes palettes sont réduites selon un budget de groupes, avec au moins un groupe par couche occupée ; les couleurs de couches différentes ne sont jamais fusionnées.
 
 Le regroupement par couleur ne garantit ni une erreur de couleur plus faible ni davantage de couleurs imprimées. Le résultat dépend de l’image, de l’étalonnage des filaments, du nombre de têtes et des fenêtres sélectionnées. Des estimations rapides des mélanges proposent une liste limitée de candidats. Les ordres retenus et les trajets finaux des régions sont évalués avec le modèle d’apparence étalonné complet et le CIEDE2000 pondéré selon l’utilisation, à partir des couleurs originales de chaque groupe. La construction peut prendre plus de temps. Les couleurs imprimables restent limitées par vos filaments et leurs empilements physiques.
@@ -58,10 +58,13 @@ Après une construction réussie, l’aperçu affiche la couleur simulée de cha
 - Avant l’impression, chargez chaque filament indiqué dans sa tête numérotée. Laissez les têtes marquées **VIDE** inutilisées.
 - À chaque couche de contrôle indiquée, rechargez uniquement les têtes marquées. Les chargements inchangés sont conservés ; toutes les limites de fenêtre ne nécessitent pas une pause.
 - Exportez en **3MF** pour conserver la géométrie répartie, les couleurs physiques des filaments et les affectations des têtes. Le fichier enregistre le nombre de têtes choisi comme nombre d’extrudeurs et ajoute des marqueurs de pause **M600** aux points de changement du planning. Pour les modèles multi-têtes, le menu de téléchargement ne propose que le 3MF, car le STL ne peut pas conserver ces affectations.
+- Avec un **Filament caché**, le planning des têtes le charge sur une tête libre, ou sur une tête dont ces couches n’utilisent plus le filament, avec un point de changement après elles. S’il ne reste aucune tête libre, les couches cachées gardent leur filament. Consultez [Filament pour la matière cachée](auto-paint#filler-for-hidden-material).
 
 ![Trois têtes conservent les filaments inchangés entre les phases ; seuls les chargements modifiés nécessitent un rechargement manuel.](02_nozzle_swap_schedule.svg)
 
-Utilisez une imprimante multi-têtes compatible. Vérifiez les affectations des têtes, les hauteurs de la première couche et des couches suivantes, ainsi que la gestion des pauses dans le trancheur avant d’imprimer. Un même point de contrôle peut nécessiter plusieurs rechargements.
+Utilisez une imprimante multi-têtes compatible. Le 3MF ne contient qu’un profil d’imprimante générique : sélectionnez votre imprimante dans le trancheur avant de trancher, par exemple **Snapmaker U1** dans Snapmaker Orca. Vérifiez les affectations des têtes, les hauteurs de la première couche et des couches suivantes, ainsi que la gestion des pauses dans le trancheur avant d’imprimer. Un même point de contrôle peut nécessiter plusieurs rechargements.
+
+Les impressions d'étalonnage utilisent le même nombre de têtes. Voir [Méthodes d’étalonnage](calibration-workflows) pour les lots de distance de masquage, le planning des têtes de l'épreuve de palette et la limite de filaments de la matrice d’empilements.
 
 ## Repli et reconstruction
 

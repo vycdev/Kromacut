@@ -7,17 +7,17 @@ description: Scegli uno strumento di calibrazione, impara i controlli e scopri q
 
 # Flussi di calibrazione
 
-La calibrazione aiuta Auto-paint a prevedere l’aspetto dei filamenti sovrapposti. Non è una calibrazione della stampante: questi strumenti non regolano estrusione, temperature, livellamento del piano o impostazioni dell’ugello. Parti da una configurazione affidabile dello slicer, poi misura gli stessi materiali e nelle stesse condizioni di osservazione che intendi usare per le tue opere.
+La calibrazione aiuta la pittura automatica a prevedere l’aspetto dei filamenti sovrapposti. Non è una calibrazione della stampante: questi strumenti non regolano estrusione, temperature, livellamento del piano o impostazioni dell’ugello. Parti da una configurazione affidabile dello slicer, poi misura gli stessi materiali e nelle stesse condizioni di osservazione che intendi usare per le tue opere.
 
-Apri **3D → Auto-paint → Calibra**. La finestra contiene **Distanza di copertura**, **Palette Proof** e **Stack Matrix**. Misurano aspetti diversi e possono essere usati insieme.
+Apri **3D → Pittura automatica → Calibra**. La finestra contiene **Distanza di copertura**, **Prova di tavolozza** e **Matrice di pile**. Misurano aspetti diversi e possono essere usati insieme.
 
-![Tre percorsi di calibrazione: un cuneo misura l’opacità del filamento, una Palette Proof confronta alcuni colori dell’opera e una Stack Matrix fotografata misura molte ricette. Tutti contribuiscono ai colori previsti e alla pila stampabile.](20_calibration_choices.svg)
+![Tre percorsi di calibrazione: un cuneo misura l’opacità del filamento, una prova di tavolozza confronta alcuni colori dell’opera e una matrice di pile fotografata misura molte ricette. Tutti contribuiscono ai colori previsti e alla pila stampabile.](20_calibration_choices.svg)
 
 | Strumento | Quando usarlo | Cosa fornisci | Cosa può cambiare in seguito |
 | --- | --- | --- | --- |
 | Distanza di copertura | L’opacità di un filamento è sconosciuta o solo stimata | La prima tacca del cuneo uguale alla sua striscia di riferimento | HD, stime dei canali, spessore delle transizioni, altezza totale e piano dei cambi |
-| Palette Proof | Alcuni colori di un’opera sono particolarmente importanti | I candidati stampati più vicini e la qualità della corrispondenza | Previsioni cromatiche locali e preferenze tra pile; potenzialmente ordine, altezze e geometria |
-| Stack Matrix | Vuoi colori misurati per molte ricette brevi | Una fotografia con illuminazione frontale correttamente allineata | Previsioni delle ricette misurate, interpolazione locale e adattamento fisico convalidato |
+| Prova di tavolozza | Alcuni colori di un’opera sono particolarmente importanti | I candidati stampati più vicini e la qualità della corrispondenza | Previsioni cromatiche locali e preferenze tra pile; potenzialmente ordine, altezze e geometria |
+| Matrice di pile | Vuoi colori misurati per molte ricette brevi | Una fotografia con illuminazione frontale correttamente allineata | Previsioni delle ricette misurate, interpolazione locale e adattamento fisico convalidato |
 
 Nessuno di questi strumenti aumenta la risoluzione XY della stampante o rende ottenibile ogni colore obiettivo. Anche un profilo ben calibrato può avere una gamma cromatica limitata. Per il modello sottostante, consulta [Teoria della calibrazione](calibration-theory).
 
@@ -30,11 +30,11 @@ Una riga di filamento descrive una bobina reale, non un colore desiderato dell�
 | Campione colore / Hex | Imposta il colore opaco nominale del filamento | Modificarlo disattiva una calibrazione a cuneo misurata per il vecchio colore. Cambia anche la compatibilità con i dati di aspetto salvati. |
 | Nome | Assegna alla bobina un’etichetta leggibile | Cambiare l’etichetta non ne modifica le proprietà ottiche. Salva la modifica prima di registrare prove o matrici. |
 | Campo HD | Inserisce la distanza di copertura con luce frontale in mm, da 0,01 a 2 | Un HD maggiore richiede generalmente più spessore per nascondere il substrato. Confermare un valore manuale cancella la calibrazione a cuneo. |
-| Chip di stato | Mostra Stima oppure l’etichetta di qualità di una calibrazione misurata. Fai clic per aprire il menu HD della riga | Passaci sopra per esaminare i valori HD dei canali. L’etichetta non garantisce che un’opera finita corrisponda alla sua origine. |
+| Chip di stato | Mostra Stima (icona della bacchetta magica sui telefoni con schermo stretto) oppure l’etichetta di qualità di una calibrazione misurata. Fai clic per aprire il menu HD della riga | Passaci sopra per esaminare i valori HD dei canali. L’etichetta non garantisce che un’opera finita corrisponda alla sua origine. |
 | Calibra questo filamento… | Nel menu del chip di stato, apre la calibrazione con questo filamento già selezionato | Stesso flusso di **Calibra**, partendo da questa bobina. |
 | Stima HD dal colore | Nel menu del chip di stato, stima l’HD dal colore del campione | Utile come punto di partenza, non è una misura. Sostituisce qualsiasi calibrazione a cuneo esistente. |
 | Converti da TD… | Nel menu del chip di stato, converte un TD convenzionale per retroilluminazione/litofanie in HD usando circa TD × 0,1 | Inserisci qui un TD convenzionale, non nel campo HD. Il valore convertito è una stima e sostituisce la calibrazione a cuneo. |
-| Aggiungi filamento / cestino | Aggiunge o rimuove una bobina dall’insieme di lavoro | Possono cambiare i colori fisici disponibili e la compatibilità dei dati. |
+| Aggiungi filamento / Rimuovi filamento | Aggiunge o rimuove una bobina dall’insieme di lavoro | Possono cambiare i colori fisici disponibili e la compatibilità dei dati. |
 
 Usa la barra dei profili sotto **Filamenti** per conservare un insieme con nome e senza modifiche prima di registrare dati sull’aspetto:
 
@@ -45,7 +45,7 @@ Usa la barra dei profili sotto **Filamenti** per conservare un insieme con nome 
 - **Importa:** carica file di filamenti. **Esporta** crea una copia di sicurezza di un profilo con nome e senza modifiche, comprese le valutazioni delle prove e le misure delle matrici, in formato `.kfil`. L’esportazione desktop apre Salva con nome; quella web segue il comportamento di download del browser.
 - **Elimina profilo selezionato:** rimuove il profilo salvato e i suoi dati. Esporta prima una copia di sicurezza se potresti averne ancora bisogno.
 
-L’indicatore **modifiche non salvate** significa che l’insieme di lavoro differisce dal profilo selezionato. Salvalo o sovrascrivilo prima di creare una matrice o registrare i risultati di una prova. Esportare con modifiche non salvate crea un profilo di “modifiche non salvate” senza la precedente cronologia dell’aspetto: non è una copia completa di quella cronologia. I modelli sono insiemi iniziali di sola lettura, quindi salva una tua copia prima di calibrare. Consulta [formati dei file dei profili e gestione delle importazioni](settings-and-controls#filament-profile-files).
+L’indicatore **modifiche non salvate** significa che l’insieme di lavoro differisce dal profilo selezionato. Salvalo o sovrascrivilo prima di creare una matrice o registrare i risultati di una prova. Esportare con modifiche non salvate crea un profilo di “modifiche non salvate” senza la precedente cronologia dell’aspetto: non è una copia completa di quella cronologia. Consulta [formati dei file dei profili e gestione delle importazioni](settings-and-controls#filament-profile-files).
 
 ## Distanza di copertura: leggi un cuneo
 
@@ -75,6 +75,8 @@ Usa esattamente l’**altezza degli strati regolari**, l’**altezza del primo s
 
 Su desktop, entrambi i formati del cuneo aprono **Salva con nome**; nel browser usano il normale comportamento di download. Attendi il completamento dell’esportazione prima di modificare le impostazioni o inserire risultati. Annullare Salva con nome o un’esportazione non riuscita lascia invariato il precedente piano del cuneo scaricato correttamente; se il salvataggio non riesce, compare un errore per consentirti di riprovare.
 
+**Stampanti multi-testa:** con la **Modalità multi-testa** attiva nella pittura automatica, **3MF** divide le letture scelte in lotti che stanno sulle tue teste, con un pulsante **Scarica 3MF** per ogni lotto. Prima di stampare, carica il filamento indicato in ogni testa numerata. Se basi e colori del cuneo non stanno tutti insieme, il lotto si ferma una volta (M600) al primo strato del cuneo: ricarica solo le teste segnate, poi riprendi. Nello slicer, scegli un profilo di stampante con lo stesso numero di teste; ogni testa mostra il filamento con cui parte. **STL** funziona come su qualsiasi stampante.
+
 ### 3. Confronta e salva
 
 Osserva il cuneo stampato con la faccia rivolta verso l’alto sotto l’illuminazione frontale prevista. La linguetta indica l’estremità con un solo strato. Confronta ogni tacca con la striscia di riferimento accanto, non con una fotografia sul telefono o un campione sullo schermo.
@@ -82,11 +84,11 @@ Osserva il cuneo stampato con la faccia rivolta verso l’alto sotto l’illumin
 - **Corrispondenza:** inserisci il numero della prima tacca che appare identica alla striscia. È il numero di strati di filamento aggiunti nella tacca, non il numero assoluto dello strato della stampante.
 - **Fusione (facoltativa):** inserisci l’ultima tacca che appariva ancora diversa da quella precedente. Questo verifica la curva adattata; non è una seconda misura di opacità obbligatoria. Un valore di fusione successivo a Corrispondenza genera un avviso.
 - **Campioni previsti / HD / affidabilità / diagnostica:** mostrano il risultato dedotto dalle tue letture. Sono informazioni di riscontro, non misure aggiuntive da fornire.
-- **Salva calibrazione:** applica le misure complete e utilizzabili dei filamenti. Un filamento vuoto è **Non inserito** e resta invariato. Un filamento Accurata compilato parzialmente è **Non verrà salvato** finché ogni base scelta non ha un valore di Corrispondenza. Puoi salvare gli altri filamenti completi senza terminare tutta la scheda.
+- **Salva calibrazione** (mostrato come **Salva N di M** quando alcuni filamenti vengono saltati): applica le misure complete e utilizzabili dei filamenti. Un filamento vuoto è **Non inserito** e resta invariato. Un filamento Accurata compilato parzialmente è **Non verrà salvato** finché ogni base scelta non ha un valore di Corrispondenza. Puoi salvare gli altri filamenti completi senza terminare tutta la scheda.
 
 Se anche l’ultima tacca differisce dalla striscia, non dichiararla corrispondente solo per finire: crea un cuneo più lungo. Se la prima tacca corrisponde già, un’altezza di strato minore e stampabile o una base più contrastante possono rendere la misura più informativa. Le letture agli estremi dell’intervallo disponibile hanno un’affidabilità minore.
 
-Ricalibrare un filamento sostituisce il suo precedente risultato a cuneo. Per combinare più basi, leggile insieme in un’unica sessione Accurata. In seguito salva/sovrascrivi il profilo con nome ed esporta una copia di sicurezza. L’HD misurato cambia sia il colore previsto sia la quantità di materiale che Auto-paint considera necessaria; rigenera e controlla le nuove altezze e istruzioni di cambio.
+Ricalibrare un filamento sostituisce il suo precedente risultato a cuneo. Per combinare più basi, leggile insieme in un’unica sessione Accurata. In seguito salva/sovrascrivi il profilo con nome ed esporta una copia di sicurezza. L’HD misurato cambia sia il colore previsto sia la quantità di materiale che la pittura automatica considera necessaria; rigenera e controlla le nuove altezze e istruzioni di cambio.
 
 **Indietro** consente di rivedere i passaggi della procedura guidata. Chiudere la finestra azzera le selezioni e le letture del cuneo non salvate, quindi salva i risultati utilizzabili prima di uscire. Se diverse letture multibase complete avviano un adattamento della sessione, attendine il completamento prima di salvare; il calcolo in corso non è un’altra misura da inserire.
 
@@ -98,13 +100,13 @@ Questa stampa di calibrazione reale è stata completata il 13 settembre 2026. I 
 
 Usa la foto per riconoscere la disposizione di tacche e striscia e la progressione verso l’opacità, non per copiare i numeri di Corrispondenza o campionare colori calibrati. Esposizione della fotocamera, bilanciamento del bianco, illuminazione e schermo possono cambiare la corrispondenza apparente. Leggi la tua stampa fisica accanto alla sua striscia sotto un’illuminazione frontale uniforme.
 
-## Palette Proof: confronta i colori dell’opera
+## Prova di tavolozza: confronta i colori dell’opera
 
-Una prova stampa diversi candidati dalla pila Auto-paint attuale. Un **prefisso** comprende la base e tutti gli strati soprastanti fino a un’altezza di arresto scelta. Le prove confrontano altezze di arresto stampabili, non miscele arbitrarie e indipendenti delle bobine.
+Una prova stampa diversi candidati dalla pila della pittura automatica attuale. Un **prefisso** comprende la base e tutti gli strati soprastanti fino a un’altezza di arresto scelta. Le prove confrontano altezze di arresto stampabili, non miscele arbitrarie e indipendenti delle bobine.
 
 ### Scegli obiettivi e candidati
 
-Lascia prima che Auto-paint termini il calcolo di un risultato con almeno due prefissi stampabili idonei. Non occorre generare prima la mesh 3D dell’opera. Salva il suo profilo filamenti con nome, poi apri **Palette Proof**.
+Lascia prima che la pittura automatica termini il calcolo di un risultato con almeno due prefissi stampabili idonei. Non occorre generare prima la mesh 3D dell’opera. Salva il suo profilo filamenti con nome, poi apri **Prova di tavolozza**.
 
 | Controllo | Significato |
 | --- | --- |
@@ -112,7 +114,7 @@ Lascia prima che Auto-paint termini il calcolo di un risultato con almeno due pr
 | Candidati | Alternative richieste per obiettivo, normalmente 2–5, limitate dai prefissi utili disponibili. Più candidati rendono il campione di prova più largo. |
 | Scegli dall’immagine | Apre una vista separata per la selezione degli obiettivi. Fai clic sulle regioni importanti dell’immagine o sui relativi interruttori colore. |
 | Immagine originale | Usa come obiettivi i colori dell’immagine elaborata prima dell’adattamento dell’aspetto, non quelli della fotografia caricata intatta. |
-| Adattati / ottenibili | Usa gli esatti colori previsti impiegati dal risultato Auto-paint attuale. Serve a verificare se la stampa corrisponde all’anteprima; la parola ottenibili non certifica l’accuratezza fisica. |
+| Adattati / ottenibili | Usa gli esatti colori previsti impiegati dal risultato della pittura automatica attuale. Serve a verificare se la stampa corrisponde all’anteprima; la parola ottenibili non certifica l’accuratezza fisica. |
 | Totale obiettivi della prova | Imposta lo stesso numero di obiettivi durante la scelta dall’immagine. |
 | Cancella selezioni | Rimuove le priorità manuali e restituisce gli spazi disponibili alla selezione intelligente. |
 | Usa obiettivi intelligenti / Usa scelti + intelligenti | Torna alla prova con le tue priorità, riempiendo automaticamente gli spazi rimanenti. |
@@ -126,6 +128,8 @@ I colori selezionati restano luminosi ovunque compaiano nell’immagine; le regi
 Le viste **Mappa della prova** e **Risultati** usano un obiettivo per riga, con i candidati A–E da sinistra a destra. I numeri identificano la riga dell’obiettivo. **F** indica il riferimento della base comune, non un sesto colore candidato o un altro filamento. Confrontalo con il margine esposto della base.
 
 **Scarica 3MF** esporta il campione e, per un profilo con nome e senza modifiche, ne salva l’identità e la mappa delle ricette. Dopo il salvataggio, la selezione e il numero degli obiettivi vengono bloccati affinché i risultati non possano riferirsi silenziosamente a una stampa diversa. Mantienilo con la faccia rivolta verso l’alto in scala 100%, usa le altezze incorporate degli strati regolari e del primo strato, verifica le assegnazioni dei filamenti e orientalo usando l’angolo mancante in alto a sinistra. Il campione predefinito da 8 obiettivi × 5 candidati misura 44 × 68 mm. Ha tacche adiacenti da 8 mm sopra una base continua, quindi i confini possono essere meno evidenti rispetto alla griglia sullo schermo.
+
+Con la **Modalità multi-testa** attiva, la prova mostra un **Programma delle teste**: il filamento da caricare in ogni testa e le eventuali pause di ricarica. Il 3MF stampa ogni strato con la testa prevista e aggiunge una pausa M600 a ogni ricarica.
 
 ### Registra ciò che vedi realmente
 
@@ -147,11 +151,11 @@ Le risposte vengono conservate mentre le inserisci. **Completa i risultati** div
 - **Meno candidati / obiettivi esauriti:** la ricerca non riempie la tavola con ripetizioni non pertinenti solo per raggiungere le dimensioni richieste. Leggi l’avviso; meno scelte utili non significa che la calibrazione sia andata persa.
 - **Elimina prova:** dopo la conferma, rimuove quel campione salvato e tutte le sue valutazioni dai dati sull’aspetto.
 
-I risultati salvati restano leggibili senza l’immagine originale. Per scaricare di nuovo una prova salvata serve l’esatta istantanea Auto-paint d’origine; continuare con gli obiettivi richiede un’opera/processo attuale compatibile. Conserva il 3MF originale se potresti volerlo ristampare in seguito.
+I risultati salvati restano leggibili senza l’immagine originale. Per scaricare di nuovo una prova salvata serve l’esatta istantanea della pittura automatica d’origine; continuare con gli obiettivi richiede un’opera/processo attuale compatibile. Conserva il 3MF originale se potresti volerlo ristampare in seguito.
 
 Le valutazioni delle prove possono modificare i colori previsti vicini, l’ordine di preferenza delle pile e infine le altezze stampate. Non cambiano il materiale effettivamente assegnato agli strati esportati né sovrascrivono la calibrazione HD della bobina. Un solo risultato non dimostra che l’intera tavolozza sia accurata. L’adattamento più ampio è soggetto a requisiti sui dati e a verifiche con dati tenuti da parte; le valutazioni locali possono essere utili anche quando quell’adattamento non è attivo.
 
-## Stack Matrix: fotografa ricette note
+## Matrice di pile: fotografa ricette note
 
 ### Pianifica la tavola
 
@@ -159,7 +163,7 @@ Salva prima un profilo con nome e senza modifiche. Imposta l’**Altezza strato*
 
 | Controllo | Effetto sulla tavola |
 | --- | --- |
-| Campioni dei filamenti | Seleziona 2–8 filamenti nell’ordine del profilo. Solo questi materiali forniscono gli strati delle ricette. |
+| Campioni dei filamenti | Seleziona 2–8 filamenti nell’ordine del profilo, al massimo uno per testa in modalità multi-testa. Solo questi materiali forniscono gli strati delle ricette. |
 | Spessore colore massimo (mm) | Limita la regione colore sopra la base di un solo strato. Viene arrotondato per difetto a strati di stampa regolari interi, da 1 a 64 strati. A 0,04 mm, un limite di 0,40 mm consente ricette fino a 10 strati. |
 | Celle massime | Limita il numero di ricette: 64, 144, 256, 400, 625, 1.024, 1.296, 1.600 o 2.025. Una tavola più grande campiona più ricette ma usa più area del piano e tempo di stampa. |
 | Budget dei cambi di materiale previsti | Limita la stima dei cambi di materiale del pianificatore, compresi i riferimenti agli angoli. Scegli 40–640 cambi o Nessun limite di pianificazione. Non è una stima della durata né una garanzia sul numero finale di cambi dello slicer. |
@@ -192,6 +196,8 @@ Su desktop, annullare Salva con nome non crea un nuovo piano salvato. Nel browse
 
 Stampa con la faccia rivolta verso l’alto in scala 100%, con le esatte altezze di strato e assegnazioni dei filamenti. Un primo strato inferiore all’altezza degli strati regolari viene normalizzato all’altezza regolare. La base resta un solo strato a quell’altezza effettiva del primo strato; non viene ispessita per raggiungere un obiettivo di opacità. Le tavole salvate precedenti mantengono la base originale, compresi eventuali strati di base aggiuntivi. Questo è un oggetto fisico di calibrazione, quindi modificarne la scala Z o l’associazione dei materiali invalida ciò che le celle dovrebbero misurare.
 
+Con la **Modalità multi-testa** attiva, ogni strato della matrice può richiedere tutti i filamenti, quindi puoi scegliere al massimo tanti filamenti quante sono le teste. Ogni filamento stampa con la propria testa, senza pause. Una tavola salvata con più filamenti che teste viene scaricata come file a ugello singolo/AMS.
+
 ### Carica e allinea una foto
 
 Seleziona la tavola stampata nel menu delle matrici salvate, poi **Scegli foto** oppure trascina un’immagine sull’area della foto. Fotografa sotto una luce frontale diffusa, senza forti riflessi. Il file deve essere decodificabile dall’app; un file RAW della fotocamera non sostituisce l’esportazione di un’immagine normalmente visualizzabile. Se una foto non si può leggere, ad esempio perché danneggiata o scaricata solo in parte, Kromacut mostra un errore e mantiene l’eventuale foto già caricata.
@@ -219,7 +225,7 @@ L’**Anteprima della LUT estratta** mostra i colori che saranno memorizzati, un
 
 **Salva calibrazione** diventa disponibile quando i campioni e la verifica dell’allineamento sono pronti. In una registrazione completata, il pulsante diventa **Sostituisci calibrazione** e sostituisce le misure fotografate di quella registrazione; scarica/esporta prima una copia di sicurezza se vuoi conservare entrambe le versioni. Il profilo salvato contiene colori e dati delle ricette, oltre ai metadati della foto, non la foto originale. Conserva separatamente la foto sorgente se potresti aver bisogno di ricampionarla in seguito.
 
-**Nuova matrice** avvia un’altra tavola; **Torna alle matrici salvate** torna alle registrazioni esistenti. **Elimina Stack Matrix** rimuove la tavola selezionata e i suoi dati. Le tavole completate compatibili possono contribuire insieme, quindi non devi eliminare una tavola precedente solo perché ne hai misurata una nuova.
+**Nuova matrice** avvia un’altra tavola; **Torna alle matrici salvate** torna alle registrazioni esistenti. **Elimina matrice di pile** rimuove la tavola selezionata e i suoi dati. Le tavole completate compatibili possono contribuire insieme, quindi non devi eliminare una tavola precedente solo perché ne hai misurata una nuova.
 
 ## Quali dati si applicano alla prossima stampa?
 
@@ -228,9 +234,9 @@ L’**Anteprima della LUT estratta** mostra i colori che saranno memorizzati, un
 | Dati | Compatibilità da verificare |
 | --- | --- |
 | HD del cuneo | Appartiene al colore del filamento misurato. L’HD è un modello di spessore, non una tabella relativa a un solo numero di strati; nuove impostazioni di stampa meritano comunque una verifica fisica. |
-| Preferenze di Palette Proof e adattamento più ampio | Richiedono le stesse identità dei filamenti nello stesso ordine, colori, dati HD/di calibrazione, altezza degli strati regolari, altezza del primo strato e impostazione dell’opacità di transizione. |
+| Preferenze della prova di tavolozza e adattamento più ampio | Richiedono le stesse identità dei filamenti nello stesso ordine, colori, dati HD/di calibrazione, altezza degli strati regolari, altezza del primo strato e impostazione dell’opacità di transizione. |
 | Ancoraggi delle prove con corrispondenza Perfetta | Richiedono filamenti/profilo e altezze di strato corrispondenti. Possono restare idonei quando cambia il dettaglio delle transizioni, purché il suffisso fisico richiesto sia realizzabile. |
-| Stack Matrix | Richiede un allineamento completato e accettato, dati di filamenti/profilo compatibili e la stessa altezza degli strati regolari. L’uso di ricette esatte dipende inoltre dal supporto misurato o da un’equivalenza ottica supportata. |
+| Matrice di pile | Richiede un allineamento completato e accettato, dati di filamenti/profilo compatibili e la stessa altezza degli strati regolari. L’uso di ricette esatte dipende inoltre dal supporto misurato o da un’equivalenza ottica supportata. |
 
 Passare da 0,08 a 0,04 mm non reinterpreta una ricetta fotografata di tre strati come sei strati. Quella matrice è esterna al nuovo contesto di altezza degli strati regolari. Il profilo selezionato può ancora fornire stime HD del cuneo, ma il **Modello di aspetto** può correttamente indicare **Solo stima** e zero ricette LUT della matrice.
 

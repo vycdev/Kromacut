@@ -2,6 +2,14 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { waitForClicksAfterDrag } from './helpers/dragEnd';
 import { chooseManualPaint } from './helpers/paintMode';
+import { uploadRectsPng } from './helpers/testImages';
+import {
+    collectPageErrors,
+    currentSize,
+    redoButton,
+    resizeApply,
+    undoButton,
+} from './helpers/workspace';
 
 // A Display P3 PNG exported from a color-managed canvas. Its four pixels use
 // P3 (0.8, 0.25, 0.6) with alpha 1, 0.75, 0.5, and 0.25. A fixed tagged fixture
@@ -155,22 +163,57 @@ const decodes = (page: Page) =>
         };
     });
 
+const setDecodeState = (
+    page: Page,
+    patch: Partial<
+        Pick<
+            DecodeState,
+            'hold' | 'holdNextEncode' | 'throwNextEncode' | 'failImageLoads' | 'syncEncodes'
+        >
+    >
+) =>
+    page.evaluate((next) => {
+        Object.assign((window as unknown as { imageDecodes: DecodeState }).imageDecodes, next);
+    }, patch);
+
+const heldDecodeCount = (page: Page) =>
+    page.evaluate(
+        () => (window as unknown as { imageDecodes: DecodeState }).imageDecodes.held.length
+    );
+
+const releaseHeldDecodes = (page: Page) =>
+    page.evaluate(() => {
+        const state = (window as unknown as { imageDecodes: DecodeState }).imageDecodes;
+        state.hold = false;
+        state.held.splice(0).forEach((finish) => finish());
+    });
+
+const urlCloses = (page: Page) =>
+    page.evaluate(() =>
+        Object.values((window as unknown as { imageDecodes: DecodeState }).imageDecodes.urlCloses)
+    );
+
+const previewCanvas = (page: Page) => page.getByTestId('image-dropzone').locator('canvas').first();
+
+const previewPixel = (page: Page, fraction = 0.5) =>
+    previewCanvas(page).evaluate(
+        (canvas: HTMLCanvasElement, fraction) =>
+            Array.from(
+                canvas
+                    .getContext('2d')!
+                    .getImageData(
+                        Math.floor(canvas.width * fraction),
+                        Math.floor(canvas.height / 2),
+                        1,
+                        1
+                    ).data
+            ),
+        fraction
+    );
+
 async function importRedImage(page: Page) {
-    const base64 = await page.evaluate(() => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 64;
-        canvas.height = 48;
-        const context = canvas.getContext('2d')!;
-        context.fillStyle = '#c04020';
-        context.fillRect(0, 0, 64, 48);
-        return canvas.toDataURL('image/png').split(',')[1];
-    });
-    await page.getByTestId('image-file-input').setInputFiles({
-        name: 'red.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(base64, 'base64'),
-    });
-    await expect(page.getByText('Current', { exact: true }).locator('..')).toContainText('64x48');
+    await uploadRectsPng(page, 'red.png', 64, 48, [[0, 0, 64, 48, '#c04020']]);
+    await expect(currentSize(page)).toContainText('64 × 48');
     await expect(page.getByTestId('quantize-apply')).toBeEnabled();
 }
 
@@ -223,7 +266,7 @@ for (const bits of [8, 16]) {
                     .setInputFiles({ name: `opaque-${count}.png`, mimeType: 'image/png', buffer });
                 await expect(
                     page.getByText('Current', { exact: true }).locator('..')
-                ).toContainText('32x32');
+                ).toContainText('32 × 32');
                 await expect
                     .poll(() => decodes(page))
                     .toMatchObject({
@@ -263,12 +306,15 @@ for (const bits of [8, 16]) {
             await expect.poll(rows).toEqual([blueHex, '#000000']);
             await waitForClicksAfterDrag(page);
             await page.getByRole('button', { name: '2D', exact: true }).click();
-            await importFile(2);
+            // A new image starts a fresh history, so an unchanged bake gives Undo an
+            // imported file to return to. The baked PNG is the second URL, drawn once.
+            await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
+            await expect.poll(() => decodes(page)).toMatchObject({ draws: [fallback ? 1 : 0, 1] });
+            await expect(page.getByTestId('quantize-apply')).toBeEnabled();
             await expect.poll(rows).toEqual([blueHex, '#000000']);
             await page.getByRole('button', { name: 'Undo', exact: true }).click();
-            await expect
-                .poll(() => decodes(page))
-                .toMatchObject({ draws: [fallback ? 2 : 1, fallback ? 1 : 0] });
+            // Undo decodes the imported file again and draws it once.
+            await expect.poll(() => decodes(page)).toMatchObject({ draws: [fallback ? 2 : 1, 1] });
             await paint();
             await expect(page.getByTestId('quantize-apply')).toBeEnabled();
             expect.soft(await pixel()).toEqual(before);
@@ -277,20 +323,13 @@ for (const bits of [8, 16]) {
                 page.getByTitle(`${blueHex}  alpha:255  count:512`, { exact: true })
             ).toBeAttached();
             await page.getByRole('button', { name: 'Redo', exact: true }).click();
-            await expect
-                .poll(() => decodes(page))
-                .toMatchObject({ draws: [fallback ? 2 : 1, fallback ? 2 : 1] });
+            await expect.poll(() => decodes(page)).toMatchObject({ draws: [fallback ? 2 : 1, 2] });
             await paint();
             await expect(page.getByTestId('quantize-apply')).toBeEnabled();
             expect(await pixel()).toEqual(before);
             expect(await rows()).toEqual([blueHex, '#000000']);
-            expect(
-                await page.evaluate(() =>
-                    Object.values(
-                        (window as unknown as { imageDecodes: DecodeState }).imageDecodes.urlCloses
-                    )
-                )
-            ).toEqual([fallback ? 0 : 1, fallback ? 0 : 1]);
+            // Only the imported file's history decode made a bitmap to close.
+            expect(await urlCloses(page)).toEqual([fallback ? 0 : 1, 0]);
         });
     }
 }
@@ -344,43 +383,48 @@ for (const fallback of [false, true]) {
             }
         };
         const importLoads = fallback ? 1 : 0;
-        for (let count = 1; count <= 2; count++) {
-            await page.getByTestId('image-file-input').setInputFiles({
-                name: `profiled-${count}.png`,
-                mimeType: 'image/png',
-                buffer: profiledPixels,
+        const imports = fallback ? 0 : 1;
+        await page.getByTestId('image-file-input').setInputFiles({
+            name: 'profiled.png',
+            mimeType: 'image/png',
+            buffer: profiledPixels,
+        });
+        await expect(page.getByText('Current', { exact: true }).locator('..')).toContainText('4 × 1');
+        await expect(page.getByTestId('quantize-apply')).toBeEnabled();
+        await expectImage();
+        await expect
+            .poll(() => decodes(page))
+            .toEqual({
+                loads: [importLoads],
+                draws: [importLoads],
+                bitmaps: imports,
+                closes: imports,
             });
-            await expect(page.getByText('Current', { exact: true }).locator('..')).toContainText(
-                '4x1'
-            );
-            await expect(page.getByTestId('quantize-apply')).toBeEnabled();
-            await expectImage();
-            await expect
-                .poll(() => decodes(page))
-                .toEqual({
-                    loads: Array(count).fill(importLoads),
-                    draws: Array(count).fill(importLoads),
-                    bitmaps: fallback ? 0 : count,
-                    closes: fallback ? 0 : count,
-                });
-        }
+        // A new image starts a fresh history, so an unchanged bake gives Undo an
+        // imported file to return to. The baked PNG is the second URL, loaded once.
+        await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
+        await expect
+            .poll(() => decodes(page))
+            .toMatchObject({ loads: [importLoads, 1], draws: [importLoads, 1] });
+        await expect(page.getByTestId('quantize-apply')).toBeEnabled();
+        await expectImage();
         await page.getByRole('button', { name: 'Undo', exact: true }).click();
         await expectImage();
         await expect
             .poll(() => decodes(page))
             .toMatchObject({
-                loads: [importLoads + 1, importLoads],
-                draws: [importLoads + 1, importLoads],
+                loads: [importLoads + 1, 1],
+                draws: [importLoads + 1, 1],
             });
         await page.getByRole('button', { name: 'Redo', exact: true }).click();
         await expectImage();
         await expect
             .poll(() => decodes(page))
             .toEqual({
-                loads: [importLoads + 1, importLoads + 1],
-                draws: [importLoads + 1, importLoads + 1],
-                bitmaps: fallback ? 0 : 2,
-                closes: fallback ? 0 : 2,
+                loads: [importLoads + 1, 2],
+                draws: [importLoads + 1, 2],
+                bitmaps: imports,
+                closes: imports,
             });
     });
 }
@@ -390,8 +434,7 @@ for (const fallback of [false, true]) {
         page,
     }) => {
         await instrument(page, fallback);
-        const errors: string[] = [];
-        page.on('pageerror', (error) => errors.push(error.message));
+        const errors = collectPageErrors(page);
         await page.goto('/app');
         await importRedImage(page);
         const firstLoads = fallback ? 1 : 0;
@@ -405,20 +448,8 @@ for (const fallback of [false, true]) {
                 closes: firstDecodes,
             });
 
-        const preview = page.getByTestId('image-dropzone').locator('canvas').first();
-        const center = () =>
-            preview.evaluate((canvas: HTMLCanvasElement) =>
-                Array.from(
-                    canvas
-                        .getContext('2d')!
-                        .getImageData(
-                            Math.floor(canvas.width / 2),
-                            Math.floor(canvas.height / 2),
-                            1,
-                            1
-                        ).data
-                )
-            );
+        const preview = previewCanvas(page);
+        const center = () => previewPixel(page);
         await expect.poll(center).toEqual([192, 64, 32, 255]);
         const slider = page.getByRole('slider').first();
         await slider.focus();
@@ -461,16 +492,11 @@ for (const fallback of [false, true]) {
 
         // Resize still has its own exported-source decode; each temporary or
         // committed URL loads once, instead of once per consumer.
-        const resize = page.getByTestId('image-resize-percent-slider').locator('..').locator('..');
-        await resize.getByRole('button', { name: 'Apply', exact: true }).click();
-        await expect(page.getByText('Current', { exact: true }).locator('..')).toContainText(
-            '32x24'
-        );
+        await resizeApply(page).click();
+        await expect(currentSize(page)).toContainText('32 × 24');
         expect((await decodes(page)).loads).toEqual([firstLoads, 2, 2, 1, 1]);
-        await page.getByRole('button', { name: 'Undo', exact: true }).click();
-        await expect(page.getByText('Current', { exact: true }).locator('..')).toContainText(
-            '64x48'
-        );
+        await undoButton(page).click();
+        await expect(currentSize(page)).toContainText('64 × 48');
         await expect.poll(() => decodes(page)).toMatchObject({ loads: [firstLoads, 2, 3, 1, 1] });
         expect((await decodes(page)).closes).toBe(firstDecodes);
         expect(errors).toEqual([]);
@@ -483,80 +509,41 @@ test('@smoke an obsolete imported-file history decode closes its bitmap after re
     await instrument(page);
     await page.goto('/app');
     await importRedImage(page);
-    await importRedImage(page);
-    await page.evaluate(() => {
-        (window as unknown as { imageDecodes: DecodeState }).imageDecodes.hold = true;
-    });
-    await page.getByRole('button', { name: 'Undo', exact: true }).click();
-    await expect
-        .poll(() =>
-            page.evaluate(
-                () => (window as unknown as { imageDecodes: DecodeState }).imageDecodes.held.length
-            )
-        )
-        .toBe(1);
-    await expect.poll(() => decodes(page)).toMatchObject({ loads: [1, 0], draws: [0, 0] });
-    await page.getByRole('button', { name: 'Remove image', exact: true }).click();
-    await page.evaluate(() => {
-        const state = (window as unknown as { imageDecodes: DecodeState }).imageDecodes;
-        state.hold = false;
-        state.held.splice(0).forEach((finish) => finish());
-    });
-    await expect
-        .poll(() =>
-            page.evaluate(() =>
-                Object.values(
-                    (window as unknown as { imageDecodes: DecodeState }).imageDecodes.urlCloses
-                )
-            )
-        )
-        .toEqual([1, 0]);
-    expect((await decodes(page)).draws).toEqual([0, 0]);
-    await expect(page.getByText('Current', { exact: true }).locator('..')).toContainText(
-        'No image'
-    );
-    // The future entry still owns its encoded source after the current one is removed.
-    await page.getByRole('button', { name: 'Redo', exact: true }).click();
+    // A new image starts a fresh history, so an unchanged bake gives Undo an imported
+    // file to return to. The baked PNG is the second URL.
+    await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
+    await expect.poll(() => decodes(page)).toMatchObject({ loads: [0, 1], draws: [0, 1] });
+    await expect(undoButton(page)).toBeEnabled();
+    await setDecodeState(page, { hold: true });
+    await undoButton(page).click();
+    await expect.poll(() => heldDecodeCount(page)).toBe(1);
     await expect.poll(() => decodes(page)).toMatchObject({ loads: [1, 1], draws: [0, 1] });
-    await expect(page.getByText('Current', { exact: true }).locator('..')).toContainText('64x48');
-    await expect
-        .poll(() =>
-            page.evaluate(() =>
-                Object.values(
-                    (window as unknown as { imageDecodes: DecodeState }).imageDecodes.urlCloses
-                )
-            )
-        )
-        .toEqual([1, 1]);
+    await page.getByRole('button', { name: 'Remove image', exact: true }).click();
+    await releaseHeldDecodes(page);
+    await expect.poll(() => urlCloses(page)).toEqual([1, 0]);
+    expect((await decodes(page)).draws).toEqual([0, 1]);
+    await expect(currentSize(page)).toContainText('No image');
+    // The future entry still owns its encoded source after the current one is removed.
+    // It is a PNG, so it reloads through an image element and closes no bitmap.
+    await redoButton(page).click();
+    await expect.poll(() => decodes(page)).toMatchObject({ loads: [1, 2], draws: [0, 2] });
+    await expect(currentSize(page)).toContainText('64 × 48');
+    expect(await urlCloses(page)).toEqual([1, 0]);
 });
 
 test('@smoke an obsolete edit decode cannot repopulate a cleared image', async ({ page }) => {
     await instrument(page);
     await page.goto('/app');
     await importRedImage(page);
-    await page.evaluate(() => {
-        (window as unknown as { imageDecodes: DecodeState }).imageDecodes.hold = true;
-    });
+    await setDecodeState(page, { hold: true });
     await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
     await expect.poll(() => decodes(page)).toMatchObject({ loads: [0, 1], draws: [0, 0] });
-    await expect
-        .poll(() =>
-            page.evaluate(
-                () => (window as unknown as { imageDecodes: DecodeState }).imageDecodes.held.length
-            )
-        )
-        .toBe(1);
-    await expect(page.getByText('Current', { exact: true }).locator('..')).toContainText('64x48');
+    await expect.poll(() => heldDecodeCount(page)).toBe(1);
+    await expect(currentSize(page)).toContainText('64 × 48');
     await expect(page.getByText('Updating…', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Remove image', exact: true }).click();
-    await page.evaluate(() => {
-        const state = (window as unknown as { imageDecodes: DecodeState }).imageDecodes;
-        state.hold = false;
-        state.held.splice(0).forEach((load) => load());
-    });
-    await expect(page.getByText('Current', { exact: true }).locator('..')).toContainText(
-        'No image'
-    );
+    await releaseHeldDecodes(page);
+    await expect(currentSize(page)).toContainText('No image');
     await expect(page.getByTestId('quantize-apply')).toBeDisabled();
     await expect(page.getByText('Updating…', { exact: true })).toHaveCount(0);
     // Wait for the held <img> to finish, then check it cannot publish its pixels.
@@ -569,9 +556,7 @@ test('@smoke an obsolete edit decode cannot repopulate a cleared image', async (
         )
         .toBe(1);
     expect((await decodes(page)).draws).toEqual([0, 0]);
-    await expect(page.getByText('Current', { exact: true }).locator('..')).toContainText(
-        'No image'
-    );
+    await expect(currentSize(page)).toContainText('No image');
 });
 
 test('@smoke baking during a pending undo cannot commit the previous image pixels', async ({
@@ -581,24 +566,16 @@ test('@smoke baking during a pending undo cannot commit the previous image pixel
     await page.goto('/app');
     await importRedImage(page);
     await page.getByTestId('touchup-tool-fill').click();
-    await page.getByTestId('image-dropzone').locator('canvas').first().click();
+    await previewCanvas(page).click();
     await expect.poll(() => decodes(page)).toMatchObject({ loads: [0, 1], draws: [0, 1] });
     const encodes = () =>
         page.evaluate(
             () => (window as unknown as { imageDecodes: DecodeState }).imageDecodes.encodes
         );
     const before = await encodes();
-    await page.evaluate(() => {
-        (window as unknown as { imageDecodes: DecodeState }).imageDecodes.hold = true;
-    });
-    await page.getByRole('button', { name: 'Undo', exact: true }).click();
-    await expect
-        .poll(() =>
-            page.evaluate(
-                () => (window as unknown as { imageDecodes: DecodeState }).imageDecodes.held.length
-            )
-        )
-        .toBe(1);
+    await setDecodeState(page, { hold: true });
+    await undoButton(page).click();
+    await expect.poll(() => heldDecodeCount(page)).toBe(1);
     await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
     expect(await encodes()).toBe(before);
     await page.getByRole('button', { name: '3D', exact: true }).click();
@@ -606,30 +583,10 @@ test('@smoke baking during a pending undo cannot commit the previous image pixel
     await chooseManualPaint(page);
     await expect(page.getByTestId('build-3d-model')).toBeDisabled();
     await page.getByRole('button', { name: '2D', exact: true }).click();
-    await page.evaluate(() => {
-        const state = (window as unknown as { imageDecodes: DecodeState }).imageDecodes;
-        state.hold = false;
-        state.held.splice(0).forEach((load) => load());
-    });
-    await expect(page.getByText('Current', { exact: true }).locator('..')).toContainText('64x48');
-    const preview = page.getByTestId('image-dropzone').locator('canvas').first();
-    await expect
-        .poll(() =>
-            preview.evaluate((canvas: HTMLCanvasElement) =>
-                Array.from(
-                    canvas
-                        .getContext('2d')!
-                        .getImageData(
-                            Math.floor(canvas.width / 2),
-                            Math.floor(canvas.height / 2),
-                            1,
-                            1
-                        ).data
-                )
-            )
-        )
-        .toEqual([192, 64, 32, 255]);
-    await expect(page.getByRole('button', { name: 'Redo', exact: true })).toBeEnabled();
+    await releaseHeldDecodes(page);
+    await expect(currentSize(page)).toContainText('64 × 48');
+    await expect.poll(() => previewPixel(page)).toEqual([192, 64, 32, 255]);
+    await expect(redoButton(page)).toBeEnabled();
 });
 
 for (const operation of ['bake', 'crop'] as const) {
@@ -639,60 +596,22 @@ for (const operation of ['bake', 'crop'] as const) {
         await instrument(page);
         await page.goto('/app');
         await importRedImage(page);
-        await page.evaluate(() => {
-            (window as unknown as { imageDecodes: DecodeState }).imageDecodes.hold = true;
-        });
+        await setDecodeState(page, { hold: true });
         await page.getByTestId('touchup-tool-fill').click();
-        const preview = page.getByTestId('image-dropzone').locator('canvas').first();
-        await preview.click();
-        await expect
-            .poll(() =>
-                page.evaluate(
-                    () =>
-                        (window as unknown as { imageDecodes: DecodeState }).imageDecodes.held
-                            .length
-                )
-            )
-            .toBe(1);
+        await previewCanvas(page).click();
+        await expect.poll(() => heldDecodeCount(page)).toBe(1);
         if (operation === 'bake') {
             await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
         } else {
             await page.getByRole('button', { name: 'Crop', exact: true }).click();
             await page.getByRole('button', { name: 'Save crop', exact: true }).click();
         }
-        await expect
-            .poll(() =>
-                page.evaluate(
-                    () =>
-                        (window as unknown as { imageDecodes: DecodeState }).imageDecodes.held
-                            .length
-                )
-            )
-            .toBe(2);
-        await page.evaluate(() => {
-            const state = (window as unknown as { imageDecodes: DecodeState }).imageDecodes;
-            state.hold = false;
-            state.held.splice(0).forEach((load) => load());
-        });
+        await expect.poll(() => heldDecodeCount(page)).toBe(2);
+        await releaseHeldDecodes(page);
         await expect
             .poll(() => decodes(page))
             .toMatchObject({ loads: [0, 1, 1], draws: [0, 0, 1] });
-        await expect
-            .poll(() =>
-                preview.evaluate((canvas: HTMLCanvasElement) =>
-                    Array.from(
-                        canvas
-                            .getContext('2d')!
-                            .getImageData(
-                                Math.floor(canvas.width / 2),
-                                Math.floor(canvas.height / 2),
-                                1,
-                                1
-                            ).data
-                    )
-                )
-            )
-            .toEqual([0, 0, 0, 255]);
+        await expect.poll(() => previewPixel(page)).toEqual([0, 0, 0, 255]);
     });
 }
 
@@ -702,38 +621,14 @@ test('@smoke a failed touch-up save restores the last successful stroke and canc
     await instrument(page);
     await page.goto('/app');
     await importRedImage(page);
-    await page.evaluate(() => {
-        (window as unknown as { imageDecodes: DecodeState }).imageDecodes.hold = true;
-    });
-    const preview = page.getByTestId('image-dropzone').locator('canvas').first();
-    const pixel = (fraction: number) =>
-        preview.evaluate(
-            (canvas: HTMLCanvasElement, fraction) =>
-                Array.from(
-                    canvas
-                        .getContext('2d')!
-                        .getImageData(
-                            Math.floor(canvas.width * fraction),
-                            Math.floor(canvas.height / 2),
-                            1,
-                            1
-                        ).data
-                ),
-            fraction
-        );
+    await setDecodeState(page, { hold: true });
+    const preview = previewCanvas(page);
+    const pixel = (fraction: number) => previewPixel(page, fraction);
     await page.getByTestId('touchup-tool-fill').click();
     await preview.click();
-    await expect
-        .poll(() =>
-            page.evaluate(
-                () => (window as unknown as { imageDecodes: DecodeState }).imageDecodes.held.length
-            )
-        )
-        .toBe(1);
+    await expect.poll(() => heldDecodeCount(page)).toBe(1);
     await page.getByTestId('touchup-tool-eraser').click();
-    await page.evaluate(() => {
-        (window as unknown as { imageDecodes: DecodeState }).imageDecodes.holdNextEncode = true;
-    });
+    await setDecodeState(page, { holdNextEncode: true });
     await preview.click();
     await expect
         .poll(() =>
@@ -762,15 +657,11 @@ test('@smoke a failed touch-up save restores the last successful stroke and canc
         )
     ).toBe(2);
     expect((await decodes(page)).loads).toEqual([0, 1]);
-    await page.evaluate(() => {
-        const state = (window as unknown as { imageDecodes: DecodeState }).imageDecodes;
-        state.hold = false;
-        state.held.splice(0).forEach((load) => load());
-    });
+    await releaseHeldDecodes(page);
     await expect.poll(() => pixel(0.5)).toEqual([0, 0, 0, 255]);
-    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await undoButton(page).click();
     await expect.poll(() => pixel(0.5)).toEqual([192, 64, 32, 255]);
-    await page.getByRole('button', { name: 'Redo', exact: true }).click();
+    await redoButton(page).click();
     await expect.poll(() => pixel(0.5)).toEqual([0, 0, 0, 255]);
 });
 
@@ -778,18 +669,15 @@ test('@smoke a thrown touch-up encode does not stop later strokes from saving', 
     page,
 }) => {
     await instrument(page);
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
+    const errors = collectPageErrors(page);
     await page.goto('/app');
     await importRedImage(page);
     await page.getByTestId('touchup-tool-fill').click();
-    const preview = page.getByTestId('image-dropzone').locator('canvas').first();
+    const preview = previewCanvas(page);
     await preview.click();
     await expect.poll(() => decodes(page)).toMatchObject({ loads: [0, 1], draws: [0, 1] });
     await page.getByTestId('touchup-tool-eraser').click();
-    await page.evaluate(() => {
-        (window as unknown as { imageDecodes: DecodeState }).imageDecodes.throwNextEncode = true;
-    });
+    await setDecodeState(page, { throwNextEncode: true });
     await preview.click();
     await expect
         .poll(() =>
@@ -809,44 +697,26 @@ test('@smoke a failed shared snapshot ends loading and permits history recovery'
     await instrument(page);
     await page.goto('/app');
     await importRedImage(page);
-    await page.evaluate(() => {
-        (window as unknown as { imageDecodes: DecodeState }).imageDecodes.failImageLoads = true;
-    });
+    await setDecodeState(page, { failImageLoads: true });
     await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
     await expect.poll(() => decodes(page)).toMatchObject({ loads: [0, 1], draws: [0, 0] });
     await expect(page.getByText('Updating…', { exact: true })).toHaveCount(0);
-    await expect(page.getByText('Current', { exact: true }).locator('..')).toContainText(
-        'No image'
-    );
-    await page.evaluate(() => {
-        (window as unknown as { imageDecodes: DecodeState }).imageDecodes.failImageLoads = false;
-    });
-    await page.getByRole('button', { name: 'Undo', exact: true }).click();
-    await expect(page.getByText('Current', { exact: true }).locator('..')).toContainText('64x48');
+    await expect(currentSize(page)).toContainText('No image');
+    await setDecodeState(page, { failImageLoads: false });
+    await undoButton(page).click();
+    await expect(currentSize(page)).toContainText('64 × 48');
 });
 
 test('@smoke undo reloads a touch-up commit skipped by a batched render', async ({ page }) => {
     await instrument(page);
     await page.goto('/app');
-    const base64 = await page.evaluate(() => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 64;
-        canvas.height = 48;
-        const context = canvas.getContext('2d')!;
-        context.fillStyle = '#c04020';
-        context.fillRect(0, 0, 32, 48);
-        context.fillStyle = '#2040c0';
-        context.fillRect(32, 0, 32, 48);
-        return canvas.toDataURL('image/png').split(',')[1];
-    });
-    await page.getByTestId('image-file-input').setInputFiles({
-        name: 'two-regions.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(base64, 'base64'),
-    });
-    await expect(page.getByText('Current', { exact: true }).locator('..')).toContainText('64x48');
+    await uploadRectsPng(page, 'two-regions.png', 64, 48, [
+        [0, 0, 32, 48, '#c04020'],
+        [32, 0, 32, 48, '#2040c0'],
+    ]);
+    await expect(currentSize(page)).toContainText('64 × 48');
     await page.getByTestId('touchup-tool-fill').click();
-    const preview = page.getByTestId('image-dropzone').locator('canvas').first();
+    const preview = previewCanvas(page);
     await preview.evaluate((canvas: HTMLCanvasElement) => {
         (window as unknown as { imageDecodes: DecodeState }).imageDecodes.syncEncodes = true;
         const box = canvas.getBoundingClientRect();
@@ -867,22 +737,7 @@ test('@smoke undo reloads a touch-up commit skipped by a batched render', async 
         }
     });
     await expect.poll(() => decodes(page)).toMatchObject({ loads: [0, 0, 1], draws: [0, 0, 1] });
-    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await undoButton(page).click();
     await expect.poll(() => decodes(page)).toMatchObject({ loads: [0, 1, 1], draws: [0, 1, 1] });
-    await expect
-        .poll(() =>
-            preview.evaluate((canvas: HTMLCanvasElement) =>
-                Array.from(
-                    canvas
-                        .getContext('2d')!
-                        .getImageData(
-                            Math.floor(canvas.width * 0.75),
-                            Math.floor(canvas.height / 2),
-                            1,
-                            1
-                        ).data
-                )
-            )
-        )
-        .toEqual([32, 64, 192, 255]);
+    await expect.poll(() => previewPixel(page, 0.75)).toEqual([32, 64, 192, 255]);
 });

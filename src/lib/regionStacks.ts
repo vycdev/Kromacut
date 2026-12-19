@@ -30,6 +30,7 @@ import { normalizeHexColor } from './colorUtils.ts';
 import {
     buildStackLayout,
     type FlatPaintLayout,
+    type StackLayoutFiller,
     type StackLayoutOrientation,
 } from './flatPaint.ts';
 import { correctedStackColor } from './multiHeadAnalysis.ts';
@@ -47,7 +48,7 @@ import type {
 } from '../types/appearance.ts';
 
 /** Runs a stack may add above the shared foundation. */
-export const DEFAULT_REGION_STACK_RUNS = 3;
+const DEFAULT_REGION_STACK_RUNS = 3;
 export const DEFAULT_MAX_FILAMENTS_PER_LAYER = 4;
 export const MIN_MAX_FILAMENTS_PER_LAYER = 2;
 /**
@@ -170,7 +171,7 @@ function layersToRuns(
 }
 
 /** Filament at each layer of a stack, bottom-up. */
-export function regionStackLayerFilaments(stack: Pick<RegionStack, 'runs'>): string[] {
+function regionStackLayerFilaments(stack: Pick<RegionStack, 'runs'>): string[] {
     const layers: string[] = [];
     for (const run of stack.runs) {
         for (let i = 0; i < run.layerCount; i++) layers.push(run.filamentId);
@@ -784,7 +785,7 @@ export function regionStackClasses(plan: Pick<RegionStackPlan, 'stacks'>): {
     return { classOf, representatives };
 }
 
-export interface RegionStackLabelOptions {
+interface RegionStackLabelOptions {
     plan: Pick<RegionStackPlan, 'stacks'>;
     /** RGBA pixels of the full image. */
     data: Uint8ClampedArray;
@@ -840,13 +841,17 @@ export function regionStackLabels(options: RegionStackLabelOptions): Uint16Array
     return labels;
 }
 
-export interface RegionStackLayoutOptions {
+interface RegionStackLayoutOptions {
     plan: Pick<RegionStackPlan, 'stacks' | 'layerHeight' | 'firstLayerHeight'>;
     /** Class labels from regionStackLabels, already oriented for the scene. */
     labels: Uint16Array;
     orientation: StackLayoutOrientation;
     /** Clear carrier under a face-down slab. */
     carrierThickness: number;
+    /** Print hidden material in this filament; its key is the filament ID. */
+    filler?: StackLayoutFiller;
+    /** Every stack starts with the fixed base layer (#95). */
+    baseLayer?: boolean;
 }
 
 /**
@@ -914,6 +919,7 @@ export function buildRegionStackLayout(options: RegionStackLayoutOptions): FlatP
                           activeCount: counts[index],
                           layerFilamentHexes: perLayer(entry, hexOf),
                           layerFilamentKeys: perLayer(entry, (run) => run.filamentId),
+                          layerFilamentIds: perLayer(entry, (run) => run.filamentId),
                           faceHex: entry.predictedHex,
                       },
                   ]
@@ -929,5 +935,7 @@ export function buildRegionStackLayout(options: RegionStackLayoutOptions): FlatP
         foundationKey: foundation?.filamentId,
         filamentGroup: (id: string) => `${group}:${id}`,
         filamentPartName: partName,
+        filler: options.filler,
+        baseLayer: options.baseLayer,
     });
 }

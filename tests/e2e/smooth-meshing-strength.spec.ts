@@ -1,27 +1,30 @@
 import { expect, test, type Page } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
-import JSZip from 'jszip';
+import type { Group, Mesh } from 'three';
 import { inspectMeshIntegrity } from '../meshDiagnostics.ts';
+import {
+    build3DModel,
+    buildHistoryCount,
+    downloadModelFile,
+    expectValidBinaryStl,
+    parse3mfMeshXml,
+    read3mfModelXml,
+} from './helpers/model3d';
 import { chooseManualPaint } from './helpers/paintMode';
+import {
+    collectPageErrors,
+    importFilamentProfile,
+    TWO_COLOR_PROFILE_PATH,
+} from './helpers/workspace';
 
 async function selectStrength(page: Page, label: string) {
     await page.getByTestId('print-smooth-meshing').click();
     await page.getByRole('option', { name: label, exact: true }).click();
 }
 
-async function download(page: Page, format: 'stl' | '3mf') {
-    const item = page.getByTestId(`download-${format}`);
-    if (!(await item.isVisible())) await page.getByTestId('download-3d-model').click();
-    const pending = page.waitForEvent('download');
-    await item.click();
-    return readFile((await (await pending).path())!);
-}
-
 test('@smoke smoothing strengths apply on Build, persist, and export healthy geometry', async ({
     page,
 }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
+    const errors = collectPageErrors(page);
     await page.addInitScript(() => {
         // Seed the old enabled toggle to exercise the real UI migration.
         if (!localStorage.getItem('kromacut:3d-print-settings')) {
@@ -61,49 +64,44 @@ test('@smoke smoothing strengths apply on Build, persist, and export healthy geo
     await page.getByRole('button', { name: '3D', exact: true }).click();
     await chooseManualPaint(page);
     await expect(page.getByTestId('print-smooth-meshing')).toHaveText('Medium');
-    const historyCount = () =>
-        page.evaluate(
-            () =>
-                (window as unknown as { __KROMACUT_E2E: { buildHistory: unknown[] } })
-                    .__KROMACUT_E2E.buildHistory.length
-        );
     const meshesByStrength = new Map<string, string[]>();
     for (const label of ['None', 'Minimal', 'Medium', 'Aggressive']) {
-        const before = await historyCount();
+        // A rebuild must release the previous model even when the image stays the same.
+        const releases = await page.evaluateHandle(() => {
+            const previous = (window as unknown as { __KROMACUT_LAST_MESH?: Group })
+                .__KROMACUT_LAST_MESH;
+            const counts: number[] = [];
+            previous?.traverse((object) => {
+                const mesh = object as Mesh;
+                if (!mesh.isMesh) return;
+                const index = counts.push(0) - 1;
+                mesh.geometry.addEventListener('dispose', () => counts[index]++);
+            });
+            return counts;
+        });
+        const before = await buildHistoryCount(page);
         await selectStrength(page, label);
         await page.waitForTimeout(350);
-        expect(await historyCount()).toBe(before);
+        expect(await buildHistoryCount(page)).toBe(before);
         if (meshesByStrength.size) {
             const previous = [...meshesByStrength.keys()].at(-1)!;
             await expect(page.getByTestId('print-instructions-smoothing')).toContainText(previous);
         }
-        await page.getByTestId('build-3d-model').click();
-        await page.waitForFunction(
-            (n) =>
-                (window as unknown as { __KROMACUT_E2E: { buildHistory: unknown[] } })
-                    .__KROMACUT_E2E.buildHistory.length > n,
-            before
-        );
-        const built = await page.evaluate(
-            () =>
-                (
-                    window as unknown as {
-                        __KROMACUT_E2E: {
-                            lastBuild: {
-                                status: string;
-                                settings: { smoothMeshingStrength: string };
-                            };
-                        };
-                    }
-                ).__KROMACUT_E2E.lastBuild
-        );
+        const built = await build3DModel<{
+            status: string;
+            settings: { smoothMeshingStrength: string };
+        }>(page);
         expect(built.status).toBe('complete');
+        if (meshesByStrength.size) {
+            const counts = await releases.jsonValue();
+            expect(counts.length).toBeGreaterThan(0);
+            expect(counts.every((count) => count === 1)).toBe(true);
+        }
+        await releases.dispose();
         expect(built.settings.smoothMeshingStrength).toBe(label.toLowerCase());
         await expect(page.getByTestId('print-instructions-smoothing')).toContainText(label);
-        const stl = await download(page, 'stl');
-        const triangles = stl.readUInt32LE(80);
-        expect(triangles).toBeGreaterThan(0);
-        expect(stl.length).toBe(84 + triangles * 50);
+        const { bytes: stl } = await downloadModelFile(page, 'stl');
+        const triangles = expectValidBinaryStl(stl);
         // Every STL triangle must retain finite vertices, a nonzero area, and
         // outward winding relative to its stored normal.
         for (let i = 0; i < triangles; i++) {
@@ -119,23 +117,14 @@ test('@smoke smoothing strengths apply on Build, persist, and export healthy geo
             expect(Math.hypot(...cross)).toBeGreaterThan(0);
             expect(nx * cross[0] + ny * cross[1] + nz * cross[2]).toBeGreaterThan(0);
         }
-        const zip = await JSZip.loadAsync(await download(page, '3mf'));
-        const xml = await zip.file('3D/3dmodel.model')!.async('string');
+        const xml = await read3mfModelXml((await downloadModelFile(page, '3mf')).bytes);
         expect(xml).toContain(
             `<metadata name="Kromacut:SmoothMeshingStrength">${label.toLowerCase()}</metadata>`
         );
         const meshes = xml.match(/<mesh>[\s\S]*?<\/mesh>/g)!;
         expect(meshes.length).toBe(3);
         for (const mesh of meshes) {
-            const positions = Float32Array.from(
-                [...mesh.matchAll(/<vertex x="([^"]+)" y="([^"]+)" z="([^"]+)"\s*\/>/g)].flatMap(
-                    (v) => v.slice(1).map(Number)
-                )
-            );
-            const indices = [
-                ...mesh.matchAll(/<triangle v1="(\d+)" v2="(\d+)" v3="(\d+)"[^>]*\/>/g),
-            ].flatMap((v) => v.slice(1).map(Number));
-            const report = inspectMeshIntegrity({ positions, indices });
+            const report = inspectMeshIntegrity(parse3mfMeshXml(mesh));
             expect(report.isValid, JSON.stringify(report)).toBe(true);
         }
         meshesByStrength.set(label, meshes);
@@ -148,10 +137,7 @@ test('@smoke smoothing strengths apply on Build, persist, and export healthy geo
     await page.getByRole('button', { name: '3D', exact: true }).click();
     await expect(page.getByTestId('print-smooth-meshing')).toHaveText('Aggressive');
     await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
-    await page
-        .getByTestId('autopaint-profile-import-input')
-        .setInputFiles('tests/assets/filament-profiles/2_Colors.kapp');
-    await expect(page.getByText(/1 imported|1 overwritten/)).toBeVisible();
+    await importFilamentProfile(page, TWO_COLOR_PROFILE_PATH);
     const flatPaint = page.getByTestId('autopaint-flat-paint');
     await flatPaint.click();
     await expect(page.getByTestId('print-smooth-meshing')).toHaveText('Aggressive');
@@ -166,40 +152,22 @@ test('@smoke smoothing strengths apply on Build, persist, and export healthy geo
     for (const faceUp of [false, true]) {
         if (faceUp) await page.getByTestId('autopaint-flat-paint-face-up').click();
         for (const label of ['None', 'Minimal', 'Medium', 'Aggressive']) {
-            const before = await historyCount();
             await selectStrength(page, label);
             await expect(flatPaint).toHaveAttribute('data-state', 'checked');
-            await page.getByTestId('build-3d-model').click();
-            await page.waitForFunction(
-                (n) =>
-                    (window as unknown as { __KROMACUT_E2E: { buildHistory: unknown[] } })
-                        .__KROMACUT_E2E.buildHistory.length > n,
-                before
-            );
-            const built = await page.evaluate(
-                () =>
-                    (
-                        window as unknown as {
-                            __KROMACUT_E2E: {
-                                lastBuild: {
-                                    status: string;
-                                    settings: {
-                                        flatPaint: boolean;
-                                        flatPaintFaceUp: boolean;
-                                        smoothMeshingStrength: string;
-                                    };
-                                };
-                            };
-                        }
-                    ).__KROMACUT_E2E.lastBuild
-            );
+            const built = await build3DModel<{
+                status: string;
+                settings: {
+                    flatPaint: boolean;
+                    flatPaintFaceUp: boolean;
+                    smoothMeshingStrength: string;
+                };
+            }>(page);
             expect(built.status).toBe('complete');
             expect(built.settings.flatPaint).toBe(true);
             expect(built.settings.flatPaintFaceUp).toBe(faceUp);
             expect(built.settings.smoothMeshingStrength).toBe(label.toLowerCase());
             await expect(page.getByTestId('print-instructions-smoothing')).toContainText(label);
-            const zip = await JSZip.loadAsync(await download(page, '3mf'));
-            const xml = await zip.file('3D/3dmodel.model')!.async('string');
+            const xml = await read3mfModelXml((await downloadModelFile(page, '3mf')).bytes);
             expect(xml).toContain(
                 `<metadata name="Kromacut:SmoothMeshingStrength">${label.toLowerCase()}</metadata>`
             );

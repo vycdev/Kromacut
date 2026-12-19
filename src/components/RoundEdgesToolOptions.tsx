@@ -8,6 +8,130 @@ import { Switch } from '@/components/ui/switch';
 import { ROUND_EDGES_MAX_RADIUS, ROUND_EDGES_MIN_RADIUS } from '../lib/roundEdges';
 import type { RoundEdgesToolState } from '../hooks/useRoundEdgesTool';
 
+interface ShellProps {
+    testIdPrefix: string;
+    containerTestId: string;
+    title: string;
+    slider: {
+        value: number;
+        min: number;
+        max: number;
+        label: string;
+        testId: string;
+        onChange: (value: number) => void;
+    };
+    status: string;
+    failed: boolean;
+    onRetry: () => void;
+    cancelLabel: string;
+    applyLabel: string;
+    disabled: boolean;
+    applying: boolean;
+    canApply: boolean;
+    applyAriaBusy?: boolean;
+    onCancel: () => void;
+    onApply: () => void;
+    children: React.ReactNode;
+}
+
+/** Shared options card shell for Border and Round edges tools under the 2D preview toolbar. */
+export const ShapeEdgeOptionsShell: React.FC<ShellProps> = ({
+    testIdPrefix,
+    containerTestId,
+    title,
+    slider,
+    status,
+    failed,
+    onRetry,
+    cancelLabel,
+    applyLabel,
+    disabled,
+    applying,
+    canApply,
+    applyAriaBusy,
+    onCancel,
+    onApply,
+    children,
+}) => {
+    const { t } = useTranslation('workspace');
+    return (
+        <div
+            className="flex w-full flex-col gap-2.5 border-t bg-card px-4 py-3 text-left sm:w-[25rem] sm:max-w-full sm:rounded-md sm:border sm:border-border/40 sm:p-2.5 sm:shadow-md"
+            data-testid={containerTestId}
+            role="group"
+            aria-label={title}
+        >
+            <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-foreground">{title}</span>
+                <span className="flex-1" />
+                <Slider
+                    value={[slider.value]}
+                    min={slider.min}
+                    max={slider.max}
+                    step={1}
+                    onValueChange={([v]) => slider.onChange(v)}
+                    aria-label={slider.label}
+                    className="w-32 cursor-pointer"
+                    data-testid={slider.testId}
+                    disabled={disabled}
+                />
+                <div className="flex-shrink-0 px-2.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-mono font-semibold whitespace-nowrap">
+                    {t('previewActions.pixelSize', { size: slider.value })}
+                </div>
+            </div>
+            {children}
+            <div className="flex items-center gap-2 border-t border-border/40 pt-2">
+                <p
+                    className="flex-1 text-[11px] leading-snug text-muted-foreground"
+                    aria-live="polite"
+                    data-testid={`${testIdPrefix}-status`}
+                >
+                    {status}
+                    {failed && (
+                        <>
+                            {' '}
+                            <button
+                                type="button"
+                                onClick={onRetry}
+                                className="font-medium text-primary hover:underline cursor-pointer"
+                            >
+                                {t('colorCleanup.retry')}
+                            </button>
+                        </>
+                    )}
+                </p>
+                <Button
+                    size="icon"
+                    title={cancelLabel}
+                    aria-label={cancelLabel}
+                    onClick={onCancel}
+                    disabled={applying}
+                    className="h-8 w-8 border border-border bg-transparent text-foreground shadow-none hover:bg-muted"
+                    data-testid={`${testIdPrefix}-cancel`}
+                >
+                    <X className="w-4 h-4" />
+                </Button>
+                <Button
+                    size="icon"
+                    title={applyLabel}
+                    aria-label={applyLabel}
+                    onClick={onApply}
+                    disabled={disabled || !canApply}
+                    aria-busy={applyAriaBusy}
+                    className="h-8 w-8 bg-primary hover:bg-primary/90 text-primary-foreground disabled:opacity-50"
+                    data-testid={`${testIdPrefix}-apply`}
+                >
+                    {applying ? (
+                        <Loader className="w-4 h-4 animate-spin" />
+                    ) : (
+                        <Check className="w-4 h-4" />
+                    )}
+                </Button>
+            </div>
+        </div>
+    );
+};
+
 interface Props {
     round: RoundEdgesToolState;
     disabled: boolean;
@@ -30,16 +154,12 @@ export const RoundEdgesToolOptions: React.FC<Props> = ({ round, disabled, onCanc
                 : round.status === 'nothing'
                   ? t('roundEdgesTool.nothing')
                   : t('roundEdgesTool.changes', {
+                        total: number.format(round.removed + round.added),
                         removed: number.format(round.removed),
                         added: number.format(round.added),
                     });
 
-    const switches: Array<{
-        id: string;
-        label: string;
-        checked: boolean;
-        onChange: (value: boolean) => void;
-    }> = [
+    const switches = [
         {
             id: 'round-edges-inner',
             label: t('roundEdgesTool.innerCorners'),
@@ -61,33 +181,30 @@ export const RoundEdgesToolOptions: React.FC<Props> = ({ round, disabled, onCanc
     ];
 
     return (
-        <div
-            className="flex w-[25rem] max-w-full flex-col gap-2.5 p-2.5 rounded-md border border-border/40 bg-card shadow-md text-left"
-            data-testid="round-edges-options"
-            role="group"
-            aria-label={t('roundEdgesTool.title')}
+        <ShapeEdgeOptionsShell
+            testIdPrefix="round-edges"
+            containerTestId="round-edges-options"
+            title={t('roundEdgesTool.title')}
+            slider={{
+                value: prefs.radius,
+                min: ROUND_EDGES_MIN_RADIUS,
+                max: ROUND_EDGES_MAX_RADIUS,
+                label: t('roundEdgesTool.radius'),
+                testId: 'round-edges-radius',
+                onChange: round.setRadius,
+            }}
+            status={status}
+            failed={round.status === 'failed'}
+            onRetry={round.retry}
+            cancelLabel={t('roundEdgesTool.cancel')}
+            applyLabel={t('roundEdgesTool.apply')}
+            disabled={disabled}
+            applying={round.applying}
+            canApply={round.canApply}
+            applyAriaBusy={round.applying}
+            onCancel={onCancel}
+            onApply={() => void round.apply()}
         >
-            <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-foreground">
-                    {t('roundEdgesTool.title')}
-                </span>
-                <span className="flex-1" />
-                <Slider
-                    value={[prefs.radius]}
-                    min={ROUND_EDGES_MIN_RADIUS}
-                    max={ROUND_EDGES_MAX_RADIUS}
-                    step={1}
-                    onValueChange={([v]) => round.setRadius(v)}
-                    aria-label={t('roundEdgesTool.radius')}
-                    className="w-32 cursor-pointer"
-                    data-testid="round-edges-radius"
-                    disabled={disabled}
-                />
-                <div className="flex-shrink-0 px-2.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-mono font-semibold whitespace-nowrap">
-                    {t('previewActions.pixelSize', { size: prefs.radius })}
-                </div>
-            </div>
-
             <div className="flex flex-col gap-1.5">
                 {switches.map(({ id, label, checked, onChange }) => (
                     <div key={id} className="flex items-center gap-2">
@@ -104,57 +221,6 @@ export const RoundEdgesToolOptions: React.FC<Props> = ({ round, disabled, onCanc
                     </div>
                 ))}
             </div>
-
-            <div className="flex items-center gap-2 border-t border-border/40 pt-2">
-                <p
-                    className="flex-1 text-[11px] leading-snug text-muted-foreground"
-                    aria-live="polite"
-                    data-testid="round-edges-status"
-                >
-                    {status}
-                    {round.status === 'failed' && (
-                        <>
-                            {' '}
-                            <button
-                                type="button"
-                                onClick={round.retry}
-                                className="font-medium text-primary hover:underline cursor-pointer"
-                            >
-                                {t('colorCleanup.retry')}
-                            </button>
-                        </>
-                    )}
-                </p>
-                <Button
-                    size="icon"
-                    title={t('roundEdgesTool.cancel')}
-                    aria-label={t('roundEdgesTool.cancel')}
-                    onClick={onCancel}
-                    disabled={round.applying}
-                    className="h-8 w-8 bg-destructive hover:bg-destructive/80 text-destructive-foreground"
-                    data-testid="round-edges-cancel"
-                >
-                    <X className="w-4 h-4" />
-                </Button>
-                <Button
-                    size="icon"
-                    title={t('roundEdgesTool.apply')}
-                    aria-label={t('roundEdgesTool.apply')}
-                    onClick={() => void round.apply()}
-                    disabled={disabled || !round.canApply}
-                    aria-busy={round.applying}
-                    className="h-8 w-8 bg-green-600 hover:bg-green-700 text-white disabled:opacity-50"
-                    data-testid="round-edges-apply"
-                >
-                    {round.applying ? (
-                        <Loader className="w-4 h-4 animate-spin" />
-                    ) : (
-                        <Check className="w-4 h-4" />
-                    )}
-                </Button>
-            </div>
-        </div>
+        </ShapeEdgeOptionsShell>
     );
 };
-
-export default RoundEdgesToolOptions;

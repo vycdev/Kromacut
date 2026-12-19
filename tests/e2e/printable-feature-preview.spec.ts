@@ -1,10 +1,10 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { fileURLToPath } from 'node:url';
 import { openWithSample } from './helpers/sampleImage';
-
-const twoColorProfile = fileURLToPath(
-    new URL('../assets/filament-profiles/2_Colors.kapp', import.meta.url)
-);
+import {
+    importFilamentProfile,
+    openAutoPaintTab,
+    TWO_COLOR_PROFILE_PATH,
+} from './helpers/workspace';
 
 async function expectPaintedCanvas(canvas: Locator) {
     await expect(canvas).toBeVisible();
@@ -32,10 +32,8 @@ test('@smoke Printable detail paints the At-risk canvas on first open and reopen
     await page.addInitScript(() => localStorage.clear());
     await openWithSample(page);
 
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await page.getByRole('tab', { name: 'Auto-paint' }).click();
-    await page.getByTestId('autopaint-profile-import-input').setInputFiles(twoColorProfile);
-    await expect(page.getByText(/1 imported|1 overwritten/)).toBeVisible({ timeout: 30_000 });
+    await openAutoPaintTab(page);
+    await importFilamentProfile(page, TWO_COLOR_PROFILE_PATH, { timeout: 30_000 });
     const openPreview = page.getByRole('button', { name: 'Preview', exact: true });
     await expect(openPreview).toBeVisible({ timeout: 60_000 });
 
@@ -44,7 +42,7 @@ test('@smoke Printable detail paints the At-risk canvas on first open and reopen
         const dialog = page.getByRole('alertdialog');
         await expect(dialog).toBeVisible();
         await expectPaintedCanvas(dialog.getByTestId('printable-detail-canvas'));
-        await dialog.getByRole('button', { name: 'Close' }).click();
+        await dialog.getByRole('button', { name: 'Close', exact: true }).first().click();
         await expect(dialog).toBeHidden();
     }
 });

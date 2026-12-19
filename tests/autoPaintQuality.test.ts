@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { autoPaintGoldenScenarios } from './autoPaintGoldenFixtures.ts';
-import { loadViteModule } from './helpers/viteModule.ts';
+import * as autoPaint from '../src/lib/autoPaint.ts';
+import { slowTest } from './helpers/slowTest.ts';
 
-type AutoPaintModule = typeof import('../src/lib/autoPaint.ts');
-type AutoPaintResult = ReturnType<AutoPaintModule['generateAutoLayers']>;
+type AutoPaintResult = ReturnType<typeof autoPaint.generateAutoLayers>;
 type Sample = { value: number; weight: number };
 
 const LAYER_HEIGHT = 0.08;
@@ -41,13 +41,6 @@ const QUALITY_BUDGETS: Record<string, { meanMax: number; p95Max: number; coverag
     },
 };
 
-let autoPaintModule: Promise<AutoPaintModule> | null = null;
-
-async function loadAutoPaintModule(): Promise<AutoPaintModule> {
-    autoPaintModule ??= loadViteModule<AutoPaintModule>('/src/lib/autoPaint.ts');
-    return autoPaintModule;
-}
-
 function cumulativeHeights(sliceHeights: number[], colorOrder: number[]): number[] {
     let total = 0;
     return colorOrder.map((index, position) => {
@@ -60,7 +53,6 @@ function cumulativeHeights(sliceHeights: number[], colorOrder: number[]): number
 }
 
 function realizedQuality(
-    autoPaint: AutoPaintModule,
     result: AutoPaintResult,
     imageSwatches: Array<{ hex: string; count?: number }>
 ) {
@@ -97,8 +89,7 @@ function realizedQuality(
     return { mean, p95, coverage6 };
 }
 
-test('printable auto-paint stacks meet realized ΔE00 quality budgets', async (t) => {
-    const autoPaint = await loadAutoPaintModule();
+test('printable auto-paint stacks meet realized ΔE00 quality budgets', slowTest, async (t) => {
     const scenarios = autoPaintGoldenScenarios();
 
     for (const [name, budget] of Object.entries(QUALITY_BUDGETS)) {
@@ -116,11 +107,7 @@ test('printable auto-paint stacks meet realized ΔE00 quality budgets', async (t
                 scenario.allowRepeatedSwaps,
                 { algorithm: 'balanced', seed: scenario.seed }
             );
-            const { mean, p95, coverage6 } = realizedQuality(
-                autoPaint,
-                result,
-                scenario.imageSwatches
-            );
+            const { mean, p95, coverage6 } = realizedQuality(result, scenario.imageSwatches);
 
             assert.ok(
                 mean <= budget.meanMax,

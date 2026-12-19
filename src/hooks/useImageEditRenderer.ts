@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createImageEditingClient } from '../lib/imageEditingClient';
+import type { NarrowMergeRule, NarrowMergeSettings, NozzleSourceImage } from '../types';
+import type { ImageEditSnapshot } from '../types/imageEditing';
 
 type Preview = HTMLCanvasElement;
+/** Live adjustments plus optional color replacements and thresholds, as the image worker takes them. */
+type ImageEdit = Omit<ImageEditSnapshot, 'bitmap'>;
 
 function releasePreview(image: Preview | undefined) {
     if (image) image.width = image.height = 1;
@@ -25,15 +29,54 @@ export function useImageEditRenderer(imageSrc: string | null) {
 
     const render = useCallback(
         (
-            source: HTMLCanvasElement,
-            adjustments: Record<string, number>,
+            source: HTMLCanvasElement | Blob,
+            edit: ImageEdit,
             output: 'preview' | 'png',
             signal: AbortSignal
         ) => {
             client.current ??= createImageEditingClient();
-            return client.current.render(source, { adjustments }, output, signal);
+            return client.current.render(source, edit, output, signal);
         },
         []
+    );
+
+    const getClient = useCallback(() => (client.current ??= createImageEditingClient()), []);
+
+    /** Read-only nozzle preview work shares the same worker as the adjustment preview. */
+    const nozzleSource = useCallback(
+        (
+            source: HTMLCanvasElement,
+            adjustments: Record<string, number>,
+            maxSide: number,
+            signal: AbortSignal
+        ) => getClient().nozzleSource(source, { adjustments }, maxSide, signal),
+        [getClient]
+    );
+    const nozzlePreview = useCallback(
+        (
+            source: NozzleSourceImage,
+            printWidthMm: number,
+            lineWidthMm: number,
+            mergeRule: NarrowMergeRule,
+            signal: AbortSignal
+        ) => getClient().nozzlePreview(source, printWidthMm, lineWidthMm, mergeRule, signal),
+        [getClient]
+    );
+    /** Live adjustments on a whole frame of pixels, for the swatch and tool previews. */
+    const adjustPixels = useCallback(
+        (image: ImageData, adjustments: Record<string, number>, signal: AbortSignal) =>
+            getClient().adjustPixels(image, adjustments, signal),
+        [getClient]
+    );
+    /** Full-resolution narrow-region merge for the nozzle preview's Apply. */
+    const narrowMerge = useCallback(
+        (
+            source: HTMLCanvasElement,
+            adjustments: Record<string, number>,
+            settings: NarrowMergeSettings,
+            signal: AbortSignal
+        ) => getClient().narrowMerge(source, { adjustments }, settings, signal),
+        [getClient]
     );
 
     const invalidatePreview = useCallback(() => {
@@ -81,12 +124,7 @@ export function useImageEditRenderer(imageSrc: string | null) {
     }, []);
 
     const adjustedPreview = useCallback(
-        (
-            source: HTMLCanvasElement,
-            key: string,
-            adjustments: Record<string, number>,
-            redraw: () => void
-        ) => {
+        (source: HTMLCanvasElement, key: string, edit: ImageEdit, redraw: () => void) => {
             const previous = preview.current;
             if (previous.source !== source || previous.key !== key) {
                 previous.request?.abort();
@@ -100,7 +138,7 @@ export function useImageEditRenderer(imageSrc: string | null) {
                 };
                 preview.current = next;
                 setPreviewFailed(false);
-                void render(source, adjustments, 'preview', request.signal)
+                void render(source, edit, 'preview', request.signal)
                     .then((result) => {
                         if (result instanceof Blob) throw new Error('Invalid preview result');
                         const canvas =
@@ -139,9 +177,12 @@ export function useImageEditRenderer(imageSrc: string | null) {
     );
 
     const exportAdjusted = useCallback(
-        async (source: HTMLCanvasElement, adjustments: Record<string, number>) => {
+        async (source: HTMLCanvasElement, edit: ImageEdit, signal?: AbortSignal) => {
+            if (signal?.aborted) return null;
             const controller = new AbortController();
-            const done = render(source, adjustments, 'png', controller.signal);
+            const cancel = () => controller.abort();
+            signal?.addEventListener('abort', cancel, { once: true });
+            const done = render(source, edit, 'png', controller.signal);
             exports.current.set(controller, { src: imageSrcRef.current, done });
             try {
                 const result = await done;
@@ -155,6 +196,7 @@ export function useImageEditRenderer(imageSrc: string | null) {
                 if (controller.signal.aborted) return null;
                 throw error;
             } finally {
+                signal?.removeEventListener('abort', cancel);
                 exports.current.delete(controller);
             }
         },
@@ -174,6 +216,11 @@ export function useImageEditRenderer(imageSrc: string | null) {
         refreshPreview,
         editPreview,
         exportAdjusted,
+        nozzleSource,
+        nozzlePreview,
+        narrowMerge,
+        adjustPixels,
         previewFailed,
+        render,
     };
 }

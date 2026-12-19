@@ -19,6 +19,7 @@ export const ResizableSplitter: React.FC<ResizableSplitterProps> = ({
     const [leftWidth, setLeftWidth] = useState(defaultSize);
     const separatorRef = useRef<HTMLDivElement>(null);
     const containerRef = useRef<HTMLDivElement>(null);
+    const leftRef = useRef<HTMLDivElement>(null);
     const isDraggingRef = useRef(false);
     const dragStartRef = useRef({ startX: 0, startWidth: 0 });
 
@@ -27,14 +28,19 @@ export const ResizableSplitter: React.FC<ResizableSplitterProps> = ({
             e.preventDefault();
             e.stopPropagation();
 
+            const container = containerRef.current;
+            if (!container) return;
+
+            // Start from the width on screen, which the 22rem floor can make wider than leftWidth.
+            const shown = leftRef.current
+                ? (leftRef.current.offsetWidth / container.clientWidth) * 100
+                : leftWidth;
             isDraggingRef.current = true;
             dragStartRef.current = {
                 startX: e.clientX,
-                startWidth: leftWidth,
+                startWidth: Math.max(leftWidth, shown),
             };
-
-            const container = containerRef.current;
-            if (!container) return;
+            const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 
             const handleMouseMove = (e: MouseEvent) => {
                 if (!isDraggingRef.current) return;
@@ -44,8 +50,11 @@ export const ResizableSplitter: React.FC<ResizableSplitterProps> = ({
                 const deltaPercent = (deltaX / containerWidth) * 100;
                 const newWidth = dragStartRef.current.startWidth + deltaPercent;
 
-                // Constrain the width within min/max bounds
-                const constrainedWidth = Math.max(minSize, Math.min(maxSize, newWidth));
+                // Constrain the width within min/max bounds, and not below the 22rem floor.
+                const floor = Math.max(minSize, ((22 * rem) / containerWidth) * 100);
+                // When the CSS minimum already fills the allowed width, keep the desktop split.
+                if (floor >= maxSize) return;
+                const constrainedWidth = Math.max(floor, Math.min(maxSize, newWidth));
                 setLeftWidth(constrainedWidth);
             };
 
@@ -68,7 +77,9 @@ export const ResizableSplitter: React.FC<ResizableSplitterProps> = ({
     return (
         <div
             ref={containerRef}
-            className={`flex h-full w-full overflow-hidden ${className}`}
+            // On phones the panes stack: the second (the canvas) on top, the first scrolling below.
+            // On a short screen the first pane keeps a usable height and the whole stack scrolls.
+            className={`flex h-full w-full overflow-hidden max-sm:flex-col max-sm:overflow-y-auto ${className}`}
             style={
                 {
                     height: '100%',
@@ -76,21 +87,23 @@ export const ResizableSplitter: React.FC<ResizableSplitterProps> = ({
                 } as React.CSSProperties
             }
         >
+            {/* Never narrower than 22rem, so the sidebar stays usable on tablets. */}
             <div
-                className="flex flex-col min-h-0 flex-shrink-0 overflow-hidden"
-                style={{ flexBasis: `${leftWidth}%` }}
+                ref={leftRef}
+                className="flex flex-col min-h-0 flex-shrink-0 overflow-hidden basis-[max(var(--left-width),22rem)] max-sm:flex-1 max-sm:shrink max-sm:basis-auto max-sm:min-h-80"
             >
                 {children[0]}
             </div>
             <Separator
                 ref={separatorRef}
                 orientation="vertical"
-                className="bg-border hover:bg-primary cursor-col-resize transition-colors flex-shrink-0 w-2"
+                // A 1 px line with a small grip; the drag area reaches 4 px past each side.
+                className="relative z-10 w-px flex-shrink-0 cursor-col-resize bg-border transition-colors hover:bg-primary max-sm:hidden before:absolute before:inset-y-0 before:-inset-x-1 before:content-[''] after:pointer-events-none after:absolute after:top-1/2 after:left-1/2 after:h-7 after:w-[5px] after:-translate-x-1/2 after:-translate-y-1/2 after:rounded-full after:bg-border after:transition-colors after:content-[''] hover:after:bg-primary"
                 onMouseDown={handleMouseDown}
             />
-            <div className="overflow-hidden min-w-0 h-full flex-1">{children[1]}</div>
+            <div className="overflow-hidden min-w-0 h-full flex-1 max-sm:order-first max-sm:h-auto max-sm:flex-none max-sm:border-b max-sm:border-border">
+                {children[1]}
+            </div>
         </div>
     );
 };
-
-export default ResizableSplitter;

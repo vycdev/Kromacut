@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
-import { withViteTestServer } from './helpers/viteModule.ts';
+import * as validation from '../src/lib/appearanceValidation.ts';
+import * as matrix from '../src/lib/stackMatrixCalibration.ts';
+import * as profile from '../src/lib/appearanceProfile.ts';
+import * as model from '../src/lib/appearanceModel.ts';
+import * as optics from '../src/lib/effectiveOptics.ts';
+import * as color from '../src/lib/colorDifference.ts';
 import type { AppearanceProfileV1 } from '../src/lib/appearanceProfile.ts';
 import type { AppearanceFitContext } from '../src/lib/appearanceModel.ts';
 import {
@@ -10,32 +15,8 @@ import {
     adaptiveStackMatrixFixture,
 } from './helpers/adaptiveStackMatrixFixture.ts';
 
-const modules = withViteTestServer(
-    async (server) =>
-        [
-            (await server.ssrLoadModule(
-                '/src/lib/appearanceValidation.ts'
-            )) as typeof import('../src/lib/appearanceValidation.ts'),
-            (await server.ssrLoadModule(
-                '/src/lib/stackMatrixCalibration.ts'
-            )) as typeof import('../src/lib/stackMatrixCalibration.ts'),
-            (await server.ssrLoadModule(
-                '/src/lib/appearanceProfile.ts'
-            )) as typeof import('../src/lib/appearanceProfile.ts'),
-            (await server.ssrLoadModule(
-                '/src/lib/appearanceModel.ts'
-            )) as typeof import('../src/lib/appearanceModel.ts'),
-            (await server.ssrLoadModule(
-                '/src/lib/effectiveOptics.ts'
-            )) as typeof import('../src/lib/effectiveOptics.ts'),
-            (await server.ssrLoadModule(
-                '/src/lib/colorDifference.ts'
-            )) as typeof import('../src/lib/colorDifference.ts'),
-        ] as const
-);
 
 async function fixture(shiftOptics = false) {
-    const [, matrix, profile, , optics] = await modules;
     const filaments = [
         { id: 'black', color: '#101010', td: 0.1 },
         { id: 'white', color: '#f4f2ea', td: 0.5 },
@@ -117,7 +98,6 @@ async function fixture(shiftOptics = false) {
 }
 
 test('recipe folds keep physical duplicates together and do not depend on array ordering', async () => {
-    const [validation] = await modules;
     const { appearance, context, record } = await fixture();
     appearance.stackMatrices!.push({ ...structuredClone(record), id: 'duplicate' });
     const plan = validation.planAppearanceValidation(appearance, context, {
@@ -144,8 +124,7 @@ test('recipe folds keep physical duplicates together and do not depend on array 
     );
 });
 
-test('adaptive recipe holdouts group equal useful recipes across thickness caps without losing physical layers', async () => {
-    const [validation, , profile] = await modules;
+test('adaptive recipe holdouts group equal useful recipes across thickness caps without losing physical layers', () => {
     const fingerprint = profile.fingerprintAppearanceFilaments(adaptiveMatrixFilaments);
     const shallow = adaptiveStackMatrixFixture(fingerprint);
     const deep = structuredClone(shallow);
@@ -219,8 +198,7 @@ test('adaptive recipe holdouts group equal useful recipes across thickness caps 
     }
 });
 
-test('mixed legacy and adaptive recipe holdouts remove cross-version duplicates only above the same opaque backing', async () => {
-    const [validation, , profile] = await modules;
+test('mixed legacy and adaptive recipe holdouts remove cross-version duplicates only above the same opaque backing', () => {
     const fingerprint = profile.fingerprintAppearanceFilaments(adaptiveMatrixFilaments);
     const adaptive = adaptiveStackMatrixFixture(fingerprint);
     const legacy = structuredClone(adaptive);
@@ -295,7 +273,6 @@ test('mixed legacy and adaptive recipe holdouts remove cross-version duplicates 
 });
 
 test('unseen-pair folds purge that pair from intermediate runs as well as terminal runs', async () => {
-    const [validation] = await modules;
     const { appearance, context } = await fixture();
     const plan = validation.planAppearanceValidation(appearance, context, {
         scenarios: ['interaction'],
@@ -318,7 +295,6 @@ test('unseen-pair folds purge that pair from intermediate runs as well as termin
 });
 
 test('board holdouts do not split shared photos, duplicate imports, or explicit sessions', async () => {
-    const [validation] = await modules;
     const { appearance, context, record } = await fixture();
     const second = structuredClone(record);
     second.id = 'second';
@@ -355,7 +331,6 @@ test('board holdouts do not split shared photos, duplicate imports, or explicit 
 });
 
 test('withheld measurements cannot influence their fitted model, coordinates, or predictions', async () => {
-    const [validation] = await modules;
     const { appearance, context } = await fixture(true);
     const options = { folds: 2, scenarios: ['recipe'] as const };
     const before = JSON.stringify({ appearance, context });
@@ -406,7 +381,6 @@ test('withheld measurements cannot influence their fitted model, coordinates, or
 });
 
 test('reported full predictions are exactly the public training-only runtime pipeline', async () => {
-    const [validation, , , model, optics, color] = await modules;
     const { appearance, context, record } = await fixture();
     const report = validation.runAppearanceValidation(appearance, context, {
         scenarios: ['recipe'],
@@ -463,7 +437,6 @@ test('reported full predictions are exactly the public training-only runtime pip
 });
 
 test('corrected or incompatible observations are excluded and absent validation is not perfect accuracy', async () => {
-    const [validation] = await modules;
     const { appearance, context, record } = await fixture();
     const report = validation.runAppearanceValidation(appearance, context, {
         scenarios: ['board'],
@@ -490,33 +463,17 @@ test('corrected or incompatible observations are excluded and absent validation 
 
 test('validation CLI documents its scope and refuses existing output directories before writing', () => {
     const script = resolve('scripts/validate-appearance.ts');
-    const help = spawnSync(
-        process.execPath,
-        ['--no-warnings', '--experimental-strip-types', script, '--help'],
-        { encoding: 'utf8' }
-    );
+    const runCli = (...args: string[]) =>
+        spawnSync(process.execPath, ['--no-warnings', '--experimental-strip-types', script, ...args], {
+            encoding: 'utf8',
+        });
+    const help = runCli('--help');
     assert.equal(help.status, 0, help.stderr);
     assert.match(help.stdout, /diagnostics-only/);
-    const existing = spawnSync(
-        process.execPath,
-        [
-            '--no-warnings',
-            '--experimental-strip-types',
-            script,
-            '--input',
-            'nonexistent-input.kfil',
-            '--out',
-            resolve('tests/assets'),
-        ],
-        { encoding: 'utf8' }
-    );
+    const existing = runCli('--input', 'nonexistent-input.kfil', '--out', resolve('tests/assets'));
     assert.equal(existing.status, 1);
     assert.match(existing.stderr, /Output directory already exists/);
-    const unknown = spawnSync(
-        process.execPath,
-        ['--no-warnings', '--experimental-strip-types', script, '--not-an-option', 'value'],
-        { encoding: 'utf8' }
-    );
+    const unknown = runCli('--not-an-option', 'value');
     assert.equal(unknown.status, 1);
     assert.match(unknown.stderr, /Invalid or duplicate option/);
 });

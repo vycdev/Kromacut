@@ -13,6 +13,10 @@ export const MINIMAL_PROJECT_SETTINGS = {
     initial_layer_print_height: '0.2',
     wall_loops: '1',
     sparse_infill_density: '100%',
+    // A pattern every Bambu/Orca-family slicer accepts at 100%. With the default of a
+    // process like the U1's (Cross Hatch), the slicer asks on import whether to switch
+    // the pattern or drop the density. At 100% it prints solid infill either way.
+    sparse_infill_pattern: 'alignedrectilinear',
     printer_model: 'Kromacut',
     printer_settings_id: 'Kromacut 0.4 nozzle',
     nozzle_diameter: ['0.4'],

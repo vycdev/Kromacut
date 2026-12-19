@@ -1,23 +1,23 @@
 ---
-title: Auto-paint-Steuerung
+title: Steuerung der Autofärbung
 slug: auto-paint
 order: 62
 description: Filamentdaten, druckbare Details, Farbabstimmung, Höhenbegrenzungen und Zuverlässigkeit.
 ---
 
-# Auto-paint-Steuerung
+# Steuerung der Autofärbung
 
-Auto-paint sagt das Aussehen dünner, übereinanderliegender Filamentschichten voraus und wählt druckbare Höhen für das vorbereitete Bild. Mehrere sichtbare Farben können durch unterschiedliche Dicken desselben physischen Filaments entstehen. Zwanzig Bildfarben benötigen daher nicht zwangsläufig zwanzig Spulen.
+Die Autofärbung sagt das Aussehen dünner, übereinanderliegender Filamentschichten voraus und wählt druckbare Höhen für das vorbereitete Bild. Mehrere sichtbare Farben können durch unterschiedliche Dicken desselben physischen Filaments entstehen. Zwanzig Bildfarben benötigen daher nicht zwangsläufig zwanzig Spulen.
 
-Auto-paint ist der erste Tab im 3D-Modus, und neue Nutzer starten dort. Kromacut merkt sich, ob du zuletzt **Auto-paint** oder **Manuell** verwendet hast. Lege [physische Größe, Schichthöhen und effektive Linienbreite](3d-mode#3d-print-settings) fest, füge tatsächlich verfügbare Filamente hinzu, warte auf die Berechnung und klicke auf **3D-Modell erstellen**. Eingaben lösen automatisch eine Neuberechnung aus; die angezeigte Geometrie aktualisiert sich erst beim Erstellen.
+Die Autofärbung ist der erste Tab im 3D-Modus, und neue Nutzer starten dort. Kromacut merkt sich, ob du zuletzt **Autofärbung** oder **Manuell** verwendet hast. Lege [physische Größe, Schichthöhen und effektive Linienbreite](3d-mode#3d-print-settings) fest, füge tatsächlich verfügbare Filamente hinzu, warte auf die Berechnung und klicke auf **3D-Modell erstellen**. Eingaben lösen automatisch eine Neuberechnung aus; die angezeigte Geometrie aktualisiert sich erst beim Erstellen.
 
-Solange noch keine Filamente vorhanden sind, bietet die leere Filamentliste die [Vorlagen](#templates) der Hersteller als Ausgangspunkt an. Das Laden einer Vorlage füllt die Liste; entferne Farben, die du nicht besitzt, und kalibriere vor dem Drucken.
+Solange noch keine Filamente vorhanden sind, wähle **Community-Profile durchsuchen**, um ein [Community-Profil](#community-profiles) herunterzuladen, oder füge eigene Spulen hinzu.
 
 ## Große Paletten und Abbrechen
 
-Die Suchzeit hängt von der Anzahl verschiedener Zielfarben ab, nicht nur von den Bildmaßen. Ab 1.024 Zielfarben zeigt der erweiterte Farbabgleich Hinweise und wartet auf **Auto-paint starten**. Bei Fotos zuerst **2D → Farbquantisierung → Anwenden** mit 16–32 Farben versuchen. **Gesamtlimit für Wiederholungen** ausschalten oder **Schnell** und **Kompakt** wählen reduziert ebenfalls den Suchaufwand; diese Optionen können das Ergebnis ändern. Die Abkürzung setzt alle drei Optionen und wartet weiterhin auf den Start. Farben werden nicht automatisch reduziert. Der Schwellenwert ist ein Hinweis aus Messungen mit ausgewogener Suche und Wiederholungen, keine Zeitgrenze; kleinere Paletten können bei tieferer Suche oder mehr Filamenten ebenfalls langsam sein.
+Die Suchzeit hängt von der Anzahl verschiedener Zielfarben ab, nicht nur von den Bildmaßen. Ab 1.024 Zielfarben zeigt der erweiterte Farbabgleich Hinweise und wartet auf **Autofärbung starten**. Bei Fotos zuerst **2D → Farbquantisierung → Anwenden** mit 16–32 Farben versuchen. **Gesamtlimit für Wiederholungen** ausschalten oder **Schnell** und **Kompakt** wählen reduziert ebenfalls den Suchaufwand; diese Optionen können das Ergebnis ändern. Die Abkürzung setzt alle drei Optionen und wartet weiterhin auf den Start. Farben werden nicht automatisch reduziert. Der Schwellenwert ist ein Hinweis aus Messungen mit ausgewogener Suche und Wiederholungen, keine Zeitgrenze; kleinere Paletten können bei tieferer Suche oder mehr Filamenten ebenfalls langsam sein.
 
-Während der Filamentsuche beendet **Auto-paint abbrechen** den Hintergrundprozess. Die Suche bleibt bis **Auto-paint starten** oder einer Einstellungsänderung gestoppt. Einstellungsänderungen und der Wechsel zu 2D brechen laufende Arbeit ebenfalls ab. Die Fortschrittsanzeige ist keine Zeitschätzung. Beim Abbrechen entsteht kein neues Modell; eine frühere Vorschau kann sichtbar bleiben. Nach dem Berechnen **3D-Modell erstellen** wählen.
+Während der Filamentsuche beendet **Autofärbung abbrechen** den Hintergrundprozess. Die Suche bleibt bis **Autofärbung starten** oder einer Einstellungsänderung gestoppt. Einstellungsänderungen und der Wechsel zu 2D brechen laufende Arbeit ebenfalls ab. Die Fortschrittsanzeige ist keine Zeitschätzung. Beim Abbrechen entsteht kein neues Modell; eine frühere Vorschau kann sichtbar bleiben. Nach dem Berechnen **3D-Modell erstellen** wählen.
 
 ## Filamenteingaben
 
@@ -27,12 +27,12 @@ Während der Filamentsuche beendet **Auto-paint abbrechen** den Hintergrundproze
 | **Farbfeld / Hex** | Die deckende Filamentfarbe auswählen oder einen Hex-Wert eingeben. | Ändert Mischfarben und exportierte Materialfarbe. Gib die tatsächliche Spulenfarbe an, keine gewünschte Ausgabefarbe. |
 | **Name** | Die Spule sinnvoll benennen. | Identifiziert sie. Ein leerer Name wird durch eine automatische farbbasierte Bezeichnung ersetzt. |
 | **HD** | Deckdistanz unter Auflicht, 0,01 bis 2 mm. | Kürzere HD verdeckt untere Farben schneller. Längere HD benötigt mehr Dicke und lässt bei gleicher Dicke mehr durch. |
-| **Status-Chip** | **Schätzung** oder eine kalibrierte Zuverlässigkeitsangabe prüfen; per Mauszeiger RGB-Kanalwerte anzeigen. Ein Klick öffnet das HD-Menü der Zeile. | Beschreibt die HD-Datenlage dieser Zeile, nicht die Genauigkeit des gesamten Bildes. |
+| **Status-Chip** | **Schätzung** (auf schmalen Smartphones als Zauberstab) oder eine kalibrierte Zuverlässigkeitsangabe prüfen; per Mauszeiger RGB-Kanalwerte anzeigen. Ein Klick öffnet das HD-Menü der Zeile. | Beschreibt die HD-Datenlage dieser Zeile, nicht die Genauigkeit des gesamten Bildes. |
 | **Dieses Filament kalibrieren…** | Im Menü des Status-Chips **Kalibrieren** mit diesem Filament bereits ausgewählt öffnen. | Physische Daten nur für diese Spule erfassen. |
 | **HD aus Farbe schätzen** | Im Menü des Status-Chips die HD aus der Farbfeldfarbe schätzen. | Ein Ausgangswert, keine Messung. |
 | **Aus TD umrechnen…** | Im Menü des Status-Chips herkömmliche Transmission Distance für Lithophanien/Hinterleuchtung eingeben und **Umrechnen** drücken. | Rechnet ungefähr TD × 0,1 um, rundet auf 0,01 mm und begrenzt auf den HD-Bereich. Einen HD-Wert nicht erneut umrechnen. |
-| **Papierkorb** | Die Zeile entfernen. | Das Filament steht nicht mehr zur Verfügung. Gespeicherte Profile bleiben bis zum Speichern unverändert. |
-| **Kalibrieren** | Deckdistanz, Palette Proof oder Stack Matrix öffnen. | Physische Daten gemäß [Kalibrierabläufe](calibration-workflows) erfassen. |
+| **Filament entfernen** | Im Menü des Status-Chips die Zeile entfernen. | Das Filament steht nicht mehr zur Verfügung. Gespeicherte Profile bleiben bis zum Speichern unverändert. |
+| **Kalibrieren** | Deckdistanz, Palettenprobe oder Stapelmatrix öffnen. | Physische Daten gemäß [Kalibrierabläufe](calibration-workflows) erfassen. |
 
 Das Übernehmen eines HD-Werts, Umrechnen von TD oder Verwenden von **HD aus Farbe schätzen** löscht die gespeicherte HD-Kalibrierung dieser Zeile. Wird die Farbe eines kalibrierten Filaments geändert, wird dessen Kalibrierung inaktiv und eine farbbasierte Schätzung verwendet. Die Rückkehr zur gemessenen Farbe kann erhaltene Kalibrierung wieder aktivieren, sofern sie zwischenzeitlich nicht gelöscht oder ersetzt wurde. Eine Namensänderung ist keine Messung.
 
@@ -44,24 +44,27 @@ Das Laden eines gespeicherten Profils ersetzt das Arbeits-Filamentset. **Ungespe
 
 | Aktion | Ergebnis |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Änderungen im aktuellen Profil speichern** | Überschreibt das bearbeitbare Profil mit dem aktuellen Set. Deaktiviert ohne Änderungen, ohne ausgewähltes Profil oder bei einer Vorlage. |
-| **Als neues Profil speichern** | Einen nichtleeren Namen eingeben, um separat zu speichern; gilt auch für geänderte Vorlagen. |
-| **Ausgewähltes Profil umbenennen** | Ändert die Bezeichnung, nicht die Filamente. Bei Vorlagen oder ohne ausgewähltes Profil nicht verfügbar. |
-| **Profil aus Datei importieren** | Natives `.kfil`, älteres `.kapp`, JSON oder unterstützte HueForge-Spulen-CSV/TSV einlesen. |
+| **Änderungen im aktuellen Profil speichern** | Überschreibt das ausgewählte Profil mit dem aktuellen Set. Deaktiviert ohne Änderungen oder ohne ausgewähltes Profil. |
+| **Als neues Profil speichern** | Einen nichtleeren Namen eingeben, um das aktuelle Set als separates Profil zu speichern. |
+| **Ausgewähltes Profil umbenennen** | Ändert die Bezeichnung, nicht die Filamente. Ohne ausgewähltes Profil nicht verfügbar. |
+| **Importieren → Aus Datei…** | Natives `.kfil`, älteres `.kapp`, JSON oder unterstützte HueForge-Spulen-CSV/TSV einlesen. |
+| **Importieren → Community-Profile…** | Ein von anderen Nutzern geteiltes Profil herunterladen. Siehe [Community-Profile](#community-profiles). |
 | **Aktuelle Filamente als .kfil-Datei exportieren** | Exportiert das aktuelle Set. Desktop öffnet Speichern unter, Browser nutzt seinen Downloadablauf. Abbrechen ändert keine Kalibrierung. |
-| **Ausgewähltes Profil löschen** | Entfernt das gespeicherte Profil. Bei Bedarf zuerst eine Sicherung exportieren. Vorlagen können nicht gelöscht werden. |
+| **Ausgewähltes Profil löschen** | Entfernt das gespeicherte Profil. Bei Bedarf zuerst eine Sicherung exportieren. |
 
-Erscheinungsdaten gehören zu einer exakten Filamentkonfiguration. Solange ein ausgewähltes Profil ungespeicherte Änderungen hat, werden seine gespeicherten Erscheinungsdaten nicht an Auto-paint übergeben. Der Export dieser Änderungen erstellt ein separat benanntes Profil ohne inkompatible Erscheinungsdaten des alten Sets. Aktive HD-Kalibrierung je Filament ist von Matrix- und Proof-Daten auf Profilebene getrennt. Siehe [Profilkompatibilität und Importverhalten](settings-and-controls#filament-profile-files).
+Erscheinungsdaten gehören zu einer exakten Filamentkonfiguration. Solange ein ausgewähltes Profil ungespeicherte Änderungen hat, werden seine gespeicherten Erscheinungsdaten nicht an die Autofärbung übergeben. Der Export dieser Änderungen erstellt ein separat benanntes Profil ohne inkompatible Erscheinungsdaten des alten Sets. Aktive HD-Kalibrierung je Filament ist von Matrix- und Probendaten auf Profilebene getrennt. Siehe [Profilkompatibilität und Importverhalten](settings-and-controls#filament-profile-files).
 
-### Vorlagen
+### Community-Profile
 
-**Bambu Lab PLA Basic** — Herstellervorlagen liefern beworbene Farben, Namen, Marken und geschätzte HD-Werte. Sie sind schreibgeschützt. Entferne Farben, die du nicht besitzt, kalibriere und wähle **Als neues Profil speichern**. Hersteller-Referenzfarben garantieren kein bestimmtes Verhalten einer Charge oder unter bestimmten Betrachtungsbedingungen. Vorlagen sind inoffiziell und keine Empfehlung durch den Hersteller.
+**Importieren → Community-Profile…** listet Filamentprofile auf, die über das GitHub-Repository von Kromacut geteilt wurden. **Herunterladen** speichert eines als dein eigenes Profil und wählt es aus; danach funktioniert es offline und lässt sich wie jedes andere Profil bearbeiten. Jeder Eintrag zeigt Drucker, Düse, Schichthöhen, Hintergrund und Beleuchtung, mit denen er gemessen wurde.
 
-**Snapmaker U1 · SnapSpeed PLA** — Die vier Matrizen wurden auf einem U1 mit weißem, schwarzem, gelbem und rotem SnapSpeed PLA bei 0,08 mm Schichthöhe und 0,2 mm für die erste Schicht gemessen. Wähle **0,08 mm verwenden**, um die Kalibrierung zu nutzen. Speichere oder exportiere die unveränderte Vorlage, um alle 4.096 Messwerte zu behalten. Prüfe die Farben mit deinen eigenen Spulen.
+Auch die früheren integrierten Vorlagen sind dort zu finden. **Snapmaker U1 · SnapSpeed PLA** enthält vier Matrizen, die auf einem U1 mit weißem, schwarzem, gelbem und rotem PLA bei 0,08 mm Schichthöhe und 0,2 mm für die erste Schicht gemessen wurden; stelle dieselben Schichthöhen ein, um sie zu nutzen. **Bambu Lab PLA Basic (estimated)** verwendet beworbene Farben und geschätzte HD-Werte: Entferne Farben, die du nicht besitzt, und kalibriere deine Spulen.
+
+Unter [Community-Profile und -Paletten](community-profiles) erfährst du, was die Angaben bedeuten und wann du selbst kalibrieren solltest.
 
 ## Normale Farbabstimmung
 
-Ist **Verbesserte Farbabstimmung ausgeschaltet**, sortiert Kromacut die Filamente nach Helligkeit von dunkel nach hell und berechnet ihre Übergänge. Die Reihenfolge des Hinzufügens wird nicht übernommen. Auch die Zuordnung von Bild zu Höhe verwendet die Helligkeit: Sie normiert diese zwischen dem dunkelsten und hellsten nichttransparenten Bildpixel, legt diesen Bereich zwischen Grundlagenoberfläche und Stapeloberseite und rastet dann auf druckbare Schichten ein. Zwei unterschiedliche Farbtöne gleicher Helligkeit können daher unabhängig von ihrem Farbton dieselbe Höhe erhalten. Wiederholungen, Farbtrennung, Höhen-Dithering und Optimierungseinstellungen sind inaktiv.
+Ist **Verbesserte Farbabstimmung ausgeschaltet**, sortiert Kromacut die Filamente nach Helligkeit von dunkel nach hell und berechnet ihre Übergänge. Die Reihenfolge des Hinzufügens wird nicht übernommen. Auch die Zuordnung von Bild zu Höhe verwendet die Helligkeit: Sie normiert diese zwischen dem dunkelsten und hellsten nichttransparenten Bildpixel, legt diesen Bereich zwischen Grundlagenoberfläche und Stapeloberseite und rastet dann auf druckbare Schichten ein. Mit einer **Basisschicht** landen die dunkelsten Pixel auf der dunkelsten vorhergesagten Oberfläche statt auf der nackten Basis, die heller sein kann. Zwei unterschiedliche Farbtöne gleicher Helligkeit können daher unabhängig von ihrem Farbton dieselbe Höhe erhalten. Wiederholungen, Farbtrennung, Höhen-Dithering und Optimierungseinstellungen sind inaktiv.
 
 Nutze diese einfachere Ausgangsmethode für helligkeitsgeführte Reliefs. Die verbesserte Abstimmung berücksichtigt die Bildfarbe sowohl bei der Materialreihenfolge als auch bei der Zuordnung druckbarer Farben und ist deshalb geeignet, wenn Farbtonunterschiede wichtig sind.
 
@@ -75,13 +78,13 @@ Eine Grenze zwischen gültigen Schichtgrenzen wird abgerundet. Sind normale Übe
 
 _Schematische Darstellung. Farbbänder kennzeichnen Materialabschnitte, nicht das vorhergesagte Mischfarbenaussehen._
 
-Die Grundlage muss weiterhin etwa 95 % Deckkraft in jedem modellierten RGB-Kanal erreichen. Eine zu niedrige Grenze verwirft den Stapel, statt einen durchscheinenden Untergrund als deckend zu behandeln. Erhöhe die Grenze oder verwende ein für die Grundlage geeignetes Filament mit kürzerer HD.
+Ohne **Basisschicht** muss die Grundlage weiterhin etwa 95 % Deckkraft in jedem modellierten RGB-Kanal erreichen. Eine zu niedrige Grenze verwirft den Stapel, statt einen durchscheinenden Untergrund als deckend zu behandeln. Erhöhe die Grenze oder verwende ein für die Grundlage geeignetes Filament mit kürzerer HD. Mit einer Basis kann die erste Farbe dünn bleiben und die Basis durchscheinen lassen, und die Maximale Höhe schließt die Basis ein.
 
-Stauchung kann nützliche Zwischenfarben entfernen. Sie skaliert nicht einfach ein ansonsten identisches Bild gleichmäßig. Bei **Flat Paint** ist der transparente Träger zusätzliche Geometrie, und die Anordnung der ersten Schicht unterscheidet sich vom Relief. Prüfe die vollständigen **Modell**-Abmessungen und die Dicke im Slicer; Maximale Höhe ist nicht die Plattendicke einschließlich Träger.
+Stauchung kann nützliche Zwischenfarben entfernen. Sie skaliert nicht einfach ein ansonsten identisches Bild gleichmäßig. Beim **Flachdruck** ist der transparente Träger zusätzliche Geometrie, und die Anordnung der ersten Schicht unterscheidet sich vom Relief. Prüfe die vollständigen **Modell**-Abmessungen und die Dicke im Slicer; Maximale Höhe ist nicht die Plattendicke einschließlich Träger.
 
 ## Druckbare Details
 
-Stelle [**Linienbreite** unter **3D-Druckeinstellungen**](3d-mode#effective-line-width) auf die geplante Extrusionsbreite des Slicers, nicht auf Düsendurchmesser oder Pixelgröße. Auto-paints Breitenwarnungsvorschau und optionale Bereinigung isolierter Punkte nutzen denselben Wert; ihre Steuerelemente bleiben hier.
+Stelle [**Linienbreite** unter **3D-Druckeinstellungen**](3d-mode#effective-line-width) auf die geplante Extrusionsbreite des Slicers, nicht auf Düsendurchmesser oder Pixelgröße. Die Breitenwarnungsvorschau der Autofärbung und die optionale Bereinigung isolierter Punkte nutzen denselben Wert; ihre Steuerelemente bleiben hier.
 
 Stell dir einen **zwei Pixel breiten violetten Streifen** auf blauem Hintergrund vor. Bei **0,10 mm/Pixel** ist er **0,20 mm breit**. Ist die geplante Extrusionslinie **0,40 mm breit**, ist der Streifen schmaler als die Linie. Kromacut kann ihn als **gefährdet** markieren, erhält ihn aber auch bei aktivierter Bereinigung. Ein schmaler sichtbarer Bildbereich kann Teil einer viel breiteren darunterliegenden Materialschicht sein; Slicer-Bahnen können Details erhalten, die diese reine Bildprüfung markiert.
 
@@ -91,7 +94,7 @@ _Dies ist eine Breitenschätzung, keine exakte Slicer-Bahn. Die Farbbalken vergl
 
 **Isolierte Farbpunkte auslassen** bietet zwei Möglichkeiten:
 
-- **Aus:** Alle Quellpixel bleiben in der Auto-paint-Eingabe erhalten, einschließlich jedes hervorgehobenen Bereichs.
+- **Aus:** Alle Quellpixel bleiben in der Eingabe der Autofärbung erhalten, einschließlich jedes hervorgehobenen Bereichs.
 - **Ein:** Nur Farben, die ausschließlich in winzigen, kompakten, eingeschlossenen Punkten vorkommen, werden vor Abstimmung und Modellerzeugung durch die umgebende breitere Farbe ersetzt. Die gesamte Ausdehnung eines Punkts muss kleiner als die effektive Linienbreite sein. Es muss genau eine eindeutige umgebende Farbe mit einem breiteren Bereich geben. Kommt dieselbe Quellfarbe irgendwo im Bild auch in einer Linie oder einem größeren Bereich vor, bleibt sie überall erhalten.
 
 Dünne Linien, diagonale Verbindungen, an größere Bereiche angeschlossene Verzweigungen, Details am Bildrand sowie Punkte neben Transparenz oder mehreren Farben bleiben erhalten. Die Bereinigung macht niemals einen Pixel zum Loch und bearbeitet dein ursprüngliches 2D-Bild nicht. Sie ist bewusst vorsichtig und kann unerwünschte Punkte übriglassen; für umfassendere Bildbearbeitung nutze die [2D-Bereinigung](dedithering-cleanup).
@@ -99,12 +102,12 @@ Dünne Linien, diagonale Verbindungen, an größere Bereiche angeschlossene Verz
 Mit **Vorschau** kannst du Folgendes prüfen:
 
 - **Gefährdet:** Gelborange markiert schmale Quellfarbbereiche neben breiteren Farben; Rosa markiert schmale Bereiche ohne breiteren Nachbarn. Andere Pixel werden abgedunkelt. Dies sind Warnungen, keine Vorhersage, dass ein Detail nicht gedruckt werden kann.
-- **Ergebnis:** Die Pixel, die Auto-paint nach der optionalen Bereinigung erhält. Keine Slicer-Vorschau und keine Druckbarkeitsgarantie.
+- **Ergebnis:** Die Pixel, die die Autofärbung nach der optionalen Bereinigung erhält. Keine Slicer-Vorschau und keine Druckbarkeitsgarantie.
 - **Markiert / geeignet / ausgelassen:** Der Anteil mit Breitenwarnung, die Pixel, die die Regeln für isolierte Punkte erfüllen, und die tatsächlich ersetzte Anzahl. **Markierte Pixel erhalten** zählt ausdrücklich Warnungen, die das Bild nicht verändern.
 
-Werden geeignete Punktfarben ausgelassen, zählt Auto-paint die Zielfarben und plant den Stapel anhand des bereinigten Bildes. Das Entfernen einer ganzen Zielfarbe kann die Zuordnung anderswo verändern; prüfe daher das neu erstellte Ergebnis. Ein Warnungsanteil größer null bei **0 ausgelassenen Pixeln** bedeutet, dass die Bereinigung sämtliche Quelldetails erhalten hat.
+Werden geeignete Punktfarben ausgelassen, zählt die Autofärbung die Zielfarben und plant den Stapel anhand des bereinigten Bildes. Das Entfernen einer ganzen Zielfarbe kann die Zuordnung anderswo verändern; prüfe daher das neu erstellte Ergebnis. Ein Warnungsanteil größer null bei **0 ausgelassenen Pixeln** bedeutet, dass die Bereinigung sämtliche Quelldetails erhalten hat.
 
-Lass Auto-paint nach dem Umschalten fertig rechnen und klicke erneut auf **3D-Modell erstellen**. Die Analyse misst zusammenhängende Quellfarbbereiche, keine physischen Materialschichten, Wände, Füllungen oder Extrusion mit variabler Breite. Prüfe stets die geslicten Bahnen. Gehen dort tatsächlich Details verloren, vergrößere das Modell in XY, verbreitere sie in 2D oder wähle eine feinere Extrusionsbreite, die Drucker und Slicer unterstützen.
+Lass die Autofärbung nach dem Umschalten fertig rechnen und klicke erneut auf **3D-Modell erstellen**. Die Analyse misst zusammenhängende Quellfarbbereiche, keine physischen Materialschichten, Wände, Füllungen oder Extrusion mit variabler Breite. Prüfe stets die geslicten Bahnen. Gehen dort tatsächlich Details verloren, vergrößere das Modell in XY, verbreitere sie in 2D oder wähle eine feinere Extrusionsbreite, die Drucker und Slicer unterstützen.
 
 ## Verbesserte Farbabstimmung
 
@@ -148,11 +151,11 @@ Höhen-Dithering kann Rundungsfehler auf kleine Blöcke mit benachbarten druckba
 
 _Schematischer Mechanismus, kein garantiertes Vorher-nachher-Ergebnis. Unterschiedliche Oberhöhen bedeuten keine zusätzlichen Spulenfarben._
 
-Bei aktiviertem Dithering sucht Auto-paint eine Zwischenhöhe zwischen der ausgewählten und einer direkt benachbarten druckbaren Schicht, wenn deren Mischung die vorhergesagte Farbübereinstimmung verbessert. Exakte Farbtreffer und kalibrierte Zielzuordnungen behalten ihre Höhe; Bereiche ohne sinnvolle benachbarte Mischung bleiben unverändert. Erstelle das Modell nach einer Änderung neu und vergleiche Vorschau und Slicer-Ergebnis. Ohne Dithering gilt wieder die normale diskrete Zuordnung.
+Bei aktiviertem Dithering sucht die Autofärbung eine Zwischenhöhe zwischen der ausgewählten und einer direkt benachbarten druckbaren Schicht, wenn deren Mischung die vorhergesagte Farbübereinstimmung verbessert. Exakte Farbtreffer und kalibrierte Zielzuordnungen behalten ihre Höhe; Bereiche ohne sinnvolle benachbarte Mischung bleiben unverändert. Erstelle das Modell nach einer Änderung neu und vergleiche Vorschau und Slicer-Ergebnis. Ohne Dithering gilt wieder die normale diskrete Zuordnung.
 
 Die Punktgröße richtet sich nach **Linienbreite** in den **3D-Druckeinstellungen** im Verhältnis zur **Pixelgröße**, gerundet auf eine ganzzahlige Pixelblockgröße. Das ist eine Näherung, keine exakte Mindestbreitengarantie. Randbereiche werden anders behandelt, um Grenzartefakte zu verringern. Prüfe im Slicer auf winzige Inseln und zusätzliche Leerfahrten.
 
-Wo Zwischenhöhenfehler vorhanden sind, kann die Umverteilung großflächige Tonwerte verbessern, während kleine Grafiken unruhiger oder die Geometrie aufwendiger werden. Sie erweitert keinen fehlenden Farbumfang und bestätigt keine ungestützte Kalibrierung. Entstehen viele kleine Bereiche, kann die Kombination mit Flat Paint besonders teuer sein, da diese Bereiche jede vollflächige Schicht gemeinsam belegen.
+Wo Zwischenhöhenfehler vorhanden sind, kann die Umverteilung großflächige Tonwerte verbessern, während kleine Grafiken unruhiger oder die Geometrie aufwendiger werden. Sie erweitert keinen fehlenden Farbumfang und bestätigt keine ungestützte Kalibrierung. Entstehen viele kleine Bereiche, kann die Kombination mit dem Flachdruck besonders teuer sein, da diese Bereiche jede vollflächige Schicht gemeinsam belegen.
 
 ## Optimierungseinstellungen
 
@@ -173,12 +176,12 @@ Bei gleichem Startwert behalten höhere heuristische Stufen das beste Ergebnis d
 
 ## Ergebnisansicht
 
-Nach der Auto-paint-Berechnung zeigt der rechte Bereich einen Umschalter **3D-Modell** / **Ergebnisse**. **Ergebnisse** öffnet sich, sobald zum ersten Mal Ergebnisse vorliegen, und jedes **3D-Modell erstellen** wechselt zurück zu **3D-Modell**. Eine Neuberechnung behält die gewählte Ansicht bei.
+Nach der Berechnung der Autofärbung zeigt der rechte Bereich einen Umschalter **3D-Modell** / **Ergebnisse**. **Ergebnisse** öffnet sich, sobald zum ersten Mal Ergebnisse vorliegen, und jedes **3D-Modell erstellen** wechselt zurück zu **3D-Modell**. Eine Neuberechnung behält die gewählte Ansicht bei.
 
 | Abschnitt | Inhalt |
 | --------- | ------ |
 | **Zusammenfassung** | Eine Zeile zur **Ergebniszuverlässigkeit** und dazu, wie sicher Kromacut bei den Farben ist, außerdem durchschnittlicher ΔE, Sicherheit und Stapelhöhe. |
-| **Nächster Schritt** | Was als Nächstes zu tun ist: einen Palette Proof für die größten simulierten Farben drucken, eine Validierungsprobe abschließen oder ein anderes Filament ausprobieren. Auch **Nächstes Filament empfehlen** befindet sich hier. |
+| **Nächster Schritt** | Was als Nächstes zu tun ist: eine Palettenprobe für die größten simulierten Farben drucken, eine Validierungsprobe abschließen oder ein anderes Filament ausprobieren. Auch **Nächstes Filament empfehlen** befindet sich hier. |
 | **Farben** | Jede Bildfarbe neben ihrer vorhergesagten Druckfarbe, mit ΔE, Herkunft der Vorhersage und Bildanteil. Die schlechteste Farbe ist markiert. |
 | **Typisch** / **95. Perzentil** / **Schlechtester Wert** | **Typisch** ist der flächengewichtete Median-ΔE des Bildes. Höchstens 5 % der Bildfläche mit Vorhersage sind schlechter als das **95. Perzentil**. **Schlechtester Wert** ist die einzelne schlechteste Farbe. |
 | **Übergangszonen** und **Details** | Standardmäßig eingeklappt. Details enthält die Aufschlüsselung der Farbtrennung sowie die unten beschriebenen Faktoren der Ergebniszuverlässigkeit, das Erscheinungsmodell und Optimierungsstatistiken. |
@@ -196,7 +199,7 @@ Diese Anzeigen befinden sich in der Ergebnisansicht: Zonen unter **Übergangszon
 | **Übergangszonen** | Physische Materialabschnitte mit Beginn, Ende und Dicke. Stauchungsmarkierungen zeigen eine geringere als die ideale Dicke. |
 | **Gesamthöhe / physische Schichten** | Berechnete Stapelabmessungen, nicht die Anzahl der Bildfarben oder Spulen. |
 | **Farbtrennungsstatus** | Erhaltene und zusammengeführte Farben, druckbare Kapazität, schlechtester erhaltener ΔE-Wert und Wiederholungen. Zusammengeführte Ziele sind keine erfolgreichen Zuordnungen oberhalb der Grenze. |
-| **Erscheinungsmodell** | Ob Simulation, angepasstes Verhalten, lokale Vergleiche oder Stack-Matrix-Daten die Vorhersage stützen. Eine Messungsanzahl bedeutet nicht, dass jede Ausgabe gemessen wurde. |
+| **Erscheinungsmodell** | Ob Simulation, angepasstes Verhalten, lokale Vergleiche oder Stapelmatrix-Daten die Vorhersage stützen. Eine Messungsanzahl bedeutet nicht, dass jede Ausgabe gemessen wurde. |
 | **Vorhersagezuverlässigkeit: Durchschnitt / Minimum** | Datenstärke der tatsächlich zugeordneten Farben. Der gewichtete Mittelwert kann einen schwachen Bereich verdecken, den das Minimum sichtbar macht. Zähler unterscheiden Messungen, Interpolation, angepasste Vorhersagen und Simulation. |
 | **Ergebniszuverlässigkeit** | Kombinierte Indikatoren für HD-Kalibrierung, Abdeckung und Stauchung. Kein gemessener Genauigkeitsprozentsatz und nicht mit Vorhersagezuverlässigkeit identisch. |
 | **Kalibrierung / Abdeckung / Stauchung** | Qualität der HD-Daten, Filamentabdeckung der Quellfarben und Einfluss des Höhenlimits. Hohe Werte zertifizieren den Druck nicht. |
@@ -229,20 +232,42 @@ Suche eine echte Spule, wenn der Vorschlag hilfreich ist, und gib anschließend 
 Aktiviere **Stapel pro Region**, damit jede Bildfarbe ihren eigenen Filamentstapel erhält. Normalerweise druckt jede Farbe die ersten Schichten einer gemeinsamen Filamentabfolge. Braucht eine Farbe einen ungewöhnlichen Stapel, müssen deshalb alle darüberliegenden Farben diese Schichten ebenfalls drucken. Mit dieser Option beginnt jede Farbe auf dem gemeinsamen Fundament und setzt sich mit ihrem eigenen kurzen Stapel aus beliebigen geladenen Filamenten fort. Eine Farbe wechselt nur, wenn ihr eigener Stapel voraussichtlich gleich gut oder besser aussieht. Oft ist das einfach der sichtbare obere Teil ihres alten Stapels, denn wenige Schichten tiefer verändern die unteren Schichten die Farbe nicht mehr.
 
 - Mehrere Filamente teilen sich eine gedruckte Schicht, daher ist ein Mehrmaterialdrucker (AMS, CFS oder Werkzeugwechsler) erforderlich. Exportiere als 3MF und weise jedes Filamentobjekt im Slicer zu.
-- **Max. Filamente pro Schicht** (2–16, Standard 4) begrenzt, wie viele Filamente eine Schicht enthalten darf. Bei Flat Paint enden alle Farben auf derselben Bildschicht, daher sinkt das Limit nie unter das, was normales Flat Paint bereits braucht.
-- Reliefdrucke brauchen mehr Werkzeugwechsel als die gemeinsame Abfolge. Flat-Paint-Platten werden meist dünner, bei etwa gleich vielen Werkzeugwechseln.
+- **Max. Filamente pro Schicht** (2–16, Standard 4) begrenzt, wie viele Filamente eine Schicht enthalten darf. Beim Flachdruck enden alle Farben auf derselben Bildschicht, daher sinkt das Limit nie unter das, was der normale Flachdruck bereits braucht.
+- Reliefdrucke brauchen mehr Werkzeugwechsel als die gemeinsame Abfolge. Flachdruckplatten werden meist dünner, bei etwa gleich vielen Werkzeugwechseln.
 - Höhen-Dithering gilt hier nicht, und Stapel pro Region lassen sich nicht mit dem Mehrkopfmodus kombinieren. Ist „Farbtrennung erhalten“ aktiv, bleiben die getrennten Farben auch auf ihren eigenen Stapeln innerhalb des Limits getrennt. Geplant werden bis zu 128 Bildfarben, bei sehr großen Bildern weniger; bei mehr Farben nutzt das Modell die gemeinsame Abfolge. Reduziere große Paletten daher vorher in 2D.
+
+## Basisschicht
+
+Unter **Basis** fügt **Basisschicht** eine erste Schicht aus einem Filament deines Profils unter dem ganzen Modell hinzu, etwa eine durchgehend schwarze oder weiße Rückseite. Die Basis ist eine erste Schicht dick und nutzt die Höhe **Erste Schicht**, mit der das Modell erstellt wird; beim Flachdruck mit der Bildseite nach unten wird sie auf ganze reguläre Schichten aufgerundet. Die Autofärbung plant ihre eigenen Farben darüber: Die erste Farbe muss kein deckendes Fundament mehr sein, daher kann die Basis durch dünne Schichten scheinen, und die vorhergesagten Farben berücksichtigen das. **Keine** fügt wie bisher keine Basis hinzu. Löschst du das Basisfilament aus dem Profil, springt die Auswahl auf Keine zurück.
+
+- Wählst du das Filament, mit dem die Autofärbung ohnehin beginnen würde, ändert sich nichts, denn dieses Filament ist schon das Fundament.
+- Die Basis funktioniert mit jeder Druckmethode der Autofärbung. Bei der gemeinsamen Wechselfolge beginnt der Druck im Basisfilament. Beim Flachdruck mit der Bildseite nach oben ist sie die unterste Schicht, beim Flachdruck mit der Bildseite nach unten die Rückseite der Platte, die zuletzt gedruckt wird. Stapel pro Region und der Mehrkopfmodus behalten sie als erste Schicht jeder Farbe.
+- Die Füllung ersetzt die Basis nie. Sie druckt nur verdeckte Schichten darüber.
+- **Maximale Höhe** schließt die Basis ein.
+
+Eine geänderte Basis führt die Autofärbung erneut aus, daher werden die Ergebnisse aktualisiert und das Modell wird als veraltet markiert. Die Druckanleitung ergänzt einen Kasten **Basisschicht**, der das Basisfilament nennt.
+
+## Füllung für verdecktes Material
+
+Tief im Druck können die Schichten darüber Material vollständig verdecken. Unter **Füllung** druckt **Verdecktes Material** dieses Material in einem anderen Filament aus deinem Profil, etwa einem günstigen oder reichlich vorhandenen. Kromacut wertet Material nur dann als verdeckt, wenn die Füllung keine vorhergesagte Farbe um mehr als ΔE 1 verschiebt. Ein dünnes dunkles Fundament über einer hellen Füllung bleibt deshalb, wie es ist. **Auto** behält Fundament und Hinterfüllung wie bisher, ebenso die Wahl des Fundamentfilaments.
+
+- Beim Flachdruck und bei Stapeln pro Region druckt die Füllung die verdeckten unteren Schichten jeder Farbe und die Hinterfüllung unter kürzeren Säulen. Sie ist ein weiteres Filamentobjekt namens Filler, außer dasselbe Filament druckt auch sichtbare Schichten.
+- Bei der gemeinsamen Wechselfolge können sich nur Schichten ändern, die unter jeder Farbe verdeckt sind, daher ist meist nichts verdeckt. Ist doch etwas verdeckt, beginnt der Druck mit der Füllung, nach der Basisschicht, falls eine gesetzt ist, und wechselt dann zum Fundament.
+- Im Mehrkopfmodus kommt die Füllung auf einen freien Druckkopf. Ohne freien Kopf kommt sie auf einen Kopf, dessen Filament diese Schichten nicht mehr brauchen, und der Druckkopfplan ergänzt nach den Füllschichten einen Wechselpunkt. Ist gar kein Kopf frei, behalten diese Schichten ihr eigenes Filament, und die Zeile unter der Auswahl sagt das.
+- Die Zeile unter der Auswahl zeigt, wie viel des Modells die Füllung druckt und wie viele Wechsel oder Werkzeugwechsel sie hinzufügt oder spart. Sie meldet auch, wenn eine Schicht mehr Filamente enthält als **Max. Filamente pro Schicht**.
+
+Eine geänderte Füllung markiert das Modell als veraltet, ohne die Autofärbung erneut auszuführen. Erstelle das Modell neu, um sie anzuwenden. Die 3D-Vorschau zeigt Füllteile in der Farbe der Füllung, und der Schichtbereich zeigt sie im Inneren des Modells. Die Druckanleitung ergänzt einen Kasten **Füllung**, der angibt, was zu laden ist, außer bei der gemeinsamen Wechselfolge, bei der der Wechselplan die Füllung enthält.
 
 ## Mehrkopfdruck
 
-Aktiviere den Mehrkopfmodus in Auto-paint und wähle 2–8 Druckköpfe sowie eine Suchtiefe. Beim Erstellen werden die Filamentreihenfolgen im Hintergrund analysiert und jedem Bildbereich wird auf jeder Schicht sein eigenes Filament zugewiesen. Die Vorschau zeigt die simulierte Mischung; die physischen Farben zeigen das tatsächliche Filament. Mehrkopfmodus und Flat Paint schließen sich gegenseitig aus.
+Aktiviere den Mehrkopfmodus in der Autofärbung und wähle 2–8 Druckköpfe sowie eine Suchtiefe. Beim Erstellen werden die Filamentreihenfolgen im Hintergrund analysiert und jedem Bildbereich wird auf jeder Schicht sein eigenes Filament zugewiesen. Die Vorschau zeigt die simulierte Mischung; die physischen Farben zeigen das tatsächliche Filament. Mehrkopfmodus und Flachdruck schließen sich gegenseitig aus.
 
-Das Einschalten von **Mehrkopfmodus** schaltet **Flat Paint** und **Stapel pro Region** aus; das Einschalten einer dieser Optionen schaltet **Mehrkopfmodus** aus. Ein kurzer Hinweis neben dem Schalter nennt den ausgeschalteten Modus.
+Das Einschalten von **Mehrkopfmodus** schaltet **Flachdruck** und **Stapel pro Region** aus; das Einschalten einer dieser Optionen schaltet **Mehrkopfmodus** aus. Ein kurzer Hinweis neben dem Schalter nennt den ausgeschalteten Modus.
 
 Befolge nach erfolgreicher Erstellung den Druckkopfplan in den Druckanweisungen: Lade vor dem Druck die aufgeführten Filamente, lasse mit LEER markierte Druckköpfe unbenutzt und wechsle an jedem Kontrollpunkt nur die markierten Druckköpfe. Exportiere als 3MF, um die physischen Druckkopfzuweisungen, Filamentfarben und M600-Pausenmarkierungen auf denselben Wechselschichten zu erhalten. Verwende einen kompatiblen Mehrkopfdrucker und prüfe Druckkopfzuordnung, Schichthöhen und Pausen im Slicer.
 
 Wenn die Analyse fehlschlägt oder keine nutzbare Verbesserung findet, wird das normale Modell für einen Druckkopf erstellt. Seine Startfarbe, Farbwechselanweisungen und ein entsprechender Hinweis werden angezeigt. Ein Bildwechsel bricht die laufende Analyse ab; erstelle das Modell für das neue Bild erneut.
 
-Abschnitte, Fenster, Suchtiefe und den vollständigen Ablauf erklärt [Mehrkopfdruck](multi-head-printing).
+Kalibrierdrucke verwenden dieselbe Kopfanzahl, solange der Mehrkopfmodus eingeschaltet ist; siehe [Kalibrierabläufe](calibration-workflows). Abschnitte, Fenster, Suchtiefe und den vollständigen Ablauf erklärt [Mehrkopfdruck](multi-head-printing).
 
-Weiter: [Flat Paint](flat-paint), [Kalibrierabläufe](calibration-workflows) oder [Ergebnisse erzeugen und exportieren](generating-exporting-output).
+Weiter: [Flachdruck](flat-paint), [Kalibrierabläufe](calibration-workflows) oder [Ergebnisse erzeugen und exportieren](generating-exporting-output).

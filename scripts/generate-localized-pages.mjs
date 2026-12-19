@@ -15,6 +15,7 @@ import {
 import { SUPPORTED_LANGUAGES } from '../src/lib/languagePreferences.ts';
 import { localizeDiagramSvg } from '../src/lib/docs/diagramLocalization.ts';
 import { selectDiagramFontFaces } from '../src/lib/docs/diagramFonts.ts';
+import { LANGUAGE_FONT_FAMILIES, languageFontStylesheetName } from '../src/lib/languageFonts.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
@@ -40,6 +41,15 @@ const localeTags = {
     bn: 'bn_BD',
 };
 const fontStylesheet = readFileSync(path.join(root, 'src/styles/language-fonts.css'), 'utf8');
+const builtAssets = readdirSync(path.join(dist, 'assets'));
+// Static pages paint before the app loads the language's fonts, so link them up front.
+function fontStylesheetLink(language) {
+    if (!LANGUAGE_FONT_FAMILIES[language]) return '';
+    const prefix = languageFontStylesheetName(language).replace(/\.css$/, '-');
+    const file = builtAssets.find((name) => name.startsWith(prefix) && name.endsWith('.css'));
+    if (!file) throw new Error(`Missing built font stylesheet for ${language}`);
+    return `<link rel="stylesheet" href="/assets/${file}">\n`;
+}
 const get = (object, key) => key.split('.').reduce((value, part) => value?.[part], object);
 const interpolate = (text, values) => text.replace(/{{(\w+)}}/g, (_, key) => String(values[key]));
 
@@ -47,6 +57,7 @@ function localeHead(html, language, route, title, description, indexable = true)
     const url = `${site}${prefix(language, route)}`;
     html = html
         .replace(/<html lang="[^"]+"/, `<html lang="${language}"`)
+        .replace('</head>', `${fontStylesheetLink(language)}</head>`)
         .replace('href="/site.webmanifest"', `href="/${language}/site.webmanifest"`)
         .replace(/<title>.*?<\/title>/, `<title>${escapeHtml(title)}</title>`)
         .replace(/<script\b[^>]*type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/gi, '')

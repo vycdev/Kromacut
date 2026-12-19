@@ -103,7 +103,7 @@ Malla suavizada también funciona con [Pintura plana](flat-paint). Ambas orienta
 
 Acepta colores reales y **Distancia de ocultación (HD)**, predice mezclas y asigna colores a alturas imprimibles. Lee [Controles de pintura automática](auto-paint) para todos los controles de filamento, correspondencia, detalle y confianza.
 
-La tarjeta agrupa sus ajustes en **Filamentos**, **Tamaño**, **Correspondencia de colores**, **Método de impresión** y **Optimizador**. Pasa el cursor por encima del ⓘ junto a un ajuste o tócalo para ver una breve explicación.
+La tarjeta agrupa sus ajustes en **Filamentos**, **Tamaño**, **Correspondencia de colores**, **Método de impresión**, **Base**, **Filamento oculto** y **Optimizador**. Pasa el cursor por encima del ⓘ junto a un ajuste o tócalo para ver una breve explicación.
 
 ## Calibrar la distancia de ocultación del filamento
 
@@ -113,13 +113,13 @@ La tarjeta agrupa sus ajustes en **Filamentos**, **Tamaño**, **Correspondencia 
 
 Los perfiles guardan conjuntos nombrados y evidencia compatible. Las ediciones sin guardar no se escriben automáticamente en el seleccionado. Consulta [Filamentos y perfiles](auto-paint#filament-profiles) y [Archivos de perfil](settings-and-controls#filament-profile-files).
 
-### Plantillas
+### Perfiles de la comunidad
 
-Perfiles de filamento no oficiales. Comprueba los colores con tus bobinas. [Plantillas](auto-paint#templates) · Bambu Lab PLA Basic / Snapmaker U1 · SnapSpeed PLA (0.08 mm)
+**Importar → Perfiles de la comunidad…** descarga perfiles de filamento compartidos por otros usuarios, como **Snapmaker U1 · SnapSpeed PLA** con pilas medidas a 0,08 mm. Consulta [Perfiles de la comunidad](auto-paint#community-profiles).
 
 ## Altura máxima
 
-El límite acorta las transiciones en fronteras válidas, pero no puede quitar la fundación opaca. Lee [Altura máxima](auto-paint#max-height), incluida la advertencia sobre el soporte de pintura plana.
+El límite acorta las transiciones en fronteras válidas, pero no puede quitar la fundación opaca salvo que se establezca una **Capa base**. Lee [Altura máxima](auto-paint#max-height), incluida la advertencia sobre el soporte de pintura plana.
 
 ## Detalles imprimibles
 

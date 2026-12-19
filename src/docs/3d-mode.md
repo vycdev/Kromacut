@@ -1,19 +1,19 @@
 ---
-title: 3D Mode
+title: 3D mode
 slug: 3d-mode
 order: 60
 description: Physical dimensions, manual color stacks, meshing, and preview controls.
 ---
 
-# 3D Mode
+# 3D mode
 
-3D mode turns image colors into physical layers. Prepare the image in 2D, choose dimensions and a print method, then click **Build 3D Model**. Changing a setting does not rebuild the displayed model automatically.
+3D mode turns image colors into physical layers. Prepare the image in 2D, choose dimensions and a print method, then click **Build 3D model**. Changing a setting does not rebuild the displayed model automatically.
 
 Use **Auto-paint** to predict blends from your real filaments and find a stack for the image. Use **Manual** to choose color order and thickness yourself. On a fresh start 3D opens on **Auto-paint**; after that, Kromacut remembers whichever you last used. Neither method operates the printer: export the model and check it in your slicer.
 
-## 3D Print Settings
+## 3D print settings
 
-The card shows **Pixel size** and **Line width**, then **Layer height** and **First layer**, in a two-by-two grid with each unit inside its field. In a narrow sidebar the fields stack in one column. Hover or tap the ⓘ next to **Smooth Meshing** for a short explanation of what it does.
+The card shows **Pixel size** and **Line width**, then **Layer height** and **First layer**, in a two-by-two grid with each unit inside its field. In a narrow sidebar the fields stack in one column. Hover or tap the ⓘ next to **Smooth meshing** for a short explanation of what it does.
 
 | Control                  | Effect on the model                                                                                                 | What to check                                                                                                       |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
@@ -21,7 +21,7 @@ The card shows **Pixel size** and **Line width**, then **Layer height** and **Fi
 | **Layer height**   | The regular vertical step used for heights and swaps.                                                     | Match the slicer. Smaller layers give finer height choices, not narrower extrusion lines.                           |
 | **First layer**    | The first step above the plate.                                                                           | Match this separately. The first color must be at least the greater of regular and first-layer heights.             |
 | **Line width**     | The extrusion width used for Auto-paint's printable-detail checks and height dithering.                   | Match your slicer's intended line width, not nozzle diameter or Pixel size. It does not change the printer profile. |
-| **Smooth Meshing**       | Changes pixel-stepped boundaries to smoothed connected contours.                                                    | Changes exported geometry, not just lighting. It does not add image detail or iron the surface.                     |
+| **Smooth meshing**       | Changes pixel-stepped boundaries to smoothed connected contours.                                                    | Changes exported geometry, not just lighting. It does not add image detail or iron the surface.                     |
 | **Reset**          | Restores 0.1 mm/pixel, 0.12 mm regular layers, 0.2 mm first layer, 0.42 mm line width, and smoothing off. | Also resets manual thicknesses to minimums, preserving current color order.                                         |
 
 ### Pixel size is not nozzle size
@@ -32,13 +32,13 @@ A 1,000-pixel-wide image at **0.1 mm/pixel** produces a model about **100 mm** w
 
 _Schematic. XY size, image resolution, and extrusion width are separate controls._
 
-To keep a 100 mm width with 2,000 image pixels, use **0.05 mm/pixel**. More pixels can describe finer edges, but the printer still has an extrusion-width limit. Set **Line width** in **3D Print Settings**, then use Auto-paint's [printable-detail preview](auto-paint#printable-detail) to inspect that limitation.
+To keep a 100 mm width with 2,000 image pixels, use **0.05 mm/pixel**. More pixels can describe finer edges, but the printer still has an extrusion-width limit. Set **Line width** in **3D print settings**, then use Auto-paint's [printable-detail preview](auto-paint#printable-detail) to inspect that limitation.
 
 Increasing pixel size does not reduce pixel count or make the mesh inherently cheaper to generate. For a lighter build, resize or crop in [2D mode](loading-images), or simplify its palette.
 
 ### Effective line width
 
-Copy the slicer's intended extrusion width into **Line width**. It accepts 0.1 to 2 mm. Resetting **3D Print Settings** restores it to 0.42 mm along with the section's other defaults. Editing this field does not change the printer profile.
+Copy the slicer's intended extrusion width into **Line width**. It accepts 0.1 to 2 mm. Resetting **3D print settings** restores it to 0.42 mm along with the section's other defaults. Editing this field does not change the printer profile.
 
 Auto-paint uses this width for its width-warning preview, optional isolated-color-speck cleanup, and height-dither block size. The controls for inspecting warnings or omitting isolated specks remain in [Auto-paint](auto-paint#printable-detail). Warnings do not mean that a feature will be removed or cannot print.
 
@@ -52,9 +52,9 @@ Changing **Layer height** resets manual thicknesses to the new regular step, the
 
 The fields accept broad application ranges: 0.01–10 mm/pixel for Pixel size, 0.01–10 mm for Layer height, and 0–10 mm for First layer. These are input limits, not recommended printer settings; the first color is still reconciled to its physical minimum. Use values your nozzle, material, and slicer support. A finer height changes Auto-paint's available recipes; it does not automatically make existing calibration compatible.
 
-## Manual Mode
+## Manual mode
 
-**Color Slice Heights** lists nontransparent **Image colors**. Each row has a drag handle, color swatch, thickness slider, and millimetre readout. That value is the color run's thickness, not its absolute top height. One run can span several slicer layers.
+**Color slice heights** lists nontransparent **Image colors**. Each row has a drag handle, color swatch, thickness slider, and millimetre readout. That value is the color run's thickness, not its absolute top height. One run can span several slicer layers.
 
 ![Three manual runs form cumulative heights; increasing a lower run raises every later surface.](11_manual_layers.svg)
 
@@ -72,13 +72,13 @@ Manual preview and export use image colors, not the Auto-paint HD model. Thin re
 
 Drag a slider and release to commit. Later runs step by **Layer height**. The first starts at its minimum and adds regular steps. Increasing a lower run raises all later surfaces and moves their swaps, not just regions where the lower color remains visible.
 
-The **Color Slice Heights** reset sorts dark to light by luminance and assigns minimum thicknesses. It differs from resetting **3D Print Settings**, which also changes physical print parameters but preserves order.
+The **Color slice heights** reset sorts dark to light by luminance and assigns minimum thicknesses. It differs from resetting **3D print settings**, which also changes physical print parameters but preserves order.
 
 Manual controls and swap instructions support **64 colors**. Reduce larger palettes in 2D. Fully transparent pixels create no material, not white backing. Disconnected opaque islands remain separate pieces unless the image connects them.
 
-## Smooth Meshing
+## Smooth meshing
 
-Choose a smoothing strength for the physical model. The selected strength applies to the 3D preview, STL, and 3MF when you click **Build 3D Model**.
+Choose a smoothing strength for the physical model. The selected strength applies to the 3D preview, STL, and 3MF when you click **Build 3D model**.
 
 | Strength | Use it for |
 | --- | --- |
@@ -95,35 +95,35 @@ _Schematic contour comparison, not a slicer simulation._
 
 Use it for curved or diagonal outlines that look too stair-stepped. Leave it off for deliberate pixel art or exact grid edges. Neither choice repairs unprintably small details or invents missing source resolution.
 
-Smooth Meshing also works with [Flat Paint](flat-paint). Both orientations keep a flat slab and shared color boundaries; choose a strength and rebuild to apply it.
+Smooth meshing also works with [Flat Paint](flat-paint). Both orientations keep a flat slab and shared color boundaries; choose a strength and rebuild to apply it.
 
 ## Auto-paint
 
-Auto-paint accepts real filament colors and **Hiding Distance (HD)**, predicts blends, and maps image colors onto printable heights. Read [Auto-paint controls](auto-paint) for every filament, matching, detail, and confidence control.
+Auto-paint accepts real filament colors and **Hiding distance (HD)**, predicts blends, and maps image colors onto printable heights. Read [Auto-paint controls](auto-paint) for every filament, matching, detail, and confidence control.
 
-The card groups its settings under **Filaments**, **Size**, **Color matching**, **Print method**, and **Optimizer**. Hover over or tap the ⓘ next to a setting for a short explanation.
+The card groups its settings under **Filaments**, **Size**, **Color matching**, **Print method**, **Base**, **Filler**, and **Optimizer**. Hover over or tap the ⓘ next to a setting for a short explanation.
 
-## Calibrating Filament Hiding Distance
+## Calibrating filament hiding distance
 
-**Calibrate** below the filament list opens **Hiding Distance**, **Palette Proof**, and **Stack Matrix**. Follow [Calibration workflows](calibration-workflows) for printing and recording results, or [Calibration theory](calibration-theory) for the optical model.
+**Calibrate** below the filament list opens **Hiding distance**, **Palette Proof**, and **Stack Matrix**. Follow [Calibration workflows](calibration-workflows) for printing and recording results, or [Calibration theory](calibration-theory) for the optical model.
 
-## Filament Profiles
+## Filament profiles
 
 Profiles store named filament sets and compatible evidence. Unsaved edits are not automatically written back to the selected profile. See [Filaments and profiles](auto-paint#filament-profiles) and [profile files](settings-and-controls#filament-profile-files).
 
-### Templates
+### Community profiles
 
-Choose **Bambu Lab PLA Basic** for reference colors or **Snapmaker U1 · SnapSpeed PLA** for measured stacks at 0.08 mm. See [Templates](auto-paint#templates) for calibration and editable copies.
+**Import → Community profiles…** downloads filament profiles shared by other users, such as **Snapmaker U1 · SnapSpeed PLA** with measured stacks at 0.08 mm. See [Community profiles](auto-paint#community-profiles).
 
-## Max Height
+## Max height
 
-The cap shortens Auto-paint transitions on valid layer boundaries but cannot remove the opaque foundation. Read [Max Height](auto-paint#max-height), including the Flat Paint carrier caveat.
+The cap shortens Auto-paint transitions on valid layer boundaries but cannot remove the opaque foundation unless a **Base layer** is set. Read [Max height](auto-paint#max-height), including the Flat Paint carrier caveat.
 
-## Printable Detail
+## Printable detail
 
-Set **Line width** in **3D Print Settings**, then use **Preview** in Auto-paint to inspect thin source-color regions. **Omit isolated color specks** optionally replaces colors used only in tiny enclosed specks, while preserving thin lines and connected detail. Warnings and actual omitted-pixel counts are shown separately. See [Printable detail](auto-paint#printable-detail).
+Set **Line width** in **3D print settings**, then use **Preview** in Auto-paint to inspect thin source-color regions. **Omit isolated color specks** optionally replaces colors used only in tiny enclosed specks, while preserving thin lines and connected detail. Warnings and actual omitted-pixel counts are shown separately. See [Printable detail](auto-paint#printable-detail).
 
-## Enhanced Color Matching
+## Enhanced color matching
 
 Search material orders with repeats, distinct-color requirements, or spatial height dithering. These trade color coverage, thickness, swaps, and computation. See [Enhanced color matching](auto-paint#enhanced-color-matching).
 
@@ -131,11 +131,11 @@ Search material orders with repeats, distinct-color requirements, or spatial hei
 
 Make a multi-material slab instead of stepped relief, either face-down with a clear carrier or carrier-free face-up. Read [Flat Paint](flat-paint) before exporting because viewing direction and object assignments matter.
 
-## Optimizer Settings
+## Optimizer settings
 
 **Algorithm**, **Region priority**, **Transition detail**, and **Seed** tune matching, not printer speed. See [Optimizer settings](auto-paint#optimizer-settings).
 
-## Transition Zones And Confidence
+## Transition zones and confidence
 
 After Auto-paint computes, switch the right pane between **3D model** and **Results**. A small **Outdated** chip marks a model built before the latest result; it never blocks the model. Zones describe physical runs; confidence describes evidence and modeling limitations, not measured print accuracy. See [Results view](auto-paint#results-view) and [Reading the result](auto-paint#transition-zones-and-confidence).
 
@@ -147,7 +147,7 @@ Compare a printed coupon against selected image colors and record which candidat
 
 Photograph a saved recipe board, verify alignment, and save measured colors for compatible stacks. See [Calibration workflows](calibration-workflows#stack-matrix-photograph-known-recipes).
 
-## Preview Controls
+## Preview controls
 
 Drag with the primary mouse button to orbit, use the wheel to zoom, and drag with the secondary button to pan. Camera movement never changes physical dimensions.
 
@@ -166,7 +166,7 @@ The camera stays just outside the model in both projections. Orthographic zoom i
 
 View mode and simulated/physical choices are remembered. **Preview colors** appears only for a built Auto-paint model.
 
-## Layer Preview
+## Layer preview
 
 Drag the bottom bar's lower and upper handles to isolate a height range. Positions snap to the layer grid. Hover over material segments for start or swap information.
 

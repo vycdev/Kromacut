@@ -7,9 +7,9 @@ description: Înțelege reducerea în două etape, paletele fixe și diferența 
 
 # Reducerea culorilor
 
-Cuantizarea înlocuiește multe culori sursă cu un set mai mic, simplificând regiunile folosite de fluxurile 3D Manual și Auto-paint. O paletă 2D conține culori țintă ale imaginii, nu un profil de filamente Auto-paint sau predicții măsurate de imprimare.
+Cuantizarea înlocuiește multe culori sursă cu un set mai mic, simplificând regiunile folosite de fluxurile 3D Manual și Colorare automată. O paletă 2D conține culori țintă ale imaginii, nu un profil de filamente pentru colorarea automată sau predicții măsurate de imprimare.
 
-Decupează și redimensionează întâi. Dacă ai schimbat [ajustările imaginii](image-adjustments), apasă Aplică în acel panou înainte de cuantizare.
+Decupează și redimensionează întâi; folosește metoda de redimensionare **Fin** înainte de cuantizare sau **Clar** ca să păstrezi culorile exacte după ea. Dacă ai schimbat [ajustările imaginii](image-adjustments), apasă Aplică în acel panou înainte de cuantizare.
 
 ## Procesul în două etape
 
@@ -22,7 +22,7 @@ Decupează și redimensionează întâi. Dacă ai schimbat [ajustările imaginii
 | Paletă: Auto | Găsește culori dependente de imagine, apoi le limitează numărul. |
 | Paletă: încorporată, de furnizor sau personalizată | Mapează imaginea intermediară la culorile activate ale tuturor paletelor bifate. Nu trebuie să apară fiecare culoare disponibilă. |
 | Păstrează detaliile | Doar pentru palete fixe; dezactivat implicit. Păstrează separate culorile vecine când paleta permite, cu o mică pierdere de fidelitate a culorilor. |
-| Număr de culori | Limita finală superioară pentru Auto: 2–256, implicit 16. Cu palete fixe este dezactivat și arată câte culori activate oferă acestea. |
+| Număr de culori | În modul Auto, limita finală este între 2 și 256 de culori (implicit 16). Pentru palete fixe, câmpul este ascuns, iar selectorul de palete arată numărul de culori active. |
 | Algoritm | Metoda de reducere din prima etapă. Implicit: K-means. |
 | Aplică | Procesează imaginea de bază și creează un pas de anulare. Simpla schimbare a unei setări nu recolorează imaginea. |
 | Săgeată de resetare | Restabilește Auto, 16 culori și K-means și dezactivează Păstrează detaliile. Nu restaurează o imagine anterioară. |
@@ -52,17 +52,17 @@ O paletă fixă oferă numai culorile sale selectate. După orice reducere din p
 
 Poți bifa mai multe palete în lista **Paletă**, de exemplu paletele furnizorilor pentru rolele pe care le ai, plus o paletă personalizată cu culori suplimentare. Aplică mapează apoi la culorile activate ale tuturor paletelor bifate împreună; o culoare prezentă în mai multe dintre ele contează o singură dată. Câmpul arată câte palete sunt bifate și câte culori conțin. Bifarea **Automat** le debifează pe celelalte, iar debifarea ultimei palete revine la Automat. Păstrează detaliile și nota despre culorile lipsă de mai jos țin cont de toate paletele bifate.
 
-Cu **Păstrează detaliile** activat, Kromacut alege culorile din paletă pentru toate culorile sursă împreună, nu pe rând. Cântărește cât de aproape rămâne fiecare culoare față de marginile dintre culorile care se ating: când două culori vecine s-ar contopi într-o singură culoare din paletă, poate muta una dintre ele pe altă culoare apropiată ca marginea să rămână vizibilă și penalizează inversarea părții mai deschise. Faldurile și contururile pe care potrivirea cu cea mai apropiată culoare le aplatizează pot astfel rămâne, cu o diferență medie de culoare puțin mai mare. Pe fotografiile aglomerate poate adăuga puncte dintr-o culoare apropiată din paletă, iar lângă un ton care lipsește din paletă poate umbri o margine invers, așa că compară rezultatul cu Anulează. Aceeași imagine cu aceleași setări dă mereu același rezultat. Comutatorul rămâne pe durata sesiunii și se dezactivează cu săgeata de resetare. Cu algoritmul Niciunul (doar postprocesare) pe o fotografie, doar cele mai frecvente 1.024 de culori sunt alese astfel; restul primesc cea mai apropiată culoare din paletă.
+Cu **Păstrează detaliile** activat, Kromacut alege culorile din paletă pentru toate culorile sursă împreună, nu pe rând. Cântărește cât de aproape rămâne fiecare culoare față de marginile dintre culorile care se ating: când două culori vecine s-ar contopi într-o singură culoare din paletă, poate muta una dintre ele pe altă culoare apropiată ca marginea să rămână vizibilă și penalizează inversarea părții mai deschise. Faldurile și contururile pe care potrivirea cu cea mai apropiată culoare le aplatizează pot astfel rămâne, cu o diferență medie de culoare puțin mai mare. Pe fotografiile aglomerate poate adăuga puncte dintr-o culoare apropiată din paletă, iar lângă un ton care lipsește din paletă poate umbri o margine invers, așa că compară rezultatul cu Anulează. Aceeași imagine cu aceleași setări dă mereu același rezultat. Comutatorul rămâne pe durata sesiunii, se salvează în fișierele de proiect și se dezactivează cu săgeata de resetare. Cu algoritmul Niciunul (doar postprocesare) pe o fotografie, doar cele mai frecvente 1.024 de culori sunt alese astfel; restul primesc cea mai apropiată culoare din paletă.
 
 După Aplică cu o paletă fixă apare o notă când cel puțin un sfert din imagine se află la mai mult de ΔE 20 de fiecare culoare activată din paletă, de exemplu: „32% din imagine nu are nicio culoare apropiată în această paletă, mai ales tonuri închise. Ia în calcul adăugarea unui filament închis.” Nicio potrivire nu poate recupera tonuri care lipsesc din paletă; adăugarea sau activarea unei culori mai apropiate poate. Nota este doar informativă: nu schimbă nimic și dispare după Anulează, orice altă editare a imaginii sau o schimbare a paletelor bifate ori a culorilor lor. Procentul numără doar pixelii vizibili, așa cum sunt după pasul Algoritm.
 
-**Paletele furnizorilor** sunt seturi de referință neoficiale cu nume de filamente și culori hexazecimale. Valorile hexazecimale provin din sursele menționate aici și pot diferi de culorile de pe paginile producătorilor. Paletele nu garantează disponibilitatea actuală a produselor sau precizia culorilor imprimate. De exemplu, culorile de referință Bambu folosesc [tabelul hexazecimal de filamente Bambu Lab](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut nu este afiliat și nu este susținut de producători.
+**Paletele furnizorilor** sunt seturi de referință neoficiale cu nume de filamente și culori hexazecimale. Nu sunt încorporate: deschide meniul **Importă paletă** din cardul **Paletă**, alege **Palete ale comunității…** și descarcă gamele pe care le folosești. Consultă [Profiluri și palete ale comunității](community-profiles#downloading-a-supplier-palette). Valorile hexazecimale provin din sursele menționate aici și pot diferi de culorile de pe paginile producătorilor. Paletele nu garantează disponibilitatea actuală a produselor sau precizia culorilor imprimate. De exemplu, culorile de referință Bambu folosesc [tabelul hexazecimal de filamente Bambu Lab](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut nu este afiliat și nu este susținut de producători.
 
 Consultă paginile de produs ale producătorilor. [Polymaker Panchroma Basic PLA](https://shop.polymaker.com/products/panchroma-pla) · [Prusament PLA](https://prusament.com/materials/pla/) · [Prusament PETG](https://prusament.com/materials/prusament-petg/) · [SUNLU PLA Classic](https://www.sunlu.com/products/pla-classic-filament) · [ELEGOO PLA (RFID)](https://www.elegoo.com/products/pla-filament-1-75mm-colored-1kg)
 
 Valorile de culoare ale paletelor Polymaker, Prusament și SUNLU provin din [Open Filament Database](https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9). Valorile ELEGOO PLA (RFID) provin din [Ganja Panda's community transcription of ELEGOO RFID color codes](https://github.com/Ganja-Panda/Elegoo-Centauri-Carbon-Series/blob/0290cfda6817c00e55c5f93b6de7d53dea42883f/README.md#-hueforge--elegoo-pla-filament-data). Ambele surse au licență MIT.
 
-Paletele încorporate și cele ale furnizorilor sunt doar pentru citire. Clonează una pentru a o personaliza. Folosește separat [calibrarea filamentelor](calibration-theory) pentru comportamentul real al rolelor și straturilor.
+Paletele încorporate sunt doar pentru citire; clonează una pentru a o personaliza. O paletă de la producător descărcată este a ta și o poți edita. Folosește separat [calibrarea filamentelor](calibration-theory) pentru comportamentul real al rolelor și straturilor.
 
 ## Palete personalizate
 
@@ -70,12 +70,12 @@ Paletele încorporate și cele ale furnizorilor sunt doar pentru citire. Cloneaz
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | Creează paletă nouă | Denumește-o și adaugă cel puțin o culoare validă activată. Va deveni singura paletă bifată. |
 | Editează paleta selectată | Schimbă o paletă personalizată, nu pixelii imaginii curente. Aplică apoi cuantizarea. |
-| Adaugă culoare | Adaugă un selector, un câmp hexazecimal și un nume opțional. Intrările valide folosesc `#RGB` sau `#RRGGBB`; rândurile nevalide sunt omise la Salvare. |
+| Adaugă | Adaugă un selector, un câmp hexazecimal și un nume opțional. Intrările valide folosesc `#RGB` sau `#RRGGBB`; rândurile nevalide sunt omise la Salvare. |
 | Nume opțional al culorii | Etichetează o culoare, de exemplu cu numele rolei. Nu schimbă potrivirea. |
 | Comutatorul cu ochi | Dezactivează o culoare salvată fără să o șteargă. Trebuie să rămână activată cel puțin o culoare validă. |
 | Elimină rândul | Șterge rândul; nu poți elimina ultimul rând. |
 | Clonează | Copiază o paletă diferită de Auto într-o paletă personalizată editabilă, păstrând numele și stările dezactivate. |
-| Importă | Citește un fișier `.kpal` și raportează intrările importate, suprascrise, duplicate sau redenumite. Bifează doar prima paletă importată când este cazul. |
+| Importă | **Din fișier…** citește un fișier `.kpal` și raportează intrările importate, suprascrise, duplicate sau redenumite. Bifează doar prima paletă importată când este cazul. **Palete ale comunității…** descarcă o paletă de la producător. |
 | Exportă | Salvează paleta personalizată selectată ca `.kpal`, inclusiv numele și culorile dezactivate. Clonează întâi paletele încorporate pentru a exporta o copie editabilă. |
 | Șterge paleta selectată | Elimină paleta salvată și o debifează; dacă nu mai este bifat nimic altceva, Paletă revine la Auto. Nu șterge pixelii imaginii. |
 | Salvează / Anulează | Confirmă sau abandonează ciorna editorului. |
@@ -106,6 +106,22 @@ Apasă o mostră pentru a deschide **Îmbină cu…** pentru acea culoare, cu po
 
 Recolorarea și îmbinarea schimbă fiecare potrivire exactă din întreaga imagine. Folosește [Umplere sau Radieră](loading-images#touch-up-pixels) pentru o schimbare locală.
 
-Instrucțiunile de schimbare manuală sunt dezactivate peste 64 de culori netransparente. O paletă mai mică poate simplifica stiva chiar sub această limită, dar mai puține ținte nu înseamnă automat mai puține schimbări de filament în Auto-paint.
+Instrucțiunile de schimbare manuală sunt dezactivate peste 64 de culori netransparente. O paletă mai mică poate simplifica stiva chiar sub această limită, dar mai puține ținte nu înseamnă automat mai puține schimbări de filament în colorarea automată.
+
+### Cele mai apropiate filamente
+
+Dă clic pe o mostră opacă și alege **Cele mai apropiate filamente…** pentru a afișa cele zece filamente de referință cele mai apropiate de acea culoare după ΔE (CIEDE2000), începând cu cel mai apropiat. Culorile semitransparente și transparente nu oferă această opțiune. Meniurile **Marcă** și **Material** restrâng lista. Culorile de referință sunt culorile activate ale paletelor de la producători pe care le-ai descărcat, așa că descarcă mai întâi mărcile pe care le poți cumpăra.
+
+Dă clic pe o sugestie pentru a o alege pentru acea culoare și dă clic din nou pentru a renunța la ea. Poți alege filamente pentru mai multe culori; **Filamente alese** le enumeră, iar imaginea le previzualizează pe toate în timp real. **Aplică** înlocuiește fiecare pixel complet opac al fiecărei culori alese cu culoarea filamentului ei, la rezoluție completă, într-un singur pas de anulare; pixelii semitransparenți cu același RGB rămân neschimbați. Cât timp o unealtă de retușare sau de margini e deschisă, previzualizarea e ascunsă, iar **Aplică** așteaptă până închizi unealta. **Golește** renunță la alegeri, la fel ca orice altă modificare a imaginii. **Salvează ca paletă** salvează culorile filamentelor alese, cu numele mărcii și al culorii, ca paletă personalizată; filamentele cu aceeași culoare hex sunt salvate o singură dată. Paletele bifate și numărul de culori rămân neschimbate, așa că bifează noua paletă în lista **Paletă** când vrei s-o folosești.
+
+Culorile de referință sunt mostre sRGB aproximative din paletarele producătorilor, nu predicții de imprimare calibrate. Ecranul, grosimea straturilor și culorile de dedesubt schimbă felul în care arată un filament imprimat. Folosește sugestiile pentru a restrânge lista de bobine, apoi verifică o mostră imprimată. Pentru culori prezise din propriile filamente măsurate, folosește [Colorare automată](auto-paint).
+
+## Praguri de luminozitate în timp real
+
+Sub **Culorile imaginii**, cardul **Praguri de culoare** are butonul **Editează pragurile**, care atribuie luminozitatea imaginii la 2–64 de culori. Dacă imaginea are deja cel mult 8 culori, editorul pornește de la acele culori, de la cea mai închisă la cea mai deschisă. Imaginile încă nereduse pornesc de la negru, gri și alb.
+
+Trage triunghiurile bicolore, mută triunghiul selectat cu tastele săgeți sau introdu limite de la 1 la 255. Un pixel aflat exact pe o limită intră în banda mai deschisă. Setează fiecare culoare din mostra ei sau din câmpul hex ori alege o paletă din **Palete salvate / de marcă** pentru a-i folosi culorile de la cea mai închisă la cea mai deschisă. Dacă mărești **Număr de culori**, culorile tale rămân, iar cele noi sunt amestecate între ele. Dacă îl micșorezi, culoarea cea mai deschisă rămâne, iar culorile de imediat sub ea sunt eliminate. Schimbarea numărului sau alegerea unei palete cu alt număr de culori distribuie din nou limitele uniform. Un număr tastat se aplică când apeși Enter sau părăsești câmpul; săgețile câmpului îl aplică imediat. **Distribuie pragurile uniform** resetează limitele, iar la fiecare deschidere a editorului ele pornesc distribuite uniform.
+
+Previzualizarea redusă se actualizează cât timp muți un triunghi. **Arată originalul** compară cu sursa ajustată înainte de atribuirea benzilor. **Aplică pragurile** validează rezultatul la rezoluție completă, păstrează pixelii transparenți și parțial transparenți și creează un pas reversibil. Integrează ajustările live și le resetează glisoarele, așa cum face **Aplică** din panoul de ajustări. **Anulează** sau Esc renunță la schiță și oprește o aplicare în curs.
 
 În continuare: [Eliminarea ditheringului și curățarea](dedithering-cleanup).

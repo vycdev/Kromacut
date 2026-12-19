@@ -43,6 +43,8 @@ Ative esta opção para retirar o suporte transparente:
 
 Estas disposições têm geometria diferente. Volte a **Gerar modelo 3D** depois de alterar a opção. Virar uma exportação antiga não a converte entre disposições.
 
+Com uma **Camada de base**, a base é a camada de baixo com a face para cima e o verso da placa com a face para baixo, impresso por último. Com um **Filamento oculto**, as camadas inferiores ocultas de cada cor e o fundo atrás das colunas mais curtas podem ser impressos no filamento oculto, como mais um objeto chamado Filler, a menos que esse filamento imprima também camadas visíveis. Consulte [Camada de base](auto-paint#base-layer) e [Filamento para material oculto](auto-paint#filler-for-hidden-material).
+
 ## Comparar os fluxos
 
 | Fluxo | Face de observação | Geometria | Atribuição no laminador |

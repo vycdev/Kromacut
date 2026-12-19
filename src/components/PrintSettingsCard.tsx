@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { translateRuntimeMessage } from '../lib/runtimeMessages';
+import { formatFixed, localizeDecimal } from '../lib/numberFormat';
 import { useEffect, useId, useState, type ReactNode } from 'react';
-import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
+import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
 import { Input, NumberInput } from '@/components/ui/input';
 import {
     Select,
@@ -11,24 +11,15 @@ import {
     SelectItem,
 } from '@/components/ui/select';
 import type { SmoothMeshingStrength } from '../types';
-import { RotateCcw } from 'lucide-react';
+import { useBuildSettings } from '../hooks/useBuildSettings';
+import { arePrintSettingsDefault, DEFAULT_EFFECTIVE_LINE_WIDTH } from '../lib/printSettingsStorage';
 import { InfoTip } from '@/components/ui/info-tip';
 import { cn } from '@/lib/utils';
 
 interface PrintSettingsCardProps {
-    layerHeight: number;
-    slicerFirstLayerHeight: number;
-    pixelSize: number;
-    effectiveLineWidth: number;
     modelSizeEstimate?: { width: number; height: number; depth: number } | null;
-    smoothMeshingStrength: SmoothMeshingStrength;
-    onLayerHeightChange: (v: number) => void;
-    onSlicerFirstLayerHeightChange: (v: number) => void;
-    onPixelSizeChange: (v: number) => void;
-    onEffectiveLineWidthChange: (v: number) => void;
-    onSmoothMeshingStrengthChange: (v: SmoothMeshingStrength) => void;
+    /** Print settings and the line width back to their defaults, with the color heights. */
     onReset: () => void;
-    allDefault?: boolean;
 }
 
 interface DraftNumberInput {
@@ -39,9 +30,9 @@ interface DraftNumberInput {
     onBlur: () => void;
 }
 
-function formatDraftNumber(value: number) {
+function formatDraftNumber(value: number, language?: string) {
     if (!Number.isFinite(value)) return '';
-    return Number(value.toFixed(4)).toString();
+    return localizeDecimal(Number(value.toFixed(4)).toString(), language);
 }
 
 function parseDraftNumber(value: string) {
@@ -54,13 +45,16 @@ function parseDraftNumber(value: string) {
     return Number.isFinite(parsed) ? parsed : undefined;
 }
 
-function formatModelDimension(value: number) {
-    if (!Number.isFinite(value)) return '0.0';
-    return value.toFixed(1);
+function formatModelDimension(value: number, language?: string) {
+    return formatFixed(Number.isFinite(value) ? value : 0, 1, language);
 }
 
 function fieldInputClass(error: string | undefined, paddingRight: string) {
-    return cn('h-9', paddingRight, error && 'border-red-500 focus-visible:ring-red-500');
+    return cn(
+        'h-9 @max-[18rem]:pl-2',
+        paddingRight,
+        error && 'border-red-500 focus-visible:ring-red-500'
+    );
 }
 
 /** Label above, unit as a muted suffix inside the field, error below. */
@@ -87,14 +81,14 @@ function SettingField({
                 {children}
                 <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground"
+                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground @max-[18rem]:right-2"
                 >
                     {unit}
                 </span>
             </div>
             {error && (
                 <span id={`${id}-error`} className="block text-xs text-red-500">
-                    {translateRuntimeMessage(error)}
+                    {error}
                 </span>
             )}
         </div>
@@ -106,23 +100,25 @@ function useDraftNumberInput(
     onCommit: (value: number) => void,
     options: { min: number; max: number }
 ): DraftNumberInput {
-    const [draft, setDraft] = useState(() => formatDraftNumber(value));
+    const { t, i18n } = useTranslation('printing');
+    const language = i18n.resolvedLanguage;
+    const [draft, setDraft] = useState(() => formatDraftNumber(value, language));
     const [focused, setFocused] = useState(false);
 
     useEffect(() => {
         if (!focused) {
-            setDraft(formatDraftNumber(value));
+            setDraft(formatDraftNumber(value, language));
         }
-    }, [focused, value]);
+    }, [focused, value, language]);
 
     const parsedDraft = parseDraftNumber(draft);
     const error =
         parsedDraft === undefined
             ? ''
             : parsedDraft < options.min
-              ? `Minimum value is ${options.min}`
+              ? t('runtime.minimumValue', { minimum: options.min })
               : parsedDraft > options.max
-                ? `Maximum value is ${options.max}`
+                ? t('runtime.maximumValue', { maximum: options.max })
                 : '';
 
     return {
@@ -146,27 +142,72 @@ function useDraftNumberInput(
                     : Math.max(options.min, Math.min(options.max, parsed));
 
             onCommit(committed);
-            setDraft(formatDraftNumber(committed));
+            setDraft(formatDraftNumber(committed, language));
         },
     };
 }
 
-export default function PrintSettingsCard({
-    layerHeight,
-    slicerFirstLayerHeight,
-    pixelSize,
-    effectiveLineWidth,
-    modelSizeEstimate,
-    smoothMeshingStrength,
-    onLayerHeightChange,
-    onSlicerFirstLayerHeightChange,
-    onPixelSizeChange,
-    onEffectiveLineWidthChange,
-    onSmoothMeshingStrengthChange,
-    onReset,
-    allDefault = false,
-}: PrintSettingsCardProps) {
-    const { t } = useTranslation('printing');
+function DraftSettingField({
+    id,
+    testId,
+    label,
+    unit,
+    paddingRight = 'pr-10',
+    extraDescribedBy,
+    input,
+}: {
+    id: string;
+    testId: string;
+    label: string;
+    unit: string;
+    paddingRight?: string;
+    extraDescribedBy?: string;
+    input: DraftNumberInput;
+}) {
+    return (
+        <SettingField id={id} label={label} unit={unit} error={input.error}>
+            <Input
+                id={id}
+                data-testid={testId}
+                type="text"
+                inputMode="decimal"
+                value={input.value}
+                aria-invalid={input.error ? true : undefined}
+                aria-describedby={input.error ? `${id}-error` : extraDescribedBy}
+                className={fieldInputClass(input.error, paddingRight)}
+                onChange={(e) => input.onChange(e.target.value)}
+                onFocus={input.onFocus}
+                onBlur={input.onBlur}
+            />
+        </SettingField>
+    );
+}
+
+export default function PrintSettingsCard({ modelSizeEstimate, onReset }: PrintSettingsCardProps) {
+    const { t, i18n } = useTranslation('printing');
+    const { settings, actions } = useBuildSettings();
+    const {
+        layerHeight,
+        slicerFirstLayerHeight,
+        pixelSize,
+        ditherLineWidth: effectiveLineWidth,
+        smoothMeshingStrength,
+    } = settings;
+    const {
+        setLayerHeight: onLayerHeightChange,
+        setSlicerFirstLayerHeight: onSlicerFirstLayerHeightChange,
+        setPixelSize: onPixelSizeChange,
+        setDitherLineWidth: onEffectiveLineWidthChange,
+        setSmoothMeshingStrength: onSmoothMeshingStrengthChange,
+    } = actions;
+    const allDefault =
+        effectiveLineWidth === DEFAULT_EFFECTIVE_LINE_WIDTH &&
+        arePrintSettingsDefault({
+            layerHeight,
+            slicerFirstLayerHeight,
+            pixelSize,
+            smoothMeshingStrength,
+        });
     const idPrefix = useId();
     const [lineWidthDraft, setLineWidthDraft] = useState(() => effectiveLineWidth.toString());
     useEffect(() => {
@@ -204,47 +245,28 @@ export default function PrintSettingsCard({
                 ) : undefined
             }
             actions={
-                <button
-                    type="button"
+                <ResetButton
                     onClick={onReset}
                     disabled={allDefault}
                     title={t('printSettingsCard.resetPrintSettingsToDefault')}
-                    aria-label={t('printSettingsCard.resetPrintSettings')}
-                    className="h-7 w-7 flex-shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-amber-600 hover:bg-amber-600/15 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-muted-foreground select-none cursor-pointer"
-                >
-                    <RotateCcw className="w-4 h-4" />
-                </button>
+                    ariaLabel={t('printSettingsCard.resetPrintSettings')}
+                />
             }
         >
             <div className="@container space-y-3">
-                {/* Pixel size | Line width, then Layer height | First layer.
-                    One column when the sidebar is narrower than about 360px. */}
+                {/* Keep the pairs together down to a 320px phone. */}
                 <div
-                    className="grid grid-cols-1 gap-x-3 gap-y-3 @min-[18rem]:grid-cols-2"
+                    className="grid grid-cols-1 items-end gap-3 @min-[15.5rem]:grid-cols-2 @max-[18rem]:gap-x-2"
                     data-testid="print-settings-grid"
                 >
-                    <SettingField
+                    <DraftSettingField
                         id={`${idPrefix}-pixel-size`}
+                        testId="print-pixel-size"
                         label={t('printSettingsCard.pixelSize')}
                         unit="mm/px"
-                        error={pixelSizeInput.error}
-                    >
-                        <Input
-                            id={`${idPrefix}-pixel-size`}
-                            data-testid="print-pixel-size"
-                            type="text"
-                            inputMode="decimal"
-                            value={pixelSizeInput.value}
-                            aria-invalid={pixelSizeInput.error ? true : undefined}
-                            aria-describedby={
-                                pixelSizeInput.error ? `${idPrefix}-pixel-size-error` : undefined
-                            }
-                            className={fieldInputClass(pixelSizeInput.error, 'pr-14')}
-                            onChange={(e) => pixelSizeInput.onChange(e.target.value)}
-                            onFocus={pixelSizeInput.onFocus}
-                            onBlur={pixelSizeInput.onBlur}
-                        />
-                    </SettingField>
+                        paddingRight="pr-14"
+                        input={pixelSizeInput}
+                    />
 
                     <SettingField
                         id="effective-line-width"
@@ -276,57 +298,24 @@ export default function PrintSettingsCard({
                         />
                     </SettingField>
 
-                    <SettingField
+                    <DraftSettingField
                         id={`${idPrefix}-layer-height`}
+                        testId="print-layer-height"
                         label={t('printSettingsCard.layerHeight')}
                         unit="mm"
-                        error={layerHeightInput.error}
-                    >
-                        <Input
-                            id={`${idPrefix}-layer-height`}
-                            data-testid="print-layer-height"
-                            type="text"
-                            inputMode="decimal"
-                            value={layerHeightInput.value}
-                            aria-invalid={layerHeightInput.error ? true : undefined}
-                            aria-describedby={
-                                layerHeightInput.error
-                                    ? `${idPrefix}-layer-height-error`
-                                    : undefined
-                            }
-                            className={fieldInputClass(layerHeightInput.error, 'pr-10')}
-                            onChange={(e) => layerHeightInput.onChange(e.target.value)}
-                            onFocus={layerHeightInput.onFocus}
-                            onBlur={layerHeightInput.onBlur}
-                        />
-                    </SettingField>
+                        input={layerHeightInput}
+                    />
 
-                    <SettingField
+                    <DraftSettingField
                         id={`${idPrefix}-first-layer`}
+                        testId="print-first-layer-height"
                         label={t('printSettingsCard.firstLayer')}
                         unit="mm"
-                        error={firstLayerHeightInput.error}
-                    >
-                        <Input
-                            id={`${idPrefix}-first-layer`}
-                            data-testid="print-first-layer-height"
-                            type="text"
-                            inputMode="decimal"
-                            value={firstLayerHeightInput.value}
-                            aria-invalid={firstLayerHeightInput.error ? true : undefined}
-                            aria-describedby={
-                                firstLayerHeightInput.error
-                                    ? `${idPrefix}-first-layer-error`
-                                    : firstLayerRaised
-                                      ? `${idPrefix}-first-layer-raised`
-                                      : undefined
-                            }
-                            className={fieldInputClass(firstLayerHeightInput.error, 'pr-10')}
-                            onChange={(e) => firstLayerHeightInput.onChange(e.target.value)}
-                            onFocus={firstLayerHeightInput.onFocus}
-                            onBlur={firstLayerHeightInput.onBlur}
-                        />
-                    </SettingField>
+                        extraDescribedBy={
+                            firstLayerRaised ? `${idPrefix}-first-layer-raised` : undefined
+                        }
+                        input={firstLayerHeightInput}
+                    />
                 </div>
 
                 {firstLayerRaised && (
@@ -336,7 +325,7 @@ export default function PrintSettingsCard({
                         data-testid="print-first-layer-raised"
                     >
                         {t('printSettingsCard.firstLayerRaised', {
-                            height: formatDraftNumber(layerHeight),
+                            height: formatDraftNumber(layerHeight, i18n.resolvedLanguage),
                         })}
                     </p>
                 )}
@@ -348,15 +337,24 @@ export default function PrintSettingsCard({
                         title={t('printSettingsCard.estimatedModelSizeBeforeBuilding')}
                     >
                         {t('printSettingsCard.modelSize', {
-                            width: formatModelDimension(modelSizeEstimate.width),
-                            height: formatModelDimension(modelSizeEstimate.height),
-                            depth: formatModelDimension(modelSizeEstimate.depth),
+                            width: formatModelDimension(
+                                modelSizeEstimate.width,
+                                i18n.resolvedLanguage
+                            ),
+                            height: formatModelDimension(
+                                modelSizeEstimate.height,
+                                i18n.resolvedLanguage
+                            ),
+                            depth: formatModelDimension(
+                                modelSizeEstimate.depth,
+                                i18n.resolvedLanguage
+                            ),
                         })}
                     </p>
                 )}
 
                 {/* Smooth Meshing */}
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-1.5">
                         <label
                             htmlFor="smooth-meshing"
@@ -378,7 +376,7 @@ export default function PrintSettingsCard({
                             id="smooth-meshing"
                             data-testid="print-smooth-meshing"
                             aria-label={t('printSettingsCard.smoothMeshing')}
-                            className="w-36 shrink-0"
+                            className="ml-auto w-36 shrink-0"
                         >
                             <SelectValue />
                         </SelectTrigger>

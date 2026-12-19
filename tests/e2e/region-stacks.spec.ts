@@ -1,28 +1,26 @@
 import { expect, test, type Page } from '@playwright/test';
 import type * as THREE from 'three';
-import JSZip from 'jszip';
-import { readFile } from 'node:fs/promises';
+import { build3DModel, downloadModelFile, read3mfModelXml } from './helpers/model3d';
+import { uploadRectsPng } from './helpers/testImages';
+import {
+    collectPageErrors,
+    filamentProfilePath,
+    importFilamentProfile,
+    initAppStorage,
+    openAutoPaintTab,
+} from './helpers/workspace';
 
 type E2EWindow = Window & {
-    __KROMACUT_E2E: { buildHistory: Array<{ settings?: { regionStacks?: boolean } }> };
     __KROMACUT_LAST_MESH: THREE.Group;
 };
 
 async function build(page: Page) {
-    const before = await page.evaluate(
-        () => (window as unknown as E2EWindow).__KROMACUT_E2E.buildHistory.length
-    );
-    await page.getByTestId('build-3d-model').click();
-    await page.waitForFunction(
-        (n) => (window as unknown as E2EWindow).__KROMACUT_E2E.buildHistory.length > n,
-        before
-    );
-    return page.evaluate(() => {
-        const state = window as unknown as E2EWindow;
-        const meshes = state.__KROMACUT_LAST_MESH.children as THREE.Mesh[];
+    const built = await build3DModel<{ settings?: { regionStacks?: boolean } }>(page);
+    const meshInfo = await page.evaluate(() => {
+        const root = (window as unknown as E2EWindow).__KROMACUT_LAST_MESH;
+        const meshes = root.children as THREE.Mesh[];
         return {
-            regionStacks: state.__KROMACUT_E2E.buildHistory.at(-1)?.settings?.regionStacks,
-            stlUnavailable: state.__KROMACUT_LAST_MESH.userData.kromacutStlUnavailable,
+            stlUnavailable: root.userData.kromacutStlUnavailable,
             parts: meshes.map((mesh) => ({
                 group: String(mesh.userData.kromacutExportGroup),
                 kind: mesh.userData.kromacutPartName as string,
@@ -31,17 +29,12 @@ async function build(page: Page) {
             })),
         };
     });
+    return { regionStacks: built.settings?.regionStacks, ...meshInfo };
 }
 
 /** Mesh objects in the exported 3MF, with edges not shared by exactly two triangles. */
 async function exportObjects(page: Page) {
-    if (!(await page.getByTestId('download-3mf').isVisible())) {
-        await page.getByTestId('download-3d-model').click();
-    }
-    const pending = page.waitForEvent('download');
-    await page.getByTestId('download-3mf').click();
-    const zip = await JSZip.loadAsync(await readFile((await (await pending).path())!));
-    const xml = await zip.file('3D/3dmodel.model')!.async('string');
+    const xml = await read3mfModelXml((await downloadModelFile(page, '3mf')).bytes);
     return Array.from(xml.matchAll(/<object\b([^>]*)>([\s\S]*?)<\/object>/g))
         .filter((match) => match[2].includes('<mesh>'))
         .map((match) => {
@@ -67,45 +60,31 @@ async function exportObjects(page: Page) {
 test('@smoke per-region stacks build relief and Flat Paint models with one 3MF object per filament', async ({
     page,
 }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    await page.addInitScript(() => {
-        Object.assign(window, { __KROMACUT_E2E: { buildHistory: [] } });
-        localStorage.setItem(
-            'kromacut:3d-print-settings',
-            JSON.stringify({
+    const errors = collectPageErrors(page);
+    await initAppStorage(page, {
+        clearStorage: false,
+        storage: {
+            'kromacut:3d-print-settings': {
                 pixelSize: 0.4,
                 layerHeight: 0.08,
                 slicerFirstLayerHeight: 0.16,
                 smoothMeshingStrength: 'none',
-            })
-        );
+            },
+        },
+        e2eHook: true,
     });
     await page.goto('/app');
-    const png = await page.evaluate(() => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 36;
-        canvas.height = 24;
-        const ctx = canvas.getContext('2d')!;
-        // Saturated blocks that no single shared filament order serves well.
-        const colors = ['#D83400', '#6300C5', '#F7D000', '#00B8C4', '#F4F4F4', '#1A1A1A'];
-        colors.forEach((color, i) => {
-            ctx.fillStyle = color;
-            ctx.fillRect((i % 3) * 12, Math.floor(i / 3) * 12, 12, 12);
-        });
-        return canvas.toDataURL().split(',')[1];
-    });
-    await page.getByTestId('image-file-input').setInputFiles({
-        name: 'region-stacks.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(png, 'base64'),
-    });
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
-    await page
-        .getByTestId('autopaint-profile-import-input')
-        .setInputFiles('tests/assets/filament-profiles/8_Colors.kapp');
-    await expect(page.getByText(/1 imported|1 overwritten/)).toBeVisible();
+    // Saturated blocks that no single shared filament order serves well.
+    const colors = ['#D83400', '#6300C5', '#F7D000', '#00B8C4', '#F4F4F4', '#1A1A1A'];
+    await uploadRectsPng(
+        page,
+        'region-stacks.png',
+        36,
+        24,
+        colors.map((color, i) => [(i % 3) * 12, Math.floor(i / 3) * 12, 12, 12, color] as const)
+    );
+    await openAutoPaintTab(page);
+    await importFilamentProfile(page, filamentProfilePath('8_Colors.kapp'));
 
     await page.getByTestId('autopaint-region-stacks').click();
     await expect(page.getByTestId('autopaint-region-stacks-max-filaments')).toHaveValue('4');
@@ -126,7 +105,7 @@ test('@smoke per-region stacks build relief and Flat Paint models with one 3MF o
     const top = Math.max(...relief.parts.map((part) => part.topZ));
     expect(layers).toBe(Math.round((top - 0.16) / 0.08) + 1);
     await expect(
-        page.getByText(new RegExp(`^Model:.*\\(${layers} physical layers\\)$`))
+        page.getByText(new RegExp(`^[\\d.]+ × .* mm \\(${layers} physical layers\\)$`))
     ).toBeVisible();
     await page.screenshot({ path: test.info().outputPath('region-stacks-relief.png') });
     const reliefObjects = await exportObjects(page);
@@ -162,8 +141,7 @@ test('@smoke per-region stacks build relief and Flat Paint models with one 3MF o
     );
     await page.waitForTimeout(600);
     await page.reload();
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
+    await openAutoPaintTab(page);
     await expect(page.getByTestId('autopaint-region-stacks')).toHaveAttribute(
         'data-state',
         'checked'

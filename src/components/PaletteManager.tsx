@@ -1,14 +1,22 @@
 import { useTranslation } from 'react-i18next';
-import { translateRuntimeMessage } from '../lib/runtimeMessages';
-import React, { useCallback, useState } from 'react';
+import { translateMessage } from '../lib/runtimeMessages';
+import React, { useCallback, useMemo, useState } from 'react';
+import {
+    LIBRARY_ACTION,
+    LIBRARY_DELETE,
+    LIBRARY_DIVIDER,
+    LIBRARY_TOOLBAR,
+} from '@/components/ui/library-toolbar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Copy, Download, Eye, EyeOff, Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
-import { HexColorPicker } from '@/components/ui/localized-color-picker';
+import { Copy, Download, Eye, EyeOff, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { CommunityLibraryDialog } from './CommunityLibraryDialog';
+import { ImportMenu } from './ImportMenu';
+import { communityPaletteFromFile, type CommunityPaletteEntry } from '../lib/communityCatalog';
+import { HexColorPickerBody } from '@/components/ui/localized-color-picker';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import type { CustomPalette } from '@/types';
-import type { MergedPalette } from '@/hooks/usePaletteManager';
+import type { PaletteManagerState } from '@/hooks/usePaletteManager';
 import {
     AlertDialog,
     AlertDialogContent,
@@ -18,78 +26,57 @@ import {
     AlertDialogFooter,
     AlertDialogCancel,
 } from '@/components/ui/alert-dialog';
+import { CornerClose } from '@/components/ui/corner-close';
 
 interface PaletteManagerProps {
-    customPalettes: CustomPalette[];
-    allPalettes: MergedPalette[];
-    selectedPalette: string;
-    importFeedback: string | null;
-    importInputRef: React.RefObject<HTMLInputElement | null>;
-    onCreatePalette: (
-        name: string,
-        colors: string[],
-        disabledColors?: number[],
-        colorNames?: string[]
-    ) => void;
-    onUpdatePalette: (
-        id: string,
-        patch: {
-            name?: string;
-            colors?: string[];
-            disabledColors?: number[];
-            colorNames?: string[];
-        }
-    ) => void;
-    onClonePalette: (id: string) => void;
-    onDeletePalette: (id: string) => void;
-    onExportPalette: (id: string) => void;
-    onImportFile: (e: React.ChangeEvent<HTMLInputElement>) => void;
+    paletteManager: PaletteManagerState;
     dialogOpen: boolean;
     onDialogOpenChange: (open: boolean) => void;
 }
 
-/** Check if a string is a valid hex color (#RGB or #RRGGBB). */
-function isValidHex(s: string): boolean {
-    return /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(s);
-}
-
-/** Normalize a 3-char hex to 6-char. */
-function normalizeHex(s: string): string {
-    if (/^#[0-9a-fA-F]{3}$/.test(s)) {
-        return `#${s[1]}${s[1]}${s[2]}${s[2]}${s[3]}${s[3]}`.toUpperCase();
-    }
-    return s.toUpperCase();
-}
+const isValidHex = (s: string) => /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(s);
+const normalizeHex = (s: string) =>
+    /^#[0-9a-fA-F]{3}$/.test(s)
+        ? `#${s[1]}${s[1]}${s[2]}${s[2]}${s[3]}${s[3]}`.toUpperCase()
+        : s.toUpperCase();
 
 interface EditorColor {
     hex: string;
     enabled: boolean;
-    /** Optional display name, e.g. "Pumpkin Orange". */
     name: string;
 }
 
-interface EditorState {
-    name: string;
-    colors: EditorColor[];
-}
+const ICON_BTN = 'h-7 w-7 text-muted-foreground hover:text-primary cursor-pointer flex-shrink-0';
 
 export const PaletteManager: React.FC<PaletteManagerProps> = ({
-    customPalettes,
-    selectedPalette,
-    importFeedback,
-    importInputRef,
-    onCreatePalette,
-    onUpdatePalette,
-    onClonePalette,
-    onDeletePalette,
-    onExportPalette,
-    onImportFile,
+    paletteManager,
     dialogOpen,
     onDialogOpenChange: setDialogOpen,
 }) => {
+    const {
+        customPalettes,
+        missingSuppliers,
+        selectedPalette,
+        importFeedback,
+        importInputRef,
+        handleCreatePalette: onCreatePalette,
+        handleUpdatePalette: onUpdatePalette,
+        handleClonePalette: onClonePalette,
+        handleDeletePalette: onDeletePalette,
+        handleExportPalette: onExportPalette,
+        handleImportFile: onImportFile,
+        importCommunityPalette,
+    } = paletteManager;
+    const [communityOpen, setCommunityOpen] = useState(false);
+    const savedIds = useMemo(() => new Set(customPalettes.map((p) => p.id)), [customPalettes]);
+    const handleCommunityDownload = useCallback(
+        (entry: CommunityPaletteEntry, text: string) =>
+            importCommunityPalette(communityPaletteFromFile(text, entry)),
+        [importCommunityPalette]
+    );
     const { t } = useTranslation('workspace');
     const [editingId, setEditingId] = useState<string | null>(null);
-    const [editor, setEditor] = useState<EditorState>({
+    const [editor, setEditor] = useState<{ name: string; colors: EditorColor[] }>({
         name: '',
         colors: [{ hex: '#FF0000', enabled: true, name: '' }],
     });
@@ -125,7 +112,6 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
         const disabledColors = validColors.flatMap((c, i) => (c.enabled ? [] : [i]));
         const colorNames = validColors.map((c) => c.name.trim());
         if (!trimmed || colors.length === 0 || disabledColors.length >= colors.length) return;
-
         if (editingId) {
             onUpdatePalette(editingId, { name: trimmed, colors, disabledColors, colorNames });
         } else {
@@ -134,42 +120,11 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
         setDialogOpen(false);
     }, [editor, editingId, onCreatePalette, onUpdatePalette, setDialogOpen]);
 
-    const addColor = useCallback(() => {
+    const patchColor = useCallback((index: number, patch: Partial<EditorColor>) => {
         setEditor((prev) => ({
             ...prev,
-            colors: [...prev.colors, { hex: '#000000', enabled: true, name: '' }],
+            colors: prev.colors.map((c, i) => (i === index ? { ...c, ...patch } : c)),
         }));
-    }, []);
-
-    const removeColor = useCallback((index: number) => {
-        setEditor((prev) => ({
-            ...prev,
-            colors: prev.colors.filter((_, i) => i !== index),
-        }));
-    }, []);
-
-    const updateColor = useCallback((index: number, value: string) => {
-        setEditor((prev) => {
-            const next = [...prev.colors];
-            next[index] = { ...next[index], hex: value };
-            return { ...prev, colors: next };
-        });
-    }, []);
-
-    const toggleColor = useCallback((index: number) => {
-        setEditor((prev) => {
-            const next = [...prev.colors];
-            next[index] = { ...next[index], enabled: !next[index].enabled };
-            return { ...prev, colors: next };
-        });
-    }, []);
-
-    const updateColorName = useCallback((index: number, value: string) => {
-        setEditor((prev) => {
-            const next = [...prev.colors];
-            next[index] = { ...next[index], name: value };
-            return { ...prev, colors: next };
-        });
     }, []);
 
     const validCount = editor.colors.filter((c) => isValidHex(c.hex)).length;
@@ -178,45 +133,37 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
 
     return (
         <>
-            {/* Action buttons row */}
-            <div className="flex items-center gap-1.5 mt-2">
-                {/* Create New */}
+            <div className={`${LIBRARY_TOOLBAR} mt-2`}>
                 <Button
                     variant="ghost"
                     size="icon"
-                    className="h-7 w-7 text-muted-foreground hover:text-primary cursor-pointer flex-shrink-0"
+                    className={LIBRARY_ACTION}
                     title={t('paletteManager.createNewPalette')}
                     onClick={openCreate}
                 >
-                    <Plus className="w-3.5 h-3.5" />
+                    <Plus className="w-4 h-4" />
                 </Button>
-
-                {/* Edit */}
                 {isCustomSelected && (
                     <Button
                         variant="ghost"
                         size="icon"
-                        className="h-7 w-7 text-muted-foreground hover:text-primary cursor-pointer flex-shrink-0"
+                        className={LIBRARY_ACTION}
                         title={t('paletteManager.editSelectedPalette')}
                         onClick={openEdit}
                     >
-                        <Pencil className="w-3.5 h-3.5" />
+                        <Pencil className="w-4 h-4" />
                     </Button>
                 )}
-
-                {/* Clone — works on built-in, supplier, and custom palettes */}
                 <Button
                     variant="ghost"
                     size="icon"
-                    className="h-7 w-7 text-muted-foreground hover:text-primary cursor-pointer flex-shrink-0"
+                    className={LIBRARY_ACTION}
                     title={t('paletteManager.cloneSelectedPaletteIntoAnEditableCustomPalette')}
                     onClick={() => onClonePalette(selectedPalette)}
                     disabled={selectedPalette === 'auto'}
                 >
-                    <Copy className="w-3.5 h-3.5" />
+                    <Copy className="w-4 h-4" />
                 </Button>
-
-                {/* Import */}
                 <input
                     ref={importInputRef}
                     type="file"
@@ -225,53 +172,73 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                     data-testid="palette-import-input"
                     onChange={onImportFile}
                 />
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 text-muted-foreground hover:text-primary cursor-pointer flex-shrink-0"
-                    title={t('paletteManager.importPaletteFromFile')}
-                    onClick={() => importInputRef.current?.click()}
-                >
-                    <Upload className="w-3.5 h-3.5" />
-                </Button>
-
-                {/* Export */}
+                <span aria-hidden className={LIBRARY_DIVIDER} />
+                <ImportMenu
+                    title={t('paletteManager.importPalette')}
+                    fileLabel={t('paletteManager.importFromFile')}
+                    communityLabel={t('paletteManager.importFromCommunity')}
+                    onFile={() => importInputRef.current?.click()}
+                    onCommunity={() => setCommunityOpen(true)}
+                    className={LIBRARY_ACTION}
+                    testId="palette-import"
+                />
+                <CommunityLibraryDialog
+                    kind="palettes"
+                    open={communityOpen}
+                    onOpenChange={setCommunityOpen}
+                    onDownload={handleCommunityDownload}
+                    savedIds={savedIds}
+                />
                 {isCustomSelected && (
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-muted-foreground hover:text-primary cursor-pointer flex-shrink-0"
-                        title={t('paletteManager.exportSelectedPaletteAsKpalFile')}
-                        onClick={() => onExportPalette(selectedPalette)}
-                    >
-                        <Download className="w-3.5 h-3.5" />
-                    </Button>
-                )}
-
-                {/* Delete */}
-                {isCustomSelected && (
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer flex-shrink-0"
-                        title={t('paletteManager.deleteSelectedPalette')}
-                        onClick={() => onDeletePalette(selectedPalette)}
-                    >
-                        <Trash2 className="w-3.5 h-3.5" />
-                    </Button>
+                    <>
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className={LIBRARY_ACTION}
+                            title={t('paletteManager.exportSelectedPaletteAsKpalFile')}
+                            onClick={() => onExportPalette(selectedPalette)}
+                        >
+                            <Download className="w-4 h-4" />
+                        </Button>
+                        <span aria-hidden className={LIBRARY_DIVIDER} />
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className={LIBRARY_DELETE}
+                            title={t('paletteManager.deleteSelectedPalette')}
+                            onClick={() => onDeletePalette(selectedPalette)}
+                        >
+                            <Trash2 className="w-4 h-4" />
+                        </Button>
+                    </>
                 )}
             </div>
 
-            {/* Import feedback */}
-            {importFeedback && (
-                <div className="mt-1.5 px-2 py-1 rounded text-[10px] bg-muted text-muted-foreground border border-border/50">
-                    {translateRuntimeMessage(importFeedback)}
+            {missingSuppliers.length > 0 && (
+                <div role="alert" className="space-y-1 rounded-md border bg-muted p-2.5 text-xs">
+                    <p className="font-medium break-words">
+                        {missingSuppliers.map((palette) => palette.label).join(', ')}
+                    </p>
+                    <p>{t('paletteManager.missingSuppliers')}</p>
+                    <Button
+                        variant="link"
+                        size="sm"
+                        className="h-auto p-0 text-xs"
+                        onClick={() => setCommunityOpen(true)}
+                    >
+                        {t('paletteManager.importFromCommunity')}
+                    </Button>
                 </div>
             )}
 
-            {/* Create / Edit Dialog */}
+            {importFeedback && (
+                <div className="mt-1.5 px-2 py-1 rounded text-[10px] bg-muted text-muted-foreground border border-border/50">
+                    {translateMessage(importFeedback)}
+                </div>
+            )}
+
             <AlertDialog open={dialogOpen} onOpenChange={setDialogOpen}>
-                <AlertDialogContent className="max-w-md">
+                <AlertDialogContent className="max-w-md max-sm:px-3.5">
                     <AlertDialogHeader>
                         <AlertDialogTitle>
                             {editingId
@@ -286,7 +253,6 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                     </AlertDialogHeader>
 
                     <div className="space-y-4">
-                        {/* Name input */}
                         <div className="space-y-1.5">
                             <Label htmlFor="palette-name" className="text-xs font-medium">
                                 {t('paletteManager.paletteName')}
@@ -296,17 +262,13 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                                 placeholder={t('paletteManager.myPalette')}
                                 value={editor.name}
                                 onChange={(e) =>
-                                    setEditor((prev) => ({
-                                        ...prev,
-                                        name: e.target.value,
-                                    }))
+                                    setEditor((prev) => ({ ...prev, name: e.target.value }))
                                 }
                                 className="h-8 text-sm"
                                 autoFocus
                             />
                         </div>
 
-                        {/* Colors list */}
                         <div className="space-y-1.5">
                             <div className="flex items-center justify-between">
                                 <Label className="text-xs font-medium">
@@ -321,7 +283,15 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                                     variant="ghost"
                                     size="sm"
                                     className="h-6 text-xs gap-1 cursor-pointer"
-                                    onClick={addColor}
+                                    onClick={() =>
+                                        setEditor((prev) => ({
+                                            ...prev,
+                                            colors: [
+                                                ...prev.colors,
+                                                { hex: '#000000', enabled: true, name: '' },
+                                            ],
+                                        }))
+                                    }
                                 >
                                     <Plus className="w-3 h-3" />
                                     {t('paletteManager.add')}
@@ -329,8 +299,7 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                             </div>
                             <div className="max-h-52 overflow-y-auto space-y-1.5 pr-1">
                                 {editor.colors.map(({ hex: color, enabled, name }, index) => (
-                                    <div key={index} className="flex items-center gap-2">
-                                        {/* Color picker popover */}
+                                    <div key={index} className="flex items-center gap-1 sm:gap-2">
                                         <Popover>
                                             <PopoverTrigger asChild>
                                                 <button
@@ -347,79 +316,64 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                                                 />
                                             </PopoverTrigger>
                                             <PopoverContent className="w-auto p-3" align="start">
-                                                <div className="space-y-3">
-                                                    <h4 className="font-medium text-sm">
-                                                        {t('paletteManager.pickColor2')}
-                                                    </h4>
-                                                    <HexColorPicker
-                                                        color={
-                                                            isValidHex(color) ? color : '#000000'
-                                                        }
-                                                        onChange={(c) =>
-                                                            updateColor(index, c.toUpperCase())
-                                                        }
-                                                    />
-                                                    <div className="flex gap-2 items-center">
-                                                        <span className="text-xs text-muted-foreground">
-                                                            {t('paletteManager.hex')}
-                                                        </span>
-                                                        <Input
-                                                            value={color}
-                                                            onChange={(e) =>
-                                                                updateColor(index, e.target.value)
-                                                            }
-                                                            className="h-7 text-xs font-mono"
-                                                        />
-                                                    </div>
-                                                </div>
+                                                <HexColorPickerBody
+                                                    title={t('paletteManager.pickColor2')}
+                                                    color={color.toLowerCase()}
+                                                    pickerColor={
+                                                        isValidHex(color) ? color : '#000000'
+                                                    }
+                                                    onPickerChange={(c) =>
+                                                        patchColor(index, { hex: c.toUpperCase() })
+                                                    }
+                                                    onHexChange={(hex) =>
+                                                        patchColor(index, { hex })
+                                                    }
+                                                    hexLabel={t('paletteManager.hex')}
+                                                />
                                             </PopoverContent>
                                         </Popover>
-                                        {/* Hex input */}
                                         <Input
-                                            value={color}
-                                            onChange={(e) => updateColor(index, e.target.value)}
+                                            value={color.toLowerCase()}
+                                            onChange={(e) =>
+                                                patchColor(index, { hex: e.target.value })
+                                            }
                                             placeholder="#RRGGBB"
-                                            className={`h-8 text-xs font-mono w-24 flex-shrink-0 ${
+                                            className={`h-8 text-xs font-mono w-24 flex-shrink-0 max-sm:w-18 max-sm:px-1.5 ${
                                                 color && !isValidHex(color)
                                                     ? 'border-destructive'
                                                     : ''
                                             } ${enabled ? '' : 'opacity-50'}`}
                                         />
-                                        {/* Optional display name */}
                                         <Input
                                             value={name}
-                                            onChange={(e) => updateColorName(index, e.target.value)}
+                                            onChange={(e) =>
+                                                patchColor(index, { name: e.target.value })
+                                            }
                                             placeholder={t('paletteManager.nameOptional')}
                                             title={t(
                                                 'paletteManager.optionalColorNameEGPumpkinOrange'
                                             )}
-                                            className={`h-8 text-xs flex-1 min-w-0 ${
+                                            className={`h-8 text-xs flex-1 min-w-0 max-sm:px-1.5 ${
                                                 enabled ? '' : 'opacity-50'
                                             }`}
                                         />
-                                        {/* Enable / disable toggle */}
                                         <Button
                                             variant="ghost"
                                             size="icon"
-                                            className="h-7 w-7 text-muted-foreground hover:text-primary cursor-pointer flex-shrink-0"
+                                            className={ICON_BTN}
                                             aria-pressed={!enabled}
-                                            aria-label={
+                                            aria-label={t(
                                                 enabled
-                                                    ? t('paletteManager.disableColorNumber', {
-                                                          number: index + 1,
-                                                      })
-                                                    : t('paletteManager.enableColorNumber', {
-                                                          number: index + 1,
-                                                      })
-                                            }
-                                            title={
+                                                    ? 'paletteManager.disableColorNumber'
+                                                    : 'paletteManager.enableColorNumber',
+                                                { number: index + 1 }
+                                            )}
+                                            title={t(
                                                 enabled
-                                                    ? t(
-                                                          'paletteManager.disableColorKeptInPaletteExcludedFromQuantization'
-                                                      )
-                                                    : t('paletteManager.enableColor')
-                                            }
-                                            onClick={() => toggleColor(index)}
+                                                    ? 'paletteManager.disableColorKeptInPaletteExcludedFromQuantization'
+                                                    : 'paletteManager.enableColor'
+                                            )}
+                                            onClick={() => patchColor(index, { enabled: !enabled })}
                                             disabled={
                                                 enabled &&
                                                 isValidHex(color) &&
@@ -432,12 +386,18 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                                                 <EyeOff className="w-3.5 h-3.5" />
                                             )}
                                         </Button>
-                                        {/* Remove */}
                                         <Button
                                             variant="ghost"
                                             size="icon"
                                             className="h-7 w-7 text-muted-foreground hover:text-destructive cursor-pointer flex-shrink-0"
-                                            onClick={() => removeColor(index)}
+                                            onClick={() =>
+                                                setEditor((prev) => ({
+                                                    ...prev,
+                                                    colors: prev.colors.filter(
+                                                        (_, i) => i !== index
+                                                    ),
+                                                }))
+                                            }
                                             disabled={editor.colors.length <= 1}
                                         >
                                             <X className="w-3.5 h-3.5" />
@@ -462,10 +422,9 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                                 : t('paletteManager.createPalette')}
                         </Button>
                     </AlertDialogFooter>
+                    <CornerClose onClick={() => setDialogOpen(false)} />
                 </AlertDialogContent>
             </AlertDialog>
         </>
     );
 };
-
-export default PaletteManager;

@@ -1,14 +1,20 @@
 import { expect, test, type Download, type Locator, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
 import type { StackMatrixCalibrationV1 } from '../../src/lib/appearanceProfile';
-import { storedProfiles, writeStoredProfilesText } from './helpers/appStorage';
-
-const twoColorProfile = fileURLToPath(
-    new URL('../assets/filament-profiles/2_Colors.kapp', import.meta.url)
-);
+import {
+    STORAGE_KEYS,
+    storedAutoPaint,
+    storedProfiles,
+    writeStoredProfilesText,
+} from './helpers/appStorage';
+import {
+    importFilamentProfile,
+    initAppStorage,
+    openAutoPaintTab,
+    TWO_COLOR_PROFILE_PATH,
+} from './helpers/workspace';
 
 async function openStackMatrix(page: Page) {
     await page.getByRole('button', { name: 'Calibrate', exact: true }).click();
@@ -16,6 +22,13 @@ async function openStackMatrix(page: Page) {
     await expect(dialog).toBeVisible();
     await dialog.getByRole('tab', { name: 'Stack Matrix', exact: true }).click();
     return dialog;
+}
+
+async function openAppWithTwoColorProfile(page: Page) {
+    await page.goto('/app');
+    await expect(page.getByTestId('image-file-input')).toBeAttached();
+    await openAutoPaintTab(page);
+    await importFilamentProfile(page, TWO_COLOR_PROFILE_PATH);
 }
 
 async function expectNewMatrixHeights(
@@ -38,12 +51,7 @@ async function expectNewMatrixHeights(
 }
 
 test('@smoke calibration reopening cancels the previous dialog close reset', async ({ page }) => {
-    await page.goto('/app');
-    await expect(page.getByTestId('image-file-input')).toBeAttached();
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
-    await page.getByTestId('autopaint-profile-import-input').setInputFiles(twoColorProfile);
-    await expect(page.getByText(/1 imported|1 overwritten/)).toBeVisible();
+    await openAppWithTwoColorProfile(page);
     const dialog = await openStackMatrix(page);
     await expect(dialog.getByRole('tab', { name: 'Stack Matrix', exact: true })).toHaveAttribute(
         'aria-selected',
@@ -135,25 +143,22 @@ test('@smoke @matrix New Stack Matrices use live print heights while saved matri
     testInfo.setTimeout(3 * 60 * 1000);
     // The legacy calibration default is intentionally different from current
     // print settings. Seed only once so a later reload exercises persistence.
-    await page.addInitScript(() => {
-        if (sessionStorage.getItem('stack-matrix-settings-seeded')) return;
-        localStorage.clear();
-        localStorage.setItem(
-            'kromacut.autopaint.v1',
-            JSON.stringify({ schemaVersion: 2, filaments: [], calibrationLayerHeight: 0.12 })
-        );
-        localStorage.setItem(
-            'kromacut:3d-print-settings',
-            JSON.stringify({ layerHeight: 0.08, slicerFirstLayerHeight: 0.16, pixelSize: 0.1 })
-        );
-        sessionStorage.setItem('stack-matrix-settings-seeded', '1');
+    await initAppStorage(page, {
+        onceKey: 'stack-matrix-settings-seeded',
+        storage: {
+            [STORAGE_KEYS.autoPaint]: {
+                schemaVersion: 2,
+                filaments: [],
+                calibrationLayerHeight: 0.12,
+            },
+            'kromacut:3d-print-settings': {
+                layerHeight: 0.08,
+                slicerFirstLayerHeight: 0.16,
+                pixelSize: 0.1,
+            },
+        },
     });
-    await page.goto('/app');
-    await expect(page.getByTestId('image-file-input')).toBeAttached();
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
-    await page.getByTestId('autopaint-profile-import-input').setInputFiles(twoColorProfile);
-    await expect(page.getByText(/1 imported|1 overwritten/)).toBeVisible();
+    await openAppWithTwoColorProfile(page);
     await expect(page.getByTestId('print-layer-height')).toHaveValue('0.08');
     await expect(page.getByTestId('print-first-layer-height')).toHaveValue('0.16');
 
@@ -194,44 +199,29 @@ test('@smoke @matrix New Stack Matrices use live print heights while saved matri
     expect(second.record.id).not.toBe(first.record.id);
 
     await page.reload();
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
+    await openAutoPaintTab(page);
     await openStackMatrix(page);
     await dialog.getByRole('button', { name: 'New matrix', exact: true }).click();
     await expectNewMatrixHeights(dialog, 0.1, 0.2);
     // Retaining the old HD-wedge preference must not leak it back into Matrix.
-    expect(
-        await page.evaluate(
-            () =>
-                JSON.parse(localStorage.getItem('kromacut.autopaint.v1') ?? '{}')
-                    .calibrationLayerHeight
-        )
-    ).toBe(0.12);
+    expect((await storedAutoPaint(page)).calibrationLayerHeight).toBe(0.12);
 });
 
 test('@smoke @matrix adaptive thickness, swap budget, and completed history survive the worker and saved-profile round trip', async ({
     page,
 }, testInfo) => {
     testInfo.setTimeout(3 * 60 * 1000);
-    await page.addInitScript(() => {
-        if (sessionStorage.getItem('adaptive-matrix-seeded')) return;
-        localStorage.clear();
-        localStorage.setItem(
-            'kromacut:3d-print-settings',
-            JSON.stringify({
+    await initAppStorage(page, {
+        onceKey: 'adaptive-matrix-seeded',
+        storage: {
+            'kromacut:3d-print-settings': {
                 layerHeight: 0.04,
                 slicerFirstLayerHeight: 0.1,
                 pixelSize: 0.1,
-            })
-        );
-        sessionStorage.setItem('adaptive-matrix-seeded', '1');
+            },
+        },
     });
-    await page.goto('/app');
-    await expect(page.getByTestId('image-file-input')).toBeAttached();
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
-    await page.getByTestId('autopaint-profile-import-input').setInputFiles(twoColorProfile);
-    await expect(page.getByText(/1 imported|1 overwritten/)).toBeVisible();
+    await openAppWithTwoColorProfile(page);
     const dialog = await openStackMatrix(page);
     const create = dialog.getByRole('button', { name: 'Create and download 3MF', exact: true });
     await dialog.getByLabel('Max color thickness (mm)', { exact: true }).fill('0.01');
@@ -286,8 +276,7 @@ test('@smoke @matrix adaptive thickness, swap budget, and completed history surv
     for (const sample of record.samples) sample.measuredColor = sample.predictedColor;
     await writeStoredProfilesText(page, JSON.stringify(profiles));
     await page.reload();
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
+    await openAutoPaintTab(page);
     await openStackMatrix(page);
     await dialog.getByRole('button', { name: 'New matrix', exact: true }).click();
     await dialog.getByLabel('Max color thickness (mm)', { exact: true }).fill('0.81');

@@ -1,5 +1,6 @@
 import type { FinalPrintableStackSnapshot } from '../types/appearance.ts';
 import type { MultiHeadDitherContext } from '../types/index.ts';
+import { snapToPrintableGrid } from './colorSliceHeight.ts';
 import { quantizeHeightMap } from './heightDithering.ts';
 import { LAYER_ACTIVATION_EPSILON } from './layerActivation.ts';
 import {
@@ -71,6 +72,34 @@ export function multiHeadColorTopLayers(
     ditheringLayerHeight?: number,
     ditherContext?: MultiHeadDitherContext
 ): Map<string, number> {
+    return multiHeadColorPrintedLayers(
+        stack,
+        colors,
+        layerTops,
+        ditheringLayerHeight,
+        ditherContext
+    ).tops;
+}
+
+/** Highest and, from actual dithered pixels, lowest printed layer per color. */
+interface MultiHeadColorPrintedLayers {
+    tops: Map<string, number>;
+    /**
+     * Lowest layer any pixel of each color prints up to; -1 means absent.
+     * Only known from a dithered build's pixels; elsewhere every pixel of a
+     * color prints up to its top.
+     */
+    bottoms?: Map<string, number>;
+}
+
+/** multiHeadColorTopLayers, with the lowest printed layers of dithered pixels. */
+export function multiHeadColorPrintedLayers(
+    stack: FinalPrintableStackSnapshot,
+    colors: Iterable<string>,
+    layerTops: number[],
+    ditheringLayerHeight?: number,
+    ditherContext?: MultiHeadDitherContext
+): MultiHeadColorPrintedLayers {
     const hexes = [...colors];
     const minimumHeight =
         stack.palette.find((entry) => entry.surfaceEligible !== false)?.height ?? layerTops[0];
@@ -82,7 +111,7 @@ export function multiHeadColorTopLayers(
         ditheringLayerHeight ? { layerHeight: ditheringLayerHeight } : undefined
     );
     if (ditheringLayerHeight && ditherContext) {
-        return ditheredColorTopLayers(
+        return ditheredColorPrintedLayers(
             hexes,
             heights,
             layerTops,
@@ -109,17 +138,12 @@ export function multiHeadColorTopLayers(
             // Match the quantizer's Float32 input, grid snap, and exact-match
             // protection. An exact pixel prevents its whole block from dithering.
             const input = Math.fround(height);
-            const snapped = Math.fround(
-                Math.max(
-                    minimumHeight,
-                    Math.min(
-                        layerTops[layerTops.length - 1],
-                        layerTops[0] +
-                            Math.round(Math.max(0, input - layerTops[0]) / ditheringLayerHeight) *
-                                ditheringLayerHeight
-                    )
-                )
-            );
+            const snapped = snapToPrintableGrid(height, ditheringLayerHeight, layerTops[0], {
+                min: minimumHeight,
+                max: layerTops[layerTops.length - 1],
+                roundTo8Decimals: false,
+                float32: true,
+            });
             if (Math.abs(input - snapped) <= 1e-6) continue;
             fractionalColors.push(hex);
             highestFractionalLayer = Math.max(highestFractionalLayer, topLayers.get(hex)!);
@@ -130,18 +154,21 @@ export function multiHeadColorTopLayers(
         // surface heights share a block without triggering edge protection.
         for (const hex of fractionalColors) topLayers.set(hex, highestFractionalLayer);
     }
-    return topLayers;
+    return { tops: topLayers };
 }
 
-/** Resolve the same alpha crop, Float32 targets, and block grid used by ThreeDView. */
-function ditheredColorTopLayers(
+/**
+ * Resolve the same alpha crop, Float32 targets, and block grid used by
+ * ThreeDView, and record each color's highest and lowest printed layer.
+ */
+function ditheredColorPrintedLayers(
     colors: string[],
     heights: Map<number, number>,
     layerTops: number[],
     minimumHeight: number,
     layerHeight: number,
     { pixels: { width, height, data }, pixelSize, ditherLineWidth }: MultiHeadDitherContext
-): Map<string, number> {
+): MultiHeadColorPrintedLayers {
     if (
         !Number.isInteger(width) ||
         width <= 0 ||
@@ -168,7 +195,8 @@ function ditheredColorTopLayers(
             maxY = Math.max(maxY, y);
         }
     const tops = new Map(colors.map((hex) => [hex, -1]));
-    if (maxX < minX || maxY < minY) return tops;
+    const bottoms = new Map(colors.map((hex) => [hex, -1]));
+    if (maxX < minX || maxY < minY) return { tops, bottoms };
     const boxWidth = maxX - minX + 1,
         boxHeight = maxY - minY + 1;
     const pixelHeights = new Float32Array(boxWidth * boxHeight);
@@ -214,6 +242,8 @@ function ditheredColorTopLayers(
             const key = (data[source] << 16) | (data[source + 1] << 8) | data[source + 2];
             const hex = hexByKey.get(key)!;
             tops.set(hex, Math.max(tops.get(hex)!, top));
+            const bottom = bottoms.get(hex)!;
+            bottoms.set(hex, bottom < 0 ? top : Math.min(bottom, top));
         }
-    return tops;
+    return { tops, bottoms };
 }

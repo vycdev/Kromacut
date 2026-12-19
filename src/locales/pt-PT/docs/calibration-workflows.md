@@ -30,11 +30,11 @@ Uma linha descreve uma bobina real, não uma cor desejada da imagem.
 | Amostra / Hex | Define cor opaca nominal | Mudar desativa calibração da cor antiga e altera compatibilidade de evidências guardadas. |
 | Nome | Dá nome legível | Não altera ótica. Guarde antes de acompanhar provas ou matrizes. |
 | HD | Introduz HD frontal em mm, 0,01–2 | Maior costuma exigir mais espessura. Confirmar manualmente apaga calibração de cunha. |
-| Chip de estado | Mostra Estimativa ou qualidade medida. Clique para abrir o menu HD da linha | Passe o rato para HD por canal. Não garante correspondência da obra final. |
+| Chip de estado | Mostra Estimativa (ícone de varinha mágica nos telemóveis com ecrã estreito) ou qualidade medida. Clique para abrir o menu HD da linha | Passe o rato para HD por canal. Não garante correspondência da obra final. |
 | Calibrar este filamento… | No menu do chip de estado, abre a calibração com este filamento já selecionado | Mesmo fluxo de **Calibrar**, a partir desta bobina. |
 | Estimar HD a partir da cor | No menu do chip de estado, estima HD pela amostra | Ponto de partida, não medida. Substitui calibração existente. |
 | Converter de TD… | No menu do chip de estado, converte TD convencional por cerca de TD × 0,1 | Introduza aqui, não em HD. É estimativa e substitui calibração de cunha. |
-| Adicionar filamento / lixo | Adiciona ou retira bobina | Cores disponíveis e compatibilidade podem mudar. |
+| Adicionar filamento / Remover filamento | Adiciona ou retira bobina | Cores disponíveis e compatibilidade podem mudar. |
 
 Use a barra de perfis em **Filamentos** para manter um conjunto nomeado e inalterado antes de registar aparência:
 
@@ -45,7 +45,7 @@ Use a barra de perfis em **Filamentos** para manter um conjunto nomeado e inalte
 - **Importar:** carrega ficheiros. **Exportar** faz cópia de perfil nomeado sem alterações pendentes, incluindo avaliações e matrizes, em `.kfil`. Ambiente de trabalho abre Guardar como; web segue o navegador.
 - **Eliminar perfil selecionado:** retira perfil e evidências. Exporte cópia antes se puder precisar dele.
 
-**Alterações por guardar** significa conjunto diferente do perfil. Guarde ou substitua antes de criar matriz ou registar prova. Exportar nesse estado cria «edições por guardar» sem histórico antigo; não é cópia completa desse histórico. Modelos de perfil são só de leitura. Guarde cópia própria antes de calibrar. Consulte [Formatos e importação](settings-and-controls#filament-profile-files).
+**Alterações por guardar** significa conjunto diferente do perfil. Guarde ou substitua antes de criar matriz ou registar prova. Exportar nesse estado cria «edições por guardar» sem histórico antigo; não é cópia completa desse histórico. Consulte [Formatos e importação](settings-and-controls#filament-profile-files).
 
 ## Distância de ocultação: ler uma cunha
 
@@ -75,6 +75,8 @@ Use exatamente **altura normal**, **primeira camada** e **trocar após camada / 
 
 No ambiente de trabalho, ambos abrem **Guardar como**; no navegador seguem transferência normal. Aguarde o fim antes de mudar ou introduzir resultados. Cancelar ou falhar mantém o último plano transferido com sucesso; uma falha mostra erro para repetir.
 
+**Impressoras multicabeças:** com o **Modo multicabeças** ativo na pintura automática, **3MF** divide as leituras escolhidas em lotes que cabem nas tuas cabeças, com um botão **Transferir 3MF** por lote. Antes de imprimir, carrega o filamento indicado em cada cabeça numerada. Se as bases e as cores da cunha não couberem todas ao mesmo tempo, o lote faz uma pausa (M600) na primeira camada da cunha: recarrega só as cabeças marcadas e continua. No slicer, escolhe um perfil de impressora com o mesmo número de cabeças; cada cabeça mostra o filamento com que começa. **STL** funciona como em qualquer impressora.
+
 ### 3. Comparar e guardar
 
 Observe a cunha de face para cima sob a luz frontal pretendida. A patilha marca uma camada. Compare cada casa com a faixa ao lado, não com foto de telemóvel nem amostra no ecrã.
@@ -82,7 +84,7 @@ Observe a cunha de face para cima sob a luz frontal pretendida. A patilha marca 
 - **Correspondência:** primeira casa idêntica à faixa. É a contagem de camadas acrescentadas, não a camada absoluta da impressora.
 - **Fusão (opcional):** última casa ainda diferente da anterior. Verifica a curva, não é segunda medição obrigatória. Um valor posterior à Correspondência recebe aviso.
 - **Amostras previstas / HD / confiança / diagnósticos:** mostram o inferido das leituras. São retorno, não novas medições a fornecer.
-- **Guardar calibração:** aplica medidas completas e utilizáveis. Filamento vazio fica **Não introduzido**, sem mudar. Preciso parcialmente preenchido fica **Não será guardado** até ter Correspondência em todas as bases. Pode guardar os completos sem terminar a folha.
+- **Guardar calibração** (aparece como **Guardar N de M** quando alguns filamentos são ignorados): aplica medidas completas e utilizáveis. Filamento vazio fica **Não introduzido**, sem mudar. Preciso parcialmente preenchido fica **Não será guardado** até ter Correspondência em todas as bases. Pode guardar os completos sem terminar a folha.
 
 Se a última casa ainda diferir, não a declare igual só para acabar: faça cunha mais longa. Se a primeira já coincidir, uma altura menor imprimível ou base mais contrastante torna a medição informativa. Leituras nos extremos têm menor confiança.
 
@@ -127,6 +129,8 @@ Cores selecionadas mantêm brilho onde ocorrem; as restantes escurecem. Escolher
 
 **Transferir 3MF** exporta a amostra e, para perfil nomeado sem alterações, guarda identidade e receitas. Depois, seleção e contagens bloqueiam para resultados não se referirem silenciosamente a outra impressão. Mantenha face para cima a 100%, use alturas integradas, confira materiais e oriente pelo canto superior esquerdo ausente. A amostra predefinida de 8 alvos × 5 candidatos mede 44 × 68 mm. Casas de 8 mm tocam-se sobre fundação contínua, com limites menos evidentes que no ecrã.
 
+Com o **Modo multicabeças** ativo, a prova mostra o **Plano das cabeças**: o filamento a carregar em cada cabeça e as pausas de recarga. O 3MF imprime cada camada com a cabeça prevista e acrescenta uma pausa M600 em cada recarga.
+
 ### Registar o que realmente vê
 
 Abra **Resultados**, compare candidatos e alvo mostrado em condições consistentes e escolha o mais próximo. Escolha vários se empatados. Descreva a correspondência:
@@ -159,7 +163,7 @@ Guarde primeiro um perfil nomeado inalterado. Defina **Altura de camada** e **Pr
 
 | Controlo | Efeito na placa |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Amostras de filamentos | Selecione 2–8 na ordem do perfil. Só estes fornecem camadas. |
+| Amostras de filamentos | Selecione 2–8 na ordem do perfil, no máximo um por cabeça no modo multicabeças. Só estes fornecem camadas. |
 | Espessura máxima de cor (mm) | Limita a zona acima da fundação de uma camada. Arredonda para baixo a 1–64 camadas normais inteiras. A 0,04 mm, 0,40 mm permite dez. |
 | Máximo de casas | Limita receitas: 64, 144, 256, 400, 625, 1024, 1296, 1600 ou 2025. Mais mede mais, mas usa área e tempo. |
 | Orçamento de trocas previsto | Limita estimativa incluindo referências. Escolha 40–640 ou Sem limite. Não é duração nem garantia de trocas finais. |
@@ -191,6 +195,8 @@ Casas fixas de 5 mm sem intervalos têm borda adicional de marcadores; 32 × 32 
 No ambiente de trabalho, cancelar Guardar como não cria plano. No navegador regista-se no início da transferência. Verifique erros de armazenamento e conserve 3MF. Um registo congela alturas, suporte e mapa: alterações posteriores não redesenham e **Transferir 3MF** exporta o original.
 
 Imprima face para cima a 100%, com alturas e filamentos exatos. Primeira camada menor que a normal é normalizada à normal. A fundação fica uma camada à altura efetiva, não engrossa até opacidade. Placas antigas preservam fundações originais, incluindo camadas extra. É um objeto de calibração física: mudar Z ou materiais invalida o que as casas medem.
+
+Com o **Modo multicabeças** ativo, cada camada da matriz pode precisar de todos os filamentos, por isso podes escolher no máximo tantos filamentos quantas cabeças tiveres. Cada filamento imprime na sua própria cabeça, sem pausas. Uma placa guardada com mais filamentos do que cabeças é transferida como ficheiro de bico único/AMS.
 
 ### Carregar e alinhar uma fotografia
 

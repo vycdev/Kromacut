@@ -1,4 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { uploadStripesPng } from './helpers/testImages';
+import { STORAGE_KEYS, storedAutoPaint } from './helpers/appStorage';
+import { initAppStorage, openAutoPaintTab } from './helpers/workspace';
 
 declare global {
     interface Window {
@@ -30,10 +33,10 @@ for (const outcome of ['worker-error', 'no-layout'] as const) {
     test(`@smoke multi-head ${outcome} preserves requested settings across reload`, async ({
         page,
     }) => {
-        await page.addInitScript((outcome) => {
-            if (!localStorage.getItem('kromacut.autopaint.v1')) {
+        await page.addInitScript(({ outcome, key }) => {
+            if (!localStorage.getItem(key)) {
                 localStorage.setItem(
-                    'kromacut.autopaint.v1',
+                    key,
                     JSON.stringify({
                         schemaVersion: 2,
                         paintMode: 'autopaint',
@@ -103,38 +106,29 @@ for (const outcome of ['worker-error', 'no-layout'] as const) {
                     };
                 }
             };
-        }, outcome);
+        }, { outcome, key: STORAGE_KEYS.autoPaint });
         await page.goto('/app');
-        const image = await page.evaluate(() => {
-            const canvas = document.createElement('canvas');
-            canvas.width = 32;
-            canvas.height = 16;
-            const context = canvas.getContext('2d')!;
-            for (let i = 0; i < 8; i++) {
+        await uploadStripesPng(
+            page,
+            'multi-head-settings.png',
+            32,
+            16,
+            Array.from({ length: 8 }, (_, i) => {
                 const value = Math.round((i * 255) / 7);
-                context.fillStyle = `rgb(${value},${value},${value})`;
-                context.fillRect(i * 4, 0, 4, 16);
-            }
-            return canvas.toDataURL().split(',')[1];
-        });
-        await page.getByTestId('image-file-input').setInputFiles({
-            name: 'multi-head-settings.png',
-            mimeType: 'image/png',
-            buffer: Buffer.from(image, 'base64'),
-        });
-        await page.getByRole('button', { name: '3D', exact: true }).click();
-        await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
+                return `rgb(${value},${value},${value})`;
+            })
+        );
+        await openAutoPaintTab(page);
         await page.locator('#multi-head-color-mode').click();
         await page.getByRole('option', { name: 'Color-based (per-hue)', exact: true }).click();
+        await expect(page.locator('#multi-head-color-mode')).toHaveText('Color-based');
         await expect
-            .poll(() =>
-                page.evaluate(() => JSON.parse(localStorage.getItem('kromacut.autopaint.v1')!))
-            )
+            .poll(() => storedAutoPaint(page))
             .toMatchObject({ multiHeadColorMode: 'color' });
         const build = page.getByTestId('build-3d-model');
         await expect(build).toBeEnabled();
         // Before the first build, Copy matches the pending panel, not single-head swaps.
-        const prompt = 'Click Build 3D Model to generate the multi-head model and Head Schedule.';
+        const prompt = 'Click Build 3D model to generate the multi-head model and Head schedule.';
         const copy = page.getByRole('button', { name: 'Copy', exact: true });
         const copied = () => page.evaluate(() => window.__COPIED_INSTRUCTIONS ?? '');
         await expect(page.getByText(prompt, { exact: true })).toBeVisible();
@@ -179,8 +173,8 @@ for (const outcome of ['worker-error', 'no-layout'] as const) {
                 (window as unknown as { __KROMACUT_E2E: { lastBuild?: { status: string } } })
                     .__KROMACUT_E2E.lastBuild?.status === 'complete'
         );
-        await expect(page.getByText('Start with Color', { exact: true })).toBeVisible();
-        await expect(page.getByText('Head Schedule', { exact: true })).toHaveCount(0);
+        await expect(page.getByText('Start with color', { exact: true })).toBeVisible();
+        await expect(page.getByText('Head schedule', { exact: true })).toHaveCount(0);
         // The fallback prints single-head, so Copy gives its swap plan.
         await page.evaluate(() => {
             window.__COPIED_INSTRUCTIONS = undefined;
@@ -194,9 +188,7 @@ for (const outcome of ['worker-error', 'no-layout'] as const) {
         await expect(page.getByTestId('download-stl')).toBeVisible();
         await page.keyboard.press('Escape');
         await expect
-            .poll(() =>
-                page.evaluate(() => JSON.parse(localStorage.getItem('kromacut.autopaint.v1')!))
-            )
+            .poll(() => storedAutoPaint(page))
             .toMatchObject({
                 multiHeadMode: true,
                 multiHeadCount: 5,
@@ -205,24 +197,23 @@ for (const outcome of ['worker-error', 'no-layout'] as const) {
             });
 
         await page.reload();
-        await page.getByRole('button', { name: '3D', exact: true }).click();
-        await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
+        await openAutoPaintTab(page);
         await expect(page.getByTestId('autopaint-multi-head-mode')).toHaveAttribute(
             'data-state',
             'checked'
         );
         await expect(page.locator('#multi-head-count')).toHaveValue('5');
         await expect(page.locator('#multi-head-search-depth')).toHaveText('Thorough');
-        await expect(page.locator('#multi-head-color-mode')).toHaveText('Layer-based (current)');
+        await expect(page.locator('#multi-head-color-mode')).toHaveText('Layer-based');
     });
 }
 
 // This fixture's real analysis clears the multi-head gain gate and builds a routed model.
 async function loadRoutedMultiHeadImage(page: Page) {
-    await page.addInitScript(() => {
-        localStorage.setItem(
-            'kromacut.autopaint.v1',
-            JSON.stringify({
+    await initAppStorage(page, {
+        clearStorage: false,
+        storage: {
+            [STORAGE_KEYS.autoPaint]: {
                 schemaVersion: 2,
                 paintMode: 'autopaint',
                 filaments: [
@@ -238,30 +229,22 @@ async function loadRoutedMultiHeadImage(page: Page) {
                 multiHeadCount: 3,
                 multiHeadSearchDepth: 'balanced',
                 multiHeadColorMode: 'luminance',
-            })
-        );
-        Object.assign(window, { __KROMACUT_E2E: { buildHistory: [] } });
+            },
+        },
+        e2eHook: true,
     });
     await page.goto('/app');
-    const image = await page.evaluate(() => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 32;
-        canvas.height = 16;
-        const context = canvas.getContext('2d')!;
-        const bars = ['#f00', '#0f0', '#00f', '#ff0', '#0ff', '#f0f', '#fff', '#000'];
-        bars.forEach((color, i) => {
-            context.fillStyle = color;
-            context.fillRect(i * 4, 0, 4, 16);
-        });
-        return canvas.toDataURL().split(',')[1];
-    });
-    await page.getByTestId('image-file-input').setInputFiles({
-        name: 'multi-head-export.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(image, 'base64'),
-    });
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
+    await uploadStripesPng(page, 'multi-head-export.png', 32, 16, [
+        '#f00',
+        '#0f0',
+        '#00f',
+        '#ff0',
+        '#0ff',
+        '#f0f',
+        '#fff',
+        '#000',
+    ]);
+    await openAutoPaintTab(page);
 }
 
 async function buildModel(page: Page, buildCount: number) {
@@ -298,7 +281,7 @@ test('@smoke multi-head builds offer 3MF only, and single-head builds keep STL',
 }) => {
     await loadRoutedMultiHeadImage(page);
     await buildModel(page, 1);
-    await expect(page.getByText('Head Schedule', { exact: true })).toBeVisible();
+    await expect(page.getByText('Head schedule', { exact: true })).toBeVisible();
     expect(await meshStlUnavailable(page)).toBe(true);
     await openDownloads(page);
     await expect(page.getByTestId('download-stl')).toHaveCount(0);
@@ -315,7 +298,7 @@ test('@smoke multi-head builds offer 3MF only, and single-head builds keep STL',
     await page.keyboard.press('Escape');
 
     await buildModel(page, 2);
-    await expect(page.getByText('Head Schedule', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Head schedule', { exact: true })).toHaveCount(0);
     expect(await meshStlUnavailable(page)).toBe(false);
     await openDownloads(page);
     await expect(page.getByTestId('download-stl')).toBeVisible();
@@ -356,7 +339,7 @@ test('@smoke a single-head fallback never offers STL of the previous multi-head 
     });
     await loadRoutedMultiHeadImage(page);
     await buildModel(page, 1);
-    await expect(page.getByText('Head Schedule', { exact: true })).toBeVisible();
+    await expect(page.getByText('Head schedule', { exact: true })).toBeVisible();
 
     // Hold the next analysis, then fail it while the download menu is open.
     await page.evaluate(() => {

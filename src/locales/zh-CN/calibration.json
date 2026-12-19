@@ -186,7 +186,7 @@
             "discriminator": "区分候选",
             "fallback": "后备"
         },
-        "boardSummary": "{{width}} x {{height}} mm / {{targets}} / {{candidates}}",
+        "boardSummary": "{{width}} × {{height}} mm / {{targets}} / {{candidates}}",
         "targetCount_one": "{{count}}个目标",
         "targetCount_other": "{{count}}个目标",
         "candidateCount_one": "{{count}}个候选",
@@ -357,5 +357,23 @@
         "photoSampleFailed": "无法采样照片",
         "matrixSaveFailed": "无法保存叠层校准矩阵",
         "matrixDeleteFailed": "无法删除叠层校准矩阵"
+    },
+    "heads": {
+        "empty": "空",
+        "headLoad": "H{{head}} {{filament}}",
+        "headSwap": "H{{head}} {{from}} → {{to}}",
+        "beforePrinting": "打印前",
+        "noPause": "无需暂停：所有耗材都能装在打印头上。",
+        "pauseAtLayer": "在第 {{layer}} 层暂停（M600），然后重新装料：",
+        "hdBatchHint": "每个能装进打印头的批次生成一个 3MF。如有需要，每批会在底座顶部暂停一次，以便装入楔块颜色。",
+        "hdPrinterInfo": "{{heads}} 打印头打印机（来自多打印头模式）。楔块：{{wedges}} · 批次：{{batches}}",
+        "batchTitle": "第 {{index}} 批，共 {{total}} 批",
+        "batchWedges": "楔块：{{wedges}}",
+        "saved": "已保存",
+        "slicerHint": "在切片软件中选择 {{heads}} 打印头打印机配置。每个打印头显示其起始耗材。",
+        "proofSchedule": "打印头计划（{{heads}} 个打印头）",
+        "matrixChoose": "按配置顺序选择 2–{{max}} 个。",
+        "matrixPinned": "{{heads}} 打印头打印机（来自多打印头模式）：板的每一层都可能用到任意耗材，因此每种耗材都需要自己的打印头。所以板上最多 {{max}} 种耗材，打印时无需暂停。",
+        "matrixTooMany": "此矩阵使用 {{filaments}} 种耗材，多于 {{heads}} 个打印头，因此会以单喷嘴/AMS 文件下载。"
     }
 }

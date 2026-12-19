@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import React, { useId, useRef, useState } from 'react';
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, CloudDownload } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
-import type { MergedPalette } from '../hooks/usePaletteManager';
+import type { MergedPalette } from '../types/workspace';
 
 interface Props {
     /** The trigger's id, for the field label. */
@@ -19,7 +19,7 @@ interface Props {
 /** Up to five color chips, then "+N". */
 function ColorChips({ colors, names }: { colors: string[]; names?: string[] }) {
     return (
-        <div className="flex shrink-0 gap-1">
+        <div className="flex shrink-0 items-center gap-1 group-data-[palette-id]/option:ml-auto group-data-[palette-id]/option:w-32">
             {colors.slice(0, 5).map((c, i) => (
                 <div
                     key={i}
@@ -29,7 +29,9 @@ function ColorChips({ colors, names }: { colors: string[]; names?: string[] }) {
                 />
             ))}
             {colors.length > 5 && (
-                <div className="text-xs text-muted-foreground">+{colors.length - 5}</div>
+                <div className="ml-auto text-xs tabular-nums text-muted-foreground">
+                    +{colors.length - 5}
+                </div>
             )}
         </div>
     );
@@ -39,18 +41,33 @@ function ColorChips({ colors, names }: { colors: string[]; names?: string[] }) {
 function PaletteLabel({ palette }: { palette: MergedPalette }) {
     const { t } = useTranslation('workspace');
     if (palette.id === 'auto') return <span>{t('controlsPanel.auto')}</span>;
-    const name = palette.custom
-        ? `${palette.label} (${
-              palette.totalColors !== undefined && palette.totalColors > palette.size
-                  ? `${palette.size}/${palette.totalColors}`
-                  : palette.size
-          })`
-        : palette.group === 'supplier'
-          ? `${palette.label} (${palette.size})`
-          : t('controlsPanel.colorCount', { count: palette.size });
+    if (palette.missing) {
+        return (
+            <span className="flex min-w-0 items-center gap-2">
+                <CloudDownload className="size-4 shrink-0" aria-hidden />
+                <span className="truncate">{palette.label}</span>
+            </span>
+        );
+    }
+    const named = palette.custom || palette.group === 'supplier';
+    const count =
+        palette.custom && palette.totalColors !== undefined && palette.totalColors > palette.size
+            ? `${palette.size}/${palette.totalColors}`
+            : palette.size;
     return (
-        <div className="flex min-w-0 items-center gap-2">
-            <span className="truncate">{name}</span>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+            {named ? (
+                <span className="flex min-w-0 grow basis-32 items-center">
+                    <span className="truncate" title={palette.label}>
+                        {palette.label}
+                    </span>
+                    <span className="shrink-0 whitespace-pre"> ({count})</span>
+                </span>
+            ) : (
+                <span className="truncate">
+                    {t('controlsPanel.colorCount', { count: palette.size })}
+                </span>
+            )}
             <ColorChips colors={palette.colors} names={palette.colorNames} />
         </div>
     );
@@ -79,17 +96,28 @@ export const PalettePicker: React.FC<Props> = ({
     // Set while Tab leaves the list, so closing it does not pull focus back to the trigger.
     const tabbingOut = useRef(false);
     const checked = new Set(selectedPaletteIds);
-    const isAuto = checkedPaletteColors.length === 0;
+    const isAuto = selectedPaletteIds.length === 0;
 
     const generic = allPalettes.filter((p) => !p.custom && p.group !== 'supplier');
-    const supplier = allPalettes.filter((p) => !p.custom && p.group === 'supplier');
-    const custom = allPalettes.filter((p) => p.custom);
+    // Supplier palettes are downloaded from the community catalog into the user's palettes.
+    const supplier = allPalettes.filter((p) => p.group === 'supplier');
+    const custom = allPalettes.filter((p) => p.custom && p.group !== 'supplier');
     const checkedPalettes = allPalettes.filter((p) => p.id !== 'auto' && checked.has(p.id));
+    const listOptions = () =>
+        Array.from(listRef.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? []);
 
     const toggle = (paletteId: string) => {
         if (paletteId === 'auto') {
             onSelectionChange([]);
         } else if (checked.has(paletteId)) {
+            // A missing row disappears when unchecked. Move focus before React removes it.
+            if (checkedPalettes.some((p) => p.id === paletteId && p.missing)) {
+                const options = listOptions();
+                const index = options.findIndex((row) => row.dataset.paletteId === paletteId);
+                const next =
+                    checked.size === 1 ? options[0] : (options[index + 1] ?? options[index - 1]);
+                next?.focus();
+            }
             onSelectionChange(selectedPaletteIds.filter((selected) => selected !== paletteId));
         } else {
             onSelectionChange([...selectedPaletteIds, paletteId]);
@@ -99,9 +127,7 @@ export const PalettePicker: React.FC<Props> = ({
     // Arrow keys, Home and End move between rows; Space and Enter check or uncheck one; Tab closes.
     // Handled on the whole popup, so it also works after a click on its padding or a heading.
     const onListKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-        const options = Array.from(
-            listRef.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? []
-        );
+        const options = listOptions();
         const index = options.indexOf(document.activeElement as HTMLElement);
         let next: number | null = null;
         if (e.key === 'Tab') {
@@ -138,7 +164,7 @@ export const PalettePicker: React.FC<Props> = ({
                 tabIndex={-1}
                 data-palette-id={palette.id}
                 onClick={() => toggle(palette.id)}
-                className="relative flex w-full cursor-default select-none items-center gap-2 rounded-sm py-1.5 px-2 text-sm outline-none hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
+                className="group/option relative flex w-full cursor-default select-none items-center gap-2 rounded-sm py-1.5 px-2 text-sm outline-none hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
             >
                 <span
                     aria-hidden
@@ -159,10 +185,12 @@ export const PalettePicker: React.FC<Props> = ({
         triggerContent = <span>{t('controlsPanel.auto')}</span>;
     } else if (checkedPalettes.length === 1) {
         triggerContent = <PaletteLabel palette={checkedPalettes[0]} />;
+    } else if (checkedPalettes.some((palette) => palette.missing)) {
+        triggerContent = t('controlsPanel.paletteCount', { count: checkedPalettes.length });
     } else {
         triggerContent = (
-            <div className="flex min-w-0 items-center gap-2">
-                <span className="truncate">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="whitespace-normal text-left">
                     {t('controlsPanel.paletteCount', { count: checkedPalettes.length })}
                     {' · '}
                     {t('controlsPanel.colorCount', { count: checkedPaletteColors.length })}
@@ -191,7 +219,7 @@ export const PalettePicker: React.FC<Props> = ({
                             setOpen(true);
                         }
                     }}
-                    className="flex h-9 w-full items-center justify-between gap-2 whitespace-nowrap rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm ring-offset-background focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex min-h-9 w-full items-center justify-between gap-2 whitespace-nowrap rounded-md border border-input bg-transparent px-3 py-1.5 text-sm shadow-sm ring-offset-background focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     <span className="min-w-0 overflow-hidden">{triggerContent}</span>
                     <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
@@ -259,5 +287,3 @@ export const PalettePicker: React.FC<Props> = ({
         </Popover>
     );
 };
-
-export default PalettePicker;

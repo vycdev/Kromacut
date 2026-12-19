@@ -3,7 +3,7 @@
  * kept as a test reference. Only the tie-break is injectable: it used Math.random().
  */
 
-export type LegacyTieBreak = (x: number, y: number, pass: number, tieCount: number) => number;
+type LegacyTieBreak = (x: number, y: number, pass: number, tieCount: number) => number;
 
 export interface LegacyDeditherTie {
     pass: number;
@@ -13,7 +13,7 @@ export interface LegacyDeditherTie {
     candidates: number[];
 }
 
-export const randomLegacyTieBreak: LegacyTieBreak = (_x, _y, _pass, tieCount) =>
+const randomLegacyTieBreak: LegacyTieBreak = (_x, _y, _pass, tieCount) =>
     Math.floor(Math.random() * tieCount);
 
 export function legacyDedither(

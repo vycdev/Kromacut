@@ -1,34 +1,26 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
-import {
-    createCenterEdgeWeight,
-    createCenterWeight,
-    createEdgeWeight,
-} from '../../src/lib/regionWeighting.ts';
+import { createCenterEdgeWeight } from '../../src/lib/regionWeighting.ts';
 import { reconcileColorOrder } from '../../src/lib/colorOrder.ts';
 import { hexLuminance } from '../../src/lib/colorUtils.ts';
-import { loadViteModule } from '../helpers/viteModule.ts';
-
-type AutoPaintModule = typeof import('../../src/lib/autoPaint.ts');
+import * as autoPaint from '../../src/lib/autoPaint.ts';
 
 const EXPECTED_RESULTS = {
     mappingChecksum: 318102.0000000021,
     mappingFingerprint: 'cef19f725dcc5a4c129e16b920ef8869024a34007eecadc5c18bcc98b67f957a',
-    separationChecksum: 3976450.2013628585,
-    separationFingerprint: 'b0c383cadbd440f854d734508807cc83ce7ce02c51344d18eac5cb50561c8754',
+    separationChecksum: 3976968.6013628603,
+    separationFingerprint: 'ce971640c030a07f5c1a295f1385d9eb2bd55428c5d15e2b07f296a368b0a86a',
     spatialChecksum: 808586.5285891531,
     colorOrderChecksum: 11453245440,
     exact: {
         iterations: 1956,
-        score: 43.62063281489116,
+        score: 43.380070698822756,
         order: ['blue', 'red', 'white', 'yellow', 'green', 'black'],
         layerCount: 20,
-        finalStackFingerprint: 'final-stack-v1-515ebd0d1f58e35c',
+        finalStackFingerprint: 'final-stack-v1-22d64836801bce0d',
     },
 } as const;
-
-const autoPaint = await loadViteModule<AutoPaintModule>('/src/lib/autoPaint.ts');
 
 const palette = Array.from({ length: 160 }, (_, index) => {
     const phase = index / 17;
@@ -135,8 +127,26 @@ const exactElapsedMs = performance.now() - exactStartedAt;
 
 const spatialWidth = 1024;
 const spatialHeight = 768;
-const centerWeight = createCenterWeight(spatialWidth, spatialHeight);
-const edgeWeight = createEdgeWeight(spatialWidth, spatialHeight);
+// Legacy separate Math.hypot center + edge closures kept inline for benchmark comparison.
+const legacyCenterX = spatialWidth / 2;
+const legacyCenterY = spatialHeight / 2;
+const legacyMaxDist = Math.hypot(legacyCenterX, legacyCenterY);
+const legacyNearest =
+    Math.hypot(
+        Math.abs(Math.floor(spatialWidth / 2) - legacyCenterX),
+        Math.abs(Math.floor(spatialHeight / 2) - legacyCenterY)
+    ) / legacyMaxDist;
+const legacyCenterMin = Math.exp(-1);
+const legacyCenterRange = Math.exp(-(legacyNearest ** 2)) - legacyCenterMin;
+const legacyEdgeMin = legacyNearest ** 1.35;
+const legacyEdgeRange = 1 - legacyEdgeMin;
+const centerWeight = (x: number, y: number) =>
+    (Math.exp(-((Math.hypot(x - legacyCenterX, y - legacyCenterY) / legacyMaxDist) ** 2)) -
+        legacyCenterMin) /
+    legacyCenterRange;
+const edgeWeight = (x: number, y: number) =>
+    ((Math.hypot(x - legacyCenterX, y - legacyCenterY) / legacyMaxDist) ** 1.35 - legacyEdgeMin) /
+    legacyEdgeRange;
 let separateSpatialChecksum = 0;
 const separateSpatialStartedAt = performance.now();
 for (let y = 0; y < spatialHeight; y++) {

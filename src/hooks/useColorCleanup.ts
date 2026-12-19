@@ -10,14 +10,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { COLOR_CLEANUP_MAX_COLORS, type EdgeCleanStats } from '../lib/edgeClean';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
+import { recordHistoryOp, type HistoryOp } from '../lib/historySteps';
 import {
     planMergeSmallColors,
     type MergeColorStats,
     type MergeSmallColorsPlan,
 } from '../lib/mergeSmallColors';
 import { TooManyColorsError, useColorCleanupWorker } from './useColorCleanupWorker';
+import { canvasSnapshotId, canvasToPngBlob, pixelsToCanvas, readCanvasPixels } from './canvasTools';
+import { nextAnimationFrame } from '../lib/yield';
+import { messageCode } from '../lib/messageCode.ts';
+import { englishMessageText } from '../lib/messageError.ts';
+import type { MessageCode } from '../types';
 
-export const MERGE_THRESHOLD_DEFAULT = 0.5;
+const MERGE_THRESHOLD_DEFAULT = 0.5;
 export const MERGE_THRESHOLD_MIN = 0.01;
 export const MERGE_THRESHOLD_MAX = 10;
 
@@ -36,45 +42,24 @@ interface Params {
     /** A touch-up stroke is still being saved; its Undo step must land first. */
     hasPendingTouchUps: () => boolean;
     beginProcessingEdit: () => (() => boolean) | null;
-    onWorkingChange: (working: boolean, label: string) => void;
+    onWorkingChange: (working: boolean, label: MessageCode) => void;
     onProgress: (fraction: number) => void;
     commitImage: (url: string) => void;
 }
 
-export type ColorCleanupUnavailable = 'noImage' | 'tooManyColors' | 'tooFewColors' | null;
+type ColorCleanupUnavailable = 'noImage' | 'tooManyColors' | 'tooFewColors' | null;
 
-export interface CleanEdgesResult extends EdgeCleanStats {
+interface CleanEdgesResult extends EdgeCleanStats {
     /** The image this result belongs to; the note hides once the image changes (Undo, edits). */
     url: string;
 }
 
-// A small id per snapshot, so cached results never hold on to a full-size canvas.
-const snapshotIds = new WeakMap<HTMLCanvasElement, number>();
-let nextSnapshotId = 1;
-function snapshotId(canvas: HTMLCanvasElement | null): number {
-    if (!canvas) return 0;
-    let id = snapshotIds.get(canvas);
-    if (id === undefined) {
-        id = nextSnapshotId++;
-        snapshotIds.set(canvas, id);
-    }
-    return id;
-}
-
-function readPixels(canvas: HTMLCanvasElement) {
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    if (!ctx) throw new Error('Canvas 2D context unavailable');
-    return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-}
-
 function encodePixels(pixels: ArrayBuffer, width: number, height: number) {
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return Promise.resolve(null);
-    ctx.putImageData(new ImageData(new Uint8ClampedArray(pixels), width, height), 0, 0);
-    return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    try {
+        return canvasToPngBlob(pixelsToCanvas(pixels, width, height));
+    } catch {
+        return Promise.resolve(null);
+    }
 }
 
 export function useColorCleanup({
@@ -108,7 +93,7 @@ export function useColorCleanup({
     // A snapshot the worker refused for having too many colors (the swatch list is capped).
     const [refusedSnapshot, setRefusedSnapshot] = useState(0);
 
-    const snapshot = snapshotId(imageCanvas);
+    const snapshot = canvasSnapshotId(imageCanvas);
     const opaqueColors = useMemo(() => swatches.filter((s) => s.a === 255).length, [swatches]);
     // Semi-transparent colors take no part but still count in the swatch badge.
     const otherColors = useMemo(
@@ -137,7 +122,7 @@ export function useColorCleanup({
         if (!statsWanted || !imageCanvas) return;
         let cancelled = false;
         const detectLines = keepThinLines;
-        const id = snapshotId(imageCanvas);
+        const id = canvasSnapshotId(imageCanvas);
         const { width, height } = imageCanvas;
         const failed = (err: unknown) => {
             if (cancelled) return;
@@ -154,7 +139,7 @@ export function useColorCleanup({
             try {
                 runStats(
                     { kind: 'mergeStats', width, height, detectLines },
-                    readPixels(imageCanvas)
+                    readCanvasPixels(imageCanvas)
                 )
                     .then((result) => {
                         if (!cancelled && result)
@@ -186,7 +171,8 @@ export function useColorCleanup({
      */
     const runAction = useCallback(
         async <T>(
-            label: string,
+            label: MessageCode,
+            op: HistoryOp,
             work: (
                 pixels: Uint8ClampedArray,
                 width: number,
@@ -201,10 +187,10 @@ export function useColorCleanup({
             onWorkingChange(true, label);
             onProgress(0.01);
             try {
-                await new Promise((r) => requestAnimationFrame(r));
+                await nextAnimationFrame();
                 if (!isCurrent()) return null;
                 const { width, height } = source;
-                const result = await work(readPixels(source), width, height);
+                const result = await work(readCanvasPixels(source), width, height);
                 if (!result || !isCurrent()) return null;
                 if (!result.pixels) {
                     onProgress(1);
@@ -215,11 +201,12 @@ export function useColorCleanup({
                 if (!blob || !isCurrent()) return null;
                 onProgress(1);
                 const url = createHistoryImageUrl(blob);
+                recordHistoryOp(url, imageSrc, op);
                 commitImage(url);
                 return { url, value: result.value };
             } catch (err) {
-                if (err instanceof TooManyColorsError) setRefusedSnapshot(snapshotId(source));
-                else if (isCurrent()) console.warn(`${label} failed`, err);
+                if (err instanceof TooManyColorsError) setRefusedSnapshot(canvasSnapshotId(source));
+                else if (isCurrent()) console.warn(`${englishMessageText(label)} failed`, err);
                 return null;
             } finally {
                 setWorking(false);
@@ -245,38 +232,46 @@ export function useColorCleanup({
 
     const cleanEdges = useCallback(async () => {
         const sourceUrl = imageSrc;
-        const done = await runAction('Cleaning edges', async (pixels, width, height) => {
-            const result = await runJob(
-                { kind: 'cleanEdges', width, height },
-                pixels,
-                workerProgress
-            );
-            return (
-                result && {
-                    pixels: result.stats.changedPixels > 0 ? result.pixels : null,
-                    value: result.stats,
-                }
-            );
-        });
+        const done = await runAction(
+            messageCode('messages:progress.cleanEdges'),
+            { type: 'cleanEdges' },
+            async (pixels, width, height) => {
+                const result = await runJob(
+                    { kind: 'cleanEdges', width, height },
+                    pixels,
+                    workerProgress
+                );
+                return (
+                    result && {
+                        pixels: result.stats.changedPixels > 0 ? result.pixels : null,
+                        value: result.stats,
+                    }
+                );
+            }
+        );
         const url = done ? (done.url ?? sourceUrl) : null;
         if (done && url) setCleanResult({ ...done.value, url });
     }, [imageSrc, runAction, runJob, workerProgress]);
 
     const mergeSmall = useCallback(async () => {
         const options = { thresholdPercent: threshold, keepThinLines };
-        await runAction('Merging small colors', async (pixels, width, height) => {
-            const result = await runJob(
-                { kind: 'mergeSmallColors', width, height, options },
-                pixels,
-                workerProgress
-            );
-            return (
-                result && {
-                    pixels: result.summary.merged > 0 ? result.pixels : null,
-                    value: result.summary,
-                }
-            );
-        });
+        await runAction(
+            messageCode('messages:progress.mergeSmallColors'),
+            { type: 'mergeSmallColors', ...options },
+            async (pixels, width, height) => {
+                const result = await runJob(
+                    { kind: 'mergeSmallColors', width, height, options },
+                    pixels,
+                    workerProgress
+                );
+                return (
+                    result && {
+                        pixels: result.summary.merged > 0 ? result.pixels : null,
+                        value: result.summary,
+                    }
+                );
+            }
+        );
     }, [runAction, runJob, workerProgress, threshold, keepThinLines]);
 
     const shownCleanResult =

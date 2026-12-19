@@ -11,13 +11,13 @@ La peinture automatique prédit l’apparence de fines couches de filament super
 
 La peinture automatique est le premier onglet du mode 3D, et les nouveaux utilisateurs commencent par elle. Kromacut retient si vous avez utilisé en dernier **Peinture automatique** ou **Manuel**. Définissez les [dimensions physiques, hauteurs de couche et largeur de ligne effective](3d-mode#3d-print-settings), ajoutez les filaments que vous pouvez réellement charger, attendez le calcul, puis cliquez sur **Générer le modèle 3D**. Les entrées relancent automatiquement le calcul ; la géométrie affichée n’est actualisée qu’à la génération.
 
-Tant que vous n’avez aucun filament, la liste vide propose les [modèles](#templates) de fournisseurs comme point de départ. En charger un remplit la liste ; retirez les couleurs que vous ne possédez pas et étalonnez avant d’imprimer.
+Tant que vous n’avez aucun filament, choisissez **Parcourir les profils de la communauté** pour télécharger un [profil de la communauté](#community-profiles), ou ajoutez vos propres bobines.
 
 ## Grandes palettes et annulation
 
-Le temps de recherche dépend du nombre de couleurs cibles distinctes, pas seulement des dimensions. À partir de 1 024 couleurs cibles, la correspondance améliorée attend **Lancer Auto-paint** et affiche des conseils avant la recherche. Pour une photo, essayez d’abord **2D → Paramètres de quantification → Appliquer** avec 16–32 couleurs. Désactiver la **Limite totale de répétitions** ou choisir **Rapide** et **Compact** réduit aussi le travail ; ces choix peuvent modifier le résultat. Le raccourci règle ces trois options, puis attend votre lancement. Aucune couleur n’est réduite automatiquement. Ce seuil est un avertissement fondé sur des recherches Équilibré avec répétitions, pas une limite de durée ; de plus petites palettes peuvent aussi être lentes avec une recherche plus poussée ou davantage de filaments.
+Le temps de recherche dépend du nombre de couleurs cibles distinctes, pas seulement des dimensions. À partir de 1 024 couleurs cibles, la correspondance améliorée attend **Lancer la peinture automatique** et affiche des conseils avant la recherche. Pour une photo, essayez d’abord **2D → Paramètres de quantification → Appliquer** avec 16–32 couleurs. Désactiver la **Limite totale de répétitions** ou choisir **Rapide** et **Compact** réduit aussi le travail ; ces choix peuvent modifier le résultat. Le raccourci règle ces trois options, puis attend votre lancement. Aucune couleur n’est réduite automatiquement. Ce seuil est un avertissement fondé sur des recherches Équilibré avec répétitions, pas une limite de durée ; de plus petites palettes peuvent aussi être lentes avec une recherche plus poussée ou davantage de filaments.
 
-Pendant la recherche de filaments, **Annuler Auto-paint** arrête le traitement en arrière-plan. Il reste arrêté jusqu’à **Lancer Auto-paint** ou une modification des réglages. Modifier les réglages ou revenir en 2D annule aussi le travail actif. La progression est approximative et ne donne pas de durée restante. L’annulation ne crée aucun nouveau modèle ; l’aperçu précédent peut rester visible. Après le calcul, choisissez **Construire le modèle 3D**.
+Pendant la recherche de filaments, **Annuler la peinture automatique** arrête le traitement en arrière-plan. Il reste arrêté jusqu’à **Lancer la peinture automatique** ou une modification des réglages. Modifier les réglages ou revenir en 2D annule aussi le travail actif. La progression est approximative et ne donne pas de durée restante. L’annulation ne crée aucun nouveau modèle ; l’aperçu précédent peut rester visible. Après le calcul, choisissez **Construire le modèle 3D**.
 
 ## Paramètres des filaments
 
@@ -27,11 +27,11 @@ Pendant la recherche de filaments, **Annuler Auto-paint** arrête le traitement 
 | **Échantillon / Hex** | Choisissez la couleur opaque du filament ou saisissez son code hexadécimal. | Change les mélanges et la couleur du matériau exporté. Saisissez la couleur réelle de la bobine, pas une couleur de résultat souhaitée. |
 | **Nom** | Donnez une étiquette utile à la bobine. | L’identifie. Un nom vide revient à une étiquette automatique fondée sur la couleur. |
 | **HD** | Distance de masquage en éclairage frontal, de 0,01 à 2 mm. | Une HD plus courte masque plus vite les couleurs inférieures. Une HD plus longue exige plus d’épaisseur et transmet davantage à épaisseur égale. |
-| **Pastille d’état** | Examinez **Estimation** ou le niveau de confiance étalonné ; survolez pour les valeurs par canal RVB. Cliquez dessus pour ouvrir le menu HD de la ligne. | Décrit les observations HD de cette ligne, pas l’exactitude de toute l’image. |
+| **Pastille d’état** | Examinez **Estimation** (icône de baguette magique sur les téléphones à écran étroit) ou le niveau de confiance étalonné ; survolez pour les valeurs par canal RVB. Cliquez dessus pour ouvrir le menu HD de la ligne. | Décrit les observations HD de cette ligne, pas l’exactitude de toute l’image. |
 | **Étalonner ce filament…** | Dans le menu de la pastille d’état, ouvre **Étalonner** avec ce filament déjà sélectionné. | Enregistrez des observations physiques pour cette seule bobine. |
 | **Estimer la HD à partir de la couleur** | Dans le menu de la pastille d’état, estime la HD à partir de la couleur de l’échantillon. | Estimation de départ, pas une mesure. |
 | **Convertir depuis TD…** | Dans le menu de la pastille d’état, saisissez la distance de transmission conventionnelle pour lithophanie/rétroéclairage et appuyez sur **Convertir**. | Convertit approximativement TD × 0,1, arrondi à 0,01 mm et borné à la plage HD. Ne reconvertissez pas une valeur HD. |
-| **Corbeille** | Retire la ligne. | Le filament n’est plus disponible. Les profils enregistrés ne changent pas tant qu’ils ne sont pas sauvegardés. |
+| **Retirer le filament** | Dans le menu de la pastille d’état, retire la ligne. | Le filament n’est plus disponible. Les profils enregistrés ne changent pas tant qu’ils ne sont pas sauvegardés. |
 | **Étalonner** | Ouvre Distance de masquage, Épreuve de palette ou Matrice d’empilements. | Enregistrez des observations physiques avec les [Méthodes d’étalonnage](calibration-workflows). |
 
 Valider une valeur HD, convertir une TD ou utiliser **Estimer la HD à partir de la couleur** efface l’étalonnage HD enregistré de cette ligne. Changer la couleur d’un filament étalonné rend son étalonnage inactif et utilise une estimation dérivée de la couleur. Revenir à la couleur mesurée peut réactiver l’étalonnage conservé, sauf s’il a été effacé ou remplacé entre-temps. Changer un nom n’est pas une mesure.
@@ -44,24 +44,27 @@ Charger un profil enregistré remplace le jeu de filaments de travail. **Modific
 
 | Action | Résultat |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Enregistrer les modifications du profil actuel** | Remplace le profil modifiable par le jeu actuel. Désactivé sans changement, sans profil sélectionné ou avec un modèle sélectionné. |
-| **Enregistrer comme nouveau profil** | Saisissez un nom non vide pour enregistrer séparément, y compris les modèles modifiés. |
-| **Renommer le profil sélectionné** | Change son étiquette sans modifier les filaments. Indisponible pour les modèles ou sans profil sélectionné. |
-| **Importer un profil depuis un fichier** | Lit les formats natifs `.kfil`, anciens `.kapp`, JSON ou CSV/TSV de bobines HueForge pris en charge. |
+| **Enregistrer les modifications du profil actuel** | Remplace le profil sélectionné par le jeu actuel. Désactivé sans changement ou sans profil sélectionné. |
+| **Enregistrer comme nouveau profil** | Saisissez un nom non vide pour enregistrer le jeu actuel comme profil distinct. |
+| **Renommer le profil sélectionné** | Change son étiquette sans modifier les filaments. Indisponible sans profil sélectionné. |
+| **Importer → Depuis un fichier…** | Lit les formats natifs `.kfil`, anciens `.kapp`, JSON ou CSV/TSV de bobines HueForge pris en charge. |
+| **Importer → Profils de la communauté…** | Télécharge un profil partagé par d’autres utilisateurs. Consultez [Profils de la communauté](#community-profiles). |
 | **Exporter les filaments actuels en fichier .kfil** | Exporte le jeu actuel. Sur ordinateur, ouvre Enregistrer sous ; dans le navigateur, suit le téléchargement habituel. Annuler ne change pas l’étalonnage. |
-| **Supprimer le profil sélectionné** | Retire le profil enregistré. Exportez une sauvegarde d’abord si nécessaire. Les modèles ne peuvent pas être supprimés. |
+| **Supprimer le profil sélectionné** | Retire le profil enregistré. Exportez une sauvegarde d’abord si nécessaire. |
 
 Les observations d’apparence appartiennent à une configuration exacte de filaments. Tant qu’un profil sélectionné comporte des modifications non enregistrées, ses observations d’apparence sauvegardées ne sont pas transmises à la peinture automatique. Exporter ces modifications crée un profil nommé séparément, sans les observations incompatibles de l’ancien jeu. L’étalonnage HD actif par filament est distinct des observations de matrice et d’épreuve au niveau du profil. Consultez la [compatibilité des profils et la gestion des imports](settings-and-controls#filament-profile-files).
 
-### Modèles
+### Profils de la communauté
 
-**Bambu Lab PLA Basic** — Les modèles de fournisseurs apportent les couleurs annoncées, noms, marques et HD estimées. Ils sont en lecture seule. Retirez les couleurs que vous ne possédez pas, étalonnez, puis choisissez **Enregistrer comme nouveau profil**. Les couleurs de référence ne constituent aucune garantie pour un lot ou une condition d’observation. Les modèles sont non officiels et ne constituent pas une approbation du fournisseur.
+**Importer → Profils de la communauté…** liste les profils de filaments partagés via le dépôt GitHub de Kromacut. **Télécharger** en enregistre un comme votre propre profil et le sélectionne ; il fonctionne ensuite hors ligne et se modifie comme n’importe quel autre profil. Chaque entrée indique l’imprimante, la buse, les hauteurs de couche, le fond et l’éclairage avec lesquels elle a été mesurée.
 
-**Snapmaker U1 · SnapSpeed PLA** — Les quatre matrices ont été mesurées sur une U1 avec du PLA SnapSpeed blanc, noir, jaune et rouge, des couches de 0,08 mm et une première couche de 0,2 mm. Choisissez **Utiliser 0,08 mm** pour appliquer la calibration. Enregistrez ou exportez le modèle sans modification pour conserver les 4 096 mesures. Vérifiez les couleurs avec vos bobines.
+Les anciens modèles intégrés s’y trouvent aussi. **Snapmaker U1 · SnapSpeed PLA** comprend quatre matrices mesurées sur une U1 avec du PLA blanc, noir, jaune et rouge, des couches de 0,08 mm et une première couche de 0,2 mm ; réglez les mêmes hauteurs de couche pour les utiliser. **Bambu Lab PLA Basic (estimated)** utilise les couleurs annoncées et des valeurs HD estimées : retirez les couleurs que vous ne possédez pas et étalonnez vos bobines.
+
+Consultez [Profils et palettes de la communauté](community-profiles) pour comprendre ces informations et savoir quand étalonner les vôtres.
 
 ## Correspondance standard
 
-Avec la **Correspondance des couleurs améliorée désactivée**, Kromacut trie les filaments du sombre au clair selon la luminance et calcule leurs transitions. Il ne suit pas l’ordre d’ajout des lignes. L’association de l’image aux hauteurs utilise aussi la luminance : elle normalise la luminosité entre les pixels non transparents les plus sombres et les plus clairs, place cette plage entre la surface de fondation et le sommet de l’empilement, puis l’aligne sur des couches imprimables. Deux teintes différentes de même luminosité peuvent donc recevoir la même hauteur, quelle que soit leur teinte. Répétitions, séparation, tramage de hauteur et commandes d’optimisation sont inactifs.
+Avec la **Correspondance des couleurs améliorée désactivée**, Kromacut trie les filaments du sombre au clair selon la luminance et calcule leurs transitions. Il ne suit pas l’ordre d’ajout des lignes. L’association de l’image aux hauteurs utilise aussi la luminance : elle normalise la luminosité entre les pixels non transparents les plus sombres et les plus clairs, place cette plage entre la surface de fondation et le sommet de l’empilement, puis l’aligne sur des couches imprimables. Avec une **Couche de base**, les pixels les plus sombres vont à la surface prédite la plus sombre plutôt qu’à la base nue, qui peut être plus claire. Deux teintes différentes de même luminosité peuvent donc recevoir la même hauteur, quelle que soit leur teinte. Répétitions, séparation, tramage de hauteur et commandes d’optimisation sont inactifs.
 
 Utilisez cette base plus simple pour un relief piloté par la luminosité. La correspondance améliorée tient compte de la couleur de l’image pour choisir la séquence de matériaux et les affectations de couleurs imprimables ; c’est donc le mode adapté lorsque les distinctions de teinte comptent.
 
@@ -75,7 +78,7 @@ Une limite entre deux frontières valides est arrondie vers le bas. Si les trans
 
 _Schéma de principe. Les bandes colorées identifient les séquences de matériaux, pas l’apparence mélangée prédite._
 
-La fondation doit toujours atteindre environ 95 % d’opacité dans chaque canal RVB modélisé. Une limite insuffisante rejette l’empilement au lieu de traiter un support translucide comme opaque. Augmentez la limite ou utilisez un filament capable de servir de fondation avec une HD plus courte.
+Sans **Couche de base**, la fondation doit toujours atteindre environ 95 % d’opacité dans chaque canal RVB modélisé. Une limite insuffisante rejette l’empilement au lieu de traiter un support translucide comme opaque. Augmentez la limite ou utilisez un filament capable de servir de fondation avec une HD plus courte. Avec une base, la première couleur peut rester fine et laisser transparaître la base, et la Hauteur maximale inclut la base.
 
 La compression peut supprimer des couleurs intermédiaires utiles. Ce n’est pas une mise à l’échelle uniforme d’une image autrement identique. En **Peinture à plat**, le support transparent est une géométrie supplémentaire et sa disposition de première couche diffère du relief. Vérifiez les dimensions complètes du **Modèle** et l’épaisseur dans le logiciel de découpe ; la hauteur maximale n’est pas l’épaisseur de plaque support compris.
 
@@ -233,9 +236,31 @@ Activez **Empilements par région** pour donner à chaque couleur de l’image s
 - Les impressions en relief demandent plus de changements d’outil que la séquence commune. Les plaques en peinture à plat sont généralement plus fines, avec à peu près le même nombre de changements d’outil.
 - Le tramage de hauteur ne s’applique pas, et les empilements par région ne peuvent pas être combinés avec le mode multi-têtes. Si la préservation de la séparation des couleurs est activée, les couleurs qu’elle sépare restent aussi séparées sur leurs propres empilements, dans sa limite. Jusqu’à 128 couleurs d’image sont planifiées, moins pour les très grandes images ; au-delà, le modèle utilise la séquence commune : quantifiez donc les grandes palettes en 2D au préalable.
 
+## Couche de base
+
+Sous **Base**, **Couche de base** ajoute une première couche d’un filament de votre profil sous tout le modèle, par exemple un dos uni noir ou blanc. La base a l’épaisseur d’une première couche, selon la hauteur de **Première couche** avec laquelle le modèle est construit ; en Peinture à plat face vers le bas, elle est arrondie au nombre supérieur de couches normales entières. La peinture automatique planifie ses propres couleurs par-dessus : sa première couleur n’a plus besoin d’être une fondation opaque, la base peut donc transparaître à travers les couches fines, et les couleurs prédites en tiennent compte. **Aucune** n’ajoute pas de base, comme avant. Si vous supprimez le filament de la base du profil, le choix revient à Aucune.
+
+- Choisir le filament par lequel la peinture automatique commencerait de toute façon ne change rien, car ce filament est déjà la fondation.
+- La base fonctionne avec toutes les méthodes d’impression de la peinture automatique. Avec la séquence de changements commune, l’impression commence dans le filament de la base. En Peinture à plat face vers le haut, c’est la couche du bas ; en Peinture à plat face vers le bas, c’est le dos de la plaque, imprimé en dernier. Les empilements par région et le mode multi-têtes la gardent comme première couche de chaque couleur.
+- Le filament caché ne remplace jamais la base. Il imprime seulement des couches cachées au-dessus.
+- **Hauteur maximale** inclut la base.
+
+Changer la base relance la peinture automatique : les résultats se mettent à jour et le modèle est marqué comme obsolète. Les instructions d’impression ajoutent un encadré **Couche de base** qui nomme le filament de la base.
+
+## Filament pour la matière cachée
+
+Au cœur d’une impression, les couches supérieures peuvent cacher complètement la matière. Sous **Filament caché**, **Matière cachée** imprime cette matière dans un autre filament de votre profil, par exemple un filament bon marché ou abondant. Kromacut ne considère la matière comme cachée que si ce filament ne décale aucune couleur prédite de plus de ΔE 1 : une fine fondation sombre sur un filament caché clair reste donc telle quelle. **Auto** garde la fondation et le fond comme avant, tout comme le choix du filament de fondation.
+
+- En Peinture à plat et avec les empilements par région, le filament caché imprime les couches inférieures cachées de chaque couleur et le fond sous les colonnes plus courtes. C’est un objet filament de plus, nommé Filler, sauf si le même filament imprime aussi des couches visibles.
+- Avec la séquence de changements commune, seules les couches cachées sous toutes les couleurs peuvent changer, donc en général rien n’est caché. Sinon, l’impression commence avec le filament caché, après la couche de base si elle est définie, puis passe à la fondation.
+- En mode multi-têtes, le filament caché va sur une tête libre. Sans tête libre, il va sur une tête dont ces couches n’utilisent plus le filament, et le planning des têtes ajoute un point de changement après ces couches. S’il ne reste aucune tête libre, ces couches gardent leur propre filament, et la ligne sous le choix l’indique.
+- La ligne sous le choix indique la part du modèle imprimée par le filament caché et combien d’échanges ou de changements d’outil il ajoute ou économise. Elle signale aussi quand une couche contient plus de filaments que **Filaments max. par couche**.
+
+Changer le filament caché marque le modèle comme obsolète sans relancer la peinture automatique : reconstruisez-le pour l’appliquer. L’aperçu 3D affiche ces parties dans sa couleur, et la plage de couches les montre à l’intérieur du modèle. Les instructions d’impression ajoutent un encadré **Filament caché** qui indique quoi charger, sauf avec la séquence de changements commune, où le plan de changements inclut le filament caché.
+
 ## Impression multi-têtes
 
-Activez le mode multi-têtes dans Auto-paint, puis choisissez 2 à 8 têtes et une profondeur de recherche. La construction analyse les ordres de filaments en arrière-plan et attribue à chaque région de l’image son propre filament à chaque couche. L’aperçu montre le mélange simulé ; les couleurs physiques montrent le filament réel. Le mode multi-têtes et Flat Paint sont incompatibles.
+Activez le mode multi-têtes dans la peinture automatique, puis choisissez 2 à 8 têtes et une profondeur de recherche. La construction analyse les ordres de filaments en arrière-plan et attribue à chaque région de l’image son propre filament à chaque couche. L’aperçu montre le mélange simulé ; les couleurs physiques montrent le filament réel. Le mode multi-têtes et la peinture à plat sont incompatibles.
 
 Activer **Mode multi-têtes** désactive **Peinture à plat** et **Empilements par région**, et activer l’une de ces deux options désactive **Mode multi-têtes**. Une courte note près de l’interrupteur indique quel mode a été désactivé.
 
@@ -243,6 +268,6 @@ Après une construction réussie, suivez le planning des têtes dans les instruc
 
 Si l’analyse échoue ou ne trouve aucune disposition exploitable améliorant le résultat, la construction utilise le modèle normal à une seule tête et affiche sa couleur de départ, ses instructions de changement de couleur et un message explicatif. Changer d’image annule l’analyse en cours ; reconstruisez le modèle pour la nouvelle image.
 
-Pour les séquences, les fenêtres, la profondeur de recherche et le déroulement complet, consultez [Impression multi-têtes](multi-head-printing).
+Les impressions d’étalonnage utilisent le même nombre de têtes tant que le mode multi-têtes est activé ; consultez [Méthodes d’étalonnage](calibration-workflows). Pour les séquences, les fenêtres, la profondeur de recherche et le déroulement complet, consultez [Impression multi-têtes](multi-head-printing).
 
 Suite : [Peinture à plat](flat-paint), [Méthodes d’étalonnage](calibration-workflows) ou [Génération et export](generating-exporting-output).

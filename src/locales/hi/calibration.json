@@ -186,7 +186,7 @@
             "discriminator": "भेदकारी",
             "fallback": "फ़ॉलबैक"
         },
-        "boardSummary": "{{width}} x {{height}} mm / {{targets}} / {{candidates}}",
+        "boardSummary": "{{width}} × {{height}} mm / {{targets}} / {{candidates}}",
         "targetCount_one": "{{count}} लक्ष्य",
         "targetCount_other": "{{count}} लक्ष्य",
         "candidateCount_one": "{{count}} विकल्प",
@@ -357,5 +357,23 @@
         "photoSampleFailed": "फ़ोटो से नमूने नहीं लिए जा सके",
         "matrixSaveFailed": "परत संयोजन अंशांकन मैट्रिक्स सहेजा नहीं जा सका",
         "matrixDeleteFailed": "परत संयोजन अंशांकन मैट्रिक्स मिटाया नहीं जा सका"
+    },
+    "heads": {
+        "empty": "खाली",
+        "headLoad": "H{{head}} {{filament}}",
+        "headSwap": "H{{head}} {{from}} → {{to}}",
+        "beforePrinting": "प्रिंट से पहले",
+        "noPause": "रुकने की ज़रूरत नहीं: सभी फ़िलामेंट हेड पर आ जाते हैं।",
+        "pauseAtLayer": "लेयर {{layer}} पर रुकें (M600), फिर दोबारा लोड करें:",
+        "hdBatchHint": "आपके हेड पर आने वाले हर बैच के लिए एक 3MF। ज़रूरत हो तो हर बैच बेस के ऊपर एक बार रुकता है ताकि आप वेज के रंग लोड कर सकें।",
+        "hdPrinterInfo": "{{heads}}-हेड प्रिंटर (मल्टी-हेड मोड से)। वेज: {{wedges}} · बैच: {{batches}}",
+        "batchTitle": "बैच {{index}} / {{total}}",
+        "batchWedges": "वेज: {{wedges}}",
+        "saved": "सहेजा गया",
+        "slicerHint": "स्लाइसर में {{heads}}-हेड प्रिंटर प्रोफ़ाइल चुनें। हर हेड वह फ़िलामेंट दिखाता है जिससे वह शुरू होता है।",
+        "proofSchedule": "हेड का कार्यक्रम ({{heads}} हेड)",
+        "matrixChoose": "प्रोफ़ाइल क्रम में 2–{{max}} चुनें।",
+        "matrixPinned": "{{heads}}-हेड प्रिंटर (मल्टी-हेड मोड से): बोर्ड की हर परत में कोई भी फ़िलामेंट लग सकता है, इसलिए हर फ़िलामेंट को अपना हेड चाहिए। इसलिए बोर्ड में अधिकतम {{max}} फ़िलामेंट होते हैं, जो बिना रुके प्रिंट होते हैं।",
+        "matrixTooMany": "यह मैट्रिक्स {{filaments}} फ़िलामेंट इस्तेमाल करता है, जो आपके {{heads}} हेड से ज़्यादा हैं, इसलिए यह सिंगल-नोज़ल/AMS फ़ाइल के रूप में डाउनलोड होता है।"
     }
 }

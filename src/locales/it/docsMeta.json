@@ -4,27 +4,31 @@
     "description": "Dimensioni fisiche, pile di colori manuali, mesh e controlli dell’anteprima."
   },
   "auto-paint": {
-    "title": "Controlli Auto-paint",
+    "title": "Controlli della pittura automatica",
     "description": "Dati dei filamenti, dettagli stampabili, corrispondenza, limiti di altezza e affidabilità."
   },
   "calibration-theory": {
     "title": "Teoria della calibrazione",
-    "description": "Ottica e matematica della calibrazione di distanza di copertura, Palette Proof e Stack Matrix."
+    "description": "Ottica e matematica della calibrazione con distanza di copertura, prova di tavolozza e matrice di pile."
   },
   "calibration-workflows": {
     "title": "Flussi di calibrazione",
     "description": "Scegli uno strumento di calibrazione, impara i controlli e scopri quali misure valgono per la prossima stampa."
   },
+  "community-profiles": {
+    "title": "Profili e tavolozze della community",
+    "description": "Scarica profili filamento e tavolozze dei produttori condivisi da altri utenti e scopri quando calibrare i tuoi."
+  },
   "dedithering-cleanup": {
     "title": "Rimozione dithering e pulizia",
-    "description": "Pulizia dei vicini per colore esatto e relativi effetti su puntini, bordi, trasparenza e isole stampabili."
+    "description": "Rimozione dithering, pulizia dei colori e anteprima per dimensione dell’ugello con unione delle zone strette, e i loro effetti su puntini, bordi, trasparenza e dettagli stampabili."
   },
   "faq": {
     "title": "Domande frequenti",
     "description": "Risposte brevi alle domande comuni su Kromacut."
   },
   "flat-paint": {
-    "title": "Flat Paint",
+    "title": "Pittura piatta",
     "description": "Rilievo a gradini, supporti trasparenti a faccia in giù e lastre esposte a faccia in su."
   },
   "generating-exporting-output": {

@@ -1,88 +1,17 @@
 /**
- * Standalone perceptual color difference (CIEDE2000) on sRGB triplets.
+ * Perceptual color difference (CIEDE2000) on sRGB triplets and Lab values.
  *
- * This is a leaf module that depends only on Math. Calibration math needs ΔE00
- * but cannot import it from `autoPaint.ts` — `autoPaint` already imports from
- * `calibration`, so the reverse would be a cycle. Keeping the implementation
- * here lets the optical/calibration code share one perceptual metric without
- * pulling in the heavy auto-paint module.
- *
- * NOTE: `autoPaint.ts` and `nextBestColor.ts` still carry their own rgbToLab /
- * CIEDE2000 copies. Consolidating all of them onto this leaf is a worthwhile
- * follow-up cleanup, intentionally left out of the calibration redesign to keep
- * the optimizer hot path untouched.
+ * Depends only on `colorSpace.ts`. Calibration math needs ΔE00 but cannot import it from
+ * `autoPaint.ts` — `autoPaint` already imports from `calibration`, so the reverse would be a
+ * cycle. Keeping the implementation here lets the optical/calibration code share one perceptual
+ * metric without pulling in the heavy auto-paint module. The Lab conversions live in
+ * `colorSpace.ts` and are re-exported here for existing callers.
  */
 
-export type Lab = { L: number; a: number; b: number };
-export type Rgb = [number, number, number];
+import { rgbToLab, type Lab, type Rgb } from './colorSpace.ts';
 
-/** Convert an sRGB triplet (0-255) to CIE Lab (D65). */
-export function rgbToLab([r, g, b]: Rgb): Lab {
-    let rl = r / 255;
-    let gl = g / 255;
-    let bl = b / 255;
-
-    rl = rl > 0.04045 ? Math.pow((rl + 0.055) / 1.055, 2.4) : rl / 12.92;
-    gl = gl > 0.04045 ? Math.pow((gl + 0.055) / 1.055, 2.4) : gl / 12.92;
-    bl = bl > 0.04045 ? Math.pow((bl + 0.055) / 1.055, 2.4) : bl / 12.92;
-
-    rl *= 100;
-    gl *= 100;
-    bl *= 100;
-
-    const x = rl * 0.4124564 + gl * 0.3575761 + bl * 0.1804375;
-    const y = rl * 0.2126729 + gl * 0.7151522 + bl * 0.072175;
-    const z = rl * 0.0193339 + gl * 0.119192 + bl * 0.9503041;
-
-    const refX = 95.047;
-    const refY = 100.0;
-    const refZ = 108.883;
-
-    let xr = x / refX;
-    let yr = y / refY;
-    let zr = z / refZ;
-
-    const epsilon = 0.008856;
-    const kappa = 903.3;
-
-    xr = xr > epsilon ? Math.cbrt(xr) : (kappa * xr + 16) / 116;
-    yr = yr > epsilon ? Math.cbrt(yr) : (kappa * yr + 16) / 116;
-    zr = zr > epsilon ? Math.cbrt(zr) : (kappa * zr + 16) / 116;
-
-    return {
-        L: 116 * yr - 16,
-        a: 500 * (xr - yr),
-        b: 200 * (yr - zr),
-    };
-}
-
-/** Convert CIE Lab (D65) to clamped sRGB. Preserve fractions for continuous model blending. */
-export function labToRgb({ L, a, b }: Lab, quantize = true): Rgb {
-    const fy = (L + 16) / 116;
-    const fx = a / 500 + fy;
-    const fz = fy - b / 200;
-    const epsilon = 0.008856;
-    const kappa = 903.3;
-    const inverse = (value: number) => {
-        const cube = value ** 3;
-        return cube > epsilon ? cube : (116 * value - 16) / kappa;
-    };
-
-    const x = (95.047 * inverse(fx)) / 100;
-    const y = (100 * inverse(fy)) / 100;
-    const z = (108.883 * inverse(fz)) / 100;
-    const linear = [
-        x * 3.2404542 + y * -1.5371385 + z * -0.4985314,
-        x * -0.969266 + y * 1.8760108 + z * 0.041556,
-        x * 0.0556434 + y * -0.2040259 + z * 1.0572252,
-    ];
-    const encode = (value: number) => {
-        const srgb = value <= 0.0031308 ? 12.92 * value : 1.055 * value ** (1 / 2.4) - 0.055;
-        const channel = Math.max(0, Math.min(1, srgb)) * 255;
-        return quantize ? Math.round(channel) : channel;
-    };
-    return [encode(linear[0]), encode(linear[1]), encode(linear[2])];
-}
+export type { Lab, Rgb } from './colorSpace.ts';
+export { labToRgb, rgbToLab, srgbChannelsToLab } from './colorSpace.ts';
 
 function labHueDegrees(a: number, b: number): number {
     return ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360;
@@ -130,6 +59,16 @@ export function deltaE2000LabWithinRadiusPrepared(
     maximumDistance: number
 ): number {
     return deltaE2000LabInternal(lab1, lab2, Math.max(0, maximumDistance), chroma1, chroma2);
+}
+
+/** Use exact Math.hypot chromas when scoring many pairs from the same palette. */
+export function deltaE2000LabWithChroma(
+    lab1: Lab,
+    lab2: Lab,
+    chroma1: number,
+    chroma2: number
+): number {
+    return deltaE2000LabInternal(lab1, lab2, Infinity, chroma1, chroma2);
 }
 
 function deltaE2000LabInternal(

@@ -18,6 +18,8 @@
  *
  * Deterministic and React-free; the border tool runs it in a worker.
  */
+import { STORAGE_KEYS } from './storageKeys.ts';
+import { readStorage, writeJsonStorage } from './storedPreference.ts';
 
 export type BorderPosition = 'outside' | 'inside' | 'center';
 export type BorderCorners = 'round' | 'square';
@@ -40,7 +42,7 @@ export interface BorderPadding {
     bottom: number;
 }
 
-export interface ShapeBorderResult {
+interface ShapeBorderResult {
     /** RGBA bytes of the bordered image, `width × height`. */
     pixels: Uint8ClampedArray;
     width: number;
@@ -54,10 +56,10 @@ export interface ShapeBorderResult {
 export const BORDER_WIDTH_MIN = 1;
 export const BORDER_WIDTH_MAX = 64;
 /** 4 px is 0.4 mm at the default 0.1 mm/pixel, about one extrusion line wide. */
-export const BORDER_WIDTH_DEFAULT = 4;
+const BORDER_WIDTH_DEFAULT = 4;
 
 /** Width that grows outward and width that covers the shape, for one position. */
-export function splitBorderWidth(
+function splitBorderWidth(
     width: number,
     position: BorderPosition
 ): { outer: number; inner: number } {
@@ -78,7 +80,7 @@ const roundLimit = (k: number) => k * k + k;
  * above the limit so the grid stays small integers (at most 64² + 65 for the widest border).
  * Square is a separable box dilation. Both are linear in the cell count.
  */
-export function dilate(
+function dilate(
     sources: Uint8Array,
     width: number,
     height: number,
@@ -240,7 +242,7 @@ function squaredDistance(
 }
 
 /** Rows and columns the outward part of the border needs beyond each side of the image. */
-export function borderPadding(
+function borderPadding(
     data: Uint8ClampedArray,
     width: number,
     height: number,
@@ -793,7 +795,7 @@ export interface BorderToolPrefs {
     holes: boolean;
 }
 
-export const BORDER_PREFS_STORAGE_KEY = 'kromacut.ui.borderTool.v1';
+export const BORDER_PREFS_STORAGE_KEY = STORAGE_KEYS.borderTool;
 export const DEFAULT_BORDER_PREFS: BorderToolPrefs = {
     width: BORDER_WIDTH_DEFAULT,
     position: 'outside',
@@ -829,25 +831,15 @@ export function parseBorderPrefs(raw: string | null): BorderToolPrefs {
 }
 
 export function loadBorderPrefs(): BorderToolPrefs {
-    try {
-        return parseBorderPrefs(localStorage.getItem(BORDER_PREFS_STORAGE_KEY));
-    } catch {
-        return { ...DEFAULT_BORDER_PREFS };
-    }
+    return parseBorderPrefs(readStorage(BORDER_PREFS_STORAGE_KEY));
 }
 
 export function saveBorderPrefs(prefs: BorderToolPrefs): void {
-    try {
-        localStorage.setItem(
-            BORDER_PREFS_STORAGE_KEY,
-            JSON.stringify({
-                width: prefs.width,
-                position: prefs.position,
-                corners: prefs.corners,
-                holes: prefs.holes,
-            })
-        );
-    } catch {
-        // Storage unavailable; the tool keeps the settings for this session.
-    }
+    // Storage unavailable: the tool keeps the settings for this session.
+    writeJsonStorage(BORDER_PREFS_STORAGE_KEY, {
+        width: prefs.width,
+        position: prefs.position,
+        corners: prefs.corners,
+        holes: prefs.holes,
+    });
 }

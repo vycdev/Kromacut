@@ -41,7 +41,7 @@ Lichter und Tiefen wirken auf breitere Bereiche als Weiß und Schwarz. Die Berei
 | Tönung | −100 bis +100 | Grün hinzufügen. | Magenta hinzufügen, Rot/Blau erhöhen und Grün verringern. | Korrigiert oder erzeugt einen Farbstich; kein gemessenes Kameraprofil. |
 | Klarheit | −100 bis +100 | Lokalen Kontrast abschwächen. | Lokalen Kontrast und Kanten betonen. | Kann Kantenfarben oder Halos erzeugen, die quantisiert werden müssen. Stellt keine Details wieder her und verbreitert keine dünnen Linien. |
 
-Außer Belichtung und Farbton verwenden die Regler ganzzahlige Schritte. Alpha bleibt unverändert. Bei der Quantisierung ist das Alpha-Verhalten anders: Teiltransparente Pixel werden vollständig undurchsichtig.
+Außer Belichtung, die sich in Schritten von 0,01 bewegt, verwenden die Regler ganzzahlige Schritte. Alpha bleibt unverändert. Bei der Quantisierung ist das Alpha-Verhalten anders: Teiltransparente Pixel werden vollständig undurchsichtig.
 
 ## Vorschau und Anwenden
 
@@ -57,6 +57,7 @@ Die Unterscheidung ist wichtig:
 - **Bildfarben** beschreibt die zugrunde liegenden Pixel; die Farbfelder folgen daher nicht den laufenden Anpassungen.
 - Retuschierwerkzeuge bearbeiten das zugrunde liegende Bild; aktive Anpassungen wirken anschließend erneut darauf.
 - Die Rasterglättung liest das angepasste Bild. Übernimm die Anpassungen vorher, damit sie nicht zusätzlich auf das verarbeitete Ergebnis wirken.
+- **Schwellen anwenden** und **Schmale Bereiche verschmelzen** lesen ebenfalls das angepasste Bild, übernehmen dann die Anpassungen und setzen die Regler zurück, so wie **Anwenden**.
 
 Der verlässliche Ablauf lautet **Anpassungen vorprüfen → Anpassungen anwenden → quantisieren → prüfen/bereinigen → 3D erstellen**. Schneide das Bild nach Möglichkeit vorher zu und skaliere es vorher.
 
@@ -68,8 +69,8 @@ Wiederholtes Anwenden wirkt auf das bereits bearbeitete Bild. Dadurch können si
 
 ## Tastenkürzel für den 2D-Verlauf
 
-Mit **Strg+Z** (**Cmd+Z** unter macOS) machen Sie eine Bildbearbeitung rückgängig; **Strg+Umschalt+Z** (**Cmd+Umschalt+Z**) stellt sie wieder her. Unter Windows und Linux stellt auch **Strg+Y** sie wieder her. Die Kürzel gelten im 2D-Modus außerhalb von Textfeldern, Zahlenfeldern, Dialogen und geöffneten Menüs oder Listen. Beim Zuschneiden und Verarbeiten sind sie deaktiviert; im 3D-Reiter verändern sie das Bild nicht.
+Mit **Strg+Z** (**Cmd+Z** unter macOS) machst du eine Bildbearbeitung rückgängig; **Strg+Umschalt+Z** (**Cmd+Umschalt+Z**) stellt sie wieder her. Unter Windows und Linux stellt auch **Strg+Y** sie wieder her. Die Kürzel gelten im 2D-Modus außerhalb von Textfeldern, Zahlenfeldern, Dialogen und geöffneten Menüs oder Listen. Beim Zuschneiden und Verarbeiten sind sie deaktiviert; im 3D-Reiter verändern sie das Bild nicht.
 
-Warten Sie, bis Quantisierung oder Dedithering abgeschlossen sind, bevor Sie ein anderes Bild importieren oder bearbeiten. Ergebnisse älterer Bearbeitungen werden verworfen, wenn sich das Bild inzwischen geändert hat oder eine weitere Verarbeitung gestartet wurde.
+Warte, bis Quantisierung oder Dedithering abgeschlossen sind, bevor du ein anderes Bild importieren oder bearbeiten. Ergebnisse älterer Bearbeitungen werden verworfen, wenn sich das Bild inzwischen geändert hat oder eine weitere Verarbeitung gestartet wurde.
 
 Weiter: [Farben reduzieren](reducing-colors).

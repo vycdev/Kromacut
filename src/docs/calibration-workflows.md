@@ -1,40 +1,40 @@
 ---
-title: Calibration Workflows
+title: Calibration workflows
 slug: calibration-workflows
 order: 65
 description: Choose a calibration tool, read its controls, and understand which measurements apply to your next print.
 ---
 
-# Calibration Workflows
+# Calibration workflows
 
 Calibration helps Auto-paint predict what stacked filament will look like. It is not printer calibration: these tools do not tune extrusion, temperatures, bed leveling, or nozzle settings. Use a reliable slicer setup first, then measure the same materials and viewing conditions you intend to use for artwork.
 
-Open **3D → Auto-paint → Calibrate**. The dialog contains **Hiding Distance**, **Palette Proof**, and **Stack Matrix**. They measure different things, and can be used together.
+Open **3D → Auto-paint → Calibrate**. The dialog contains **Hiding distance**, **Palette Proof**, and **Stack Matrix**. They measure different things, and can be used together.
 
 ![Three calibration paths: a wedge measures filament opacity, a Palette Proof compares a few artwork colors, and a photographed Stack Matrix measures many recipes. All inform the predicted colors and printable stack.](20_calibration_choices.svg)
 
 | Tool            | Use it when                                       | What you provide                                      | What can change afterward                                                               |
 | --------------- | ------------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Hiding Distance | A filament's opacity is unknown or only estimated | The first wedge patch that matches its reference rail | HD, channel estimates, transition thickness, total height, and swap plan                |
+| Hiding distance | A filament's opacity is unknown or only estimated | The first wedge patch that matches its reference rail | HD, channel estimates, transition thickness, total height, and swap plan                |
 | Palette Proof   | A few colors in one artwork matter most           | Closest printed candidates and match quality          | Local color predictions and stack preferences; potentially order, heights, and geometry |
 | Stack Matrix    | You want measured colors for many short recipes   | A correctly aligned frontlit photograph               | Measured recipe predictions, local interpolation, and a validated physical fit          |
 
 None of these tools increases your printer's XY resolution or makes every target color achievable. A well-calibrated profile can still have a limited gamut. For the underlying model, see [Calibration theory](calibration-theory).
 
-## Prepare And Protect Your Filament Profile
+## Prepare and protect your filament profile
 
 A filament row describes a real spool, not a desired image color.
 
-| Control                  | What it does                                                                                              | Important consequence                                                                                                                 |
-| ------------------------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Color swatch / Hex       | Sets the filament's nominal opaque color                                                                  | Changing it deactivates a wedge calibration measured for the old color. It also changes compatibility with saved appearance evidence. |
-| Name                     | Gives the spool a readable label                                                                          | A label change does not change its optics. Save the edit before tracking proofs or matrices.                                          |
-| HD field                 | Enters frontlit hiding distance in mm, from 0.01 to 2                                                     | A larger HD generally needs more thickness to hide the substrate. Committing a manual value clears the wedge calibration.             |
-| Status chip              | Shows Estimate, or a measured calibration's quality label. Click it for the row's HD menu                 | Hover to inspect channel HD values. The label is not a guarantee that a finished artwork will match its source.                       |
-| Calibrate this filament… | In the status chip menu, opens calibration with this filament already selected                            | Same wedge workflow as **Calibrate**, starting from this spool.                                                                       |
-| Estimate HD from color   | In the status chip menu, estimates HD from the swatch color                                               | Useful as a starting point, not a measurement. It replaces any existing wedge calibration.                                            |
-| Convert from TD…         | In the status chip menu, converts a conventional backlit/lithophane TD to HD using approximately TD × 0.1 | Enter a conventional TD here, not in the HD field. The converted value is an estimate and replaces the wedge calibration.             |
-| Add Filament / trash     | Adds or removes a spool from the working set                                                              | The available physical colors and evidence compatibility can change.                                                                  |
+| Control                        | What it does                                                                                              | Important consequence                                                                                                                 |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Color swatch / Hex             | Sets the filament's nominal opaque color                                                                  | Changing it deactivates a wedge calibration measured for the old color. It also changes compatibility with saved appearance evidence. |
+| Name                           | Gives the spool a readable label                                                                          | A label change does not change its optics. Save the edit before tracking proofs or matrices.                                          |
+| HD field                       | Enters frontlit hiding distance in mm, from 0.01 to 2                                                     | A larger HD generally needs more thickness to hide the substrate. Committing a manual value clears the wedge calibration.             |
+| Status chip                    | Shows Estimate (wand icon on narrow phones), or a measured calibration's quality label. Click it for the row's HD menu                 | Hover to inspect channel HD values. The label is not a guarantee that a finished artwork will match its source.                       |
+| Calibrate this filament…       | In the status chip menu, opens calibration with this filament already selected                            | Same wedge workflow as **Calibrate**, starting from this spool.                                                                       |
+| Estimate HD from color         | In the status chip menu, estimates HD from the swatch color                                               | Useful as a starting point, not a measurement. It replaces any existing wedge calibration.                                            |
+| Convert from TD…               | In the status chip menu, converts a conventional backlit/lithophane TD to HD using approximately TD × 0.1 | Enter a conventional TD here, not in the HD field. The converted value is an estimate and replaces the wedge calibration.             |
+| Add filament / Remove filament | Adds or removes a spool from the working set                                                              | The available physical colors and evidence compatibility can change.                                                                  |
 
 Use the profile toolbar under **Filaments** to keep a named, unchanged set before recording appearance evidence:
 
@@ -45,11 +45,11 @@ Use the profile toolbar under **Filaments** to keep a named, unchanged set befor
 - **Import:** loads filament files. **Export** backs up a clean named profile, including its proof judgments and matrix measurements, as `.kfil`. Desktop export opens Save As; web export follows the browser's download behavior.
 - **Delete selected profile:** removes the saved profile and its evidence. Export a backup first if you may need it again.
 
-An **unsaved changes** indicator means the working set differs from the selected profile. Save or overwrite it before creating a matrix or recording proof results. Exporting while dirty creates an “unsaved edits” profile without the old appearance history; it is not a full backup of that history. Templates are read-only starting sets, so save your own copy before calibrating. See [profile file formats and import handling](settings-and-controls#filament-profile-files).
+An **unsaved changes** indicator means the working set differs from the selected profile. Save or overwrite it before creating a matrix or recording proof results. Exporting while dirty creates an “unsaved edits” profile without the old appearance history; it is not a full backup of that history. See [profile file formats and import handling](settings-and-controls#filament-profile-files).
 
-## Hiding Distance: Read A Wedge
+## Hiding distance: Read a wedge
 
-### 1. Select Filaments And Bases
+### 1. Select filaments and bases
 
 Select one or several filaments, or use **Select all / Deselect all**, then choose **Next: Base**.
 
@@ -59,7 +59,7 @@ Select one or several filaments, or use **Select all / Deselect all**, then choo
 
 Switching Quick/Accurate resets the base selection to the mode's recommendations. Accurate mode is useful when you can compare the same material over more than one substrate, not simply because its name promises a universally better result.
 
-### 2. Set The Wedge And Print It
+### 2. Set the wedge and print it
 
 ![A calibration wedge has increasingly thick patches next to an opaque reference rail; the first identical patch supplies the measurement.](07_calibration_wedge.svg)
 
@@ -71,18 +71,20 @@ Switching Quick/Accurate resets the base selection to the mode's recommendations
 | 3MF (multi-material)      | Includes all selected reads with their real filament/base assignments in one file. Verify the slicer's material mapping.                                                                       |
 | Download                  | Exports the current wedge plan. The results step uses that plan's layer height and base choices, not an unrelated later edit.                                                                  |
 
-Use the displayed **regular layer height**, **first-layer height**, and **swap after layer / Z** exactly. The first-layer height comes from the print settings; the wedge's own Layer height control is separate from the regular 3D model setting. Do not scale the model in Z. **Next: Enter Results** opens the reading step; downloading does not send anything to the printer.
+Use the displayed **regular layer height**, **first-layer height**, and **swap after layer / Z** exactly. The first-layer height comes from the print settings; the wedge's own Layer height control is separate from the regular 3D model setting. Do not scale the model in Z. **Next: Enter results** opens the reading step; downloading does not send anything to the printer.
 
 On desktop, both wedge formats open **Save As**; in the browser, they use the normal download behavior. Wait for the export to finish before changing settings or entering results. Cancelling Save As or a failed export leaves the previous successfully downloaded wedge plan unchanged; if saving fails, an error appears so you can retry.
 
-### 3. Compare And Save
+**Multi-head printers:** with **Multi-head mode** on in Auto-paint, **3MF** splits the selected reads into batches that fit on your heads, with a **Download 3MF** button for each batch. Before printing, load the listed filament into each numbered head. When the bases and wedge colors don't all fit at once, the batch pauses once (M600) at the first wedge layer: reload only the marked heads, then resume. In the slicer, select a printer profile with the same number of heads; each head shows the filament it starts with. **STL** works as on any printer.
+
+### 3. Compare and save
 
 View the printed wedge face-up under your intended front lighting. The tab marks the one-layer end. Compare each patch to the reference rail beside it, not to a phone photograph or an on-screen swatch.
 
 - **Match:** enter the first patch number that looks identical to the rail. This is a patch's added filament-layer count, not the printer's absolute layer number.
 - **Merge (optional):** enter the last patch that still looked different from the preceding patch. This checks the fitted curve; it is not a second required opacity measurement. A merge value later than Match receives a warning.
 - **Predicted swatches / HD / confidence / diagnostics:** show the result inferred from your reads. These are feedback, not extra measurements you must supply.
-- **Save calibration:** applies complete, usable filament measurements. A blank filament is **Not entered** and stays unchanged. A partly entered Accurate filament is **Won't save** until every chosen base has a Match value. You can save other complete filaments without finishing the whole sheet.
+- **Save calibration** (shown as **Save N of M** when some filaments are skipped): applies complete, usable filament measurements. A blank filament is **Not entered** and stays unchanged. A partly entered Accurate filament is **Won't save** until every chosen base has a Match value. You can save other complete filaments without finishing the whole sheet.
 
 If even the last patch differs from the rail, do not call it a match just to finish: make a longer wedge. If the first patch already matches, a finer, printable layer height or a more contrasting base can make the measurement more informative. Reads at the ends of the available range have lower confidence.
 
@@ -90,7 +92,7 @@ Recalibrating a filament replaces its previous wedge result. To combine several 
 
 **Back** lets you revisit the wizard steps. Closing the dialog resets unsaved wedge selections and reads, so save usable results before leaving. If several complete multi-base reads trigger a session fit, wait for it to finish before saving; the pending calculation is not another measurement you need to enter.
 
-### Printed Example: Eight Filaments
+### Printed example: Eight filaments
 
 ![Eight printed HD wedges with stepped patches beside opaque reference rails, ordered white, black, pink, yellow, orange, purple, cyan, and green from left to right.](hd-wedges-eight-colors-2026-09-13.jpg)
 
@@ -98,11 +100,11 @@ This real calibration print was completed on 13 September 2026. The white and co
 
 Use the photo to recognize the patch-and-rail layout and the progression toward opacity, not to copy Match numbers or sample calibrated colors. Camera exposure, white balance, lighting, and your display can change the apparent match. Read your own physical print beside its rail under consistent front lighting.
 
-## Palette Proof: Compare Artwork Colors
+## Palette Proof: Compare artwork colors
 
 A proof prints several candidates from the current Auto-paint stack. A **prefix** means the foundation and every layer above it up to a chosen stopping height. Proofs compare printable stopping heights, not arbitrary independent mixtures of the spools.
 
-### Choose Targets And Candidates
+### Choose targets and candidates
 
 First let Auto-paint finish computing a result with at least two eligible printable prefixes. You do not need to build the artwork's 3D mesh first. Save its named filament profile, then open **Palette Proof**.
 
@@ -119,7 +121,7 @@ First let Auto-paint finish computing a result with at least two eligible printa
 
 Selected colors stay bright wherever they occur in the image; unselected regions dim. Picking a target does not recolor the source or force it into the printer's gamut. Reducing the target count can drop priorities beyond that count.
 
-### Print And Identify The Coupon
+### Print and identify the coupon
 
 ![Each target has candidate patches that stop at different heights above a shared continuous foundation.](09_palette_proof.svg)
 
@@ -127,7 +129,9 @@ The **Proof map** and **Results** views use one target per row, with candidates 
 
 **Download 3MF** exports the coupon and, for a clean named profile, saves its identity and recipe map. After saving, the target selection and counts are locked so results cannot silently refer to a different print. Keep it face-up at 100% scale, use the embedded regular and first-layer heights, verify filament assignments, and use the missing top-left corner to orient it. The default 8-target × 5-candidate coupon is 44 × 68 mm. It has touching 8 mm patches over a continuous foundation, so boundaries can be less obvious than in the on-screen grid.
 
-### Record What You Actually See
+With **Multi-head mode** on, the proof shows a **Head schedule**: the filament to load on each head and any reload pauses. The 3MF prints each layer on its scheduled head and adds an M600 pause at each reload.
+
+### Record what you actually see
 
 Open **Results**, compare the printed candidates with the displayed target under consistent viewing conditions, and select the closest patch. Select multiple patches if tied. Then describe the match:
 
@@ -151,15 +155,15 @@ Saved results remain readable without the original image. Downloading a saved pr
 
 Proof judgments can alter nearby predicted colors, stack rankings, and eventually printed heights. They do not change the actual material assigned to exported layers or overwrite the spool's HD calibration. A single result does not establish a globally accurate palette. The broader fit has evidence and held-out validation gates; local judgments can be useful even when that fit is not active.
 
-## Stack Matrix: Photograph Known Recipes
+## Stack Matrix: Photograph known recipes
 
-### Plan The Board
+### Plan the board
 
-Save an unchanged named profile first. Set the intended **Layer height** and **First layer** in 3D print settings before selecting **New matrix**. The Hiding Distance wedge's layer-height field does not control matrices.
+Save an unchanged named profile first. Set the intended **Layer height** and **First layer** in 3D print settings before selecting **New matrix**. The Hiding distance wedge's layer-height field does not control matrices.
 
 | Control                               | Effect on the board                                                                                                                                                                                                               |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Filament swatches                     | Select 2–8 filaments in profile order. Only these materials supply recipe layers.                                                                                                                                                 |
+| Filament swatches                     | Select 2–8 filaments in profile order, at most one per head in Multi-head mode. Only these materials supply recipe layers.                                                                                                        |
 | Max color thickness (mm)              | Caps the color region above the one-layer foundation. Rounded down to whole regular print layers, from 1 to 64 layers. At 0.04 mm, a 0.40 mm cap allows recipes up to 10 layers.                                                  |
 | Maximum cells                         | Caps the number of recipes: 64, 144, 256, 400, 625, 1,024, 1,296, 1,600, or 2,025. A larger board samples more recipes but uses more bed area and printing time.                                                                  |
 | Planned material-change budget        | Limits the planner's material-change estimate, including the corner references. Choose 40–640 changes or No planner limit. This is not a duration estimate or a guarantee of the slicer's final swap count.                       |
@@ -192,7 +196,9 @@ On desktop, cancelling Save As does not create a new saved plan. In the browser,
 
 Print face-up at 100% scale with the exact layer heights and filament assignments. A first layer below the regular layer height is normalized to the regular height. The foundation remains one layer at that effective first-layer height; it is not thickened to reach an opacity target. Older saved boards retain their original foundation, including any extra foundation layers. This is a physical calibration artifact, so changing its Z scale or material mapping invalidates what the cells are supposed to measure.
 
-### Load And Align A Photo
+With **Multi-head mode** on, every matrix layer can need every filament, so you can choose at most as many filaments as you have heads. Each filament prints on its own head, with no pauses. A saved board with more filaments than heads downloads as a single-nozzle/AMS file.
+
+### Load and align a photo
 
 Select the printed board in the saved-matrix dropdown, then **Choose photo** or drop an image onto the photo area. Photograph under diffuse front lighting without strong glare. The file must be decodable by the app; a camera RAW file is not a substitute for a normally viewable image export. If a photo cannot be read, for example because it is damaged or only partly downloaded, Kromacut shows an error and keeps any photo already loaded.
 
@@ -211,7 +217,7 @@ Select the printed board in the saved-matrix dropdown, then **Choose photo** or 
 
 Do not place handles on the last recipe cells or on the physical outside corners. The blue board outline should extend half a cell beyond each marker center. Check the **Perspective-corrected preview**: cells should look square and match the printed layout. The app samples inset centers to avoid cell boundaries, but a shifted grid still assigns the wrong colors to recipes.
 
-### Decide How To Sample, Then Save
+### Decide how to sample, then save
 
 **Reference marker correction** is off by default. Off retains the photograph's sampled colors, including its camera color cast. On applies per-channel gains estimated by comparing the four photographed markers with their predicted recipe colors. It can reduce a broad cast or brightness bias, but it does not independently measure the room's lighting and does not repair shadows or glare. Incorrect marker predictions can also bias the result. A brighter preview is not proof of a more accurate measurement.
 
@@ -221,7 +227,7 @@ The **Extracted LUT preview** shows the colors that will be stored, one swatch p
 
 **New matrix** starts another board; **Back to saved matrices** returns to existing records. **Delete Stack Matrix** removes the selected board and its evidence. Completed compatible boards can contribute together, so you do not need to delete an older board just because you measured a new one.
 
-## Which Evidence Applies To My Next Print?
+## Which evidence applies to my next print?
 
 ![A three-layer recipe measured at 0.08 mm is not the same physical recipe as three layers at 0.04 mm. Existing HD can still supply a thickness-based estimate, but matching layer counts do not make matrix colors transferable.](23_calibration_scope.svg)
 
@@ -236,12 +242,12 @@ Changing from 0.08 to 0.04 mm does not reinterpret a photographed three-layer re
 
 A different first-layer height does not automatically disable every matrix. Matrices preserve their original foundation, and reuse depends on whether the generated backing meets the measured or supported-equivalent conditions. Do not assume that the same top filament, or the same total thickness, is enough. See [prediction uncertainty](calibration-theory#prediction-uncertainty) for the bounded backing-transfer and same-filament continuation rules.
 
-## Read Confidence Without Overclaiming Accuracy
+## Read confidence without overclaiming accuracy
 
-The filament status chip, **Result Confidence**, and **Appearance model / Prediction confidence** describe different things:
+The filament status chip, **Result confidence**, and **Appearance model / Prediction confidence** describe different things:
 
 - **Filament confidence** concerns how well a wedge measurement was constrained. Edge-of-range reads, disagreement, or aging reduce it. Estimate means no active wedge measurement.
-- **Result Confidence** combines Calibration, Coverage, and Compression. A high aggregate can coexist with entirely simulated recipe colors.
+- **Result confidence** combines Calibration, Coverage, and Compression. A high aggregate can coexist with entirely simulated recipe colors.
 - **Appearance model** identifies available empirical evidence and fitting status. Counts of compared stacks, anchors, local neighborhoods, and Matrix LUT recipes tell you what actually informed the run.
 - **Prediction confidence** describes the support for the colors mapped into this image, including measured, interpolated, fitted, or simulated predictions. A measured recipe is still a camera or human observation under particular conditions, not a laboratory guarantee.
 

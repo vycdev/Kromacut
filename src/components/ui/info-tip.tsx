@@ -77,6 +77,7 @@ export function InfoTip({ label, children }: InfoTipProps) {
             </PopoverTrigger>
             <PopoverContent
                 side="top"
+                hideWhenDetached
                 aria-label={label}
                 className="w-64 p-3 text-xs leading-relaxed text-muted-foreground"
                 onOpenAutoFocus={(event) => event.preventDefault()}

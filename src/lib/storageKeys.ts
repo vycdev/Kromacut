@@ -1,0 +1,49 @@
+/**
+ * Every browser-storage key Kromacut uses, in one place, for the app and its tests. The keys are a
+ * user-data boundary: earlier releases wrote them, so a key is never renamed without a migration.
+ * That is also why three styles are in use (`kromacut.`, `kromacut:`, and the bare `theme`).
+ *
+ * This module imports nothing, so end-to-end specs can import it too.
+ */
+export const STORAGE_KEYS = {
+    /** Auto-paint settings and the working filament list (`autoPaintStorage.ts`). */
+    autoPaint: 'kromacut.autopaint.v1',
+    /** Saved filament profiles, until they move to IndexedDB (`profileStorage.ts`). */
+    autoPaintProfiles: 'kromacut.autopaint.profiles',
+    autoPaintProfilesInIndexedDb: 'kromacut.autopaint.profilesInIndexedDB',
+    autoPaintProfilesSource: 'kromacut.autopaint.profiles.source',
+    autoPaintLastProfileId: 'kromacut.autopaint.lastProfileId',
+    /** Custom palettes and the checked palettes (`paletteManager.ts`). */
+    palettes: 'kromacut.palettes',
+    palettesUnreadable: 'kromacut.palettes.unreadable',
+    palettesLastId: 'kromacut.palettes.lastId',
+    palettesSelected: 'kromacut.palettes.selected',
+    palettesSelectedIds: 'kromacut.palettes.selectedIds',
+    /** Layer heights, pixel size and smoothing (`printSettingsStorage.ts`). */
+    printSettings: 'kromacut:3d-print-settings',
+    cameraMode: 'kromacut:3d-camera-mode',
+    previewRenderMode: 'kromacut:3d-preview-mode',
+    previewColorMode: 'kromacut:3d-preview-color-mode',
+    desktopSlicer: 'kromacut:desktop-slicer',
+    autoPaintDiagnostics: 'kromacut:desktop-auto-paint-diagnostics',
+    experimentalMultiPlate: 'kromacut:experimental-multiplate',
+    experimentalWasm: 'kromacut:experimental-wasm',
+    notificationsEnabled: 'kromacut:notifications-enabled',
+    updateCheckOnStartup: 'kromacut:update-check-on-startup',
+    starPromptShown: 'kromacut:github-star-prompt-shown',
+    hasLaunched: 'kromacut.has-launched.v1',
+    /**
+     * `languagePreferences.ts` keeps its own copy: that file is an input to the translated diagram
+     * measurements (`scripts/diagram-inputs.mjs`), so editing it means measuring them again. A unit
+     * test keeps the two equal.
+     */
+    language: 'kromacut.language.v1',
+    imageColorsView: 'kromacut.ui.imageColors.v1',
+    collapsedGroups: 'kromacut.ui.collapsedGroups.v1',
+    resizeMode: 'kromacut.ui.resizeMode.v1',
+    borderTool: 'kromacut.ui.borderTool.v1',
+    roundEdgesTool: 'kromacut.ui.roundEdgesTool.v1',
+    theme: 'theme',
+} as const;
+
+export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];

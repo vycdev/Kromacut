@@ -9,9 +9,13 @@ description: Problemas habituales y qué probar primero.
 
 Empieza aquí cuando un resultado parezca incorrecto o un control esté desactivado.
 
-## Auto-paint es lento con una foto pequeña
+## La pintura automática es lenta con una foto pequeña
 
-Una foto pequeña sin cuantizar puede contener miles de colores distintos, evaluados para muchas pilas candidatas. Reduce colores en **2D → Ajustes de cuantización → Aplicar** (empieza con 16–32), desactiva las repeticiones o elige **Rápido / Compacto**. A partir de 1024 colores de destino, la coincidencia mejorada muestra consejos y espera a **Iniciar Auto-paint**. Usa **Cancelar Auto-paint** para detener la búsqueda; reiníciala o cambia los ajustes. El porcentaje no estima el tiempo restante. Consulta [Auto-paint](auto-paint).
+Una foto pequeña sin cuantizar puede contener miles de colores distintos, evaluados para muchas pilas candidatas. Reduce colores en **2D → Ajustes de cuantización → Aplicar** (empieza con 16–32), desactiva las repeticiones o elige **Rápido / Compacto**. A partir de 1024 colores de destino, la coincidencia mejorada muestra consejos y espera a **Iniciar pintura automática**. Usa **Cancelar pintura automática** para detener la búsqueda; reiníciala o cambia los ajustes. El porcentaje no estima el tiempo restante. Consulta [Pintura automática](auto-paint).
+
+## Una Imagen No Se Abre
+
+**No se pudo abrir la imagen** significa que el archivo no se pudo leer entero, normalmente porque está dañado o solo se descargó en parte. Se conserva la imagen actual. Kromacut rechaza un PNG dañado en todos los navegadores y en la aplicación de escritorio, aunque otro visor muestre una parte o una imagen en blanco. Vuelve a descargar o exportar el archivo y luego importa la nueva copia. Consulta [Cargar imágenes](loading-images). Las fotos HEIC del iPhone, los archivos TIFF, PSD y formatos similares solo se abren si el navegador puede decodificarlos; si no, el error indica el formato, así que guarda el archivo como PNG o JPEG. Los proyectos, perfiles de filamentos y paletas se abren con sus propios botones **Abrir proyecto** e **Importar**.
 
 ## Una Imagen Es Demasiado Grande Para Abrirla
 
@@ -63,7 +67,7 @@ Comprueba por separado **Modelo de apariencia**. Una puntuación global alta no 
 
 ## Una opción ha desactivado otra
 
-**Conservar separación de colores** y **Tramado de altura** siguen siendo excluyentes porque asignan los colores originales a las alturas imprimibles de forma distinta. **Malla suavizada** y **Pintura plana** pueden usarse juntas; reconstruye después de cambiar cualquiera de los ajustes. Consulta [Pintura plana](flat-paint) y [Pintura automática](auto-paint).
+**Conservar separación de colores** y **Tramado de altura** siguen siendo excluyentes porque asignan los colores originales a las alturas imprimibles de forma distinta. **Pintura plana** y **Modo multicabezal** se desactivan entre sí, igual que **Modo multicabezal** y **Pilas por región**. Desactivar **Correspondencia de color mejorada** también desactiva **Conservar separación de colores** y **Tramado de altura**. **Malla suavizada** y **Pintura plana** pueden usarse juntas; reconstruye después de cambiar cualquiera de los ajustes. Consulta [Pintura plana](flat-paint) y [Pintura automática](auto-paint).
 
 ## La separación de colores no encuentra resultado
 
@@ -111,10 +115,10 @@ Un aviso de que se ha creado un modelo normal de un solo cabezal significa que e
 
 ## El recorte o las ediciones han ido demasiado lejos
 
-Usa **Deshacer**. Rehacer está disponible si deshaces demasiado.
+Usa **Deshacer**. Rehacer está disponible si deshaces demasiado. Deshacer no retrocede más allá de cargar una imagen nueva o el ejemplo, porque eso inicia un proyecto nuevo; para recuperar el trabajo anterior, abre el proyecto `.kproj` que guardaste.
 
 ## La aplicación se ha cerrado inesperadamente o se ha recargado
 
-Vuelve a abrir Kromacut en el mismo navegador o en la misma aplicación de escritorio. La última imagen de trabajo vuelve con hasta 30 pasos de Deshacer y 30 de Rehacer. Los ajustes sin aplicar, las selecciones de recorte, los borradores de texto y los modelos 3D generados no vuelven, así que genera el modelo de nuevo. No se restaura nada después de **Quitar imagen**, en una ventana privada que descarta los datos del sitio ni después de borrar los datos de la aplicación o del navegador. Consulta [Deshacer, descargar y borrar](loading-images#undo-download-and-clear).
+Si Kromacut muestra **Algo salió mal**, haz clic en **Recargar**. Si una creación o exportación indica **No hay memoria suficiente**, cierra otras pestañas o cambia el tamaño de la imagen o reduce sus colores, y vuelve a intentarlo. Vuelve a abrir Kromacut en el mismo navegador o en la misma aplicación de escritorio. La última imagen de trabajo vuelve con hasta 30 pasos de Deshacer y 30 de Rehacer. Los ajustes sin aplicar, las selecciones de recorte, los borradores de texto y los modelos 3D generados no vuelven, así que genera el modelo de nuevo. No se restaura nada después de **Quitar imagen**, en una ventana privada que descarta los datos del sitio ni después de borrar los datos de la aplicación o del navegador. Consulta [Deshacer, descargar y borrar](loading-images#undo-download-and-clear).
 
 Siguiente: [Preguntas frecuentes](faq).

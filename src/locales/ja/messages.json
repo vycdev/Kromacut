@@ -28,6 +28,7 @@
         "deditherPass": "ディザ除去：{{pass}} 回目",
         "cleanEdges": "輪郭を整えています",
         "mergeSmallColors": "小さな色を統合しています",
+        "mergeNarrowRegions": "細い領域を統合しています",
         "addBorder": "縁取りを追加しています",
         "quantize": "減色中",
         "processing": "処理中",
@@ -45,7 +46,13 @@
         "smoothCaps": "滑らかなメッシュの上下面を生成中",
         "smoothCollectWalls": "滑らかなメッシュの側面を収集中",
         "smoothWalls": "滑らかなメッシュの側面を生成中",
-        "smoothComplete": "滑らかなメッシュ形状の生成が完了"
+        "smoothComplete": "滑らかなメッシュ形状の生成が完了",
+        "solidEdges": "ソリッドの輪郭を追跡中",
+        "solidCaps": "ソリッドの上下面を生成中",
+        "solidWalls": "ソリッドの側面を生成中",
+        "solidSplitWalls": "ソリッドの側面を分割中",
+        "solidContacts": "ソリッドの接触部を分離中",
+        "solidComplete": "ソリッドメッシュの生成が完了"
     },
     "files": {
         "save": "{{format}}を保存",
@@ -56,21 +63,24 @@
         "threeMf": "3MF モデル",
         "profile": "フィラメントプロファイル",
         "palette": "カラーパレット",
-    "noImage": "ダウンロードできる画像がありません",
-        "imageFailed": "画像の書き出しに失敗しました。詳細はコンソールを確認してください。",
+        "project": "Kromacut プロジェクト",
+        "noImage": "ダウンロードできる画像がありません",
+        "imageFailed": "画像の書き出しに失敗しました。もう一度お試しください。",
         "modelNotReady": "3D モデルの準備がまだできていません",
-        "stlFailed": "STL の書き出しに失敗しました。詳細はコンソールを確認してください。",
-        "threeMfFailed": "3MF の書き出しに失敗しました。詳細はコンソールを確認してください。",
+        "stlFailed": "STL の書き出しに失敗しました。もう一度試すか、代わりに 3MF をダウンロードしてください。",
+        "threeMfFailed": "3MF の書き出しに失敗しました。もう一度お試しください。",
         "slicerFailed": "3MF をスライサーで開けませんでした。代わりに「3MF をダウンロード」で保存してください。",
         "noMeshes": "書き出すメッシュがありません",
         "noStlMeshes": "書き出せるメッシュが見つかりません",
-        "triangleLimit": "STL の書き出しがバイナリ STL の三角形数の上限を超えています",
+        "triangleLimit": "モデルの三角形が STL には多すぎます。",
         "modelXml": "3MF モデルの XML 全体をエンコードできませんでした",
         "metadataFilename": "無効な 3MF メタデータのファイル名：{{name}}",
         "metadataType": "無効な 3MF メタデータのコンテンツタイプ：{{type}}",
+        "metadataReserved": "予約済みの 3MF メタデータのファイル名：{{name}}",
         "metadataDuplicate": "重複する 3MF メタデータのファイル名：{{name}}",
         "groupColorMissing": "書き出しグループ「{{name}}」に kromacutFilamentHex がありません",
-        "groupColorsMixed": "書き出しグループ「{{name}}」に複数のフィラメント色が含まれています"
+        "groupColorsMixed": "書き出しグループ「{{name}}」に複数のフィラメント色が含まれています",
+        "stlTooDetailed": "モデルが STL には細かすぎます。画像サイズか色数を減らしてください。"
     },
     "workers": {
         "autoPaintFailed": "自動ペイントのバックグラウンド処理に失敗しました",
@@ -93,7 +103,7 @@
         "saveFailed": "プロファイルの変更を保存できませんでした。既存のプロファイルと選択内容は変更していません。ブラウザーの保存領域を空けて再試行してください。",
         "backgroundSaveFailed": "最近のプロファイルの変更を保存できませんでした。Kromacut を閉じると失われます。プロファイルをエクスポートして保管し、ブラウザーの保存領域を空けてください。",
         "storageDegraded": "今回は保存済みのプロファイルを読み込めなかったため、一覧が空に見えることがあります。Kromacut を再起動すると戻ります。今保存したプロファイルはそれらと並べて保持されます。",
-        "estimated": "{{name}} を読み込みました — 遮蔽距離は色から推定した値です。印刷前に校正してください。",
+        "estimated": "{{name}} を読み込みました。印刷前に校正してください。",
         "unsavedExport": "未保存のフィラメント編集内容を、互換性のない校正データを含めず、新しいプロファイルとして書き出しました。",
         "exportFailed": "フィラメントプロファイルを書き出せませんでした。もう一度保存してください。",
         "proofNeedsProfile": "配色見本を記録する前に、名前付きのフィラメントプロファイルを保存してください",
@@ -115,7 +125,8 @@
         "matrixDeleteSave": "この積層校正マトリクスを削除する前に、フィラメントの編集を保存するか元に戻してください",
         "matrixDeleteFailed": "積層校正マトリクスの削除を保存できませんでした",
         "importSaveFailed": "読み込んだ内容を保存できませんでした。既存のプロファイルは変更していません。ブラウザーの保存領域を空けて再試行してください。",
-        "none": "プロファイルが見つかりません"
+        "none": "プロファイルが見つかりません",
+        "downloaded": "{{name}} をダウンロードしました。"
     },
     "palettes": {
         "newSaveFailed": "新しいパレットを保存できませんでした。既存のパレットは変更していません。ブラウザーの保存領域を空けて再試行してください。",
@@ -126,7 +137,8 @@
         "cloned": "「{{name}}」として複製しました",
         "invalid": "無効なパレットファイルです",
         "exportFailed": "パレットをエクスポートできませんでした。もう一度保存してください。",
-    "none": "パレットが見つかりません"
+        "none": "パレットが見つかりません",
+        "downloaded": "{{name}} をダウンロードしました。"
     },
     "calibration": {
         "readRequired": "不透明になる層数を1つ以上入力してください。",
@@ -149,6 +161,7 @@
         "imported": "{{count}} 件を読み込み",
         "overwritten": "{{count}} 件を上書き",
         "skipped": "{{count}} 件をスキップ（重複）",
+        "rejected": "{{count}} 件を読み込めませんでした（大きすぎるか読み取れません）",
         "renamed": "{{count}} 件を改名"
     },
     "separation": {
@@ -170,6 +183,7 @@
         "opaqueFoundation": "印刷可能な高さの上限内に不透明な下地を収められません。最大高さを上げるか、遮蔽距離が短いフィラメントを選んでください。",
         "sliceGrid": "自動ペイントの最終積層設定が指定のスライス格子と一致しません",
         "topology": "形状の接続関係を保ったまま、平滑化した上下面を三角形分割できません",
+        "flatPaintTopology": "形状の接続関係を保ったまま、ピクセル（{{x}}, {{y}}）のフラット印刷の上下面を三角形分割できません",
         "repeatLimit": "最適化で生成されたフィラメントの再使用回数 {{actual}} が上限 {{limit}} を超えています",
         "detailDimensions": "印刷可能な細部のシミュレーションには、正の整数の寸法が必要です",
         "detailPixels": "印刷可能な細部のシミュレーションの RGBA データが寸法と一致しません",
@@ -290,5 +304,8 @@
         "patchFoundation": "- {{id}}：下地の余白、下層積層 {{prefix}}、{{role}}",
         "patchCell": "- {{id}}：マトリクスのセル {{cell}}、下層積層 {{prefix}}、{{role}}",
         "viewTop": "通常の評価に使用する照明で、印刷した上面を観察してください。"
+    },
+    "errors": {
+        "outOfMemory": "メモリが不足しています。ほかのタブを閉じるか、小さい画像や少ない色数を使ってください。"
     }
 }

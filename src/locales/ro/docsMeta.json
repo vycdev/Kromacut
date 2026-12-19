@@ -4,27 +4,31 @@
     "description": "Dimensiuni fizice, succesiuni manuale de culori, geometrie și comenzi de previzualizare."
   },
   "auto-paint": {
-    "title": "Comenzi Auto-paint",
+    "title": "Comenzi pentru colorarea automată",
     "description": "Datele filamentelor, detalii imprimabile, potrivire, limite de înălțime și încredere."
   },
   "calibration-theory": {
     "title": "Teoria calibrării",
-    "description": "Optica și matematica din spatele calibrării distanței de acoperire, Palette Proof și Stack Matrix."
+    "description": "Optica și matematica din spatele calibrării cu distanța de acoperire, proba de paletă și matricea de stive."
   },
   "calibration-workflows": {
     "title": "Fluxuri de calibrare",
     "description": "Alege un instrument de calibrare, înțelege comenzile sale și află ce măsurători se aplică următoarei imprimări."
   },
+  "community-profiles": {
+    "title": "Profiluri și palete ale comunității",
+    "description": "Descarcă profiluri de filament și palete de la producători distribuite de alți utilizatori și află când să-ți faci propria calibrare."
+  },
   "dedithering-cleanup": {
     "title": "Eliminarea ditheringului și curățarea",
-    "description": "Curățare în vecinătate după culoarea exactă, cu efecte asupra punctelor, marginilor, transparenței și insulelor imprimabile."
+    "description": "Eliminarea ditheringului, curățarea culorilor și previzualizarea după diametrul duzei cu unirea zonelor înguste, cu efectele lor asupra punctelor, marginilor, transparenței și detaliilor imprimabile."
   },
   "faq": {
     "title": "Întrebări frecvente",
     "description": "Răspunsuri scurte la întrebările frecvente despre Kromacut."
   },
   "flat-paint": {
-    "title": "Flat Paint",
+    "title": "Colorare plană",
     "description": "Relief în trepte, suporturi transparente cu fața în jos și plăci expuse cu fața în sus."
   },
   "generating-exporting-output": {

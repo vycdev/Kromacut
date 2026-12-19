@@ -1,8 +1,12 @@
+import { DEFAULT_RESIZE_MODE, isResizeMode, type ResizeMode } from './resample.ts';
+import { STORAGE_KEYS } from './storageKeys.ts';
+import { createEnumPreference } from './storedPreference.ts';
+
 export const MIN_IMAGE_RESIZE_PERCENT = 1;
 export const MAX_IMAGE_RESIZE_PERCENT = 100;
 export const DEFAULT_IMAGE_RESIZE_PERCENT = 50;
 
-export interface ImageResizeDimensions {
+interface ImageResizeDimensions {
     width: number;
     height: number;
     percent: number;
@@ -29,4 +33,17 @@ export function calculateImageResizeDimensions(
         height: Math.max(1, Math.round(sourceHeight * scale)),
         percent: clampedPercent,
     };
+}
+
+export const RESIZE_MODE_STORAGE_KEY = STORAGE_KEYS.resizeMode;
+
+const resizeMode = createEnumPreference(RESIZE_MODE_STORAGE_KEY, isResizeMode, DEFAULT_RESIZE_MODE);
+
+/** The Resize method last chosen on this device; Smooth when none was or storage fails. */
+export function loadResizeMode(): ResizeMode {
+    return resizeMode.load();
+}
+
+export function saveResizeMode(mode: ResizeMode): void {
+    resizeMode.save(mode);
 }

@@ -11,7 +11,7 @@ Questa guida segue un progetto tipico dal caricamento all’esportazione.
 
 ## Caricare o importare un’immagine
 
-Senza un’immagine caricata, la vista 2D mostra un’area di rilascio. Trascinaci un’immagine o fai clic su **Scegli immagine**. Per esplorare prima, fai clic su **Prova un esempio** per caricare il logo di Kromacut. In seguito, il pulsante **Scegli file** nella barra dell’anteprima sostituisce l’immagine attuale.
+Senza un’immagine caricata, la vista 2D mostra un’area di rilascio. Trascinaci un’immagine o fai clic su **Scegli immagine**. Per esplorare prima, fai clic su **Prova un esempio** per caricare il logo di Kromacut. In seguito, il pulsante **Scegli file** nella barra dell’anteprima avvia un nuovo progetto con un’altra immagine. Se l’immagine attuale o la sua cronologia di annullamento ha modifiche non salvate, Kromacut chiede prima se scegliere **Salva progetto…**, **Non salvare** o **Annulla**.
 
 Dopo il caricamento, usa la rotella per ingrandire e trascina per spostare la vista. Il pulsante della scacchiera rende più riconoscibili le aree trasparenti.
 
@@ -23,14 +23,14 @@ Fai clic su **Applica** nel pannello Regolazioni per incorporare l’aspetto cor
 
 ## Ridimensionare se necessario
 
-Se l’immagine è molto più grande del dettaglio da stampare, usa **Ridimensiona immagine** per ridurla in percentuale prima dei colori. Si riducono le dimensioni reali in pixel, velocizzando potenzialmente la generazione e facilitando il dimensionamento fisico.
+Se l’immagine è molto più grande del dettaglio da stampare, usa **Ridimensiona immagine** per ridurla in percentuale prima dei colori. Si riducono le dimensioni reali in pixel, velocizzando potenzialmente la generazione e facilitando il dimensionamento fisico. Per le foto usa il metodo predefinito **Morbido** prima di ridurre i colori; **Nitido** non aggiunge mai un colore, quindi è adatto a un’immagine i cui colori sono già ridotti.
 
 ## Ridurre i colori
 
 In **Impostazioni di quantizzazione**:
 
 1. Lascia **Tavolozza** su **Automatico**, salvo che tu abbia una tavolozza specifica.
-2. Parti da **Numero di colori** a **16**. Riducilo per meno regioni sorgente o aumentalo se manca dettaglio. In Auto-paint non è il numero di bobine o cambi.
+2. Parti da **Numero di colori** a **16**. Riducilo per meno regioni sorgente o aumentalo se manca dettaglio. Nella pittura automatica non è il numero di bobine o cambi.
 3. Lascia **Algoritmo** sul predefinito **K-means**, consigliato come punto di partenza per molte immagini.
 4. Fai clic su **Applica**.
 
@@ -42,6 +42,8 @@ Se rimangono puntini isolati, usa **Rimuovi dithering** come passaggio di pulizi
 
 Parti dai valori predefiniti di **Peso** e **Passaggi**, poi **Applica**. Aumenta i passaggi solo se dopo uno restano troppi pixel isolati.
 
+Per verificare se linee sottili e piccole zone sono abbastanza larghe da stampare, apri l’**Anteprima per dimensione dell'ugello**. Lì **Unisci zone strette** assegna un colore vicino alle zone troppo strette per la larghezza di linea. Vedi [Anteprima per dimensione dell'ugello](dedithering-cleanup#nozzle-size-preview).
+
 ## Attivare la modalità 3D
 
 Fai clic su **3D**. Imposta prima i parametri essenziali:
@@ -51,17 +53,17 @@ Fai clic su **3D**. Imposta prima i parametri essenziali:
 - **Primo strato** deve corrispondere alla relativa impostazione dello slicer.
 - **Mesh levigata** può ammorbidire confini collegati tra colori.
 
-## Scegliere Auto-paint o Manuale
+## Scegliere Pittura automatica o Manuale
 
-A un avvio da zero, il 3D si apre su **Auto-paint**. Kromacut ricorda se hai usato per ultimo **Auto-paint** o **Manuale**. Le versioni precedenti salvavano **Manuale** appena aperte, quindi, se hai già usato Kromacut, il 3D potrebbe aprirsi su **Manuale** finché non scegli **Auto-paint** una volta.
+A un avvio da zero, il 3D si apre su **Pittura automatica**. Kromacut ricorda se hai usato per ultimo **Pittura automatica** o **Manuale**. Le versioni precedenti salvavano **Manuale** appena aperte, quindi, se hai già usato Kromacut, il 3D potrebbe aprirsi su **Manuale** finché non scegli **Pittura automatica** una volta.
 
-Usa **Auto-paint** per pianificare la pila fisica. Parte dai filamenti reali anziché dai campioni ridotti e usa colore e **Distanza di copertura (HD)** di ciascuno — la profondità alla quale nasconde ciò che sta sotto — per stimare l’aspetto sovrapposto.
+Usa **Pittura automatica** per pianificare la pila fisica. Parte dai filamenti reali anziché dai campioni ridotti e usa colore e **Distanza di copertura (HD)** di ciascuno — la profondità alla quale nasconde ciò che sta sotto — per stimare l’aspetto sovrapposto.
 
 Usa **Manuale** per controllare direttamente i colori ridotti. Usa i campioni di **Colori dell’immagine**: trascinali nell’ordine di stampa e regola con ogni cursore lo spessore del colore. È una buona scelta se conosci l’ordine o usi una tavolozza piccola e semplice.
 
 Per una prima prova:
 
-1. Aggiungi i filamenti che userai davvero. Se l’elenco è vuoto, puoi invece caricare da lì un modello del fornitore, poi rimuovere i colori che non possiedi. Vedi [Modelli](auto-paint#templates).
+1. Aggiungi i filamenti che userai davvero. Se l’elenco è vuoto, puoi invece scaricare da lì un profilo della community, poi rimuovere i colori che non possiedi. **Aggiungi filamenti per creare**, in cima alla barra laterale, apre lo stesso elenco. Vedi [Profili della community](auto-paint#community-profiles).
 2. Imposta ogni colore il più accuratamente possibile.
 3. Imposta **HD**. Fai clic sul chip di stato del filamento: **Stima HD dal colore** va bene per sperimentare e **Converti da TD…** converte una TD convenzionale (≈10 volte HD); valori calibrati danno in genere i risultati migliori.
 4. Lascia inizialmente **Altezza massima** su **Automatico**.
@@ -77,4 +79,4 @@ Apri il menu di download e scegli **Scarica STL** o **Scarica 3MF**. Copia le **
 
 Nell’app desktop, **Apri nello slicer** nello stesso menu esporta il 3MF e lo apre direttamente nello slicer. Se salvi uno slicer specifico anziché **Predefinita di sistema**, la voce di menu ne mostra il nome, ad esempio **Apri in Bambu Studio**. Vedi [Salvare e annullare](generating-exporting-output#saving-and-cancelling).
 
-Successivo: [Modalità 3D](3d-mode), [Auto-paint](auto-paint) o [Generazione ed esportazione](generating-exporting-output#before-you-export).
+Successivo: [Modalità 3D](3d-mode), [Pittura automatica](auto-paint) o [Generazione ed esportazione](generating-exporting-output#before-you-export).

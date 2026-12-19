@@ -1,0 +1,138 @@
+import { expect, type Page } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
+
+export const testAssetPath = (relativePath: string) =>
+    fileURLToPath(new URL(`../../assets/${relativePath}`, import.meta.url));
+
+export const filamentProfilePath = (name: string) => testAssetPath(`filament-profiles/${name}`);
+
+export const TWO_COLOR_PROFILE_PATH = filamentProfilePath('2_Colors.kapp');
+export const FOUR_COLOR_PROFILE_PATH = filamentProfilePath('4_Colors.kapp');
+
+interface AppInitOptions {
+    /** Clear localStorage before writing `storage`. Defaults to `true`. */
+    clearStorage?: boolean;
+    /** Clear and seed storage only once per tab session so reloads keep changes. */
+    onceKey?: string;
+    /** localStorage entries to seed; non-string values are JSON-stringified. */
+    storage?: Record<string, unknown>;
+    /** Install `window.__KROMACUT_E2E = { buildHistory: [] }` on every document load. */
+    e2eHook?: boolean;
+}
+
+/** Seeds localStorage (optionally once per tab session) and/or the E2E build hook before load. */
+export async function initAppStorage(page: Page, options: AppInitOptions = {}): Promise<void> {
+    const { clearStorage = true, onceKey, storage = {}, e2eHook = false } = options;
+    const entries = Object.entries(storage).map(([key, value]) => [
+        key,
+        typeof value === 'string' ? value : JSON.stringify(value),
+    ]);
+    await page.addInitScript(
+        ({ clearStorage, onceKey, entries, e2eHook }) => {
+            if (e2eHook) {
+                Object.assign(window, { __KROMACUT_E2E: { buildHistory: [] } });
+            }
+            if (onceKey && sessionStorage.getItem(onceKey)) return;
+            if (clearStorage) localStorage.clear();
+            for (const [key, value] of entries) localStorage.setItem(key, value);
+            if (onceKey) sessionStorage.setItem(onceKey, '1');
+        },
+        { clearStorage, onceKey, entries, e2eHook }
+    );
+}
+
+/** Collects `pageerror` messages on `page` into the returned array. */
+export function collectPageErrors(page: Page): string[] {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    return errors;
+}
+
+export const currentSize = (page: Page) => page.getByText('Current', { exact: true }).locator('..');
+
+// Resize image can show the same dimensions, even while the canvas caption is hidden.
+export const canvasSize = (page: Page, text: string | RegExp = /^\d+ × \d+ px$/) =>
+    page.getByTestId('canvas-preview').getByText(text, { exact: true });
+
+export const resizeApply = (page: Page) =>
+    page
+        .getByTestId('image-resize-percent-slider')
+        .locator('..')
+        .locator('..')
+        .getByRole('button', { name: 'Apply', exact: true });
+
+export const undoButton = (page: Page) => page.getByRole('button', { name: 'Undo', exact: true });
+export const redoButton = (page: Page) => page.getByRole('button', { name: 'Redo', exact: true });
+
+/** Every swatch's color and pixel count, sorted, which pins the image's color histogram. */
+export const swatchTitles = (page: Page) =>
+    page
+        .locator('button[title*="alpha:"][title*="count:"]')
+        .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('title')).sort());
+
+/** Switches the workspace to 3D and selects the Auto-paint tab. */
+export async function openAutoPaintTab(page: Page): Promise<void> {
+    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
+}
+
+/** Imports a filament profile into Auto-paint and waits for the import confirmation. */
+export async function importFilamentProfile(
+    page: Page,
+    filePath: string,
+    options?: { timeout?: number }
+): Promise<void> {
+    await page.getByTestId('autopaint-profile-import-input').setInputFiles(filePath);
+    await expect(page.getByText(/1 imported|1 overwritten/)).toBeVisible(options);
+}
+
+interface EncodedDigestsWindow {
+    encodedDigests: Promise<string>[];
+}
+
+/** Records SHA-256 digests of every canvas of the given size passed to `toBlob`. */
+export async function installEncodedCanvasDigests(
+    page: Page,
+    width: number,
+    height: number
+): Promise<void> {
+    await page.addInitScript(
+        ({ width, height }) => {
+            localStorage.clear();
+            const state = window as unknown as EncodedDigestsWindow;
+            state.encodedDigests = [];
+            const toBlob = HTMLCanvasElement.prototype.toBlob;
+            HTMLCanvasElement.prototype.toBlob = function (...args: Parameters<typeof toBlob>) {
+                if (this.width === width && this.height === height) {
+                    const { data } = this.getContext('2d')!.getImageData(0, 0, width, height);
+                    state.encodedDigests.push(
+                        crypto.subtle
+                            .digest('SHA-256', data)
+                            .then((digest) =>
+                                [...new Uint8Array(digest)]
+                                    .map((byte) => byte.toString(16).padStart(2, '0'))
+                                    .join('')
+                            )
+                    );
+                }
+                return toBlob.apply(this, args);
+            };
+        },
+        { width, height }
+    );
+}
+
+/** SHA-256 of the RGBA pixels of every matching canvas encoded so far, oldest first. */
+export const encodedCanvasDigests = (page: Page) =>
+    page.evaluate(() => Promise.all((window as unknown as EncodedDigestsWindow).encodedDigests));
+
+/** Turns on experimental WebAssembly in Settings and closes the dialog. */
+export async function enableExperimentalWasm(page: Page): Promise<void> {
+    await page.getByRole('button', { name: 'Open settings' }).click();
+    const wasmSwitch = page.getByTestId('settings-wasm-switch');
+    await expect(wasmSwitch).toHaveAttribute('aria-checked', 'false');
+    await wasmSwitch.click();
+    await expect(wasmSwitch).toHaveAttribute('aria-checked', 'true');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden();
+}

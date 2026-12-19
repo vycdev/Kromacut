@@ -1,13 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import { chooseManualPaint } from './helpers/paintMode';
 import { trySample } from './helpers/sampleImage';
+import { initAppStorage } from './helpers/workspace';
 
 async function openPrintSettings(page: Page) {
-    await page.addInitScript(() => {
-        if (sessionStorage.getItem('print-settings-layout-test')) return;
-        localStorage.clear();
-        localStorage.setItem('kromacut.language.v1', 'en');
-        sessionStorage.setItem('print-settings-layout-test', 'started');
+    await initAppStorage(page, {
+        onceKey: 'print-settings-layout-test',
+        storage: { 'kromacut.language.v1': 'en' },
     });
     await page.goto('/app');
     await trySample(page);
@@ -67,11 +66,10 @@ test('@smoke print settings sit in a 2×2 grid with units inside the fields', as
     await expect(help).toHaveCount(0);
 });
 
-test('@smoke print settings fall back to one column in a narrow sidebar', async ({ page }) => {
-    // The sidebar takes 30% of the window: about 345px here, just under the breakpoint.
-    await page.setViewportSize({ width: 1150, height: 900 });
+test('@smoke print settings keep two columns down to a 320px phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 844 });
     await openPrintSettings(page);
-    expect(await columnCount(page)).toBe(1);
-    await page.setViewportSize({ width: 1240, height: 900 });
-    await expect.poll(() => columnCount(page)).toBe(2);
+    expect(await columnCount(page)).toBe(2);
+    await page.setViewportSize({ width: 300, height: 844 });
+    await expect.poll(() => columnCount(page)).toBe(1);
 });

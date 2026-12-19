@@ -7,9 +7,8 @@ import {
     autoPaintGoldenScenarios,
     migrateGoldenFixtureFilament,
 } from './autoPaintGoldenFixtures.ts';
-import { loadViteModule } from './helpers/viteModule.ts';
-
-type AutoPaintModule = typeof import('../src/lib/autoPaint.ts');
+import { generateAutoLayers } from '../src/lib/autoPaint.ts';
+import { slowTest } from './helpers/slowTest.ts';
 
 interface AutoPaintGolden {
     filamentOrder: string[];
@@ -28,14 +27,8 @@ const LAYER_HEIGHT = 0.08;
 const FIRST_LAYER_HEIGHT = 0.16;
 const EPSILON = 1e-6;
 const goldenPath = resolve('tests', 'assets', 'auto-paint-goldens.json');
-let autoPaintModule: Promise<AutoPaintModule> | null = null;
 
-async function loadAutoPaintModule(): Promise<AutoPaintModule> {
-    autoPaintModule ??= loadViteModule<AutoPaintModule>('/src/lib/autoPaint.ts');
-    return autoPaintModule;
-}
-
-function snapshot(result: ReturnType<AutoPaintModule['generateAutoLayers']>): AutoPaintGolden {
+function snapshot(result: ReturnType<typeof generateAutoLayers>): AutoPaintGolden {
     return {
         filamentOrder: result.filamentOrder,
         transitionZones: result.transitionZones.map((zone) => ({
@@ -82,12 +75,11 @@ test('golden fixtures migrate hiding distance only across the v1 to v2 boundary'
     assert.equal(migrateGoldenFixtureFilament(3, filament).td, 5);
 });
 
-test('seeded auto-paint stack goldens stay deliberate', async (t: TestContext) => {
+test('seeded auto-paint stack goldens stay deliberate', slowTest, async (t: TestContext) => {
     const expected = JSON.parse(readFileSync(goldenPath, 'utf8')) as Record<string, AutoPaintGolden>;
     const scenarios = autoPaintGoldenScenarios();
     assert.deepEqual(Object.keys(expected).sort(), scenarios.map((scenario) => scenario.name).sort());
 
-    const { generateAutoLayers } = await loadAutoPaintModule();
     for (const scenario of scenarios) {
         await t.test(scenario.name, () => {
             const result = generateAutoLayers(

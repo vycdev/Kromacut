@@ -1,19 +1,21 @@
 import type { Filament } from '../types';
 import {
+    APPEARANCE_PROFILE_SCHEMA_VERSION,
     fingerprintCompletedAppearanceEvidence,
     sanitizeAppearanceProfile,
     serializeAppearanceProfile,
     type AppearanceProfileV1,
 } from './appearanceProfile.ts';
 import { FRONTLIT_TD_SCALE, sanitizeFrontlitCalibration } from './calibration.ts';
-import { normalizeHexColor } from './colorUtils.ts';
-import { deduplicateName } from './nameUtils.ts';
+import { normalizeHexColor, toHex6 } from './colorUtils.ts';
+import { mergeImport, parseCollectionFile, type ImportSummary } from './collectionImport.ts';
 import { isTemplateProfileId } from './reservedIds.ts';
 import {
     readStoredProfiles,
     setStoredProfileNormalizer,
     writeStoredProfiles,
 } from './profileStorage.ts';
+import { STORAGE_KEYS } from './storageKeys.ts';
 
 export interface AutoPaintProfile {
     id: string;
@@ -40,7 +42,7 @@ export const CURRENT_PROFILE_VERSION = 3;
  *  CURRENT_PROFILE_VERSION, or a future bump would re-scale v2 profiles. */
 export const TD_MIGRATION_VERSION = 2;
 
-const LAST_PROFILE_KEY = 'kromacut.autopaint.lastProfileId';
+const LAST_PROFILE_KEY = STORAGE_KEYS.autoPaintLastProfileId;
 
 let cachedProfilesRaw: string | null | undefined;
 let cachedProfiles: AutoPaintProfile[] | undefined;
@@ -140,11 +142,60 @@ export function migrateLegacyFilamentTd(filament: Filament): Filament {
     return { ...filament, td: conventionalTdToFrontlit(filament.td) };
 }
 
+/**
+ * The one td-migration gate for every store of filaments (profiles, the Auto-paint working list):
+ * true when a record saved under `schemaVersion` still holds conventional backlit tds.
+ */
+export function needsLegacyTdMigration(schemaVersion: number): boolean {
+    return schemaVersion < TD_MIGRATION_VERSION;
+}
+
+/** Migrates filaments read from a record saved under `schemaVersion`, once, as the gate says. */
+export function migrateLegacyFilamentsTd(filaments: Filament[], schemaVersion: number): Filament[] {
+    return needsLegacyTdMigration(schemaVersion)
+        ? filaments.map(migrateLegacyFilamentTd)
+        : filaments;
+}
+
 function sanitizeProfileFilaments(value: unknown[], version: number): Filament[] {
     const filaments = value
         .map((filament) => sanitizeProfileFilament(filament))
         .filter((filament): filament is Filament => filament !== null);
-    return version < TD_MIGRATION_VERSION ? filaments.map(migrateLegacyFilamentTd) : filaments;
+    return migrateLegacyFilamentsTd(filaments, version);
+}
+
+/**
+ * Stored records a newer build wrote (a later profile or appearance schema), by the profile this
+ * build loaded from each. This build cannot read their new fields, so saving one it left as it
+ * was writes the stored record back unchanged instead of downgrading it. A profile the user
+ * edits here is saved in this build's format: the edit wins.
+ */
+const newerProfileRecords = new WeakMap<AutoPaintProfile, Record<string, unknown>>();
+
+function isNewerProfileRecord(value: Record<string, unknown>): boolean {
+    if (typeof value.version === 'number' && value.version > CURRENT_PROFILE_VERSION) return true;
+    const appearance = value.appearance;
+    return (
+        isRecord(appearance) &&
+        typeof appearance.schemaVersion === 'number' &&
+        appearance.schemaVersion > APPEARANCE_PROFILE_SCHEMA_VERSION
+    );
+}
+
+/** Whether two newer builds' records hold the same data, ignoring id, name and timestamps. */
+function newerRecordsEqual(
+    saved: Record<string, unknown> | undefined,
+    incoming: Record<string, unknown>
+): boolean {
+    if (!saved) return false;
+    const content = (record: Record<string, unknown>) =>
+        JSON.stringify({ ...record, id: '', name: '', createdAt: 0, updatedAt: 0 });
+    return content(saved) === content(incoming);
+}
+
+/** What saving writes for a profile: a newer build's record unchanged, or the profile itself. */
+function storedProfileRecord(profile: AutoPaintProfile): unknown {
+    return newerProfileRecords.get(profile) ?? profile;
 }
 
 function sanitizeProfile(value: unknown): AutoPaintProfile | null {
@@ -177,6 +228,10 @@ function sanitizeProfile(value: unknown): AutoPaintProfile | null {
     if (!hadDuplicateFilamentIds) {
         const appearance = sanitizeAppearanceProfile(value.appearance);
         if (appearance) profile.appearance = appearance;
+    }
+    // A repaired record is saved in this build's format so the repair sticks.
+    if (profile.id === value.id && !hadDuplicateFilamentIds && isNewerProfileRecord(value)) {
+        newerProfileRecords.set(profile, value);
     }
     return profile;
 }
@@ -230,7 +285,10 @@ export function loadProfiles(): AutoPaintProfile[] {
                 : undefined;
             if (reassignedLastProfileId) saveLastProfileId(reassignedLastProfileId);
         }
-        return rememberProfiles(migrationPersisted ? JSON.stringify(profiles) : raw, profiles);
+        return rememberProfiles(
+            migrationPersisted ? JSON.stringify(profiles.map(storedProfileRecord)) : raw,
+            profiles
+        );
     } catch {
         return [];
     }
@@ -278,7 +336,7 @@ export function saveLastProfileId(id: string | null) {
 export function saveProfilesToStorage(profiles: AutoPaintProfile[]): boolean {
     try {
         if (profiles.some((profile) => hasDuplicateFilamentIds(profile.filaments))) return false;
-        const raw = JSON.stringify(profiles);
+        const raw = JSON.stringify(profiles.map(storedProfileRecord));
         writeStoredProfiles(raw);
         rememberProfiles(raw, profiles);
         return true;
@@ -315,6 +373,9 @@ export function buildProfileExportSnapshot(
     isDirty: boolean
 ): AutoPaintProfile {
     if (active && !isTemplateProfileId(active.id) && !isDirty) {
+        // A newer build's record, left unchanged here, exports as it was stored.
+        const newer = newerProfileRecords.get(active);
+        if (newer) return structuredClone(newer) as unknown as AutoPaintProfile;
         return {
             ...active,
             filaments: filaments.map((filament) => ({ ...filament })),
@@ -394,7 +455,7 @@ function appearanceEqual(
     return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 }
 
-function appearanceHasEvidence(appearance: AppearanceProfileV1 | undefined): boolean {
+export function appearanceHasEvidence(appearance: AppearanceProfileV1 | undefined): boolean {
     return Boolean(
         appearance &&
         (appearance.proofs.length > 0 ||
@@ -404,14 +465,21 @@ function appearanceHasEvidence(appearance: AppearanceProfileV1 | undefined): boo
     );
 }
 
-export interface ImportResult {
+/** Most filaments one imported profile may hold, the same limit project files use. */
+export const MAX_IMPORTED_PROFILE_FILAMENTS = 256;
+/**
+ * Largest hiding distance an imported filament may have, in mm. Real filaments are far below
+ * it; past it a value is a broken file, and would print one band many millimetres thick.
+ */
+export const MAX_IMPORTED_HIDING_DISTANCE = 100;
+
+/** A filament from a file that Auto-paint can use: a readable color and a real hiding distance. */
+function isUsableImportedFilament(filament: Filament): boolean {
+    return toHex6(filament.color) !== null && filament.td <= MAX_IMPORTED_HIDING_DISTANCE;
+}
+
+export interface ImportResult extends ImportSummary<AutoPaintProfile> {
     profiles: AutoPaintProfile[];
-    imported: AutoPaintProfile[];
-    /** Accepted files in input order, including already-saved content matches. */
-    resolved: AutoPaintProfile[];
-    skipped: string[];
-    overwritten: string[];
-    renamed: string[];
 }
 
 /**
@@ -433,6 +501,7 @@ export function importProfiles(
         imported: [],
         resolved: [],
         skipped: [],
+        rejected: [],
         overwritten: [],
         renamed: [],
     };
@@ -445,8 +514,21 @@ export function importProfiles(
             continue;
         }
 
+        // Thousands of filaments would stall Auto-paint; projects keep the same limit.
+        if (raw.filaments.length > MAX_IMPORTED_PROFILE_FILAMENTS) {
+            result.rejected!.push(`${raw.name} (too many filaments)`);
+            continue;
+        }
+
         const rawVersion = typeof raw.version === 'number' ? raw.version : 1;
-        const validFilaments = sanitizeProfileFilaments(raw.filaments, rawVersion);
+        // Saved profiles load as they were stored; only a file's unusable rows are left out here.
+        const validFilaments = sanitizeProfileFilaments(raw.filaments, rawVersion).filter(
+            isUsableImportedFilament
+        );
+        if (raw.filaments.length > 0 && validFilaments.length === 0) {
+            result.rejected!.push(`${raw.name} (no usable filaments)`);
+            continue;
+        }
 
         const now = Date.now();
         const profile: AutoPaintProfile = {
@@ -469,49 +551,49 @@ export function importProfiles(
         // A same-id file without usable appearance data must not erase newer
         // Palette Proof or Stack Matrix evidence. Import it as a separate copy;
         // the name collision path below will make the fork visible to the user.
+        // A saved record from a newer build may hold evidence this build cannot read at all.
         const collidingProfile = result.profiles.find((candidate) => candidate.id === profile.id);
         if (
-            appearanceHasEvidence(collidingProfile?.appearance) &&
-            !appearanceHasEvidence(profile.appearance)
+            (collidingProfile && newerProfileRecords.has(collidingProfile)) ||
+            (appearanceHasEvidence(collidingProfile?.appearance) &&
+                !appearanceHasEvidence(profile.appearance))
         ) {
             profile.id = crypto.randomUUID();
         }
 
-        // 1. ID match → overwrite
-        const idMatch = result.profiles.findIndex((p) => p.id === profile.id);
-        if (idMatch !== -1) {
-            result.profiles[idMatch] = { ...profile, updatedAt: now };
-            result.overwritten.push(profile.name);
-            result.imported.push(result.profiles[idMatch]);
-            result.resolved.push(result.profiles[idMatch]);
-            continue;
-        }
-
-        // 2. Content match (same filaments) → skip
-        const contentMatch = result.profiles.find(
-            (p) =>
-                profileFilamentsEqual(p.filaments, validFilaments) &&
-                appearanceEqual(p.appearance, appearance)
+        // A file a newer build exported keeps what this build cannot read, under the id and
+        // name it was imported as, until the profile is edited here (see newerProfileRecords).
+        // Only the filaments accepted here keep their unknown fields.
+        const rawRecord = raw as unknown as Record<string, unknown>;
+        const accepted = new Set(validFilaments.map((filament) => filament.id));
+        const newerRecord = isNewerProfileRecord(rawRecord)
+            ? {
+                  ...rawRecord,
+                  filaments: raw.filaments.filter(
+                      (filament) =>
+                          isRecord(filament) &&
+                          typeof filament.id === 'string' &&
+                          accepted.has(filament.id)
+                  ),
+              }
+            : undefined;
+        mergeImport(
+            result.profiles,
+            result,
+            profile,
+            (saved, incomingProfile) =>
+                profileFilamentsEqual(saved.filaments, incomingProfile.filaments) &&
+                appearanceEqual(saved.appearance, incomingProfile.appearance) &&
+                // Two newer records can differ only in what this build cannot read.
+                (!newerRecord || newerRecordsEqual(newerProfileRecords.get(saved), newerRecord))
         );
-        if (contentMatch) {
-            result.resolved.push(contentMatch);
-            result.skipped.push(`${profile.name} (matches "${contentMatch.name}")`);
-            continue;
+        if (newerRecord && result.imported.includes(profile)) {
+            newerProfileRecords.set(profile, {
+                ...structuredClone(newerRecord),
+                id: profile.id,
+                name: profile.name,
+            });
         }
-
-        // 3. Name match → rename
-        const nameMatch = result.profiles.some((p) => p.name === profile.name);
-        if (nameMatch) {
-            profile.name = deduplicateName(
-                profile.name,
-                result.profiles.map((p) => p.name)
-            );
-            result.renamed.push(profile.name);
-        }
-
-        result.profiles.push(profile);
-        result.imported.push(profile);
-        result.resolved.push(profile);
     }
 
     return result;
@@ -522,16 +604,7 @@ export function importProfiles(
  * Supports both single profile objects and arrays of profiles.
  */
 export function parseProfileFile(json: string): AutoPaintProfile[] | null {
-    try {
-        const parsed = JSON.parse(json);
-        if (Array.isArray(parsed)) return parsed;
-        if (parsed && typeof parsed === 'object' && Array.isArray(parsed.filaments)) {
-            return [parsed as AutoPaintProfile];
-        }
-        return null;
-    } catch {
-        return null;
-    }
+    return parseCollectionFile<AutoPaintProfile>(json, 'filaments');
 }
 
 /** Infer delimiter from the header line: tab if tabs are present, otherwise comma. */

@@ -1,6 +1,6 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
-export interface UseDropzone {
+interface UseDropzone {
     dragOver: boolean;
     onDragOver: (e: React.DragEvent) => void;
     onDragLeave: (e: React.DragEvent) => void;
@@ -44,4 +44,24 @@ export function useDropzone(options: {
     );
 
     return { dragOver, onDragOver, onDragLeave, onDrop };
+}
+
+/**
+ * A file dropped outside a drop zone would make the browser open it in place of the app, losing
+ * the session. Cancel file drags everywhere; drop zones still get their events first.
+ */
+export function usePreventFileNavigation() {
+    useEffect(() => {
+        const cancelFileDrag = (event: DragEvent) => {
+            if (event.dataTransfer && Array.from(event.dataTransfer.types).includes('Files')) {
+                event.preventDefault();
+            }
+        };
+        window.addEventListener('dragover', cancelFileDrag);
+        window.addEventListener('drop', cancelFileDrag);
+        return () => {
+            window.removeEventListener('dragover', cancelFileDrag);
+            window.removeEventListener('drop', cancelFileDrag);
+        };
+    }, []);
 }

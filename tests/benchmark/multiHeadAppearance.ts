@@ -513,8 +513,6 @@ const report = {
     rows,
     summaries,
 };
-const log = console.log;
-console.log = console.group = console.groupEnd = () => {};
 for (const c of selectedCases) {
     const originalResultSha256 = createHash('sha256')
         .update(JSON.stringify(c.result))
@@ -622,4 +620,4 @@ for (const c of selectedCases) {
             writeFileSync(outputPath, JSON.stringify(report, null, 2) + '\n');
         }
 }
-log(JSON.stringify(report, null, 2));
+console.log(JSON.stringify(report, null, 2));

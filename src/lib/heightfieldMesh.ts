@@ -9,6 +9,55 @@ export interface HeightfieldFaceStats {
     verticalWallFaces: number;
 }
 
+/**
+ * Triangle corners as x, y, z doubles, nine per triangle, in fixed-size typed chunks. A plain
+ * array of a large photo's corners passes V8's array length limit and fills the JS heap, which
+ * crashed the tab during STL export; typed chunks keep the same values outside it.
+ */
+export class TriangleCorners {
+    static readonly CHUNK_VALUES = 9 * 65536;
+    readonly chunks: Float64Array[] = [];
+    /** Values written, nine per triangle. */
+    length = 0;
+    private chunk: Float64Array | null = null;
+    private offset = 0;
+
+    push(x: number, y: number, z: number) {
+        // Chunks hold whole triangles, as CHUNK_VALUES is a multiple of nine.
+        if (!this.chunk || this.offset === TriangleCorners.CHUNK_VALUES) {
+            this.chunk = new Float64Array(TriangleCorners.CHUNK_VALUES);
+            this.chunks.push(this.chunk);
+            this.offset = 0;
+        }
+        this.chunk[this.offset] = x;
+        this.chunk[this.offset + 1] = y;
+        this.chunk[this.offset + 2] = z;
+        this.offset += 3;
+        this.length += 3;
+    }
+
+    /** The values of each chunk that were written. */
+    *filled(): Generator<Float64Array> {
+        let left = this.length;
+        for (const chunk of this.chunks) {
+            if (left <= 0) return;
+            yield left >= chunk.length ? chunk : chunk.subarray(0, left);
+            left -= chunk.length;
+        }
+    }
+
+    /** Every value as one Float32Array, for tests and small meshes. */
+    toFloat32Array(): Float32Array {
+        const out = new Float32Array(this.length);
+        let at = 0;
+        for (const values of this.filled()) {
+            out.set(values, at);
+            at += values.length;
+        }
+        return out;
+    }
+}
+
 export function repairHeightfieldCornerContacts(
     heightUnits: Int32Array,
     width: number,
@@ -76,6 +125,63 @@ export function repairHeightfieldCornerContacts(
     }
 }
 
+/**
+ * Integer corner coordinates grouped by line key, in one typed array: count every corner, then
+ * allocate, then add them, then sort. Each line ends up sorted with duplicates removed.
+ */
+class LineCorners {
+    private readonly starts: Int32Array;
+    private readonly ends: Int32Array;
+    private cursor: Int32Array;
+    values: Int32Array = new Int32Array(0);
+
+    constructor(keys: number) {
+        this.starts = new Int32Array(keys + 1);
+        this.ends = new Int32Array(keys);
+        this.cursor = new Int32Array(0);
+    }
+
+    count(key: number) {
+        this.starts[key + 1]++;
+    }
+
+    allocate() {
+        const { starts } = this;
+        for (let key = 1; key < starts.length; key++) starts[key] += starts[key - 1];
+        this.values = new Int32Array(starts[starts.length - 1]);
+        this.cursor = starts.slice(0, starts.length - 1);
+    }
+
+    add(key: number, value: number) {
+        this.values[this.cursor[key]++] = value;
+    }
+
+    sortLines() {
+        const { starts, ends, values } = this;
+        for (let key = 0; key < ends.length; key++) {
+            const first = starts[key];
+            const last = starts[key + 1];
+            if (last - first > 1) values.subarray(first, last).sort();
+            let write = first;
+            for (let read = first; read < last; read++) {
+                if (read === first || values[read] !== values[read - 1]) {
+                    values[write++] = values[read];
+                }
+            }
+            ends[key] = write;
+        }
+        this.cursor = new Int32Array(0);
+    }
+
+    start(key: number): number {
+        return key >= 0 && key < this.ends.length ? this.starts[key] : 0;
+    }
+
+    end(key: number): number {
+        return key >= 0 && key < this.ends.length ? this.ends[key] : 0;
+    }
+}
+
 /** A flat face: outline loops in its own plane, with the region on the left. */
 interface Face {
     kind: 'top' | 'bottom' | 'wall-x' | 'wall-y';
@@ -103,7 +209,7 @@ export function buildHeightfieldTriangles(
     width: number,
     height: number,
     pixelSize: number
-): { triangles: number[]; stats: HeightfieldFaceStats } | null {
+): { triangles: TriangleCorners; stats: HeightfieldFaceStats } | null {
     const faces: Face[] = [];
     const heightAt = (x: number, y: number) =>
         x >= 0 && y >= 0 && x < width && y < height ? heightUnits[y * width + x] : 0;
@@ -209,7 +315,10 @@ export function buildHeightfieldTriangles(
     addWallFaces('wall-x', height, width);
     addWallFaces('wall-y', width, height);
 
-    // Every face corner, indexed by the axis-parallel line through it.
+    // Every face corner, indexed by the axis-parallel line through it. Lines have dense integer
+    // keys, so each axis keeps its corners in one typed array, grouped by line, rather than a
+    // Map of small arrays: a large photo has millions of lines, and the arrays alone filled the
+    // JS heap during STL export.
     const levels = new Map<number, number>();
     const levelOf = (units: number) => {
         let level = levels.get(units);
@@ -219,63 +328,71 @@ export function buildHeightfieldTriangles(
         }
         return level;
     };
-    const alongX = new Map<number, number[]>();
-    const alongY = new Map<number, number[]>();
-    const alongZ = new Map<number, number[]>();
-    const lineKeyX = (y: number, z: number) => levelOf(z) * (height + 1) + y;
-    const lineKeyY = (x: number, z: number) => levelOf(z) * (width + 1) + x;
-    const lineKeyZ = (x: number, y: number) => y * (width + 1) + x;
-    const add = (map: Map<number, number[]>, key: number, value: number) => {
-        const list = map.get(key);
-        if (list) list.push(value);
-        else map.set(key, [value]);
-    };
     const toPoint = (face: Face, u: number, v: number): [number, number, number] =>
         face.kind === 'top' || face.kind === 'bottom'
             ? [u, v, face.plane]
             : face.kind === 'wall-x'
               ? [u, face.plane, v]
               : [face.plane, u, v];
-    for (const face of faces) {
-        for (const loop of face.loops) {
-            for (let index = 0; index < loop.length; index += 2) {
-                const [x, y, z] = toPoint(face, loop[index], loop[index + 1]);
-                add(alongX, lineKeyX(y, z), x);
-                add(alongY, lineKeyY(x, z), y);
-                add(alongZ, lineKeyZ(x, y), z);
+    const forEachCorner = (visit: (x: number, y: number, z: number) => void) => {
+        for (const face of faces) {
+            const horizontal = face.kind === 'top' || face.kind === 'bottom';
+            const wallX = face.kind === 'wall-x';
+            for (const loop of face.loops) {
+                for (let index = 0; index < loop.length; index += 2) {
+                    const u = loop[index];
+                    const v = loop[index + 1];
+                    if (horizontal) visit(u, v, face.plane);
+                    else if (wallX) visit(u, face.plane, v);
+                    else visit(face.plane, u, v);
+                }
             }
         }
-    }
-    for (const map of [alongX, alongY, alongZ]) {
-        for (const [key, list] of map) {
-            list.sort((a, b) => a - b);
-            map.set(
-                key,
-                list.filter((value, index) => index === 0 || value !== list[index - 1])
-            );
-        }
-    }
+    };
+    forEachCorner((_x, _y, z) => levelOf(z));
+    const lineKeyX = (y: number, z: number) => levelOf(z) * (height + 1) + y;
+    const lineKeyY = (x: number, z: number) => levelOf(z) * (width + 1) + x;
+    const lineKeyZ = (x: number, y: number) => y * (width + 1) + x;
+    const alongX = new LineCorners(levels.size * (height + 1));
+    const alongY = new LineCorners(levels.size * (width + 1));
+    const alongZ = new LineCorners((width + 1) * (height + 1));
+    forEachCorner((x, y, z) => {
+        alongX.count(lineKeyX(y, z));
+        alongY.count(lineKeyY(x, z));
+        alongZ.count(lineKeyZ(x, y));
+    });
+    alongX.allocate();
+    alongY.allocate();
+    alongZ.allocate();
+    forEachCorner((x, y, z) => {
+        alongX.add(lineKeyX(y, z), x);
+        alongY.add(lineKeyY(x, z), y);
+        alongZ.add(lineKeyZ(x, y), z);
+    });
+    alongX.sortLines();
+    alongY.sortLines();
+    alongZ.sortLines();
     // Corners strictly between two outline vertices, in walking order.
-    const between = (list: number[] | undefined, from: number, to: number, out: number[]) => {
-        if (!list) return;
+    const between = (lines: LineCorners, key: number, from: number, to: number, out: number[]) => {
+        const { values } = lines;
         const low = Math.min(from, to);
         const high = Math.max(from, to);
-        let lo = 0;
-        let hi = list.length;
+        const first = lines.start(key);
+        const last = lines.end(key);
+        let lo = first;
+        let hi = last;
         while (lo < hi) {
             const mid = (lo + hi) >> 1;
-            if (list[mid] <= low) lo = mid + 1;
+            if (values[mid] <= low) lo = mid + 1;
             else hi = mid;
         }
-        const found: number[] = [];
-        for (let index = lo; index < list.length && list[index] < high; index++) {
-            found.push(list[index]);
-        }
-        if (from > to) found.reverse();
-        out.push(...found);
+        let stop = lo;
+        while (stop < last && values[stop] < high) stop++;
+        if (from > to) for (let index = stop - 1; index >= lo; index--) out.push(values[index]);
+        else for (let index = lo; index < stop; index++) out.push(values[index]);
     };
 
-    const triangles: number[] = [];
+    const triangles = new TriangleCorners();
     const stats: HeightfieldFaceStats = {
         topFaces: 0,
         bottomFaces: 0,
@@ -303,17 +420,16 @@ export function buildHeightfieldTriangles(
                 const inserted: number[] = [];
                 if (v === nextV) {
                     // Runs along u: x for tops, bottoms and x walls; y for y walls.
-                    if (face.kind === 'wall-y')
-                        between(alongY.get(lineKeyY(x, z)), u, nextU, inserted);
-                    else between(alongX.get(lineKeyX(y, z)), u, nextU, inserted);
+                    if (face.kind === 'wall-y') between(alongY, lineKeyY(x, z), u, nextU, inserted);
+                    else between(alongX, lineKeyX(y, z), u, nextU, inserted);
                     for (const value of inserted) {
                         us.push(value);
                         vs.push(v);
                     }
                 } else {
                     // Runs along v: y for tops and bottoms; height for walls.
-                    if (horizontal) between(alongY.get(lineKeyY(x, z)), v, nextV, inserted);
-                    else between(alongZ.get(lineKeyZ(x, y)), v, nextV, inserted);
+                    if (horizontal) between(alongY, lineKeyY(x, z), v, nextV, inserted);
+                    else between(alongZ, lineKeyZ(x, y), v, nextV, inserted);
                     for (const value of inserted) {
                         us.push(u);
                         vs.push(value);

@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, RotateCcw } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { cn } from '@/lib/utils';
@@ -33,6 +33,29 @@ export const DirtyDot: React.FC<{ title: string }> = ({ title }) => (
     />
 );
 
+/** Standard amber-hover reset icon button used in collapsible card headers and slider rows. */
+export const ResetButton: React.FC<{
+    onClick: (e: React.MouseEvent<HTMLButtonElement>) => void;
+    disabled?: boolean;
+    title: string;
+    ariaLabel: string;
+    size?: 'md' | 'sm';
+}> = ({ onClick, disabled, title, ariaLabel, size = 'md' }) => (
+    <button
+        type="button"
+        onClick={onClick}
+        disabled={disabled}
+        title={title}
+        aria-label={ariaLabel}
+        className={cn(
+            size === 'sm' ? 'h-5 w-5' : 'h-7 w-7',
+            'flex-shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-amber-600 hover:bg-amber-600/15 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-muted-foreground select-none cursor-pointer'
+        )}
+    >
+        <RotateCcw className={size === 'sm' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
+    </button>
+);
+
 export const CollapsibleCard: React.FC<CollapsibleCardProps> = ({
     id,
     title,
@@ -55,9 +78,14 @@ export const CollapsibleCard: React.FC<CollapsibleCardProps> = ({
     );
 
     return (
-        <Card className={cn('p-4 border border-border/50', className)}>
+        <Card className={cn('p-4 border border-border/50', !open && 'py-3', className)}>
             <Collapsible open={open} onOpenChange={handleOpenChange}>
-                <div className="flex items-start justify-between gap-2">
+                <div
+                    className={cn(
+                        'flex justify-between gap-2',
+                        open ? 'items-start' : 'items-center'
+                    )}
+                >
                     <Heading className="flex-1 min-w-0">
                         <CollapsibleTrigger asChild>
                             <button
@@ -69,7 +97,7 @@ export const CollapsibleCard: React.FC<CollapsibleCardProps> = ({
                                     <span className="block text-sm font-semibold text-foreground">
                                         {title}
                                     </span>
-                                    {subtitle && (
+                                    {open && subtitle && (
                                         <span className="block text-xs text-muted-foreground">
                                             {subtitle}
                                         </span>
@@ -93,5 +121,3 @@ export const CollapsibleCard: React.FC<CollapsibleCardProps> = ({
         </Card>
     );
 };
-
-export default CollapsibleCard;

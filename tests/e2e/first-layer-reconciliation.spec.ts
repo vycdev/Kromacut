@@ -1,32 +1,23 @@
-import { readFile } from 'node:fs/promises';
 import JSZip from 'jszip';
 import { expect, test, type Page } from '@playwright/test';
 import { waitForClicksAfterDrag } from './helpers/dragEnd';
+import { build3DModel, downloadModelFile } from './helpers/model3d';
+import { uploadRectsPng } from './helpers/testImages';
+import { currentSize, initAppStorage, resizeApply } from './helpers/workspace';
+import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 
-async function openTwoColorImage(page: Page, edge: number) {
-    await page.addInitScript(() => {
-        localStorage.clear();
-        localStorage.setItem(
-            'kromacut.autopaint.v1',
-            JSON.stringify({ schemaVersion: 2, filaments: [], paintMode: 'manual' })
-        );
+async function openTwoColorImage(page: Page, edge: number, e2eHook = false) {
+    await initAppStorage(page, {
+        storage: {
+            [STORAGE_KEYS.autoPaint]: { schemaVersion: 2, filaments: [], paintMode: 'manual' },
+        },
+        e2eHook,
     });
     await page.goto('/app');
-    const png = await page.evaluate((edge) => {
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = 16;
-        const ctx = canvas.getContext('2d')!;
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(0, 0, edge, 16);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(edge, 0, 16 - edge, 16);
-        return canvas.toDataURL().split(',')[1];
-    }, edge);
-    await page.getByTestId('image-file-input').setInputFiles({
-        name: 'two-colors.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(png, 'base64'),
-    });
+    await uploadRectsPng(page, 'two-colors.png', 16, 16, [
+        [0, 0, edge, 16, '#000000'],
+        [edge, 0, 16 - edge, 16, '#ffffff'],
+    ]);
     const mode3d = page.getByRole('button', { name: '3D', exact: true });
     const mode2d = page.getByRole('button', { name: '2D', exact: true });
     await mode3d.click();
@@ -67,9 +58,8 @@ async function moveWhiteFirst(page: Page) {
 }
 
 async function applyResize(page: Page) {
-    const resize = page.getByTestId('image-resize-percent-slider').locator('..').locator('..');
-    await resize.getByRole('button', { name: 'Apply', exact: true }).click();
-    await expect(page.getByText('Current', { exact: true }).locator('..')).toContainText('8x8');
+    await resizeApply(page).click();
+    await expect(currentSize(page)).toContainText('8 × 8');
 }
 
 for (const reordered of [false, true]) {
@@ -97,14 +87,12 @@ for (const reordered of [false, true]) {
         await expect(firstHeight).toHaveAttribute('aria-valuenow', '0.28');
         for (let i = 0; i < 2; i++) {
             for (const [action, size] of [
-                ['Undo', '16x16'],
-                ['Redo', '8x8'],
+                ['Undo', '16 × 16'],
+                ['Redo', '8 × 8'],
             ]) {
                 await mode2d.click();
                 await page.getByRole('button', { name: action, exact: true }).click();
-                await expect(
-                    page.getByText('Current', { exact: true }).locator('..')
-                ).toContainText(size);
+                await expect(currentSize(page)).toContainText(size);
                 await mode3d.click();
                 await expect(firstColor).toHaveAttribute('aria-label', expectedColor);
                 await expect(firstHeight).toHaveAttribute('aria-valuenow', '0.28');
@@ -150,9 +138,7 @@ for (const firstLayer of ['0.28', '0.25']) {
         await page.getByTestId('print-first-layer-height').press('Tab');
         await mode2d.click();
         await page.getByRole('button', { name: 'Undo', exact: true }).click();
-        await expect(page.getByText('Current', { exact: true }).locator('..')).toContainText(
-            '16x16'
-        );
+        await expect(currentSize(page)).toContainText('16 × 16');
         await mode3d.click();
         await expect(swatches).toHaveCount(2);
         await expect(firstColor).toHaveAttribute('aria-label', 'Color swatch: #000000');
@@ -163,10 +149,7 @@ for (const firstLayer of ['0.28', '0.25']) {
 test('@smoke a first layer thinner than the layer height builds, plans and exports on one grid (#195)', async ({
     page,
 }) => {
-    await page.addInitScript(() => {
-        Object.assign(window, { __KROMACUT_E2E: { buildHistory: [] } });
-    });
-    const { firstHeight } = await openTwoColorImage(page, 8);
+    const { firstHeight } = await openTwoColorImage(page, 8, true);
     const firstLayer = page.getByTestId('print-first-layer-height');
     await page.getByTestId('print-layer-height').fill('0.3');
     await page.getByTestId('print-layer-height').press('Tab');
@@ -176,21 +159,15 @@ test('@smoke a first layer thinner than the layer height builds, plans and expor
     // The first color ends on the printable first layer, not between slicer layers.
     await expect(firstHeight).toHaveAttribute('aria-valuenow', '0.3');
 
-    await page.getByTestId('build-3d-model').click();
-    await page.waitForFunction(
-        () =>
-            (window as unknown as { __KROMACUT_E2E: { buildHistory: unknown[] } }).__KROMACUT_E2E
-                .buildHistory.length > 0
-    );
+    await build3DModel(page);
     // The second color starts at slicer layer 2, which begins at 0.3 mm.
     await expect(page.getByText(/at layer 2 \(~/)).toBeVisible();
     // The instructions name the first layer the model is built on.
-    await expect(page.getByText(/First layer height: 0\.300 mm/)).toBeVisible();
+    const firstLayerSetting = page.locator('dl > div').filter({ hasText: 'First layer height' });
+    await expect(firstLayerSetting.locator('dd')).toHaveText('0.300 mm');
 
-    const item = page.getByTestId('download-3mf');
-    if (!(await item.isVisible())) await page.getByTestId('download-3d-model').click();
-    const [download] = await Promise.all([page.waitForEvent('download'), item.click()]);
-    const zip = await JSZip.loadAsync(await readFile((await download.path())!));
+    const { bytes } = await downloadModelFile(page, '3mf');
+    const zip = await JSZip.loadAsync(bytes);
     const project = JSON.parse(await zip.file('Metadata/project_settings.config')!.async('string'));
     expect(project.initial_layer_print_height).toBe('0.3');
     expect(project.layer_height).toBe('0.3');

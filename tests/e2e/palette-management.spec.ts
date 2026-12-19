@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { downloadedPalette, routeCommunityCatalog } from './helpers/community';
 
 /**
  * Focused UI coverage for advanced palette management (issue #26):
@@ -7,27 +8,47 @@ import { expect, test } from '@playwright/test';
  */
 
 test('@smoke supplier palettes, clone, and color toggles work end to end', async ({ page }) => {
+    await routeCommunityCatalog(page);
     await page.goto('/app');
 
     const paletteTrigger = page.locator('#palette-select');
     await expect(paletteTrigger).toBeVisible();
 
-    // Supplier group, non-affiliation caption, and the Bambu palette (30 colors)
+    // Supplier palettes are not built in: the list has none until one is downloaded.
     await paletteTrigger.click();
-    await expect(page.getByText('Supplier Palettes', { exact: true })).toBeVisible();
+    await expect(page.getByText('Supplier Palettes', { exact: true })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await page.getByTestId('palette-import').click();
+    await page.getByRole('button', { name: 'Community palettes…' }).click();
+    const dialog = page.getByTestId('community-palettes-dialog');
+    const entry = dialog.getByTestId('community-entry').filter({ hasText: 'Bambu Lab PLA Basic' });
+    await expect(entry).toContainText('PLA');
+    await entry.getByRole('button', { name: 'Download Bambu Lab PLA Basic', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText('Downloaded Bambu Lab PLA Basic.')).toBeVisible();
+
+    // Supplier group, non-affiliation caption, and the downloaded palette (30 colors), checked
+    await paletteTrigger.click();
+    await expect(page.getByText('Supplier palettes', { exact: true })).toBeVisible();
     await expect(
         page.getByText(/not affiliated with, endorsed by, or sponsored by/i).first()
     ).toBeVisible();
     const bambuOption = page.getByRole('option', { name: /Bambu Lab PLA Basic \(30\)/ });
-    await expect(bambuOption).toBeVisible();
-
-    // Checking it drives the color count, which becomes palette-determined
-    await bambuOption.click();
     await expect(bambuOption).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Escape');
-    const finalColors = page.locator('#final-colors');
-    await expect(finalColors).toHaveValue('30');
-    await expect(finalColors).toBeDisabled();
+
+    // The dialog marks it as downloaded.
+    await page.getByTestId('palette-import').click();
+    await page.getByRole('button', { name: 'Community palettes…' }).click();
+    await expect(
+        entry.getByRole('button', { name: 'Download Bambu Lab PLA Basic', exact: true })
+    ).toHaveText('Download again');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+
+    // A fixed palette reports the count in the picker instead of a second, disabled field.
+    await expect(paletteTrigger).toContainText('Bambu Lab PLA Basic (30)');
+    await expect(page.locator('#final-colors')).toBeHidden();
 
     // Clone into an editable custom palette (auto-selected, feedback shown)
     await page.getByRole('button', { name: /clone selected palette/i }).click();
@@ -38,10 +59,10 @@ test('@smoke supplier palettes, clone, and color toggles work end to end', async
     await page.getByRole('button', { name: 'Edit selected palette' }).click();
     await expect(page.getByPlaceholder('Name (optional)').first()).toHaveValue('Jade White');
     await page.getByRole('button', { name: 'Disable color 1', exact: true }).click();
-    await page.getByRole('button', { name: 'Save Changes' }).click();
+    await page.getByRole('button', { name: 'Save changes' }).click();
 
-    // The dropdown now reports enabled/total and the count input follows
-    await expect(finalColors).toHaveValue('29');
+    // The selected palette and its dropdown option both report enabled/total.
+    await expect(paletteTrigger).toContainText('(29/30)');
     await paletteTrigger.click();
     await expect(
         page.getByRole('option', { name: /Bambu Lab PLA Basic \(copy\) \(29\/30\)/ })
@@ -50,25 +71,27 @@ test('@smoke supplier palettes, clone, and color toggles work end to end', async
 
     // Toggle state survives a reload (persisted to localStorage)
     await page.reload();
-    await expect(page.locator('#final-colors')).toHaveValue('29');
+    await expect(paletteTrigger).toContainText('(29/30)');
 });
 
 test('@smoke several palettes can be checked at once and the saved single choice carries over', async ({
     page,
 }) => {
-    // A choice saved before several palettes could be checked.
-    await page.addInitScript(() => {
+    // A choice saved before several palettes could be checked, of a downloaded supplier palette.
+    const bambuPalette = downloadedPalette('palettes/bambu-lab/pla-basic');
+    await page.addInitScript((palette) => {
         if (localStorage.getItem('kromacut.palettes.selectedIds') === null) {
+            localStorage.setItem('kromacut.palettes', JSON.stringify([palette]));
             localStorage.setItem('kromacut.palettes.selected', 'sup_bambu-pla-basic');
         }
-    });
+    }, bambuPalette);
     await page.goto('/app');
 
     const trigger = page.locator('#palette-select');
     const finalColors = page.locator('#final-colors');
     const clone = page.getByRole('button', { name: /clone selected palette/i });
     await expect(trigger).toContainText('Bambu Lab PLA Basic (30)');
-    await expect(finalColors).toHaveValue('30');
+    await expect(finalColors).toBeHidden();
     await expect(clone).toBeEnabled();
 
     // Check a second palette: the field sums them up and the count follows the combined colors.
@@ -81,18 +104,17 @@ test('@smoke several palettes can be checked at once and the saved single choice
     await expect(bambu).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Escape');
     await expect(trigger).toContainText(/2 palettes · \d+ colors/);
-    const combined = Number(await finalColors.inputValue());
+    const combined = Number((await trigger.innerText()).match(/(\d+) colors/)?.[1]);
     expect(combined).toBeGreaterThan(30);
     expect(combined).toBeLessThanOrEqual(34);
-    await expect(finalColors).toBeDisabled();
+    await expect(finalColors).toBeHidden();
     await expect(page.getByRole('switch', { name: 'Keep detail' })).toBeVisible();
     // Palette actions need a single palette.
     await expect(clone).toBeDisabled();
 
     // Both stay checked after a reload; the old key keeps the first one for older versions.
     await page.reload();
-    await expect(trigger).toContainText('2 palettes');
-    await expect(finalColors).toHaveValue(String(combined));
+    await expect(trigger).toContainText(`2 palettes · ${combined} colors`);
     expect(
         await page.evaluate(() => ({
             ids: JSON.parse(localStorage.getItem('kromacut.palettes.selectedIds') ?? 'null'),
@@ -112,6 +134,8 @@ test('@smoke several palettes can be checked at once and the saved single choice
     await page.keyboard.press('Space');
     await expect(grays).toHaveAttribute('aria-selected', 'false');
     await page.keyboard.press('Escape');
+    // Let the closing popover restore focus before measuring where Tab moves from the field.
+    await expect(trigger).toBeFocused();
     await expect(trigger).toContainText('Bambu Lab PLA Basic (30)');
     await expect(clone).toBeEnabled();
     // Tab closes the list and moves on from Palette, like from a closed field.
@@ -129,7 +153,7 @@ test('@smoke several palettes can be checked at once and the saved single choice
         expect(await page.evaluate(() => document.activeElement?.outerHTML)).toBe(expected);
         // Also after a click on a group heading, which leaves focus on the popup itself.
         await trigger.press('ArrowDown');
-        await page.getByText('Supplier Palettes', { exact: true }).click();
+        await page.getByText('Supplier palettes', { exact: true }).click();
         await page.keyboard.press(key);
         await expect(page.getByRole('listbox', { name: 'Palette' })).toHaveCount(0);
         expect(await page.evaluate(() => document.activeElement?.outerHTML)).toBe(expected);

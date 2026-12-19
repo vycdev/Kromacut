@@ -10,16 +10,13 @@ import { createFlatPaintMesher } from '../src/lib/flatPaintMeshing.ts';
 import { generateSmoothMesh, type MeshData } from '../src/lib/meshing.ts';
 import type { SmoothMeshingStrength } from '../src/types/index.ts';
 import { inspectMeshIntegrity } from './meshDiagnostics.ts';
-import { withViteTestServer } from './helpers/viteModule.ts';
+import { exportObjectToStlBlob } from '../src/lib/exportStl.ts';
+import {
+    createBufferGeometryFromMeshData,
+    parseSingleBinaryStlMesh,
+} from './helpers/archive3mf.ts';
+import { NO_YIELD_OPTIONS as noYield } from './helpers/meshAssertions.ts';
 
-const { exportObjectToStlBlob } = await withViteTestServer(
-    async (server) =>
-        (await server.ssrLoadModule(
-            '/src/lib/exportStl.ts'
-        )) as typeof import('../src/lib/exportStl.ts')
-);
-
-const noYield = { yieldIntervalMs: Infinity, onYield: async () => undefined };
 const strengths = ['minimal', 'medium', 'aggressive'] as const;
 
 type Relief = { width: number; height: number; counts: Uint16Array; thicknesses: number[] };
@@ -84,9 +81,7 @@ async function reliefRoot(
                 { ...noYield, strength }
             );
             layers.push(mesh);
-            const geometry = new THREE.BufferGeometry();
-            geometry.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3));
-            geometry.setIndex(mesh.indices);
+            const geometry = createBufferGeometryFromMeshData(mesh);
             geometry.userData.kromacutExportGeometry = {
                 positions: mesh.positions,
                 indices: mesh.indices,
@@ -107,15 +102,7 @@ async function reliefRoot(
 }
 
 async function readStl(blob: Blob): Promise<MeshData> {
-    const view = new DataView(await blob.arrayBuffer());
-    const count = view.getUint32(80, true);
-    const positions = new Float32Array(count * 9);
-    for (let t = 0; t < count; t++) {
-        for (let i = 0; i < 9; i++) {
-            positions[t * 9 + i] = view.getFloat32(84 + t * 50 + 12 + i * 4, true);
-        }
-    }
-    return { positions, indices: Array.from({ length: count * 3 }, (_, i) => i) };
+    return (await parseSingleBinaryStlMesh(blob)).mesh;
 }
 
 /** Area of the faces lying in the plane `z`, facing up and facing down. */

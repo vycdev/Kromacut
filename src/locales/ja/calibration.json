@@ -186,7 +186,7 @@
             "discriminator": "識別用",
             "fallback": "予備"
         },
-        "boardSummary": "{{width}} x {{height}} mm / {{targets}} / {{candidates}}",
+        "boardSummary": "{{width}} × {{height}} mm / {{targets}} / {{candidates}}",
         "targetCount_one": "目標色{{count}}色",
         "targetCount_other": "目標色{{count}}色",
         "candidateCount_one": "候補{{count}}個",
@@ -357,5 +357,23 @@
         "photoSampleFailed": "写真から採取できませんでした",
         "matrixSaveFailed": "積層校正マトリクスを保存できませんでした",
         "matrixDeleteFailed": "積層校正マトリクスを削除できませんでした"
+    },
+    "heads": {
+        "empty": "空",
+        "headLoad": "H{{head}} {{filament}}",
+        "headSwap": "H{{head}} {{from}} → {{to}}",
+        "beforePrinting": "印刷前",
+        "noPause": "一時停止は不要です。すべてのフィラメントがヘッドに収まります。",
+        "pauseAtLayer": "レイヤー{{layer}}で一時停止（M600）し、再装填：",
+        "hdBatchHint": "ヘッドに収まるバッチごとに3MFを1つ作成します。必要な場合、各バッチはベースの上端で1回一時停止し、ウェッジの色を装填できます。",
+        "hdPrinterInfo": "{{heads}}ヘッドプリンター（マルチヘッドモードから）。ウェッジ：{{wedges}} · バッチ：{{batches}}",
+        "batchTitle": "バッチ {{index}} / {{total}}",
+        "batchWedges": "ウェッジ：{{wedges}}",
+        "saved": "保存済み",
+        "slicerHint": "スライサーで{{heads}}ヘッドのプリンタープロファイルを選択してください。各ヘッドには開始時のフィラメントが表示されます。",
+        "proofSchedule": "ヘッドスケジュール（{{heads}}ヘッド）",
+        "matrixChoose": "プロファイル順に2～{{max}}個選択。",
+        "matrixPinned": "{{heads}}ヘッドプリンター（マルチヘッドモードから）：ボードの各層はどのフィラメントも使う可能性があるため、フィラメントごとに専用のヘッドが必要です。そのためボードのフィラメントは最大{{max}}種類で、一時停止なしで印刷されます。",
+        "matrixTooMany": "このマトリックスは{{filaments}}本のフィラメントを使い、{{heads}}ヘッドを超えるため、シングルノズル/AMS用ファイルとしてダウンロードされます。"
     }
 }

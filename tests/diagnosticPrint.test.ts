@@ -2,28 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { DiagnosticStripDesign } from '../src/lib/diagnosticPrint.ts';
 import type { FinalPrintableStackSnapshot } from '../src/types/appearance.ts';
-import { withViteTestServer } from './helpers/viteModule.ts';
+import * as diagnostics from '../src/lib/diagnosticPrint.ts';
+import * as fit from '../src/lib/appearanceModel.ts';
+import * as profile from '../src/lib/appearanceProfile.ts';
+import * as optics from '../src/lib/effectiveOptics.ts';
+import * as matrix from '../src/lib/stackMatrixCalibration.ts';
 import { verifyDiagnostic3mf } from './helpers/diagnostic3mf.ts';
 
-const modules = withViteTestServer(async (server) => ({
-    diagnostics: (await server.ssrLoadModule(
-        '/src/lib/diagnosticPrint.ts'
-    )) as typeof import('../src/lib/diagnosticPrint.ts'),
-    fit: (await server.ssrLoadModule(
-        '/src/lib/appearanceModel.ts'
-    )) as typeof import('../src/lib/appearanceModel.ts'),
-    profile: (await server.ssrLoadModule(
-        '/src/lib/appearanceProfile.ts'
-    )) as typeof import('../src/lib/appearanceProfile.ts'),
-    optics: (await server.ssrLoadModule(
-        '/src/lib/effectiveOptics.ts'
-    )) as typeof import('../src/lib/effectiveOptics.ts'),
-    matrix: (await server.ssrLoadModule(
-        '/src/lib/stackMatrixCalibration.ts'
-    )) as typeof import('../src/lib/stackMatrixCalibration.ts'),
-}));
 async function fixture() {
-    const m = await modules;
     const filaments = [
         { id: 'purple', color: '#6300c5', td: 0.4 },
         { id: 'cyan', color: '#00b8c4', td: 0.3 },
@@ -33,12 +19,12 @@ async function fixture() {
     ];
     const context = {
         filaments,
-        filamentProfileFingerprint: m.profile.fingerprintAppearanceFilaments(filaments),
+        filamentProfileFingerprint: profile.fingerprintAppearanceFilaments(filaments),
         layerHeight: 0.08,
         firstLayerHeight: 0.4,
         transitionOpacity: 0.8,
     };
-    const model = m.fit.fitAppearanceRankModel(m.profile.createEmptyAppearanceProfile(), context);
+    const model = fit.fitAppearanceRankModel(profile.createEmptyAppearanceProfile(), context);
     const design: DiagnosticStripDesign = {
         id: 'A-orange',
         title: 'Orange',
@@ -51,7 +37,7 @@ async function fixture() {
         foreground: '#d83400',
         topLayers: [0, 1, 2, 3, 4, 5, 6, 5],
     };
-    return { ...m, context, model, design };
+    return { diagnostics,fit,profile,optics,matrix, context, model, design };
 }
 
 test('diagnostic recipes preserve the first-layer schedule and complete backing without mutating input', async () => {

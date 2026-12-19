@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "kind": "measured",
+  "brand": "Snapmaker",
+  "line": "SnapSpeed PLA",
+  "material": "PLA",
+  "filaments": [
+    {
+      "id": "p9c63ms",
+      "color": "White"
+    },
+    {
+      "id": "plvjtmc",
+      "color": "Black"
+    },
+    {
+      "id": "w8cncoa",
+      "color": "Yellow"
+    },
+    {
+      "id": "upcjpfe",
+      "color": "Red"
+    }
+  ],
+  "contributor": "vycdev",
+  "printer": "Snapmaker U1",
+  "nozzleMm": 0.4,
+  "layerHeightMm": 0.08,
+  "firstLayerHeightMm": 0.2,
+  "backingColor": "#000000",
+  "lighting": "Not recorded",
+  "camera": "Not recorded",
+  "calibrationPrints": [
+    "hiding-distance",
+    "stack-matrix"
+  ],
+  "notes": "Four Stack Matrix boards plus hiding-distance wedges for White, Yellow and Red. Black has no wedge and is treated as opaque."
+}

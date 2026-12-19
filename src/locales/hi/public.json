@@ -46,7 +46,6 @@
         "crealityHi04MmNozzleAnd008Mm3": "Creality Hi, 0.4 mm नोज़ल, 0.08 mm परतें। स्लाइसर अनुमान: 5 घंटे 55 मिनट, फ़्लश और टावर सहित 72.10 g, नौ फ़िलामेंट बदलाव।",
         "finishedNarutoLayeredPrintWithYellowHairOrangeClothingAnd": "पीले बाल, नारंगी कपड़े और लैवेंडर-नीले आकाश वाला तैयार Naruto परत प्रिंट",
         "theCompletedOvernightPrintPhotographedByItsMakerLightingAnd": "निर्माता द्वारा ली गई रात भर में तैयार प्रिंट की फ़ोटो। रोशनी और कैमरा प्रसंस्करण दिखने वाले रंग प्रभावित कर सकते हैं।",
-        "openAnyPhotoAtFullSize": "कोई भी फ़ोटो पूरे आकार में खोलें।",
         "u1PrintNotes": "Snapmaker U1 पर प्रिंट के नोट्स",
         "onBuildPlate": "बिल्ड प्लेट पर",
         "preparedImage": "तैयार 2D चित्र",
@@ -122,8 +121,6 @@
         "terms": "शर्तें",
         "heroTitle": "पिक्सेल को <accent>प्रिंट योग्य परतों में बदलें।</accent>",
         "creator": "<name>{{creator}}</name> द्वारा",
-        "photos_one": "{{count}} फ़ोटो",
-        "photos_other": "{{count}} फ़ोटो",
         "openPhoto": "{{title}} — {{kind}} {{index}} पूरे आकार में खोलें",
         "originalArtwork": "मूल कलाकृति: <credit>{{title}}</credit>",
         "themeLabel": "थीम: {{theme}}"
@@ -162,10 +159,8 @@
     "docs": {
         "label": "दस्तावेज़",
         "contents": "विषय-सूची",
-        "description": "चित्रों को प्रिंट योग्य रंग परतों में बदलने की उपयोगकर्ता गाइड।",
         "currentHeadings": "वर्तमान दस्तावेज़ के शीर्षक",
         "onThisPage": "इस पृष्ठ पर",
-        "headingsInside": "<name>{{title}}</name> के शीर्षक।",
         "startHere": "यहाँ शुरू करें",
         "printing": "3D और प्रिंट",
         "preparation": "2D चित्र तैयारी",

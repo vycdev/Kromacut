@@ -1,52 +1,27 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fileURLToPath } from 'node:url';
+import { buildHistoryCount, waitForBuildAfter } from './helpers/model3d';
 import { chooseManualPaint } from './helpers/paintMode';
-
-type ResultsTestWindow = Window & { __KROMACUT_E2E: { buildHistory: unknown[] } };
-
-const twoColorProfile = fileURLToPath(
-    new URL('../assets/filament-profiles/2_Colors.kapp', import.meta.url)
-);
+import { uploadRectsPng } from './helpers/testImages';
+import { initAppStorage, TWO_COLOR_PROFILE_PATH } from './helpers/workspace';
 
 async function openApp(page: Page) {
-    await page.addInitScript(() => {
-        if (!sessionStorage.getItem('results-pane-test')) {
-            localStorage.clear();
-            localStorage.setItem('kromacut.language.v1', 'en');
-            sessionStorage.setItem('results-pane-test', 'started');
-        }
-        Object.assign(window, { __KROMACUT_E2E: { buildHistory: [] } });
+    await initAppStorage(page, {
+        onceKey: 'results-pane-test',
+        storage: { 'kromacut.language.v1': 'en' },
+        e2eHook: true,
     });
     await page.goto('/app');
 }
 
 async function loadTwoColorImage(page: Page) {
-    const png = await page.evaluate(() => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 16;
-        canvas.height = 8;
-        const ctx = canvas.getContext('2d')!;
-        ctx.fillStyle = '#202020';
-        ctx.fillRect(0, 0, 10, 8);
-        ctx.fillStyle = '#d8d8d8';
-        ctx.fillRect(10, 0, 6, 8);
-        return canvas.toDataURL().split(',')[1];
-    });
-    await page.getByTestId('image-file-input').setInputFiles({
-        name: 'results-pane.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(png, 'base64'),
-    });
+    await uploadRectsPng(page, 'results-pane.png', 16, 8, [
+        [0, 0, 10, 8, '#202020'],
+        [10, 0, 6, 8, '#d8d8d8'],
+    ]);
 }
 
-const buildCount = (page: Page) =>
-    page.evaluate(
-        () => (window as unknown as ResultsTestWindow).__KROMACUT_E2E.buildHistory.length
-    );
-
-async function waitForBuild(page: Page, previous: number) {
-    await expect.poll(() => buildCount(page), { timeout: 60_000 }).toBeGreaterThan(previous);
-}
+const waitForBuild = (page: Page, previous: number) =>
+    waitForBuildAfter(page, previous, { timeout: 60_000 });
 
 /** The model canvas is the topmost element at its own center: nothing covers or dims it. */
 async function expectModelUnobstructed(page: Page) {
@@ -81,7 +56,7 @@ test('@smoke Auto-paint results live in the right pane and an outdated model sta
     await expect(page.getByTestId('preview-view-switch')).toHaveCount(0);
 
     await page.getByRole('tab', { name: 'Auto-paint' }).click();
-    await page.getByTestId('autopaint-profile-import-input').setInputFiles(twoColorProfile);
+    await page.getByTestId('autopaint-profile-import-input').setInputFiles(TWO_COLOR_PROFILE_PATH);
 
     // Results open by themselves the first time they appear, in the right pane.
     const results = page.getByTestId('autopaint-results');
@@ -101,15 +76,25 @@ test('@smoke Auto-paint results live in the right pane and an outdated model sta
 
     // The sidebar keeps only settings; the readouts moved to the report.
     const sidebar = page.locator('aside');
-    await expect(sidebar.getByText('Result Confidence')).toHaveCount(0);
+    await expect(sidebar.getByText('Result confidence')).toHaveCount(0);
     await expect(sidebar.getByText('Suggest next filament')).toHaveCount(0);
-    await expect(sidebar.getByText('Optimizer Performance')).toHaveCount(0);
+    await expect(sidebar.getByText('Optimizer performance')).toHaveCount(0);
 
     // Every detail is still available on demand.
     const details = results.getByTestId('autopaint-results-details');
     await details.getByRole('button').first().click();
-    await expect(details.getByText('Result Confidence', { exact: true })).toBeVisible();
+    await expect(details.getByText('Result confidence', { exact: true })).toBeVisible();
     await expect(results.getByTestId('autopaint-results-appearance-model')).toBeVisible();
+
+    // Opening Details makes even this two-color report long enough to scroll.
+    const pane = page.getByTestId('autopaint-results-pane');
+    const current = results.locator('nav [aria-current="location"]');
+    await expect(current).toHaveText('Summary');
+    await pane.evaluate((node) => node.scrollTo(0, node.scrollHeight));
+    await expect(current).toHaveText('Details');
+    await results.getByRole('button', { name: 'Summary', exact: true }).click();
+    await expect(results.getByTestId('autopaint-results-headline')).toBeInViewport({ ratio: 1 });
+    await expect(current).toHaveText('Summary');
 
     // Results show no outdated banner; the 3D model tab carries the dot.
     await expect(page.getByTestId('model-outdated-dot')).toBeVisible();
@@ -139,9 +124,9 @@ test('@smoke Auto-paint results live in the right pane and an outdated model sta
     await expect(modelPanel).not.toHaveAttribute('inert', '');
     await expect(results).toBeHidden();
     await expectModelUnobstructed(page);
-    const before = await buildCount(page);
+    const before = await buildHistoryCount(page);
     await page.waitForTimeout(500);
-    expect(await buildCount(page)).toBe(before);
+    expect(await buildHistoryCount(page)).toBe(before);
 
     // Rebuild is optional and brings the model up to date without leaving the view.
     await page.getByTestId('model-outdated-rebuild').click();
@@ -150,9 +135,12 @@ test('@smoke Auto-paint results live in the right pane and an outdated model sta
     await expect(page.getByTestId('model-outdated-dot')).toHaveCount(0);
     await expect(page.getByTestId('preview-view-model')).toHaveAttribute('data-state', 'active');
 
-    // A new Auto-paint result does not pull the user away from the model.
+    // A new Auto-paint result does not pull the user away from the model. Typed key by key,
+    // the decimal point survives the "0." step.
     const maxHeight = page.getByTestId('autopaint-max-height');
-    await maxHeight.fill('0.6');
+    await maxHeight.fill('');
+    await maxHeight.pressSequentially('0.6');
+    await expect(maxHeight).toHaveValue('0.6');
     await maxHeight.blur();
     await expect(page.getByTestId('model-outdated-chip')).toBeVisible({ timeout: 90_000 });
     await expect(page.getByTestId('preview-view-model')).toHaveAttribute('data-state', 'active');
@@ -164,22 +152,28 @@ test('@smoke the Results next step opens the Palette Proof calibration tab', asy
     await loadTwoColorImage(page);
     await page.getByRole('button', { name: '3D', exact: true }).click();
     await page.getByRole('tab', { name: 'Auto-paint' }).click();
-    await page.getByTestId('autopaint-profile-import-input').setInputFiles(twoColorProfile);
+    await page.getByTestId('autopaint-profile-import-input').setInputFiles(TWO_COLOR_PROFILE_PATH);
 
     const nextStep = page.getByTestId('autopaint-results-next-step');
     await expect(nextStep).toBeVisible({ timeout: 90_000 });
     await expect(nextStep).toHaveAttribute('data-kind', 'measure-colors');
-    await nextStep.getByRole('button', { name: 'Open Palette Proof' }).click();
+    const proof = nextStep.getByRole('button', { name: 'Open Palette Proof' });
+    await page.setViewportSize({ width: 375, height: 844 });
+    const card = (await nextStep.boundingBox())!;
+    const action = (await proof.boundingBox())!;
+    expect(action.width).toBeGreaterThan(card.width * 0.85);
+    await proof.click();
     const dialog = page.getByRole('alertdialog');
     await expect(dialog.getByRole('tab', { name: 'Palette Proof' })).toHaveAttribute(
         'aria-selected',
         'true'
     );
     await dialog.getByRole('button', { name: 'Close calibration dialog' }).click();
+    await page.setViewportSize({ width: 1280, height: 900 });
 
     // The sidebar's Calibrate button still opens on Hiding Distance.
     await page.getByRole('button', { name: 'Calibrate', exact: true }).click();
-    await expect(dialog.getByRole('tab', { name: 'Hiding Distance' })).toHaveAttribute(
+    await expect(dialog.getByRole('tab', { name: 'Hiding distance' })).toHaveAttribute(
         'aria-selected',
         'true'
     );
@@ -200,7 +194,7 @@ test('@smoke the view switch and toolbar stay clickable in a narrow pane', async
     await loadTwoColorImage(page);
     await page.getByRole('button', { name: '3D', exact: true }).click();
     await page.getByRole('tab', { name: 'Auto-paint' }).click();
-    await page.getByTestId('autopaint-profile-import-input').setInputFiles(twoColorProfile);
+    await page.getByTestId('autopaint-profile-import-input').setInputFiles(TWO_COLOR_PROFILE_PATH);
     await expect(page.getByTestId('autopaint-results')).toBeVisible({ timeout: 90_000 });
     // The Simulated/Physical toggle recolors a built model, so it waits for one.
     await expect(page.getByTestId('preview-color-mode-toggle')).toHaveCount(0);
@@ -220,9 +214,20 @@ test('@smoke the view switch and toolbar stay clickable in a narrow pane', async
         header.getByTestId('preview-view-results'),
         header.getByTestId('download-3d-model'),
     ];
-    // 650 px fits labelled tabs; at phone width the tabs turn icon-only and still fit.
-    for (const width of [650, 375]) {
+    // At 650 px the sidebar leaves a narrow pane. Phones use the full width for one row.
+    for (const width of [650, 375, 360, 320]) {
         await page.setViewportSize({ width, height: 900 });
+        if (width < 640) {
+            await expect(page.getByRole('banner').getByRole('button', { name: '3D', exact: true }))
+                .toHaveAttribute('aria-pressed', 'true');
+            const tab = (await targets[0].boundingBox())!;
+            const download = (await targets[2].boundingBox())!;
+            expect(tab.y + tab.height / 2).toBeCloseTo(download.y + download.height / 2, 0);
+            await targets[0].click();
+            await expect(
+                page.getByTestId('model-outdated-chip').getByText('Outdated', { exact: true })
+            ).toBeVisible();
+        }
         for (const target of targets) {
             const reachable = await target.evaluate((element) => {
                 const box = element.getBoundingClientRect();

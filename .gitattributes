@@ -5,3 +5,4 @@ tests/benchmark/results/cats-exact/** -text whitespace=blank-at-eol,blank-at-eof
 # Keep committed bytes of hashed text fixtures; CRLF checkouts change their SHA-256.
 *.kfil -text
 tests/assets/performance/**/*.json -text
+community/** -text

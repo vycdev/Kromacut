@@ -17,8 +17,31 @@ const catalogs = import.meta.glob(['./locales/*/*.json', '!./locales/en/*.json']
 const loaded = new Set<AppLanguage>(['en']);
 let selection = 0;
 
+// Each language's CJK/Indic/Cyrillic font faces arrive with its catalog, so pages in
+// Latin-script languages never download them. Names must match LANGUAGE_FONT_FAMILIES.
+const fontStylesheets: Partial<Record<AppLanguage, () => Promise<unknown>>> = {
+    ja: () => import('./styles/language-fonts-ja.css'),
+    'zh-CN': () => import('./styles/language-fonts-zh-CN.css'),
+    hi: () => import('./styles/language-fonts-hi.css'),
+    bn: () => import('./styles/language-fonts-bn.css'),
+    uk: () => import('./styles/language-fonts-uk.css'),
+};
+const loadedFonts = new Set<AppLanguage>();
+
+async function loadLanguageFonts(language: AppLanguage): Promise<void> {
+    const load = fontStylesheets[language];
+    if (!load || loadedFonts.has(language)) return;
+    try {
+        await load();
+        loadedFonts.add(language);
+    } catch {
+        // Text stays readable with system fonts; the next switch tries again.
+    }
+}
+
 async function loadLanguage(language: AppLanguage): Promise<void> {
-    if (loaded.has(language)) return;
+    const fonts = loadLanguageFonts(language);
+    if (loaded.has(language)) return fonts;
     const entries = I18N_NAMESPACES.map((namespace) => {
         const path = `./locales/${language}/${namespace}.json`;
         const load = catalogs[path];
@@ -38,6 +61,7 @@ async function loadLanguage(language: AppLanguage): Promise<void> {
         i18n.addResourceBundle(language, namespace, data, true, true);
     }
     loaded.add(language);
+    await fonts;
 }
 
 /** Load first, then switch atomically; keep the current locale if loading fails. */

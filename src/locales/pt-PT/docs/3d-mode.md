@@ -103,7 +103,7 @@ Malha suavizada também funciona com [Pintura plana](flat-paint). Ambas as orien
 
 Aceita cores reais e **Distância de ocultação (HD)**, prevê misturas e mapeia cores para alturas imprimíveis. Consulte [Controlos de pintura automática](auto-paint) para filamentos, correspondência, detalhe e confiança.
 
-O cartão agrupa as definições em **Filamentos**, **Tamanho**, **Correspondência de cores**, **Método de impressão** e **Otimizador**. Passe o cursor sobre o ⓘ junto a uma definição ou toque nele para ver uma breve explicação.
+O cartão agrupa as definições em **Filamentos**, **Tamanho**, **Correspondência de cores**, **Método de impressão**, **Base**, **Filamento oculto** e **Otimizador**. Passe o cursor sobre o ⓘ junto a uma definição ou toque nele para ver uma breve explicação.
 
 ## Calibrar a distância de ocultação
 
@@ -113,13 +113,13 @@ O cartão agrupa as definições em **Filamentos**, **Tamanho**, **Correspondên
 
 Guardam conjuntos nomeados e evidências compatíveis. Edições por guardar não regressam automaticamente ao perfil selecionado. Consulte [Filamentos e perfis](auto-paint#filament-profiles) e [Ficheiros de perfil](settings-and-controls#filament-profile-files).
 
-### Modelos de perfil
+### Perfis da comunidade
 
-Perfis de filamento não oficiais. Confirme as cores com as suas bobinas. [Modelos de perfil](auto-paint#templates) · Bambu Lab PLA Basic / Snapmaker U1 · SnapSpeed PLA (0.08 mm)
+**Importar perfil → Perfis da comunidade…** transfere perfis de filamento partilhados por outros utilizadores, como **Snapmaker U1 · SnapSpeed PLA** com empilhamentos medidos a 0,08 mm. Consulte [Perfis da comunidade](auto-paint#community-profiles).
 
 ## Altura máxima
 
-O limite encurta transições em fronteiras válidas, mas não remove a fundação opaca. Consulte [Altura máxima](auto-paint#max-height), incluindo a ressalva do suporte transparente.
+O limite encurta transições em fronteiras válidas, mas não remove a fundação opaca, a menos que esteja definida uma **Camada de base**. Consulte [Altura máxima](auto-paint#max-height), incluindo a ressalva do suporte transparente.
 
 ## Detalhe imprimível
 

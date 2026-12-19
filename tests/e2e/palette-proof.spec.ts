@@ -1,12 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
 import { storedProfiles } from './helpers/appStorage';
-
-const repoRoot = path.resolve(fileURLToPath(new URL('../../', import.meta.url)));
-const assetRoot = path.join(repoRoot, 'tests', 'assets');
+import {
+    FOUR_COLOR_PROFILE_PATH,
+    importFilamentProfile,
+    openAutoPaintTab,
+    testAssetPath,
+} from './helpers/workspace';
 
 test('@smoke Palette Proof stays usable, persists results, and downloads its frozen 3MF', async ({
     page,
@@ -14,17 +15,11 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     testInfo.setTimeout(3 * 60 * 1000);
     await page.addInitScript(() => localStorage.clear());
     await page.goto('/app');
-    await page
-        .getByTestId('image-file-input')
-        .setInputFiles(path.join(assetRoot, '1024x1024p.png'));
-    await expect(page.locator('body')).toContainText('Image: 1024', { timeout: 60_000 });
+    await page.getByTestId('image-file-input').setInputFiles(testAssetPath('1024x1024p.png'));
+    await expect(page.locator('body')).toContainText('1024 × 1024 px', { timeout: 60_000 });
 
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await page.getByRole('tab', { name: 'Auto-paint' }).click();
-    await page
-        .getByTestId('autopaint-profile-import-input')
-        .setInputFiles(path.join(assetRoot, 'filament-profiles', '4_Colors.kapp'));
-    await expect(page.getByText(/1 imported|1 overwritten/)).toBeVisible({ timeout: 30_000 });
+    await openAutoPaintTab(page);
+    await importFilamentProfile(page, FOUR_COLOR_PROFILE_PATH, { timeout: 30_000 });
     await expect(page.getByTestId('build-3d-model')).toBeEnabled({ timeout: 90_000 });
 
     await page.getByRole('button', { name: 'Calibrate', exact: true }).click();
@@ -47,11 +42,12 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     ).toBeLessThanOrEqual(1);
     await dialog.getByRole('tab', { name: 'Palette Proof' }).click();
     expect(calibrationDialogBounds).not.toBeNull();
-    await expect
-        .poll(async () => (await dialog.boundingBox())?.width ?? 0)
-        .toBeGreaterThan(calibrationDialogBounds!.width + 300);
     const panel = dialog.getByTestId('palette-proof-panel');
     await expect(panel).toBeVisible();
+    // Every calibration tab uses the same dialog width.
+    expect(
+        Math.abs((await dialog.boundingBox())!.width - calibrationDialogBounds!.width)
+    ).toBeLessThanOrEqual(1);
     await expect(page.getByLabel('Target 1', { exact: false })).toBeVisible();
     await expect(page.getByLabel('A1', { exact: true })).toBeVisible();
 
@@ -59,7 +55,7 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     await page.getByRole('option', { name: '3', exact: true }).click();
     await dialog.getByRole('combobox', { name: 'Palette Proof candidate count' }).click();
     await page.getByRole('option', { name: '2', exact: true }).click();
-    await expect(panel.getByText('20 x 28 mm / 3 targets / 2 candidates')).toBeVisible();
+    await expect(panel.getByText('20 × 28 mm / 3 targets / 2 candidates')).toBeVisible();
     await panel.getByRole('button', { name: 'Choose from image', exact: true }).click();
     await expect(panel).toHaveAttribute('data-screen', 'target-selection');
     const targetImage = panel.getByTestId('palette-proof-target-image');
@@ -138,7 +134,7 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     await page.getByRole('option', { name: '5', exact: true }).click();
     await dialog.getByRole('combobox', { name: 'Palette Proof candidate count' }).click();
     await page.getByRole('option', { name: '5', exact: true }).click();
-    await expect(panel.getByText('44 x 44 mm / 5 targets / 5 candidates')).toBeVisible();
+    await expect(panel.getByText('44 × 44 mm / 5 targets / 5 candidates')).toBeVisible();
     const firstProofRow = panel.getByTestId('palette-proof-map-target-1');
     await expect(firstProofRow.getByLabel('A1', { exact: true })).toBeVisible();
     await expect(firstProofRow.getByLabel('B1', { exact: true })).toBeVisible();
@@ -183,8 +179,8 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     await dialog.getByRole('button', { name: 'Delete proof', exact: true }).click();
     await expect(dialog.getByRole('button', { name: 'Delete Palette Proof' })).toHaveCount(0);
     expect(
-        (await storedProfiles<{ appearance?: { proofs?: unknown[] } }>(page))[0]?.appearance
-            ?.proofs?.length
+        (await storedProfiles<{ appearance?: { proofs?: unknown[] } }>(page))[0]?.appearance?.proofs
+            ?.length
     ).toBe(0);
     await expect(panel.getByTestId('palette-proof-size-controls')).toBeVisible();
     await expect(panel.getByTestId('palette-proof-target-summary')).toBeVisible();
@@ -199,7 +195,7 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     // completed proof has a real continuation round to exercise below.
     await dialog.getByRole('combobox', { name: 'Palette Proof candidate count' }).click();
     await page.getByRole('option', { name: '4', exact: true }).click();
-    await expect(panel.getByText('36 x 44 mm / 5 targets / 4 candidates')).toBeVisible();
+    await expect(panel.getByText('36 × 44 mm / 5 targets / 4 candidates')).toBeVisible();
 
     const replacementDownloadPromise = page.waitForEvent('download');
     await page.getByTestId('download-palette-proof').click();
@@ -336,9 +332,12 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     );
     const previewToolbarZIndex = await page
         .getByTestId('preview-render-mode-trigger')
-        .evaluate((element) =>
-            Number.parseInt(getComputedStyle(element.parentElement!).zIndex, 10)
-        );
+        .evaluate((element) => {
+            // The first ancestor that sets a stacking order: the toolbar's positioned wrapper.
+            let node = element.parentElement;
+            while (node && getComputedStyle(node).zIndex === 'auto') node = node.parentElement;
+            return Number.parseInt(node ? getComputedStyle(node).zIndex : '', 10);
+        });
     expect(dialogZIndex).toBeGreaterThan(previewToolbarZIndex);
     expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)

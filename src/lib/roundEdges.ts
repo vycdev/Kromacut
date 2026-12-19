@@ -30,6 +30,10 @@
  * count. Pure and deterministic: no randomness, and every tie resolves by scan order.
  */
 
+import { buildDistanceEnvelope, distanceTransformLine } from './distanceTransform.ts';
+import { STORAGE_KEYS } from './storageKeys.ts';
+import { readStorage, writeJsonStorage } from './storedPreference.ts';
+
 export interface RoundEdgesOptions {
     /**
      * Corner radius in pixels, 0..ROUND_EDGES_MAX_RADIUS; 0 changes nothing. The tool offers
@@ -46,16 +50,16 @@ export interface RoundEdgesOptions {
 
 export const ROUND_EDGES_MIN_RADIUS = 1;
 export const ROUND_EDGES_MAX_RADIUS = 64;
-export const ROUND_EDGES_DEFAULT_RADIUS = 4;
+const ROUND_EDGES_DEFAULT_RADIUS = 4;
 
-export interface RoundEdgesStats {
+interface RoundEdgesStats {
     /** Shape pixels that became transparent. */
     removed: number;
     /** Transparent pixels that were filled. */
     added: number;
 }
 
-export type RoundEdgesProgress = (fraction: number) => void;
+type RoundEdgesProgress = (fraction: number) => void;
 
 const INF = 1 << 30;
 /**
@@ -119,31 +123,12 @@ export function distanceTransform(
     const siteRow = feature ? new Int32Array(w) : null;
     for (let y = 0; y < h; y++) {
         const row = y * w;
-        let k = -1;
         for (let q = 0; q < w; q++) {
             const d = dist2[row + q];
-            if (d < 0) continue;
-            f[q] = d * d;
+            f[q] = d < 0 ? Infinity : d * d;
             if (siteRow) siteRow[q] = feature![row + q];
-            if (k < 0) {
-                k = 0;
-                v[0] = q;
-                z[0] = -Infinity;
-                z[1] = Infinity;
-                continue;
-            }
-            // z[0] is -Infinity, so the loop stops at k = 0.
-            let s = (f[q] + q * q - (f[v[k]] + v[k] * v[k])) / (2 * (q - v[k]));
-            while (s <= z[k]) {
-                k--;
-                s = (f[q] + q * q - (f[v[k]] + v[k] * v[k])) / (2 * (q - v[k]));
-            }
-            k++;
-            v[k] = q;
-            z[k] = s;
-            z[k + 1] = Infinity;
         }
-        if (k < 0) {
+        if (!buildDistanceEnvelope(f, v, z, w)) {
             dist2.fill(INF, row, row + w);
             feature?.fill(-1, row, row + w);
             continue;
@@ -172,35 +157,8 @@ function lowerEnvelope2d(f: Float64Array, width: number, height: number): Float6
     const line = new Float64Array(size);
     const out = new Float64Array(size);
     const pass = (count: number, start: number, step: number) => {
-        let k = -1;
-        for (let q = 0; q < count; q++) {
-            const fq = f[start + q * step];
-            line[q] = fq;
-            if (fq === Infinity) continue;
-            if (k < 0) {
-                k = 0;
-                v[0] = q;
-                z[0] = -Infinity;
-                z[1] = Infinity;
-                continue;
-            }
-            let s = (fq + q * q - (line[v[k]] + v[k] * v[k])) / (2 * (q - v[k]));
-            while (s <= z[k]) {
-                k--;
-                s = (fq + q * q - (line[v[k]] + v[k] * v[k])) / (2 * (q - v[k]));
-            }
-            k++;
-            v[k] = q;
-            z[k] = s;
-            z[k + 1] = Infinity;
-        }
-        if (k < 0) return;
-        let j = 0;
-        for (let q = 0; q < count; q++) {
-            while (z[j + 1] < q) j++;
-            const dq = q - v[j];
-            out[q] = dq * dq + line[v[j]];
-        }
+        for (let q = 0; q < count; q++) line[q] = f[start + q * step];
+        distanceTransformLine(line, out, v, z, count);
         for (let q = 0; q < count; q++) f[start + q * step] = out[q];
     };
     for (let x = 0; x < width; x++) pass(height, x, width);
@@ -932,7 +890,7 @@ export interface RoundEdgesPrefs {
     protectThin: boolean;
 }
 
-export const ROUND_EDGES_PREFS_STORAGE_KEY = 'kromacut.ui.roundEdgesTool.v1';
+export const ROUND_EDGES_PREFS_STORAGE_KEY = STORAGE_KEYS.roundEdgesTool;
 export const DEFAULT_ROUND_EDGES_PREFS: RoundEdgesPrefs = {
     radius: ROUND_EDGES_DEFAULT_RADIUS,
     fillInner: true,
@@ -965,25 +923,15 @@ export function parseRoundEdgesPrefs(raw: string | null): RoundEdgesPrefs {
 }
 
 export function loadRoundEdgesPrefs(): RoundEdgesPrefs {
-    try {
-        return parseRoundEdgesPrefs(localStorage.getItem(ROUND_EDGES_PREFS_STORAGE_KEY));
-    } catch {
-        return { ...DEFAULT_ROUND_EDGES_PREFS };
-    }
+    return parseRoundEdgesPrefs(readStorage(ROUND_EDGES_PREFS_STORAGE_KEY));
 }
 
 export function saveRoundEdgesPrefs(prefs: RoundEdgesPrefs): void {
-    try {
-        localStorage.setItem(
-            ROUND_EDGES_PREFS_STORAGE_KEY,
-            JSON.stringify({
-                radius: prefs.radius,
-                fillInner: prefs.fillInner,
-                holes: prefs.holes,
-                protectThin: prefs.protectThin,
-            })
-        );
-    } catch {
-        // Storage unavailable; the tool keeps the settings for this session.
-    }
+    // Storage unavailable: the tool keeps the settings for this session.
+    writeJsonStorage(ROUND_EDGES_PREFS_STORAGE_KEY, {
+        radius: prefs.radius,
+        fillInner: prefs.fillInner,
+        holes: prefs.holes,
+        protectThin: prefs.protectThin,
+    });
 }

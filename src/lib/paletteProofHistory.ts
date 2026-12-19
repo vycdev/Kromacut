@@ -3,14 +3,14 @@ import {
     getPaletteProofEvaluationState,
     type AppearanceProfileV1,
     type PaletteProofRecord,
-} from './appearanceProfile';
+} from './appearanceProfile.ts';
 import type {
     PaletteProofCandidateHistory,
     PaletteProofSelectionHistory,
     PaletteProofTargetColorMode,
 } from './paletteProof';
 
-export interface PaletteProofHistorySummary {
+interface PaletteProofHistorySummary {
     proofIds: readonly string[];
     selectionHistory: PaletteProofSelectionHistory;
     hasUnseenEvidence: boolean;

@@ -5,13 +5,17 @@ import {
     MAX_STACK_MATRIX_SAMPLES,
     MAX_STACK_MATRIX_RECIPE_LAYERS,
     type StackMatrixCalibrationV1,
-} from './appearanceProfile';
-import { blendColors, hexToRgb, rgbToHex, type RGB } from './autoPaint';
-import { channelHdsForSubstrate } from './calibration';
-import { rgbToLab, type Rgb } from './colorDifference';
-import { fingerprintJson } from './fingerprint';
-import { createProjectiveMapper, type MatrixPhotoPoint } from './stackMatrixPhotoAlignment';
-import { planAdaptiveStackMatrix } from './stackMatrixPlanning';
+} from './appearanceProfile.ts';
+import { blendColors, hexToRgb, rgbToHex, type RGB } from './autoPaint.ts';
+import { channelHdsForSubstrate } from './calibration.ts';
+import { rgbToLab, type Rgb } from './colorDifference.ts';
+import { deltaE76Squared, srgbLuma } from './colorSpace.ts';
+import { fingerprintJson } from './fingerprint.ts';
+import { createProjectiveMapper, type MatrixPhotoPoint } from './stackMatrixPhotoAlignment.ts';
+import { planAdaptiveStackMatrix } from './stackMatrixPlanning.ts';
+import { randomUuid } from './uuid.ts';
+import { printableFirstLayerHeight } from './colorSliceHeight.ts';
+import { MessageError } from './messageError.ts';
 
 export type { MatrixPhotoPoint } from './stackMatrixPhotoAlignment';
 
@@ -31,7 +35,7 @@ export interface StackMatrixBuildOptions {
     ownerProfileFingerprint?: string;
 }
 
-export interface StackMatrixCompletionEvidence {
+interface StackMatrixCompletionEvidence {
     alignmentConfidence: number;
     alignmentMethod: 'detected' | 'manual';
     alignmentVerified: boolean;
@@ -51,7 +55,7 @@ export function lightestStackMatrixFilamentId(
     let lightestLuminance = Number.NEGATIVE_INFINITY;
     for (const filament of filaments) {
         const rgb = hexToRgb(filament.color);
-        const luminance = rgb.r * 0.2126 + rgb.g * 0.7152 + rgb.b * 0.0722;
+        const luminance = srgbLuma(rgb.r, rgb.g, rgb.b);
         if (luminance > lightestLuminance) {
             lightestId = filament.id;
             lightestLuminance = luminance;
@@ -80,14 +84,11 @@ function canonicalColor(rgb: RGB | Rgb): CanonicalSrgbColor {
     };
 }
 
-export function matrixFoundationLayerThicknesses(
-    layerHeight: number,
-    firstLayerHeight: number
-): number[] {
+export function matrixFoundationLayerThicknesses(layerHeight: number, firstLayerHeight: number): number[] {
     // A new board starts with exactly one printable first layer. Do not add
     // structural or HD-derived layers: stored boards retain their own frozen
     // foundation schedule, while opacity is handled when applying evidence.
-    return [roundHeight(Math.max(0.001, layerHeight, firstLayerHeight))];
+    return [roundHeight(Math.max(0.001, printableFirstLayerHeight(layerHeight, firstLayerHeight)))];
 }
 
 function decodeCombination(value: number, base: number, length: number): number[] {
@@ -159,9 +160,7 @@ interface Candidate {
     lab: ReturnType<typeof rgbToLab>;
 }
 
-function squaredLabDistance(left: Candidate['lab'], right: Candidate['lab']): number {
-    return (left.L - right.L) ** 2 + (left.a - right.a) ** 2 + (left.b - right.b) ** 2;
-}
+const squaredLabDistance = deltaE76Squared;
 
 function selectHdGamutCandidates(
     candidates: Candidate[],
@@ -258,24 +257,17 @@ function candidatePoolCombinationIndices(
     return [...indices].sort((left, right) => left - right);
 }
 
-function uuid(): string {
-    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-        return crypto.randomUUID();
-    }
-    return fingerprintJson('matrix', `${Date.now()}:${Math.random()}`);
-}
-
 export function buildStackMatrixCalibration(
     inputFilaments: readonly Filament[],
     options: StackMatrixBuildOptions,
     timestamp = new Date().toISOString()
 ): StackMatrixCalibrationV1 {
     const filaments = inputFilaments.slice(0, MAX_MATRIX_FILAMENTS);
-    if (filaments.length < 2) throw new Error('Select at least two filaments for a Stack Matrix');
+    if (filaments.length < 2) throw new MessageError('messages:matrix.filamentsRequired');
     const backingIndex = filaments.findIndex(
         (filament) => filament.id === options.backingFilamentId
     );
-    if (backingIndex < 0) throw new Error('The Stack Matrix backing filament is not selected');
+    if (backingIndex < 0) throw new MessageError('messages:matrix.backingMissing');
     if (options.maximumRecipeThickness !== undefined) {
         return buildAdaptiveStackMatrixCalibration(
             filaments,
@@ -292,7 +284,7 @@ export function buildStackMatrixCalibration(
     );
     const totalCombinationCount = filaments.length ** stackLayerCount;
     if (totalCombinationCount > 10_000_000) {
-        throw new Error('This Stack Matrix has too many combinations');
+        throw new MessageError('messages:matrix.tooManyCombinations');
     }
 
     const pureIndices = pureCombinationIndices(filaments.length, stackLayerCount);
@@ -324,7 +316,7 @@ export function buildStackMatrixCalibration(
         options.layerHeight,
         options.firstLayerHeight
     );
-    const printableFirstLayerHeight = Math.max(options.layerHeight, options.firstLayerHeight);
+    const printableFirst = printableFirstLayerHeight(options.layerHeight, options.firstLayerHeight);
     const samples = selected.map((candidate, index) => {
         const layers = stackLayers(
             filaments,
@@ -353,13 +345,13 @@ export function buildStackMatrixCalibration(
 
     return {
         schemaVersion: 1,
-        id: `stack-matrix-${uuid()}`,
+        id: `stack-matrix-${randomUuid()}`,
         status: 'planned',
         process: {
             filamentProfileFingerprint:
                 options.ownerProfileFingerprint ?? fingerprintAppearanceFilaments(inputFilaments),
             layerHeight: roundHeight(options.layerHeight),
-            firstLayerHeight: roundHeight(printableFirstLayerHeight),
+            firstLayerHeight: roundHeight(printableFirst),
             unknownFields: [],
         },
         filaments: filaments.map((filament) => ({
@@ -400,7 +392,7 @@ function buildAdaptiveStackMatrixCalibration(
         options.firstLayerHeight < 0 ||
         options.firstLayerHeight > 10
     ) {
-        throw new Error('Choose valid regular and first-layer heights for the Stack Matrix.');
+        throw new MessageError('messages:matrix.invalidHeights');
     }
     const layerHeight = roundHeight(options.layerHeight);
     const stackLayerCount = Math.floor((maximumRecipeThickness + 1e-9) / layerHeight);
@@ -410,26 +402,26 @@ function buildAdaptiveStackMatrixCalibration(
         stackLayerCount > MAX_STACK_MATRIX_RECIPE_LAYERS ||
         maximumRecipeThickness > MAX_STACK_MATRIX_RECIPE_LAYERS * layerHeight + 1e-9
     ) {
-        throw new Error(
-            `Choose a maximum recipe thickness between one and ${MAX_STACK_MATRIX_RECIPE_LAYERS} regular print layers.`
-        );
+        throw new MessageError('messages:matrix.invalidThickness', {
+            layers: MAX_STACK_MATRIX_RECIPE_LAYERS,
+        });
     }
     if (!Number.isFinite(options.maximumSamples) || options.maximumSamples < 1) {
-        throw new Error('Choose a positive Stack Matrix patch count.');
+        throw new MessageError('messages:matrix.invalidPatchCount');
     }
     if (
         options.maximumSwapCycles !== undefined &&
         (!Number.isSafeInteger(options.maximumSwapCycles) || options.maximumSwapCycles < 0)
     ) {
-        throw new Error(
-            'Choose a whole-number swap-cycle budget of zero or more, or leave it unlimited.'
-        );
+        throw new MessageError('messages:matrix.invalidBudget');
     }
     const maximumSamples = Math.max(
         filaments.length,
         Math.min(MAX_STACK_MATRIX_SAMPLES, Math.round(options.maximumSamples))
     );
-    const firstLayerHeight = roundHeight(Math.max(layerHeight, options.firstLayerHeight));
+    const firstLayerHeight = roundHeight(
+        printableFirstLayerHeight(layerHeight, options.firstLayerHeight)
+    );
     const foundationLayerThicknesses = matrixFoundationLayerThicknesses(
         layerHeight,
         firstLayerHeight
@@ -465,7 +457,7 @@ function buildAdaptiveStackMatrixCalibration(
     }
     return {
         schemaVersion: 2,
-        id: `stack-matrix-${uuid()}`,
+        id: `stack-matrix-${randomUuid()}`,
         status: 'planned',
         process: { filamentProfileFingerprint, layerHeight, firstLayerHeight, unknownFields: [] },
         filaments: filaments.map((filament) => ({
@@ -529,7 +521,7 @@ export function completeStackMatrixCalibration(
     evidence?: StackMatrixCompletionEvidence
 ): StackMatrixCalibrationV1 {
     if (measuredColors.length !== record.samples.length) {
-        throw new Error('The photographed grid does not match this Stack Matrix');
+        throw new MessageError('messages:matrix.photoMismatch');
     }
     return {
         ...record,
@@ -604,7 +596,9 @@ export function sampleStackMatrixPhoto(
     record: StackMatrixCalibrationV1,
     referenceCorrection: boolean
 ): Rgb[] {
-    if (pixels.length !== width * height * 4) throw new Error('Invalid Stack Matrix photo data');
+    if (pixels.length !== width * height * 4) {
+        throw new MessageError('messages:matrix.invalidPhoto');
+    }
     const project = createProjectiveMapper(corners);
     const pitchU = 1 / (record.grid.columns + 1);
     const pitchV = 1 / (record.grid.rows + 1);

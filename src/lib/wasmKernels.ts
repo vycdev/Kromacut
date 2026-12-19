@@ -21,6 +21,8 @@ interface KernelPackage {
     Dedither: WasmKernels['Dedither'];
     ColorHistogram: WasmKernels['ColorHistogram'];
     ColorLookup: WasmKernels['ColorLookup'];
+    KMeans: WasmKernels['KMeans'];
+    MedianCut: WasmKernels['MedianCut'];
 }
 
 const packages = import.meta.glob<KernelPackage>('../wasm/pkg/kromacut_wasm.js', { eager: true });
@@ -48,6 +50,8 @@ export function loadWasmKernels(): Promise<WasmKernels | null> {
             Dedither: kernels.Dedither,
             ColorHistogram: kernels.ColorHistogram,
             ColorLookup: kernels.ColorLookup,
+            KMeans: kernels.KMeans,
+            MedianCut: kernels.MedianCut,
         };
     })();
     return loaded;

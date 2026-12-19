@@ -1,16 +1,23 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { translate } from '../lib/i18n';
+import { messageCode, type MessageTranslator } from '../lib/messageCode.ts';
+import { failureText } from '../lib/failureMessage.ts';
+import { englishMessageText } from '../lib/messageError.ts';
 import type { RefObject } from 'react';
-import type { CanvasPreviewHandle } from '../components/CanvasPreview';
+import type { MessageCode } from '../types';
+import type { CanvasPreviewHandle } from '../types/workspace';
 import type { SwatchEntry } from './useSwatches';
 import { clampProgress } from '../lib/progress';
 import { saveBlobToFile } from './saveBlobToFile';
+import { canvasToPngBlob } from './canvasTools';
 import { openModelInSlicer, type SlicerApp } from '../lib/desktopSlicer';
 import type * as THREE from 'three';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
+import { recordHistoryOp } from '../lib/historySteps';
 import { mergeColor, parseRgbaHex, swatchRgba, type Rgba } from '../lib/colorMerge';
+import { delay, nextAnimationFrame } from '../lib/yield';
 
-export interface UseAppHandlersParams {
+interface UseAppHandlersParams {
     /**
      * Take the shared image-edit lock, as Quantize and Dedither do, so no other edit can land
      * while a swatch remap encodes. Returns null when another edit holds it.
@@ -44,17 +51,22 @@ export interface UseAppHandlersParams {
     onSwatchRemapBusyChange?: (busy: boolean) => void;
 }
 
+/** Alerts a failed export: its title, then why when that is known (memory, a lib reason). */
+function alertFailure(key: string, error: unknown) {
+    alert(failureText(translate(key), error, translate as MessageTranslator));
+}
+
 export interface ExportProgressStep {
-    title: string;
-    stepLabel: string;
+    title: MessageCode;
+    stepLabel: MessageCode;
     stepIndex: number;
     stepCount: number;
     stepProgress?: number;
 }
 
-const DEFAULT_EXPORT_STEP: ExportProgressStep = {
-    title: 'Exporting model',
-    stepLabel: 'Preparing export',
+export const DEFAULT_EXPORT_STEP: ExportProgressStep = {
+    title: messageCode('messages:progress.exportModel'),
+    stepLabel: messageCode('messages:progress.prepareExport'),
     stepIndex: 1,
     stepCount: 1,
 };
@@ -77,35 +89,51 @@ function createExportProgressReporter(
     };
 }
 
-function nextFrame() {
-    return new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-}
-
 async function waitForOverlayPaint() {
-    await nextFrame();
-    await nextFrame();
+    await nextAnimationFrame();
+    await nextAnimationFrame();
 }
 
 async function keepOverlayVisibleSince(startedAt: number, minMs = 300) {
     const remainingMs = minMs - (performance.now() - startedAt);
     if (remainingMs > 0) {
-        await new Promise((resolve) => setTimeout(resolve, remainingMs));
+        await delay(remainingMs);
     }
 }
 
-function compressionStepLabel(percent: number) {
+const COMPRESSION_STEPS = {
+    start: messageCode('messages:progress.startCompression'),
+    compress: messageCode('messages:progress.compress'),
+    finish: messageCode('messages:progress.finishCompression'),
+};
+
+function compressionStepLabel(percent: number): MessageCode {
     const roundedPercent = Math.max(0, Math.min(100, Math.floor(percent)));
-    if (roundedPercent <= 0) return 'Starting 3MF package compression';
-    if (roundedPercent >= 100) return 'Finalizing compressed 3MF package';
-    return 'Compressing 3MF package';
+    if (roundedPercent <= 0) return COMPRESSION_STEPS.start;
+    if (roundedPercent >= 100) return COMPRESSION_STEPS.finish;
+    return COMPRESSION_STEPS.compress;
 }
 
 /** Where a finished 3MF goes: a saved file, or the desktop's default 3MF app. */
 interface ThreeMFDestination {
-    stepLabel: string;
+    stepLabel: MessageCode;
     /** Resolves to null when the user cancels, such as closing the desktop save dialog. */
     deliver: (blob: Blob, fileName: string) => Promise<string | null>;
     failureMessage: string;
+}
+
+interface KromacutWindow extends Window {
+    __KROMACUT_LAST_MESH?: THREE.Object3D;
+}
+
+function createPercentStepThrottler(onStep: (percent: number) => void) {
+    let lastPercent = -1;
+    return (rawPercent: number) => {
+        const percent = Math.max(0, Math.min(100, Math.floor(rawPercent)));
+        if (percent !== 0 && percent !== 100 && percent < lastPercent + 5) return;
+        lastPercent = percent;
+        onStep(percent);
+    };
 }
 
 function exportFileName(extension: string) {
@@ -164,207 +192,106 @@ export function useAppHandlers(params: UseAppHandlersParams) {
             await saveBlobToFile(blob, {
                 defaultFileName: exportFileName('png'),
                 extension: 'png',
-                filterName: 'PNG image',
+                filterName: messageCode('messages:files.png'),
             });
         } catch (err) {
             console.warn('Image export failed', err);
-            alert(translate('messages:files.imageFailed'));
+            alertFailure('messages:files.imageFailed', err);
         }
     }, [canvasPreviewRef]);
 
-    const onExportStl = useCallback(async () => {
-        if (exportingSTL || stlUnavailable) return;
-        interface KromacutWindow extends Window {
-            __KROMACUT_LAST_MESH?: THREE.Object3D;
-        }
-        // A Flat Paint or multi-head mesh can outlive its build snapshot briefly.
-        const readStlMesh = () => {
-            const mesh = (window as KromacutWindow).__KROMACUT_LAST_MESH;
-            return mesh && !mesh.userData.kromacutStlUnavailable ? mesh : undefined;
-        };
-        const threeObject = readStlMesh();
-        if (!threeObject || threeDBuildBusy) {
-            alert(translate('messages:files.modelNotReady'));
-            return;
-        }
-        // A previous export's reset must not overwrite this export's progress.
-        cancelExportReset();
-        setExportingSTL(true);
-        setExportStep?.({
-            title: 'Exporting STL',
-            stepLabel: 'Writing STL triangles',
-            stepIndex: 1,
-            stepCount: 2,
-            stepProgress: 0,
-        });
-        setExportProgress(0);
-        const overlayStartedAt = performance.now();
-        let exported = false;
-        try {
-            await waitForOverlayPaint();
-            // A build may have replaced the mesh while the overlay painted.
-            if (readStlMesh() !== threeObject) {
+    const runModelExport = useCallback(
+        async (destination: ThreeMFDestination | 'stl') => {
+            const stl = destination === 'stl';
+            if (exportingSTL || (stl && stlUnavailable)) return;
+            // Flat Paint and multi-head meshes may outlive their build snapshot briefly.
+            const readMesh = () => {
+                const mesh = (window as KromacutWindow).__KROMACUT_LAST_MESH;
+                return stl && mesh?.userData.kromacutStlUnavailable ? undefined : mesh;
+            };
+            const mesh = readMesh();
+            if (!mesh || threeDBuildBusy) {
                 alert(translate('messages:files.modelNotReady'));
                 return;
             }
-            const blob = await exportObjectToStlBlob(
-                threeObject,
-                createExportProgressReporter(setExportProgress, (progress) => {
-                    setExportStep?.({
-                        title: 'Exporting STL',
-                        stepLabel: 'Writing STL triangles',
-                        stepIndex: 1,
-                        stepCount: 2,
-                        stepProgress: progress,
-                    });
-                })
-            );
-            setExportStep?.({
-                title: 'Exporting STL',
-                stepLabel: 'Saving STL file',
-                stepIndex: 2,
-                stepCount: 2,
-                stepProgress: 1,
-            });
-            setExportProgress(1);
-            const savedPath = await saveBlobToFile(blob, {
-                defaultFileName: exportFileName('stl'),
-                extension: 'stl',
-                filterName: 'STL model',
-            });
-            exported = savedPath !== null;
-        } catch (err) {
-            console.warn('STL export failed', err);
-            alert(translate('messages:files.stlFailed'));
-        } finally {
-            await keepOverlayVisibleSince(overlayStartedAt);
-            setExportingSTL(false);
-            scheduleExportReset();
-        }
-        if (exported) onModelExported?.();
-    }, [
-        exportingSTL,
-        threeDBuildBusy,
-        stlUnavailable,
-        exportObjectToStlBlob,
-        cancelExportReset,
-        scheduleExportReset,
-        setExportingSTL,
-        setExportProgress,
-        setExportStep,
-        onModelExported,
-    ]);
+            const title = stl
+                ? messageCode('messages:progress.exportStl')
+                : messageCode('messages:progress.export3mf');
+            const writing = stl
+                ? messageCode('messages:progress.writeStl')
+                : messageCode('messages:progress.write3mf');
+            const stepCount = stl ? 2 : 3;
+            const report = (stepIndex: number, stepLabel: MessageCode, stepProgress: number) =>
+                setExportStep?.({ title, stepLabel, stepIndex, stepCount, stepProgress });
 
-    const export3MF = useCallback(
-        async (destination: ThreeMFDestination) => {
-            if (exportingSTL) return;
-            interface KromacutWindow extends Window {
-                __KROMACUT_LAST_MESH?: THREE.Object3D;
-            }
-            const threeObject = (window as KromacutWindow).__KROMACUT_LAST_MESH;
-            // Also covers exports that start later, such as after a slow slicer check.
-            if (!threeObject || threeDBuildBusy) {
-                alert(translate('messages:files.modelNotReady'));
-                return;
-            }
-            // A previous export's reset must not overwrite this export's progress.
             cancelExportReset();
             setExportingSTL(true);
-            setExportStep?.({
-                title: 'Exporting 3MF',
-                stepLabel: 'Writing 3MF geometry',
-                stepIndex: 1,
-                stepCount: 3,
-                stepProgress: 0,
-            });
+            report(1, writing, 0);
             setExportProgress(0);
             const overlayStartedAt = performance.now();
             let delivering = false;
             let exported = false;
             try {
                 await waitForOverlayPaint();
-                let phase: 'geometry' | 'zip' = 'geometry';
-                let lastGeometryStepPercent = -1;
-                let lastZipLabelPercent = -1;
-                const updateGeometryStep = (progress: number) => {
-                    const stepPercent = Math.max(
-                        0,
-                        Math.min(100, Math.floor((progress / 0.8) * 100))
+                let blob: Blob;
+                if (stl) {
+                    // A build may have replaced the mesh while the overlay painted.
+                    if (readMesh() !== mesh) {
+                        alert(translate('messages:files.modelNotReady'));
+                        return;
+                    }
+                    blob = await exportObjectToStlBlob(
+                        mesh,
+                        createExportProgressReporter(setExportProgress, (p) =>
+                            report(1, writing, p)
+                        )
                     );
-                    if (
-                        stepPercent !== 0 &&
-                        stepPercent !== 100 &&
-                        stepPercent < lastGeometryStepPercent + 5
-                    ) {
-                        return;
-                    }
-
-                    lastGeometryStepPercent = stepPercent;
-                    setExportStep?.({
-                        title: 'Exporting 3MF',
-                        stepLabel: 'Writing 3MF geometry',
-                        stepIndex: 1,
-                        stepCount: 3,
-                        stepProgress: stepPercent / 100,
-                    });
-                };
-                const updateZipStep = (percent: number) => {
-                    const roundedPercent = Math.max(0, Math.min(100, Math.floor(percent)));
-                    if (
-                        roundedPercent !== 0 &&
-                        roundedPercent !== 100 &&
-                        roundedPercent < lastZipLabelPercent + 5
-                    ) {
-                        return;
-                    }
-
-                    lastZipLabelPercent = roundedPercent;
-                    setExportStep?.({
-                        title: 'Exporting 3MF',
-                        stepLabel: compressionStepLabel(roundedPercent),
-                        stepIndex: 2,
-                        stepCount: 3,
-                        stepProgress: roundedPercent / 100,
-                    });
-                };
-                const progressReporter = createExportProgressReporter(
-                    setExportProgress,
-                    (progress) => {
-                        const nextPhase = progress >= 0.8 ? 'zip' : 'geometry';
-                        if (nextPhase === 'geometry') {
-                            updateGeometryStep(progress);
-                            return;
+                } else {
+                    const geometry = createPercentStepThrottler((p) => report(1, writing, p / 100));
+                    const zip = createPercentStepThrottler((p) =>
+                        report(2, compressionStepLabel(p), p / 100)
+                    );
+                    let compressing = false;
+                    const progress = createExportProgressReporter(setExportProgress, (p) => {
+                        if (p < 0.8) geometry((p / 0.8) * 100);
+                        else if (!compressing) {
+                            compressing = true;
+                            zip(0);
                         }
-
-                        if (phase !== 'zip') {
-                            phase = nextPhase;
-                            updateZipStep(0);
-                        }
-                    }
+                    });
+                    blob = await exportObjectTo3MFBlob(mesh, progress, (meta) => zip(meta.percent));
+                }
+                report(
+                    stepCount,
+                    stl ? messageCode('messages:progress.saveStl') : destination.stepLabel,
+                    1
                 );
-                const blob = await exportObjectTo3MFBlob(threeObject, progressReporter, (meta) =>
-                    updateZipStep(meta.percent)
-                );
-                setExportStep?.({
-                    title: 'Exporting 3MF',
-                    stepLabel: destination.stepLabel,
-                    stepIndex: 3,
-                    stepCount: 3,
-                    stepProgress: 1,
-                });
                 setExportProgress(1);
                 delivering = true;
-                exported = (await destination.deliver(blob, exportFileName('3mf'))) !== null;
+                const saved = stl
+                    ? await saveBlobToFile(blob, {
+                          defaultFileName: exportFileName('stl'),
+                          extension: 'stl',
+                          filterName: messageCode('messages:files.stl'),
+                      })
+                    : await destination.deliver(blob, exportFileName('3mf'));
+                exported = saved !== null;
             } catch (err) {
-                console.warn(
-                    delivering ? `${destination.stepLabel} failed` : '3MF export failed',
-                    err
-                );
-                alert(
-                    translate(
-                        delivering ? destination.failureMessage : 'messages:files.threeMfFailed'
-                    )
-                );
+                if (stl) {
+                    console.warn('STL export failed', err);
+                    alertFailure('messages:files.stlFailed', err);
+                } else {
+                    console.warn(
+                        delivering
+                            ? `${englishMessageText(destination.stepLabel)} failed`
+                            : '3MF export failed',
+                        err
+                    );
+                    alertFailure(
+                        delivering ? destination.failureMessage : 'messages:files.threeMfFailed',
+                        err
+                    );
+                }
             } finally {
                 await keepOverlayVisibleSince(overlayStartedAt);
                 setExportingSTL(false);
@@ -375,6 +302,8 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         [
             exportingSTL,
             threeDBuildBusy,
+            stlUnavailable,
+            exportObjectToStlBlob,
             exportObjectTo3MFBlob,
             cancelExportReset,
             scheduleExportReset,
@@ -385,29 +314,30 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         ]
     );
 
+    const onExportStl = useCallback(() => runModelExport('stl'), [runModelExport]);
     const onExport3MF = useCallback(
         () =>
-            export3MF({
-                stepLabel: 'Saving 3MF file',
+            runModelExport({
+                stepLabel: messageCode('messages:progress.save3mf'),
                 deliver: (blob, fileName) =>
                     saveBlobToFile(blob, {
                         defaultFileName: fileName,
                         extension: '3mf',
-                        filterName: '3MF model',
+                        filterName: messageCode('messages:files.threeMf'),
                     }),
                 failureMessage: 'messages:files.threeMfFailed',
             }),
-        [export3MF]
+        [runModelExport]
     );
 
     const onOpenInSlicer = useCallback(
         (slicer: SlicerApp | null) =>
-            export3MF({
-                stepLabel: 'Opening 3MF in slicer',
+            runModelExport({
+                stepLabel: messageCode('messages:progress.openInSlicer'),
                 deliver: (blob, fileName) => openModelInSlicer(blob, fileName, slicer),
                 failureMessage: 'messages:files.slicerFailed',
             }),
-        [export3MF]
+        [runModelExport]
     );
 
     /**
@@ -447,15 +377,74 @@ export function useAppHandlers(params: UseAppHandlersParams) {
                     const ctx = c.getContext('2d');
                     if (!ctx) return;
                     ctx.putImageData(data, 0, 0);
-                    const outBlob = await new Promise<Blob | null>((res) =>
-                        c.toBlob((b) => res(b), 'image/png')
-                    );
+                    const outBlob = await canvasToPngBlob(c);
                     if (!outBlob || !current()) return;
                     const url = createHistoryImageUrl(outBlob);
+                    recordHistoryOp(url, imageSrc, { type: 'remapColor', from, to });
                     invalidate();
                     setImage(url, true);
                 } catch (err) {
                     if (current()) console.warn('swatch remap failed', err);
+                } finally {
+                    endExclusiveEdit();
+                    remapBusyRef.current = false;
+                    onSwatchRemapBusyChange?.(false);
+                }
+            })();
+            return true;
+        },
+        [
+            beginExclusiveEdit,
+            endExclusiveEdit,
+            canvasPreviewRef,
+            imageSrc,
+            invalidate,
+            setImage,
+            onSwatchRemapBusyChange,
+        ]
+    );
+
+    /**
+     * Swap exact colors throughout the image (the filament matcher's choices), as one Undo step.
+     * The shared image worker renders the full-resolution result; live adjustments stay live.
+     * Returns false when it can't start (another edit holds the lock or is being saved). A render
+     * that fails, or yields nothing, while the image is still current shows an error.
+     */
+    const onApplyColorReplacements = useCallback(
+        (replacements: Record<string, string>): boolean => {
+            const preview = canvasPreviewRef.current;
+            if (
+                remapBusyRef.current ||
+                !preview?.exportAdjustedImageBlob ||
+                !imageSrc ||
+                preview.hasPendingTouchUps?.() ||
+                Object.keys(replacements).length === 0
+            ) {
+                return false;
+            }
+            const current = beginExclusiveEdit();
+            if (!current) return false;
+            remapBusyRef.current = true;
+            onSwatchRemapBusyChange?.(true);
+            void (async () => {
+                try {
+                    // Default adjustments: only the replacements are baked in.
+                    const blob = await preview.exportAdjustedImageBlob?.({}, replacements);
+                    // A lost lock: the image changed meanwhile, so the result is stale.
+                    if (!current()) return;
+                    if (!blob) throw new Error('The image worker returned no image');
+                    const url = createHistoryImageUrl(blob);
+                    recordHistoryOp(url, imageSrc, {
+                        type: 'replaceColors',
+                        replacements: { ...replacements },
+                    });
+                    invalidate();
+                    setImage(url, true);
+                } catch (err) {
+                    if (current()) {
+                        console.warn('Filament color apply failed', err);
+                        alert(translate('workspace:filamentMatch.applyFailed'));
+                    }
                 } finally {
                     endExclusiveEdit();
                     remapBusyRef.current = false;
@@ -496,7 +485,6 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         onOpenInSlicer,
         onSwatchMerge,
         onSwatchApply,
+        onApplyColorReplacements,
     } as const;
 }
-
-export default useAppHandlers;

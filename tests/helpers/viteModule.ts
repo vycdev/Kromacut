@@ -14,7 +14,7 @@ export async function withViteTestServer<T>(
         plugins,
         resolve: { alias: { '@': resolve(process.cwd(), 'src') } },
         root: process.cwd(),
-        server: { hmr: false, ws: false, middlewareMode: true },
+        server: { hmr: false, ws: false, watch: null, middlewareMode: true },
     });
 
     try {

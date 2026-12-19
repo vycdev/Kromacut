@@ -94,7 +94,10 @@ function parseDocs(directory = docsDir) {
 function findBuiltAsset(prefix) {
     const assetsDir = path.join(distDir, 'assets');
     if (!existsSync(assetsDir)) return undefined;
-    const match = readdirSync(assetsDir).find((file) => file.startsWith(prefix));
+    // Images only: lazily loaded `?raw` diagram templates emit same-named JS chunks.
+    const match = readdirSync(assetsDir).find(
+        (file) => file.startsWith(prefix) && !/\.(?:js|css|map)$/.test(file)
+    );
     return match ? `/assets/${match}` : undefined;
 }
 
@@ -335,7 +338,7 @@ function updateMeta(html, attribute, key, content) {
 }
 
 function updateDocHead(template, doc) {
-    const title = `${doc.title} | Kromacut Docs`;
+    const title = `${doc.title} | Kromacut docs`;
     const url = `${siteUrl}/docs/${doc.slug}`;
     let html = template.replace(/<title>.*?<\/title>/, `<title>${escapeHtml(title)}</title>`);
 
@@ -358,7 +361,7 @@ function updateDocHead(template, doc) {
 }
 
 function updateAppHead(template) {
-    const title = 'Kromacut App - Image to 3D Print Tool';
+    const title = 'Kromacut app - Image to 3D print tool';
     const description =
         'Create color-layered 3D prints from images with Kromacut. The browser tool runs locally and exports STL or 3MF models.';
     const url = `${siteUrl}/app`;

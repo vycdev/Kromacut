@@ -14,6 +14,7 @@ Esta página reúne controlos que afetam toda a aplicação ou passam despercebi
 | Controlo | Função |
 | ------------- | ------------------------------------------------------------------------------ |
 | Logótipo Kromacut | Volta à aplicação com documentação aberta; caso contrário abre a página inicial. |
+| Voltar à aplicação | Aparece com documentação aberta; volta à aplicação. |
 | Definições | Abre o diálogo com idioma, tema, recursos e atualizações. |
 
 O tema oferece **Sistema**, **Escuro** e **Claro**. **Sistema** segue a preferência do sistema operativo ou navegador e atualiza quando muda. A escolha fica guardada para outras sessões.
@@ -80,6 +81,8 @@ As definições preservadas entre sessões incluem:
 - Largura de linha, editada em **Definições de impressão 3D**, para avisos, limpeza de pontos e pontilhamento, mais a preferência **Omitir pontos isolados de cor**. A limpeza não remove todos os avisos nem controla o pontilhamento de altura.
 - Pintura plana e preferência de face para cima sem transparente.
 - Modo multicabeças, número de cabeças, profundidade da pesquisa e agrupamento de cores.
+- Pilhas por região e Máx. de filamentos por camada.
+- Camada de base e filamento oculto. Se o filamento da base for eliminado, a escolha volta a Nenhuma, e se o filamento oculto for eliminado, volta a Auto.
 - Algoritmo e semente do otimizador.
 - Prioridade regional.
 
@@ -97,7 +100,7 @@ Use paletas personalizadas para corresponder a filamentos conhecidos ou a uma co
 
 Os perfis são conjuntos nomeados que pode guardar, carregar, importar e exportar. Usam `.kfil` e guardam cores, nomes, HD, calibração, provas e avaliações, e planos limitados de matrizes e cores medidas quando disponíveis. Antigos `.kapp` continuam importáveis. Perfis antigos guardavam valores não calibrados na escala TD convencional; são convertidos automaticamente (×0,1) ao carregar/importar.
 
-Use o **ícone de carregamento** na barra de perfis para importar. Um ficheiro antigo com o mesmo ID sem aparência entra como cópia renomeada em vez de apagar evidências novas; uma falha de armazenamento mantém a lista e mostra erro. Use o **ícone de transferência** para exportar o conjunto atual. A extensão predefinida é `.kfil`. Com edições por guardar, a exportação cria um perfil de «edições por guardar» sem evidências ligadas às identidades antigas.
+Use o **ícone de carregamento** na barra de perfis e escolha **De um ficheiro…** para importar um ficheiro, ou **Perfis da comunidade…** para [transferir um perfil partilhado](community-profiles). Um ficheiro antigo com o mesmo ID sem aparência entra como cópia renomeada em vez de apagar evidências novas; uma falha de armazenamento mantém a lista e mostra erro. Use o **ícone de transferência** para exportar o conjunto atual. A extensão predefinida é `.kfil`. Com edições por guardar, a exportação cria um perfil de «edições por guardar» sem evidências ligadas às identidades antigas.
 
 ### Formatos de importação suportados
 
@@ -120,7 +123,7 @@ Após cada importação aparece um resumo de importados, substituídos, ignorado
 
 ### Importar do HueForge
 
-Bibliotecas de bobinas HueForge (`.csv` ou `.tsv`) são importáveis diretamente. Use **Export Spools** no HueForge para guardar CSV e depois o ícone de carregamento na barra de perfis para selecionar. O delimitador (vírgula ou tabulação) é detetado no cabeçalho. Cada bobina torna-se `<Brand>-<Color Name>-<Hex>`, por exemplo `Inland Basic-Light Brown-#BF9C81`. UUID HueForge mantém-se como ID para evitar duplicados ao reimportar. As TD são entradas convencionais de retroiluminação/litofania e convertem-se em HD frontal.
+Bibliotecas de bobinas HueForge (`.csv` ou `.tsv`) são importáveis diretamente. Use **Export Spools** no HueForge para guardar CSV e depois clique no ícone de carregamento na barra de perfis, escolha **De um ficheiro…** e selecione o ficheiro. O delimitador (vírgula ou tabulação) é detetado no cabeçalho. Cada bobina torna-se `<Brand>-<Color Name>-<Hex>`, por exemplo `Inland Basic-Light Brown-#BF9C81`. UUID HueForge mantém-se como ID para evitar duplicados ao reimportar. As TD são entradas convencionais de retroiluminação/litofania e convertem-se em HD frontal.
 
 ## Avisos de atualização no ambiente de trabalho
 

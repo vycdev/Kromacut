@@ -3,25 +3,10 @@ import test from 'node:test';
 
 import type { Filament } from '../src/types/index.ts';
 import { buildPaletteProofSnapshot } from './helpers/paletteProofFixture.ts';
-import { loadViteModule } from './helpers/viteModule.ts';
+import {buildPaletteProofRecord, completePaletteProofEvaluation, createEmptyAppearanceProfile, deletePaletteProof, fingerprintAppearanceFilaments, fingerprintCompletedAppearanceEvidence, getPaletteProofEvaluationState, reopenPaletteProofEvaluation, sanitizeAppearanceProfile, setPaletteTargetResponse, upsertPaletteProofRecord} from '../src/lib/appearanceProfile.ts';
+import {buildPaletteProofSpec, calculatePaletteProofFootprint} from '../src/lib/paletteProof.ts';
+import {CURRENT_PROFILE_VERSION, exportProfileBlob, importProfiles, parseProfileFile} from '../src/lib/profileManager.ts';
 import { adaptiveStackMatrixFixture } from './helpers/adaptiveStackMatrixFixture.ts';
-
-type AppearanceProfileModule = typeof import('../src/lib/appearanceProfile.ts');
-type PaletteProofModule = typeof import('../src/lib/paletteProof.ts');
-type ProfileManagerModule = typeof import('../src/lib/profileManager.ts');
-
-let appearanceProfileModule: Promise<AppearanceProfileModule> | null = null;
-let paletteProofModule: Promise<PaletteProofModule> | null = null;
-let profileManagerModule: Promise<ProfileManagerModule> | null = null;
-
-const loadAppearanceProfile = () =>
-    (appearanceProfileModule ??= loadViteModule<AppearanceProfileModule>(
-        '/src/lib/appearanceProfile.ts'
-    ));
-const loadPaletteProof = () =>
-    (paletteProofModule ??= loadViteModule<PaletteProofModule>('/src/lib/paletteProof.ts'));
-const loadProfileManager = () =>
-    (profileManagerModule ??= loadViteModule<ProfileManagerModule>('/src/lib/profileManager.ts'));
 
 const filaments: Filament[] = [
     { id: 'filament-0', color: '#000000', td: 0.1 },
@@ -30,9 +15,21 @@ const filaments: Filament[] = [
     { id: 'filament-3', color: '#00ffff', td: 0.3 },
 ];
 
-test('adaptive Matrix records preserve useful depth, opaque padding, and planning metadata', async () => {
-    const { createEmptyAppearanceProfile, sanitizeAppearanceProfile } =
-        await loadAppearanceProfile();
+const PROOF_CREATED_AT = '2026-07-17T20:00:00.000Z';
+
+function buildProofAppearance(
+    paletteSize: number,
+    targetCount: number,
+    proofOptions?: Parameters<typeof buildPaletteProofSpec>[1]
+) {
+    const snapshot = buildPaletteProofSnapshot(paletteSize, targetCount);
+    const proof = buildPaletteProofSpec(snapshot, proofOptions);
+    const record = buildPaletteProofRecord(filaments, snapshot, proof, PROOF_CREATED_AT);
+    const appearance = upsertPaletteProofRecord(createEmptyAppearanceProfile(), record);
+    return { snapshot, proof, record, appearance };
+}
+
+test('adaptive Matrix records preserve useful depth, opaque padding, and planning metadata', () => {
     const record = adaptiveStackMatrixFixture();
     const appearance = { ...createEmptyAppearanceProfile(), stackMatrices: [record] };
     assert.deepEqual(sanitizeAppearanceProfile(structuredClone(appearance)), appearance);
@@ -69,9 +66,7 @@ test('adaptive Matrix records preserve useful depth, opaque padding, and plannin
     );
 });
 
-test('adaptive Matrix import rejects inconsistent padding and invalid planner contracts', async () => {
-    const { createEmptyAppearanceProfile, sanitizeAppearanceProfile } =
-        await loadAppearanceProfile();
+test('adaptive Matrix import rejects inconsistent padding and invalid planner contracts', () => {
     const mutations: Array<(record: ReturnType<typeof adaptiveStackMatrixFixture>) => void> = [
         (record) => {
             delete record.planning;
@@ -135,12 +130,7 @@ test('adaptive Matrix import rejects inconsistent padding and invalid planner co
     }
 });
 
-test('legacy Matrix imports and evidence fingerprints keep their original metadata shape', async () => {
-    const {
-        createEmptyAppearanceProfile,
-        sanitizeAppearanceProfile,
-        fingerprintCompletedAppearanceEvidence,
-    } = await loadAppearanceProfile();
+test('legacy Matrix imports and evidence fingerprints keep their original metadata shape', () => {
     const record = adaptiveStackMatrixFixture();
     record.schemaVersion = 1;
     record.selection = 'exhaustive';
@@ -167,9 +157,7 @@ test('legacy Matrix imports and evidence fingerprints keep their original metada
     assert.deepEqual(sanitizeAppearanceProfile(invalid)?.stackMatrices, []);
 });
 
-test('completed adaptive Matrix evidence fingerprints distinguish physical recipe boundaries', async () => {
-    const { createEmptyAppearanceProfile, fingerprintCompletedAppearanceEvidence } =
-        await loadAppearanceProfile();
+test('completed adaptive Matrix evidence fingerprints distinguish physical recipe boundaries', () => {
     const appearance = {
         ...createEmptyAppearanceProfile(),
         stackMatrices: [adaptiveStackMatrixFixture()],
@@ -183,10 +171,7 @@ test('completed adaptive Matrix evidence fingerprints distinguish physical recip
     );
 });
 
-test('proof records freeze only reachable prefixes and the active process fingerprint', async () => {
-    const { buildPaletteProofRecord, fingerprintAppearanceFilaments } =
-        await loadAppearanceProfile();
-    const { buildPaletteProofSpec } = await loadPaletteProof();
+test('proof records freeze only reachable prefixes and the active process fingerprint', () => {
     const snapshot = buildPaletteProofSnapshot(7, 8);
     const proof = buildPaletteProofSpec(snapshot);
     const record = buildPaletteProofRecord(filaments, snapshot, proof, '2026-07-17T20:00:00.000Z');
@@ -211,9 +196,7 @@ test('proof records freeze only reachable prefixes and the active process finger
     assert.ok(record.process.unknownFields.includes('slicerToolpathFingerprint'));
 });
 
-test('tall proof records keep one shared stack instead of duplicating every prefix', async () => {
-    const { buildPaletteProofRecord } = await loadAppearanceProfile();
-    const { buildPaletteProofSpec } = await loadPaletteProof();
+test('tall proof records keep one shared stack instead of duplicating every prefix', () => {
     const original = buildPaletteProofSnapshot(500, 1);
     const top = original.palette[499];
     const snapshot = {
@@ -238,24 +221,13 @@ test('tall proof records keep one shared stack instead of duplicating every pref
     assert.ok(JSON.stringify(record).length < 100_000);
 });
 
-test('completed evidence fingerprint changes when the stored physical proof stack changes', async () => {
-    const {
-        buildPaletteProofRecord,
-        completePaletteProofEvaluation,
-        createEmptyAppearanceProfile,
-        fingerprintCompletedAppearanceEvidence,
-        setPaletteTargetResponse,
-        upsertPaletteProofRecord,
-    } = await loadAppearanceProfile();
-    const { buildPaletteProofSpec } = await loadPaletteProof();
-    const snapshot = buildPaletteProofSnapshot(6, 1);
-    const proof = buildPaletteProofSpec(snapshot, { targetCount: 1, candidateCount: 3 });
-    let appearance = upsertPaletteProofRecord(
-        createEmptyAppearanceProfile(),
-        buildPaletteProofRecord(filaments, snapshot, proof, '2026-07-17T20:00:00.000Z')
-    );
-    appearance = setPaletteTargetResponse(
-        appearance,
+test('completed evidence fingerprint changes when the stored physical proof stack changes', () => {
+    const { proof, appearance: initial } = buildProofAppearance(6, 1, {
+        targetCount: 1,
+        candidateCount: 3,
+    });
+    let appearance = setPaletteTargetResponse(
+        initial,
         proof.id,
         0,
         { response: 'closest', closestCellIds: [proof.columns[0].cellIds[0]] },
@@ -271,25 +243,10 @@ test('completed evidence fingerprint changes when the stored physical proof stac
     );
 });
 
-test('target-column judgments preserve equal choices, none, and completion state', async () => {
-    const {
-        buildPaletteProofRecord,
-        completePaletteProofEvaluation,
-        createEmptyAppearanceProfile,
-        deletePaletteProof,
-        getPaletteProofEvaluationState,
-        reopenPaletteProofEvaluation,
-        setPaletteTargetResponse,
-        upsertPaletteProofRecord,
-    } = await loadAppearanceProfile();
-    const { buildPaletteProofSpec } = await loadPaletteProof();
-    const snapshot = buildPaletteProofSnapshot(6, 3);
-    const proof = buildPaletteProofSpec(snapshot, { targetCount: 3 });
-    const record = buildPaletteProofRecord(filaments, snapshot, proof, '2026-07-17T20:00:00.000Z');
-    let appearance = upsertPaletteProofRecord(createEmptyAppearanceProfile(), record);
-
-    appearance = setPaletteTargetResponse(
-        appearance,
+test('target-column judgments preserve equal choices, none, and completion state', () => {
+    const { proof, appearance: initial } = buildProofAppearance(6, 3, { targetCount: 3 });
+    let appearance = setPaletteTargetResponse(
+        initial,
         proof.id,
         0,
         {
@@ -338,24 +295,10 @@ test('target-column judgments preserve equal choices, none, and completion state
     assert.equal(appearance.targetJudgments.length, 0);
 });
 
-test('completed proofs and their evidence can be deleted', async () => {
-    const {
-        buildPaletteProofRecord,
-        completePaletteProofEvaluation,
-        createEmptyAppearanceProfile,
-        deletePaletteProof,
-        setPaletteTargetResponse,
-        upsertPaletteProofRecord,
-    } = await loadAppearanceProfile();
-    const { buildPaletteProofSpec } = await loadPaletteProof();
-    const snapshot = buildPaletteProofSnapshot(6, 1);
-    const proof = buildPaletteProofSpec(snapshot, { targetCount: 1 });
-    let appearance = upsertPaletteProofRecord(
-        createEmptyAppearanceProfile(),
-        buildPaletteProofRecord(filaments, snapshot, proof, '2026-07-17T20:00:00.000Z')
-    );
-    appearance = setPaletteTargetResponse(
-        appearance,
+test('completed proofs and their evidence can be deleted', () => {
+    const { proof, appearance: initial } = buildProofAppearance(6, 1, { targetCount: 1 });
+    let appearance = setPaletteTargetResponse(
+        initial,
         proof.id,
         0,
         { response: 'none' },
@@ -370,19 +313,8 @@ test('completed proofs and their evidence can be deleted', async () => {
     assert.equal(appearance.targetJudgments.length, 0);
 });
 
-test('appearance import sanitation preserves valid records and drops tampered colors', async () => {
-    const {
-        buildPaletteProofRecord,
-        createEmptyAppearanceProfile,
-        sanitizeAppearanceProfile,
-        setPaletteTargetResponse,
-        upsertPaletteProofRecord,
-    } = await loadAppearanceProfile();
-    const { buildPaletteProofSpec, calculatePaletteProofFootprint } = await loadPaletteProof();
-    const snapshot = buildPaletteProofSnapshot(6, 3);
-    const proof = buildPaletteProofSpec(snapshot, { targetCount: 3 });
-    const record = buildPaletteProofRecord(filaments, snapshot, proof, '2026-07-17T20:00:00.000Z');
-    const appearance = upsertPaletteProofRecord(createEmptyAppearanceProfile(), record);
+test('appearance import sanitation preserves valid records and drops tampered colors', () => {
+    const { proof, appearance } = buildProofAppearance(6, 3, { targetCount: 3 });
 
     assert.deepEqual(sanitizeAppearanceProfile(structuredClone(appearance)), appearance);
 
@@ -466,11 +398,6 @@ test('appearance import sanitation preserves valid records and drops tampered co
 });
 
 test('profile v3 export and import preserve appearance evidence', async () => {
-    const { buildPaletteProofRecord, createEmptyAppearanceProfile, upsertPaletteProofRecord } =
-        await loadAppearanceProfile();
-    const { buildPaletteProofSpec } = await loadPaletteProof();
-    const { CURRENT_PROFILE_VERSION, exportProfileBlob, importProfiles, parseProfileFile } =
-        await loadProfileManager();
     const snapshot = buildPaletteProofSnapshot(6, 3);
     const proof = buildPaletteProofSpec(snapshot, {
         targetCount: 3,

@@ -21,7 +21,7 @@ import {
     type IndexedImage,
 } from './edgeClean.ts';
 
-export const MERGE_SMALL_COLORS_MAX_DELTA_E = 20;
+const MERGE_SMALL_COLORS_MAX_DELTA_E = 20;
 
 /** One fully opaque image color, with what the merge needs to know about it. */
 export interface MergeColorStat {
@@ -49,7 +49,7 @@ export interface MergeColorStats {
  * Per-color pixel counts and line flags. A color counts as a line when at least 30% of its pixels
  * (and at least 20) resolve as part of a line. `detectLines: false` skips the edge analysis.
  */
-export function mergeColorStatsFromIndexed(
+function mergeColorStatsFromIndexed(
     image: IndexedImage,
     detectLines: boolean,
     onProgress?: EdgeProgress
@@ -116,6 +116,8 @@ export interface MergeSmallColorsPlan {
     keptDistinct: number;
     /** Small colors kept as thin lines. */
     keptLines: number;
+    /** Small colors kept because they took in smaller colors and grew past the threshold. */
+    keptGrown: number;
 }
 
 export function planMergeSmallColors(
@@ -191,13 +193,19 @@ export function planMergeSmallColors(
         aliveCount--;
         merged++;
     }
+    let keptGrown = 0;
+    for (let c = 0; c < P; c++) {
+        if (!isUnder(colors[c].count) || !alive[c] || skipped[c]) continue;
+        if (protect && colors[c].line) continue;
+        if (!isUnder(mass[c])) keptGrown++;
+    }
     const target = new Int32Array(P);
     for (let c = 0; c < P; c++) {
         let r = c;
         while (parent[r] !== r) r = parent[r];
         target[c] = r;
     }
-    return { target, under, merged, colorsAfter: aliveCount, keptDistinct, keptLines };
+    return { target, under, merged, colorsAfter: aliveCount, keptDistinct, keptLines, keptGrown };
 }
 
 /**

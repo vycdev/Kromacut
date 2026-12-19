@@ -11,7 +11,7 @@ export interface StackMatrixPanelOwnerState {
 // profile's local record while ensuring it is never selected by another owner.
 export type StackMatrixPanelOwnerStates = ReadonlyMap<string | null, StackMatrixPanelOwnerState>;
 
-export function createStackMatrixPanelOwnerState(
+function createStackMatrixPanelOwnerState(
     profileId: string | null,
     records: readonly StackMatrixCalibrationV1[]
 ): StackMatrixPanelOwnerState {
@@ -23,7 +23,7 @@ export function createStackMatrixPanelOwnerState(
     };
 }
 
-export function reconcileStackMatrixPanelOwnerState(
+function reconcileStackMatrixPanelOwnerState(
     state: StackMatrixPanelOwnerState,
     profileId: string | null,
     records: readonly StackMatrixCalibrationV1[]

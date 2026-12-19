@@ -10,6 +10,7 @@ import {
     FileText,
     Github,
     Heart,
+    Menu,
     MessageCircle,
     Monitor,
     Moon,
@@ -57,15 +58,8 @@ import LanguageSetting from './LanguageSetting';
 import { useStickyMobileCta } from '@/hooks/useStickyMobileCta';
 import './landing-mobile-cta.css';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import {
-    applyResolvedTheme,
-    applyThemeMode,
-    getStoredThemeMode,
-    saveThemeMode,
-    subscribeToSystemTheme,
-    THEME_STORAGE_KEY,
-    type ThemeMode,
-} from '@/lib/theme';
+import { useThemeMode } from '@/hooks/useThemeMode';
+import type { ThemeMode } from '@/lib/theme';
 
 const links = {
     releases: 'https://github.com/vycdev/Kromacut/releases',
@@ -429,9 +423,6 @@ function ShowcaseCard({ project }: { project: ShowcaseProject }) {
                             />
                         </p>
                     </div>
-                    <span className="rounded-full border border-blue-500/25 bg-blue-500/10 px-2.5 py-1 text-xs font-bold text-blue-700 dark:text-blue-300">
-                        {t('landing.photos', { count: photos.length })}
-                    </span>
                 </div>
                 {project.dimensions && (
                     <p className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground">
@@ -447,75 +438,82 @@ function ShowcaseCard({ project }: { project: ShowcaseProject }) {
             </header>
             <div className={`grid flex-1 p-5 sm:p-6 ${columns}`}>
                 {photos.map((item, index) => (
-                    <figure
-                        key={item.image}
-                        className={`min-w-0 ${thumbnail && index === 2 ? 'max-sm:col-span-2' : ''}`}
-                    >
-                        <a
-                            href={item.image}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={t('landing.openPhoto', {
-                                title: project.title,
-                                kind: t(item.kind),
-                                index: index + 1,
-                            })}
-                            className={`block overflow-hidden rounded-lg bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${frame}`}
-                        >
-                            <img
-                                src={item.image}
-                                alt={t(item.alt)}
-                                loading="lazy"
-                                className={`h-full w-full ${item.crop ? 'object-cover' : 'object-contain'}`}
-                                style={item.crop}
-                            />
-                        </a>
-                        <figcaption className="mt-3 space-y-3 break-words">
-                            <p className="text-sm font-bold text-blue-700 dark:text-blue-300">
-                                {t(item.kind)}
-                            </p>
-                            {item.note && (
-                                <p className="text-sm leading-6 text-muted-foreground">
-                                    {t(item.note)}
-                                </p>
-                            )}
-                        </figcaption>
-                    </figure>
-                ))}
-            </div>
-            <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-border/70 px-5 py-3 text-sm text-muted-foreground sm:px-6">
-                <p>{t('landing.openAnyPhotoAtFullSize')}</p>
-                {post && (
                     <a
-                        href={post.href}
+                        key={item.image}
+                        href={item.image}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className={sourceLinkClassName}
+                        aria-label={t('landing.openPhoto', {
+                            title: project.title,
+                            kind: t(item.kind),
+                            index: index + 1,
+                        })}
+                        className={`group min-w-0 self-start rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${thumbnail && index === 2 ? 'max-sm:col-span-2' : ''}`}
                     >
-                        {t(post.label)}
-                        <ExternalArrow />
+                        <figure>
+                            <div
+                                className={`relative overflow-hidden rounded-lg bg-muted ${frame}`}
+                            >
+                                <img
+                                    src={item.image}
+                                    alt={t(item.alt)}
+                                    loading="lazy"
+                                    className={`h-full w-full ${item.crop ? 'object-cover' : 'object-contain'}`}
+                                    style={item.crop}
+                                />
+                                <ArrowUpRight
+                                    aria-hidden
+                                    className="absolute right-2 top-2 size-6 rounded-md bg-black/70 p-1 text-white ring-1 ring-white/25"
+                                />
+                            </div>
+                            <figcaption className="mt-3 space-y-3 break-words">
+                                <p className="text-sm font-bold text-blue-700 underline-offset-4 group-hover:underline dark:text-blue-300">
+                                    {t(item.kind)}
+                                </p>
+                                {item.note && (
+                                    <p className="text-sm leading-6 text-muted-foreground">
+                                        {t(item.note)}
+                                    </p>
+                                )}
+                            </figcaption>
+                        </figure>
                     </a>
-                )}
-                {artwork && (
-                    <p>
-                        <Trans
-                            t={t}
-                            i18nKey="landing.originalArtwork"
-                            values={{ title: artwork.label }}
-                            components={{
-                                credit: (
-                                    <a
-                                        href={artwork.href}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className={sourceLinkClassName}
-                                    />
-                                ),
-                            }}
-                        />
-                    </p>
-                )}
-            </footer>
+                ))}
+            </div>
+            {(post || artwork) && (
+                <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-border/70 px-5 py-3 text-sm text-muted-foreground sm:px-6">
+                    {post && (
+                        <a
+                            href={post.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={sourceLinkClassName}
+                        >
+                            {t(post.label)}
+                            <ExternalArrow />
+                        </a>
+                    )}
+                    {artwork && (
+                        <p>
+                            <Trans
+                                t={t}
+                                i18nKey="landing.originalArtwork"
+                                values={{ title: artwork.label }}
+                                components={{
+                                    credit: (
+                                        <a
+                                            href={artwork.href}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className={sourceLinkClassName}
+                                        />
+                                    ),
+                                }}
+                            />
+                        </p>
+                    )}
+                </footer>
+            )}
         </article>
     );
 }
@@ -536,53 +534,53 @@ function CommunityLinks({
     const { t } = useTranslation('public');
     const linkClassName =
         'inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+    const items = [
+        {
+            href: links.github,
+            ariaLabel: t('landing.kromacutOnGitHub'),
+            title: 'GitHub',
+            label: 'GitHub',
+            icon: <Github aria-hidden="true" className="h-4 w-4" />,
+        },
+        {
+            href: links.discord,
+            ariaLabel: t('landing.joinKromacutOnDiscord'),
+            title: 'Discord',
+            label: 'Discord',
+            icon: <MessageCircle aria-hidden="true" className="h-4 w-4 text-indigo-400" />,
+        },
+        {
+            href: links.reddit,
+            ariaLabel: t('landing.rKromacutOnReddit'),
+            title: 'Reddit',
+            label: 'Reddit',
+            icon: <img src={redditIcon} alt="" className="h-4 w-4 dark:invert" />,
+        },
+        {
+            href: links.patreon,
+            ariaLabel: t('landing.supportKromacutOnPatreon'),
+            title: 'Patreon',
+            label: t('landing.support'),
+            icon: <Heart aria-hidden="true" className="h-4 w-4 text-rose-400" />,
+        },
+    ];
 
     return (
         <nav data-testid={testId} aria-label={t('landing.communityLinks')} className={className}>
-            <a
-                href={links.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={t('landing.kromacutOnGitHub')}
-                title="GitHub"
-                className={linkClassName}
-            >
-                <Github aria-hidden="true" className="h-4 w-4" />
-                <span className={labelClassName}>GitHub</span>
-            </a>
-            <a
-                href={links.discord}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={t('landing.joinKromacutOnDiscord')}
-                title="Discord"
-                className={linkClassName}
-            >
-                <MessageCircle aria-hidden="true" className="h-4 w-4 text-indigo-400" />
-                <span className={labelClassName}>Discord</span>
-            </a>
-            <a
-                href={links.reddit}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={t('landing.rKromacutOnReddit')}
-                title="Reddit"
-                className={linkClassName}
-            >
-                <img src={redditIcon} alt="" className="h-4 w-4 dark:invert" />
-                <span className={labelClassName}>Reddit</span>
-            </a>
-            <a
-                href={links.patreon}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={t('landing.supportKromacutOnPatreon')}
-                title="Patreon"
-                className={linkClassName}
-            >
-                <Heart aria-hidden="true" className="h-4 w-4 text-rose-400" />
-                <span className={labelClassName}>{t('landing.support')}</span>
-            </a>
+            {items.map((item) => (
+                <a
+                    key={item.title}
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={item.ariaLabel}
+                    title={item.title}
+                    className={linkClassName}
+                >
+                    {item.icon}
+                    <span className={labelClassName}>{item.label}</span>
+                </a>
+            ))}
             {children}
         </nav>
     );
@@ -641,29 +639,78 @@ function ThemePicker({ onChange, themeMode }: ThemePickerProps) {
 
 export default function LandingPage() {
     const { t } = useTranslation('public');
-    const [themeMode, setThemeMode] = React.useState<ThemeMode>(() => getStoredThemeMode());
+    const [themeMode, setTheme] = useThemeMode();
+    const [menuOpen, setMenuOpen] = React.useState(false);
+    React.useEffect(() => {
+        if (!menuOpen) return;
+        const desktop = window.matchMedia('(min-width: 48rem)');
+        const close = () => setMenuOpen(false);
+        desktop.addEventListener('change', close);
+        return () => desktop.removeEventListener('change', close);
+    }, [menuOpen]);
     const scrollRootRef = React.useRef<HTMLElement>(null);
     const originalActionRef = React.useRef<HTMLAnchorElement>(null);
     const showStickyCta = useStickyMobileCta(scrollRootRef, originalActionRef);
-
-    React.useEffect(() => {
-        applyThemeMode(themeMode);
-        if (themeMode !== 'system') return;
-        return subscribeToSystemTheme(applyResolvedTheme);
-    }, [themeMode]);
-
-    React.useEffect(() => {
-        const handleStorageChange = (event: StorageEvent) => {
-            if (event.key === THEME_STORAGE_KEY) setThemeMode(getStoredThemeMode());
-        };
-        window.addEventListener('storage', handleStorageChange);
-        return () => window.removeEventListener('storage', handleStorageChange);
-    }, []);
-
-    const setTheme = (nextThemeMode: ThemeMode) => {
-        saveThemeMode(nextThemeMode);
-        setThemeMode(nextThemeMode);
-    };
+    const primaryNavItems = [
+        { href: '#workflow', label: t('landing.howItWorks') },
+        { href: docsPath('overview'), label: t('landing.docs') },
+        { href: links.releases, label: t('landing.releases'), external: true },
+    ];
+    const footerLinkClassName =
+        'inline-flex min-h-11 items-center gap-2 rounded-md px-1 transition-colors motion-reduce:transition-none hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:wrap-anywhere [&>svg]:shrink-0';
+    const footerGroupClassName =
+        'grid grid-cols-2 items-center gap-x-3 gap-y-0 sm:flex sm:flex-wrap sm:gap-x-6 sm:gap-y-3 lg:justify-end';
+    const footerCommunityLinks = [
+        {
+            href: docsPath('overview'),
+            label: t('landing.docs'),
+            icon: <BookOpen aria-hidden="true" className="h-4 w-4" />,
+        },
+        {
+            href: links.releases,
+            label: t('landing.releases'),
+            external: true,
+            icon: <Download aria-hidden="true" className="h-4 w-4" />,
+        },
+        {
+            href: links.github,
+            label: 'GitHub',
+            external: true,
+            icon: <Github aria-hidden="true" className="h-4 w-4" />,
+        },
+        {
+            href: links.discord,
+            label: 'Discord',
+            external: true,
+            icon: <MessageCircle aria-hidden="true" className="h-4 w-4" />,
+        },
+        {
+            href: links.patreon,
+            label: t('landing.supportKromacut'),
+            external: true,
+            icon: <Heart aria-hidden="true" className="h-4 w-4" />,
+        },
+    ];
+    const footerUtilityLinks = [
+        {
+            href: publicPath('/awards'),
+            testId: 'landing-awards-link',
+            label: t('navigation.awards'),
+            icon: <Award aria-hidden="true" className="h-4 w-4" />,
+        },
+        {
+            href: publicPath('/privacy'),
+            testId: 'landing-privacy-link',
+            label: t('landing.privacy'),
+            icon: <ShieldCheck aria-hidden="true" className="h-4 w-4" />,
+        },
+        {
+            href: publicPath('/terms'),
+            testId: 'landing-terms-link',
+            label: t('landing.terms'),
+            icon: <FileText aria-hidden="true" className="h-4 w-4" />,
+        },
+    ];
 
     return (
         <main
@@ -688,13 +735,14 @@ export default function LandingPage() {
                     <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(71,85,105,0.12)_1px,transparent_1px),linear-gradient(to_bottom,rgba(71,85,105,0.12)_1px,transparent_1px)] bg-[size:3rem_3rem] [mask-image:linear-gradient(to_bottom,black,transparent_88%)] dark:bg-[linear-gradient(to_right,rgba(148,163,184,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(148,163,184,0.06)_1px,transparent_1px)]" />
                 </div>
 
-                <header className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-white/55 px-5 py-5 backdrop-blur-xl sm:gap-6 sm:px-8 lg:px-10 dark:border-transparent dark:bg-transparent">
+                <header className="mx-auto flex max-w-7xl items-center justify-between gap-2 border-b border-slate-200/80 bg-white/55 px-4 py-3 backdrop-blur-xl max-md:w-full md:flex-wrap md:gap-6 md:px-8 md:py-5 lg:px-10 dark:border-transparent dark:bg-transparent">
                     <a
                         href={APP_PATH}
-                        className="flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
+                        aria-label="Kromacut"
+                        className="flex items-center gap-1.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background max-md:@container max-md:min-w-9 max-md:flex-1 md:gap-3"
                     >
                         <img src={logo} alt="" className="h-9 w-auto sm:h-10" />
-                        <span className="hidden font-sans text-lg font-extrabold tracking-[0.12em] min-[390px]:inline">
+                        <span className="hidden font-sans text-sm font-extrabold tracking-[1px] @min-[8.5rem]:inline md:inline md:text-lg md:tracking-[0.12em]">
                             KROMACUT
                         </span>
                     </a>
@@ -702,26 +750,17 @@ export default function LandingPage() {
                         aria-label={t('landing.mainNavigation')}
                         className="hidden items-center gap-7 text-sm font-semibold text-muted-foreground md:flex"
                     >
-                        <a
-                            href="#workflow"
-                            className="inline-flex min-h-11 items-center rounded-md px-2 transition-colors motion-reduce:transition-none hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                            {t('landing.howItWorks')}
-                        </a>
-                        <a
-                            href={docsPath('overview')}
-                            className="inline-flex min-h-11 items-center rounded-md px-2 transition-colors motion-reduce:transition-none hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                            {t('landing.docs')}
-                        </a>
-                        <a
-                            href={links.releases}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex min-h-11 items-center rounded-md px-2 transition-colors motion-reduce:transition-none hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                            {t('landing.releases')}
-                        </a>
+                        {primaryNavItems.map((item) => (
+                            <a
+                                key={item.href}
+                                href={item.href}
+                                target={item.external ? '_blank' : undefined}
+                                rel={item.external ? 'noopener noreferrer' : undefined}
+                                className="inline-flex min-h-11 items-center rounded-md px-2 transition-colors motion-reduce:transition-none hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                                {item.label}
+                            </a>
+                        ))}
                     </nav>
                     <CommunityLinks
                         testId="landing-community-links"
@@ -739,39 +778,51 @@ export default function LandingPage() {
                         {t('landing.openKromacut')}
                         <ExternalArrow />
                     </a>
-                    <div className="order-last w-full border-t border-border/70 pt-2 md:hidden">
-                        <nav
+                    <Popover open={menuOpen} onOpenChange={setMenuOpen}>
+                        <PopoverTrigger asChild>
+                            <button
+                                type="button"
+                                aria-label={t('landing.mobileNavigation')}
+                                className="grid h-11 w-10 shrink-0 cursor-pointer place-items-center rounded-md hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
+                            >
+                                <Menu className="h-5 w-5" aria-hidden />
+                            </button>
+                        </PopoverTrigger>
+                        <PopoverContent
+                            align="end"
                             aria-label={t('landing.mobileNavigation')}
-                            className="flex items-center justify-center gap-1 text-xs font-semibold text-muted-foreground"
+                            className="max-h-[var(--radix-popover-content-available-height)] w-64 overflow-y-auto p-2"
+                            onCloseAutoFocus={(event) => {
+                                // Keep focus at the in-page link's destination.
+                                if (document.activeElement?.id === 'workflow')
+                                    event.preventDefault();
+                            }}
                         >
-                            <a
-                                href="#workflow"
-                                className="inline-flex min-h-11 items-center rounded-md px-3 transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            <nav
+                                aria-label={t('landing.mobileNavigation')}
+                                className="flex flex-col text-sm font-semibold text-muted-foreground"
                             >
-                                {t('landing.howItWorks')}
-                            </a>
-                            <a
-                                href={docsPath('overview')}
-                                className="inline-flex min-h-11 items-center rounded-md px-3 transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                {primaryNavItems.map((item) => (
+                                    <a
+                                        key={item.href}
+                                        href={item.href}
+                                        onClick={() => setMenuOpen(false)}
+                                        target={item.external ? '_blank' : undefined}
+                                        rel={item.external ? 'noopener noreferrer' : undefined}
+                                        className="inline-flex min-h-11 items-center rounded-md px-3 transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    >
+                                        {item.label}
+                                    </a>
+                                ))}
+                            </nav>
+                            <CommunityLinks
+                                testId="landing-mobile-community-links"
+                                className="mt-1 flex items-center justify-center gap-1 border-t border-border/50 pt-1"
                             >
-                                {t('landing.docs')}
-                            </a>
-                            <a
-                                href={links.releases}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex min-h-11 items-center rounded-md px-3 transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            >
-                                {t('landing.releases')}
-                            </a>
-                        </nav>
-                        <CommunityLinks
-                            testId="landing-mobile-community-links"
-                            className="mt-1 flex items-center justify-center gap-1 border-t border-border/50 pt-1"
-                        >
-                            <ThemePicker themeMode={themeMode} onChange={setTheme} />
-                        </CommunityLinks>
-                    </div>
+                                <ThemePicker themeMode={themeMode} onChange={setTheme} />
+                            </CommunityLinks>
+                        </PopoverContent>
+                    </Popover>
                     <CommunityLinks
                         testId="landing-tablet-community-links"
                         className="order-last hidden w-full items-center justify-center gap-1 border-t border-border/70 pt-3 md:flex lg:hidden"
@@ -780,13 +831,13 @@ export default function LandingPage() {
                     </CommunityLinks>
                 </header>
 
-                <section className="mx-auto grid w-full max-w-7xl flex-1 items-center gap-14 px-5 pb-20 pt-12 sm:px-8 md:pb-28 md:pt-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12 lg:px-10 lg:pt-24">
+                <section className="mx-auto grid w-full max-w-7xl flex-1 items-center gap-8 px-5 pb-20 pt-7 sm:gap-14 sm:px-8 sm:pt-12 md:pb-28 md:pt-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12 lg:px-10 lg:pt-24">
                     <div className="max-w-2xl">
-                        <div className="mb-6 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.18em] text-primary">
+                        <div className="mb-4 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.18em] text-primary sm:mb-6">
                             <span aria-hidden="true" className="h-px w-8 bg-primary/70" />
                             {t('landing.openSourceBrowserFirst')}
                         </div>
-                        <h1 className="max-w-2xl text-balance font-sans text-5xl font-extrabold leading-[0.95] tracking-[-0.045em] sm:text-6xl lg:text-7xl">
+                        <h1 className="max-w-2xl text-balance font-sans text-[2.625rem] font-extrabold leading-none tracking-[-0.045em] sm:text-6xl sm:leading-[0.95] lg:text-7xl">
                             <Trans
                                 t={t}
                                 i18nKey="landing.heroTitle"
@@ -797,10 +848,10 @@ export default function LandingPage() {
                                 }}
                             />
                         </h1>
-                        <p className="mt-7 max-w-xl text-lg leading-8 text-muted-foreground sm:text-xl">
+                        <p className="mt-4.5 max-w-xl text-base leading-relaxed text-muted-foreground sm:mt-7 sm:text-xl sm:leading-8">
                             {t('landing.kromacutTransforms2DImagesIntoStackedColorLayered3DPrints')}
                         </p>
-                        <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
+                        <div className="mt-6 flex flex-col gap-3 sm:mt-9 sm:flex-row sm:items-center">
                             <a
                                 href={APP_PATH}
                                 className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-blue-700 px-5 py-3 font-bold text-white shadow-xl shadow-blue-700/20 hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background motion-safe:transition motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-reduce:transition-none"
@@ -816,7 +867,7 @@ export default function LandingPage() {
                                 {t('landing.readTheQuickStart')}
                             </a>
                         </div>
-                        <div className="mt-8 flex flex-wrap gap-x-5 gap-y-3 text-sm text-muted-foreground">
+                        <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground sm:mt-8 sm:gap-y-3">
                             {[
                                 t('landing.freeToUse'),
                                 t('landing.browserDesktop'),
@@ -825,7 +876,7 @@ export default function LandingPage() {
                                 <span key={item} className="inline-flex items-center gap-2">
                                     <Check
                                         aria-hidden="true"
-                                        className="h-4 w-4 text-emerald-400"
+                                        className="h-4 w-4 text-emerald-700 sm:text-emerald-400 dark:text-emerald-400"
                                     />
                                     {item}
                                 </span>
@@ -839,10 +890,10 @@ export default function LandingPage() {
                             className="absolute inset-0 rounded-[2rem] bg-primary/10 blur-3xl sm:-inset-8"
                         />
                         <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/90 p-2 shadow-2xl shadow-slate-300/60 backdrop-blur dark:border-white/10 dark:bg-card/80 dark:shadow-black/30">
-                            <div className="flex items-center justify-between border-b border-border px-3 py-2.5 text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                            <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-border px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.09em] text-muted-foreground">
                                 <span>{t('landing.text3DLayerPreview')}</span>
-                                <span className="inline-flex items-center gap-1.5 text-emerald-400">
-                                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                                <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
+                                    <span className="size-1.5 shrink-0 rounded-full bg-current" />
                                     {t('landing.readyToPrint')}
                                 </span>
                             </div>
@@ -850,14 +901,15 @@ export default function LandingPage() {
                                 <img
                                     src={fuji3d}
                                     alt={t('landing.colorLayered3DPrintPreview')}
-                                    className="h-full w-full object-cover object-[95%_center]"
+                                    // Zoomed in on the model, past the older app toolbar in the capture.
+                                    className="h-full w-full origin-[50%_56%] scale-[1.6] object-cover object-[95%_center]"
                                     fetchPriority="high"
                                 />
                             </div>
                         </div>
                         <div className="absolute -bottom-5 -left-4 hidden items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xl shadow-slate-300/50 sm:flex dark:border-border dark:bg-card dark:shadow-black/30">
                             <div className="flex -space-x-1.5">
-                                {['#191d3d', '#5867d9', '#d64996', '#f5bd5a'].map((color) => (
+                                {['#142836', '#0278b5', '#8ba53f', '#dce5ed'].map((color) => (
                                     <span
                                         key={color}
                                         className="h-7 w-7 rounded-full border-2 border-card"
@@ -901,24 +953,24 @@ export default function LandingPage() {
                                 key={step.number}
                                 className="group overflow-hidden rounded-xl border border-slate-200/90 bg-white/90 shadow-md shadow-slate-200/60 transition-transform motion-safe:hover:-translate-y-1 motion-reduce:transition-none dark:border-border dark:bg-background/70 dark:shadow-sm dark:shadow-black/20"
                             >
-                                <div className="aspect-[4/3] overflow-hidden border-b border-border bg-muted">
+                                <div className="flex aspect-video items-center overflow-hidden border-b border-border bg-muted sm:aspect-[4/3]">
                                     <img
                                         src={step.image}
                                         alt={t(step.alt)}
                                         loading="lazy"
-                                        className={`h-full w-full ${step.imageFit === 'contain' ? 'object-contain' : 'object-cover'}`}
+                                        className={`aspect-[4/3] w-full shrink-0 ${step.imageFit === 'contain' ? 'object-contain' : 'object-cover'}`}
                                         style={{
                                             objectPosition: step.imagePosition,
                                             transform: `scale(${step.imageScale})`,
                                         }}
                                     />
                                 </div>
-                                <div className="p-5">
-                                    <div className="font-mono text-xs font-bold text-blue-700 dark:text-blue-300">
+                                <div className="p-4 max-sm:grid max-sm:grid-cols-[auto_1fr] max-sm:items-center max-sm:gap-x-2.5 sm:p-5">
+                                    <div className="font-mono text-xs font-bold text-blue-700 max-sm:rounded-md max-sm:bg-accent max-sm:px-1.5 max-sm:py-1 dark:text-blue-300">
                                         {step.number}
                                     </div>
-                                    <h3 className="mt-3 text-lg font-bold">{t(step.title)}</h3>
-                                    <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                                    <h3 className="text-lg font-bold sm:mt-3">{t(step.title)}</h3>
+                                    <p className="col-span-2 mt-1.5 text-sm leading-6 text-muted-foreground sm:mt-2">
                                         {t(step.description)}
                                     </p>
                                 </div>
@@ -1041,7 +1093,7 @@ export default function LandingPage() {
                 aria-labelledby="landing-awards-heading"
                 className="mx-auto max-w-7xl px-5 py-20 sm:px-8 md:py-24 lg:px-10"
             >
-                <div className="flex flex-col items-start gap-8 sm:flex-row sm:items-center sm:gap-12">
+                <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:gap-12 sm:text-left">
                     <img
                         src={innovationFundMedal}
                         alt=""
@@ -1057,7 +1109,7 @@ export default function LandingPage() {
                         </p>
                         <h2
                             id="landing-awards-heading"
-                            className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl"
+                            className="mt-3 text-3xl font-extrabold tracking-tight max-sm:text-balance sm:mt-4 sm:text-4xl"
                         >
                             {t('landing.snapmakerInnovationFundWinner')}
                         </h2>
@@ -1065,7 +1117,7 @@ export default function LandingPage() {
                             href={links.snapmakerInnovationFund}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="mt-6 inline-flex items-center gap-2 font-bold text-blue-700 underline decoration-blue-700/30 underline-offset-4 transition-colors motion-reduce:transition-none hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-blue-300 dark:decoration-blue-300/30"
+                            className="mt-4.5 inline-flex items-center gap-2 font-bold text-blue-700 underline decoration-blue-700/30 underline-offset-4 transition-colors motion-reduce:transition-none hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:mt-6 dark:text-blue-300 dark:decoration-blue-300/30"
                         >
                             {t('landing.aboutTheSnapmakerInnovationFund')}
                             <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
@@ -1084,7 +1136,7 @@ export default function LandingPage() {
                             {t('landing.startWithAnImageFinishWithAPrint')}
                         </p>
                     </div>
-                    <div className="flex flex-wrap gap-3">
+                    <div className="flex flex-wrap gap-3 max-sm:w-full max-sm:flex-col max-sm:text-center max-sm:[&>a]:justify-center">
                         <a
                             href={APP_PATH}
                             className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-blue-700 px-5 py-2.5 font-bold text-white shadow-lg shadow-blue-700/20 hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none"
@@ -1119,82 +1171,40 @@ export default function LandingPage() {
                 </div>
                 <nav
                     aria-label={t('landing.footerNavigation')}
-                    className="flex min-w-0 flex-col gap-3 text-sm text-muted-foreground"
+                    className="flex min-w-0 flex-col gap-2 text-sm text-muted-foreground sm:gap-3"
                 >
                     <div
                         data-testid="landing-footer-community"
-                        className="flex flex-wrap items-center gap-x-6 gap-y-3 lg:justify-end"
+                        className={`${footerGroupClassName} max-sm:[&>a:last-child]:col-span-2`}
                     >
-                        <a
-                            href={docsPath('overview')}
-                            className="inline-flex min-h-11 items-center gap-2 rounded-md px-1 transition-colors motion-reduce:transition-none hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                            <BookOpen aria-hidden="true" className="h-4 w-4" />
-                            {t('landing.docs')}
-                        </a>
-                        <a
-                            href={links.releases}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex min-h-11 items-center gap-2 rounded-md px-1 transition-colors motion-reduce:transition-none hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                            <Download aria-hidden="true" className="h-4 w-4" />
-                            {t('landing.releases')}
-                        </a>
-                        <a
-                            href={links.github}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex min-h-11 items-center gap-2 rounded-md px-1 transition-colors motion-reduce:transition-none hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                            <Github aria-hidden="true" className="h-4 w-4" /> GitHub
-                        </a>
-                        <a
-                            href={links.discord}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex min-h-11 items-center gap-2 rounded-md px-1 transition-colors motion-reduce:transition-none hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                            <MessageCircle aria-hidden="true" className="h-4 w-4" /> Discord
-                        </a>
-                        <a
-                            href={links.patreon}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex min-h-11 items-center gap-2 rounded-md px-1 transition-colors motion-reduce:transition-none hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                            <Heart aria-hidden="true" className="h-4 w-4" />
-                            {t('landing.supportKromacut')}
-                        </a>
+                        {footerCommunityLinks.map((item) => (
+                            <a
+                                key={item.href}
+                                href={item.href}
+                                target={item.external ? '_blank' : undefined}
+                                rel={item.external ? 'noopener noreferrer' : undefined}
+                                className={footerLinkClassName}
+                            >
+                                {item.icon}
+                                {item.label}
+                            </a>
+                        ))}
                     </div>
                     <div
                         data-testid="landing-footer-utility"
-                        className="flex flex-wrap items-center gap-x-6 gap-y-3 lg:justify-end"
+                        className={`${footerGroupClassName} max-sm:border-t max-sm:pt-2 max-sm:[&_button]:h-auto max-sm:[&_button]:py-0.5 max-sm:[&_button>span]:whitespace-normal max-sm:[&_button>span]:wrap-anywhere max-sm:[&_button>span]:text-left`}
                     >
-                        <a
-                            href={publicPath('/awards')}
-                            data-testid="landing-awards-link"
-                            className="inline-flex min-h-11 items-center gap-2 rounded-md px-1 transition-colors motion-reduce:transition-none hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                            <Award aria-hidden="true" className="h-4 w-4" />
-                            {t('navigation.awards')}
-                        </a>
-                        <a
-                            href={publicPath('/privacy')}
-                            data-testid="landing-privacy-link"
-                            className="inline-flex min-h-11 items-center gap-2 rounded-md px-1 transition-colors motion-reduce:transition-none hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                            <ShieldCheck aria-hidden="true" className="h-4 w-4" />
-                            {t('landing.privacy')}
-                        </a>
-                        <a
-                            href={publicPath('/terms')}
-                            data-testid="landing-terms-link"
-                            className="inline-flex min-h-11 items-center gap-2 rounded-md px-1 transition-colors motion-reduce:transition-none hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                            <FileText aria-hidden="true" className="h-4 w-4" />
-                            {t('landing.terms')}
-                        </a>
+                        {footerUtilityLinks.map((item) => (
+                            <a
+                                key={item.href}
+                                href={item.href}
+                                data-testid={item.testId}
+                                className={footerLinkClassName}
+                            >
+                                {item.icon}
+                                {item.label}
+                            </a>
+                        ))}
                         <LanguageSetting compact />
                     </div>
                 </nav>

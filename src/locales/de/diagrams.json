@@ -55,7 +55,7 @@
     "schematicCurveAndExampleReadNotMeasurementData": "Schematische Kurve und Beispielablesung, keine Messdaten"
   },
   "09_palette_proof": {
-    "title": "Palette-Proof-Kandidaten sind Stopphöhen eines Stapels",
+    "title": "Kandidaten der Palettenprobe sind Stopphöhen eines Stapels",
     "description": "Eine beispielhafte Probekarte hat zwei Zielzeilen und drei Kandidaten A bis C. Ein mit F markierter Kandidat ist der Rand des gemeinsamen Fundaments, keine zusätzliche Druckfarbe. Die Seitenansicht der Kandidaten eines Ziels zeigt dieselbe Materialreihenfolge, wobei jeder Kandidat bei einem anderen Schichtpräfix endet. Horizontale Schichten verwenden überall, wo sie weiterlaufen, dasselbe Filament. Farben und Höhen sind schematisch.",
     "candidatesStopAtDifferentHeightsOfTheSame": "Kandidaten enden auf unterschiedlichen Höhen desselben Stapels",
     "aPrefixIncludesTheFoundationAndEveryPreceding": "Ein Präfix umfasst das Fundament und alle vorherigen Schichten in physischer Druckreihenfolge.",
@@ -139,7 +139,7 @@
     "slicedToolpaths": "geslicten Werkzeugwege.",
     "aSourceColorCheckNotALayerSimulation": "Eine Prüfung der Quellfarben, keine Schichtsimulation.",
     "label3OptionalCleanupOmitIsolatedColorSpecks": "3. Optionale Bereinigung: „Isolierte Farbpunkte auslassen“",
-    "belowInputToAutoPaintNotAPrediction": "Unten: Auto-paint-Eingabe, keine Vorhersage des fertigen Drucks.",
+    "belowInputToAutoPaintNotAPrediction": "Unten: Eingabe der Autofärbung, keine Vorhersage des fertigen Drucks.",
     "oFFKeepAllSourceDetail": "AUS: alle Quelldetails behalten",
     "thePurpleStripeAnd": "Violetter Streifen und",
     "pinkSpeckBothStay": "rosa Punkt bleiben beide.",
@@ -204,7 +204,7 @@
     "columnsStopAtTheirColor": "Säulen enden bei ihrer Farbe.",
     "viewThroughClearBottom": "Blick durch die klare Unterseite.",
     "foundationFillsUnderneath": "Fundament füllt darunter auf.",
-    "schematicCrossSectionsFlatPaintNeedsMultiMaterial": "Schematische Querschnitte. Flat Paint benötigt Mehrmaterial-3MF; niemals erneut spiegeln."
+    "schematicCrossSectionsFlatPaintNeedsMultiMaterial": "Schematische Querschnitte. Flachdruck benötigt Mehrmaterial-3MF; niemals erneut spiegeln."
   },
   "18_optimizer_choices": {
     "title": "Wähle, worauf der Optimierer seine Arbeit konzentriert",
@@ -235,12 +235,12 @@
   },
   "20_calibration_choices": {
     "title": "Wähle die benötigten Kalibrierungsdaten",
-    "description": "Ein Keil misst die Deckkraft eines Filaments. Ein Palette Proof vergleicht Motivziele mit gedruckten Kandidaten. Eine Stack Matrix fotografiert viele bekannte Rezepte. Alle beeinflussen Farbvorhersagen und Stapelauswahl, nicht die Extrusionseinstellungen des Druckers. Die Zeichnungen sind schematisch, keine gemessenen Farbvorhersagen.",
+    "description": "Ein Keil misst die Deckkraft eines Filaments. Eine Palettenprobe vergleicht Motivziele mit gedruckten Kandidaten. Eine Stapelmatrix fotografiert viele bekannte Rezepte. Alle beeinflussen Farbvorhersagen und Stapelauswahl, nicht die Extrusionseinstellungen des Druckers. Die Zeichnungen sind schematisch, keine gemessenen Farbvorhersagen.",
     "threeToolsThreeDifferentQuestions": "Drei Werkzeuge, drei verschiedene Fragen",
     "combineEvidenceWhereItHelpsNoneOfThese": "Kombiniere Daten, wo es hilft. Keines dieser Werkzeuge stimmt den Drucker ab.",
     "hidingDistance": "Deckdistanz",
-    "paletteProof": "Palette Proof",
-    "stackMatrix": "Stack Matrix",
+    "paletteProof": "Palettenprobe",
+    "stackMatrix": "Stapelmatrix",
     "whenDoesTheBaseHide": "Wann verschwindet die Basis?",
     "readAPatchBesideItsRail": "Lies eine Stufe neben ihrem Streifen ab.",
     "outputMeasuredHD": "Ergebnis: gemessene HD.",
@@ -257,7 +257,7 @@
     "bestAvailableEffect": "<label>Beste verfügbare:</label> nur Präferenz",
     "closeEffect": "<label>Nahe dran:</label> sanfte lokale Farbkorrektur",
     "deadOnEffect": "<label>Genau getroffen:</label> stärkster lokaler Anker",
-    "title": "Wie Palette-Proof-Bewertungen die nächste Runde lenken",
+    "title": "Wie Bewertungen der Palettenprobe die nächste Runde lenken",
     "description": "„Beste verfügbare“ unterstützt einen Sieger, ohne eine Farbübereinstimmung zu behaupten. „Nahe dran“ ergänzt eine sanfte Korrektur, „Genau getroffen“ einen starken Anker. „Ziele fortsetzen“ behält Sieger und untersucht Herausforderer. „Keine“ liefert keinen Sieger und führt zu ungetesteten Alternativen. „Neue Ziele“ sammelt Daten zu einem anderen Bildbereich. Die Beispielfarben sind schematisch.",
     "aProofIsAComparisonNotAPass": "Eine Probe ist ein Vergleich, kein Bestanden/Durchgefallen-Test",
     "judgeThePhysicalPatchesFirstThenChooseWhat": "Beurteile zuerst die physischen Felder. Wähle dann den nächsten Test.",
@@ -277,7 +277,7 @@
     "schematicComparisonNotAPredictedPrintResult": "Schematischer Vergleich, kein vorhergesagtes Druckergebnis"
   },
   "22_matrix_alignment": {
-    "title": "Setze Stack-Matrix-Griffe auf die Markierungsmitten",
+    "title": "Setze Stapelmatrix-Griffe auf die Markierungsmitten",
     "description": "Eine schematische Sechs-mal-sechs-Platte hat ein Vier-mal-vier-Rezeptraster mit einem Rand von einer Zelle. Die Markierungen 1, 2, 3 und 4 liegen in den Eckzellen des Randes. Griffe gehören in die Mitte dieser Zellen, eine halbe Zelle vom physischen Außenrand entfernt. Die vergrößerte Ecke hebt die falsche Außenecke und die richtige Markierungsmitte hervor. Prüfe jede projizierte Linie, bevor du die Ausrichtung bestätigst.",
     "theHandleIsACellCenterNotThe": "Der Griff ist eine Zellmitte, nicht die Plattenecke",
     "useThisRecordSPrintedCornerKeyMarker": "Nutze die gedruckte Ecklegende dieses Datensatzes. Markierungsfarben variieren zwischen Platten.",
@@ -454,7 +454,7 @@
     "label1Prepare": "1. Vorbereiten",
     "imagePrintSettings": "Bild + Druckeinstellungen",
     "filamentsCalibration": "Filamente + Kalibrierung",
-    "manualOrAutoPaint": "Manuell oder Auto-paint",
+    "manualOrAutoPaint": "Manuell oder Autofärbung",
     "build3DModel": "3D-Modell erstellen",
     "label2InspectTheBuild": "2. Aufbau prüfen",
     "trimTheViewToInspect": "Ansicht zur Prüfung begrenzen",
@@ -496,7 +496,7 @@
     "how": "Funktionsweise",
     "run": "Abschnitt:",
     "runDefinition": "Aufeinanderfolgende Schichten mit einem Filament.",
-    "runHeight": "Die Dicke folgt dem druckbaren Auto-paint-Ergebnis.",
+    "runHeight": "Die Dicke folgt dem druckbaren Autofärbungsergebnis.",
     "window": "Fenster (N = 3 Abschnitte):",
     "windowSelection": "Gewählte Fenster überlappen sich nicht.",
     "windowPauses": "Pause nur beim nötigen Nachladen eines Kopfes.",

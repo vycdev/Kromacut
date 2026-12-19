@@ -126,3 +126,79 @@ test('Pages fails closed on API errors and if the release changes during the web
     await assert.rejects(run(recheck, { tag: 'v4.2.0' }), /refusing to deploy a stale update feed/);
     await assert.rejects(run(recheck, { draft: true }), /refusing to deploy/);
 });
+
+const publish = release.jobs.release.steps.find((step) => step.with?.script)?.with?.script;
+assert.ok(publish);
+
+// The installer names shipped by the five native builds, including both Windows variants.
+const installers = [
+    'Kromacut_4.4.0_aarch64.dmg',
+    'Kromacut_4.4.0_x64.dmg',
+    'Kromacut_4.4.0_x64-setup.exe',
+    'Kromacut_4.4.0_windows_x64_offline-setup.exe',
+    'Kromacut_4.4.0_amd64.deb',
+    'Kromacut-4.4.0-1.x86_64.rpm',
+    'Kromacut_4.4.0_amd64.AppImage',
+    'Kromacut_4.4.0_amd64.AppImage.zsync',
+].map((name) => ({ name, state: 'uploaded', size: 100 }));
+
+async function runPublication(assets = installers, draft = true) {
+    const updated: { release_id: number; draft: boolean; body: string }[] = [];
+    const repos = {
+        listReleases: async () => [
+            { id: 1, tag_name: 'v4.3.0', draft: true },
+            { id: 2, tag_name: 'v4.4.0', draft },
+        ],
+        listReleaseAssets: async ({ release_id }: { release_id: number }) => {
+            assert.equal(release_id, 2);
+            return assets;
+        },
+        updateRelease: async (data: (typeof updated)[number]) => updated.push(data),
+    };
+    const github = {
+        rest: { repos },
+        paginate: (fn: (params: unknown) => unknown, params: unknown) => fn(params),
+    };
+    const require = () => ({ readFileSync: () => '## v4.4.0 - 2026-12-12\n\nRelease notes' });
+    try {
+        await new Function(
+            'github',
+            'context',
+            'require',
+            'process',
+            `return (async () => {${publish}})();`
+        )(github, { repo: { owner: 'vycdev', repo: 'Kromacut' } }, require, {
+            env: { GITHUB_REF_NAME: 'v4.4.0' },
+        });
+    } catch (error) {
+        assert.equal(updated.length, 0, 'a failed check must leave the draft alone');
+        throw error;
+    }
+    return updated;
+}
+
+test('native release publishes the matching draft with the exact Debian installer name', async () => {
+    const updates = await runPublication();
+    assert.equal(updates.length, 1);
+    assert.equal(updates[0].release_id, 2);
+    assert.equal(updates[0].draft, false);
+    assert.ok(updates[0].body.includes('sudo dpkg -i Kromacut_4.4.0_amd64.deb'));
+    assert.ok(updates[0].body.includes('Release notes'));
+});
+
+test('native release refuses a missing draft or any missing, stale or incomplete installer', async () => {
+    await assert.rejects(runPublication(installers, false), /No draft release found for v4.4.0/);
+    for (const asset of installers) {
+        const rest = installers.filter((item) => item !== asset);
+        for (const replacement of [
+            [],
+            [{ ...asset, size: 0 }],
+            [{ ...asset, state: 'starter' }],
+            [{ ...asset, name: asset.name.replace('4.4.0', '4.3.0') }],
+        ]) {
+            await assert.rejects(runPublication([...rest, ...replacement]), (error: Error) =>
+                error.message.includes(asset.name)
+            );
+        }
+    }
+});

@@ -41,12 +41,11 @@
     "theCompletedPrintPhotographedByItsMakerTheLargeTitle": "The completed print, photographed by its maker. The large title and silhouette remain distinct; small lettering and fine shading lose detail at this size.",
     "kromacutAutoPaintPredictionOfNarutoLookingUpAtA": "Kromacut Auto-paint prediction of Naruto looking up at a blue sky",
     "text11041902MmFootprint": "110.4 × 190.2 mm footprint",
-    "autoPaintWithTheEightColorCalibratedFilamentProfile0": "Auto-paint with the eight-color calibrated filament profile, 0.15 mm pixels, and Smooth Meshing enabled.",
+    "autoPaintWithTheEightColorCalibratedFilamentProfile0": "Auto-paint with the eight-color calibrated filament profile, 0.15 mm pixels, and Smooth meshing enabled.",
     "crealityPrintSlicerPreviewOfTheNarutoPrintWithSeven": "Creality Print slicer preview of the Naruto print with seven filament colors and a change tower",
     "crealityHi04MmNozzleAnd008Mm3": "Creality Hi, 0.4 mm nozzle and 0.08 mm layers. Slicer estimate: 5 h 55 min, 72.10 g including flushing and tower, nine filament changes.",
     "finishedNarutoLayeredPrintWithYellowHairOrangeClothingAnd": "Finished Naruto layered print with yellow hair, orange clothing, and a lavender-blue sky",
     "theCompletedOvernightPrintPhotographedByItsMakerLightingAnd": "The completed overnight print, photographed by its maker. Lighting and camera processing can affect the colors shown.",
-    "openAnyPhotoAtFullSize": "Open any photo at full size.",
     "u1PrintNotes": "Snapmaker U1 print notes",
     "onBuildPlate": "On the build plate",
     "preparedImage": "Prepared 2D image",
@@ -122,8 +121,6 @@
     "terms": "Terms",
     "heroTitle": "Turn pixels into <accent>printable layers.</accent>",
     "creator": "By <name>{{creator}}</name>",
-    "photos_one": "{{count}} photo",
-    "photos_other": "{{count}} photos",
     "openPhoto": "Open {{title}} — {{kind}} {{index}} at full size",
     "originalArtwork": "Original artwork: <credit>{{title}}</credit>",
     "themeLabel": "Theme: {{theme}}"
@@ -162,13 +159,11 @@
   "docs": {
     "label": "Documentation",
     "contents": "Contents",
-    "description": "User guide for turning images into printable color layers.",
     "currentHeadings": "Current document headings",
-    "onThisPage": "On This Page",
-    "headingsInside": "Headings inside <name>{{title}}</name>.",
-    "startHere": "Start Here",
-    "printing": "3D And Printing",
-    "preparation": "2D Image Preparation",
+    "onThisPage": "On this page",
+    "startHere": "Start here",
+    "printing": "3D and printing",
+    "preparation": "2D image preparation",
     "reference": "Reference",
     "openIllustration": "Open illustration at full size: {{title}}",
     "image": "Documentation image",
@@ -186,13 +181,13 @@
     "description": "Awards and recognition for Kromacut, the free tool that turns images into multicolor 3D prints."
   },
   "seo": {
-    "homeTitle": "Kromacut - Free Image-to-3D Color Layer Print Generator",
+    "homeTitle": "Kromacut - Free image-to-3D color layer print generator",
     "homeDescription": "Turn 2D images into color-layered 3D prints for free with Kromacut. Reduce palettes, plan filament swaps, preview layers, and export STL or 3MF models.",
-    "appTitle": "Kromacut App - Image to 3D Print Tool",
+    "appTitle": "Kromacut app - Image to 3D print tool",
     "appDescription": "Create color-layered 3D prints from images with Kromacut. The browser tool runs locally and exports STL or 3MF models.",
     "notFoundTitle": "Page not found | Kromacut",
     "notFoundDescription": "This page doesn't exist. Open Kromacut, return to the homepage, or browse the documentation.",
-    "docTitle": "{{title}} | Kromacut Docs",
+    "docTitle": "{{title}} | Kromacut docs",
     "docDescription": "{{title}} documentation for Kromacut."
   }
 }

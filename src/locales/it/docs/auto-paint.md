@@ -1,23 +1,23 @@
 ---
-title: Controlli Auto-paint
+title: Controlli della pittura automatica
 slug: auto-paint
 order: 62
 description: Dati dei filamenti, dettagli stampabili, corrispondenza, limiti di altezza e affidabilità.
 ---
 
-# Controlli Auto-paint
+# Controlli della pittura automatica
 
-Auto-paint prevede l’effetto di strati sottili di filamento sovrapposti e sceglie altezze stampabili per l’immagine preparata. Più colori visibili possono derivare da spessori diversi dello stesso filamento fisico. Venti colori nell’immagine, quindi, non richiedono necessariamente venti bobine.
+La pittura automatica prevede l’effetto di strati sottili di filamento sovrapposti e sceglie altezze stampabili per l’immagine preparata. Più colori visibili possono derivare da spessori diversi dello stesso filamento fisico. Venti colori nell’immagine, quindi, non richiedono necessariamente venti bobine.
 
-Auto-paint è la prima scheda del 3D e i nuovi utenti partono da qui. Kromacut ricorda se hai usato per ultimo **Auto-paint** o **Manuale**. Imposta [dimensioni fisiche, altezze degli strati e larghezza effettiva della linea](3d-mode#3d-print-settings), aggiungi i filamenti che puoi effettivamente caricare, attendi il calcolo, quindi fai clic su **Crea modello 3D**. Le modifiche avviano automaticamente un nuovo calcolo; la geometria visualizzata si aggiorna solo quando generi il modello.
+La pittura automatica è la prima scheda del 3D e i nuovi utenti partono da qui. Kromacut ricorda se hai usato per ultimo **Pittura automatica** o **Manuale**. Imposta [dimensioni fisiche, altezze degli strati e larghezza effettiva della linea](3d-mode#3d-print-settings), aggiungi i filamenti che puoi effettivamente caricare, attendi il calcolo, quindi fai clic su **Crea modello 3D**. Le modifiche avviano automaticamente un nuovo calcolo; la geometria visualizzata si aggiorna solo quando generi il modello.
 
-Se non hai ancora filamenti, l’elenco vuoto propone i [modelli](#templates) dei fornitori come punto di partenza. Caricarne uno riempie l’elenco; rimuovi i colori che non possiedi e calibra prima di stampare.
+Se non hai ancora filamenti, scegli **Sfoglia i profili della community** per scaricare un [profilo della community](#community-profiles), oppure aggiungi le tue bobine.
 
 ## Palette grandi e annullamento
 
-Il tempo di ricerca dipende dai colori di destinazione distinti, non solo dalle dimensioni. Da 1.024 colori, la corrispondenza avanzata mostra indicazioni e attende **Avvia Auto-paint**. Per le foto, prova prima **2D → Impostazioni di quantizzazione → Applica** con 16–32 colori. Disattivare il **Limite totale ripetizioni** o scegliere **Veloce** e **Compatto** riduce anche il lavoro; queste scelte possono cambiare il risultato. La scorciatoia imposta tutte e tre le opzioni, poi attende l’avvio. Nessun colore viene ridotto automaticamente. La soglia è un avviso basato su ricerche Bilanciato con ripetizioni, non un limite di tempo; anche palette più piccole possono essere lente con ricerche più approfondite o più filamenti.
+Il tempo di ricerca dipende dai colori di destinazione distinti, non solo dalle dimensioni. Da 1.024 colori, la corrispondenza avanzata mostra indicazioni e attende **Avvia pittura automatica**. Per le foto, prova prima **2D → Impostazioni di quantizzazione → Applica** con 16–32 colori. Disattivare il **Limite totale ripetizioni** o scegliere **Veloce** e **Compatto** riduce anche il lavoro; queste scelte possono cambiare il risultato. La scorciatoia imposta tutte e tre le opzioni, poi attende l’avvio. Nessun colore viene ridotto automaticamente. La soglia è un avviso basato su ricerche Bilanciato con ripetizioni, non un limite di tempo; anche palette più piccole possono essere lente con ricerche più approfondite o più filamenti.
 
-Durante la ricerca dei filamenti, **Annulla Auto-paint** interrompe il processo in background. La ricerca resta ferma fino a **Avvia Auto-paint** o a una modifica delle impostazioni. Anche modificare le impostazioni o passare a 2D annulla il lavoro attivo. La percentuale è approssimativa, non una stima del tempo. L’annullamento non crea un nuovo modello; l’anteprima precedente può restare visibile. Al termine del calcolo, scegli **Crea modello 3D**.
+Durante la ricerca dei filamenti, **Annulla pittura automatica** interrompe il processo in background. La ricerca resta ferma fino a **Avvia pittura automatica** o a una modifica delle impostazioni. Anche modificare le impostazioni o passare a 2D annulla il lavoro attivo. La percentuale è approssimativa, non una stima del tempo. L’annullamento non crea un nuovo modello; l’anteprima precedente può restare visibile. Al termine del calcolo, scegli **Crea modello 3D**.
 
 ## Dati dei filamenti
 
@@ -27,12 +27,12 @@ Durante la ricerca dei filamenti, **Annulla Auto-paint** interrompe il processo 
 | **Campione colore / Esadecimale** | Scegli il colore opaco del filamento o inserisci il codice esadecimale. | Modifica le miscele e il colore del materiale esportato. Inserisci il colore reale della bobina, non un colore finale desiderato. |
 | **Nome** | Assegna alla bobina un’etichetta utile. | La identifica. Un nome vuoto ripristina l’etichetta automatica basata sul colore. |
 | **HD** | Distanza di copertura con luce frontale, da 0,01 a 2 mm. | Una HD più corta nasconde prima i colori sottostanti. Una HD più lunga richiede più spessore e trasmette più luce a parità di spessore. |
-| **Chip di stato** | Esamina **Stima** o il livello di affidabilità calibrato; passa sopra per i valori dei canali RGB. Fai clic per aprire il menu HD della riga. | Descrive i dati HD di questa riga, non la precisione dell’intera immagine. |
+| **Chip di stato** | Esamina **Stima** (icona della bacchetta magica sui telefoni con schermo stretto) o il livello di affidabilità calibrato; passa sopra per i valori dei canali RGB. Fai clic per aprire il menu HD della riga. | Descrive i dati HD di questa riga, non la precisione dell’intera immagine. |
 | **Calibra questo filamento…** | Nel menu del chip di stato, apri **Calibra** con questo filamento già selezionato. | Registra dati fisici solo per questa bobina. |
 | **Stima HD dal colore** | Nel menu del chip di stato, stima la HD dal colore del campione. | È un’ipotesi iniziale, non una misura. |
 | **Converti da TD…** | Nel menu del chip di stato, inserisci una distanza di trasmissione convenzionale per litofanie/retroilluminazione e premi **Converti**. | Converte approssimativamente TD × 0,1, arrotonda a 0,01 mm e limita all’intervallo HD. Non convertire nuovamente un valore già espresso in HD. |
-| **Cestino** | Rimuovi la riga. | Quel filamento non è più disponibile. I profili salvati restano invariati fino al salvataggio. |
-| **Calibra** | Apri Distanza di copertura, Palette Proof o Stack Matrix. | Registra dati fisici seguendo i [Flussi di calibrazione](calibration-workflows). |
+| **Rimuovi filamento** | Nel menu del chip di stato, rimuovi la riga. | Quel filamento non è più disponibile. I profili salvati restano invariati fino al salvataggio. |
+| **Calibra** | Apri Distanza di copertura, Prova di tavolozza o Matrice di pile. | Registra dati fisici seguendo i [Flussi di calibrazione](calibration-workflows). |
 
 Confermare un valore HD, convertire TD o usare **Stima HD dal colore** cancella la calibrazione HD memorizzata per quella riga. Cambiare il colore di un filamento calibrato rende inattiva la calibrazione e usa una stima ricavata dal colore. Tornare al colore misurato può riattivare la calibrazione conservata, purché nel frattempo non sia stata cancellata o sostituita. Cambiare il nome non costituisce una misura.
 
@@ -44,24 +44,27 @@ Caricare un profilo salvato sostituisce il set di filamenti di lavoro. **Modific
 
 | Azione | Risultato |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Salva le modifiche nel profilo attuale** | Sovrascrive il profilo modificabile con il set attuale. Disabilitato se non ci sono modifiche, non è selezionato un profilo o è selezionato un modello. |
-| **Salva come nuovo profilo** | Inserisci un nome non vuoto per salvare separatamente, anche i modelli modificati. |
-| **Rinomina il profilo selezionato** | Cambia l’etichetta senza modificare i filamenti. Non disponibile per i modelli o senza un profilo selezionato. |
-| **Importa profilo da file** | Legge `.kfil` nativi, `.kapp` precedenti, JSON o CSV/TSV di bobine HueForge supportati. |
+| **Salva le modifiche nel profilo attuale** | Sovrascrive il profilo selezionato con il set attuale. Disabilitato se non ci sono modifiche o non è selezionato un profilo. |
+| **Salva come nuovo profilo** | Inserisci un nome non vuoto per salvare il set attuale come profilo separato. |
+| **Rinomina il profilo selezionato** | Cambia l’etichetta senza modificare i filamenti. Non disponibile senza un profilo selezionato. |
+| **Importa → Da file…** | Legge `.kfil` nativi, `.kapp` precedenti, JSON o CSV/TSV di bobine HueForge supportati. |
+| **Importa → Profili della community…** | Scarica un profilo condiviso da altri utenti. Vedi [Profili della community](#community-profiles). |
 | **Esporta i filamenti attuali come file .kfil** | Esporta il set attuale. La versione desktop apre Salva con nome; il browser usa il proprio flusso di download. Annullare non modifica la calibrazione. |
-| **Elimina il profilo selezionato** | Rimuove il profilo salvato. Esporta prima una copia di sicurezza, se necessaria. I modelli non possono essere eliminati. |
+| **Elimina il profilo selezionato** | Rimuove il profilo salvato. Esporta prima una copia di sicurezza, se necessaria. |
 
-I dati di aspetto appartengono a una configurazione esatta dei filamenti. Finché un profilo selezionato ha modifiche non salvate, i suoi dati di aspetto salvati non vengono passati ad Auto-paint. Esportare queste modifiche crea un profilo con un nome separato, senza i dati di aspetto incompatibili del vecchio set. La calibrazione HD attiva per singolo filamento è distinta dai dati di matrici e prove a livello di profilo. Vedi [compatibilità dei profili e gestione dell’importazione](settings-and-controls#filament-profile-files).
+I dati di aspetto appartengono a una configurazione esatta dei filamenti. Finché un profilo selezionato ha modifiche non salvate, i suoi dati di aspetto salvati non vengono passati alla pittura automatica. Esportare queste modifiche crea un profilo con un nome separato, senza i dati di aspetto incompatibili del vecchio set. La calibrazione HD attiva per singolo filamento è distinta dai dati di matrici e prove a livello di profilo. Vedi [compatibilità dei profili e gestione dell’importazione](settings-and-controls#filament-profile-files).
 
-### Modelli
+### Profili della community
 
-**Bambu Lab PLA Basic** — I modelli dei fornitori forniscono colori dichiarati, nomi, marchi e valori HD stimati. Sono in sola lettura. Rimuovi i colori che non possiedi, calibra, quindi usa **Salva come nuovo profilo**. I colori di riferimento del fornitore non garantiscono il risultato per un lotto o una condizione di osservazione. I modelli non sono ufficiali né approvati dai fornitori.
+**Importa → Profili della community…** elenca i profili filamento condivisi tramite il repository GitHub di Kromacut. **Scarica** ne salva uno come tuo profilo e lo seleziona; da quel momento funziona offline e si modifica come qualsiasi altro profilo. Ogni voce indica stampante, ugello, altezze degli strati, sfondo e illuminazione con cui è stata misurata.
 
-**Snapmaker U1 · SnapSpeed PLA** — Le quattro matrici sono state misurate su una U1 con PLA SnapSpeed bianco, nero, giallo e rosso, strati da 0,08 mm e primo strato da 0,2 mm. Seleziona **Usa 0,08 mm** per usare la calibrazione. Salva o esporta il modello senza modificarlo per conservare tutte le 4.096 misure. Verifica i colori con le tue bobine.
+Qui trovi anche i vecchi modelli integrati. **Snapmaker U1 · SnapSpeed PLA** include quattro matrici misurate su una U1 con PLA bianco, nero, giallo e rosso, strati da 0,08 mm e primo strato da 0,2 mm; imposta le stesse altezze degli strati per usarle. **Bambu Lab PLA Basic (estimated)** usa colori dichiarati e valori HD stimati: rimuovi i colori che non possiedi e calibra le tue bobine.
+
+Vedi [Profili e tavolozze della community](community-profiles) per il significato dei dettagli e per sapere quando calibrare i tuoi.
 
 ## Corrispondenza standard
 
-Con **Corrispondenza colori avanzata disattivata**, Kromacut ordina i filamenti dal più scuro al più chiaro per luminanza e ne calcola le transizioni. Non segue l’ordine di aggiunta delle righe. Anche la mappatura dall’immagine all’altezza usa la luminanza: normalizza la luminosità tra i pixel non trasparenti più scuri e più chiari, colloca quell’intervallo tra la superficie della base e la sommità della pila, poi lo allinea agli strati stampabili. Due tinte diverse con la stessa luminosità possono quindi ricevere la stessa altezza, indipendentemente dalla tinta. Ripetizioni, separazione, dithering dell’altezza e controlli dell’ottimizzatore sono inattivi.
+Con **Corrispondenza colori avanzata disattivata**, Kromacut ordina i filamenti dal più scuro al più chiaro per luminanza e ne calcola le transizioni. Non segue l’ordine di aggiunta delle righe. Anche la mappatura dall’immagine all’altezza usa la luminanza: normalizza la luminosità tra i pixel non trasparenti più scuri e più chiari, colloca quell’intervallo tra la superficie della base e la sommità della pila, poi lo allinea agli strati stampabili. Con uno **Strato di base**, i pixel più scuri vanno alla superficie prevista più scura anziché alla base scoperta, che può essere più chiara. Due tinte diverse con la stessa luminosità possono quindi ricevere la stessa altezza, indipendentemente dalla tinta. Ripetizioni, separazione, dithering dell’altezza e controlli dell’ottimizzatore sono inattivi.
 
 Usa questa base più semplice per un rilievo guidato dalla luminosità. La corrispondenza avanzata considera il colore dell’immagine sia nella scelta della sequenza dei materiali sia nell’assegnazione dei colori stampabili, quindi è la modalità adatta quando le differenze di tinta sono importanti.
 
@@ -75,13 +78,13 @@ Un limite tra due confini validi degli strati viene arrotondato per difetto. Se 
 
 _Schema. Le bande colorate identificano sequenze di materiale, non l’aspetto previsto delle miscele._
 
-La base deve comunque raggiungere circa il 95% di opacità in ogni canale RGB modellato. Un limite insufficiente fa rifiutare la pila, anziché trattare un fondo traslucido come opaco. Aumenta il limite o usa per la base un filamento adatto con HD più corta.
+Senza uno **Strato di base**, la fondazione deve comunque raggiungere circa il 95% di opacità in ogni canale RGB modellato. Un limite insufficiente fa rifiutare la pila, anziché trattare un fondo traslucido come opaco. Aumenta il limite o usa per la fondazione un filamento adatto con HD più corta. Con una base, il primo colore può restare sottile e lasciar trasparire la base, e l’Altezza massima include la base.
 
-La compressione può eliminare colori intermedi utili. Non è un ridimensionamento uniforme di un’immagine altrimenti identica. In **Flat Paint**, il supporto trasparente è una geometria aggiuntiva e la disposizione del primo strato differisce dal rilievo. Controlla le dimensioni complete del **Modello** e lo spessore nello slicer; Altezza massima non indica lo spessore della lastra comprensivo del supporto.
+La compressione può eliminare colori intermedi utili. Non è un ridimensionamento uniforme di un’immagine altrimenti identica. In **Pittura piatta**, il supporto trasparente è una geometria aggiuntiva e la disposizione del primo strato differisce dal rilievo. Controlla le dimensioni complete del **Modello** e lo spessore nello slicer; Altezza massima non indica lo spessore della lastra comprensivo del supporto.
 
 ## Dettagli stampabili
 
-Imposta [**Larghezza linea** nelle **Impostazioni di stampa 3D**](3d-mode#effective-line-width) sulla larghezza di estrusione prevista dallo slicer, non sul diametro dell’ugello o sulla dimensione pixel. L’anteprima degli avvisi di larghezza e la pulizia facoltativa dei puntini isolati di Auto-paint usano la stessa impostazione; i loro controlli restano qui.
+Imposta [**Larghezza linea** nelle **Impostazioni di stampa 3D**](3d-mode#effective-line-width) sulla larghezza di estrusione prevista dallo slicer, non sul diametro dell’ugello o sulla dimensione pixel. L’anteprima degli avvisi di larghezza e la pulizia facoltativa dei puntini isolati della pittura automatica usano la stessa impostazione; i loro controlli restano qui.
 
 Immagina una **striscia viola larga due pixel** su uno sfondo blu. A **0,10 mm/pixel**, la striscia è **larga 0,20 mm**. Se la linea di estrusione prevista è **larga 0,40 mm**, la striscia è più stretta della linea. Kromacut può segnalarla come **a rischio**, ma la mantiene anche con la pulizia attiva. Una regione sottile visibile nell’immagine può far parte di uno strato sottostante di materiale molto più ampio, e i percorsi dello slicer possono conservare dettagli segnalati da questo controllo basato solo sull’immagine.
 
@@ -91,7 +94,7 @@ _È una stima della larghezza, non un percorso esatto dello slicer. Le barre col
 
 **Escludi puntini di colore isolati** offre due scelte:
 
-- **Disattivato:** conserva tutti i pixel sorgente nell’ingresso di Auto-paint, comprese tutte le regioni evidenziate.
+- **Disattivato:** conserva tutti i pixel sorgente nell’ingresso della pittura automatica, comprese tutte le regioni evidenziate.
 - **Attivato:** prima della corrispondenza e della generazione del modello, sostituisce solo i colori usati esclusivamente in minuscoli puntini compatti e racchiusi con il colore più ampio che li circonda. L’intera estensione di un puntino deve essere minore della larghezza effettiva della linea e deve esserci un unico colore circostante inequivocabile con una regione più ampia. Se lo stesso colore sorgente compare anche in una linea o in una regione più grande in qualsiasi punto dell’immagine, viene mantenuto ovunque.
 
 Linee sottili, collegamenti diagonali, ramificazioni attaccate a regioni più ampie, dettagli sul bordo dell’immagine e puntini accanto alla trasparenza o a più colori vengono mantenuti. La pulizia non trasforma mai un pixel in un foro e non modifica l’immagine 2D originale. È deliberatamente prudente e può lasciare puntini indesiderati; usa la [pulizia 2D](dedithering-cleanup) per modifiche più estese all’immagine.
@@ -99,12 +102,12 @@ Linee sottili, collegamenti diagonali, ramificazioni attaccate a regioni più am
 Usa **Anteprima** per esaminare:
 
 - **A rischio:** l’ambra indica regioni sottili dei colori sorgente vicine a colori più ampi; il rosa indica regioni sottili senza un vicino più ampio. Gli altri pixel sono attenuati. Sono avvisi, non previsioni che il dettaglio non possa essere stampato.
-- **Risultato:** i pixel ricevuti da Auto-paint dopo la pulizia facoltativa. Non è un’anteprima dello slicer né una garanzia di stampabilità.
+- **Risultato:** i pixel ricevuti dalla pittura automatica dopo la pulizia facoltativa. Non è un’anteprima dello slicer né una garanzia di stampabilità.
 - **Segnalati / idonei / esclusi:** la quota di avvisi di larghezza, i pixel che soddisfano le regole dei puntini isolati e il numero effettivamente sostituito. **Pixel segnalati mantenuti** conta esplicitamente gli avvisi che non modificano l’immagine.
 
-Quando vengono esclusi colori di puntini idonei, Auto-paint usa l’immagine ripulita per contare i colori obiettivo e pianificare la pila. Rimuovere un intero colore obiettivo può cambiare le scelte di corrispondenza altrove, quindi esamina il risultato rigenerato. Una percentuale di avvisi non nulla con **0 pixel esclusi** significa che la pulizia ha conservato tutti i dettagli sorgente.
+Quando vengono esclusi colori di puntini idonei, la pittura automatica usa l’immagine ripulita per contare i colori obiettivo e pianificare la pila. Rimuovere un intero colore obiettivo può cambiare le scelte di corrispondenza altrove, quindi esamina il risultato rigenerato. Una percentuale di avvisi non nulla con **0 pixel esclusi** significa che la pulizia ha conservato tutti i dettagli sorgente.
 
-Dopo aver cambiato l’interruttore, lascia che Auto-paint completi il calcolo e fai nuovamente clic su **Crea modello 3D**. L’analisi misura regioni connesse dei colori sorgente, non strati fisici di materiale, pareti, riempimento o estrusione a larghezza variabile. Controlla sempre i percorsi generati dallo slicer. Se lì il dettaglio viene davvero perso, aumenta le dimensioni XY del modello, allargalo in 2D oppure scegli una larghezza di estrusione più fine supportata da stampante e slicer.
+Dopo aver cambiato l’interruttore, lascia che la pittura automatica completi il calcolo e fai nuovamente clic su **Crea modello 3D**. L’analisi misura regioni connesse dei colori sorgente, non strati fisici di materiale, pareti, riempimento o estrusione a larghezza variabile. Controlla sempre i percorsi generati dallo slicer. Se lì il dettaglio viene davvero perso, aumenta le dimensioni XY del modello, allargalo in 2D oppure scegli una larghezza di estrusione più fine supportata da stampante e slicer.
 
 ## Corrispondenza colori avanzata
 
@@ -148,11 +151,11 @@ Il dithering dell’altezza può distribuire l’errore di arrotondamento su pic
 
 _Meccanismo schematico, non un risultato prima/dopo garantito. Altezze superiori diverse non significano colori aggiuntivi delle bobine._
 
-Con il dithering attivo, Auto-paint cerca un’altezza intermedia tra lo strato selezionato e uno strato stampabile adiacente quando la loro miscela migliora la corrispondenza prevista. Le corrispondenze esatte e quelle dei target calibrati mantengono l’altezza selezionata; le regioni senza una miscela adiacente utile restano invariate. Rigenera il modello dopo aver cambiato l’opzione, quindi confronta anteprima e risultato nello slicer. Disattivando il dithering si ripristina la normale corrispondenza discreta.
+Con il dithering attivo, la pittura automatica cerca un’altezza intermedia tra lo strato selezionato e uno strato stampabile adiacente quando la loro miscela migliora la corrispondenza prevista. Le corrispondenze esatte e quelle dei target calibrati mantengono l’altezza selezionata; le regioni senza una miscela adiacente utile restano invariate. Rigenera il modello dopo aver cambiato l’opzione, quindi confronta anteprima e risultato nello slicer. Disattivando il dithering si ripristina la normale corrispondenza discreta.
 
 La dimensione dei puntini segue **Larghezza linea** nelle **Impostazioni di stampa 3D** in rapporto a **Dimensione pixel**, arrotondata a blocchi di pixel interi. È un’approssimazione, non una garanzia esatta della larghezza minima. Le regioni di bordo evitano lo stesso trattamento di dithering per ridurre gli artefatti sui confini. Controlla nello slicer la presenza di minuscole isole e spostamenti aggiuntivi.
 
-Dove esiste un errore di altezza frazionaria, ridistribuirlo può aiutare i toni ampi, ma rendere rumorosa la grafica piccola o più pesante la geometria. Non può aggiungere colori fuori gamma né convalidare una calibrazione non supportata. Quando crea molte regioni piccole, combinarlo con Flat Paint può essere particolarmente costoso perché quelle regioni condividono ogni strato esteso sull’intera sagoma.
+Dove esiste un errore di altezza frazionaria, ridistribuirlo può aiutare i toni ampi, ma rendere rumorosa la grafica piccola o più pesante la geometria. Non può aggiungere colori fuori gamma né convalidare una calibrazione non supportata. Quando crea molte regioni piccole, combinarlo con la pittura piatta può essere particolarmente costoso perché quelle regioni condividono ogni strato esteso sull’intera sagoma.
 
 ## Impostazioni ottimizzatore
 
@@ -173,12 +176,12 @@ A parità di seme, i livelli euristici superiori conservano il risultato miglior
 
 ## Vista dei risultati
 
-Dopo il calcolo di Auto-paint, il riquadro destro mostra un selettore **Modello 3D** / **Risultati**. **Risultati** si apre la prima volta che compaiono dei risultati e ogni **Crea modello 3D** torna a **Modello 3D**. Un nuovo calcolo mantiene la vista scelta.
+Dopo il calcolo della pittura automatica, il riquadro destro mostra un selettore **Modello 3D** / **Risultati**. **Risultati** si apre la prima volta che compaiono dei risultati e ogni **Crea modello 3D** torna a **Modello 3D**. Un nuovo calcolo mantiene la vista scelta.
 
 | Sezione | Contenuto |
 | ------- | --------- |
 | **Riepilogo** | Una riga sull’**Affidabilità del risultato** e su quanto Kromacut è sicuro dei colori, più ΔE medio, certezza e altezza della pila. |
-| **Passo successivo** | Cosa fare dopo: stampare una Palette Proof per i colori simulati più estesi, completare una prova di convalida o provare un altro filamento. Qui si trova anche **Suggerisci il prossimo filamento**. |
+| **Passo successivo** | Cosa fare dopo: stampare una prova di tavolozza per i colori simulati più estesi, completare una prova di convalida o provare un altro filamento. Qui si trova anche **Suggerisci il prossimo filamento**. |
 | **Colori** | Ogni colore dell’immagine accanto al colore di stampa previsto, con il suo ΔE, l’origine della previsione e la sua quota dell’immagine. Il colore peggiore è contrassegnato. |
 | **Tipico** / **95° percentile** / **Peggiore** | **Tipico** è il ΔE mediano ponderato per area dell’immagine. Al massimo il 5% dell’area dell’immagine con una previsione è peggiore del **95° percentile**. **Peggiore** è il singolo colore peggiore. |
 | **Zone di transizione** e **Dettagli** | Comprimate per impostazione predefinita. Dettagli contiene il dettaglio della separazione dei colori, i fattori dell’affidabilità del risultato, il modello di aspetto e le statistiche dell’ottimizzatore descritti sotto. |
@@ -196,7 +199,7 @@ Questi indicatori si trovano nella vista dei risultati: le zone in **Zone di tra
 | **Zone di transizione** | Sequenze fisiche di materiale con inizio, fine e spessore. Le etichette «compresso» indicano uno spessore inferiore a quello ideale. |
 | **Altezza totale / strati fisici** | Dimensioni calcolate della pila, non numero di colori dell’immagine o di bobine. |
 | **Stato della separazione dei colori** | Colori mantenuti e uniti, capacità stampabile, peggior ΔE mantenuto e ripetizioni. Gli obiettivi uniti non sono corrispondenze riuscite oltre il limite. |
-| **Modello di aspetto** | Indica se la previsione è supportata da simulazione, comportamento adattato, confronti locali o dati Stack Matrix. Un conteggio di misure non significa che ogni uscita sia stata misurata. |
+| **Modello di aspetto** | Indica se la previsione è supportata da simulazione, comportamento adattato, confronti locali o dati della matrice di pile. Un conteggio di misure non significa che ogni uscita sia stata misurata. |
 | **Affidabilità della previsione: media / minima** | Solidità dei dati per i colori effettivamente associati. La media ponderata può nascondere una regione debole rivelata dal valore minimo. I conteggi distinguono misure, interpolazione, previsioni adattate e simulazione. |
 | **Affidabilità del risultato** | Indicatori combinati di calibrazione HD, copertura e compressione. Non è una percentuale di precisione misurata e non coincide con l’affidabilità della previsione. |
 | **Calibrazione / Copertura / Compressione** | Qualità dei dati HD, copertura dei colori sorgente da parte dei filamenti e impatto del limite di altezza. Punteggi elevati non certificano la stampa. |
@@ -229,20 +232,42 @@ Se il suggerimento è utile, trova una bobina reale, poi inserisci il suo colore
 Attiva **Pile per regione** per dare a ogni colore dell’immagine la propria pila di filamenti. Normalmente ogni colore stampa i primi strati di un’unica sequenza di filamenti condivisa, quindi un colore che richiede una pila insolita costringe tutti i colori sopra di esso a stampare anche quegli strati. Con questa opzione, ogni colore parte dalla base condivisa e prosegue con la propria pila corta, composta da qualsiasi filamento caricato. Un colore cambia solo quando la sua pila promette un aspetto uguale o migliore. Spesso si tratta semplicemente della parte superiore visibile della sua vecchia pila, perché pochi strati più in basso gli strati profondi non cambiano più il colore.
 
 - Più filamenti condividono uno stesso strato stampato, quindi serve una stampante multimateriale (AMS, CFS o cambio utensile). Esporta in 3MF e assegna ogni oggetto filamento nello slicer.
-- **Filamenti max per strato** (2–16, predefinito 4) limita quanti filamenti può contenere uno strato. In Flat Paint tutti i colori terminano sullo stesso strato di faccia, quindi il limite non scende mai sotto quanto già richiesto dal normale Flat Paint.
-- Le stampe in rilievo richiedono più cambi utensile rispetto alla sequenza condivisa. Le lastre Flat Paint risultano di solito più sottili, con circa lo stesso numero di cambi utensile.
+- **Filamenti max per strato** (2–16, predefinito 4) limita quanti filamenti può contenere uno strato. Nella pittura piatta tutti i colori terminano sullo stesso strato di faccia, quindi il limite non scende mai sotto quanto già richiesto dalla normale pittura piatta.
+- Le stampe in rilievo richiedono più cambi utensile rispetto alla sequenza condivisa. Le lastre della pittura piatta risultano di solito più sottili, con circa lo stesso numero di cambi utensile.
 - Il dithering dell’altezza non si applica, e le pile per regione non si possono combinare con la modalità multi-testa. Con la preservazione della separazione dei colori attiva, i colori che tiene separati restano separati anche sulle proprie pile, entro il suo limite. Vengono pianificati fino a 128 colori dell’immagine, meno per immagini molto grandi; oltre questo limite il modello usa la sequenza condivisa, quindi riduci prima le palette grandi in 2D.
+
+## Strato di base
+
+In **Base**, **Strato di base** aggiunge un primo strato di un filamento del tuo profilo sotto tutto il modello, ad esempio un retro nero o bianco uniforme. La base è spessa un primo strato, con l’altezza **Primo strato** con cui viene creato il modello; la pittura piatta a faccia in giù la arrotonda per eccesso a strati regolari interi. La pittura automatica pianifica i propri colori sopra di essa: il primo colore non deve più essere una fondazione opaca, quindi la base può trasparire dagli strati sottili, e i colori previsti ne tengono conto. **Nessuna** non aggiunge alcuna base, come prima. Se elimini il filamento della base dal profilo, la scelta torna a Nessuna.
+
+- Scegliere il filamento con cui la pittura automatica inizierebbe comunque non cambia nulla, perché quel filamento è già la fondazione.
+- La base funziona con tutti i metodi di stampa della pittura automatica. Con la sequenza di cambi condivisa, la stampa inizia nel filamento della base. Nella pittura piatta a faccia in su è lo strato inferiore, nella pittura piatta a faccia in giù è il retro della lastra, stampato per ultimo. Le pile per regione e la modalità multi-testa la mantengono come primo strato di ogni colore.
+- Il filamento nascosto non sostituisce mai la base. Stampa solo strati nascosti sopra di essa.
+- **Altezza massima** include la base.
+
+Cambiare la base esegue di nuovo la pittura automatica, quindi i risultati si aggiornano e il modello viene segnato come non aggiornato. Le istruzioni di stampa aggiungono un riquadro **Strato di base** che indica il filamento della base.
+
+## Filamento per il materiale nascosto
+
+In profondità nella stampa, gli strati sopra possono nascondere del tutto il materiale. In **Filamento nascosto**, **Materiale nascosto** stampa quel materiale con un altro filamento del tuo profilo, per esempio uno economico o abbondante. Kromacut considera nascosto il materiale solo se quel filamento non sposta alcun colore previsto di oltre ΔE 1, quindi una base scura sottile sopra un filamento nascosto chiaro resta com’è. **Auto** mantiene la base e il fondo come prima, e lo stesso vale se scegli il filamento della base.
+
+- Nella pittura piatta e con le pile per regione, il filamento nascosto stampa gli strati inferiori nascosti di ogni colore e il fondo sotto le colonne più corte. È un oggetto filamento in più, chiamato Filler, a meno che lo stesso filamento stampi anche strati visibili.
+- Con la sequenza di cambi condivisa possono cambiare solo gli strati nascosti sotto ogni colore, quindi di solito non c’è nulla di nascosto. Se c’è, la stampa inizia con il filamento nascosto, dopo lo strato di base se impostato, e poi passa alla fondazione.
+- In modalità multi-testa il filamento nascosto va su una testa libera. Senza teste libere va su una testa il cui filamento non serve più a quegli strati, e il programma delle teste aggiunge un punto di cambio dopo quegli strati. Se non resta alcuna testa libera, quegli strati mantengono il proprio filamento, e la riga sotto la scelta lo indica.
+- La riga sotto la scelta mostra quanta parte del modello stampa il filamento nascosto e quanti cambi o cambi utensile aggiunge o risparmia. Segnala anche quando uno strato contiene più filamenti di **Filamenti max per strato**.
+
+Cambiare il filamento nascosto segna il modello come non aggiornato senza rieseguire la pittura automatica: rigeneralo per applicarlo. L’anteprima 3D mostra quelle parti nel suo colore, e l’intervallo di strati le mostra dentro il modello. Le istruzioni di stampa aggiungono un riquadro **Filamento nascosto** che indica cosa caricare, tranne con la sequenza di cambi condivisa, dove il piano dei cambi include il filamento nascosto.
 
 ## Stampa multi-testa
 
-Attiva la modalità multi-testa in Auto-paint e scegli 2–8 teste e una profondità di ricerca. Durante la creazione, l’ordine dei filamenti viene analizzato in background e a ogni regione dell’immagine viene assegnato il proprio filamento per ciascuno strato. L’anteprima mostra la miscela simulata; i colori fisici mostrano il filamento reale. La modalità multi-testa e Flat Paint si escludono a vicenda.
+Attiva la modalità multi-testa nella pittura automatica e scegli 2–8 teste e una profondità di ricerca. Durante la creazione, l’ordine dei filamenti viene analizzato in background e a ogni regione dell’immagine viene assegnato il proprio filamento per ciascuno strato. L’anteprima mostra la miscela simulata; i colori fisici mostrano il filamento reale. La modalità multi-testa e la pittura piatta si escludono a vicenda.
 
-Attivare **Modalità multi-testa** disattiva **Flat Paint** e **Pile per regione**, e attivare una di queste due opzioni disattiva **Modalità multi-testa**. Una breve nota accanto all’interruttore indica quale modalità è stata disattivata.
+Attivare **Modalità multi-testa** disattiva **Pittura piatta** e **Pile per regione**, e attivare una di queste due opzioni disattiva **Modalità multi-testa**. Una breve nota accanto all’interruttore indica quale modalità è stata disattivata.
 
 Dopo una creazione riuscita, segui il programma delle teste nelle istruzioni di stampa: carica i filamenti indicati prima di stampare, lascia inutilizzate le teste contrassegnate come VUOTA e ricarica solo quelle segnalate a ogni punto di controllo. Esporta in 3MF per conservare le assegnazioni fisiche delle teste, i colori dei filamenti e i marcatori di pausa M600 agli stessi strati di cambio. Usa una stampante multi-testa compatibile e verifica assegnazioni, altezze degli strati e pause nello slicer.
 
 Se l’analisi non riesce o non trova una disposizione utilizzabile che migliori il risultato, viene creato il normale modello a testa singola con il colore iniziale, le istruzioni di cambio colore e un avviso. Cambiare immagine annulla l’analisi in corso: crea di nuovo il modello per la nuova immagine.
 
-Per sequenze, finestre, profondità di ricerca e procedura completa, vedi [Stampa multitesta](multi-head-printing).
+Le stampe di calibrazione usano lo stesso numero di teste mentre la modalità multi-testa è attiva; vedi [Flussi di calibrazione](calibration-workflows). Per sequenze, finestre, profondità di ricerca e procedura completa, vedi [Stampa multitesta](multi-head-printing).
 
-Prosegui con: [Flat Paint](flat-paint), [Flussi di calibrazione](calibration-workflows) o [Generazione ed esportazione](generating-exporting-output).
+Prosegui con: [Pittura piatta](flat-paint), [Flussi di calibrazione](calibration-workflows) o [Generazione ed esportazione](generating-exporting-output).

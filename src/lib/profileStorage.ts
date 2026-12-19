@@ -20,13 +20,14 @@ import {
     transactionDone,
 } from './kromacutDb.ts';
 import { deduplicateName } from './nameUtils.ts';
+import { STORAGE_KEYS } from './storageKeys.ts';
 
-export const PROFILES_STORAGE_KEY = 'kromacut.autopaint.profiles';
+export const PROFILES_STORAGE_KEY = STORAGE_KEYS.autoPaintProfiles;
 /**
  * Set once profiles live in IndexedDB. A later session that cannot use
  * IndexedDB then knows the empty localStorage list is not the real one.
  */
-export const PROFILES_MOVED_KEY = 'kromacut.autopaint.profilesInIndexedDB';
+export const PROFILES_MOVED_KEY = STORAGE_KEYS.autoPaintProfilesInIndexedDb;
 /**
  * Says how a localStorage list written after the move relates to IndexedDB:
  * `fallback` lists were saved from the complete list after an IndexedDB write
@@ -38,7 +39,7 @@ export const PROFILES_MOVED_KEY = 'kromacut.autopaint.profilesInIndexedDB';
  * (`new|previous`), so the list already there keeps its own meaning if the
  * write fails.
  */
-export const PROFILES_SOURCE_KEY = 'kromacut.autopaint.profiles.source';
+export const PROFILES_SOURCE_KEY = STORAGE_KEYS.autoPaintProfilesSource;
 
 type LocalSource = 'fallback' | 'degraded';
 /** A localStorage list's source; a fallback also names the IndexedDB list it was based on. */
@@ -708,14 +709,30 @@ export async function openIndexedDbProfileStore(): Promise<ProfileRecordStore | 
             const done = transactionDone(transaction);
             const store = transaction.objectStore(KV_STORE);
             let result: string | null = null;
+            let failure: { error: unknown } | null = null;
             const get = store.get(PROFILES_STORAGE_KEY);
             get.onsuccess = () => {
-                const current = typeof get.result === 'string' ? get.result : null;
-                const next = transform(current);
-                result = next ?? current;
-                if (next !== null) store.put(next, PROFILES_STORAGE_KEY);
+                // A put can throw at once (a full disk); end the transaction and report that
+                // error to the caller instead of an uncaught one from this handler.
+                try {
+                    const current = typeof get.result === 'string' ? get.result : null;
+                    const next = transform(current);
+                    result = next ?? current;
+                    if (next !== null) store.put(next, PROFILES_STORAGE_KEY);
+                } catch (error) {
+                    failure = { error };
+                    try {
+                        transaction.abort();
+                    } catch {
+                        // Already ending; `done` settles either way.
+                    }
+                }
             };
-            await done;
+            try {
+                await done;
+            } catch (error) {
+                throw failure ? (failure as { error: unknown }).error : error;
+            }
             return result;
         },
     };

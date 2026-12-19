@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
-import JSZip from 'jszip';
 import { applyPreviewLayerRange, previewLayerHeights } from '../src/lib/previewLayerRange.ts';
 import {
     rebuildPreviewWireframeOverlay,
     syncPreviewWireframeOverlayVisibility,
 } from '../src/lib/previewWireframe.ts';
-import { loadViteModule } from './helpers/viteModule.ts';
+import { export3mfArchive } from './helpers/archive3mf.ts';
 
 function slab(base = 0, top = 1.6) {
     const geometry = new THREE.BoxGeometry(1, 1, top - base).translate(0, 0, (top + base) / 2);
@@ -95,14 +94,9 @@ test('wireframe built during a cut follows both slider handles and restores the 
 });
 
 test('3MF includes the complete slab even when the slider cuts or hides it', async () => {
-    const { exportObjectTo3MFBlob } =
-        await loadViteModule<typeof import('../src/lib/export3mf.ts')>('/src/lib/export3mf.ts');
     const { mesh } = slab();
-    const readMesh = async () => {
-        const zip = await JSZip.loadAsync(await (await exportObjectTo3MFBlob(mesh)).arrayBuffer());
-        const xml = await zip.file('3D/3dmodel.model')!.async('string');
-        return xml.match(/<mesh>[\s\S]*?<\/mesh>/g);
-    };
+    const readMesh = async () =>
+        (await export3mfArchive(mesh)).modelXml.match(/<mesh>[\s\S]*?<\/mesh>/g);
     const complete = await readMesh();
     applyPreviewLayerRange(mesh, 0.32, 0.48);
     assert.deepEqual(await readMesh(), complete);

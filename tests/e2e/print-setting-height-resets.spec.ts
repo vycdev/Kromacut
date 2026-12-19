@@ -1,34 +1,27 @@
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { createServer, type Plugin } from 'vite';
+import { uploadStripesPng } from './helpers/testImages';
+import {
+    collectPageErrors,
+    currentSize,
+    initAppStorage,
+    resizeApply,
+    undoButton,
+} from './helpers/workspace';
+import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 
 // A Layer Height or First Layer Height change resets the color heights as the 3D mode guide
 // documents (#179, #180), instead of re-rounding the old heights onto the new grid.
 
 async function openTwoColorImage(page: Page) {
-    await page.addInitScript(() => {
-        localStorage.clear();
-        localStorage.setItem(
-            'kromacut.autopaint.v1',
-            JSON.stringify({ schemaVersion: 2, filaments: [], paintMode: 'manual' })
-        );
+    await initAppStorage(page, {
+        storage: {
+            [STORAGE_KEYS.autoPaint]: { schemaVersion: 2, filaments: [], paintMode: 'manual' },
+        },
     });
     await page.goto('/app');
-    const png = await page.evaluate(() => {
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = 16;
-        const ctx = canvas.getContext('2d')!;
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(0, 0, 8, 16);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(8, 0, 8, 16);
-        return canvas.toDataURL().split(',')[1];
-    });
-    await page.getByTestId('image-file-input').setInputFiles({
-        name: 'two-colors.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(png, 'base64'),
-    });
+    await uploadStripesPng(page, 'two-colors.png', 16, 16, ['#000000', '#ffffff']);
     const mode3d = page.getByRole('button', { name: '3D', exact: true });
     const mode2d = page.getByRole('button', { name: '2D', exact: true });
     await mode3d.click();
@@ -82,19 +75,16 @@ for (const setting of ['print-layer-height', 'print-first-layer-height'] as cons
         await setSteps(firstHeight, 4, '0.52');
         await setSteps(secondHeight, 2, '0.24');
         await mode2d.click();
-        const resize = page.getByTestId('image-resize-percent-slider').locator('..').locator('..');
-        await resize.getByRole('button', { name: 'Apply', exact: true }).click();
-        await expect(page.getByText('Current', { exact: true }).locator('..')).toContainText('8x8');
+        await resizeApply(page).click();
+        await expect(currentSize(page)).toContainText('8 × 8');
         await page.getByRole('button', { name: 'Remove image', exact: true }).click();
         await mode3d.click();
         await expect(swatches).toHaveCount(0);
         if (setting === 'print-layer-height') await setPrintSetting(page, setting, '0.12');
         else await setPrintSetting(page, setting, '0.25');
         await mode2d.click();
-        await page.getByRole('button', { name: 'Undo', exact: true }).click();
-        await expect(page.getByText('Current', { exact: true }).locator('..')).toContainText(
-            '16x16'
-        );
+        await undoButton(page).click();
+        await expect(currentSize(page)).toContainText('16 × 16');
         await mode3d.click();
         await expect(swatches).toHaveCount(2);
         if (setting === 'print-layer-height') {
@@ -182,8 +172,7 @@ test('@smoke StrictMode replay keeps saved color heights on their colors (#182)'
     });
     try {
         await server.listen();
-        const pageErrors: string[] = [];
-        page.on('pageerror', (error) => pageErrors.push(error.message));
+        const pageErrors = collectPageErrors(page);
         await page.goto(server.resolvedUrls!.local[0]);
         const heights = () => page.evaluate(() => (window as { heights?: object }).heights);
         // The replay used to give black/white 0.20/0.56 mm.

@@ -15,6 +15,7 @@ import { Button } from './ui/button';
 import { Switch } from './ui/switch';
 import { findSlicerApp, listSlicerApps, pickSlicerApp, type SlicerApp } from '../lib/desktopSlicer';
 import type { SlicerPreference } from '../lib/slicerPreference';
+import { CornerClose } from '@/components/ui/corner-close';
 
 interface Props {
     preference: SlicerPreference | null;
@@ -252,6 +253,7 @@ export function SlicerChooserDialog({
                         {saveOnly ? t('slicerChooser.save') : t('slicerChooser.open')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
+                <CornerClose onClick={onCancel} />
             </AlertDialogContent>
         </AlertDialog>
     );

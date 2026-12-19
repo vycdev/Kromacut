@@ -1,30 +1,26 @@
 import { expect, test, type Page } from '@playwright/test';
+import { STORAGE_KEYS, storedAutoPaint } from './helpers/appStorage';
+import { initAppStorage } from './helpers/workspace';
 
 async function openPrintSettings(page: Page, lineWidth: number) {
-    await page.addInitScript((initialLineWidth) => {
-        // Seed once so reloads exercise the app's existing persistence boundary.
-        if (sessionStorage.getItem('print-line-width-seeded')) return;
-        localStorage.clear();
-        localStorage.setItem(
-            'kromacut.autopaint.v1',
-            JSON.stringify({
+    // Seed once so reloads exercise the app's existing persistence boundary.
+    await initAppStorage(page, {
+        onceKey: 'print-line-width-seeded',
+        storage: {
+            [STORAGE_KEYS.autoPaint]: {
                 schemaVersion: 2,
                 filaments: [],
                 paintMode: 'manual',
-                ditherLineWidth: initialLineWidth,
-            })
-        );
-        localStorage.setItem(
-            'kromacut:3d-print-settings',
-            JSON.stringify({
+                ditherLineWidth: lineWidth,
+            },
+            'kromacut:3d-print-settings': {
                 layerHeight: 0.12,
                 slicerFirstLayerHeight: 0.2,
                 pixelSize: 0.1,
                 smoothMeshing: false,
-            })
-        );
-        sessionStorage.setItem('print-line-width-seeded', '1');
-    }, lineWidth);
+            },
+        },
+    });
     await page.goto('/app');
     await expect(page.getByTestId('image-file-input')).toBeAttached();
     await page.getByRole('button', { name: '3D', exact: true }).click();
@@ -32,22 +28,14 @@ async function openPrintSettings(page: Page, lineWidth: number) {
 }
 
 async function expectSavedLineWidth(page: Page, expected: number) {
-    await expect
-        .poll(() =>
-            page.evaluate(
-                () =>
-                    JSON.parse(localStorage.getItem('kromacut.autopaint.v1') ?? '{}')
-                        .ditherLineWidth
-            )
-        )
-        .toBe(expected);
+    await expect.poll(async () => (await storedAutoPaint(page)).ditherLineWidth).toBe(expected);
 }
 
 test('@smoke effective line width lives in shared print settings and preserves saved values', async ({
     page,
 }, testInfo) => {
     const lineWidth = await openPrintSettings(page, 0.21);
-    const settingsToggle = page.getByRole('button', { name: /^3D Print Settings/ });
+    const settingsToggle = page.getByRole('button', { name: /^3D print settings/ });
 
     await expect(page.getByRole('tab', { name: 'Manual', exact: true })).toHaveAttribute(
         'aria-selected',
@@ -75,7 +63,7 @@ test('@smoke effective line width lives in shared print settings and preserves s
     await expect(page.getByText('No filaments added', { exact: true })).toBeVisible();
     await expect(lineWidth).toBeVisible();
     await expect(lineWidth).toHaveValue('0.21');
-    await page.getByRole('button', { name: 'Add Filament', exact: true }).click();
+    await page.getByRole('button', { name: 'Add filament', exact: true }).click();
     // The old control was conditional on having filaments, so check after adding one too.
     await expect(page.getByTestId('autopaint-effective-line-width')).toHaveCount(0);
     await expect(page.locator('#effective-line-width')).toHaveCount(1);
@@ -99,7 +87,7 @@ test('@smoke effective line width clamps, restores invalid drafts, and participa
 }) => {
     const lineWidth = await openPrintSettings(page, 0.42);
     const resetSettings = page.getByRole('button', { name: 'Reset print settings', exact: true });
-    const settingsToggle = page.getByRole('button', { name: /^3D Print Settings/ });
+    const settingsToggle = page.getByRole('button', { name: /^3D print settings/ });
     await expect(resetSettings).toBeDisabled();
 
     await lineWidth.fill('2.5');

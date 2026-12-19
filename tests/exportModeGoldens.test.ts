@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import test, { after } from 'node:test';
-import JSZip from 'jszip';
 import * as THREE from 'three';
 import { createFlatPaintMesher, createFlatPaintSolidMesher } from '../src/lib/flatPaintMeshing.ts';
 import {
@@ -15,7 +14,26 @@ import {
 import { generateSmoothMesh } from '../src/lib/meshing.ts';
 import type { RegionStack, RegionStackPlan, SmoothMeshingStrength } from '../src/types/index.ts';
 import { multiHeadFixture } from './helpers/multiHeadFixture.ts';
-import { withViteTestServer } from './helpers/viteModule.ts';
+import {
+    exportObjectTo3MFBlob,
+    KROMACUT_BUILD_EXPORT_MESHES,
+    type Export3MFOptions,
+} from '../src/lib/export3mf.ts';
+import { exportObjectToStlBlob } from '../src/lib/exportStl.ts';
+import { buildRegionStackLayout, regionStackLabels } from '../src/lib/regionStacks.ts';
+import {
+    getMultiHeadRoutingPlan,
+    multiHeadBuildSnapshot,
+    multiHeadExportOptions,
+} from '../src/lib/multiHeadBuild.ts';
+import { generateMultiHeadMeshes } from '../src/lib/multiHeadGeometry.ts';
+import {
+    createBufferGeometryFromMeshData,
+    load3mfZip,
+    tagPartExportUserData,
+} from './helpers/archive3mf.ts';
+import { NO_YIELD_OPTIONS as noYield } from './helpers/meshAssertions.ts';
+import type { RgbaImage } from '../src/lib/png.ts';
 
 /**
  * Every export mode's files, pinned to what the exporter wrote before it
@@ -27,26 +45,6 @@ import { withViteTestServer } from './helpers/viteModule.ts';
 const GOLDENS_PATH = new URL('./assets/export-mode-goldens.json', import.meta.url);
 const UPDATE = process.env.KROMACUT_UPDATE_EXPORT_GOLDENS === '1';
 
-const modules = await withViteTestServer(async (server) => ({
-    export3mf: (await server.ssrLoadModule(
-        '/src/lib/export3mf.ts'
-    )) as typeof import('../src/lib/export3mf.ts'),
-    exportStl: (await server.ssrLoadModule(
-        '/src/lib/exportStl.ts'
-    )) as typeof import('../src/lib/exportStl.ts'),
-    regionStacks: (await server.ssrLoadModule(
-        '/src/lib/regionStacks.ts'
-    )) as typeof import('../src/lib/regionStacks.ts'),
-    multiHeadBuild: (await server.ssrLoadModule(
-        '/src/lib/multiHeadBuild.ts'
-    )) as typeof import('../src/lib/multiHeadBuild.ts'),
-    multiHeadGeometry: (await server.ssrLoadModule(
-        '/src/lib/multiHeadGeometry.ts'
-    )) as typeof import('../src/lib/multiHeadGeometry.ts'),
-}));
-const { exportObjectTo3MFBlob, KROMACUT_BUILD_EXPORT_MESHES } = modules.export3mf;
-
-const noYield = { yieldIntervalMs: Infinity, onYield: async () => undefined };
 const PIXEL = 0.4;
 const LAYER = 0.08;
 const FIRST_LAYER = 0.16;
@@ -101,11 +99,10 @@ function fixtureImage(labels: Int8Array) {
 }
 
 function meshFrom(positions: Float32Array, indices: number[], hex: string) {
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geometry.setIndex(indices);
-    geometry.userData.kromacutExportGeometry = { positions, indices };
-    return new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: hex }));
+    return new THREE.Mesh(
+        createBufferGeometryFromMeshData({ positions, indices }, true),
+        new THREE.MeshStandardMaterial({ color: hex })
+    );
 }
 
 /** Standard mode: each color layer covers its pixels and every later color's. */
@@ -178,12 +175,7 @@ async function slabRoot(
                 ? part.baseZ + ((value - minZ) / (maxZ - minZ || 1)) * (part.topZ - part.baseZ)
                 : value
         );
-        const preview = meshFrom(positions, mesh.indices, part.previewHex);
-        preview.userData.kromacutExportGroup = part.exportGroup;
-        preview.userData.kromacutFilamentHex = part.filamentHex;
-        preview.userData.kromacutMaterialKey = part.exportGroup;
-        preview.userData.kromacutPartName = part.partName;
-        root.add(preview);
+        root.add(tagPartExportUserData(meshFrom(positions, mesh.indices, part.previewHex), part));
     }
     root.userData[KROMACUT_BUILD_EXPORT_MESHES] = async (
         onProgress?: (fraction: number) => void
@@ -207,13 +199,13 @@ async function slabRoot(
                         onProgress?.((index + progress.progress) / columns.filaments.length),
                 }
             );
-            const mesh = meshFrom(data.positions, data.indices, filament.filamentHex);
-            mesh.userData.kromacutExportGroup = filament.exportGroup;
-            mesh.userData.kromacutFilamentHex = filament.filamentHex;
-            mesh.userData.kromacutMaterialKey = filament.exportGroup;
-            mesh.userData.kromacutPartName = filament.partName;
-            mesh.userData.kromacutPreserveVertexIndices = true;
-            meshes.push(mesh);
+            meshes.push(
+                tagPartExportUserData(
+                    meshFrom(data.positions, data.indices, filament.filamentHex),
+                    filament,
+                    { preserveVertexIndices: true }
+                )
+            );
         }
         return meshes;
     };
@@ -248,7 +240,7 @@ function regionPlan(): Pick<RegionStackPlan, 'stacks' | 'layerHeight' | 'firstLa
 async function regionStackRoot(orientation: 'relief' | 'face-down') {
     const plan = regionPlan();
     const labelGrid = orientFlatPaintLayerCounts(
-        modules.regionStacks.regionStackLabels({
+        regionStackLabels({
             plan,
             data: fixtureImage(fixtureLabels()),
             imageWidth: WIDTH,
@@ -261,7 +253,7 @@ async function regionStackRoot(orientation: 'relief' | 'face-down') {
         HEIGHT,
         orientation === 'face-down' ? 'face-down' : 'face-up'
     );
-    const layout = modules.regionStacks.buildRegionStackLayout({
+    const layout = buildRegionStackLayout({
         plan,
         labels: labelGrid,
         orientation,
@@ -298,10 +290,6 @@ async function flatPaintRoot() {
 }
 
 async function multiHeadRoot() {
-    const { generateMultiHeadMeshes, getMultiHeadRoutingPlan, multiHeadBuildSnapshot } = {
-        ...modules.multiHeadBuild,
-        ...modules.multiHeadGeometry,
-    };
     const { state, result, colors, layers } = multiHeadFixture();
     const built = multiHeadBuildSnapshot(state, result);
     const plan = getMultiHeadRoutingPlan(built)!;
@@ -337,7 +325,7 @@ async function multiHeadRoot() {
     return {
         root,
         options: {
-            ...modules.multiHeadBuild.multiHeadExportOptions(plan),
+            ...multiHeadExportOptions(plan),
             layerHeight: built.layerHeight,
             firstLayerHeight: built.slicerFirstLayerHeight,
             smoothMeshingStrength: 'medium' as const,
@@ -358,7 +346,7 @@ function sha256(bytes: Uint8Array) {
 
 /** Each file's digest, with the random object UUIDs and the export date blanked out. */
 async function describe3mf(blob: Blob): Promise<Golden> {
-    const zip = await JSZip.loadAsync(await blob.arrayBuffer(), { checkCRC32: true });
+    const zip = await load3mfZip(blob, { checkCRC32: true });
     const files: Golden['files'] = {};
     for (const [name, entry] of Object.entries(zip.files)) {
         if (entry.dir) {
@@ -400,14 +388,15 @@ const goldens: Record<string, Golden> = UPDATE
     ? {}
     : JSON.parse(readFileSync(GOLDENS_PATH, 'utf8'));
 
-const cases: Array<[string, () => Promise<Golden>]> = [
+/** Options a case adds to its export, such as a source image. */
+type ExtraOptions = Pick<Export3MFOptions, 'sourceImage'>;
+
+const cases: Array<[string, (extra?: ExtraOptions) => Promise<Golden>]> = [
     [
         'STL (Standard, medium)',
         async () => {
             const bytes = new Uint8Array(
-                await (
-                    await modules.exportStl.exportObjectToStlBlob(await standardRoot('medium'))
-                ).arrayBuffer()
+                await (await exportObjectToStlBlob(await standardRoot('medium'))).arrayBuffer()
             );
             return {
                 order: ['model.stl'],
@@ -415,52 +404,57 @@ const cases: Array<[string, () => Promise<Golden>]> = [
             };
         },
     ],
-    ...(['none', 'aggressive'] as const).map((strength): [string, () => Promise<Golden>] => [
-        `3MF Standard (${strength})`,
-        async () =>
-            describe3mf(
-                await exportObjectTo3MFBlob(await standardRoot(strength), {
-                    layerHeight: LAYER,
-                    firstLayerHeight: FIRST_LAYER,
-                    smoothMeshingStrength: strength,
-                    layerFilamentColors: FILAMENTS,
-                    metadataFiles: [
-                        {
-                            name: 'kromacut-note.json',
-                            content: '{"a":1}',
-                            contentType: 'application/json',
-                        },
-                    ],
-                })
-            ),
-    ]),
-    ...(['relief', 'face-down'] as const).map((orientation): [string, () => Promise<Golden>] => [
-        `3MF Per-region stacks (${orientation})`,
-        async () => {
-            const { root, options } = await regionStackRoot(orientation);
-            return describe3mf(await exportObjectTo3MFBlob(root, options));
-        },
-    ]),
+    ...(['none', 'aggressive'] as const).map(
+        (strength): [string, (extra?: ExtraOptions) => Promise<Golden>] => [
+            `3MF Standard (${strength})`,
+            async (extra) =>
+                describe3mf(
+                    await exportObjectTo3MFBlob(await standardRoot(strength), {
+                        layerHeight: LAYER,
+                        firstLayerHeight: FIRST_LAYER,
+                        smoothMeshingStrength: strength,
+                        layerFilamentColors: FILAMENTS,
+                        metadataFiles: [
+                            {
+                                name: 'kromacut-note.json',
+                                content: '{"a":1}',
+                                contentType: 'application/json',
+                            },
+                        ],
+                        ...extra,
+                    })
+                ),
+        ]
+    ),
+    ...(['relief', 'face-down'] as const).map(
+        (orientation): [string, (extra?: ExtraOptions) => Promise<Golden>] => [
+            `3MF Per-region stacks (${orientation})`,
+            async (extra) => {
+                const { root, options } = await regionStackRoot(orientation);
+                return describe3mf(await exportObjectTo3MFBlob(root, { ...options, ...extra }));
+            },
+        ]
+    ),
     [
         '3MF Flat Paint (face-down)',
-        async () => {
+        async (extra) => {
             const { root, options } = await flatPaintRoot();
-            return describe3mf(await exportObjectTo3MFBlob(root, options));
+            return describe3mf(await exportObjectTo3MFBlob(root, { ...options, ...extra }));
         },
     ],
     [
         '3MF Standard (model XML over several chunks)',
-        async () => {
-            const golden = await describe3mf(await exportObjectTo3MFBlob(stripRoot()));
+        async (extra) => {
+            const golden = await describe3mf(await exportObjectTo3MFBlob(stripRoot(), extra));
             assert.ok(golden.files['3D/3dmodel.model'].bytes! > 8 * 1024 * 1024);
             return golden;
         },
     ],
     [
         '3MF multi-head',
-        async () => {
+        async (extra) => {
             const { root, options } = await multiHeadRoot();
-            return describe3mf(await exportObjectTo3MFBlob(root, options));
+            return describe3mf(await exportObjectTo3MFBlob(root, { ...options, ...extra }));
         },
     ],
 ];
@@ -474,6 +468,57 @@ for (const [name, run] of cases) {
         }
         assert.ok(goldens[name], `missing golden for ${name}`);
         assert.deepEqual(actual, goldens[name]);
+    });
+}
+
+/** A 2D build image: color bands with a transparent cut-out corner. */
+function buildImage(): RgbaImage {
+    const width = WIDTH * 3;
+    const height = HEIGHT * 3;
+    const data = new Uint8Array(width * height * 4);
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            const p = (y * width + x) * 4;
+            const hex = COLORS[Math.floor((x * COLORS.length) / width)];
+            data[p] = parseInt(hex.slice(1, 3), 16);
+            data[p + 1] = parseInt(hex.slice(3, 5), 16);
+            data[p + 2] = parseInt(hex.slice(5, 7), 16);
+            data[p + 3] = x < 6 && y < 6 ? 0 : 255;
+        }
+    }
+    return { width, height, data };
+}
+
+const IMAGE_FILES = [
+    'Metadata/thumbnail.png',
+    'Metadata/plate_1.png',
+    'Metadata/plate_1_small.png',
+    'Metadata/kromacut-source.png',
+];
+
+for (const [name, run] of cases) {
+    if (name.startsWith('STL')) continue;
+    test(`${name} export with its 2D image adds only the images`, async () => {
+        if (UPDATE) return;
+        const golden = goldens[name];
+        assert.ok(golden, `missing golden for ${name}`);
+        const actual = await run({ sourceImage: buildImage() });
+
+        assert.deepEqual(
+            actual.order.filter((file) => !IMAGE_FILES.includes(file)),
+            golden.order,
+            'every other file keeps its place'
+        );
+        for (const file of IMAGE_FILES) assert.ok(actual.files[file]?.bytes, `missing ${file}`);
+        // Only the thumbnail references differ; the model and settings are unchanged.
+        const referencesThumbnails = new Set(['_rels/.rels', 'Metadata/model_settings.config']);
+        for (const [file, digest] of Object.entries(golden.files)) {
+            if (referencesThumbnails.has(file)) continue;
+            assert.deepEqual(actual.files[file], digest, file);
+        }
+        for (const file of referencesThumbnails) {
+            assert.notDeepEqual(actual.files[file], golden.files[file], `${file} links thumbnails`);
+        }
     });
 }
 

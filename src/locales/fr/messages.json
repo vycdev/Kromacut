@@ -28,6 +28,7 @@
     "deditherPass": "Passe de détramage {{pass}}",
     "cleanEdges": "Nettoyage des bords",
     "mergeSmallColors": "Fusion des petites couleurs",
+    "mergeNarrowRegions": "Fusion des zones étroites",
     "addBorder": "Ajout de la bordure",
     "quantize": "Quantification des couleurs",
     "processing": "Traitement",
@@ -45,7 +46,13 @@
     "smoothCaps": "Construction des faces de fermeture du maillage lissé",
     "smoothCollectWalls": "Collecte des parois du maillage lissé",
     "smoothWalls": "Construction des parois du maillage lissé",
-    "smoothComplete": "Géométrie du maillage lissé terminée"
+    "smoothComplete": "Géométrie du maillage lissé terminée",
+    "solidEdges": "Tracé des arêtes du solide",
+    "solidCaps": "Construction des faces de fermeture du solide",
+    "solidWalls": "Construction des parois du solide",
+    "solidSplitWalls": "Découpage des parois du solide",
+    "solidContacts": "Séparation des contacts du solide",
+    "solidComplete": "Maillage du solide terminé"
   },
   "files": {
     "save": "Enregistrer {{format}}",
@@ -56,21 +63,24 @@
     "threeMf": "Modèle 3MF",
     "profile": "Profil de filaments",
     "palette": "Palette de couleurs",
+    "project": "Projet Kromacut",
     "noImage": "Aucune image à télécharger",
-    "imageFailed": "Échec de l’export de l’image. Consultez la console pour plus de détails.",
+    "imageFailed": "Échec de l’export de l’image. Réessayez.",
     "modelNotReady": "Le modèle 3D n’est pas encore prêt",
-    "stlFailed": "Échec de l’export STL. Consultez la console pour plus de détails.",
-    "threeMfFailed": "Échec de l’export 3MF. Consultez la console pour plus de détails.",
+    "stlFailed": "Échec de l’export STL. Réessayez ou téléchargez plutôt le 3MF.",
+    "threeMfFailed": "Échec de l’export 3MF. Réessayez.",
     "slicerFailed": "Impossible d’ouvrir le 3MF dans votre logiciel de découpe. Utilisez « Télécharger le 3MF » pour l’enregistrer.",
     "noMeshes": "Aucun maillage à exporter",
     "noStlMeshes": "Aucun maillage trouvé pour l’export",
-    "triangleLimit": "L’export STL dépasse la limite de triangles du format STL binaire",
+    "triangleLimit": "Le modèle contient trop de triangles pour le STL.",
     "modelXml": "Impossible d’encoder le XML complet du modèle 3MF",
     "metadataFilename": "Nom de fichier de métadonnées 3MF non valide : {{name}}",
     "metadataType": "Type de contenu des métadonnées 3MF non valide : {{type}}",
+    "metadataReserved": "Nom de fichier de métadonnées 3MF réservé : {{name}}",
     "metadataDuplicate": "Nom de fichier de métadonnées 3MF en double : {{name}}",
     "groupColorMissing": "Le groupe d’export « {{name}} » ne contient pas kromacutFilamentHex",
-    "groupColorsMixed": "Le groupe d’export « {{name}} » contient plusieurs couleurs de filament"
+    "groupColorsMixed": "Le groupe d’export « {{name}} » contient plusieurs couleurs de filament",
+    "stlTooDetailed": "Le modèle est trop détaillé pour le STL. Réduisez la taille de l’image ou le nombre de couleurs."
   },
   "workers": {
     "autoPaintFailed": "Échec du processus de peinture automatique",
@@ -93,7 +103,7 @@
     "saveFailed": "Impossible d’enregistrer les modifications du profil. Les profils existants et la sélection restent inchangés ; libérez de l’espace de stockage du navigateur puis réessayez.",
     "backgroundSaveFailed": "Les dernières modifications du profil n’ont pas pu être enregistrées et seront perdues à la fermeture de Kromacut. Exportez vos profils pour les conserver, puis libérez de l’espace de stockage du navigateur.",
     "storageDegraded": "Vos profils enregistrés n’ont pas pu être chargés cette fois-ci, la liste peut donc sembler vide. Redémarrez Kromacut pour les retrouver ; les profils enregistrés maintenant seront conservés à côté.",
-    "estimated": "{{name}} chargé — les distances de masquage sont estimées à partir de la couleur. Étalonnez avant d’imprimer.",
+    "estimated": "{{name}} chargé. Étalonnez avant d’imprimer.",
     "unsavedExport": "Les modifications non enregistrées des filaments ont été exportées comme nouveau profil sans données d’étalonnage incompatibles.",
     "exportFailed": "Impossible d’exporter le profil de filaments. Réessayez de l’enregistrer.",
     "proofNeedsProfile": "Enregistrez un profil de filaments nommé avant de suivre une épreuve de palette",
@@ -115,7 +125,8 @@
     "matrixDeleteSave": "Enregistrez ou annulez les modifications des filaments avant de supprimer cette matrice d’empilements",
     "matrixDeleteFailed": "Impossible de conserver la suppression de la matrice d’empilements",
     "importSaveFailed": "Impossible d’enregistrer l’importation. Les profils existants restent inchangés ; libérez de l’espace de stockage du navigateur puis réessayez.",
-    "none": "Aucun profil trouvé"
+    "none": "Aucun profil trouvé",
+    "downloaded": "{{name}} téléchargé."
   },
   "palettes": {
     "newSaveFailed": "Impossible d’enregistrer la nouvelle palette. Les palettes existantes restent inchangées ; libérez de l’espace de stockage du navigateur puis réessayez.",
@@ -126,7 +137,8 @@
     "cloned": "Copiée sous le nom « {{name}} »",
     "invalid": "Fichier de palette non valide",
     "exportFailed": "Impossible d’exporter la palette. Veuillez réessayer de l’enregistrer.",
-    "none": "Aucune palette trouvée"
+    "none": "Aucune palette trouvée",
+    "downloaded": "{{name}} téléchargé."
   },
   "calibration": {
     "readRequired": "Saisissez au moins une lecture d’opacité.",
@@ -213,6 +225,7 @@
     "imported": "{{count}} importés",
     "overwritten": "{{count}} remplacés",
     "skipped": "{{count}} ignorés (doublons)",
+    "rejected": "{{count}} non importés (trop volumineux ou illisibles)",
     "renamed": "{{count}} renommés"
   },
   "instructions": {
@@ -288,11 +301,15 @@
     "opaqueFoundation": "La limite de hauteur imprimable ne permet pas une fondation opaque. Augmentez la hauteur maximale ou choisissez un filament ayant une distance de masquage plus courte.",
     "sliceGrid": "Les paramètres de l’empilement final de peinture automatique ne correspondent pas à la grille de tranchage demandée",
     "topology": "Impossible de trianguler une face de fermeture lissée sans rompre la topologie",
+    "flatPaintTopology": "Impossible de trianguler une face de fermeture de peinture à plat au pixel ({{x}}, {{y}}) sans rompre la topologie",
     "repeatLimit": "L’optimiseur a produit {{actual}} apparitions répétées de filaments pour une limite de {{limit}}",
     "detailDimensions": "La simulation des détails imprimables nécessite des dimensions entières positives",
     "detailPixels": "Les données RGBA de simulation des détails imprimables ne correspondent pas aux dimensions",
     "desktopDiagnostics": "Les fichiers de diagnostic de peinture automatique sont disponibles dans l’application de bureau",
     "noPreservedColors": "Aucune couleur de l’image ne peut être conservée dans la limite ΔE {{limit}}. Augmentez la limite de correspondance unique, la hauteur maximale ou la limite totale de répétitions, ajoutez un filament adapté ou réduisez la palette 2D.",
     "incompleteSeparation": "Impossible de conserver séparément les {{requested}} couleurs de l’image dans la limite ΔE {{limit}}. {{preserved}} peuvent être conservées ; {{merged}} seraient supprimées et fusionnées. Pire ΔE conservé : {{error}}. Augmentez la limite de correspondance unique si des correspondances moins précises sont acceptables, augmentez la hauteur maximale ou la limite totale de répétitions, ajoutez un filament ou réduisez la palette 2D."
+  },
+  "errors": {
+    "outOfMemory": "Mémoire insuffisante. Fermez d’autres onglets, ou utilisez une image plus petite ou moins de couleurs."
   }
 }

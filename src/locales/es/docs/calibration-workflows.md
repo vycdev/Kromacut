@@ -30,11 +30,11 @@ Una fila describe una bobina real, no un color deseado de imagen.
 | Muestra / Hex | Define el color opaco nominal | Cambiarlo desactiva la calibración de cuña del color antiguo y cambia compatibilidad con evidencia guardada. |
 | Nombre | Da una etiqueta legible | Cambiarla no altera la óptica. Guarda antes de registrar pruebas o matrices. |
 | Campo HD | Introduce HD frontal en mm, de 0,01 a 2 | Una HD mayor suele necesitar más grosor. Confirmar un valor manual borra la calibración de cuña. |
-| Chip de estado | Muestra Estimación o calidad de la medición. Haz clic para abrir el menú de HD de la fila | Pasa el puntero para HD por canal. No garantiza que la obra final coincida con el original. |
+| Chip de estado | Muestra Estimación (icono de varita mágica en móviles estrechos) o calidad de la medición. Haz clic para abrir el menú de HD de la fila | Pasa el puntero para HD por canal. No garantiza que la obra final coincida con el original. |
 | Calibrar este filamento… | En el menú del chip de estado, abre la calibración con este filamento ya seleccionado | Mismo flujo que **Calibrar**, empezando por esta bobina. |
 | Estimar HD a partir del color | En el menú del chip de estado, estima HD según la muestra | Punto de partida, no medición. Sustituye cualquier calibración de cuña existente. |
 | Convertir desde TD… | En el menú del chip de estado, convierte TD convencional de retroiluminación/litofanía con aproximadamente TD × 0,1 | Introduce TD aquí, no en HD. La conversión es estimada y sustituye la calibración de cuña. |
-| Añadir filamento / papelera | Añade o quita una bobina del conjunto | Pueden cambiar colores físicos disponibles y compatibilidad de evidencia. |
+| Añadir filamento / Quitar filamento | Añade o quita una bobina del conjunto | Pueden cambiar colores físicos disponibles y compatibilidad de evidencia. |
 
 Usa la barra de perfiles bajo **Filamentos** para mantener un conjunto nombrado sin cambios antes de registrar apariencia:
 
@@ -45,7 +45,7 @@ Usa la barra de perfiles bajo **Filamentos** para mantener un conjunto nombrado 
 - **Importar:** carga archivos de filamentos. **Exportar** respalda un perfil nombrado sin cambios pendientes, incluidas valoraciones y matrices, como `.kfil`. Escritorio abre Guardar como; web sigue el navegador.
 - **Eliminar perfil seleccionado:** quita el perfil y su evidencia. Exporta una copia antes si podrías necesitarlo.
 
-**Cambios sin guardar** indica que el conjunto difiere del perfil. Guárdalo o sobrescríbelo antes de crear matriz o registrar prueba. Exportar con cambios crea un perfil de «ediciones sin guardar» sin historial anterior; no es copia completa de ese historial. Las plantillas son conjuntos iniciales de solo lectura. Guarda una copia propia antes de calibrar. Consulta [Formatos e importación de perfiles](settings-and-controls#filament-profile-files).
+**Cambios sin guardar** indica que el conjunto difiere del perfil. Guárdalo o sobrescríbelo antes de crear matriz o registrar prueba. Exportar con cambios crea un perfil de «ediciones sin guardar» sin historial anterior; no es copia completa de ese historial. Consulta [Formatos e importación de perfiles](settings-and-controls#filament-profile-files).
 
 ## Distancia de ocultación: leer una cuña
 
@@ -75,6 +75,8 @@ Usa exactamente **altura normal**, **primera capa** y **cambio después de capa 
 
 En escritorio ambos formatos abren **Guardar como**; en navegador siguen la descarga normal. Espera a terminar antes de cambiar ajustes o introducir resultados. Cancelar o un fallo conserva el último plan descargado con éxito; si falla el guardado aparece un error para reintentar.
 
+**Impresoras multicabezal:** con el **Modo multicabezal** activado en la pintura automática, **3MF** divide las lecturas elegidas en lotes que caben en tus cabezales, con un botón **Descargar 3MF** por lote. Antes de imprimir, carga el filamento indicado en cada cabezal numerado. Si las bases y los colores de la cuña no caben todos a la vez, el lote se pausa una vez (M600) en la primera capa de la cuña: recarga solo los cabezales marcados y continúa. En el laminador, elige un perfil de impresora con el mismo número de cabezales; cada cabezal muestra el filamento con el que empieza. **STL** funciona como en cualquier impresora.
+
 ### 3. Comparar y guardar
 
 Observa la cuña boca arriba con la luz frontal prevista. La pestaña marca el extremo de una capa. Compara cada casilla con su franja contigua, no con una foto de teléfono ni muestra de pantalla.
@@ -82,7 +84,7 @@ Observa la cuña boca arriba con la luz frontal prevista. La pestaña marca el e
 - **Coincidencia:** introduce la primera casilla que parece idéntica a la franja. Es su número de capas añadidas, no la capa absoluta de la impresora.
 - **Fusión (opcional):** indica la última casilla aún diferente de la anterior. Comprueba la curva; no es una segunda medición obligatoria. Un valor posterior a Coincidencia recibe aviso.
 - **Muestras previstas / HD / confianza / diagnósticos:** muestran lo inferido de tus lecturas. Son comentarios, no medidas adicionales que debas aportar.
-- **Guardar calibración:** aplica medidas completas y útiles. Un filamento vacío queda **Sin introducir** y no cambia. Uno Preciso parcial indica **No se guardará** hasta tener Coincidencia para todas las bases. Puedes guardar los completos sin terminar toda la hoja.
+- **Guardar calibración** (aparece como **Guardar N de M** cuando se omiten algunos filamentos): aplica medidas completas y útiles. Un filamento vacío queda **Sin introducir** y no cambia. Uno Preciso parcial indica **No se guardará** hasta tener Coincidencia para todas las bases. Puedes guardar los completos sin terminar toda la hoja.
 
 Si la última casilla sigue distinta, no la declares coincidente por terminar: imprime una cuña más larga. Si la primera ya coincide, una altura más fina imprimible o una base más contrastada hace la medición más informativa. Las lecturas extremas tienen menor confianza.
 
@@ -127,6 +129,8 @@ Los colores elegidos siguen brillantes donde aparezcan; lo no seleccionado se at
 
 **Descargar 3MF** exporta la probeta y, para un perfil nombrado sin cambios pendientes, guarda identidad y mapa de recetas. Tras guardar, selección y recuentos se bloquean para evitar que los resultados aludan silenciosamente a otra impresión. Mantén boca arriba al 100 %, usa alturas integradas, verifica filamentos y orienta con la esquina superior izquierda ausente. La probeta por defecto de 8 objetivos × 5 candidatos mide 44 × 68 mm. Las casillas de 8 mm se tocan sobre fundación continua, por lo que los límites pueden ser menos evidentes que en pantalla.
 
+Con el **Modo multicabezal** activado, la prueba muestra un **Programa de cabezales**: el filamento que va en cada cabezal y las pausas de recarga. El 3MF imprime cada capa con su cabezal previsto y añade una pausa M600 en cada recarga.
+
 ### Registrar lo que realmente ves
 
 Abre **Resultados**, compara candidatos y objetivo mostrado bajo condiciones constantes y elige la casilla más cercana. Selecciona varias si empatan. Describe después la coincidencia:
@@ -159,7 +163,7 @@ Guarda primero un perfil nombrado sin cambios. Define **Altura de capa** y **Pri
 
 | Control | Efecto en la placa |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Muestras de filamentos | Elige 2–8 en orden de perfil. Solo aportan capas esos materiales. |
+| Muestras de filamentos | Elige 2–8 en orden de perfil, como máximo uno por cabezal en el modo multicabezal. Solo aportan capas esos materiales. |
 | Grosor máximo de color (mm) | Limita la zona sobre la fundación de una capa. Redondea hacia abajo a capas normales completas, de 1 a 64. A 0,04 mm, 0,40 mm permite hasta diez capas. |
 | Máximo de celdas | Limita recetas: 64, 144, 256, 400, 625, 1024, 1296, 1600 o 2025. Más placa muestrea más, pero usa cama y tiempo. |
 | Presupuesto de cambios previsto | Limita la estimación del planificador, incluidas referencias. Elige 40–640 cambios o Sin límite. No estima duración ni garantiza cambios finales del laminador. |
@@ -191,6 +195,8 @@ Las celdas son de 5 mm sin huecos, con borde de marcadores; una cuadrícula de d
 En escritorio, cancelar Guardar como no crea plan. En navegador se registra al iniciar descarga. Revisa errores de almacenamiento y conserva el 3MF. El registro congela alturas, respaldo y recetas: cambios posteriores no lo rediseñan y **Descargar 3MF** vuelve a exportar la placa original.
 
 Imprime boca arriba al 100 % con alturas y filamentos exactos. Una primera capa menor que la normal se eleva a esta. La fundación sigue siendo una capa a esa altura efectiva, no se engrosa para opacidad. Placas antiguas conservan fundación y capas extra originales. Es un objeto de calibración física: cambiar escala Z o materiales invalida lo que deben medir las celdas.
+
+Con el **Modo multicabezal** activado, cada capa de la matriz puede necesitar todos los filamentos, así que puedes elegir como máximo tantos filamentos como cabezales tengas. Cada filamento se imprime con su propio cabezal, sin pausas. Una placa guardada con más filamentos que cabezales se descarga como archivo de una boquilla/AMS.
 
 ### Cargar y alinear una foto
 
