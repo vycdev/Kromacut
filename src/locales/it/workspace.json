@@ -128,6 +128,7 @@
     "importPalette": "Importa tavolozza",
     "importFromFile": "Da file…",
     "importFromCommunity": "Tavolozze della community…",
+    "missingSuppliers": "Scarica le tavolozze mancanti o deselezionale prima di applicare le modifiche.",
     "exportSelectedPaletteAsKpalFile": "Esporta la tavolozza selezionata come file .kpal",
     "deleteSelectedPalette": "Elimina la tavolozza selezionata",
     "editPalette": "Modifica tavolozza",

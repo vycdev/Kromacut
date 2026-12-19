@@ -126,6 +126,7 @@
         "importPalette": "প্যালেট ইম্পোর্ট করুন",
         "importFromFile": "ফাইল থেকে…",
         "importFromCommunity": "কমিউনিটির প্যালেট…",
+        "missingSuppliers": "প্রয়োগ করার আগে অনুপস্থিত প্যালেটগুলো ডাউনলোড করুন অথবা সেগুলোর টিক তুলে দিন।",
         "exportSelectedPaletteAsKpalFile": "বেছে নেওয়া প্যালেট .kpal ফাইল হিসেবে রপ্তানি করুন",
         "deleteSelectedPalette": "বেছে নেওয়া প্যালেট মুছুন",
         "editPalette": "প্যালেট সম্পাদনা",

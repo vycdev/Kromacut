@@ -166,4 +166,4 @@ export interface FilamentMatch {
     canvasPreview: ColorReplacementPreview | null;
 }
 
-export type MergedPalette = Palette & { custom?: boolean; totalColors?: number };
+export type MergedPalette = Palette & { custom?: boolean; totalColors?: number; missing?: true };

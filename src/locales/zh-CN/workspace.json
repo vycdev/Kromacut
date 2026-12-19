@@ -126,6 +126,7 @@
         "importPalette": "导入调色板",
         "importFromFile": "从文件…",
         "importFromCommunity": "社区调色板…",
+        "missingSuppliers": "请先下载缺少的调色板或取消勾选，再应用更改。",
         "exportSelectedPaletteAsKpalFile": "将所选调色板导出为 .kpal 文件",
         "deleteSelectedPalette": "删除所选调色板",
         "editPalette": "编辑调色板",

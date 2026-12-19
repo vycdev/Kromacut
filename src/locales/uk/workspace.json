@@ -130,6 +130,7 @@
     "importPalette": "Імпортувати палітру",
     "importFromFile": "З файлу…",
     "importFromCommunity": "Палітри спільноти…",
+    "missingSuppliers": "Перш ніж застосувати зміни, завантажте відсутні палітри або зніміть із них позначки.",
     "exportSelectedPaletteAsKpalFile": "Експортувати вибрану палітру як файл .kpal",
     "deleteSelectedPalette": "Видалити вибрану палітру",
     "editPalette": "Редагувати палітру",

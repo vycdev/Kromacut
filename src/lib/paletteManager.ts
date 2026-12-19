@@ -71,7 +71,7 @@ export function normalizeColorNames(colors: string[], names: unknown): string[] 
 const SUPPLIER_MATERIALS = new Set(['PLA', 'PETG']);
 
 /** Keep a downloaded supplier palette's brand, line and material when they are well formed. */
-function normalizeSupplierInfo(value: unknown): SupplierPaletteInfo | undefined {
+export function normalizeSupplierInfo(value: unknown): SupplierPaletteInfo | undefined {
     if (!value || typeof value !== 'object') return undefined;
     const { brand, line, material } = value as Record<string, unknown>;
     if (

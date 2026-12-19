@@ -55,6 +55,7 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
 }) => {
     const {
         customPalettes,
+        missingSuppliers,
         selectedPalette,
         importFeedback,
         importInputRef,
@@ -212,6 +213,23 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                     </>
                 )}
             </div>
+
+            {missingSuppliers.length > 0 && (
+                <div role="alert" className="space-y-1 rounded-md border bg-muted p-2.5 text-xs">
+                    <p className="font-medium break-words">
+                        {missingSuppliers.map((palette) => palette.label).join(', ')}
+                    </p>
+                    <p>{t('paletteManager.missingSuppliers')}</p>
+                    <Button
+                        variant="link"
+                        size="sm"
+                        className="h-auto p-0 text-xs"
+                        onClick={() => setCommunityOpen(true)}
+                    >
+                        {t('paletteManager.importFromCommunity')}
+                    </Button>
+                </div>
+            )}
 
             {importFeedback && (
                 <div className="mt-1.5 px-2 py-1 rounded text-[10px] bg-muted text-muted-foreground border border-border/50">

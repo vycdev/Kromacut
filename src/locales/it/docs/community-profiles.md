@@ -36,7 +36,7 @@ Le tavolozze dei produttori elencano per nome i colori di una linea di filamenti
 
 [Filamenti più vicini](reducing-colors#closest-filaments) cerca solo nelle tavolozze dei produttori che hai scaricato, quindi scarica i marchi che puoi acquistare. Disattivare un colore in una tavolozza scaricata lo toglie anche dai suggerimenti.
 
-I progetti salvati con una tavolozza dei produttori di una versione precedente la ritrovano non appena scarichi la stessa tavolozza.
+Se manca una tavolozza di un produttore usata in un vecchio progetto o in una selezione salvata, rimane selezionata anche quando salvi offline. Prima di ridurre i colori, scarica ogni tavolozza mancante o deselezionala nell’elenco delle tavolozze. Il download ripristina i suoi colori senza modificare le altre selezioni.
 
 ## Quando calibrare i tuoi
 

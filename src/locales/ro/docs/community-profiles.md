@@ -36,7 +36,7 @@ Paletele de la producători enumeră după nume culorile unei game de filamente,
 
 [Cele mai apropiate filamente](reducing-colors#closest-filaments) caută doar în paletele de la producători pe care le-ai descărcat, așa că descarcă mărcile pe care le poți cumpăra. Dezactivarea unei culori dintr-o paletă descărcată o elimină și din sugestii.
 
-Proiectele salvate cu o paletă de la producător dintr-o versiune anterioară o regăsesc după ce descarci aceeași paletă.
+Dacă lipsește o paletă de la producător dintr-un proiect mai vechi sau dintr-o selecție salvată, aceasta rămâne bifată chiar și când salvezi fără conexiune la internet. Înainte de a reduce numărul de culori, descarcă fiecare paletă lipsă sau debifeaz-o în lista de palete. Descărcarea restabilește culorile fără să schimbe celelalte selecții.
 
 ## Când să-ți faci propria calibrare
 

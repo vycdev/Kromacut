@@ -36,7 +36,7 @@ As paletas de fabricantes listam pelo nome as cores de uma gama de filamentos, a
 
 [Filamentos mais próximos](reducing-colors#closest-filaments) só pesquisa as paletas de fabricantes que transferiu, por isso transfira as marcas que consegue comprar. Desativar uma cor numa paleta transferida também a retira das sugestões.
 
-Os projetos guardados com uma paleta de fabricante de uma versão anterior voltam a encontrá-la quando transferir a mesma paleta.
+Se faltar uma paleta de fabricante usada num projeto antigo ou numa seleção guardada, esta mantém-se marcada mesmo que guarde o projeto sem ligação à Internet. Antes de reduzir as cores, transfira cada paleta em falta ou desmarque-a na lista de paletas. A transferência repõe as cores sem alterar o resto da seleção.
 
 ## Quando calibrar os seus
 

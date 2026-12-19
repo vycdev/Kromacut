@@ -126,6 +126,7 @@
     "importPalette": "Palette importieren",
     "importFromFile": "Aus Datei…",
     "importFromCommunity": "Community-Paletten…",
+    "missingSuppliers": "Lade die fehlenden Paletten herunter oder wähle sie vor dem Anwenden ab.",
     "exportSelectedPaletteAsKpalFile": "Ausgewählte Palette als .kpal-Datei exportieren",
     "deleteSelectedPalette": "Ausgewählte Palette löschen",
     "editPalette": "Palette bearbeiten",

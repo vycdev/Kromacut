@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import React, { useId, useRef, useState } from 'react';
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, CloudDownload } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import type { MergedPalette } from '../types/workspace';
@@ -41,6 +41,14 @@ function ColorChips({ colors, names }: { colors: string[]; names?: string[] }) {
 function PaletteLabel({ palette }: { palette: MergedPalette }) {
     const { t } = useTranslation('workspace');
     if (palette.id === 'auto') return <span>{t('controlsPanel.auto')}</span>;
+    if (palette.missing) {
+        return (
+            <span className="flex min-w-0 items-center gap-2">
+                <CloudDownload className="size-4 shrink-0" aria-hidden />
+                <span className="truncate">{palette.label}</span>
+            </span>
+        );
+    }
     const named = palette.custom || palette.group === 'supplier';
     const count =
         palette.custom && palette.totalColors !== undefined && palette.totalColors > palette.size
@@ -88,18 +96,28 @@ export const PalettePicker: React.FC<Props> = ({
     // Set while Tab leaves the list, so closing it does not pull focus back to the trigger.
     const tabbingOut = useRef(false);
     const checked = new Set(selectedPaletteIds);
-    const isAuto = checkedPaletteColors.length === 0;
+    const isAuto = selectedPaletteIds.length === 0;
 
     const generic = allPalettes.filter((p) => !p.custom && p.group !== 'supplier');
     // Supplier palettes are downloaded from the community catalog into the user's palettes.
     const supplier = allPalettes.filter((p) => p.group === 'supplier');
     const custom = allPalettes.filter((p) => p.custom && p.group !== 'supplier');
     const checkedPalettes = allPalettes.filter((p) => p.id !== 'auto' && checked.has(p.id));
+    const listOptions = () =>
+        Array.from(listRef.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? []);
 
     const toggle = (paletteId: string) => {
         if (paletteId === 'auto') {
             onSelectionChange([]);
         } else if (checked.has(paletteId)) {
+            // A missing row disappears when unchecked. Move focus before React removes it.
+            if (checkedPalettes.some((p) => p.id === paletteId && p.missing)) {
+                const options = listOptions();
+                const index = options.findIndex((row) => row.dataset.paletteId === paletteId);
+                const next =
+                    checked.size === 1 ? options[0] : (options[index + 1] ?? options[index - 1]);
+                next?.focus();
+            }
             onSelectionChange(selectedPaletteIds.filter((selected) => selected !== paletteId));
         } else {
             onSelectionChange([...selectedPaletteIds, paletteId]);
@@ -109,9 +127,7 @@ export const PalettePicker: React.FC<Props> = ({
     // Arrow keys, Home and End move between rows; Space and Enter check or uncheck one; Tab closes.
     // Handled on the whole popup, so it also works after a click on its padding or a heading.
     const onListKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-        const options = Array.from(
-            listRef.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? []
-        );
+        const options = listOptions();
         const index = options.indexOf(document.activeElement as HTMLElement);
         let next: number | null = null;
         if (e.key === 'Tab') {
@@ -169,6 +185,8 @@ export const PalettePicker: React.FC<Props> = ({
         triggerContent = <span>{t('controlsPanel.auto')}</span>;
     } else if (checkedPalettes.length === 1) {
         triggerContent = <PaletteLabel palette={checkedPalettes[0]} />;
+    } else if (checkedPalettes.some((palette) => palette.missing)) {
+        triggerContent = t('controlsPanel.paletteCount', { count: checkedPalettes.length });
     } else {
         triggerContent = (
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">

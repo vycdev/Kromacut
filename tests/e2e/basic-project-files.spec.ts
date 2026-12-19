@@ -14,7 +14,7 @@ import {
     undoButton,
 } from './helpers/workspace';
 import { build3DModel } from './helpers/model3d';
-import { downloadedPalette } from './helpers/community';
+import { downloadedPalette, routeCommunityCatalog } from './helpers/community';
 import { chooseManualPaint } from './helpers/paintMode';
 
 /** The swatches and a hash of the 2D preview, which together pin the image a step shows. */
@@ -187,6 +187,65 @@ test('@smoke a corrupt project image leaves the current workspace and history in
     );
     await expect(canvasSize(page, '8 × 6 px')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
+});
+
+test('@smoke missing supplier palettes survive offline saves and reconnect without replacing other choices', async ({
+    page,
+}) => {
+    const { requests } = await routeCommunityCatalog(page);
+    await page.addInitScript(() =>
+        localStorage.setItem('kromacut.palettes.selected', 'sup_elegoo-pla-rfid')
+    );
+    await page.goto('/app');
+    const picker = page.locator('#palette-select');
+    const apply = page.getByTestId('quantize-apply');
+    const ids = ['g4', 'sup_bambu-pla-basic'];
+    await openProjectArchive(
+        page,
+        'legacy.kproj',
+        { appVersion: '4.4.0', quantize: { paletteIds: ids, palettes: [], finalColors: 32 } },
+        (await image(page, 13, 11)).buffer
+    );
+    await expect(page.getByText('Project opened. Rebuild 3D when needed.')).toBeVisible();
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Save project', exact: true }).click();
+    const saved = await decodeProject(
+        new Blob([new Uint8Array(await readFile((await (await download).path())!))])
+    );
+    expect(saved.state.quantize.paletteIds).toEqual(ids);
+    expect(saved.state.quantize.palettes).toEqual([]);
+    expect(saved.state.quantize.finalColors).toBe(32);
+    expect(requests).toEqual([]);
+    await expect(apply).toBeDisabled();
+    const warning = page.getByRole('alert').filter({ hasText: 'Bambu Lab PLA Basic' });
+    await warning.getByRole('button', { name: 'Community palettes…' }).click();
+    await page.getByRole('button', { name: 'Download Bambu Lab PLA Basic', exact: true }).click();
+    await expect(warning).toHaveCount(0);
+    await expect(picker).toContainText('2 palettes');
+    await expect(apply).toBeEnabled();
+    expect(await page.evaluate(() => localStorage.getItem('kromacut.palettes.selected'))).toBe(
+        'sup_elegoo-pla-rfid'
+    );
+});
+
+test('@smoke a missing supplier default stays checked until explicitly removed', async ({
+    page,
+}) => {
+    await page.addInitScript(() => {
+        if (!localStorage.getItem('kromacut.palettes.selected'))
+            localStorage.setItem('kromacut.palettes.selected', 'sup_bambu-pla-basic');
+    });
+    await page.goto('/app');
+    const picker = page.locator('#palette-select');
+    await expect(picker).toContainText('Bambu Lab PLA Basic');
+    await picker.click();
+    const missing = page.getByRole('option', { name: /Bambu Lab PLA Basic/ });
+    await expect(missing).toHaveAttribute('aria-selected', 'true');
+    await missing.press('Space');
+    await expect(page.getByRole('option', { name: 'Auto', exact: true })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await page.reload();
+    await expect(picker).toHaveText('Auto');
 });
 
 test('@smoke project palette snapshots preserve existing palettes and find downloaded supplier palettes', async ({

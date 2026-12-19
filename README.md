@@ -54,9 +54,9 @@
 - **Projects.** Save the image, settings, working filaments, and recent undo history in one `.kproj` file and open it later.
 - **Auto-paint.** Plan a filament stack from the colors you own. Hiding Distance measurements help predict how thin layers blend. Add a solid base layer, print hidden material in a cheaper filler, give each color its own stack, or plan for multi-head printers.
 - **Manual layers.** Choose the palette, arrange the print order, and set the height of each color.
-- **Calibration and profiles.** Measure your filaments, compare printed color samples, and save or share reusable profiles. Calibration prints also support multi-head printers.
+- **Calibration and profiles.** Measure your filaments, compare printed color samples, and save or share reusable profiles. Calibration prints also support multi-head printers. Download the measured Snapmaker U1 profile and supplier color charts from [Community profiles and palettes](https://kromacut.com/docs/community-profiles) for offline use.
 - **3D preview.** Inspect each layer, compare simulated and physical colors, and explore shaded, transparent, or wireframe views.
-- **STL and 3MF export.** Export STL or color-aware 3MF models, with filament swap instructions for layered prints. 3MF files include the 2D image and show it as their preview.
+- **STL and 3MF export.** Export STL or color-aware 3MF models, with filament swap instructions for layered prints. Image 3MFs can include the edited 2D image and a thumbnail for file browsers and slicers.
 - **Flat Paint.** Create uniform-thickness bookmarks, coasters, and other flat pieces, with 3MF export for multi-material printing.
 
 ## Video guides
@@ -88,7 +88,7 @@ Download the latest version from [GitHub Releases](https://github.com/vycdev/Kro
 | --- | --- |
 | Windows | `*-setup.exe` |
 | macOS Apple Silicon | `*_aarch64.dmg` |
-| macOS Intel | `*_x86_64.dmg` |
+| macOS Intel | `*_x64.dmg` |
 | Linux | `*.AppImage` or `*.deb` |
 
 Windows also has an `*_offline-setup.exe` package with the WebView2 installer included. For platform requirements and installation help, see the [desktop documentation](docs/TAURI.md#distribution-notes).

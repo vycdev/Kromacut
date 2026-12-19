@@ -69,7 +69,8 @@ export const ControlsPanel: React.FC<Props> = ({
     const [localColors, setLocalColors] = useState(finalColors);
     useEffect(() => setLocalColors(finalColors), [finalColors]);
 
-    const fixedPalette = checkedPaletteColors.length > 0;
+    const missingPalettes = paletteManager.missingSuppliers.length > 0;
+    const fixedPalette = missingPalettes || checkedPaletteColors.length > 0;
     const allDefault = finalColors === 16 && algorithm === 'kmeans' && !fixedPalette;
     const gapPercent = paletteGap ? Math.round(paletteGap.share * 100) : 0;
 
@@ -200,7 +201,7 @@ export const ControlsPanel: React.FC<Props> = ({
                 <Button
                     onClick={onApply}
                     data-testid="quantize-apply"
-                    disabled={disabled || applying}
+                    disabled={disabled || applying || missingPalettes}
                     className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold disabled:bg-primary/50 disabled:cursor-not-allowed transition-all duration-200 shadow-md hover:shadow-lg active:scale-95 gap-1.5"
                 >
                     {applying ? (

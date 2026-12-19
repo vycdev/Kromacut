@@ -128,6 +128,7 @@
     "importPalette": "Importă paletă",
     "importFromFile": "Din fișier…",
     "importFromCommunity": "Palete ale comunității…",
+    "missingSuppliers": "Descarcă paletele lipsă sau debifează-le înainte de aplicare.",
     "exportSelectedPaletteAsKpalFile": "Exportă paleta selectată ca fișier .kpal",
     "deleteSelectedPalette": "Șterge paleta selectată",
     "editPalette": "Editează paleta",
