@@ -1098,16 +1098,23 @@ test(
         // Nor by a package without the lookup class at all: JavaScript recolors.
         const noLookup = { ...real, ColorLookup: undefined } as unknown as ColorPassWasm;
         assert.equal(await packLargeLookup(noLookup, new Map([[1, [0, 0, 0]]]), () => {}), null);
-        // With it, onto at most 256 colors, it is.
+        // A random seed can legitimately hit the probe limit and defer to JavaScript.
+        // Use a known layout here so the assertions isolate the 256-color boundary.
+        class FixedLookup extends real.ColorLookup {
+            static compactFor(len: number, maxPixels: number) {
+                return real.ColorLookup.compactFor!(len, maxPixels, 0);
+            }
+        }
+        const fixed = { ...real, ColorLookup: FixedLookup };
         const values = keys.map((k) => k & 0xff);
-        assert.equal(await wasmApplyLookup(real, rgba, keys, values, KEEP_MODE), true);
+        assert.equal(await wasmApplyLookup(fixed, rgba, keys, values, KEEP_MODE), true);
         assert.deepEqual([...rgba], [0, 0, 5, 255]);
         const other = new Uint8ClampedArray([0, 1, 7, 255]);
-        assert.equal(await wasmApplyLookup(real, other, keys, values, KEEP_MODE), true);
+        assert.equal(await wasmApplyLookup(fixed, other, keys, values, KEEP_MODE), true);
         assert.deepEqual([...other], [0, 0, 7, 255]);
         // Onto more distinct colors, it is not, and nothing is written.
         const untouched = new Uint8ClampedArray([0, 1, 7, 255]);
-        assert.equal(await wasmApplyLookup(real, untouched, keys, keys, KEEP_MODE), false);
+        assert.equal(await wasmApplyLookup(fixed, untouched, keys, keys, KEEP_MODE), false);
         assert.deepEqual([...untouched], [0, 1, 7, 255]);
     }
 );
