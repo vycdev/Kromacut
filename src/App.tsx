@@ -1173,7 +1173,11 @@ function App(): React.ReactElement | null {
                                         // Allow choosing this same source again after
                                         // cropping, resizing, or other image edits.
                                         e.currentTarget.value = '';
-                                        if (file) void requestNewImage({ kind: 'file', file });
+                                        if (!file) return;
+                                        // A file chosen from 3D opens in 2D, where import
+                                        // progress and errors show.
+                                        if (mode !== '2d') handleModeChange('2d');
+                                        void requestNewImage({ kind: 'file', file });
                                     }}
                                     className="hidden-file-input"
                                 />

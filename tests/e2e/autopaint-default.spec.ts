@@ -21,13 +21,6 @@ async function openFresh(page: Page, saved?: Record<string, unknown>) {
     await page.goto('/app');
 }
 
-/** Loads the sample through 2D and comes back to 3D. */
-async function trySampleFrom3D(page: Page) {
-    await page.getByRole('button', { name: '2D', exact: true }).click();
-    await trySample(page);
-    await open3D(page);
-}
-
 async function open3D(page: Page) {
     await page.getByRole('button', { name: '3D', exact: true }).click();
     await expect(autoPaintTab(page)).toBeVisible();
@@ -54,11 +47,20 @@ test('@smoke without an image, 3D offers to choose one', async ({ page }) => {
     const build = page.getByTestId('build-3d-model');
     await expect(build).toHaveText('Choose image');
     await expect(build).toBeEnabled();
+    await expect(page.getByTestId('empty-3d-hint')).toBeVisible();
+    // A chosen file opens in 2D, so an unreadable one still reports its error.
     const chooser = page.waitForEvent('filechooser');
     await build.click();
-    await chooser;
-    await expect(page.getByTestId('empty-3d-hint')).toBeVisible();
-    await trySampleFrom3D(page);
+    await (
+        await chooser
+    ).setFiles({ name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
+    await expect(page.getByRole('button', { name: '2D', exact: true })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+    );
+    await expect(page.getByTestId('image-import-error')).toBeVisible();
+    await trySample(page);
+    await open3D(page);
     await expect(build).toHaveText('Add filaments to build');
 });
 
