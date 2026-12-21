@@ -1,0 +1,86 @@
+[
+  {
+    "id": 1,
+    "title": "Palette menu",
+    "question": "Open the palette menu at the checked palette so you can see your current selection?",
+    "status": "approved"
+  },
+  {
+    "id": 2,
+    "title": "Selected palette",
+    "question": "On phones, put swatches below long palette names so you can read the full name?",
+    "status": "approved"
+  },
+  {
+    "id": 3,
+    "title": "Missing palette",
+    "question": "For one missing palette, skip the repeated name and give Community palettes a full-width button?",
+    "status": "approved"
+  },
+  {
+    "id": 4,
+    "title": "Unnamed filaments",
+    "question": "Show just the hex code for unnamed filaments so you can tell them apart at a glance?",
+    "status": "approved"
+  },
+  {
+    "id": 5,
+    "title": "Max height",
+    "question": "Put mm inside the Max height field and make the actual height easier to read?",
+    "status": "approved"
+  },
+  {
+    "id": 6,
+    "title": "Base and hidden material",
+    "question": "Group Base layer and Hidden material together without the separate Base and Filler headings?",
+    "status": "approved"
+  },
+  {
+    "id": 7,
+    "title": "Nozzle widths",
+    "question": "On phones, put each preview number and its editable line width on one row?",
+    "status": "approved"
+  },
+  {
+    "id": 8,
+    "title": "Nozzle preview header",
+    "question": "Keep the Nozzle size preview title and close button visible as you scroll?",
+    "status": "approved"
+  },
+  {
+    "id": 9,
+    "title": "Palette Proof color choices",
+    "question": "Use larger labels and two columns for the Palette Proof color picker on phones?",
+    "status": "approved"
+  },
+  {
+    "id": 10,
+    "title": "Selected targets",
+    "question": "Mark selected colors in the picker with a check and keep just the × on removable chips?",
+    "status": "approved"
+  },
+  {
+    "id": 11,
+    "title": "3D model dimensions",
+    "question": "Show model height to the same precision as Layer preview so 1.28 mm doesn’t also read as 1.3 mm?",
+    "status": "approved"
+  },
+  {
+    "id": 12,
+    "title": "Phone landing page spacing",
+    "question": "On phones, reduce the gap between landing page sections from 160 px to 96 px?",
+    "status": "approved"
+  },
+  {
+    "id": 13,
+    "title": "Artwork and print",
+    "question": "On phones, crop out the black bars and add the desktop arrow between the artwork and the print?",
+    "status": "approved"
+  },
+  {
+    "id": 14,
+    "title": "Guide steps",
+    "question": "Give numbered steps in guides small blue number badges so they’re easier to scan?",
+    "status": "approved"
+  }
+]
