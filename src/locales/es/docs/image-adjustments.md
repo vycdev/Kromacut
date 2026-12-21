@@ -47,7 +47,7 @@ Excepto Exposición, que se mueve en pasos de 0,01, los deslizadores usan pasos 
 
 ![La vista previa parte de la imagen original. Aplicar incorpora ese aspecto y restablece controles; cuantización, exportación PNG y 3D usan después los píxeles aplicados.](33_adjustment_bake.svg)
 
-**Aplicar** incorpora el aspecto actual a la imagen subyacente, devuelve los deslizadores a cero y crea un paso en el historial. No reduce colores, genera el modelo ni cambia ajustes de impresión.
+**Aplicar** incorpora el aspecto actual a la imagen subyacente, devuelve los deslizadores a cero y crea un paso en el historial. No reduce colores, genera el modelo ni cambia ajustes de impresión. Está desactivado hasta que mueves un deslizador.
 
 La vista previa y Aplicar se ejecutan en segundo plano cuando es posible. Mientras Aplicar se ejecuta, los controles de ajuste esperan. Si falla una vista previa, **Reintentar vista previa** vuelve a calcular los ajustes actuales. Si Aplicar falla, se conservan la imagen actual y los valores de los deslizadores para que puedas reintentarlo.
 

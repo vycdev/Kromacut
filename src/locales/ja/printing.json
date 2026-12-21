@@ -91,7 +91,6 @@
         "automatic": "自動",
         "0MmPlate": "0 mm（プレート）",
         "compressed": "圧縮済み",
-        "addAtLeastOneFilamentToGenerateAutoPaint": "自動ペイントのレイヤーを生成するにはフィラメントを1つ以上追加してください",
         "loadAnImageToGenerateAutoPaintLayers": "自動ペイントのレイヤーを生成するには画像を読み込んでください",
         "resultConfidence": "結果の信頼度",
         "calibration": "校正",
@@ -268,7 +267,8 @@
         "topHeight": "上端（{{height}}）",
         "previewUnavailable": "3D プレビューを表示できません",
         "webglUnavailable": "このブラウザーでは WebGL を開始できませんでした。ハードウェア アクセラレーションを有効にするか、別のブラウザーをお試しください。",
-        "previewLost": "ブラウザーが 3D プレビューを停止しました。再読み込みすると復元できます。"
+        "previewLost": "ブラウザーが 3D プレビューを停止しました。再読み込みすると復元できます。",
+        "emptyHint": "「3Dモデルを作成」を押すとここに表示されます"
     },
     "printSettingsCard": {
         "3DPrintSettings": "3D印刷設定",

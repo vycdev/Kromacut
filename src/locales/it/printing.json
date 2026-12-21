@@ -95,7 +95,6 @@
     "automatic": "Automatico",
     "0MmPlate": "0 mm (piatto)",
     "compressed": "compresso",
-    "addAtLeastOneFilamentToGenerateAutoPaint": "Aggiungi almeno un filamento per generare i livelli della pittura automatica",
     "loadAnImageToGenerateAutoPaintLayers": "Carica un’immagine per generare i livelli della pittura automatica",
     "resultConfidence": "Affidabilità del risultato",
     "calibration": "Calibrazione",
@@ -294,7 +293,8 @@
     "topHeight": "Sommità ({{height}})",
     "previewUnavailable": "Anteprima 3D non disponibile",
     "webglUnavailable": "Questo browser non è riuscito ad avviare WebGL. Attiva l'accelerazione hardware o prova un altro browser.",
-    "previewLost": "Il browser ha interrotto l'anteprima 3D. Ricarica per ripristinarla."
+    "previewLost": "Il browser ha interrotto l'anteprima 3D. Ricarica per ripristinarla.",
+    "emptyHint": "Premi Crea modello 3D per vederlo qui"
   },
   "printSettingsCard": {
     "3DPrintSettings": "Impostazioni di stampa 3D",

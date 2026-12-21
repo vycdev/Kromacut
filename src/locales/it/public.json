@@ -1,5 +1,8 @@
 {
   "landing": {
+    "showAllPrints_many": "Mostra tutte le {{count}} stampe",
+    "showAllPrints_one": "Mostra {{count}} stampa",
+    "showAllPrints_other": "Mostra tutte le {{count}} stampe",
     "importAnImage": "Importa un’immagine",
     "dropInArtworkAPhotoOrAPixelDesignAnd": "Carica un’illustrazione, una foto o un disegno pixel e conserva l’originale modificabile in sicurezza.",
     "aColorful2DImageReadyToBeImportedIntoKromacut": "Un’immagine 2D colorata pronta per l’importazione in Kromacut",
@@ -176,7 +179,6 @@
   "awards": {
     "eyebrow": "Riconoscimenti",
     "title": "Premi",
-    "intro": "Premi e riconoscimenti ottenuti da Kromacut.",
     "seoTitle": "Premi | Kromacut",
     "description": "Premi e riconoscimenti ottenuti da Kromacut, lo strumento gratuito che trasforma le immagini in stampe 3D multicolore."
   },

@@ -1,5 +1,6 @@
 {
     "landing": {
+        "showAllPrints_other": "{{count}}件の作品をすべて表示",
         "importAnImage": "画像を読み込む",
         "dropInArtworkAPhotoOrAPixelDesignAnd": "イラスト、写真、ピクセルアートを取り込み、元画像を安全に編集可能な状態で保持します。",
         "aColorful2DImageReadyToBeImportedIntoKromacut": "Kromacutへの読み込みを待つカラフルな2D画像",
@@ -176,7 +177,6 @@
     "awards": {
         "eyebrow": "評価",
         "title": "受賞歴",
-        "intro": "Kromacut が受けた賞と評価。",
         "seoTitle": "受賞歴 | Kromacut",
         "description": "画像をマルチカラー 3D プリントに変換する無料ツール、Kromacut が受けた賞と評価。"
     },

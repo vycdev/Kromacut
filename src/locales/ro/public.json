@@ -1,5 +1,8 @@
 {
   "landing": {
+    "showAllPrints_one": "Arată {{count}} imprimare",
+    "showAllPrints_few": "Arată toate cele {{count}} imprimări",
+    "showAllPrints_other": "Arată toate cele {{count}} de imprimări",
     "importAnImage": "Importă o imagine",
     "dropInArtworkAPhotoOrAPixelDesignAnd": "Adaugă o ilustrație, o fotografie sau un desen pixel și păstrează originalul editabil în siguranță.",
     "aColorful2DImageReadyToBeImportedIntoKromacut": "O imagine 2D colorată pregătită pentru import în Kromacut",
@@ -176,7 +179,6 @@
   "awards": {
     "eyebrow": "Recunoaștere",
     "title": "Premii",
-    "intro": "Premii și distincții primite de Kromacut.",
     "seoTitle": "Premii | Kromacut",
     "description": "Premii și distincții primite de Kromacut, instrumentul gratuit care transformă imaginile în printuri 3D multicolore."
   },

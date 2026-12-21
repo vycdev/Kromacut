@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Download, ExternalLink, Loader2, RefreshCw, Search, X } from 'lucide-react';
+import { Download, ExternalLink, Loader2, RefreshCw, Search, WifiOff, X } from 'lucide-react';
 import {
     Dialog,
     DialogClose,
@@ -334,7 +334,8 @@ export function CommunityLibraryDialog(props: Props) {
         );
     } else if (status.state === 'failed') {
         body = (
-            <div role="alert" className="space-y-3 py-4 text-sm">
+            <div role="alert" className="flex flex-col items-center gap-3 py-8 text-center text-sm">
+                <WifiOff className="size-7 text-muted-foreground" strokeWidth={1.75} aria-hidden />
                 <p className="text-muted-foreground">{t('communityLibrary.loadFailed')}</p>
                 <Button
                     type="button"

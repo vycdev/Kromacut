@@ -369,7 +369,6 @@ for (const { code } of SUPPORTED_LANGUAGES) {
         if (route === '/awards') {
             for (const text of [
                 catalog.awards.title,
-                catalog.awards.intro,
                 catalog.landing.snapmakerInnovationFundWinner,
                 catalog.landing.aboutTheSnapmakerInnovationFund,
             ]) {

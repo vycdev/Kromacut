@@ -7,6 +7,7 @@ import {
     expectNoContactEmailInDist,
     expectTocLinksMatchHeadings,
     scrollToLandingFooterAndCheckLinks,
+    openLegalContents,
 } from './helpers/legalNotice';
 import { requirePlaywrightConfig } from './helpers/playwrightConfig';
 
@@ -183,6 +184,7 @@ test.describe('public terms and conditions @terms', () => {
                 expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
                 expect(await page.getByTestId('terms-page').evaluate(element => element.scrollWidth)).toBeLessThanOrEqual(width);
                 await page.screenshot({ path: testInfo.outputPath(`terms-${width}-${theme}.png`) });
+                await openLegalContents(page);
                 await page.getByRole('navigation', { name: 'On this page' })
                     .getByRole('link', { name: notice.contactTitle, exact: true }).click();
                 await expect(page.locator('#terms-contact-heading')).toBeInViewport();

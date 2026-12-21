@@ -47,7 +47,7 @@ Zone luminoase/Umbre acoperă intervale mai largi decât Alburi/Negruri. Interva
 
 ![Previzualizarea live pornește separat de la sursă. Aplică integrează acel aspect și resetează glisoarele; cuantizarea, exportul PNG și 3D folosesc apoi pixelii modificați.](33_adjustment_bake.svg)
 
-**Aplică** integrează aspectul curent în imaginea de bază, resetează glisoarele la zero și creează un pas în istoricul imaginii. Nu reduce culorile, nu generează modelul și nu schimbă setările de imprimare.
+**Aplică** integrează aspectul curent în imaginea de bază, resetează glisoarele la zero și creează un pas în istoricul imaginii. Nu reduce culorile, nu generează modelul și nu schimbă setările de imprimare. Rămâne dezactivat până muți un glisor.
 
 Previzualizarea și Aplică rulează în fundal acolo unde este posibil. Cât timp rulează Aplică, controalele de ajustare așteaptă. Dacă o previzualizare eșuează, **Reîncearcă previzualizarea** recalculează setările curente. Dacă Aplică eșuează, imaginea curentă și valorile glisoarelor rămân neschimbate, ca să poți încerca din nou.
 

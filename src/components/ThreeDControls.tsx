@@ -5,7 +5,7 @@ import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/Collapsible
 import ThreeDColorRow from './ThreeDColorRow';
 import { Sortable, SortableContent, SortableOverlay } from '@/components/ui/sortable';
 import { Button } from '@/components/ui/button';
-import { Check, Loader2 } from 'lucide-react';
+import { Check, ImagePlus, Loader2 } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import {
     createMultiHeadAnalysisCache,
@@ -92,6 +92,8 @@ interface ThreeDControlsProps {
     rebuildRequest?: number;
     /** Switches the right pane to the Auto-paint Results report. */
     onShowResults?: () => void;
+    /** Opens the image file picker. Without an image, the build button does this instead. */
+    onChooseImage?: () => void;
 }
 
 /** Auto-paint state the right pane needs for its 3D model / Results switch. */
@@ -129,6 +131,7 @@ export default function ThreeDControls({
     onAutoPaintStatusChange,
     rebuildRequest = 0,
     onShowResults,
+    onChooseImage,
 }: ThreeDControlsProps) {
     const { t } = useTranslation('printing');
     // --- Build settings, owned by the store App provides ---
@@ -675,6 +678,8 @@ export default function ThreeDControls({
     // Until there are filaments, the build button adds them: it opens Community profiles.
     const [communityOpen, setCommunityOpen] = useState(false);
     const addsFilaments = autoPaintNeedsFilaments && !!imageCanvas && !autoPaintError;
+    // With no image there is nothing to build, so the button opens the image picker.
+    const choosesImage = !imageSrc && !!onChooseImage;
     const buildDisabled =
         !imageCanvas ||
         autoPaintNeedsFilaments ||
@@ -846,17 +851,24 @@ export default function ThreeDControls({
             <div className="sticky [@media(max-height:560px)]:static -top-4 z-20 -mx-4 -mt-4 px-4 pt-4 pb-2 bg-card border-b border-border flex flex-col gap-2">
                 <Button
                     onClick={
-                        addsFilaments
-                            ? () => setCommunityOpen(true)
-                            : paintMode === 'autopaint' && isAwaitingStart
-                              ? startAutoPaint
-                              : handleApply
+                        choosesImage
+                            ? onChooseImage
+                            : addsFilaments
+                              ? () => setCommunityOpen(true)
+                              : paintMode === 'autopaint' && isAwaitingStart
+                                ? startAutoPaint
+                                : handleApply
                     }
                     data-testid="build-3d-model"
-                    disabled={buildDisabled && !addsFilaments}
+                    disabled={buildDisabled && !addsFilaments && !choosesImage}
                     className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold transition-all duration-200 shadow-md hover:shadow-lg active:scale-95 gap-1.5 disabled:opacity-60"
                 >
-                    {isAutoPaintComputing || isMultiHeadComputing || isRegionStacksComputing ? (
+                    {choosesImage ? (
+                        <>
+                            <ImagePlus className="w-4 h-4" />
+                            <span>{t('workspace:startScreen.chooseImage')}</span>
+                        </>
+                    ) : isAutoPaintComputing || isMultiHeadComputing || isRegionStacksComputing ? (
                         <>
                             <Loader2 className="w-4 h-4 animate-spin" />
                             <span>

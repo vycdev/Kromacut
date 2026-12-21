@@ -1,5 +1,7 @@
 {
     "landing": {
+        "showAllPrints_one": "{{count}}টি প্রিন্ট দেখান",
+        "showAllPrints_other": "সবগুলো {{count}}টি প্রিন্ট দেখান",
         "importAnImage": "ছবি ইম্পোর্ট করুন",
         "dropInArtworkAPhotoOrAPixelDesignAnd": "শিল্পকর্ম, ছবি বা পিক্সেল নকশা দিন এবং মূলটি নিরাপদে সম্পাদনাযোগ্য রাখুন।",
         "aColorful2DImageReadyToBeImportedIntoKromacut": "Kromacut-এ ইম্পোর্টের জন্য প্রস্তুত রঙিন 2D ছবি",
@@ -176,7 +178,6 @@
     "awards": {
         "eyebrow": "স্বীকৃতি",
         "title": "পুরস্কার",
-        "intro": "Kromacut-এর পাওয়া পুরস্কার ও স্বীকৃতি।",
         "seoTitle": "পুরস্কার | Kromacut",
         "description": "ছবিকে বহু রঙের 3D প্রিন্টে রূপান্তরের বিনামূল্যের টুল Kromacut-এর পাওয়া পুরস্কার ও স্বীকৃতি।"
     },

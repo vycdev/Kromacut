@@ -6,6 +6,7 @@ import { uploadRectsPng } from './helpers/testImages';
 import {
     collectPageErrors,
     currentSize,
+    nudgeAdjustment,
     redoButton,
     resizeApply,
     undoButton,
@@ -306,19 +307,26 @@ for (const bits of [8, 16]) {
             await expect.poll(rows).toEqual([blueHex, '#000000']);
             await waitForClicksAfterDrag(page);
             await page.getByRole('button', { name: '2D', exact: true }).click();
-            // A new image starts a fresh history, so an unchanged bake gives Undo an
+            // A new image starts a fresh history, so a bake gives Undo an
             // imported file to return to. The baked PNG is the second URL, drawn once.
+            await nudgeAdjustment(page);
             await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
             await expect.poll(() => decodes(page)).toMatchObject({ draws: [fallback ? 1 : 0, 1] });
             await expect(page.getByTestId('quantize-apply')).toBeEnabled();
-            await expect.poll(rows).toEqual([blueHex, '#000000']);
+            // The bake brightened the blue half, so Redo must return exactly the baked pixels.
+            await paint();
+            await expect.poll(pixel).not.toEqual(before);
+            await expect.poll(async () => (await rows()).includes(blueHex)).toBe(false);
+            const baked = await pixel();
+            const bakedRows = await rows();
             await page.getByRole('button', { name: 'Undo', exact: true }).click();
             // Undo decodes the imported file again and draws it once.
             await expect.poll(() => decodes(page)).toMatchObject({ draws: [fallback ? 2 : 1, 1] });
             await paint();
             await expect(page.getByTestId('quantize-apply')).toBeEnabled();
             expect.soft(await pixel()).toEqual(before);
-            expect(await rows()).toEqual([blueHex, '#000000']);
+            // The bake changed the blue, which ends the order chosen for the old colors.
+            expect((await rows()).sort()).toEqual(['#000000', blueHex].sort());
             await expect(
                 page.getByTitle(`${blueHex}  alpha:255  count:512`, { exact: true })
             ).toBeAttached();
@@ -326,8 +334,8 @@ for (const bits of [8, 16]) {
             await expect.poll(() => decodes(page)).toMatchObject({ draws: [fallback ? 2 : 1, 2] });
             await paint();
             await expect(page.getByTestId('quantize-apply')).toBeEnabled();
-            expect(await pixel()).toEqual(before);
-            expect(await rows()).toEqual([blueHex, '#000000']);
+            expect(await pixel()).toEqual(baked);
+            expect(await rows()).toEqual(bakedRows);
             // Only the imported file's history decode made a bitmap to close.
             expect(await urlCloses(page)).toEqual([fallback ? 0 : 1, 0]);
         });
@@ -400,14 +408,17 @@ for (const fallback of [false, true]) {
                 bitmaps: imports,
                 closes: imports,
             });
-        // A new image starts a fresh history, so an unchanged bake gives Undo an
+        // A new image starts a fresh history, so a bake gives Undo an
         // imported file to return to. The baked PNG is the second URL, loaded once.
+        await nudgeAdjustment(page);
         await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
         await expect
             .poll(() => decodes(page))
             .toMatchObject({ loads: [importLoads, 1], draws: [importLoads, 1] });
         await expect(page.getByTestId('quantize-apply')).toBeEnabled();
-        await expectImage();
+        // The bake brightened the image, so Redo must return exactly the baked pixels.
+        await expect.poll(pixels).not.toEqual(expected);
+        const baked = await pixels();
         await page.getByRole('button', { name: 'Undo', exact: true }).click();
         await expectImage();
         await expect
@@ -417,7 +428,7 @@ for (const fallback of [false, true]) {
                 draws: [importLoads + 1, 1],
             });
         await page.getByRole('button', { name: 'Redo', exact: true }).click();
-        await expectImage();
+        await expect.poll(pixels).toEqual(baked);
         await expect
             .poll(() => decodes(page))
             .toEqual({
@@ -509,8 +520,9 @@ test('@smoke an obsolete imported-file history decode closes its bitmap after re
     await instrument(page);
     await page.goto('/app');
     await importRedImage(page);
-    // A new image starts a fresh history, so an unchanged bake gives Undo an imported
+    // A new image starts a fresh history, so a bake gives Undo an imported
     // file to return to. The baked PNG is the second URL.
+    await nudgeAdjustment(page);
     await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
     await expect.poll(() => decodes(page)).toMatchObject({ loads: [0, 1], draws: [0, 1] });
     await expect(undoButton(page)).toBeEnabled();
@@ -536,6 +548,7 @@ test('@smoke an obsolete edit decode cannot repopulate a cleared image', async (
     await page.goto('/app');
     await importRedImage(page);
     await setDecodeState(page, { hold: true });
+    await nudgeAdjustment(page);
     await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
     await expect.poll(() => decodes(page)).toMatchObject({ loads: [0, 1], draws: [0, 0] });
     await expect.poll(() => heldDecodeCount(page)).toBe(1);
@@ -576,6 +589,7 @@ test('@smoke baking during a pending undo cannot commit the previous image pixel
     await setDecodeState(page, { hold: true });
     await undoButton(page).click();
     await expect.poll(() => heldDecodeCount(page)).toBe(1);
+    await nudgeAdjustment(page);
     await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
     expect(await encodes()).toBe(before);
     await page.getByRole('button', { name: '3D', exact: true }).click();
@@ -585,6 +599,8 @@ test('@smoke baking during a pending undo cannot commit the previous image pixel
     await page.getByRole('button', { name: '2D', exact: true }).click();
     await releaseHeldDecodes(page);
     await expect(currentSize(page)).toContainText('64 × 48');
+    // The refused bake leaves Exposure live; without it the undone pixels show unchanged.
+    await page.getByRole('button', { name: 'Reset all adjustments', exact: true }).click();
     await expect.poll(() => previewPixel(page)).toEqual([192, 64, 32, 255]);
     await expect(redoButton(page)).toBeEnabled();
 });
@@ -601,6 +617,7 @@ for (const operation of ['bake', 'crop'] as const) {
         await previewCanvas(page).click();
         await expect.poll(() => heldDecodeCount(page)).toBe(1);
         if (operation === 'bake') {
+            await nudgeAdjustment(page);
             await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
         } else {
             await page.getByRole('button', { name: 'Crop', exact: true }).click();
@@ -698,6 +715,7 @@ test('@smoke a failed shared snapshot ends loading and permits history recovery'
     await page.goto('/app');
     await importRedImage(page);
     await setDecodeState(page, { failImageLoads: true });
+    await nudgeAdjustment(page);
     await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
     await expect.poll(() => decodes(page)).toMatchObject({ loads: [0, 1], draws: [0, 0] });
     await expect(page.getByText('Updating…', { exact: true })).toHaveCount(0);

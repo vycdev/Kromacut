@@ -220,6 +220,8 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
                 <Button
                     type="button"
                     onClick={handleBake}
+                    // Nothing to apply until a slider moves.
+                    disabled={disabled || allDefault}
                     className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold transition-all duration-200 shadow-md hover:shadow-lg active:scale-95 gap-1.5"
                     title={t('adjustmentsPanel.applyBakeAdjustmentsToTheImage')}
                     aria-label={t('adjustmentsPanel.applyAdjustments')}

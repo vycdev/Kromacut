@@ -47,7 +47,7 @@ Tranne Esposizione, che si sposta a passi di 0,01, i cursori usano passi interi.
 
 ![L’anteprima deriva dalla sorgente. Applica incorpora l’aspetto e azzera cursori; quantizzazione, PNG e 3D usano poi quei pixel.](33_adjustment_bake.svg)
 
-**Applica** incorpora l’aspetto nell’immagine sottostante, azzera i cursori e crea un passo nello storico. Non riduce colori, genera modelli o cambia stampa.
+**Applica** incorpora l’aspetto nell’immagine sottostante, azzera i cursori e crea un passo nello storico. Non riduce colori, genera modelli o cambia stampa. Resta disattivato finché non sposti un cursore.
 
 L’anteprima e Applica vengono eseguite in background quando possibile. Mentre Applica è in corso, i controlli di regolazione attendono. Se un’anteprima non riesce, **Riprova anteprima** ricalcola le impostazioni attuali. Se Applica non riesce, l’immagine e i valori dei cursori restano invariati, così puoi riprovare.
 

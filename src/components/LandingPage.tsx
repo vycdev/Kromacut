@@ -135,6 +135,9 @@ interface ShowcaseProject {
 const snapmakerTopic =
     'https://forum.snapmaker.com/t/kromacut-turn-images-into-multicolor-layered-3d-prints-phase-2-update/43848';
 
+/** Prints shown before Show all, so the award and the final actions stay close. */
+const SHOWCASE_PREVIEW_COUNT = 4;
+
 const showcaseProjects: ShowcaseProject[] = [
     {
         title: 'Skelly',
@@ -390,7 +393,15 @@ function ExternalArrow() {
     return <ArrowRight aria-hidden="true" className="h-4 w-4" />;
 }
 
-function ShowcaseCard({ project }: { project: ShowcaseProject }) {
+function ShowcaseCard({
+    project,
+    hidden = false,
+    headingRef,
+}: {
+    project: ShowcaseProject;
+    hidden?: boolean;
+    headingRef?: React.Ref<HTMLHeadingElement>;
+}) {
     const { t } = useTranslation('public');
     const { artwork, photos, post, thumbnail } = project;
     const frame =
@@ -406,12 +417,19 @@ function ShowcaseCard({ project }: { project: ShowcaseProject }) {
         'inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-semibold text-blue-700 underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-blue-300';
     return (
         <article
+            hidden={hidden}
             className={`flex flex-col overflow-hidden rounded-xl border border-slate-200/90 bg-white/90 shadow-md shadow-slate-200/60 dark:border-border dark:bg-background/70 dark:shadow-sm dark:shadow-black/20 ${thumbnail === 'portrait' ? '' : 'col-span-full'}`}
         >
             <header className="flex flex-col gap-4 border-b border-border/70 p-5 sm:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <h3 className="text-xl font-bold tracking-tight">{project.title}</h3>
+                        <h3
+                            ref={headingRef}
+                            tabIndex={headingRef ? -1 : undefined}
+                            className="text-xl font-bold tracking-tight focus-visible:outline-none"
+                        >
+                            {project.title}
+                        </h3>
                         <p className="mt-1 text-sm text-muted-foreground">
                             <Trans
                                 t={t}
@@ -643,12 +661,14 @@ export default function LandingPage() {
     const [menuOpen, setMenuOpen] = React.useState(false);
     React.useEffect(() => {
         if (!menuOpen) return;
-        const desktop = window.matchMedia('(min-width: 48rem)');
+        const desktop = window.matchMedia('(min-width: 64rem)');
         const close = () => setMenuOpen(false);
         desktop.addEventListener('change', close);
         return () => desktop.removeEventListener('change', close);
     }, [menuOpen]);
     const scrollRootRef = React.useRef<HTMLElement>(null);
+    const [showcaseExpanded, setShowcaseExpanded] = React.useState(false);
+    const firstMoreRef = React.useRef<HTMLHeadingElement>(null);
     const originalActionRef = React.useRef<HTMLAnchorElement>(null);
     const showStickyCta = useStickyMobileCta(scrollRootRef, originalActionRef);
     const primaryNavItems = [
@@ -735,11 +755,11 @@ export default function LandingPage() {
                     <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(71,85,105,0.12)_1px,transparent_1px),linear-gradient(to_bottom,rgba(71,85,105,0.12)_1px,transparent_1px)] bg-[size:3rem_3rem] [mask-image:linear-gradient(to_bottom,black,transparent_88%)] dark:bg-[linear-gradient(to_right,rgba(148,163,184,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(148,163,184,0.06)_1px,transparent_1px)]" />
                 </div>
 
-                <header className="mx-auto flex max-w-7xl items-center justify-between gap-2 border-b border-slate-200/80 bg-white/55 px-4 py-3 backdrop-blur-xl max-md:w-full md:flex-wrap md:gap-6 md:px-8 md:py-5 lg:px-10 dark:border-transparent dark:bg-transparent">
+                <header className="mx-auto flex max-w-7xl items-center justify-between gap-2 border-b border-slate-200/80 bg-white/55 px-4 py-3 backdrop-blur-xl max-lg:w-full md:gap-6 md:px-8 md:py-5 lg:px-10 dark:border-transparent dark:bg-transparent">
                     <a
                         href={APP_PATH}
                         aria-label="Kromacut"
-                        className="flex items-center gap-1.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background max-md:@container max-md:min-w-9 max-md:flex-1 md:gap-3"
+                        className="flex items-center gap-1.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background max-md:@container max-md:min-w-9 max-lg:flex-1 md:gap-3"
                     >
                         <img src={logo} alt="" className="h-9 w-auto sm:h-10" />
                         <span className="hidden font-sans text-sm font-extrabold tracking-[1px] @min-[8.5rem]:inline md:inline md:text-lg md:tracking-[0.12em]">
@@ -748,7 +768,7 @@ export default function LandingPage() {
                     </a>
                     <nav
                         aria-label={t('landing.mainNavigation')}
-                        className="hidden items-center gap-7 text-sm font-semibold text-muted-foreground md:flex"
+                        className="hidden items-center gap-7 text-sm font-semibold text-muted-foreground lg:flex"
                     >
                         {primaryNavItems.map((item) => (
                             <a
@@ -783,7 +803,7 @@ export default function LandingPage() {
                             <button
                                 type="button"
                                 aria-label={t('landing.mobileNavigation')}
-                                className="grid h-11 w-10 shrink-0 cursor-pointer place-items-center rounded-md hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
+                                className="grid h-11 w-10 shrink-0 cursor-pointer place-items-center rounded-md hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
                             >
                                 <Menu className="h-5 w-5" aria-hidden />
                             </button>
@@ -823,12 +843,6 @@ export default function LandingPage() {
                             </CommunityLinks>
                         </PopoverContent>
                     </Popover>
-                    <CommunityLinks
-                        testId="landing-tablet-community-links"
-                        className="order-last hidden w-full items-center justify-center gap-1 border-t border-border/70 pt-3 md:flex lg:hidden"
-                    >
-                        <ThemePicker themeMode={themeMode} onChange={setTheme} />
-                    </CommunityLinks>
                 </header>
 
                 <section className="mx-auto grid w-full max-w-7xl flex-1 items-center gap-8 px-5 pb-12 pt-7 sm:gap-14 sm:px-8 sm:pb-20 sm:pt-12 md:pb-28 md:pt-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12 lg:px-10 lg:pt-24">
@@ -1060,10 +1074,34 @@ export default function LandingPage() {
                         data-testid="community-gallery"
                         className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-2"
                     >
-                        {showcaseProjects.map((project) => (
-                            <ShowcaseCard key={project.title} project={project} />
+                        {showcaseProjects.map((project, index) => (
+                            <ShowcaseCard
+                                key={project.title}
+                                project={project}
+                                hidden={!showcaseExpanded && index >= SHOWCASE_PREVIEW_COUNT}
+                                headingRef={
+                                    index === SHOWCASE_PREVIEW_COUNT ? firstMoreRef : undefined
+                                }
+                            />
                         ))}
                     </div>
+                    {!showcaseExpanded && showcaseProjects.length > SHOWCASE_PREVIEW_COUNT && (
+                        <div className="mt-8 flex justify-center">
+                            <button
+                                type="button"
+                                data-testid="community-showcase-show-all"
+                                onClick={() => {
+                                    setShowcaseExpanded(true);
+                                    // The button goes away, so keyboard focus continues at the first new print.
+                                    requestAnimationFrame(() => firstMoreRef.current?.focus());
+                                }}
+                                className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-border bg-background px-5 py-2.5 text-sm font-bold transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                                {t('landing.showAllPrints', { count: showcaseProjects.length })}
+                                <ChevronDown aria-hidden="true" className="h-4 w-4" />
+                            </button>
+                        </div>
+                    )}
                     <div className="mt-8 flex flex-col gap-4 rounded-xl border border-blue-500/20 bg-blue-500/5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
                         <div>
                             <p className="font-bold">

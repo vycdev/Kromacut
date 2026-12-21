@@ -64,7 +64,7 @@ import type {
     PrintableFeaturePixelSnapshot,
 } from '../types';
 import type { FinalPrintableStackSnapshot } from '../types/appearance';
-import { Layers } from 'lucide-react';
+import { Box, Layers } from 'lucide-react';
 import type { FillerModel } from '../lib/fillerFilament';
 import type { FillerSummary } from '../types';
 import ProgressOverlay from './ProgressOverlay';
@@ -325,7 +325,8 @@ function workerModelExporter(
                         options,
                         onProgress: options.onProgress,
                         onZipProgress: options.onZipProgress,
-                        sourceImage: options.sourceImage === null ? null : canvasSourceImage(canvas),
+                        sourceImage:
+                            options.sourceImage === null ? null : canvasSourceImage(canvas),
                     }),
                 () => exportObjectTo3MFBlob(modelGroup, options)
             ),
@@ -1239,6 +1240,15 @@ export default function ThreeDView({
                     progress={buildProgress}
                 />
             )}
+            {!modelDimensions && !isBuilding && !buildError && !previewFailure && (
+                <div
+                    data-testid="empty-3d-hint"
+                    className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2.5 p-6 text-center text-sm text-muted-foreground"
+                >
+                    <Box className="size-10 opacity-55" strokeWidth={1.5} aria-hidden />
+                    <p>{t('threeDView.emptyHint')}</p>
+                </div>
+            )}
             {(modelDimensions || topLeftAccessory) && (
                 <div className="pointer-events-none absolute top-2 left-2 right-2 z-10 flex flex-wrap items-center gap-2">
                     {modelDimensions && (
@@ -1274,7 +1284,7 @@ export default function ThreeDView({
                                 <span className="text-muted-foreground font-medium">
                                     {t('threeDView.layerPreview')}
                                 </span>
-                                <span className="text-foreground font-mono font-semibold">
+                                <span className="text-foreground font-semibold tabular-nums">
                                     {previewHeightLabel}
                                 </span>
                             </div>

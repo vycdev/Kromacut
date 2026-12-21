@@ -47,7 +47,7 @@ Except Exposure, which moves in 0.01 steps, sliders use whole-number steps. Alph
 
 ![A live preview branches from the source. Apply bakes that appearance and resets sliders; quantization, PNG export, and 3D then use the baked pixels.](33_adjustment_bake.svg)
 
-**Apply** bakes the current appearance into the underlying image, resets sliders to zero, and creates an image-history step. It does not reduce colors, build the model, or change print settings.
+**Apply** bakes the current appearance into the underlying image, resets sliders to zero, and creates an image-history step. It does not reduce colors, build the model, or change print settings. It stays disabled until a slider moves.
 
 Adjustment previews and Apply run in the background where supported. While Apply runs, the adjustment controls wait for it. If a preview fails, **Retry preview** renders the current settings again. A failed Apply keeps the current image and slider values so you can retry.
 

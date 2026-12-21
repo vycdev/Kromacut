@@ -288,7 +288,7 @@ function PixelSizeSlider({
                 aria-label={ariaLabel}
                 className="w-28 cursor-pointer"
             />
-            <div className="flex-shrink-0 px-2.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-mono font-semibold whitespace-nowrap">
+            <div className="flex-shrink-0 text-xs text-muted-foreground tabular-nums whitespace-nowrap">
                 {badge}
             </div>
         </>

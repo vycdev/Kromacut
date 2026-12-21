@@ -97,7 +97,8 @@ function framingNearPlane(radius: number): number {
 
 /**
  * Points the perspective camera at the center of `model` from a fixed viewing angle, far enough
- * away that the whole bounding sphere fits the vertical field of view. Writes the orbit center to
+ * away that the whole bounding sphere fits the narrower of the vertical and horizontal fields of
+ * view, so a tall, narrow pane does not cut off the model's sides. Writes the orbit center to
  * `target`. Orthographic views are framed by converting this camera with
  * `matchOrthographicToPerspective`, so both projections frame a model identically.
  */
@@ -108,13 +109,18 @@ export function framePerspectiveCamera(
 ): void {
     const sphere = model.getBoundingSphere(new THREE.Sphere());
     const halfFov = THREE.MathUtils.degToRad(camera.fov) / 2;
-    const distance = (FRAMING_PADDING * sphere.radius) / Math.sin(halfFov);
+    const halfFovX =
+        camera.aspect > 0 && Number.isFinite(camera.aspect)
+            ? Math.atan(Math.tan(halfFov) * camera.aspect)
+            : halfFov;
+    const fitHalfFov = Math.min(halfFov, halfFovX);
+    const distance = (FRAMING_PADDING * sphere.radius) / Math.sin(fitHalfFov);
 
     target.copy(sphere.center);
     camera.position.copy(sphere.center).addScaledVector(FRAMING_DIRECTION, distance);
     camera.lookAt(target);
     camera.near = framingNearPlane(sphere.radius);
-    camera.far = sphere.radius * 20;
+    camera.far = Math.max(sphere.radius * 20, distance + sphere.radius * 2);
     camera.updateProjectionMatrix();
 }
 

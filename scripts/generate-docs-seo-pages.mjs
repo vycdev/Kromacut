@@ -8,6 +8,9 @@ const docsDir = path.join(rootDir, 'src', 'docs');
 const distDir = path.join(rootDir, 'dist');
 const distIndexPath = path.join(distDir, 'index.html');
 const siteUrl = 'https://kromacut.com';
+/** Lucide's ArrowRight, as the app's Open Kromacut button renders it. */
+const ARROW_RIGHT_SVG =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
 const socialImageUrl = `${siteUrl}/android-chrome-512x512.png`;
 
 function escapeHtml(value) {
@@ -563,7 +566,8 @@ function generateLegalPage(
     </section>`
         )
         .join('');
-    const contents = `<nav class="privacy-contents" aria-label="On this page">
+    // Without JavaScript the list stays open; the app adds the phone toggle.
+    const contents = `<nav class="privacy-contents" aria-label="On this page" data-open>
         <p>On this page</p><ul>
             ${notice.sections.map((section) => `<li><a href="#${escapeHtml(section.id)}">${escapeHtml(section.title)}</a></li>`).join('')}
             <li><a href="#${kind}-contact-heading">${escapeHtml(notice.contactTitle)}</a></li>
@@ -593,7 +597,7 @@ function generateLegalPage(
             <div class="privacy-shell">
                 <header class="privacy-header">
                     <a class="privacy-brand" href="/?landing=1" aria-label="Kromacut homepage"><img src="${logo}" width="36" height="36" alt=""><span>Kromacut</span></a>
-                    <a class="privacy-app-link" href="/app">Open Kromacut</a>
+                    <a class="privacy-app-link" href="/app">Open Kromacut${ARROW_RIGHT_SVG}</a>
                 </header>
                 <article class="privacy-article">
                     <p class="privacy-eyebrow">${kind === 'privacy' ? 'Local-first. Clearly explained.' : 'Using Kromacut.'}</p>
@@ -666,12 +670,11 @@ function generateAwardsPage(
             <div class="privacy-shell">
                 <header class="privacy-header">
                     <a class="privacy-brand" href="/?landing=1" aria-label="${escapeHtml(navigation.homeLabel)}"><img src="${logo}" width="36" height="36" alt=""><span>Kromacut</span></a>
-                    <a class="privacy-app-link" href="/app">${escapeHtml(navigation.openApp)}</a>
+                    <a class="privacy-app-link" href="/app">${escapeHtml(navigation.openApp)}${ARROW_RIGHT_SVG}</a>
                 </header>
                 <article class="privacy-article">
                     <p class="privacy-eyebrow">${escapeHtml(awards.eyebrow)}</p>
                     <h1 id="awards-heading">${escapeHtml(awards.title)}</h1>
-                    <p class="privacy-intro">${escapeHtml(awards.intro)}</p>
                     <section class="awards-entry" aria-labelledby="award-snapmaker-innovation-fund">
                         <img class="awards-medal" src="${medal}" width="480" height="480" alt="">
                         <div>

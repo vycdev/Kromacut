@@ -21,6 +21,13 @@ async function openFresh(page: Page, saved?: Record<string, unknown>) {
     await page.goto('/app');
 }
 
+/** Loads the sample through 2D and comes back to 3D. */
+async function trySampleFrom3D(page: Page) {
+    await page.getByRole('button', { name: '2D', exact: true }).click();
+    await trySample(page);
+    await open3D(page);
+}
+
 async function open3D(page: Page) {
     await page.getByRole('button', { name: '3D', exact: true }).click();
     await expect(autoPaintTab(page)).toBeVisible();
@@ -41,6 +48,20 @@ test('@smoke a fresh start opens 3D on Auto-paint, listed before Manual', async 
     await expect(paintTabs.getByRole('tab')).toHaveText(['Auto-paint', 'Manual']);
 });
 
+test('@smoke without an image, 3D offers to choose one', async ({ page }) => {
+    await openFresh(page);
+    await open3D(page);
+    const build = page.getByTestId('build-3d-model');
+    await expect(build).toHaveText('Choose image');
+    await expect(build).toBeEnabled();
+    const chooser = page.waitForEvent('filechooser');
+    await build.click();
+    await chooser;
+    await expect(page.getByTestId('empty-3d-hint')).toBeVisible();
+    await trySampleFrom3D(page);
+    await expect(build).toHaveText('Add filaments to build');
+});
+
 test('@smoke the empty Auto-paint list downloads a community profile', async ({ page }) => {
     await routeCommunityCatalog(page);
     await openFresh(page);
@@ -49,6 +70,9 @@ test('@smoke the empty Auto-paint list downloads a community profile', async ({ 
     await open3D(page);
     const empty = page.getByTestId('autopaint-empty-state');
     await expect(empty).toContainText('No filaments added');
+    // The empty list already says what to do, so no second warning repeats it.
+    await expect(page.getByText(/Add at least one filament/)).toHaveCount(0);
+    await expect(page.getByTestId('empty-3d-hint')).toHaveText('Build 3D model to see it here');
     // Without filaments nothing has failed yet: the build button offers to add them instead.
     await expect(page.getByTestId('build-3d-model')).toHaveText('Add filaments to build');
     await page.getByTestId('build-3d-model').click();

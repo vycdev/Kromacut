@@ -1,5 +1,7 @@
 {
   "landing": {
+    "showAllPrints_one": "{{count}} Druck anzeigen",
+    "showAllPrints_other": "Alle {{count}} Drucke anzeigen",
     "importAnImage": "Bild importieren",
     "dropInArtworkAPhotoOrAPixelDesignAnd": "Lade ein Motiv, Foto oder Pixelbild – das Original bleibt sicher bearbeitbar.",
     "aColorful2DImageReadyToBeImportedIntoKromacut": "Farbiges 2D-Bild zum Import in Kromacut",
@@ -176,7 +178,6 @@
   "awards": {
     "eyebrow": "Anerkennung",
     "title": "Auszeichnungen",
-    "intro": "Auszeichnungen und Anerkennung für Kromacut.",
     "seoTitle": "Auszeichnungen | Kromacut",
     "description": "Auszeichnungen und Anerkennung für Kromacut, das kostenlose Werkzeug, das Bilder in mehrfarbige 3D-Drucke verwandelt."
   },

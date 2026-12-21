@@ -254,7 +254,9 @@ export default function PrintInstructions({
                                     );
                                 })()
                             ) : (
-                                <div className="text-muted-foreground text-sm p-3 rounded-lg bg-muted/30">—</div>
+                                <div className="text-muted-foreground text-sm p-3 rounded-lg bg-muted/30">
+                                    —
+                                </div>
                             )}
                         </div>
                         <div>
@@ -316,7 +318,7 @@ export default function PrintInstructions({
                                                                     <span className="font-semibold text-foreground" />
                                                                 ),
                                                                 height: (
-                                                                    <span className="font-mono text-foreground" />
+                                                                    <span className="tabular-nums text-foreground" />
                                                                 ),
                                                             }}
                                                         />
@@ -336,9 +338,7 @@ export default function PrintInstructions({
                 )}
 
                 {/* The shared swap sequence shows the filler as its first swap step. */}
-                {filler && filler.sharedLayers === undefined && (
-                    <FillerBox filler={filler} />
-                )}
+                {filler && filler.sharedLayers === undefined && <FillerBox filler={filler} />}
 
                 <div className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground p-3 rounded-lg bg-accent/5 border border-border/50">
                     <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -371,69 +371,81 @@ function HeadSchedule({ events }: { events: MultiHeadScheduleEvent[] }) {
         <div>
             <div className="font-semibold text-foreground mb-3">{t('multiHead.schedule')}</div>
             <div className="space-y-3">
-                {events.filter(evt => evt.isPrePrint || evt.swapCount > 0).map((evt, evtIdx) => {
-                    return (
-                        <div
-                            key={evtIdx}
-                            className={`p-3 rounded-lg border ${
-                                evt.isPrePrint
-                                    ? 'bg-primary/5 border-primary/20'
-                                    : 'bg-accent/5 border-border/50'
-                            }`}
-                        >
-                            {/* Event header */}
-                            <div className="text-xs font-semibold text-foreground mb-2">
-                                <Trans
-                                    ns="printing"
-                                    i18nKey={
-                                        evt.isPrePrint
-                                            ? 'multiHead.beforePrint'
-                                            : 'multiHead.swapCheckpoint'
-                                    }
-                                    values={{ layer: evt.startLayer, swaps: evt.swapCount }}
-                                    components={{
-                                        detail: (
-                                            <span className={
-                                                evt.isPrePrint
-                                                    ? 'font-normal text-muted-foreground'
-                                                    : 'text-amber-600 dark:text-amber-400'
-                                            } />
-                                        ),
-                                    }}
-                                />
-                            </div>
+                {events
+                    .filter((evt) => evt.isPrePrint || evt.swapCount > 0)
+                    .map((evt, evtIdx) => {
+                        return (
+                            <div
+                                key={evtIdx}
+                                className={`p-3 rounded-lg border ${
+                                    evt.isPrePrint
+                                        ? 'bg-primary/5 border-primary/20'
+                                        : 'bg-accent/5 border-border/50'
+                                }`}
+                            >
+                                {/* Event header */}
+                                <div className="text-xs font-semibold text-foreground mb-2">
+                                    <Trans
+                                        ns="printing"
+                                        i18nKey={
+                                            evt.isPrePrint
+                                                ? 'multiHead.beforePrint'
+                                                : 'multiHead.swapCheckpoint'
+                                        }
+                                        values={{ layer: evt.startLayer, swaps: evt.swapCount }}
+                                        components={{
+                                            detail: (
+                                                <span
+                                                    className={
+                                                        evt.isPrePrint
+                                                            ? 'font-normal text-muted-foreground'
+                                                            : 'text-amber-600 dark:text-amber-400'
+                                                    }
+                                                />
+                                            ),
+                                        }}
+                                    />
+                                </div>
 
-                            {/* Nozzle rows — all heads shown; changed ones highlighted */}
-                            <div className="space-y-1">
-                                {evt.nozzles.map((n) => (
-                                    <div
-                                        key={n.nozzle}
-                                        className={`flex items-center gap-2 text-xs ${
-                                            n.changed
-                                                ? 'text-amber-600 dark:text-amber-400 font-semibold'
-                                                : 'text-muted-foreground'
-                                        }`}
-                                    >
-                                        <span className="w-14 flex-shrink-0 font-medium">
-                                            {t('multiHead.head', { head: n.nozzle })}
-                                        </span>
-                                        <span
-                                            className={`inline-block w-3.5 h-3.5 rounded border flex-shrink-0 ${
-                                                n.empty
-                                                    ? 'border-dashed border-muted-foreground/60'
-                                                    : 'border-border'
+                                {/* Nozzle rows — all heads shown; changed ones highlighted */}
+                                <div className="space-y-1">
+                                    {evt.nozzles.map((n) => (
+                                        <div
+                                            key={n.nozzle}
+                                            className={`flex items-center gap-2 text-xs ${
+                                                n.changed
+                                                    ? 'text-amber-600 dark:text-amber-400 font-semibold'
+                                                    : 'text-muted-foreground'
                                             }`}
-                                            style={{ background: n.empty ? 'transparent' : n.filamentHex }}
-                                        />
-                                        <span className={n.empty ? 'italic opacity-70' : undefined}>
-                                            {n.empty ? t('multiHead.empty') : n.filamentName}
-                                        </span>
-                                    </div>
-                                ))}
+                                        >
+                                            <span className="w-14 flex-shrink-0 font-medium">
+                                                {t('multiHead.head', { head: n.nozzle })}
+                                            </span>
+                                            <span
+                                                className={`inline-block w-3.5 h-3.5 rounded border flex-shrink-0 ${
+                                                    n.empty
+                                                        ? 'border-dashed border-muted-foreground/60'
+                                                        : 'border-border'
+                                                }`}
+                                                style={{
+                                                    background: n.empty
+                                                        ? 'transparent'
+                                                        : n.filamentHex,
+                                                }}
+                                            />
+                                            <span
+                                                className={
+                                                    n.empty ? 'italic opacity-70' : undefined
+                                                }
+                                            >
+                                                {n.empty ? t('multiHead.empty') : n.filamentName}
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
                             </div>
-                        </div>
-                    );
-                })}
+                        );
+                    })}
             </div>
         </div>
     );

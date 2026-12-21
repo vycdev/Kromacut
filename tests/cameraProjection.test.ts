@@ -220,6 +220,23 @@ test('framing fits the model bounding sphere in the perspective view', () => {
     assert.ok(camera.far > distance + sphere.radius, 'far plane includes the whole model');
 });
 
+test('framing a model on a tall pane fits the horizontal field of view', () => {
+    const model = createSlab();
+    const sphere = model.getBoundingSphere(new THREE.Sphere());
+    const wide = new THREE.PerspectiveCamera(45, ASPECT, 0.1, 1000);
+    const tall = new THREE.PerspectiveCamera(45, 0.45, 0.1, 1000);
+
+    framePerspectiveCamera(wide, model, new THREE.Vector3());
+    framePerspectiveCamera(tall, model, new THREE.Vector3());
+
+    const halfFov = THREE.MathUtils.degToRad(45) / 2;
+    const halfFovX = Math.atan(Math.tan(halfFov) * 0.45);
+    const tallDistance = tall.position.distanceTo(sphere.center);
+    assertClose(tallDistance * Math.sin(halfFovX), 1.35 * sphere.radius, 'padded width fit');
+    assert.ok(tallDistance > wide.position.distanceTo(sphere.center), 'tall pane moves back');
+    assert.ok(tall.far > tallDistance + sphere.radius, 'far plane includes the whole model');
+});
+
 test('framing a tiny model keeps a minimum near plane', () => {
     const model = new THREE.Box3(new THREE.Vector3(), new THREE.Vector3(0.1, 0.1, 0.1));
     const camera = new THREE.PerspectiveCamera(45, ASPECT, 0.1, 1000);

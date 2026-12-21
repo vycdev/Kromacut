@@ -93,7 +93,6 @@
         "automatic": "Automatic",
         "0MmPlate": "0 mm (plate)",
         "compressed": "compressed",
-        "addAtLeastOneFilamentToGenerateAutoPaint": "Add at least one filament to generate auto-paint layers",
         "loadAnImageToGenerateAutoPaintLayers": "Load an image to generate auto-paint layers",
         "resultConfidence": "Result confidence",
         "calibration": "Calibration",
@@ -270,7 +269,8 @@
         "topHeight": "Top ({{height}})",
         "previewUnavailable": "3D preview unavailable",
         "webglUnavailable": "This browser couldn't start WebGL. Turn on hardware acceleration, or try another browser.",
-        "previewLost": "The browser stopped the 3D preview. Reload to restore it."
+        "previewLost": "The browser stopped the 3D preview. Reload to restore it.",
+        "emptyHint": "Build 3D model to see it here"
     },
     "printSettingsCard": {
         "3DPrintSettings": "3D print settings",

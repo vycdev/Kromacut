@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
+import { ArrowRight, ChevronDown } from 'lucide-react';
 import logo from '@/assets/logo.png';
 import { applyPrivacySeo, applyTermsSeo } from '@/lib/seo';
 import { useSyncTheme } from '@/hooks/useThemeMode';
@@ -36,6 +37,7 @@ export function PublicDocumentLayout({
                     </a>
                     <a className="privacy-app-link" href="/app">
                         {t('navigation.openApp')}
+                        <ArrowRight aria-hidden="true" />
                     </a>
                 </header>
                 <article className="privacy-article">{children}</article>
@@ -78,6 +80,9 @@ export default function LegalPage({
         i18n.getResourceBundle(i18n.resolvedLanguage ?? 'en', kind) ?? englishNotice;
     const headingId = `${kind}-heading`;
     const contactHeadingId = `${kind}-contact-heading`;
+    // On phones the contents list starts closed so the first section shows on the first screen.
+    const [contentsOpen, setContentsOpen] = useState(false);
+    const contentsListId = useId();
 
     useEffect(() => {
         const applyPageSeo = kind === 'privacy' ? applyPrivacySeo : applyTermsSeo;
@@ -100,20 +105,36 @@ export default function LegalPage({
                 {t(kind === 'privacy' ? 'legal.privacyEyebrow' : 'legal.termsEyebrow')}
             </p>
             <h1 id={headingId}>{notice.title}</h1>
-            <p className="privacy-updated">
-                {t('legal.updated', { date: notice.updated })}
-            </p>
+            <p className="privacy-updated">{t('legal.updated', { date: notice.updated })}</p>
             <p className="privacy-intro">{notice.intro}</p>
-            <nav className="privacy-contents" aria-label={t('legal.contents')}>
-                <p>{t('legal.contents')}</p>
-                <ul>
+            <nav
+                className="privacy-contents"
+                aria-label={t('legal.contents')}
+                data-open={contentsOpen ? '' : undefined}
+            >
+                <p className="privacy-contents-title">{t('legal.contents')}</p>
+                <button
+                    type="button"
+                    className="privacy-contents-toggle"
+                    aria-expanded={contentsOpen}
+                    aria-controls={contentsListId}
+                    onClick={() => setContentsOpen((open) => !open)}
+                >
+                    {t('legal.contents')}
+                    <ChevronDown aria-hidden="true" />
+                </button>
+                <ul id={contentsListId}>
                     {notice.sections.map((section) => (
                         <li key={section.id}>
-                            <a href={`#${section.id}`}>{section.title}</a>
+                            <a href={`#${section.id}`} onClick={() => setContentsOpen(false)}>
+                                {section.title}
+                            </a>
                         </li>
                     ))}
                     <li>
-                        <a href={`#${contactHeadingId}`}>{notice.contactTitle}</a>
+                        <a href={`#${contactHeadingId}`} onClick={() => setContentsOpen(false)}>
+                            {notice.contactTitle}
+                        </a>
                     </li>
                 </ul>
             </nav>

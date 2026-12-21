@@ -91,7 +91,6 @@
         "automatic": "自动",
         "0MmPlate": "0 mm（打印板）",
         "compressed": "已压缩",
-        "addAtLeastOneFilamentToGenerateAutoPaint": "请至少添加一种耗材以生成自动配色层",
         "loadAnImageToGenerateAutoPaintLayers": "请加载图像以生成自动配色层",
         "resultConfidence": "结果置信度",
         "calibration": "校准",
@@ -268,7 +267,8 @@
         "topHeight": "顶部（{{height}}）",
         "previewUnavailable": "3D 预览不可用",
         "webglUnavailable": "此浏览器无法启动 WebGL。请开启硬件加速，或换用其他浏览器。",
-        "previewLost": "浏览器已停止 3D 预览。请重新加载以恢复。"
+        "previewLost": "浏览器已停止 3D 预览。请重新加载以恢复。",
+        "emptyHint": "点击“构建3D模型”后在此处显示"
     },
     "printSettingsCard": {
         "3DPrintSettings": "3D打印设置",

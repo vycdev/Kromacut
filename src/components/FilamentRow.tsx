@@ -260,8 +260,9 @@ const FilamentRow = React.memo(function FilamentRow({
 
     return (
         <div
+            // The narrow-row rules below follow the row width, so tablet sidebars get them too.
             data-testid="filament-row"
-            className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-md border border-border/40 bg-card hover:border-border/80 transition-colors max-[400px]:gap-1"
+            className="@container flex flex-wrap items-center gap-1.5 p-1.5 rounded-md border border-border/40 bg-card hover:border-border/80 transition-colors max-[400px]:gap-1"
             onFocusCapture={(event) => {
                 // Portal inputs are protected by their popover's open state;
                 // unmounting them does not reliably fire a blur event.
@@ -281,7 +282,7 @@ const FilamentRow = React.memo(function FilamentRow({
             {/* Swatch and name share one group so the name keeps a usable width;
                 in a narrow sidebar the HD controls wrap below instead of
                 squeezing it. */}
-            <div className="flex min-w-[6rem] flex-1 items-center gap-1.5 max-[400px]:min-w-19 max-[400px]:gap-1">
+            <div className="flex min-w-[6rem] flex-1 items-center gap-1.5 @max-[21rem]:min-w-19 @max-[21rem]:gap-1">
                 {/* Color Picker Popover */}
                 <Popover
                     open={colorOpen}
@@ -317,11 +318,11 @@ const FilamentRow = React.memo(function FilamentRow({
                     onBlur={handleNameBlur}
                     onKeyDown={handleNameKeyDown}
                     placeholder={t('filamentRow.name')}
-                    className="h-8 text-sm flex-1 min-w-0 text-ellipsis max-[400px]:px-1.5"
+                    className="h-8 text-sm flex-1 min-w-0 text-ellipsis @max-[21rem]:px-1.5"
                 />
             </div>
 
-            <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5 max-[400px]:gap-1">
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5 @max-[21rem]:gap-1">
                 {/* Hiding Distance Input */}
                 <div
                     className="relative w-[4.25rem] flex-shrink-0"
@@ -344,7 +345,7 @@ const FilamentRow = React.memo(function FilamentRow({
                         onChange={(e) => setLocalTd(e.target.value)}
                         onBlur={handleBlur}
                         onKeyDown={handleKeyDown}
-                        className="h-8 text-sm pl-2 pr-7 max-[400px]:pl-1.5"
+                        className="h-8 text-sm pl-2 pr-7 @max-[21rem]:pl-1.5"
                     />
                     <div className="absolute right-1.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">
                         HD
@@ -406,20 +407,20 @@ const FilamentRow = React.memo(function FilamentRow({
                                         className={cn(
                                             'flex h-8 w-[5rem] items-center justify-center gap-1 rounded-md px-1 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer',
                                             isCalibrated
-                                                ? `bg-muted/50 hover:bg-muted max-[400px]:w-auto max-[400px]:min-w-16 max-[400px]:gap-0.5 max-[400px]:px-0.5 ${confidenceColorClass}`
-                                                : 'border border-dashed border-border/60 text-muted-foreground/70 hover:border-border hover:text-muted-foreground max-[400px]:w-10.5 max-[400px]:border-border max-[400px]:text-muted-foreground'
+                                                ? `bg-muted/50 hover:bg-muted @max-[21rem]:w-auto @max-[21rem]:min-w-16 @max-[21rem]:gap-0.5 @max-[21rem]:px-0.5 ${confidenceColorClass}`
+                                                : 'border border-dashed border-border/60 text-muted-foreground/70 hover:border-border hover:text-muted-foreground @max-[21rem]:w-10.5 @max-[21rem]:border-border @max-[21rem]:text-muted-foreground'
                                         )}
                                     >
                                         {!isCalibrated && (
                                             <Wand2
-                                                className="hidden size-4 max-[400px]:block"
+                                                className="hidden size-4 @max-[21rem]:block"
                                                 aria-hidden
                                             />
                                         )}
                                         <span
                                             className={cn(
                                                 'min-w-0 truncate text-[10px] font-medium',
-                                                !isCalibrated && 'max-[400px]:hidden'
+                                                !isCalibrated && '@max-[21rem]:hidden'
                                             )}
                                         >
                                             {statusLabel}

@@ -93,7 +93,6 @@
         "automatic": "স্বয়ংক্রিয়",
         "0MmPlate": "0 mm (প্লেট)",
         "compressed": "সংকুচিত",
-        "addAtLeastOneFilamentToGenerateAutoPaint": "স্বয়ংক্রিয় রঙের স্তর তৈরির জন্য অন্তত একটি ফিলামেন্ট যোগ করুন",
         "loadAnImageToGenerateAutoPaintLayers": "স্বয়ংক্রিয় রঙের স্তর তৈরির জন্য ছবি লোড করুন",
         "resultConfidence": "ফলাফলের আস্থা",
         "calibration": "ক্যালিব্রেশন",
@@ -270,7 +269,8 @@
         "topHeight": "ওপর ({{height}})",
         "previewUnavailable": "3D প্রিভিউ পাওয়া যাচ্ছে না",
         "webglUnavailable": "এই ব্রাউজার WebGL চালু করতে পারেনি। হার্ডওয়্যার অ্যাক্সিলারেশন চালু করুন, বা অন্য ব্রাউজার ব্যবহার করে দেখুন।",
-        "previewLost": "ব্রাউজার 3D প্রিভিউ বন্ধ করে দিয়েছে। ফিরিয়ে আনতে আবার লোড করুন।"
+        "previewLost": "ব্রাউজার 3D প্রিভিউ বন্ধ করে দিয়েছে। ফিরিয়ে আনতে আবার লোড করুন।",
+        "emptyHint": "এখানে দেখতে 3D মডেল তৈরি করুন চাপুন"
     },
     "printSettingsCard": {
         "3DPrintSettings": "3D প্রিন্টের সেটিং",

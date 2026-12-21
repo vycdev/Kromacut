@@ -47,7 +47,7 @@ Außer Belichtung, die sich in Schritten von 0,01 bewegt, verwenden die Regler g
 
 ![Eine laufende Vorschau zweigt vom Quellbild ab. Anwenden übernimmt dieses Aussehen und setzt die Regler zurück; Quantisierung, PNG-Export und 3D verwenden danach die übernommenen Pixel.](33_adjustment_bake.svg)
 
-**Anwenden** übernimmt das aktuelle Aussehen fest in das zugrunde liegende Bild, setzt die Regler auf null und erzeugt einen Schritt im Bildverlauf. Dabei werden keine Farben reduziert, kein Modell erstellt und keine Druckeinstellungen verändert.
+**Anwenden** übernimmt das aktuelle Aussehen fest in das zugrunde liegende Bild, setzt die Regler auf null und erzeugt einen Schritt im Bildverlauf. Dabei werden keine Farben reduziert, kein Modell erstellt und keine Druckeinstellungen verändert. Bis du einen Regler bewegst, ist die Schaltfläche deaktiviert.
 
 Vorschau und Anwenden laufen, wo möglich, im Hintergrund. Während Anwenden läuft, warten die Anpassungsregler darauf. Schlägt eine Vorschau fehl, berechnet **Vorschau erneut versuchen** die aktuellen Einstellungen neu. Schlägt Anwenden fehl, bleiben das aktuelle Bild und die Reglerwerte erhalten, sodass du es erneut versuchen kannst.
 

@@ -1,5 +1,6 @@
 {
     "landing": {
+        "showAllPrints_other": "显示全部 {{count}} 件作品",
         "importAnImage": "导入图像",
         "dropInArtworkAPhotoOrAPixelDesignAnd": "放入画作、照片或像素设计，保留原始图像以便安全编辑。",
         "aColorful2DImageReadyToBeImportedIntoKromacut": "准备导入Kromacut的彩色2D图像",
@@ -176,7 +177,6 @@
     "awards": {
         "eyebrow": "荣誉",
         "title": "奖项",
-        "intro": "Kromacut 获得的奖项与荣誉。",
         "seoTitle": "奖项 | Kromacut",
         "description": "将图像转换为多色 3D 打印的免费工具 Kromacut 获得的奖项与荣誉。"
     },
