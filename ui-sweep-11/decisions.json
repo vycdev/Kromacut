@@ -1,0 +1,11 @@
+[
+  {"title": "Print bed and front view", "status": "approved", "mockup": "mockups/01-bed.png"},
+  {"title": "Play layers, layer number and filament", "status": "approved", "mockup": "mockups/02-layers.png"},
+  {"title": "Download 3MF after a build", "status": "approved", "mockup": "mockups/03-download.png"},
+  {"title": "Image beside the 3D model", "status": "approved", "decision": "Your 2D image as edited, instead of the imported original.", "mockup": "mockups/04-original.png"},
+  {"title": "Zoom buttons, pinch and Fit", "status": "approved", "mockup": "mockups/05-zoom.png"},
+  {"title": "Project controls", "status": "approved after revision", "decision": "Moving the name field and the two buttons into the header as they were was declined. Of three patterns, A (a title with a menu, like Figma) was approved over B (sidebar switcher) and C (File menu).", "mockup": "mockups/06b-project-menu.png"},
+  {"title": "One-line Adjustments", "status": "approved", "mockup": "mockups/07-adjust.png"},
+  {"title": "Results: Turn on and one shared source", "status": "approved", "mockup": "mockups/08-results.png"},
+  {"title": "Guide search", "status": "approved", "mockup": "mockups/09-docs.png"}
+]
