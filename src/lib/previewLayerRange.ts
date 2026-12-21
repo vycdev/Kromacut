@@ -109,6 +109,8 @@ export function applyPreviewLayerRange(root: THREE.Object3D, low: number, high: 
         const base = Number(child.userData.baseZ);
         const top = Number(child.userData.topZ ?? base);
         child.visible = Math.min(top, max) - Math.max(base, min) > HEIGHT_EPSILON;
+        // A hidden part is cut once it shows again; cutting it now would slow playback.
+        if (!child.visible) return;
         // A relief color can span several printed layers, so it is cut like the slabs are.
         const scale = child.userData.kromacutFlatPaintHeightScale ?? 1;
         const cutBottom = min > base + HEIGHT_EPSILON;
