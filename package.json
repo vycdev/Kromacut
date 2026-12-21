@@ -134,8 +134,7 @@
             "tests/**/*.test.ts",
             "tests/benchmark/*.ts",
             "tests/e2e/**/*.ts",
-            "tests/helpers/*.mjs",
-            "tests/e2e/config/playwright*.config.ts"
+            "tests/helpers/*.mjs"
         ],
         "project": [
             "src/**/*.{ts,tsx}",
