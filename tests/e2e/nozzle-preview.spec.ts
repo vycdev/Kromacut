@@ -191,7 +191,10 @@ test('@smoke nozzle preview compares line widths without changing the image', as
 
     // Each preview has its own line width.
     await fine.getByTestId('nozzle-line-width').fill('0.3');
-    await expect(fine.getByRole('heading')).toHaveText('Preview 2: 0.3 mm line');
+    const heading = fine.getByRole('heading');
+    // Read the rendered desktop title without the hidden short phone label.
+    await expect(heading).toHaveText('Preview 2: 0.3 mm line', { useInnerText: true });
+    await expect(heading).toHaveAccessibleName('Preview 2: 0.3 mm line');
     await expect(status(fine)).toHaveAttribute('data-line-width', '0.3');
     await expect(status(fine)).toHaveAttribute('data-state', 'ready');
     await expect(coarse.getByTestId('nozzle-line-width')).toHaveValue('0.42');
