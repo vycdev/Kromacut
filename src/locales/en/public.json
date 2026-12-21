@@ -1,5 +1,7 @@
 {
   "landing": {
+    "showAllPrints_one": "Show {{count}} print",
+    "showAllPrints_other": "Show all {{count}} prints",
     "importAnImage": "Import an image",
     "dropInArtworkAPhotoOrAPixelDesignAnd": "Drop in artwork, a photo, or a pixel design and keep the original safely editable.",
     "aColorful2DImageReadyToBeImportedIntoKromacut": "A colorful 2D image ready to be imported into Kromacut",
@@ -176,7 +178,6 @@
   "awards": {
     "eyebrow": "Recognition",
     "title": "Awards",
-    "intro": "Awards and recognition for Kromacut.",
     "seoTitle": "Awards | Kromacut",
     "description": "Awards and recognition for Kromacut, the free tool that turns images into multicolor 3D prints."
   },

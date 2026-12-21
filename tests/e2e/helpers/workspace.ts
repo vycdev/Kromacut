@@ -136,3 +136,17 @@ export async function enableExperimentalWasm(page: Page): Promise<void> {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
 }
+
+/**
+ * Moves Exposure one step. Apply adjustments stays disabled while every slider is at its
+ * default, so a test that needs a baked history step changes one first.
+ */
+export async function nudgeAdjustment(page: Page): Promise<void> {
+    const exposure = page.getByRole('slider', { name: 'Exposure', exact: true });
+    await exposure.focus();
+    await exposure.press('ArrowRight');
+    await exposure.press('Tab'); // adjustment controls commit on blur
+    await expect(
+        page.getByRole('button', { name: 'Apply adjustments', exact: true })
+    ).toBeEnabled();
+}

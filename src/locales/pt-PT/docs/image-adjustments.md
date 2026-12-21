@@ -47,7 +47,7 @@ Exceto Exposição, que avança em passos de 0,01, os controlos usam passos inte
 
 ![A pré-visualização deriva da origem. Aplicar incorpora o aspeto e repõe os controlos; quantização, PNG e 3D usam depois esses píxeis.](33_adjustment_bake.svg)
 
-**Aplicar** incorpora o aspeto na imagem subjacente, repõe os controlos a zero e cria um passo no histórico. Não reduz cores, gera o modelo nem muda definições de impressão.
+**Aplicar** incorpora o aspeto na imagem subjacente, repõe os controlos a zero e cria um passo no histórico. Não reduz cores, gera o modelo nem muda definições de impressão. Fica desativado até moveres um controlo.
 
 A pré-visualização e Aplicar são executadas em segundo plano quando possível. Enquanto Aplicar decorre, os controlos de ajuste aguardam. Se uma pré-visualização falhar, **Repetir pré-visualização** volta a calcular as definições atuais. Se Aplicar falhar, a imagem atual e os valores dos controlos mantêm-se para que possa tentar novamente.
 

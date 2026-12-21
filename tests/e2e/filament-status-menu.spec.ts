@@ -44,6 +44,18 @@ const savedTd = (page: Page, id: string) =>
 const chip = (page: Page, index = 0) => page.getByTestId('filament-status-chip').nth(index);
 const hdInput = (page: Page, index = 0) => page.getByTestId('filament-hd-input').nth(index);
 
+test('@smoke a narrow tablet sidebar uses the wand so hex names fit', async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await openWithFilaments(page);
+    const name = page.getByTestId('filament-row').first().getByRole('textbox');
+    await expect(name).toHaveValue('#e02020');
+    await expect(chip(page).getByText('Estimate')).toBeHidden();
+    expect(await name.evaluate((input) => input.scrollWidth <= input.clientWidth)).toBe(true);
+    // A wide desktop sidebar keeps the label.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(chip(page).getByText('Estimate')).toBeVisible();
+});
+
 test('@smoke estimated and calibrated filaments stay on one row at 320px', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 844 });
     // Keep the fixture's longest confidence label as the calibration ages.

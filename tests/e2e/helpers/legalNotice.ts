@@ -27,6 +27,19 @@ export function expectNoContactEmailInDist(pageDirectory: string): void {
     }
 }
 
+/** On phones the contents list starts closed behind its toggle; this opens it there. */
+export async function openLegalContents(page: Page): Promise<void> {
+    const contents = page.getByRole('navigation', { name: 'On this page' });
+    const toggle = contents.getByRole('button', { name: 'On this page', exact: true });
+    if (!(await toggle.isVisible())) return;
+    const firstLink = contents.getByRole('link').first();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(firstLink).toBeHidden();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(firstLink).toBeVisible();
+}
+
 export async function expectTocLinksMatchHeadings(
     page: Page,
     expectedCount: number,
@@ -35,6 +48,7 @@ export async function expectTocLinksMatchHeadings(
 ): Promise<void> {
     const contents = page.getByRole('navigation', { name: 'On this page' });
     await expect(contents).toBeVisible();
+    await openLegalContents(page);
     const links = contents.getByRole('link');
     await expect(links).toHaveCount(expectedCount);
     for (const link of await links.all()) {

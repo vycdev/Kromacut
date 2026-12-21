@@ -10,7 +10,12 @@ import {
     read3mfModelXml,
 } from './helpers/model3d';
 import { STORAGE_KEYS } from '../../src/lib/storageKeys';
-import { currentSize, testAssetPath, TWO_COLOR_PROFILE_PATH } from './helpers/workspace';
+import {
+    currentSize,
+    nudgeAdjustment,
+    testAssetPath,
+    TWO_COLOR_PROFILE_PATH,
+} from './helpers/workspace';
 
 type Reads = { bitmaps: number; closes: number; images: number };
 type Build = {
@@ -100,6 +105,8 @@ async function build(page: Page) {
             )
         )
         .toBeGreaterThan(before);
+    // A built model replaces the empty-pane hint.
+    await expect(page.getByTestId('empty-3d-hint')).toHaveCount(0);
     return (await lastBuildRecord<Build>(page))!;
 }
 
@@ -210,6 +217,7 @@ for (const bits of [8, 16]) {
             // Baking makes an ordinary sRGB history entry. Restoring the tagged
             // import must preserve the same palette and physical pixel regions.
             await page.getByRole('button', { name: '2D', exact: true }).click();
+            await nudgeAdjustment(page);
             await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
             await expect(page.getByTestId('quantize-apply')).toBeEnabled();
             await expect

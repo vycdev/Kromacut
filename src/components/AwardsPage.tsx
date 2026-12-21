@@ -36,7 +36,6 @@ export default function AwardsPage() {
         >
             <p className="privacy-eyebrow">{t('awards.eyebrow')}</p>
             <h1 id="awards-heading">{t('awards.title')}</h1>
-            <p className="privacy-intro">{t('awards.intro')}</p>
             {awards.map((award) => (
                 <section
                     key={award.id}

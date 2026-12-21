@@ -47,7 +47,7 @@ Hautes lumières/Ombres couvrent des plages plus larges que Blancs/Noirs. Les pl
 
 ![Un aperçu en direct part de la source. Appliquer incorpore son apparence et remet les curseurs à zéro ; la quantification, l’export PNG et la 3D utilisent ensuite ces pixels.](33_adjustment_bake.svg)
 
-**Appliquer** incorpore l’apparence actuelle à l’image sous-jacente, réinitialise les curseurs à zéro et crée une étape dans l’historique. Cela ne réduit pas les couleurs, ne génère pas le modèle et ne modifie pas les paramètres d’impression.
+**Appliquer** incorpore l’apparence actuelle à l’image sous-jacente, réinitialise les curseurs à zéro et crée une étape dans l’historique. Cela ne réduit pas les couleurs, ne génère pas le modèle et ne modifie pas les paramètres d’impression. Le bouton reste désactivé tant qu’aucun curseur n’a bougé.
 
 L’aperçu et Appliquer s’exécutent en arrière-plan lorsque c’est possible. Pendant qu’Appliquer s’exécute, les réglages attendent. Si un aperçu échoue, **Réessayer l’aperçu** recalcule les réglages actuels. Si Appliquer échoue, l’image actuelle et les valeurs des curseurs sont conservées pour que vous puissiez réessayer.
 

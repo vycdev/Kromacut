@@ -93,7 +93,6 @@
         "automatic": "स्वचालित",
         "0MmPlate": "0 mm (प्लेट)",
         "compressed": "संपीड़ित",
-        "addAtLeastOneFilamentToGenerateAutoPaint": "स्वचालित रंगाई की परतें बनाने के लिए कम से कम एक फ़िलामेंट जोड़ें",
         "loadAnImageToGenerateAutoPaintLayers": "स्वचालित रंगाई की परतें बनाने के लिए चित्र लोड करें",
         "resultConfidence": "परिणाम का विश्वास स्तर",
         "calibration": "अंशांकन",
@@ -270,7 +269,8 @@
         "topHeight": "शीर्ष ({{height}})",
         "previewUnavailable": "3D पूर्वावलोकन उपलब्ध नहीं है",
         "webglUnavailable": "यह ब्राउज़र WebGL शुरू नहीं कर सका। हार्डवेयर एक्सेलेरेशन चालू करें, या कोई दूसरा ब्राउज़र आज़माएँ।",
-        "previewLost": "ब्राउज़र ने 3D पूर्वावलोकन रोक दिया। इसे वापस लाने के लिए फिर से लोड करें।"
+        "previewLost": "ब्राउज़र ने 3D पूर्वावलोकन रोक दिया। इसे वापस लाने के लिए फिर से लोड करें।",
+        "emptyHint": "यहाँ देखने के लिए 3D मॉडल बनाएँ दबाएँ"
     },
     "printSettingsCard": {
         "3DPrintSettings": "3D प्रिंट सेटिंग",

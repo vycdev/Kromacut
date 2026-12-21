@@ -357,6 +357,23 @@ for (const failure of ['silent', 'throw'] as const) {
     });
 }
 
+test('@smoke on the start screen the import error leaves both start buttons usable', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/app');
+    const error = page.getByTestId('image-import-error');
+    await page.getByTestId('image-file-input').setInputFiles(CORRUPT_PNG);
+    await expect(error).toBeVisible();
+    const errorBox = (await error.boundingBox())!;
+    for (const id of ['start-choose-image', 'start-try-sample']) {
+        const button = (await page.getByTestId(id).boundingBox())!;
+        expect(button.y, id).toBeGreaterThanOrEqual(errorBox.y + errorBox.height);
+    }
+    await page.getByTestId('start-try-sample').click();
+    await expect(error).toHaveCount(0);
+});
+
 test('@smoke removing the image clears the import error and later errors omit the kept-image note', async ({
     page,
 }) => {

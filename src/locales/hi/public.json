@@ -1,5 +1,7 @@
 {
     "landing": {
+        "showAllPrints_one": "{{count}} प्रिंट दिखाएँ",
+        "showAllPrints_other": "सभी {{count}} प्रिंट दिखाएँ",
         "importAnImage": "चित्र आयात करें",
         "dropInArtworkAPhotoOrAPixelDesignAnd": "कलाकृति, फ़ोटो या पिक्सेल डिज़ाइन डालें और मूल को सुरक्षित रूप से संपादन योग्य रखें।",
         "aColorful2DImageReadyToBeImportedIntoKromacut": "Kromacut में आयात के लिए तैयार रंगीन 2D चित्र",
@@ -176,7 +178,6 @@
     "awards": {
         "eyebrow": "सम्मान",
         "title": "पुरस्कार",
-        "intro": "Kromacut को मिले पुरस्कार और सम्मान।",
         "seoTitle": "पुरस्कार | Kromacut",
         "description": "छवियों को बहुरंगी 3D प्रिंट में बदलने वाले मुफ़्त टूल Kromacut को मिले पुरस्कार और सम्मान।"
     },

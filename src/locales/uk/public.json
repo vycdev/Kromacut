@@ -1,5 +1,9 @@
 {
   "landing": {
+    "showAllPrints_one": "Показати {{count}} відбиток",
+    "showAllPrints_few": "Показати всі {{count}} відбитки",
+    "showAllPrints_many": "Показати всі {{count}} відбитків",
+    "showAllPrints_other": "Показати всі {{count}} відбитка",
     "importAnImage": "Імпортуйте зображення",
     "dropInArtworkAPhotoOrAPixelDesignAnd": "Додайте ілюстрацію, фото або піксельний малюнок і збережіть оригінал для безпечного редагування.",
     "aColorful2DImageReadyToBeImportedIntoKromacut": "Кольорове 2D-зображення, готове до імпорту в Kromacut",
@@ -176,7 +180,6 @@
   "awards": {
     "eyebrow": "Визнання",
     "title": "Нагороди",
-    "intro": "Нагороди та визнання, отримані Kromacut.",
     "seoTitle": "Нагороди | Kromacut",
     "description": "Нагороди та визнання, отримані Kromacut — безкоштовним інструментом, що перетворює зображення на багатоколірні 3D-друки."
   },

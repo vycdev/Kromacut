@@ -95,7 +95,6 @@
     "automatic": "Automat",
     "0MmPlate": "0 mm (placă)",
     "compressed": "comprimat",
-    "addAtLeastOneFilamentToGenerateAutoPaint": "Adaugă cel puțin un filament pentru a genera straturi de colorare automată",
     "loadAnImageToGenerateAutoPaintLayers": "Încarcă o imagine pentru a genera straturi de colorare automată",
     "resultConfidence": "Încrederea în rezultat",
     "calibration": "Calibrare",
@@ -294,7 +293,8 @@
     "topHeight": "Vârf ({{height}})",
     "previewUnavailable": "Previzualizarea 3D nu este disponibilă",
     "webglUnavailable": "Acest browser nu a putut porni WebGL. Activează accelerarea hardware sau încearcă alt browser.",
-    "previewLost": "Browserul a oprit previzualizarea 3D. Reîncarcă pentru a o restaura."
+    "previewLost": "Browserul a oprit previzualizarea 3D. Reîncarcă pentru a o restaura.",
+    "emptyHint": "Apasă Generează modelul 3D ca să-l vezi aici"
   },
   "printSettingsCard": {
     "3DPrintSettings": "Setări de imprimare 3D",

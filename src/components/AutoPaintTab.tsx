@@ -94,7 +94,8 @@ const LABEL = 'cursor-pointer text-xs font-medium text-foreground';
 const SUBRULE = 'ml-1 border-l-2 border-border/60 pl-3';
 const SUBLIST = `${SUBRULE} space-y-2`;
 // A switched-off row or group fades once; its disabled controls don't fade a second time.
-const DIMMED = 'opacity-60 pointer-events-none [&_:disabled]:!opacity-100 [&_[data-disabled]]:!opacity-100';
+const DIMMED =
+    'opacity-60 pointer-events-none [&_:disabled]:!opacity-100 [&_[data-disabled]]:!opacity-100';
 
 const CONFLICT_NOTE_MS = 4000;
 type ConflictAnchor = 'flatPaint' | 'regionStacks' | 'multiHead';
@@ -232,9 +233,7 @@ function SelectRow({
             <Select value={value} onValueChange={onValueChange} disabled={disabled}>
                 <SelectTrigger
                     id={id}
-                    className={
-                        tip ? 'ml-auto h-7 w-36 shrink-0 text-xs' : 'h-7 text-xs flex-1'
-                    }
+                    className={tip ? 'ml-auto h-7 w-36 shrink-0 text-xs' : 'h-7 text-xs flex-1'}
                 >
                     <SelectValue>{selectedLabel}</SelectValue>
                 </SelectTrigger>
@@ -333,7 +332,11 @@ function ProfileFilamentSelectRow({
                 }}
                 disabled={!onChange}
             >
-                <SelectTrigger id={id} data-testid={testId} className="ml-auto h-7 w-36 shrink-0 text-xs">
+                <SelectTrigger
+                    id={id}
+                    data-testid={testId}
+                    className="ml-auto h-7 w-36 shrink-0 text-xs"
+                >
                     <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -976,7 +979,9 @@ export default function AutoPaintTab({
                                 className={LIBRARY_DELETE}
                                 title={t('autoPaintTab.deleteSelectedProfile')}
                                 disabled={!activeProfileId}
-                                onClick={() => activeProfileId && handleDeleteProfile(activeProfileId)}
+                                onClick={() =>
+                                    activeProfileId && handleDeleteProfile(activeProfileId)
+                                }
                             >
                                 <Trash2 className="w-4 h-4" />
                             </Button>
@@ -1642,11 +1647,10 @@ export default function AutoPaintTab({
                         </>
                     )}
 
-                    {(filaments.length === 0 || filteredCount === 0) && (
+                    {/* Without filaments, the empty filament list already says what to do. */}
+                    {filaments.length > 0 && filteredCount === 0 && (
                         <div className="mt-3 p-2 rounded-md bg-amber-500/10 border border-amber-500/20 text-amber-600 text-[10px]">
-                            {filaments.length === 0
-                                ? t('autoPaintTab.addAtLeastOneFilamentToGenerateAutoPaint')
-                                : t('autoPaintTab.loadAnImageToGenerateAutoPaintLayers')}
+                            {t('autoPaintTab.loadAnImageToGenerateAutoPaintLayers')}
                         </div>
                     )}
                 </div>

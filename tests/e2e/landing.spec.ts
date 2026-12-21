@@ -10,6 +10,14 @@ test.describe('landing page smoke @smoke', () => {
             const columns = await gallery.evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length);
             expect(columns).toBe(width >= 1024 ? 2 : 1);
             const cards = gallery.locator('article');
+            // The first four prints show; Show all reveals the rest and moves focus to the fifth.
+            await expect(cards.locator('visible=true')).toHaveCount(4);
+            const showAll = page.getByTestId('community-showcase-show-all');
+            await expect(showAll).toHaveText('Show all 10 prints');
+            await showAll.click();
+            await expect(showAll).toHaveCount(0);
+            await expect(cards.nth(4).locator('h3')).toBeFocused();
+            await expect(cards.locator('visible=true')).toHaveCount(10);
             const u1Projects = [
                 { title: 'Skelly', post: 6, pin: '1073545629950431111', captions: ['Kromacut prediction', 'On the build plate', 'Finished print'] },
                 { title: 'Pizza Cat', post: 6, pin: '1147010598872941439', captions: ['Prepared 2D image', 'Kromacut prediction', 'Finished print'] },
@@ -139,6 +147,8 @@ test.describe('landing page smoke @smoke', () => {
         await expect(page.getByRole('heading', { name: 'Made by the Kromacut community.' })).toBeVisible();
         const showcase = page.getByTestId('community-showcase');
         const communityGallery = showcase.getByTestId('community-gallery');
+        // Role queries skip the hidden prints, so show them all first.
+        await showcase.getByTestId('community-showcase-show-all').click();
         await expect(communityGallery.getByAltText(/Hobbits and Dragons/)).toHaveCount(2);
         await expect(communityGallery.getByAltText(/King of Hearts playing-card print/)).toHaveCount(2);
         await expect(communityGallery.getByText('By vycdev')).toHaveCount(9);
@@ -330,6 +340,25 @@ test.describe('landing page smoke @smoke', () => {
         await expect(settingsButton).toBeFocused();
     });
 
+    test('tablet landing header keeps one row with the menu beside Open Kromacut', async ({ page }) => {
+        await page.setViewportSize({ width: 820, height: 1000 });
+        await page.goto('/?landing=1');
+        const open = page.getByTestId('landing-open-app');
+        const menu = page.getByRole('button', { name: 'Mobile navigation' });
+        await expect(menu).toBeVisible();
+        await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeHidden();
+        await expect(page.getByTestId('landing-community-links')).toBeHidden();
+        const openBox = (await open.boundingBox())!;
+        const menuBox = (await menu.boundingBox())!;
+        // Same row, menu last and both at the right.
+        expect(Math.abs(openBox.y + openBox.height / 2 - (menuBox.y + menuBox.height / 2))).toBeLessThan(2);
+        expect(menuBox.x).toBeGreaterThan(openBox.x + openBox.width);
+        expect(openBox.x).toBeGreaterThan(820 / 2);
+        await menu.click();
+        await expect(page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('link')).toHaveCount(3);
+        await expect(page.getByTestId('landing-mobile-community-links').getByRole('link')).toHaveCount(4);
+    });
+
     test('awards page lists the Snapmaker Innovation Fund award', async ({ page }) => {
         for (const [path, title] of [['/awards', 'Awards'], ['/ro/awards', 'Premii']]) {
             await page.goto(path);
@@ -337,7 +366,15 @@ test.describe('landing page smoke @smoke', () => {
             await expect(awards.getByRole('heading', { level: 1, name: title })).toBeVisible();
             await expect(awards.locator('.awards-entry img')).toHaveJSProperty('naturalWidth', 960);
             await expect(awards.getByRole('link', { name: /Snapmaker Innovation Fund/ })).toHaveAttribute('href', 'https://www.snapmaker.com/innovation-fund');
+            await expect(awards.locator('.privacy-intro')).toHaveCount(0);
+            await expect(awards.getByRole('link', { name: /Open Kromacut|Deschide Kromacut/ }).locator('svg')).toHaveCount(1);
         }
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto('/awards');
+        const entry = page.locator('.awards-entry');
+        const medal = (await entry.locator('img').boundingBox())!;
+        const box = (await entry.boundingBox())!;
+        expect(Math.abs(medal.x + medal.width / 2 - (box.x + box.width / 2))).toBeLessThan(2);
         await expect(page).toHaveTitle('Premii | Kromacut');
     });
 

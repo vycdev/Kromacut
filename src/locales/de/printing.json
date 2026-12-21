@@ -93,7 +93,6 @@
     "automatic": "Automatisch",
     "0MmPlate": "0 mm (Druckplatte)",
     "compressed": "gestaucht",
-    "addAtLeastOneFilamentToGenerateAutoPaint": "Füge mindestens ein Filament hinzu, um Autofärbungsschichten zu erzeugen",
     "loadAnImageToGenerateAutoPaintLayers": "Lade ein Bild, um Autofärbungsschichten zu erzeugen",
     "resultConfidence": "Ergebniszuverlässigkeit",
     "calibration": "Kalibrierung",
@@ -270,7 +269,8 @@
     "topHeight": "Oberkante ({{height}})",
     "previewUnavailable": "3D-Vorschau nicht verfügbar",
     "webglUnavailable": "Dieser Browser konnte WebGL nicht starten. Schalte die Hardwarebeschleunigung ein oder probiere einen anderen Browser.",
-    "previewLost": "Der Browser hat die 3D-Vorschau beendet. Lade neu, um sie wiederherzustellen."
+    "previewLost": "Der Browser hat die 3D-Vorschau beendet. Lade neu, um sie wiederherzustellen.",
+    "emptyHint": "Klicke auf „3D-Modell erstellen“, um es hier zu sehen"
   },
   "printSettingsCard": {
     "3DPrintSettings": "3D-Druckeinstellungen",

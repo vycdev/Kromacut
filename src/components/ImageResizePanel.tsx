@@ -3,6 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { segmentClass } from '@/components/ui/segmented';
 import { Label } from '@/components/ui/label';
+import { InfoTip } from '@/components/ui/info-tip';
 import { Slider } from '@/components/ui/slider';
 import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
 import { Check, Loader } from 'lucide-react';
@@ -96,9 +97,21 @@ export const ImageResizePanel: React.FC<Props> = ({
             <div className="space-y-4">
                 <div className="space-y-3">
                     <div className="flex justify-between items-center gap-2">
-                        <Label htmlFor="image-resize-percent-slider" className="font-medium">
-                            {t('imageResizePanel.scale')}
-                        </Label>
+                        <div className="flex items-center gap-1.5">
+                            <Label htmlFor="image-resize-percent-slider" className="font-medium">
+                                {t('imageResizePanel.scale')}
+                            </Label>
+                            <InfoTip label={t('imageResizePanel.method')}>
+                                {RESIZE_MODES.map((option) => (
+                                    <p key={option} className="[&+p]:mt-1.5">
+                                        <span className="font-semibold text-foreground">
+                                            {t(`imageResizePanel.${option}`)}
+                                        </span>{' '}
+                                        {t(`imageResizePanel.${option}Hint`)}
+                                    </p>
+                                ))}
+                            </InfoTip>
+                        </div>
                         <span className="py-1 text-[13px] font-semibold tabular-nums">
                             {percent}%
                         </span>
@@ -140,9 +153,6 @@ export const ImageResizePanel: React.FC<Props> = ({
                             </Button>
                         ))}
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                        {t(`imageResizePanel.${mode}Hint`)}
-                    </p>
                 </div>
 
                 <div className="rounded-md border border-border/60 bg-background/60 px-3 py-2 text-xs">

@@ -1161,25 +1161,28 @@ function App(): React.ReactElement | null {
                                 className="relative flex-1 overflow-auto p-4"
                                 data-testid="workspace-sidebar"
                             >
+                                {/* Always mounted, so 3D's Choose image can open it too. */}
+                                <input
+                                    ref={inputRef}
+                                    type="file"
+                                    accept="image/*"
+                                    disabled={imageEditBusy}
+                                    data-testid="image-file-input"
+                                    onChange={(e) => {
+                                        const file = e.currentTarget.files?.[0];
+                                        // Allow choosing this same source again after
+                                        // cropping, resizing, or other image edits.
+                                        e.currentTarget.value = '';
+                                        if (!file) return;
+                                        // A file chosen from 3D opens in 2D, where import
+                                        // progress and errors show.
+                                        if (mode !== '2d') handleModeChange('2d');
+                                        void requestNewImage({ kind: 'file', file });
+                                    }}
+                                    className="hidden-file-input"
+                                />
                                 {mode === '2d' && (
                                     <>
-                                        <input
-                                            ref={inputRef}
-                                            type="file"
-                                            accept="image/*"
-                                            disabled={imageEditBusy}
-                                            data-testid="image-file-input"
-                                            onChange={(e) => {
-                                                const file = e.currentTarget.files?.[0];
-                                                // Allow choosing this same source again after
-                                                // cropping, resizing, or other image edits.
-                                                e.currentTarget.value = '';
-                                                if (file)
-                                                    void requestNewImage({ kind: 'file', file });
-                                            }}
-                                            className="hidden-file-input"
-                                        />
-                                        {/* file input stays here (hidden); uploader buttons moved to preview actions */}
                                         {/* Until an image is loaded, the panels that need one are faded
                                         and out of the Tab order, so focus goes to Choose image.
                                         Quantization settings stays usable for managing palettes. */}
@@ -1368,6 +1371,11 @@ function App(): React.ReactElement | null {
                                             onAutoPaintStatusChange={setAutoPaintPaneStatus}
                                             rebuildRequest={rebuildRequest}
                                             onShowResults={showResults}
+                                            onChooseImage={
+                                                recoveringImage
+                                                    ? undefined
+                                                    : () => inputRef.current?.click()
+                                            }
                                         />
                                     </div>
                                 )}
@@ -1463,7 +1471,8 @@ function App(): React.ReactElement | null {
                                             <div
                                                 role="alert"
                                                 data-testid="image-import-error"
-                                                className="absolute bottom-4 left-4 right-4 z-30 flex items-start gap-3 rounded-md border border-destructive/50 bg-background/95 p-4 text-sm break-words"
+                                                // On the start screen the buttons sit at the bottom, so the error goes on top.
+                                                className={`absolute ${!imageSrc && !recoveringImage ? 'top-4' : 'bottom-4'} left-4 right-4 z-30 flex items-start gap-3 rounded-md border border-destructive/50 bg-background/95 p-4 text-sm break-words`}
                                             >
                                                 <div className="min-w-0 flex-1">
                                                     <p className="font-semibold text-destructive">
