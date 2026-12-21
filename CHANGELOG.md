@@ -4,6 +4,10 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- **Repository layout.** The command-line launcher moved from `bin/kromacut.mjs` to `cli/kromacut.mjs`; `npm run cli` and `npm link` work as before. TypeScript and Playwright configs, images and tool settings moved out of the repository root.
+
 ## v4.5.0 - 2026-12-19
 
 Check which details will survive your nozzle width, choose the filament for the base and hidden layers, and calibrate several print heads together. Save a project and pick up your 2D edits on another device.

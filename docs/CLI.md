@@ -15,12 +15,12 @@ any of these:
 
 ```bash
 npm run cli -- <command> [options]          # from the repository
-node bin/kromacut.mjs <command> [options]   # same, without npm
+node cli/kromacut.mjs <command> [options]   # same, without npm
 npm link && kromacut <command> [options]    # puts `kromacut` on your PATH
 ```
 
 The command line has no separate build step. Node runs the TypeScript directly with type stripping.
-`bin/kromacut.mjs` starts Node with `--experimental-strip-types`, forwards Ctrl+C and termination
+`cli/kromacut.mjs` starts Node with `--experimental-strip-types`, forwards Ctrl+C and termination
 signals to it, and passes the exit code through.
 
 Run `kromacut --help`, `kromacut <command> --help` or `kromacut schema --json` to see every option.

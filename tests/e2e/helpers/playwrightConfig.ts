@@ -7,10 +7,12 @@ export function requirePlaywrightConfig(configFile: string, script: string) {
     // Playwright requires an object pattern for the fixtures argument.
     // eslint-disable-next-line no-empty-pattern
     test.beforeAll(({}, workerInfo) => {
-        const actual = path.basename(workerInfo.config.configFile ?? 'no config file');
-        if (actual !== configFile) {
+        const used = workerInfo.config.configFile;
+        if (!used || path.basename(used) !== configFile) {
+            const actual = used ? path.relative(process.cwd(), used) : 'no config file';
             throw new Error(
-                `This spec only runs with ${configFile}, not ${actual}. Use \`npm run ${script}\`.`
+                `This spec only runs with tests/e2e/config/${configFile}, not ${actual}. ` +
+                    `Use \`npm run ${script}\`.`
             );
         }
     });

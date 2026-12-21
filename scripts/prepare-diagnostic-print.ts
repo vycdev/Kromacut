@@ -314,8 +314,8 @@ async function main() {
                 'package.json',
                 'package-lock.json',
                 'tsconfig.json',
-                'tsconfig.app.json',
-                'tsconfig.node.json',
+                'config/tsconfig.app.json',
+                'config/tsconfig.node.json',
             ],
             { encoding: 'utf8' }
         )

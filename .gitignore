@@ -27,7 +27,9 @@ tmp/
 *.sw?
 
 .todo
-.claude
+# Local Claude Code files; the project instructions are shared.
+.claude/*
+!.claude/CLAUDE.md
 
 # Tauri / Rust build artifacts
 src-tauri/target/

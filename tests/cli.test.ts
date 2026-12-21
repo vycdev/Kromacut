@@ -1,6 +1,6 @@
 /**
  * Integration tests for the headless command line (cli/). Commands run in-process through
- * runCli with captured streams; a few run through bin/kromacut.mjs to check real exit codes.
+ * runCli with captured streams; a few run through cli/kromacut.mjs to check real exit codes.
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -1052,7 +1052,7 @@ describe('cli: topology checker', () => {
 });
 
 describe('cli: launcher', () => {
-    const bin = join(repoRoot, 'bin/kromacut.mjs');
+    const bin = join(repoRoot, 'cli/kromacut.mjs');
 
     test('exit codes and JSON pass through the bin launcher', () => {
         const ok = spawnSync(process.execPath, [bin, 'inspect', 'stripes.png', '--json'], {

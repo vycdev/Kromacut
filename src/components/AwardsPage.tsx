@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useEffect } from 'react';
-import innovationFundMedal from '../../content/badges/innovation-fund-medal.png';
+import innovationFundMedal from '../../assets/brand/badges/innovation-fund-medal.png';
 import { applyAwardsSeo } from '@/lib/seo';
 import { publicPath } from '@/lib/routes';
 import { PublicDocumentLayout } from './LegalPage';
