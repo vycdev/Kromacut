@@ -469,6 +469,7 @@
     "loadFailed": "Das Bild konnte für die Vorschau nicht gelesen werden.",
     "retry": "Erneut versuchen",
     "close": "Schließen",
+    "previewNumber": "Vorschau {{index}}",
     "previewTitle": "Vorschau {{index}}: {{lineWidth}}-mm-Linie",
     "lineWidth": "Linienbreite (mm)",
     "printWidth": "Breite (mm)",

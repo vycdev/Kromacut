@@ -57,6 +57,13 @@ test('@smoke estimated and calibrated filaments stay on one row at 320px', async
     };
     await expect(chip(page)).toHaveAccessibleName('HD status: Estimate');
     await expect(chip(page).getByText('Estimate')).toBeHidden();
+    await expect(name).toHaveValue('#e02020');
+    await name.fill('Red');
+    await name.press('Enter');
+    await expect(name).toHaveValue('Red');
+    await name.clear();
+    await name.press('Enter');
+    await expect(name).toHaveValue('#e02020');
     await checkRow();
 
     await page

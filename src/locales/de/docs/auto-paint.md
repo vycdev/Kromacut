@@ -70,7 +70,7 @@ Nutze diese einfachere Ausgangsmethode für helligkeitsgeführte Reliefs. Die ve
 
 ## Maximale Höhe
 
-Leere **Maximale Höhe** oder drücke **Automatisch**, um die berechnete, am Schichtraster ausgerichtete Stapelhöhe zu verwenden. Das Feld erlaubt 0,5 bis 20 mm. Die Grenze ist ein Höchstwert, kein Zielwert; das Ergebnis kann kürzer sein.
+Leere **Maximale Höhe** oder drücke **Auto**, um die berechnete, am Schichtraster ausgerichtete Stapelhöhe zu verwenden. Das Feld erlaubt 0,5 bis 20 mm. Die Grenze ist ein Höchstwert, kein Zielwert; das Ergebnis kann kürzer sein.
 
 Eine Grenze zwischen gültigen Schichtgrenzen wird abgerundet. Sind normale Übergänge zu hoch, staucht Kromacut sie und zeigt zum Vergleich die automatische Höhe.
 
@@ -238,7 +238,7 @@ Aktiviere **Stapel pro Region**, damit jede Bildfarbe ihren eigenen Filamentstap
 
 ## Basisschicht
 
-Unter **Basis** fügt **Basisschicht** eine erste Schicht aus einem Filament deines Profils unter dem ganzen Modell hinzu, etwa eine durchgehend schwarze oder weiße Rückseite. Die Basis ist eine erste Schicht dick und nutzt die Höhe **Erste Schicht**, mit der das Modell erstellt wird; beim Flachdruck mit der Bildseite nach unten wird sie auf ganze reguläre Schichten aufgerundet. Die Autofärbung plant ihre eigenen Farben darüber: Die erste Farbe muss kein deckendes Fundament mehr sein, daher kann die Basis durch dünne Schichten scheinen, und die vorhergesagten Farben berücksichtigen das. **Keine** fügt wie bisher keine Basis hinzu. Löschst du das Basisfilament aus dem Profil, springt die Auswahl auf Keine zurück.
+**Basisschicht** fügt eine erste Schicht aus einem Filament deines Profils unter dem ganzen Modell hinzu, etwa eine durchgehend schwarze oder weiße Rückseite. Die Basis ist eine erste Schicht dick und nutzt die Höhe **Erste Schicht**, mit der das Modell erstellt wird; beim Flachdruck mit der Bildseite nach unten wird sie auf ganze reguläre Schichten aufgerundet. Die Autofärbung plant ihre eigenen Farben darüber: Die erste Farbe muss kein deckendes Fundament mehr sein, daher kann die Basis durch dünne Schichten scheinen, und die vorhergesagten Farben berücksichtigen das. **Keine** fügt wie bisher keine Basis hinzu. Löschst du das Basisfilament aus dem Profil, springt die Auswahl auf Keine zurück.
 
 - Wählst du das Filament, mit dem die Autofärbung ohnehin beginnen würde, ändert sich nichts, denn dieses Filament ist schon das Fundament.
 - Die Basis funktioniert mit jeder Druckmethode der Autofärbung. Bei der gemeinsamen Wechselfolge beginnt der Druck im Basisfilament. Beim Flachdruck mit der Bildseite nach oben ist sie die unterste Schicht, beim Flachdruck mit der Bildseite nach unten die Rückseite der Platte, die zuletzt gedruckt wird. Stapel pro Region und der Mehrkopfmodus behalten sie als erste Schicht jeder Farbe.
@@ -249,7 +249,7 @@ Eine geänderte Basis führt die Autofärbung erneut aus, daher werden die Ergeb
 
 ## Füllung für verdecktes Material
 
-Tief im Druck können die Schichten darüber Material vollständig verdecken. Unter **Füllung** druckt **Verdecktes Material** dieses Material in einem anderen Filament aus deinem Profil, etwa einem günstigen oder reichlich vorhandenen. Kromacut wertet Material nur dann als verdeckt, wenn die Füllung keine vorhergesagte Farbe um mehr als ΔE 1 verschiebt. Ein dünnes dunkles Fundament über einer hellen Füllung bleibt deshalb, wie es ist. **Auto** behält Fundament und Hinterfüllung wie bisher, ebenso die Wahl des Fundamentfilaments.
+Tief im Druck können die Schichten darüber Material vollständig verdecken. **Verdecktes Material** druckt dieses Material in einem anderen Filament aus deinem Profil, etwa einem günstigen oder reichlich vorhandenen. Kromacut wertet Material nur dann als verdeckt, wenn die Füllung keine vorhergesagte Farbe um mehr als ΔE 1 verschiebt. Ein dünnes dunkles Fundament über einer hellen Füllung bleibt deshalb, wie es ist. **Auto** behält Fundament und Hinterfüllung wie bisher, ebenso die Wahl des Fundamentfilaments.
 
 - Beim Flachdruck und bei Stapeln pro Region druckt die Füllung die verdeckten unteren Schichten jeder Farbe und die Hinterfüllung unter kürzeren Säulen. Sie ist ein weiteres Filamentobjekt namens Filler, außer dasselbe Filament druckt auch sichtbare Schichten.
 - Bei der gemeinsamen Wechselfolge können sich nur Schichten ändern, die unter jeder Farbe verdeckt sind, daher ist meist nichts verdeckt. Ist doch etwas verdeckt, beginnt der Druck mit der Füllung, nach der Basisschicht, falls eine gesetzt ist, und wechselt dann zum Fundament.

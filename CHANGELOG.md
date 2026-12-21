@@ -6,6 +6,9 @@ All notable changes to Kromacut are documented in this file.
 
 ### Changed
 
+- **Palette and filament controls.** The palette menu opens at the checked palette. On phones, swatches move below long names. A full-width button opens Community palettes when a palette is missing. Unnamed filament rows show the hex code. **Max height** shows its unit inside the field, and **Base layer** and **Hidden material** sit together.
+- **Preview and calibration.** Nozzle size preview keeps its title and close button in view. Phones show each line width beside its preview number and larger color choices in Palette Proof. A check marks chosen colors. Model thickness now uses the same two decimal places as Layer preview.
+- **Landing page and guides.** Phones show the artwork and print side by side with an arrow and less space between sections. Numbered guide steps have blue badges.
 - **Repository layout.** The command-line launcher moved from `bin/kromacut.mjs` to `cli/kromacut.mjs`; `npm run cli` works as before. If you linked the CLI with `npm link`, run `npm link` again. TypeScript and Playwright configs, images and tool settings moved out of the repository root.
 
 ## v4.5.0 - 2026-12-19

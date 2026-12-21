@@ -70,7 +70,7 @@ Usa questa base più semplice per un rilievo guidato dalla luminosità. La corri
 
 ## Altezza massima
 
-Svuota **Altezza massima** o premi **Automatico** per usare l’altezza della pila calcolata e allineata agli strati. Il campo accetta da 0,5 a 20 mm. Un limite è un tetto, non un obiettivo, quindi il risultato può essere più basso.
+Svuota **Altezza massima** o premi **Auto** per usare l’altezza della pila calcolata e allineata agli strati. Il campo accetta da 0,5 a 20 mm. Un limite è un tetto, non un obiettivo, quindi il risultato può essere più basso.
 
 Un limite tra due confini validi degli strati viene arrotondato per difetto. Se le transizioni normali sono troppo alte, Kromacut le comprime e mostra l’altezza automatica per il confronto.
 
@@ -238,7 +238,7 @@ Attiva **Pile per regione** per dare a ogni colore dell’immagine la propria pi
 
 ## Strato di base
 
-In **Base**, **Strato di base** aggiunge un primo strato di un filamento del tuo profilo sotto tutto il modello, ad esempio un retro nero o bianco uniforme. La base è spessa un primo strato, con l’altezza **Primo strato** con cui viene creato il modello; la pittura piatta a faccia in giù la arrotonda per eccesso a strati regolari interi. La pittura automatica pianifica i propri colori sopra di essa: il primo colore non deve più essere una fondazione opaca, quindi la base può trasparire dagli strati sottili, e i colori previsti ne tengono conto. **Nessuna** non aggiunge alcuna base, come prima. Se elimini il filamento della base dal profilo, la scelta torna a Nessuna.
+**Strato di base** aggiunge un primo strato di un filamento del tuo profilo sotto tutto il modello, ad esempio un retro nero o bianco uniforme. La base è spessa un primo strato, con l’altezza **Primo strato** con cui viene creato il modello; la pittura piatta a faccia in giù la arrotonda per eccesso a strati regolari interi. La pittura automatica pianifica i propri colori sopra di essa: il primo colore non deve più essere una fondazione opaca, quindi la base può trasparire dagli strati sottili, e i colori previsti ne tengono conto. **Nessuna** non aggiunge alcuna base, come prima. Se elimini il filamento della base dal profilo, la scelta torna a Nessuna.
 
 - Scegliere il filamento con cui la pittura automatica inizierebbe comunque non cambia nulla, perché quel filamento è già la fondazione.
 - La base funziona con tutti i metodi di stampa della pittura automatica. Con la sequenza di cambi condivisa, la stampa inizia nel filamento della base. Nella pittura piatta a faccia in su è lo strato inferiore, nella pittura piatta a faccia in giù è il retro della lastra, stampato per ultimo. Le pile per regione e la modalità multi-testa la mantengono come primo strato di ogni colore.
@@ -249,7 +249,7 @@ Cambiare la base esegue di nuovo la pittura automatica, quindi i risultati si ag
 
 ## Filamento per il materiale nascosto
 
-In profondità nella stampa, gli strati sopra possono nascondere del tutto il materiale. In **Filamento nascosto**, **Materiale nascosto** stampa quel materiale con un altro filamento del tuo profilo, per esempio uno economico o abbondante. Kromacut considera nascosto il materiale solo se quel filamento non sposta alcun colore previsto di oltre ΔE 1, quindi una base scura sottile sopra un filamento nascosto chiaro resta com’è. **Auto** mantiene la base e il fondo come prima, e lo stesso vale se scegli il filamento della base.
+In profondità nella stampa, gli strati sopra possono nascondere del tutto il materiale. **Materiale nascosto** stampa quel materiale con un altro filamento del tuo profilo, per esempio uno economico o abbondante. Kromacut considera nascosto il materiale solo se quel filamento non sposta alcun colore previsto di oltre ΔE 1, quindi una base scura sottile sopra un filamento nascosto chiaro resta com’è. **Auto** mantiene la base e il fondo come prima, e lo stesso vale se scegli il filamento della base.
 
 - Nella pittura piatta e con le pile per regione, il filamento nascosto stampa gli strati inferiori nascosti di ogni colore e il fondo sotto le colonne più corte. È un oggetto filamento in più, chiamato Filler, a meno che lo stesso filamento stampi anche strati visibili.
 - Con la sequenza di cambi condivisa possono cambiare solo gli strati nascosti sotto ogni colore, quindi di solito non c’è nulla di nascosto. Se c’è, la stampa inizia con il filamento nascosto, dopo lo strato di base se impostato, e poi passa alla fondazione.

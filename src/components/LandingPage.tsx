@@ -831,7 +831,7 @@ export default function LandingPage() {
                     </CommunityLinks>
                 </header>
 
-                <section className="mx-auto grid w-full max-w-7xl flex-1 items-center gap-8 px-5 pb-20 pt-7 sm:gap-14 sm:px-8 sm:pt-12 md:pb-28 md:pt-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12 lg:px-10 lg:pt-24">
+                <section className="mx-auto grid w-full max-w-7xl flex-1 items-center gap-8 px-5 pb-12 pt-7 sm:gap-14 sm:px-8 sm:pb-20 sm:pt-12 md:pb-28 md:pt-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12 lg:px-10 lg:pt-24">
                     <div className="max-w-2xl">
                         <div className="mb-4 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.18em] text-primary sm:mb-6">
                             <span aria-hidden="true" className="h-px w-8 bg-primary/70" />
@@ -935,7 +935,7 @@ export default function LandingPage() {
                 tabIndex={-1}
                 className="scroll-mt-8 border-y border-slate-200/90 bg-white/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring dark:border-border/70 dark:bg-card/30"
             >
-                <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-28">
+                <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-20 lg:px-10 lg:py-28">
                     <div className="max-w-2xl">
                         <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-700 dark:text-blue-300">
                             {t('landing.fromImageToObject')}
@@ -980,15 +980,14 @@ export default function LandingPage() {
                 </div>
             </section>
 
-            <section className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-20 sm:px-8 md:py-28 lg:grid-cols-[1.05fr_0.95fr] lg:px-10">
+            <section className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-12 sm:px-8 sm:py-20 md:py-28 lg:grid-cols-[1.05fr_0.95fr] lg:px-10">
                 <div className="relative grid grid-cols-2 items-center gap-3">
                     <div className="aspect-[4/3] overflow-hidden rounded-xl border border-border shadow-xl">
                         <img
                             src={fuji2d}
                             alt={t('landing.original2DArtwork')}
                             loading="lazy"
-                            className="h-full w-full object-cover object-[95%_50%]"
-                            style={{ transform: 'translateY(-2%) scale(1.55)' }}
+                            className="h-full w-full origin-[57%_50%] object-cover object-[95%_50%] [transform:translateY(-6%)_scale(2.45)] sm:origin-center sm:[transform:translateY(-2%)_scale(1.55)]"
                         />
                     </div>
                     <div className="aspect-[4/3] overflow-hidden rounded-xl border border-primary/40 bg-muted shadow-xl shadow-primary/10">
@@ -996,11 +995,11 @@ export default function LandingPage() {
                             src={printed}
                             alt={t('landing.finishedKromacutPrint')}
                             loading="lazy"
-                            className="h-full w-full object-contain object-center"
+                            className="h-full w-full object-cover object-center sm:object-contain"
                         />
                     </div>
-                    <div className="absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 rounded-full border border-border bg-background p-3 text-primary shadow-lg sm:block">
-                        <ArrowRight aria-hidden="true" className="h-5 w-5" />
+                    <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-border bg-background p-1.5 text-primary shadow-lg sm:p-3">
+                        <ArrowRight aria-hidden="true" className="size-4 sm:size-5" />
                     </div>
                 </div>
                 <div className="max-w-xl">
@@ -1043,7 +1042,7 @@ export default function LandingPage() {
                 data-testid="community-showcase"
                 className="border-y border-slate-200/90 bg-white/65 dark:border-border/70 dark:bg-card/30"
             >
-                <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
+                <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-20 lg:px-10 lg:py-24">
                     <div className="max-w-4xl">
                         <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-700 dark:text-blue-300">
                             {t('landing.communityShowcase')}
@@ -1091,7 +1090,7 @@ export default function LandingPage() {
             <section
                 data-testid="landing-awards"
                 aria-labelledby="landing-awards-heading"
-                className="mx-auto max-w-7xl px-5 py-20 sm:px-8 md:py-24 lg:px-10"
+                className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-20 md:py-24 lg:px-10"
             >
                 <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:gap-12 sm:text-left">
                     <img
@@ -1127,7 +1126,7 @@ export default function LandingPage() {
             </section>
 
             <section className="border-t border-slate-200/90 bg-slate-100/80 dark:border-border/70 dark:bg-muted/20">
-                <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 px-5 py-14 sm:px-8 md:flex-row md:items-center lg:px-10">
+                <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 px-5 py-14 max-sm:pt-12 sm:px-8 md:flex-row md:items-center lg:px-10">
                     <div>
                         <p className="text-2xl font-extrabold tracking-tight sm:text-3xl">
                             {t('landing.readyToMakeAFlatImagePhysical')}

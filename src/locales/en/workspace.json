@@ -469,6 +469,7 @@
         "loadFailed": "Could not read the image for the preview.",
         "retry": "Retry",
         "close": "Close",
+        "previewNumber": "Preview {{index}}",
         "previewTitle": "Preview {{index}}: {{lineWidth}} mm line",
         "lineWidth": "Line width (mm)",
         "printWidth": "Width (mm)",

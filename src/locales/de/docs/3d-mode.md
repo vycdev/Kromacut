@@ -103,7 +103,7 @@ Glatte Vernetzung funktioniert auch mit [Flachdruck](flat-paint). Beide Ausricht
 
 Die Autofärbung nimmt echte Filamentfarben und **Deckdistanzen (HD)** entgegen, sagt Mischfarben voraus und ordnet Bildfarben druckbaren Höhen zu. [Steuerung der Autofärbung](auto-paint) erklärt sämtliche Einstellungen für Filamente, Abstimmung, Details und Zuverlässigkeit.
 
-Die Karte gliedert ihre Einstellungen in **Filamente**, **Größe**, **Farbabstimmung**, **Druckmethode**, **Basis**, **Füllung** und **Optimierung**. Fahre mit der Maus über das ⓘ neben einer Einstellung oder tippe darauf, um eine kurze Erklärung zu sehen.
+Die Karte gliedert ihre Einstellungen in **Filamente**, **Größe**, **Farbabstimmung**, **Druckmethode** und **Optimierung**. **Basisschicht** und **Verdecktes Material** stehen zusammen über **Optimierung**. Fahre mit der Maus über das ⓘ neben einer Einstellung oder tippe darauf, um eine kurze Erklärung zu sehen.
 
 ## Filament-Deckdistanz kalibrieren
 

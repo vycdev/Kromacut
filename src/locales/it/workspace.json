@@ -476,6 +476,7 @@
     "loadFailed": "Impossibile leggere l'immagine per l'anteprima.",
     "retry": "Riprova",
     "close": "Chiudi",
+    "previewNumber": "Anteprima {{index}}",
     "previewTitle": "Anteprima {{index}}: linea da {{lineWidth}} mm",
     "lineWidth": "Larghezza linea (mm)",
     "printWidth": "Larghezza (mm)",

@@ -476,6 +476,7 @@
     "loadFailed": "Imaginea nu a putut fi citită pentru previzualizare.",
     "retry": "Reîncearcă",
     "close": "Închide",
+    "previewNumber": "Vederea {{index}}",
     "previewTitle": "Previzualizarea {{index}}: linie de {{lineWidth}} mm",
     "lineWidth": "Lățimea liniei (mm)",
     "printWidth": "Lățime (mm)",

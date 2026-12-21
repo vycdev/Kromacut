@@ -469,6 +469,7 @@
         "loadFailed": "प्रीव्यू के लिए छवि नहीं पढ़ी जा सकी।",
         "retry": "फिर से कोशिश करें",
         "close": "बंद करें",
+        "previewNumber": "प्रीव्यू {{index}}",
         "previewTitle": "प्रीव्यू {{index}}: {{lineWidth}} mm लाइन",
         "lineWidth": "लाइन चौड़ाई (mm)",
         "printWidth": "चौड़ाई (mm)",

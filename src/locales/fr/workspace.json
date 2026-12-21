@@ -476,6 +476,7 @@
     "loadFailed": "Impossible de lire l'image pour l'aperçu.",
     "retry": "Réessayer",
     "close": "Fermer",
+    "previewNumber": "Aperçu {{index}}",
     "previewTitle": "Aperçu {{index}} : ligne de {{lineWidth}} mm",
     "lineWidth": "Largeur de ligne (mm)",
     "printWidth": "Largeur (mm)",

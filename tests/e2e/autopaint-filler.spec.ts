@@ -90,9 +90,8 @@ test('@smoke a hidden-material filler marks the model outdated, prints hidden la
     await importFilamentProfile(page, FOUR_COLOR_PROFILE_PATH);
     await page.getByTestId('autopaint-flat-paint').click();
 
-    // The Filler section sits between Print method and Optimizer, on Auto.
+    // Hidden material defaults to Auto.
     const section = page.getByTestId('autopaint-filler-section');
-    await expect(section).toContainText('Filler');
     await expect(section.getByText('Hidden material', { exact: true })).toBeVisible();
     await expect(fillerSelect(page)).toHaveText('Auto');
     await expect(fillerResult(page)).toHaveCount(0);

@@ -483,6 +483,7 @@
     "loadFailed": "Не вдалося прочитати зображення для попереднього перегляду.",
     "retry": "Повторити",
     "close": "Закрити",
+    "previewNumber": "Перегляд {{index}}",
     "previewTitle": "Перегляд {{index}}: лінія {{lineWidth}} мм",
     "lineWidth": "Ширина лінії (мм)",
     "printWidth": "Ширина (мм)",

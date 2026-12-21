@@ -466,6 +466,7 @@
         "loadFailed": "プレビュー用に画像を読み込めませんでした。",
         "retry": "再試行",
         "close": "閉じる",
+        "previewNumber": "プレビュー {{index}}",
         "previewTitle": "プレビュー {{index}}: {{lineWidth}} mm の線",
         "lineWidth": "線幅 (mm)",
         "printWidth": "幅 (mm)",

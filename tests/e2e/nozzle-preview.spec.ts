@@ -100,6 +100,18 @@ test('@smoke narrow nozzle previews fit both sizes and all four translated views
     expect(rows[2]).toBe(rows[3]);
     expect(rows[0]).toBeLessThan(rows[2]);
     expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+
+    const columns = dialog.getByTestId('nozzle-preview-column');
+    await expect(columns).toHaveCount(2);
+    for (const column of await columns.all()) {
+        const heading = (await column.getByRole('heading').boundingBox())!;
+        const width = (await column.getByTestId('nozzle-line-width').boundingBox())!;
+        expect(heading.y + heading.height / 2).toBeCloseTo(width.y + width.height / 2, 0);
+    }
+
+    await dialog.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    await expect(dialog.getByRole('heading', { level: 2 })).toBeInViewport({ ratio: 0.99 });
+    await expect(dialog.getByTestId('dialog-corner-close')).toBeInViewport({ ratio: 0.99 });
 });
 
 test('@smoke nozzle preview compares line widths without changing the image', async ({ page }) => {
@@ -179,7 +191,10 @@ test('@smoke nozzle preview compares line widths without changing the image', as
 
     // Each preview has its own line width.
     await fine.getByTestId('nozzle-line-width').fill('0.3');
-    await expect(fine.getByRole('heading')).toHaveText('Preview 2: 0.3 mm line');
+    const heading = fine.getByRole('heading');
+    // Read the rendered desktop title without the hidden short phone label.
+    await expect(heading).toHaveText('Preview 2: 0.3 mm line', { useInnerText: true });
+    await expect(heading).toHaveAccessibleName('Preview 2: 0.3 mm line');
     await expect(status(fine)).toHaveAttribute('data-line-width', '0.3');
     await expect(status(fine)).toHaveAttribute('data-state', 'ready');
     await expect(coarse.getByTestId('nozzle-line-width')).toHaveValue('0.42');

@@ -476,6 +476,7 @@
     "loadFailed": "No se pudo leer la imagen para la vista previa.",
     "retry": "Reintentar",
     "close": "Cerrar",
+    "previewNumber": "Vista previa {{index}}",
     "previewTitle": "Vista previa {{index}}: línea de {{lineWidth}} mm",
     "lineWidth": "Ancho de línea (mm)",
     "printWidth": "Ancho (mm)",

@@ -35,6 +35,7 @@ test('@smoke supplier palettes, clone, and color toggles work end to end', async
     ).toBeVisible();
     const bambuOption = page.getByRole('option', { name: /Bambu Lab PLA Basic \(30\)/ });
     await expect(bambuOption).toHaveAttribute('aria-selected', 'true');
+    await expect(bambuOption).toBeInViewport({ ratio: 0.99 });
     await page.keyboard.press('Escape');
 
     // The dialog marks it as downloaded.
@@ -72,6 +73,17 @@ test('@smoke supplier palettes, clone, and color toggles work end to end', async
     // Toggle state survives a reload (persisted to localStorage)
     await page.reload();
     await expect(paletteTrigger).toContainText('(29/30)');
+
+    // At 320 px even a full row can be too short for the name and enabled count.
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.evaluate(() => document.fonts.ready);
+    await paletteTrigger.click();
+    const checked = page.getByRole('option', { selected: true });
+    await expect(checked).toBeInViewport({ ratio: 0.99 });
+    for (const row of [paletteTrigger, checked]) {
+        const name = row.getByText('Bambu Lab PLA Basic (copy)', { exact: true });
+        expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    }
 });
 
 test('@smoke several palettes can be checked at once and the saved single choice carries over', async ({

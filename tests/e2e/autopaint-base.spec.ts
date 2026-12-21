@@ -73,9 +73,8 @@ test('@smoke a base layer filament prints under the Auto-paint stack and is save
     await openAutoPaintTab(page);
     await importFilamentProfile(page, FOUR_COLOR_PROFILE_PATH);
 
-    // The Base section sits right above the Filler section, on None.
+    // Base layer sits above Hidden material and defaults to None.
     const section = page.getByTestId('autopaint-base-section');
-    await expect(section).toContainText('Base');
     await expect(section.getByText('Base layer', { exact: true })).toBeVisible();
     await expect(baseSelect(page)).toHaveText('None');
     const baseBox = (await section.boundingBox())!;
