@@ -33,6 +33,8 @@ const SMOKE_SHARDS = 6;
 const AREA_JOBS = 2;
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
+const CONFIG_DIR = 'tests/e2e/config';
+const BASE_CONFIG = `${CONFIG_DIR}/playwright.config.ts`;
 const scripts = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).scripts;
 
 function suiteArgs(script) {
@@ -51,7 +53,7 @@ function suiteName(script) {
 
 function configOf(args) {
     const index = args.indexOf('--config');
-    return index === -1 ? 'playwright.config.ts' : args[index + 1];
+    return path.posix.normalize(index === -1 ? 'playwright.config.ts' : args[index + 1]);
 }
 
 function playwright(args, options = {}) {
@@ -98,8 +100,9 @@ function checkE2eCoverage() {
     const errors = [];
     const reachable = [...E2E_SUITES, ...ON_DEMAND_SUITES];
     const configs = new Set(reachable.map((script) => configOf(suiteArgs(script))));
-    for (const file of readdirSync(root)) {
-        if (/^playwright(\..+)?\.config\.ts$/.test(file) && !configs.has(file)) {
+    for (const name of readdirSync(path.join(root, CONFIG_DIR))) {
+        const file = `${CONFIG_DIR}/${name}`;
+        if (/^playwright(\..+)?\.config\.ts$/.test(name) && !configs.has(file)) {
             errors.push(`${file} is not run by any suite in scripts/run-e2e-suites.mjs`);
         }
     }
@@ -109,7 +112,7 @@ function checkE2eCoverage() {
         for (const script of reachable) {
             for (const test of listTests(suiteArgs(script)).keys()) covered.add(test);
         }
-        all = listTests(['test']);
+        all = listTests(['test', '--config', BASE_CONFIG]);
     } catch (error) {
         return [...errors, error.message];
     }

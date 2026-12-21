@@ -1,9 +1,0 @@
-{
-    "extends": "./tsconfig.node.json",
-    "compilerOptions": {
-        "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.cli.tsbuildinfo",
-        "lib": ["ES2023", "DOM", "DOM.Iterable"],
-        "types": ["node"]
-    },
-    "include": ["cli/**/*.ts"]
-}

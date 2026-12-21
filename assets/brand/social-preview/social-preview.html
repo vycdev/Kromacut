@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+    <!-- GitHub Social Preview banner (1280 × 640). Regenerate the PNG with
+         `npm run build:social-preview`. Content stays inside the 80 px safe margin. -->
+    <head>
+        <meta charset="utf-8" />
+        <title>Kromacut social preview</title>
+        <script>
+            window.__socialPreviewPending = true;
+        </script>
+        <style>
+            @font-face {
+                font-family: Oxanium;
+                src: url('../../../public/fonts/oxanium-v21-latin.woff2') format('woff2');
+                font-weight: 200 800;
+            }
+            * {
+                box-sizing: border-box;
+                margin: 0;
+            }
+            body {
+                position: relative;
+                width: 1280px;
+                height: 640px;
+                overflow: hidden;
+                color: #10152a;
+                font-family: Oxanium, sans-serif;
+                background:
+                    radial-gradient(ellipse 730px 500px at 85% 72%, #d855ee26, transparent),
+                    radial-gradient(ellipse 590px 500px at 66% 33%, #3987ff2b, transparent),
+                    radial-gradient(ellipse 540px 490px at 0% 6%, #88c0ff38, transparent), #f6f8fc;
+            }
+            body::before {
+                content: '';
+                position: absolute;
+                inset: 0;
+                background-image:
+                    linear-gradient(90deg, #47556918 1px, transparent 1px),
+                    linear-gradient(#47556918 1px, transparent 1px);
+                background-size: 48px 48px;
+                background-position: 16px 8px;
+                mask-image: linear-gradient(125deg, #0009, #0003 29%, black 68%, #0007);
+            }
+            header {
+                display: flex;
+                align-items: center;
+                gap: 20px;
+                position: absolute;
+                left: 80px;
+                top: 91px;
+                font-size: 52px;
+                font-weight: 800;
+                letter-spacing: 0.12em;
+            }
+            header img {
+                width: 100px;
+            }
+            header span {
+                transform: translateY(3px);
+            }
+            h1 {
+                position: absolute;
+                left: 85px;
+                top: 244px;
+                font-size: 97px;
+                font-weight: 800;
+                line-height: 0.99;
+                letter-spacing: -0.045em;
+            }
+            h1 span {
+                background: linear-gradient(to right, #1d4ed8, #7c3aed, #c026d3);
+                background-clip: text;
+                color: transparent;
+            }
+            h1 span:first-of-type {
+                background-size: 169%;
+            }
+            h1 span:last-of-type {
+                background-size: 225%;
+                background-position: right;
+            }
+            figure {
+                position: absolute;
+                left: 700px;
+                top: 80px;
+                width: 500px;
+                height: 480px;
+            }
+            canvas {
+                position: absolute;
+                top: -80px;
+                right: -80px;
+                width: 1280px;
+                height: 640px;
+            }
+        </style>
+    </head>
+    <body>
+        <header><img src="../../../public/Logo.png" alt="" /><span>KROMACUT</span></header>
+        <h1>Turn pixels<br />into <span>printable</span><br /><span>layers.</span></h1>
+        <figure aria-label="Pixels forming a raised, multicolor print of a cat eating pizza">
+            <img hidden id="source" src="../../community/pizza-cat-2d.jpg" alt="" />
+            <canvas width="2560" height="1280"></canvas>
+        </figure>
+        <script>
+            const source = document.querySelector('#source');
+            const ctx = document.querySelector('canvas').getContext('2d');
+            ctx.scale(2, 2);
+            // Trace the outline in the image viewport of the Kromacut screenshot.
+            const cat = new Path2D(`
+      M52 640 Q34 639 46 609 L50 593 L50 535 Q49 488 84 470
+      Q54 462 32 439 Q10 417 41 402 Q60 390 88 389 L121 370
+      Q119 337 126 316 L131 270 L113 241 Q94 220 118 207 L154 188
+      Q175 169 195 163 L192 126 Q166 56 211 73 Q236 80 258 110
+      Q273 96 320 99 L365 89 Q402 87 449 103
+      Q499 29 526 39 Q564 35 558 123 L556 178
+      Q571 205 571 229 L584 268 L601 298 L601 580
+      Q601 635 542 640 Z`);
+            function project(depth) {
+                ctx.setTransform(
+                    1.42,
+                    -0.14,
+                    0.038,
+                    1.27,
+                    2 * (705 + depth * 0.92),
+                    2 * (106 + depth)
+                );
+            }
+            function slab(back, front, color, side) {
+                ctx.save();
+                const p = ctx.createLinearGradient(0, 0, 620, 170);
+                p.addColorStop(0, side);
+                p.addColorStop(0.24, color);
+                p.addColorStop(0.8, color);
+                p.addColorStop(1, side);
+                for (let d = back; d >= front; d -= 0.5) {
+                    project(d);
+                    ctx.fillStyle = p;
+                    ctx.fill(cat);
+                    ctx.strokeStyle =
+                        d === front ? '#ffffffb0' : d % 2 === 0 ? '#07092044' : '#ffffff10';
+                    ctx.lineWidth = d === front ? 2 : 1;
+                    ctx.stroke(cat);
+                }
+                ctx.restore();
+            }
+            function drawPrint() {
+                ctx.save();
+                project(44);
+                ctx.shadowOffsetY = 38;
+                ctx.shadowBlur = 51;
+                ctx.shadowColor = '#18266f78';
+                ctx.fillStyle = '#132357';
+                ctx.fill(cat);
+                ctx.restore();
+                slab(44, 34, '#1d4ed8', '#132a99');
+                slab(34, 24, '#8543e5', '#5126ae');
+                slab(24, 14, '#de43b6', '#a730a5');
+                slab(14, 6, '#ffb635', '#dc6320');
+                slab(6, 0, '#2a2430', '#0d0a19');
+                ctx.save();
+                project(0);
+                ctx.fillStyle = '#10111d';
+                ctx.fill(cat);
+                ctx.clip(cat);
+                ctx.filter = 'saturate(1.4) contrast(1.03)';
+                ctx.drawImage(source, 790, 190, 640, 675, 0, 0, 640, 675);
+                ctx.filter = 'none';
+                ctx.lineWidth = 7;
+                ctx.strokeStyle = '#181321';
+                ctx.stroke(cat);
+                for (let y = 0; y < 660; y += 2) {
+                    ctx.fillStyle = '#33224a10';
+                    ctx.fillRect(0, y, 640, 0.83);
+                }
+                const light = ctx.createLinearGradient(100, 50, 490, 560);
+                light.addColorStop(0, '#ffffff28');
+                light.addColorStop(0.31, '#ffffff00');
+                light.addColorStop(0.9, '#ff942714');
+                light.addColorStop(1, '#c643821e');
+                ctx.fillStyle = light;
+                ctx.fillRect(0, 0, 640, 660);
+                ctx.restore();
+            }
+            function pixels() {
+                // The first pixels are flat. As they approach the print, expose the side walls.
+                const blocks = [
+                    [426, 495, 13, 0, 0],
+                    [473, 472, 18, 0, 0],
+                    [496, 507, 13, 1, 0],
+                    [525, 480, 25, 1, 1],
+                    [560, 448, 16, 2, 2],
+                    [574, 491, 18, 2, 2],
+                    [603, 458, 28, 2, 4],
+                    [648, 478, 16, 3, 4],
+                    [651, 443, 20, 3, 4],
+                    [688, 412, 22, 4, 5],
+                    [708, 450, 15, 4, 4],
+                    [724, 398, 13, 5, 4],
+                    [735, 420, 22, 5, 6],
+                    [757, 390, 13, 5, 4],
+                ];
+                const ink = ['#2975ec', '#5b55ec', '#953fea', '#d83bc8', '#ff6750', '#ffb127'];
+                blocks.forEach(([x, y, size, c, h]) => {
+                    ctx.save();
+                    ctx.translate(x, y);
+                    if (h) {
+                        ctx.fillStyle = '#191372';
+                        ctx.shadowColor = '#17256c4a';
+                        ctx.shadowBlur = 3 * h;
+                        ctx.shadowOffsetY = 2 * h;
+                        ctx.fillRect(h, h, size, size);
+                        ctx.restore();
+                        ctx.save();
+                        ctx.translate(x, y);
+                        const bottom = new Path2D(`M0 ${size}h${size}l${h} ${h}h-${size}Z`);
+                        const side = new Path2D(`M${size} 0v${size}l${h} ${h}v-${size}Z`);
+                        ctx.fillStyle = ink[c];
+                        ctx.fill(bottom);
+                        ctx.fill(side);
+                        ctx.fillStyle = '#1605295e';
+                        ctx.fill(bottom);
+                        ctx.fillStyle = '#16052999';
+                        ctx.fill(side);
+                    }
+                    ctx.fillStyle = ink[c];
+                    ctx.fillRect(0, 0, size, size);
+                    ctx.restore();
+                });
+            }
+            source.decode().then(() => {
+                drawPrint();
+                pixels();
+                window.__socialPreviewReady = true;
+            });
+        </script>
+    </body>
+</html>

@@ -1,4 +1,4 @@
-# <img src="content/logo.png" alt="Kromacut logo" width="40" height="40" align="absmiddle"> Kromacut
+# <img src="assets/brand/logo.png" alt="Kromacut logo" width="40" height="40" align="absmiddle"> Kromacut
 
 **Turn images into multicolor 3D prints.** Prepare artwork, plan filament layers, and export STL or 3MF models with a free, open-source app for your browser, Windows, macOS, and Linux.
 
@@ -11,36 +11,36 @@
 <table>
   <tr>
     <td align="center" valign="top" width="50%">
-      <a href="content/community/titan-finished.jpg"><img src="content/community/titan-finished.jpg" alt="Finished Titan layered print with golden yellow and orange wave reflections on a dark background" width="52%" /></a><br>
+      <a href="assets/community/titan-finished.jpg"><img src="assets/community/titan-finished.jpg" alt="Finished Titan layered print with golden yellow and orange wave reflections on a dark background" width="52%" /></a><br>
       <strong>Titan</strong><br>
       <sub>vycdev | <a href="https://www.jpl.nasa.gov/images/titan-jpl-travel-poster/">NASA/JPL artwork</a></sub>
     </td>
     <td align="center" valign="top" width="50%">
-      <a href="content/community/hobbits-and-dragons-1.jpg"><img src="content/community/hobbits-and-dragons-1.jpg" alt="A colorful Hobbits and Dragons layered 3D print" width="100%" /></a><br>
+      <a href="assets/community/hobbits-and-dragons-1.jpg"><img src="assets/community/hobbits-and-dragons-1.jpg" alt="A colorful Hobbits and Dragons layered 3D print" width="100%" /></a><br>
       <strong>Hobbits and Dragons</strong><br>
       <sub><a href="https://www.reddit.com/r/kromacut/comments/1vum7om/hobbits_and_dragons/">u/ominaex25</a></sub>
     </td>
   </tr>
   <tr>
     <td align="center" valign="top" width="50%">
-      <a href="content/community/batmanga-finished.jpg"><img src="content/community/batmanga-finished.jpg" alt="Finished Batmanga layered print with a yellow Japanese title, tan background, and black-and-gray Batman figure" width="51%" /></a><br>
+      <a href="assets/community/batmanga-finished.jpg"><img src="assets/community/batmanga-finished.jpg" alt="Finished Batmanga layered print with a yellow Japanese title, tan background, and black-and-gray Batman figure" width="51%" /></a><br>
       <strong>Batmanga</strong><br>
       <sub>vycdev | <a href="https://m.media-amazon.com/images/I/81rOZq5ZgqL._AC_UF1000,1000_QL80_.jpg">Jiro Kuwata / DC artwork</a></sub>
     </td>
     <td align="center" valign="top" width="50%">
-      <a href="content/community/king-of-hearts.jpg"><img src="content/community/king-of-hearts.jpg" alt="A multicolor layered King of Hearts playing-card print" width="100%" /></a><br>
+      <a href="assets/community/king-of-hearts.jpg"><img src="assets/community/king-of-hearts.jpg" alt="A multicolor layered King of Hearts playing-card print" width="100%" /></a><br>
       <strong>King of Hearts</strong><br>
       <sub>vycdev</sub>
     </td>
   </tr>
   <tr>
     <td align="center" valign="top" width="50%">
-      <a href="content/community/naruto-finished.jpg"><img src="content/community/naruto-finished.jpg" alt="Finished Naruto layered print with yellow hair, orange clothing, and a lavender-blue sky" width="48%" /></a><br>
+      <a href="assets/community/naruto-finished.jpg"><img src="assets/community/naruto-finished.jpg" alt="Finished Naruto layered print with yellow hair, orange clothing, and a lavender-blue sky" width="48%" /></a><br>
       <strong>Naruto</strong><br>
       <sub>vycdev | <a href="https://in.pinterest.com/pin/169870217190172931/">Artwork source</a></sub>
     </td>
     <td align="center" valign="top" width="50%">
-      <a href="content/community/hope-finished.jpg"><img src="content/community/hope-finished.jpg" alt="Finished layered Hope poster print showing orange and purple-blue color shifts" width="100%" /></a><br>
+      <a href="assets/community/hope-finished.jpg"><img src="assets/community/hope-finished.jpg" alt="Finished layered Hope poster print showing orange and purple-blue color shifts" width="100%" /></a><br>
       <strong>Hope poster</strong><br>
       <sub>vycdev</sub>
     </td>
@@ -64,7 +64,7 @@
 <table>
   <tr>
     <td align="center" valign="top" width="50%">
-      <a href="https://youtu.be/NnaTVuJ2Sps"><img src="content/tutorial-thumbnail.png" alt="Watch the Kromacut tutorial on YouTube" width="100%" /></a><br>
+      <a href="https://youtu.be/NnaTVuJ2Sps"><img src="assets/screenshots/tutorial-thumbnail.png" alt="Watch the Kromacut tutorial on YouTube" width="100%" /></a><br>
       <strong><a href="https://youtu.be/NnaTVuJ2Sps">Image to 3D print tutorial</a></strong>
     </td>
     <td align="center" valign="top" width="50%">
@@ -174,7 +174,7 @@ Read [AGENTS.md](AGENTS.md) for repository guidance and testing expectations. Th
 
 ## Awards
 
-<a href="https://www.snapmaker.com/innovation-fund"><img src="content/badges/innovation-fund-badge.png" alt="Snapmaker Innovation Fund Winner" width="315" height="72"></a>
+<a href="https://www.snapmaker.com/innovation-fund"><img src="assets/brand/badges/innovation-fund-badge.png" alt="Snapmaker Innovation Fund Winner" width="315" height="72"></a>
 
 ## License
 

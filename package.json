@@ -5,7 +5,7 @@
     "license": "AGPL-3.0-only",
     "type": "module",
     "bin": {
-        "kromacut": "bin/kromacut.mjs"
+        "kromacut": "cli/kromacut.mjs"
     },
     "engines": {
         "node": ">=22.18.0"
@@ -38,25 +38,25 @@
         "benchmark:mesh-budget": "node --no-warnings --experimental-strip-types tests/benchmark/meshTriangleBudget.ts",
         "profile:calibrated": "node scripts/profile-calibrated.mjs",
         "profile:compare": "node scripts/compare-calibrated-profiles.mjs",
-        "test:e2e": "playwright test --grep @smoke",
+        "test:e2e": "playwright test --config tests/e2e/config/playwright.config.ts --grep @smoke",
         "test:e2e:all": "node scripts/run-e2e-suites.mjs",
         "check:e2e": "node scripts/run-e2e-suites.mjs --check",
         "test:docs": "node --no-warnings --experimental-strip-types --test tests/docsContent.test.ts",
-        "test:e2e:docs": "playwright test --config playwright.docs.config.ts",
-        "test:e2e:not-found": "playwright test --config playwright.not-found.config.ts",
-        "test:e2e:landing": "playwright test --config playwright.landing.config.ts",
-        "test:e2e:privacy": "playwright test --config playwright.privacy.config.ts",
-        "test:e2e:terms": "playwright test --config playwright.terms.config.ts",
-        "test:e2e:firefox": "playwright test --config playwright.firefox.config.ts",
-        "test:e2e:webview2": "playwright test --config playwright.webview2.config.ts",
-        "test:e2e:matrix": "playwright test --grep @matrix",
-        "test:e2e:stress": "playwright test --grep @stress",
-        "test:e2e:full": "playwright test --grep @full",
-        "test:e2e:ui": "playwright test --ui",
+        "test:e2e:docs": "playwright test --config tests/e2e/config/playwright.docs.config.ts",
+        "test:e2e:not-found": "playwright test --config tests/e2e/config/playwright.not-found.config.ts",
+        "test:e2e:landing": "playwright test --config tests/e2e/config/playwright.landing.config.ts",
+        "test:e2e:privacy": "playwright test --config tests/e2e/config/playwright.privacy.config.ts",
+        "test:e2e:terms": "playwright test --config tests/e2e/config/playwright.terms.config.ts",
+        "test:e2e:firefox": "playwright test --config tests/e2e/config/playwright.firefox.config.ts",
+        "test:e2e:webview2": "playwright test --config tests/e2e/config/playwright.webview2.config.ts",
+        "test:e2e:matrix": "playwright test --config tests/e2e/config/playwright.config.ts --grep @matrix",
+        "test:e2e:stress": "playwright test --config tests/e2e/config/playwright.config.ts --grep @stress",
+        "test:e2e:full": "playwright test --config tests/e2e/config/playwright.config.ts --grep @full",
+        "test:e2e:ui": "playwright test --config tests/e2e/config/playwright.config.ts --ui",
         "check:i18n": "node scripts/check-i18n-ui.mjs && node scripts/check-translations.mjs && node scripts/check-release-notes.mjs && node scripts/check-diagram-layout.mjs",
         "test:i18n": "node --no-warnings --experimental-strip-types --test tests/i18n.test.ts tests/i18nExports.test.ts",
-        "test:e2e:i18n": "playwright test --config playwright.i18n.config.ts",
-        "test:e2e:i18n:build": "playwright test --config playwright.i18n-build.config.ts",
+        "test:e2e:i18n": "playwright test --config tests/e2e/config/playwright.i18n.config.ts",
+        "test:e2e:i18n:build": "playwright test --config tests/e2e/config/playwright.i18n-build.config.ts",
         "i18n:fit-diagrams": "node --no-warnings --experimental-strip-types scripts/fit-translated-diagrams.mjs",
         "lint": "eslint . --ext .ts,.tsx --max-warnings=0",
         "lint:fix": "eslint . --ext .ts,.tsx --fix",
@@ -118,5 +118,33 @@
         "typescript": "~5.8.3",
         "typescript-eslint": "^8.39.1",
         "vite": "^7.1.2"
+    },
+    "prettier": {
+        "printWidth": 100,
+        "singleQuote": true,
+        "trailingComma": "es5",
+        "tabWidth": 4,
+        "semi": true
+    },
+    "knip": {
+        "entry": [
+            "src/workers/*.ts",
+            "cli/*.mjs",
+            "scripts/*.{mjs,ts}",
+            "tests/**/*.test.ts",
+            "tests/benchmark/*.ts",
+            "tests/e2e/**/*.ts",
+            "tests/helpers/*.mjs"
+        ],
+        "project": [
+            "src/**/*.{ts,tsx}",
+            "cli/**/*.{ts,mjs}",
+            "scripts/**/*.{mjs,ts}",
+            "tests/**/*.{ts,mjs}",
+            "*.config.ts"
+        ],
+        "ignoreDependencies": [
+            "tailwindcss"
+        ]
     }
 }

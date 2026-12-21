@@ -80,7 +80,7 @@ jobs:
                       esac
                       case "$file" in
                           # Repository documentation the app never reads. src/docs is the app's.
-                          docs/* | LICENSE) ;;
+                          docs/* | LICENSE | .claude/CLAUDE.md) ;;
                           */*) e2e=true ;;
                           *.md) ;;
                           *) e2e=true ;;
