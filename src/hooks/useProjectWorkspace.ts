@@ -14,6 +14,8 @@ import {
 
 interface Options {
     blocked: boolean;
+    /** File name for a project without a name. */
+    untitled: string;
     imageCanvas: HTMLCanvasElement | null;
     captureSettings: () => ProjectState;
     /** The undo history to save, or undefined for none. */
@@ -34,18 +36,19 @@ interface Options {
 }
 
 /** A file name from the project name, without characters file systems refuse. */
-function projectFileName(name: string) {
+function projectFileName(name: string, untitled: string) {
     return `${
         Array.from(name)
             .filter((c) => c.charCodeAt(0) >= 32)
             .join('')
             .replace(/[<>:"/\\|?*]/g, '_')
-            .trim() || 'Kromacut'
+            .trim() || untitled
     }.kproj`;
 }
 
 export function useProjectWorkspace({
     blocked,
+    untitled,
     imageCanvas,
     captureSettings,
     captureHistory,
@@ -55,7 +58,7 @@ export function useProjectWorkspace({
     onSaved,
     onSaveStart,
 }: Options) {
-    const [name, setName] = useState('Kromacut');
+    const [name, setName] = useState('');
     const inFlight = useRef(false);
 
     const capture = async (): Promise<ProjectFile> => {
@@ -88,7 +91,7 @@ export function useProjectWorkspace({
             onRestoringChange(false);
         }
         const saved = await saveBlobToFile(archive, {
-            defaultFileName: projectFileName(name),
+            defaultFileName: projectFileName(name, untitled),
             extension: 'kproj',
             filterName: messageCode('messages:files.project'),
         });

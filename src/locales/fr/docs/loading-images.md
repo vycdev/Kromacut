@@ -19,7 +19,7 @@ Kromacut démarre sans image, et les outils d’image apparaissent une fois qu�
 
 | Commande | Effet |
 | ------------------- | ----------------------------------------------------------------------------------------- |
-| Molette | Zoome autour du pointeur. Cela change uniquement la vue, pas la résolution ni les dimensions d’impression. |
+| Molette | Zoome autour du pointeur. Cela change uniquement la vue, pas la résolution ni les dimensions d’impression. Les boutons dans le coin zooment aussi, et **Ajuster l’image à la vue** affiche de nouveau l’image entière. Sur un écran tactile, pincez pour zoomer. |
 | Glisser avec le bouton gauche | Déplace la vue lorsqu’aucun outil de retouche n’est actif. |
 | Glisser avec le bouton central | Déplace la vue même lorsqu’un outil de retouche est actif. |
 | Afficher/masquer le damier | Affiche un motif derrière les pixels transparents. Ce motif ne fait partie ni de l’image ni de l’impression. |
@@ -122,7 +122,7 @@ Il n’existe pas de sélection automatique du sujet ni de suppression d’arri�
 
 ## Enregistrer et ouvrir des projets
 
-**Enregistrer le projet** regroupe l’image, les réglages, la quantification, les palettes cochées, les paramètres d’impression et les filaments de travail dans un fichier `.kproj`. Confirmez **Ouvrir un projet** pour remplacer la session. Une palette personnalisée manquante est copiée dans la bibliothèque. Les paramètres d’impression par défaut sont conservés.
+Le nom du projet se trouve en haut de la fenêtre ou, sur téléphone, au-dessus des commandes. Cliquez dessus pour enregistrer, ouvrir ou renommer le projet. Un point bleu signale des modifications de l’image qui ne sont encore dans aucun fichier de projet. **Enregistrer le projet** regroupe l’image, les réglages, la quantification, les palettes cochées, les paramètres d’impression et les filaments de travail dans un fichier `.kproj`. Confirmez **Ouvrir un projet** pour remplacer la session. Une palette personnalisée manquante est copiée dans la bibliothèque. Les paramètres d’impression par défaut sont conservés.
 
 Les projets conservent aussi l’historique d’annulation 2D : jusqu’aux 30 dernières étapes d’annulation et 30 de rétablissement. La plupart des modifications sont enregistrées sous forme de l’opération et de ses réglages plutôt que d’une copie de l’image, et alourdissent donc peu le fichier. La plus ancienne étape conservée est enregistrée comme image, et les retouches n’enregistrent que les pixels modifiés. Après l’ouverture, **Annuler** et **Rétablir** reconstruisent chaque étape en répétant sa modification. La première annulation après l’ouverture rejoue toutes les étapes précédentes, ce qui peut prendre du temps sur les grandes images ; les suivantes sont immédiates.
 

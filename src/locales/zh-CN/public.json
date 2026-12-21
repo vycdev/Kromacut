@@ -172,7 +172,13 @@
         "headingLink": "链接到{{title}}",
         "loading": "正在加载文档…",
         "loadFailed": "无法加载此翻译。请重试。",
-        "retry": "重试"
+        "retry": "重试",
+        "search": "搜索指南",
+        "clearSearch": "清除搜索",
+        "noResults": "没有结果。",
+        "searchFailed": "无法加载指南。请重试。",
+        "resultCount_one": "{{count, number}}个结果",
+        "resultCount_other": "{{count, number}}个结果"
     },
     "awards": {
         "eyebrow": "荣誉",

@@ -150,3 +150,19 @@ export async function nudgeAdjustment(page: Page): Promise<void> {
         page.getByRole('button', { name: 'Apply adjustments', exact: true })
     ).toBeEnabled();
 }
+
+/** Chooses an item of the project title's menu: Save project, Open project or Rename. */
+export async function chooseProjectAction(page: Page, name: string): Promise<void> {
+    await page.getByTestId('project-menu').click();
+    await page.getByRole('button', { name, exact: true }).click();
+}
+
+/** Renames the project from its title's menu. */
+export async function renameProject(page: Page, name: string): Promise<void> {
+    await chooseProjectAction(page, 'Rename');
+    const field = page.getByRole('textbox', { name: 'Project name' });
+    await expect(field).toBeFocused();
+    await field.fill(name);
+    await field.press('Enter');
+    await expect(page.getByTestId('project-menu')).toContainText(name);
+}

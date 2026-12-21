@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
@@ -154,26 +155,64 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
                     />
                 }
             >
-                <div className="space-y-4">
-                    {defs.map((s) => {
-                        const displayVal = values[s.key];
-                        const isDefault = displayVal === s.default;
-                        return (
-                            <div key={s.key} className="space-y-2">
-                                <div className="flex justify-between items-center text-sm gap-2">
-                                    <span className="font-medium text-foreground">
+                {/* One line per slider: name, slider, value. The value column keeps its width, so a
+                slider never moves while it is dragged. A narrow panel puts the slider below. */}
+                <div className="@container">
+                    <div className="space-y-4 @min-[20rem]:grid @min-[20rem]:grid-cols-[fit-content(8.5rem)_minmax(0,1fr)_auto] @min-[20rem]:items-center @min-[20rem]:gap-x-3 @min-[20rem]:gap-y-1.5 @min-[20rem]:space-y-0">
+                        {defs.map((s) => {
+                            const displayVal = values[s.key];
+                            const isDefault = displayVal === s.default;
+                            const unit = s.unitKey ? t(s.unitKey) : s.unit;
+                            const withUnit = (value: number) =>
+                                unit ? `${value} ${unit}` : String(value);
+                            return (
+                                <div
+                                    key={s.key}
+                                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 @min-[20rem]:contents"
+                                >
+                                    <span className="text-sm font-medium text-foreground">
                                         {t(s.labelKey)}
                                     </span>
-                                    <div className="flex items-center gap-2 [&>button:disabled]:invisible">
-                                        <span
-                                            className={`rounded-full px-2 py-1 text-xs ${isDefault ? 'font-medium tabular-nums text-muted-foreground' : 'bg-primary/10 text-primary font-mono font-semibold'}`}
-                                        >
-                                            {displayVal}
-                                            {s.unitKey
-                                                ? ` ${t(s.unitKey)}`
-                                                : s.unit
-                                                  ? ` ${s.unit}`
-                                                  : ''}
+                                    <Slider
+                                        centered
+                                        className="col-span-2 row-start-2 @min-[20rem]:col-span-1 @min-[20rem]:row-start-auto"
+                                        aria-label={t(s.labelKey)}
+                                        disabled={disabled}
+                                        min={s.min}
+                                        max={s.max}
+                                        step={s.step}
+                                        value={[displayVal]}
+                                        onValueChange={(val) => {
+                                            if (!draggingRef.current) {
+                                                draggingRef.current = true;
+                                            }
+                                            scheduleSet(s.key, val[0]);
+                                        }}
+                                        onPointerDown={() => {
+                                            draggingRef.current = true;
+                                        }}
+                                        onPointerUp={() => handlePointerUp()}
+                                        onBlur={handleBlur}
+                                    />
+                                    <div className="flex items-center justify-end gap-1 [&>button:disabled]:invisible">
+                                        <span className="grid justify-items-end text-xs whitespace-nowrap tabular-nums">
+                                            <span
+                                                className={cn(
+                                                    'col-start-1 row-start-1 rounded-full px-2 py-1',
+                                                    isDefault
+                                                        ? 'font-medium text-muted-foreground'
+                                                        : 'bg-primary/10 font-semibold text-primary'
+                                                )}
+                                            >
+                                                {withUnit(displayVal)}
+                                            </span>
+                                            {/* Reserves the widest value, so the sliders never move. */}
+                                            <span
+                                                className="invisible col-start-1 row-start-1 h-0 px-2 font-semibold"
+                                                aria-hidden
+                                            >
+                                                {withUnit(s.min + s.step)}
+                                            </span>
                                         </span>
                                         <ResetButton
                                             size="sm"
@@ -192,29 +231,9 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
                                         />
                                     </div>
                                 </div>
-                                <Slider
-                                    centered
-                                    aria-label={t(s.labelKey)}
-                                    disabled={disabled}
-                                    min={s.min}
-                                    max={s.max}
-                                    step={s.step}
-                                    value={[displayVal]}
-                                    onValueChange={(val) => {
-                                        if (!draggingRef.current) {
-                                            draggingRef.current = true;
-                                        }
-                                        scheduleSet(s.key, val[0]);
-                                    }}
-                                    onPointerDown={() => {
-                                        draggingRef.current = true;
-                                    }}
-                                    onPointerUp={() => handlePointerUp()}
-                                    onBlur={handleBlur}
-                                />
-                            </div>
-                        );
-                    })}
+                            );
+                        })}
+                    </div>
                 </div>
                 <div className="h-px bg-border/50 my-4" />
                 <Button

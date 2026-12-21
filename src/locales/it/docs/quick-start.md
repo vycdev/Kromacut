@@ -75,7 +75,7 @@ Dopo il calcolo, verifica transizioni e affidabilità prima di esportare. Una ba
 
 Fai clic su **Crea modello 3D**. Quando appare, usa **Anteprima strati** per vedere la costruzione dal basso verso l’alto.
 
-Apri il menu di download e scegli **Scarica STL** o **Scarica 3MF**. Copia le **Istruzioni di stampa** per conservare colore iniziale, strati di cambio e impostazioni consigliate.
+Dopo la creazione, **Scarica 3MF** prende il posto di **Crea modello 3D** finché non cambi un’impostazione. Per un STL, apri il menu di download nella barra dell’anteprima e scegli **Scarica STL**. Copia le **Istruzioni di stampa** per conservare colore iniziale, strati di cambio e impostazioni consigliate.
 
 Nell’app desktop, **Apri nello slicer** nello stesso menu esporta il 3MF e lo apre direttamente nello slicer. Se salvi uno slicer specifico anziché **Predefinita di sistema**, la voce di menu ne mostra il nome, ad esempio **Apri in Bambu Studio**. Vedi [Salvare e annullare](generating-exporting-output#saving-and-cancelling).
 

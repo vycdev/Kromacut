@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface ProjectMarker {
     imageSrc: string | null;
@@ -22,9 +22,8 @@ export function useUnsavedProject(
     const latest = useRef({ imageSrc, past: past.length, future: future.length });
     // null: never saved, so any history is unsaved.
     const clean = useRef<ProjectMarker | null>(null);
-    useEffect(() => {
-        latest.current = { imageSrc, past: past.length, future: future.length };
-    }, [imageSrc, past, future]);
+    /** `hasUnsavedChanges`, for display. */
+    const [unsaved, setUnsaved] = useState(false);
 
     const hasUnsavedChanges = useCallback(() => {
         const now = latest.current;
@@ -39,6 +38,10 @@ export function useUnsavedProject(
         if (!now.imageSrc) return !sameSteps && (now.past > 0 || now.future > 0);
         return marker.imageSrc !== now.imageSrc || !sameSteps;
     }, [editCount]);
+    useEffect(() => {
+        latest.current = { imageSrc, past: past.length, future: future.length };
+        setUnsaved(hasUnsavedChanges());
+    }, [imageSrc, past, future, hasUnsavedChanges]);
 
     /** The state a save starts from; pass it to `markClean` when the save lands. */
     const snapshot = useCallback(
@@ -46,9 +49,13 @@ export function useUnsavedProject(
         [editCount]
     );
     /** The project matches `marker`: what a save started from. */
-    const markClean = useCallback((marker: unknown) => {
-        if (marker && typeof marker === 'object') clean.current = marker as ProjectMarker;
-    }, []);
+    const markClean = useCallback(
+        (marker: unknown) => {
+            if (marker && typeof marker === 'object') clean.current = marker as ProjectMarker;
+            setUnsaved(hasUnsavedChanges());
+        },
+        [hasUnsavedChanges]
+    );
     /** A workspace just replaced with this image and step counts is the saved state. */
     const markReplaced = useCallback(
         (imageSrc: string, past: number, future: number) => {
@@ -57,5 +64,5 @@ export function useUnsavedProject(
         [editCount]
     );
 
-    return { hasUnsavedChanges, snapshot, markClean, markReplaced };
+    return { unsaved, hasUnsavedChanges, snapshot, markClean, markReplaced };
 }

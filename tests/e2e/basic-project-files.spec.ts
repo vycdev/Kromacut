@@ -12,6 +12,8 @@ import {
     resizeApply,
     swatchTitles,
     undoButton,
+    chooseProjectAction,
+    renameProject,
 } from './helpers/workspace';
 import { build3DModel } from './helpers/model3d';
 import { downloadedPalette, routeCommunityCatalog } from './helpers/community';
@@ -89,12 +91,12 @@ test('@smoke projects save the working image and settings and restore without ch
     const input = page.getByTestId('image-file-input');
     await input.setInputFiles(await image(page, 23, 17));
     await expect(canvasSize(page, '23 × 17 px')).toBeVisible();
-    await page.getByRole('textbox', { name: 'Project name' }).fill('Round trip');
+    await renameProject(page, 'Round trip');
     await page.locator('#final-colors').fill('9');
     await page.locator('#final-colors').blur();
 
     const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Save project', exact: true }).click();
+    await chooseProjectAction(page, 'Save project');
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe('Round trip.kproj');
     const bytes = await readFile((await download.path())!);
@@ -208,7 +210,7 @@ test('@smoke missing supplier palettes survive offline saves and reconnect witho
     );
     await expect(page.getByText('Project opened. Rebuild 3D when needed.')).toBeVisible();
     const download = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Save project', exact: true }).click();
+    await chooseProjectAction(page, 'Save project');
     const saved = await decodeProject(
         new Blob([new Uint8Array(await readFile((await (await download).path())!))])
     );
@@ -386,7 +388,7 @@ test('@smoke an opened project keeps its adjustments and 3D options, and default
     await expect(page.getByTestId('autopaint-region-stacks-max-filaments')).toHaveValue('3');
 
     const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Save project', exact: true }).click();
+    await chooseProjectAction(page, 'Save project');
     const saved = await decodeProject(
         new Blob([new Uint8Array(await readFile((await (await downloadPromise).path())!))])
     );
@@ -496,8 +498,7 @@ test('@smoke projects save undo steps as edits and rebuild them exactly on Undo 
             [5, 5, 6, 6, '#F0E020'],
         ])
     );
-    const size = (text: string) =>
-        canvasSize(page, `${text.replace('×', ' × ')} px`);
+    const size = (text: string) => canvasSize(page, `${text.replace('×', ' × ')} px`);
     await expect(size('40×30')).toBeVisible();
     await expect(undoButton(page)).toBeDisabled();
 
@@ -521,7 +522,7 @@ test('@smoke projects save undo steps as edits and rebuild them exactly on Undo 
     await expect(size('20×15')).toBeVisible();
 
     const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Save project', exact: true }).click();
+    await chooseProjectAction(page, 'Save project');
     const download = await downloadPromise;
     const bytes = await readFile((await download.path())!);
     const stored = await decodeProject(new Blob([new Uint8Array(bytes)]));
@@ -587,8 +588,7 @@ test('@smoke a new image asks before replacing unsaved changes', async ({ page }
     await page.goto('/app');
     const input = page.getByTestId('image-file-input');
     await input.setInputFiles(await image(page, 24, 16));
-    const size = (text: string) =>
-        canvasSize(page, `${text.replace('×', ' × ')} px`);
+    const size = (text: string) => canvasSize(page, `${text.replace('×', ' × ')} px`);
     await expect(size('24×16')).toBeVisible();
     // Loading an image alone is not an unsaved change.
     await input.setInputFiles(await image(page, 22, 16));
@@ -703,7 +703,7 @@ test('@smoke a saved narrow-region merge replays exactly on Redo', async ({ page
     await expect(redoButton(page)).toBeEnabled();
 
     const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Save project', exact: true }).click();
+    await chooseProjectAction(page, 'Save project');
     const bytes = await readFile((await (await downloadPromise).path())!);
     const stored = await decodeProject(new Blob([new Uint8Array(bytes)]));
     expect(stored.history?.future[0]).toMatchObject({
@@ -732,8 +732,7 @@ test('@smoke an edit after Undo replaces saved redo steps and counts as unsaved'
     await page.goto('/app');
     const input = page.getByTestId('image-file-input');
     await input.setInputFiles(await image(page, 40, 30));
-    const size = (text: string) =>
-        canvasSize(page, `${text.replace('×', ' × ')} px`);
+    const size = (text: string) => canvasSize(page, `${text.replace('×', ' × ')} px`);
     await expect(size('40×30')).toBeVisible();
     await resizeApply(page).click();
     await expect(size('20×15')).toBeVisible();
@@ -742,7 +741,7 @@ test('@smoke an edit after Undo replaces saved redo steps and counts as unsaved'
     await undoButton(page).click();
     await expect(size('20×15')).toBeVisible();
     const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Save project', exact: true }).click();
+    await chooseProjectAction(page, 'Save project');
     await downloadPromise;
 
     // Another edit replaces the saved redo step; Undo then leaves as many steps as were saved.
@@ -758,8 +757,7 @@ test('@smoke an edit after Undo replaces saved redo steps and counts as unsaved'
 test('@smoke Undo after Remove image rebuilds an opened project step', async ({ page }) => {
     await page.goto('/app');
     await page.getByTestId('image-file-input').setInputFiles(await image(page, 40, 30));
-    const size = (text: string) =>
-        canvasSize(page, `${text.replace('×', ' × ')} px`);
+    const size = (text: string) => canvasSize(page, `${text.replace('×', ' × ')} px`);
     await expect(size('40×30')).toBeVisible();
     for (const next of ['20×15', '10×8', '5×4']) {
         await resizeApply(page).click();
@@ -768,7 +766,7 @@ test('@smoke Undo after Remove image rebuilds an opened project step', async ({ 
     await undoButton(page).click();
     await expect(size('10×8')).toBeVisible();
     const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Save project', exact: true }).click();
+    await chooseProjectAction(page, 'Save project');
     const bytes = await readFile((await (await downloadPromise).path())!);
 
     await page.getByTestId('project-file-input').setInputFiles({
@@ -798,15 +796,14 @@ test('@smoke removing the image of a project opened at its first step leaves not
     await page.goto('/app');
     const input = page.getByTestId('image-file-input');
     await input.setInputFiles(await image(page, 40, 30));
-    const size = (text: string) =>
-        canvasSize(page, `${text.replace('×', ' × ')} px`);
+    const size = (text: string) => canvasSize(page, `${text.replace('×', ' × ')} px`);
     await expect(size('40×30')).toBeVisible();
     await resizeApply(page).click();
     await expect(size('20×15')).toBeVisible();
     await undoButton(page).click();
     await expect(size('40×30')).toBeVisible();
     const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Save project', exact: true }).click();
+    await chooseProjectAction(page, 'Save project');
     const bytes = await readFile((await (await downloadPromise).path())!);
     await page.getByTestId('project-file-input').setInputFiles({
         name: 'first.kproj',

@@ -174,7 +174,14 @@
     "headingLink": "Link către {{title}}",
     "loading": "Se încarcă documentația…",
     "loadFailed": "Această traducere nu a putut fi încărcată. Încearcă din nou.",
-    "retry": "Încearcă din nou"
+    "retry": "Încearcă din nou",
+    "search": "Caută în ghiduri",
+    "clearSearch": "Șterge căutarea",
+    "noResults": "Niciun rezultat.",
+    "searchFailed": "Ghidurile nu au putut fi încărcate. Încearcă din nou.",
+    "resultCount_one": "{{count, number}} rezultat",
+    "resultCount_other": "{{count, number}} de rezultate",
+    "resultCount_few": "{{count, number}} rezultate"
   },
   "awards": {
     "eyebrow": "Recunoaștere",

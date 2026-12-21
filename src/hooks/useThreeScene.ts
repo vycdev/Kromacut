@@ -8,6 +8,7 @@ import {
     orthographicFromPerspective,
     syncPerspectiveFromOrthographic,
 } from '../lib/cameraProjection.ts';
+import { createPrintBed } from '../lib/printBed.ts';
 
 export function useThreeScene(
     mountRef: React.RefObject<HTMLDivElement | null>,
@@ -37,6 +38,13 @@ export function useThreeScene(
     const requestRender = useCallback(() => requestRenderRef.current?.(), []);
     const switchCamera = useCallback((isOrtho: boolean) => switchCameraRef.current?.(isOrtho), []);
     const frameModel = useCallback((model: THREE.Box3) => frameModelRef.current?.(model), []);
+    /** Returns the camera to the first view of the current model. */
+    const fitView = useCallback(() => {
+        const model = cameraBoundsRef.current;
+        if (!model) return;
+        frameModelRef.current?.(model);
+        requestRenderRef.current?.();
+    }, []);
 
     useEffect(() => {
         const el = mountRef.current;
@@ -84,6 +92,8 @@ export function useThreeScene(
                 const isDarkMode = document.documentElement.classList.contains('dark');
                 scene.background = new THREE.Color(isDarkMode ? 0x0b0c0d : 0xffffff);
                 sceneRef.current = scene;
+                const bed = createPrintBed(isDarkMode);
+                scene.add(bed.object);
 
                 const camera = new THREE.PerspectiveCamera(
                     45,
@@ -159,6 +169,11 @@ export function useThreeScene(
                 const requestRender = () => {
                     if (!rendererRef.current || !sceneRef.current || !cameraRef.current) return;
                     updateControls();
+                    bed.object.visible =
+                        cameraBoundsRef.current !== null &&
+                        modelGroup.children.length > 0 &&
+                        // Seen from below, the grid would cover the print's face.
+                        cameraRef.current.position.z > cameraBoundsRef.current.min.z;
                     rendererRef.current.render(sceneRef.current, cameraRef.current);
                 };
                 requestRenderRef.current = requestRender;
@@ -203,6 +218,7 @@ export function useThreeScene(
                         matchOrthographicToPerspective(cam, persp, ctrl.target, aspect);
                     }
                     cameraBoundsRef.current = model.clone();
+                    bed.place(model);
                     updateControls();
                 };
                 frameModelRef.current = frameModel;
@@ -235,6 +251,7 @@ export function useThreeScene(
                             isDarkMode ? 0x0b0c0d : 0xffffff
                         );
                     }
+                    bed.setDark(isDarkMode);
                     requestRender();
                 };
 
@@ -247,10 +264,7 @@ export function useThreeScene(
                 });
 
                 const animate = () => {
-                    if (activeRef.current) {
-                        updateControls();
-                        if (cameraRef.current) renderer.render(scene, cameraRef.current);
-                    }
+                    if (activeRef.current) requestRender();
                     rafRef.current = requestAnimationFrame(animate);
                 };
                 rafRef.current = requestAnimationFrame(animate);
@@ -263,6 +277,7 @@ export function useThreeScene(
                     discardModel(modelGroup);
                     controls.dispose();
                     material.dispose();
+                    bed.dispose();
                     renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
                     renderer.domElement.removeEventListener(
                         'webglcontextrestored',
@@ -306,6 +321,7 @@ export function useThreeScene(
         requestRender,
         switchCamera,
         frameModel,
+        fitView,
         sceneReady,
         previewFailure,
     } as const;

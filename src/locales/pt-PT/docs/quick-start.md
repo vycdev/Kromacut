@@ -75,7 +75,7 @@ Após o cálculo, verifique zonas de transição e detalhes de confiança antes 
 
 Clique em **Gerar modelo 3D**. Quando aparecer, use **Pré-visualização de camadas** para examinar a construção de baixo para cima.
 
-Abra o menu de transferência e escolha **Transferir STL** ou **Transferir 3MF**. Copie depois as **Instruções de impressão** para ter a cor inicial, camadas de troca e definições recomendadas do laminador.
+Depois de gerar o modelo, **Transferir 3MF** ocupa o lugar de **Gerar modelo 3D** até alterar uma definição. Para um STL, abra o menu de transferência na barra de pré-visualização e escolha **Transferir STL**. Copie depois as **Instruções de impressão** para ter a cor inicial, camadas de troca e definições recomendadas do laminador.
 
 Na aplicação de ambiente de trabalho, **Abrir no laminador**, no mesmo menu, exporta o 3MF e abre-o diretamente no seu laminador. Se guardar um laminador específico em vez de **Predefinição do sistema**, a opção do menu mostra o respetivo nome, por exemplo **Abrir no Bambu Studio**. Consulte [Guardar e cancelar](generating-exporting-output#saving-and-cancelling).
 

@@ -239,7 +239,11 @@
     "dragToChangeTheWrapWidth": "Trage pentru a schimba lățimea de încadrare a textului",
     "resizeTextBox": "Redimensionează caseta de text",
     "imageDimensions": "{{width}} × {{height}} px",
-    "imageAndCropDimensions": "{{width}} × {{height}} px · Decupaj: {{cropWidth}} × {{cropHeight}} px"
+    "imageAndCropDimensions": "{{width}} × {{height}} px · Decupaj: {{cropWidth}} × {{cropHeight}} px",
+    "zoom": "Zoom",
+    "zoomIn": "Mărește",
+    "zoomOut": "Micșorează",
+    "fit": "Încadrează imaginea"
   },
   "previewActions": {
     "scrollToolsLeft": "Derulează instrumentele spre stânga",
@@ -460,7 +464,11 @@
     "unsavedDiscard": "Nu salva",
     "unsavedCannotSave": "Proiectul nu poate fi salvat acum, de exemplu în timpul decupării, al construirii modelului 3D sau cât timp se verifică altă imagine. Anulează ca să termini întâi, sau continuă fără salvare.",
     "openError": "Acest fișier nu este un proiect Kromacut sau este deteriorat. Sesiunea curentă a fost păstrată.",
-    "imageTooLarge": "Proiectele păstrează imagini de până la 16,7 megapixeli, deci aceasta nu poate fi salvată. Redimensioneaz-o mai întâi."
+    "imageTooLarge": "Proiectele păstrează imagini de până la 16,7 megapixeli, deci aceasta nu poate fi salvată. Redimensioneaz-o mai întâi.",
+    "untitled": "Fără titlu",
+    "unsaved": "Modificări nesalvate",
+    "rename": "Redenumește",
+    "menu": "Proiect: {{name}}"
   },
   "nozzlePreview": {
     "title": "Previzualizare după diametrul duzei",

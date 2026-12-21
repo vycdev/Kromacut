@@ -235,7 +235,11 @@
     "dragToChangeTheWrapWidth": "Ziehen, um die Umbruchbreite zu ändern",
     "resizeTextBox": "Größe des Textfelds ändern",
     "imageDimensions": "{{width}} × {{height}} px",
-    "imageAndCropDimensions": "{{width}} × {{height}} px · Zuschnitt: {{cropWidth}} × {{cropHeight}} px"
+    "imageAndCropDimensions": "{{width}} × {{height}} px · Zuschnitt: {{cropWidth}} × {{cropHeight}} px",
+    "zoom": "Zoom",
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern",
+    "fit": "Bild einpassen"
   },
   "previewActions": {
     "scrollToolsLeft": "Werkzeuge nach links scrollen",
@@ -344,7 +348,7 @@
     "temperature": "Temperatur",
     "tint": "Farbverschiebung",
     "clarity": "Klarheit",
-    "stops": "Blendenstufen",
+    "stops": "EV",
     "degrees": "Grad"
   },
   "sortable": {
@@ -453,7 +457,11 @@
     "unsavedDiscard": "Nicht speichern",
     "unsavedCannotSave": "Das Projekt kann gerade nicht gespeichert werden, etwa beim Zuschneiden, beim Erstellen des 3D-Modells oder während ein anderes Bild geprüft wird. Brich ab, um das zuerst abzuschließen, oder fahre ohne Speichern fort.",
     "openError": "Diese Datei ist kein Kromacut-Projekt oder sie ist beschädigt. Deine aktuelle Sitzung bleibt erhalten.",
-    "imageTooLarge": "Projekte fassen Bilder bis 16,7 Megapixel, daher kann dieses nicht gespeichert werden. Verkleinere es zuerst."
+    "imageTooLarge": "Projekte fassen Bilder bis 16,7 Megapixel, daher kann dieses nicht gespeichert werden. Verkleinere es zuerst.",
+    "untitled": "Unbenannt",
+    "unsaved": "Nicht gespeicherte Änderungen",
+    "rename": "Umbenennen",
+    "menu": "Projekt: {{name}}"
   },
   "nozzlePreview": {
     "title": "Düsengrößen-Vorschau",

@@ -235,7 +235,11 @@
         "dragToChangeTheWrapWidth": "Drag to change the wrap width",
         "resizeTextBox": "Resize text box",
         "imageDimensions": "{{width}} × {{height}} px",
-        "imageAndCropDimensions": "{{width}} × {{height}} px · Crop: {{cropWidth}} × {{cropHeight}} px"
+        "imageAndCropDimensions": "{{width}} × {{height}} px · Crop: {{cropWidth}} × {{cropHeight}} px",
+        "zoom": "Zoom",
+        "zoomIn": "Zoom in",
+        "zoomOut": "Zoom out",
+        "fit": "Fit image in view"
     },
     "previewActions": {
         "scrollToolsLeft": "Scroll tools left",
@@ -453,7 +457,11 @@
         "unsavedDiscard": "Don't save",
         "unsavedCannotSave": "The project can't be saved right now, for example while cropping, building the 3D model or checking another image. Cancel to finish that first, or continue without saving.",
         "openError": "This file isn't a Kromacut project, or it is damaged. Your current session was kept.",
-        "imageTooLarge": "Projects hold images up to 16.7 megapixels, so this one can't be saved. Resize it first."
+        "imageTooLarge": "Projects hold images up to 16.7 megapixels, so this one can't be saved. Resize it first.",
+        "untitled": "Untitled",
+        "unsaved": "Unsaved changes",
+        "rename": "Rename",
+        "menu": "Project: {{name}}"
     },
     "nozzlePreview": {
         "title": "Nozzle size preview",

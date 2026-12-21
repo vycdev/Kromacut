@@ -70,6 +70,8 @@ interface SlicerSetting {
 
 interface Props {
     modeTabs: React.ReactNode;
+    /** The project title and its menu; hidden while the guides are open. */
+    project?: React.ReactNode;
     notifications: { enabled: boolean; change: (enabled: boolean) => void };
     docsOpen: boolean;
     onBackToApp: () => void;
@@ -164,6 +166,7 @@ function SettingsSwitchRow({
 
 export const Header: React.FC<Props> = ({
     modeTabs,
+    project,
     docsOpen,
     onBackToApp,
     onOpenDocs,
@@ -335,7 +338,7 @@ export const Header: React.FC<Props> = ({
 
     return (
         <header className="h-12 flex items-center justify-between px-4 border-b border-border bg-card">
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2 max-sm:flex-none">
                 {docsOpen ? (
                     <button
                         type="button"
@@ -361,6 +364,16 @@ export const Header: React.FC<Props> = ({
                             Kromacut
                         </span>
                     </a>
+                )}
+                {project && (
+                    <div
+                        className={docsOpen ? 'hidden' : 'flex min-w-0 flex-1 items-center gap-1.5'}
+                    >
+                        <span className="text-muted-foreground/60 select-none" aria-hidden>
+                            /
+                        </span>
+                        {project}
+                    </div>
                 )}
             </div>
             {!docsOpen && <div className="w-42 max-w-3/5 sm:hidden">{modeTabs}</div>}

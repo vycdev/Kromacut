@@ -103,3 +103,16 @@ test('3MF includes the complete slab even when the slider cuts or hides it', asy
     applyPreviewLayerRange(mesh, 0, 0);
     assert.deepEqual(await readMesh(), complete);
 });
+
+test('a relief color that spans several layers grows one layer at a time', () => {
+    const { mesh, original } = slab(0.2, 0.68);
+    delete mesh.userData.kromacutFlatPaintHeightScale;
+    for (const height of [0.32, 0.44, 0.56, 0.68]) {
+        applyPreviewLayerRange(mesh, 0, height);
+        assert.equal(mesh.visible, true);
+        assert.ok(Math.abs(zBounds(mesh.geometry)[1] - height) < 1e-6, `cut at ${height}`);
+        assert.deepEqual(mesh.geometry.userData.kromacutExportGeometry.positions, original);
+    }
+    applyPreviewLayerRange(mesh, 0, 0.2);
+    assert.equal(mesh.visible, false);
+});

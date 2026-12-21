@@ -54,6 +54,8 @@ interface AutoPaintResultsProps {
      * off) and 'routed' (Multi-head or Per-region stacks) can print other colors than listed.
      */
     predictionBasis: ResultPredictionBasis;
+    /** Turns on Enhanced color matching, so the build prints these matches. */
+    onEnableEnhancedMatching: () => void;
     /** Open state of the collapsible sections, kept by the parent across recomputes. */
     openSections: ResultOpenSections;
     onOpenSectionsChange: (sections: ResultOpenSections) => void;
@@ -720,10 +722,13 @@ function NextFilamentSuggestion({
 function ColorRow({
     color,
     isWorst,
+    showMethod,
     fullBarDeltaE,
 }: {
     color: ResultColorSummary;
     isWorst: boolean;
+    /** Off when every color has the same source, which the summary above the list says once. */
+    showMethod: boolean;
     fullBarDeltaE: number;
 }) {
     const { t } = useTranslation('printing');
@@ -772,12 +777,14 @@ function ColorRow({
                     </span>
                 )}
             </span>
-            <span className="col-span-2 col-start-2 row-start-2 flex items-center gap-1.5 text-xs text-muted-foreground @lg:min-w-28 @lg:shrink-0 @lg:whitespace-nowrap">
-                <MethodIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                {color.method
-                    ? t(`autoPaintResults.method.${color.method}`)
-                    : t('autoPaintResults.method.unknown')}
-            </span>
+            {showMethod && (
+                <span className="col-span-2 col-start-2 row-start-2 flex items-center gap-1.5 text-xs text-muted-foreground @lg:min-w-28 @lg:shrink-0 @lg:whitespace-nowrap">
+                    <MethodIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                    {color.method
+                        ? t(`autoPaintResults.method.${color.method}`)
+                        : t('autoPaintResults.method.unknown')}
+                </span>
+            )}
             <span className="col-start-4 row-start-2 ml-auto text-right text-xs tabular-nums text-muted-foreground">
                 {t('autoPaintResults.colorShare', {
                     percentage: fixed(color.share * 100, 1),
@@ -937,6 +944,7 @@ export default function AutoPaintResults({
     addFilamentWithProps,
     onOpenPaletteProof,
     predictionBasis,
+    onEnableEnhancedMatching,
     openSections,
     onOpenSectionsChange,
 }: AutoPaintResultsProps) {
@@ -953,6 +961,9 @@ export default function AutoPaintResults({
     const qualityPercent = Math.round(result.confidence * 100);
     const knownMethodCount = Object.values(summary.methodCounts).reduce((a, b) => a + b, 0);
     const simulatedCount = summary.methodCounts.simulated;
+    // One source for every color is said once above the list.
+    const methods = new Set(summary.colors.map((color) => color.method ?? 'unknown'));
+    const [sharedMethod] = summary.colors.length > 1 && methods.size === 1 ? methods : [];
 
     const headline =
         summary.certaintyBand === null
@@ -1051,19 +1062,31 @@ export default function AutoPaintResults({
                             ))}
                         </dl>
                         {predictionBasis !== 'match' && (
-                            <p
-                                className="flex items-start gap-2 rounded-xl border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+                            <div
+                                className="flex items-center gap-2 rounded-xl border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
                                 data-testid="autopaint-results-basis-note"
                                 data-basis={predictionBasis}
                             >
-                                <Info
-                                    className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary"
-                                    aria-hidden
-                                />
-                                {predictionBasis === 'brightness'
-                                    ? t('autoPaintResults.basisBrightness')
-                                    : t('autoPaintResults.basisRouted')}
-                            </p>
+                                <Info className="h-4 w-4 flex-shrink-0 text-primary" aria-hidden />
+                                <span className="min-w-0 flex-1">
+                                    {predictionBasis === 'brightness'
+                                        ? t('autoPaintResults.basisBrightness')
+                                        : t('autoPaintResults.basisRouted')}
+                                </span>
+                                {predictionBasis === 'brightness' && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={onEnableEnhancedMatching}
+                                        aria-label={t('autoPaintResults.turnOnEnhanced')}
+                                        data-testid="autopaint-results-turn-on-enhanced"
+                                        className="shrink-0 border-border bg-background hover:border-border hover:bg-muted"
+                                    >
+                                        {t('autoPaintResults.turnOn')}
+                                    </Button>
+                                )}
+                            </div>
                         )}
                     </section>
 
@@ -1090,7 +1113,11 @@ export default function AutoPaintResults({
                                 {t('autoPaintResults.sectionColors')}
                             </h3>
                             <span className="text-xs text-muted-foreground">
-                                {t('autoPaintResults.colorsHint')}
+                                {t(
+                                    sharedMethod
+                                        ? 'autoPaintResults.colorsHintShort'
+                                        : 'autoPaintResults.colorsHint'
+                                )}
                             </span>
                         </div>
                         <div
@@ -1128,12 +1155,21 @@ export default function AutoPaintResults({
                                     </b>
                                 </span>
                             )}
+                            {sharedMethod && (
+                                <span data-testid="autopaint-results-shared-method">
+                                    {t('autoPaintResults.source')}{' '}
+                                    <b className="text-foreground">
+                                        {t(`autoPaintResults.method.${sharedMethod}`)}
+                                    </b>
+                                </span>
+                            )}
                         </div>
                         <ul>
                             {summary.colors.map((color) => (
                                 <ColorRow
                                     key={color.id}
                                     color={color}
+                                    showMethod={!sharedMethod}
                                     isWorst={
                                         summary.colors.length > 1 && color === summary.error.worst
                                     }

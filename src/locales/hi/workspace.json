@@ -235,7 +235,11 @@
         "dragToChangeTheWrapWidth": "पंक्ति लपेटने की चौड़ाई बदलने के लिए खींचें",
         "resizeTextBox": "टेक्स्ट बॉक्स का आकार बदलें",
         "imageDimensions": "{{width}} × {{height}} px",
-        "imageAndCropDimensions": "{{width}} × {{height}} px · क्रॉप: {{cropWidth}} × {{cropHeight}} px"
+        "imageAndCropDimensions": "{{width}} × {{height}} px · क्रॉप: {{cropWidth}} × {{cropHeight}} px",
+        "zoom": "ज़ूम",
+        "zoomIn": "ज़ूम इन करें",
+        "zoomOut": "ज़ूम आउट करें",
+        "fit": "छवि को दृश्य में फ़िट करें"
     },
     "previewActions": {
         "scrollToolsLeft": "टूल बाईं ओर स्क्रॉल करें",
@@ -453,7 +457,11 @@
         "unsavedDiscard": "न सहेजें",
         "unsavedCannotSave": "प्रोजेक्ट अभी सहेजा नहीं जा सकता, जैसे क्रॉप करते समय, 3D मॉडल बनते समय या किसी दूसरी छवि की जाँच के दौरान। पहले उसे पूरा करने के लिए रद्द करें, या सहेजे बिना जारी रखें।",
         "openError": "यह फ़ाइल Kromacut प्रोजेक्ट नहीं है, या यह खराब है। आपका मौजूदा सत्र सुरक्षित है।",
-        "imageTooLarge": "प्रोजेक्ट में 16.7 मेगापिक्सेल तक की इमेज रखी जा सकती है, इसलिए यह सहेजी नहीं जा सकती। पहले इसका आकार बदलें।"
+        "imageTooLarge": "प्रोजेक्ट में 16.7 मेगापिक्सेल तक की इमेज रखी जा सकती है, इसलिए यह सहेजी नहीं जा सकती। पहले इसका आकार बदलें।",
+        "untitled": "शीर्षकहीन",
+        "unsaved": "बिना सहेजे बदलाव",
+        "rename": "नाम बदलें",
+        "menu": "प्रोजेक्ट: {{name}}"
     },
     "nozzlePreview": {
         "title": "नोज़ल आकार प्रीव्यू",

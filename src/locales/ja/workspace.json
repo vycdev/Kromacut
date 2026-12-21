@@ -235,7 +235,11 @@
         "dragToChangeTheWrapWidth": "ドラッグして折り返し幅を変更",
         "resizeTextBox": "テキストボックスのサイズ変更",
         "imageDimensions": "{{width}} × {{height}} px",
-        "imageAndCropDimensions": "{{width}} × {{height}} px · 切り抜き：{{cropWidth}} × {{cropHeight}} px"
+        "imageAndCropDimensions": "{{width}} × {{height}} px · 切り抜き：{{cropWidth}} × {{cropHeight}} px",
+        "zoom": "ズーム",
+        "zoomIn": "拡大",
+        "zoomOut": "縮小",
+        "fit": "画像を画面に合わせる"
     },
     "previewActions": {
         "scrollToolsLeft": "ツールを左にスクロール",
@@ -450,7 +454,11 @@
         "unsavedDiscard": "保存しない",
         "unsavedCannotSave": "現在プロジェクトを保存できません（切り抜き中、3D モデルの作成中、別の画像を確認中など）。キャンセルして先に完了させるか、保存せずに続けてください。",
         "openError": "このファイルは Kromacut のプロジェクトではないか、破損しています。現在のセッションはそのまま保持されています。",
-        "imageTooLarge": "プロジェクトに保存できる画像は 1,670 万ピクセルまでのため、この画像は保存できません。先にサイズを変更してください。"
+        "imageTooLarge": "プロジェクトに保存できる画像は 1,670 万ピクセルまでのため、この画像は保存できません。先にサイズを変更してください。",
+        "untitled": "無題",
+        "unsaved": "未保存の変更",
+        "rename": "名前を変更",
+        "menu": "プロジェクト：{{name}}"
     },
     "nozzlePreview": {
         "title": "ノズルサイズのプレビュー",

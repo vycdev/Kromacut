@@ -270,7 +270,15 @@
         "previewUnavailable": "3D preview unavailable",
         "webglUnavailable": "This browser couldn't start WebGL. Turn on hardware acceleration, or try another browser.",
         "previewLost": "The browser stopped the 3D preview. Reload to restore it.",
-        "emptyHint": "Build 3D model to see it here"
+        "emptyHint": "Build 3D model to see it here",
+        "fitView": "Fit model in view",
+        "playLayers": "Play layers",
+        "pauseLayers": "Pause",
+        "layerOf": "Layer {{layer}} of {{total}}",
+        "layerRange": "Layers {{from}}–{{to}} of {{total}}",
+        "imageInset": "2D image",
+        "showImage": "Show 2D image",
+        "hideImage": "Hide 2D image"
     },
     "printSettingsCard": {
         "3DPrintSettings": "3D print settings",
@@ -456,7 +464,7 @@
         "summaryMeasured": "Every color prediction is based on your measurements.",
         "summaryWorst": "The weakest color is {{hex}} at ΔE {{value}}.",
         "kpiConfidence": "Result confidence ({{label}})",
-        "basisBrightness": "Enhanced color matching is off, so the print sets heights by brightness instead of by these matches. The colors and ΔE below are the closest printable matches, and the print can differ. Turn on Enhanced color matching to print these matches.",
+        "basisBrightness": "Enhanced color matching is off, so the print can differ from these colors.",
         "basisRouted": "Multi-head mode and Per-region stacks can print other stacks than the shared sequence shown here, so treat these colors and ΔE as estimates.",
         "kpiAverageDeltaE": "Average ΔE",
         "kpiCertainty": "Certainty (average)",
@@ -496,6 +504,10 @@
             "simulated": "Simulated",
             "unknown": "Unknown"
         },
-        "detailsHint": "Color separation, appearance model, confidence factors, optimizer"
+        "detailsHint": "Color separation, appearance model, confidence factors, optimizer",
+        "turnOn": "Turn on",
+        "turnOnEnhanced": "Turn on Enhanced color matching",
+        "colorsHintShort": "target · predicted · error",
+        "source": "Source"
     }
 }

@@ -151,7 +151,7 @@ Fotografa una tavola di ricette salvata, verifica l’allineamento e salva i col
 
 ## Controlli dell’anteprima
 
-Trascina con il pulsante principale del mouse per orbitare, usa la rotellina per lo zoom e trascina con il pulsante secondario per spostare la vista. Muovere la camera non cambia mai le dimensioni fisiche.
+Trascina con il pulsante principale del mouse per orbitare, usa la rotellina per lo zoom e trascina con il pulsante secondario per spostare la vista. Muovere la camera non cambia mai le dimensioni fisiche. **Adatta il modello alla vista** ripristina la prima vista. La griglia sotto il modello ha quadretti di 10 mm per stampe fino a 400 mm. Accanto al modello c’è una piccola copia dell’immagine 2D; chiudila con la **✕** e riaprila dallo stesso angolo.
 
 La fotocamera rimane appena fuori dal modello in entrambe le proiezioni. Lo zoom ortografico è limitato affinché la fotocamera rimanga fuori anche passando alla prospettiva.
 
@@ -170,7 +170,7 @@ La modalità di visualizzazione e la scelta tra colori simulati e fisici vengono
 
 ## Anteprima degli strati
 
-Trascina le maniglie inferiore e superiore della barra in basso per isolare un intervallo di altezze. Le posizioni si agganciano alla griglia degli strati. Passa sopra i segmenti dei materiali per informazioni sull’inizio o sui cambi.
+Trascina le maniglie inferiore e superiore della barra in basso per isolare un intervallo di altezze. Le posizioni si agganciano alla griglia degli strati. Passa sopra i segmenti dei materiali per informazioni sull’inizio o sui cambi. **Riproduci gli strati** impila la stampa uno strato alla volta, e la barra indica lo strato attuale e il suo filamento.
 
 Porta il focus su una maniglia e usa le frecce per spostarti di uno strato stampato alla volta. Maiusc+freccia o Pag Su/Giù sposta di dieci strati; Home/Fine raggiunge un limite dell’intervallo. Le maniglie non possono incrociarsi.
 

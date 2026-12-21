@@ -75,7 +75,7 @@ Prüfe nach der Berechnung des Stapels die Übergangszonen und Angaben zur Ergeb
 
 Klicke auf **3D-Modell erstellen**. Sobald das Modell erscheint, kannst du mit **Schichtvorschau** prüfen, wie der Druck von unten nach oben aufgebaut wird.
 
-Öffne das Downloadmenü und wähle **STL herunterladen** oder **3MF herunterladen**. Kopiere anschließend die **Druckanweisungen**, damit Startfarbe, Wechselschichten und empfohlene Slicer-Einstellungen bereitliegen.
+Nach dem Erstellen steht **3MF herunterladen** an der Stelle von **3D-Modell erstellen**, bis du eine Einstellung änderst. Für ein STL öffne das Downloadmenü in der Vorschauleiste und wähle **STL herunterladen**. Kopiere anschließend die **Druckanweisungen**, damit Startfarbe, Wechselschichten und empfohlene Slicer-Einstellungen bereitliegen.
 
 In der Desktop-App exportiert **Im Slicer öffnen** im selben Menü die 3MF-Datei und öffnet sie direkt in deinem Slicer. Speicherst du einen bestimmten Slicer und nicht **Systemstandard**, zeigt der Menüeintrag dessen Namen, zum Beispiel **In Bambu Studio öffnen**. Siehe [Speichern und Abbrechen](generating-exporting-output#saving-and-cancelling).
 

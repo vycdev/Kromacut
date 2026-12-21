@@ -149,7 +149,7 @@ Photograph a saved recipe board, verify alignment, and save measured colors for 
 
 ## Preview controls
 
-Drag with the primary mouse button to orbit, use the wheel to zoom, and drag with the secondary button to pan. Camera movement never changes physical dimensions.
+Drag with the primary mouse button to orbit, use the wheel to zoom, and drag with the secondary button to pan. Camera movement never changes physical dimensions. **Fit model in view** returns to the first view. The grid under the model has 10 mm squares for prints up to 400 mm. A small picture of your 2D image sits beside the model; close it with its **✕**, and bring it back from the same corner.
 
 The camera stays just outside the model in both projections. Orthographic zoom is limited so switching to Perspective also keeps the camera outside.
 
@@ -168,7 +168,7 @@ View mode and simulated/physical choices are remembered. **Preview colors** appe
 
 ## Layer preview
 
-Drag the bottom bar's lower and upper handles to isolate a height range. Positions snap to the layer grid. Hover over material segments for start or swap information.
+Drag the bottom bar's lower and upper handles to isolate a height range. Positions snap to the layer grid. Hover over material segments for start or swap information. **Play layers** stacks the print one layer at a time, and the bar names the current layer and its filament.
 
 Focus either handle and use the arrow keys to move one printed layer at a time. Shift+arrow or Page Up/Down moves ten layers; Home/End moves to a range limit. The handles cannot cross.
 

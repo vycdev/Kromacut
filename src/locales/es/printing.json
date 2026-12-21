@@ -294,7 +294,15 @@
     "previewUnavailable": "Vista previa 3D no disponible",
     "webglUnavailable": "Este navegador no pudo iniciar WebGL. Activa la aceleración por hardware o prueba otro navegador.",
     "previewLost": "El navegador ha detenido la vista previa 3D. Recarga para restaurarla.",
-    "emptyHint": "Pulsa Generar modelo 3D para verlo aquí"
+    "emptyHint": "Pulsa Generar modelo 3D para verlo aquí",
+    "fitView": "Ajustar el modelo a la vista",
+    "playLayers": "Reproducir capas",
+    "pauseLayers": "Pausar",
+    "layerOf": "Capa {{layer}} de {{total}}",
+    "layerRange": "Capas {{from}}–{{to}} de {{total}}",
+    "imageInset": "Imagen 2D",
+    "showImage": "Mostrar la imagen 2D",
+    "hideImage": "Ocultar la imagen 2D"
   },
   "printSettingsCard": {
     "3DPrintSettings": "Ajustes de impresión 3D",
@@ -489,7 +497,7 @@
     "summaryMeasured": "Todas las predicciones de color se basan en tus mediciones.",
     "summaryWorst": "El color más débil es {{hex}}, con ΔE {{value}}.",
     "kpiConfidence": "Confianza del resultado ({{label}})",
-    "basisBrightness": "La correspondencia de colores mejorada está desactivada, así que la impresión fija las alturas según la luminancia y no según estas coincidencias. Los colores y ΔE de abajo son las coincidencias imprimibles más cercanas, y la impresión puede diferir. Activa la correspondencia de colores mejorada para imprimir estas coincidencias.",
+    "basisBrightness": "La correspondencia de colores mejorada está desactivada, así que la impresión puede diferir de estos colores.",
     "basisRouted": "El modo multicabezal y las pilas por región pueden imprimir pilas distintas de la secuencia compartida que se muestra aquí, así que toma estos colores y ΔE como estimaciones.",
     "kpiAverageDeltaE": "ΔE medio",
     "kpiCertainty": "Certeza (media)",
@@ -530,6 +538,10 @@
       "simulated": "Simulado",
       "unknown": "Desconocido"
     },
-    "detailsHint": "Separación de colores, modelo de apariencia, factores de confianza, optimizador"
+    "detailsHint": "Separación de colores, modelo de apariencia, factores de confianza, optimizador",
+    "turnOn": "Activar",
+    "turnOnEnhanced": "Activar la correspondencia de colores mejorada",
+    "colorsHintShort": "objetivo · previsto · error",
+    "source": "Origen"
   }
 }

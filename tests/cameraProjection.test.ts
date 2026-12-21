@@ -200,7 +200,19 @@ function assertOnBoundsSurface(point: THREE.Vector3, bounds: THREE.Box3, message
     );
 }
 
-test('framing fits the model bounding sphere in the perspective view', () => {
+/** The model's corners as the camera sees them, from -1 to 1 across the view. */
+function projectedCorners(camera: THREE.PerspectiveCamera, model: THREE.Box3) {
+    camera.updateMatrixWorld();
+    return [0, 1, 2, 3, 4, 5, 6, 7].map((i) =>
+        new THREE.Vector3(
+            i & 1 ? model.max.x : model.min.x,
+            i & 2 ? model.max.y : model.min.y,
+            i & 4 ? model.max.z : model.min.z
+        ).project(camera)
+    );
+}
+
+test('framing shows the whole model upright from above its front edge', () => {
     const model = createSlab();
     const sphere = model.getBoundingSphere(new THREE.Sphere());
     const camera = new THREE.PerspectiveCamera(45, ASPECT, 0.1, 1000);
@@ -210,8 +222,9 @@ test('framing fits the model bounding sphere in the perspective view', () => {
 
     assertVectorClose(target, sphere.center, 'target');
     const distance = camera.position.distanceTo(target);
-    const halfFov = THREE.MathUtils.degToRad(camera.fov) / 2;
-    assertClose(distance * Math.sin(halfFov), 1.35 * sphere.radius, 'padded sphere fit');
+    assertClose(camera.position.x, sphere.center.x, 'camera is centered on the model');
+    assert.ok(camera.position.y < sphere.center.y, 'camera is in front of the model');
+    assert.ok(camera.position.z > model.max.z, 'camera is above the bed');
     const viewDirection = camera.getWorldDirection(new THREE.Vector3());
     const towardTarget = target.clone().sub(camera.position).normalize();
     assertVectorClose(viewDirection, towardTarget, 'looks at target');
@@ -220,21 +233,29 @@ test('framing fits the model bounding sphere in the perspective view', () => {
     assert.ok(camera.far > distance + sphere.radius, 'far plane includes the whole model');
 });
 
-test('framing a model on a tall pane fits the horizontal field of view', () => {
-    const model = createSlab();
-    const sphere = model.getBoundingSphere(new THREE.Sphere());
-    const wide = new THREE.PerspectiveCamera(45, ASPECT, 0.1, 1000);
-    const tall = new THREE.PerspectiveCamera(45, 0.45, 0.1, 1000);
-
-    framePerspectiveCamera(wide, model, new THREE.Vector3());
-    framePerspectiveCamera(tall, model, new THREE.Vector3());
-
-    const halfFov = THREE.MathUtils.degToRad(45) / 2;
-    const halfFovX = Math.atan(Math.tan(halfFov) * 0.45);
-    const tallDistance = tall.position.distanceTo(sphere.center);
-    assertClose(tallDistance * Math.sin(halfFovX), 1.35 * sphere.radius, 'padded width fit');
-    assert.ok(tallDistance > wide.position.distanceTo(sphere.center), 'tall pane moves back');
-    assert.ok(tall.far > tallDistance + sphere.radius, 'far plane includes the whole model');
+test('framing fills the view without cutting off models or panes of any shape', () => {
+    const shapes = [
+        [100, 80],
+        [30, 110],
+        [140, 24],
+        [5, 5],
+    ];
+    for (const [width, height] of shapes) {
+        for (const aspect of [0.45, 1, 1.6, 3]) {
+            const model = new THREE.Box3(
+                new THREE.Vector3(0, 0, 0),
+                new THREE.Vector3(width, height, 1.3)
+            );
+            const camera = new THREE.PerspectiveCamera(45, aspect, 0.1, 1000);
+            framePerspectiveCamera(camera, model, new THREE.Vector3());
+            const corners = projectedCorners(camera, model);
+            const label = `${width} × ${height} at ${aspect}`;
+            const side = Math.max(...corners.map(({ x }) => Math.abs(x))) / 0.9;
+            const top = Math.max(...corners.map(({ y }) => y)) / 0.82;
+            const bottom = -Math.min(...corners.map(({ y }) => y)) / 0.72;
+            assertClose(Math.max(side, top, bottom), 1, `${label} reaches a limit`);
+        }
+    }
 });
 
 test('framing a tiny model keeps a minimum near plane', () => {

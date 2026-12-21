@@ -173,7 +173,13 @@
         "headingLink": "{{title}} का लिंक",
         "loading": "दस्तावेज़ लोड हो रहे हैं…",
         "loadFailed": "यह अनुवाद लोड नहीं हो सका। फिर कोशिश करें।",
-        "retry": "फिर कोशिश करें"
+        "retry": "फिर कोशिश करें",
+        "search": "गाइड में खोजें",
+        "clearSearch": "खोज साफ़ करें",
+        "noResults": "कोई नतीजा नहीं।",
+        "searchFailed": "गाइड लोड नहीं हो सकीं। फिर कोशिश करें।",
+        "resultCount_one": "{{count, number}} नतीजा",
+        "resultCount_other": "{{count, number}} नतीजे"
     },
     "awards": {
         "eyebrow": "सम्मान",

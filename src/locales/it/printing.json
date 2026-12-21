@@ -294,7 +294,15 @@
     "previewUnavailable": "Anteprima 3D non disponibile",
     "webglUnavailable": "Questo browser non è riuscito ad avviare WebGL. Attiva l'accelerazione hardware o prova un altro browser.",
     "previewLost": "Il browser ha interrotto l'anteprima 3D. Ricarica per ripristinarla.",
-    "emptyHint": "Premi Crea modello 3D per vederlo qui"
+    "emptyHint": "Premi Crea modello 3D per vederlo qui",
+    "fitView": "Adatta il modello alla vista",
+    "playLayers": "Riproduci gli strati",
+    "pauseLayers": "Pausa",
+    "layerOf": "Strato {{layer}} di {{total}}",
+    "layerRange": "Strati {{from}}–{{to}} di {{total}}",
+    "imageInset": "Immagine 2D",
+    "showImage": "Mostra l’immagine 2D",
+    "hideImage": "Nascondi l’immagine 2D"
   },
   "printSettingsCard": {
     "3DPrintSettings": "Impostazioni di stampa 3D",
@@ -489,7 +497,7 @@
     "summaryMeasured": "Ogni previsione di colore si basa sulle tue misure.",
     "summaryWorst": "Il colore più debole è {{hex}}, con ΔE {{value}}.",
     "kpiConfidence": "Affidabilità del risultato ({{label}})",
-    "basisBrightness": "La corrispondenza colori avanzata è disattivata, quindi la stampa imposta le altezze in base alla luminanza anziché a queste corrispondenze. I colori e i ΔE qui sotto sono le corrispondenze stampabili più vicine e la stampa può differire. Attiva la corrispondenza colori avanzata per stampare queste corrispondenze.",
+    "basisBrightness": "La corrispondenza colori avanzata è disattivata, quindi la stampa può differire da questi colori.",
     "basisRouted": "La modalità multi-testa e le pile per regione possono stampare pile diverse dalla sequenza condivisa mostrata qui, quindi considera questi colori e ΔE come stime.",
     "kpiAverageDeltaE": "ΔE medio",
     "kpiCertainty": "Certezza (media)",
@@ -530,6 +538,10 @@
       "simulated": "Simulato",
       "unknown": "Sconosciuto"
     },
-    "detailsHint": "Separazione dei colori, modello di aspetto, fattori di affidabilità, ottimizzatore"
+    "detailsHint": "Separazione dei colori, modello di aspetto, fattori di affidabilità, ottimizzatore",
+    "turnOn": "Attiva",
+    "turnOnEnhanced": "Attiva la corrispondenza colori avanzata",
+    "colorsHintShort": "obiettivo · previsto · errore",
+    "source": "Origine"
   }
 }

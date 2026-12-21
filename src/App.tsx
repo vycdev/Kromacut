@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { referenceFilamentsFromPalettes } from './lib/filamentMatch';
 import { translateMessage } from './lib/runtimeMessages';
 import ThreeDControls, { type AutoPaintPaneStatus } from './components/ThreeDControls';
+import ModelImageInset from './components/ModelImageInset';
 import ModelOutdatedChip from './components/ModelOutdatedChip';
 import PreviewPaneSwitch from './components/PreviewPaneSwitch';
 import { PREVIEW_PANE_IDS, PREVIEW_TAB_IDS, type PreviewPaneView } from './lib/previewPane';
@@ -48,7 +49,8 @@ import { NozzlePreviewPanel } from './components/NozzlePreviewPanel';
 import { ImageResizePanel } from './components/ImageResizePanel';
 import { ADJUSTMENT_DEFAULTS } from './lib/applyAdjustments';
 import { SLIDER_DEFS } from './lib/sliderDefs';
-import ProjectControls from './components/ProjectControls';
+import ProjectMenu from './components/ProjectMenu';
+import { useMediaQuery } from './hooks/useMediaQuery';
 import { useProjectWorkspace } from './hooks/useProjectWorkspace';
 import { useProjectHistory, type HistoryNotice } from './hooks/useProjectHistory';
 import { useUnsavedProject } from './hooks/useUnsavedProject';
@@ -544,6 +546,7 @@ function App(): React.ReactElement | null {
     const requestRebuild = useCallback(() => setRebuildRequest((n) => n + 1), []);
     const showResults = useCallback(() => setPreviewView('results'), []);
     const [isThreeDBuilding, setIsThreeDBuilding] = useState(false);
+    const [modelReady, setModelReady] = useState(false);
     // While building, the preview actions are inert: the build overlays cover only the preview,
     // and never block keyboard or screen-reader access on their own.
     const threeDBuildBusy = isBuildStarting || isThreeDBuilding;
@@ -730,6 +733,7 @@ function App(): React.ReactElement | null {
         editorModalOpen;
     const project = useProjectWorkspace({
         blocked: projectBlocked,
+        untitled: t('workspace:project.untitled'),
         imageCanvas,
         captureSettings: () => ({
             name: '',
@@ -1010,6 +1014,21 @@ function App(): React.ReactElement | null {
     // In 3D with Results, the actions join the view switch in a header row that wraps,
     // instead of floating over it.
     const modeTabs = <ModeTabs mode={mode} onChange={handleModeChange} />;
+    // The header is full on phones, so the project title sits above the controls there.
+    const phone = useMediaQuery('(max-width: 639.98px)');
+    const projectMenu = (
+        <ProjectMenu
+            placement={phone ? 'sidebar' : 'header'}
+            disabled={projectBlocked}
+            shortcuts={!docsOpen}
+            canSave={!!imageCanvas}
+            unsaved={unsavedProject.unsaved}
+            name={project.name}
+            onNameChange={project.setName}
+            onSave={saveProject}
+            onRestore={project.restore}
+        />
+    );
     const previewActions = (
         <PreviewActions
             placement={previewSwitchShown ? 'inline' : 'overlay'}
@@ -1111,6 +1130,7 @@ function App(): React.ReactElement | null {
             <div className="box-border text-inherit font-sans flex flex-col flex-1 min-w-0 max-w-full min-h-0 h-screen w-full">
                 <Header
                     modeTabs={modeTabs}
+                    project={phone ? undefined : projectMenu}
                     notifications={notifications}
                     docsOpen={docsOpen}
                     onBackToApp={backToApp}
@@ -1147,14 +1167,7 @@ function App(): React.ReactElement | null {
                             <div className="hidden border-b border-border p-4 pr-[25px] sm:block">
                                 {modeTabs}
                             </div>
-                            <ProjectControls
-                                disabled={projectBlocked}
-                                canSave={!!imageCanvas}
-                                name={project.name}
-                                onNameChange={project.setName}
-                                onSave={saveProject}
-                                onRestore={project.restore}
-                            />
+                            {phone && projectMenu}
                             {/* Anchor absolute screen-reader labels inside the scroller so they
                                 cannot extend the document below the workspace. */}
                             <div
@@ -1376,6 +1389,11 @@ function App(): React.ReactElement | null {
                                                     ? undefined
                                                     : () => inputRef.current?.click()
                                             }
+                                            modelReady={
+                                                modelReady && builtModelValid && !threeDBuildBusy
+                                            }
+                                            onDownload3mf={onExport3MF}
+                                            exporting={exportingSTL}
                                         />
                                     </div>
                                 )}
@@ -1601,6 +1619,23 @@ function App(): React.ReactElement | null {
                                                     previewColorMode={previewColorMode}
                                                     onBuildStarted={handleBuildStarted}
                                                     onBuildingChange={setIsThreeDBuilding}
+                                                    onModelReadyChange={setModelReady}
+                                                    topRightAccessory={
+                                                        imageCanvas ? (
+                                                            // Manual mode's toolbar floats over this corner.
+                                                            <div
+                                                                className={
+                                                                    previewSwitchShown
+                                                                        ? undefined
+                                                                        : 'mt-14 mr-2'
+                                                                }
+                                                            >
+                                                                <ModelImageInset
+                                                                    image={imageCanvas}
+                                                                />
+                                                            </div>
+                                                        ) : undefined
+                                                    }
                                                     onFillerSummary={setBuiltFillerSummary}
                                                     active={mode === '3d' && !resultsShown}
                                                     topLeftAccessory={

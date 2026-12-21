@@ -239,7 +239,11 @@
     "dragToChangeTheWrapWidth": "Arraste para alterar a largura da quebra de linha",
     "resizeTextBox": "Redimensionar caixa de texto",
     "imageDimensions": "{{width}} × {{height}} px",
-    "imageAndCropDimensions": "{{width}} × {{height}} px · Recorte: {{cropWidth}} × {{cropHeight}} px"
+    "imageAndCropDimensions": "{{width}} × {{height}} px · Recorte: {{cropWidth}} × {{cropHeight}} px",
+    "zoom": "Zoom",
+    "zoomIn": "Ampliar",
+    "zoomOut": "Reduzir",
+    "fit": "Ajustar a imagem à vista"
   },
   "previewActions": {
     "scrollToolsLeft": "Deslocar ferramentas para a esquerda",
@@ -460,7 +464,11 @@
     "unsavedDiscard": "Não guardar",
     "unsavedCannotSave": "De momento não é possível guardar o projeto, por exemplo durante um recorte, a criação do modelo 3D ou enquanto outra imagem é verificada. Cancele para concluir isso primeiro, ou continue sem guardar.",
     "openError": "Este ficheiro não é um projeto Kromacut ou está danificado. A sua sessão atual foi mantida.",
-    "imageTooLarge": "Os projetos guardam imagens até 16,7 megapíxeis, por isso esta não pode ser guardada. Redimensione-a primeiro."
+    "imageTooLarge": "Os projetos guardam imagens até 16,7 megapíxeis, por isso esta não pode ser guardada. Redimensione-a primeiro.",
+    "untitled": "Sem título",
+    "unsaved": "Alterações por guardar",
+    "rename": "Mudar o nome",
+    "menu": "Projeto: {{name}}"
   },
   "nozzlePreview": {
     "title": "Pré-visualização por tamanho do bico",

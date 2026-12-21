@@ -19,7 +19,7 @@ Kromacut startet ohne Bild; die Bildwerkzeuge erscheinen, sobald eines geladen i
 
 | Steuerung | Wirkung |
 | ------------------- | ----------------------------------------------------------------------------------------- |
-| Mausrad | Zoomt um den Mauszeiger. Das verändert nur die Ansicht, nicht die Bildauflösung oder Druckgröße. |
+| Mausrad | Zoomt um den Mauszeiger. Das verändert nur die Ansicht, nicht die Bildauflösung oder Druckgröße. Die Schaltflächen in der Ecke zoomen ebenfalls, und **Bild einpassen** zeigt wieder das ganze Bild. Auf Touchscreens zoomst du mit zwei Fingern. |
 | Ziehen mit linker Maustaste | Verschiebt den Ausschnitt, wenn kein Retuschierwerkzeug aktiv ist. |
 | Ziehen mit mittlerer Maustaste | Verschiebt den Ausschnitt auch bei aktivem Retuschierwerkzeug. |
 | Schachbrett umschalten | Zeigt ein Muster hinter transparenten Pixeln. Es gehört nicht zum Bild oder Druck. |
@@ -122,7 +122,7 @@ Es gibt keine automatische Motivauswahl oder KI-Hintergrundentfernung. Klicke be
 
 ## Projekte speichern und öffnen
 
-**Projekt speichern** bündelt Bild, Anpassungen, Quantisierung, ausgewählte Paletten, Druckeinstellungen und Arbeitsfilamente in einer `.kproj`-Datei. Bestätige **Projekt öffnen**, um die Sitzung zu ersetzen. Eine fehlende eigene Palette wird als Kopie hinzugefügt. Gespeicherte Druckvorgaben bleiben erhalten.
+Der Projektname steht oben im Fenster, auf Smartphones über den Bedienelementen. Klicke darauf, um das Projekt zu speichern, zu öffnen oder umzubenennen. Ein blauer Punkt markiert Bildänderungen, die noch in keiner Projektdatei sind. **Projekt speichern** bündelt Bild, Anpassungen, Quantisierung, ausgewählte Paletten, Druckeinstellungen und Arbeitsfilamente in einer `.kproj`-Datei. Bestätige **Projekt öffnen**, um die Sitzung zu ersetzen. Eine fehlende eigene Palette wird als Kopie hinzugefügt. Gespeicherte Druckvorgaben bleiben erhalten.
 
 Projekte speichern auch den 2D-Rückgängig-Verlauf: bis zu den letzten 30 Rückgängig- und 30 Wiederholen-Schritten. Die meisten Bearbeitungen werden als Bearbeitung mit ihren Einstellungen gespeichert statt als Kopie des Bildes und machen die Datei daher kaum größer. Der älteste behaltene Schritt wird als Bild gespeichert, und Retuschen speichern nur die Pixel, die sie geändert haben. Nach dem Öffnen bauen **Rückgängig** und **Wiederholen** jeden Schritt neu auf, indem sie seine Bearbeitung wiederholen. Das erste Rückgängig nach dem Öffnen wiederholt alle früheren Schritte, was bei großen Bildern eine Weile dauern kann; danach geht es sofort.
 

@@ -19,7 +19,7 @@ O Kromacut começa sem imagem e as ferramentas de imagem aparecem depois de carr
 
 | Controlo | Efeito |
 | ------------------- | ----------------------------------------------------------------------------------------- |
-| Roda do rato | Amplia em torno do ponteiro. Só altera a vista, não a resolução nem o tamanho de impressão. |
+| Roda do rato | Amplia em torno do ponteiro. Só altera a vista, não a resolução nem o tamanho de impressão. Os botões no canto também alteram o zoom, e **Ajustar a imagem à vista** volta a mostrar a imagem inteira. Em ecrãs táteis, aproxime ou afaste dois dedos. |
 | Arrastar com botão esquerdo | Desloca quando não há ferramenta de retoque ativa. |
 | Arrastar com botão central | Desloca mesmo com uma ferramenta ativa. |
 | Alternar xadrez | Mostra um padrão atrás dos píxeis transparentes. O padrão não faz parte da imagem nem da impressão. |
@@ -122,7 +122,7 @@ Não há seleção automática do motivo nem remoção por IA. Para um fundo uni
 
 ## Guardar e abrir projetos
 
-**Guardar projeto** inclui a imagem, os ajustes, a quantização, as paletas marcadas, as definições de impressão e os filamentos de trabalho num ficheiro `.kproj`. Confirme **Abrir projeto** para substituir a sessão. Uma paleta personalizada em falta é copiada. As predefinições de impressão são preservadas.
+O nome do projeto está no topo da janela ou, em telemóveis, acima dos controlos. Clique nele para guardar, abrir ou mudar o nome do projeto. Um ponto azul assinala alterações à imagem que ainda não estão num ficheiro de projeto. **Guardar projeto** inclui a imagem, os ajustes, a quantização, as paletas marcadas, as definições de impressão e os filamentos de trabalho num ficheiro `.kproj`. Confirme **Abrir projeto** para substituir a sessão. Uma paleta personalizada em falta é copiada. As predefinições de impressão são preservadas.
 
 Os projetos também guardam o histórico de anulação 2D: até aos últimos 30 passos de Anular e 30 de Refazer. A maioria das edições é guardada como a edição e as suas definições, e não como uma cópia da imagem, pelo que pouco acrescenta ao ficheiro. O passo mais antigo mantido é guardado como imagem, e os retoques só guardam os píxeis que alteraram. Após abrir, **Anular** e **Refazer** reconstroem cada passo repetindo a sua edição. O primeiro Anular após abrir repete todos os passos anteriores, o que pode demorar em imagens grandes; os seguintes são imediatos.
 

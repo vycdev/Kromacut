@@ -75,7 +75,7 @@ Tras calcular el apilamiento, revisa las zonas de transición y los detalles de 
 
 Haz clic en **Generar modelo 3D**. Cuando aparezca el modelo, usa el deslizador **Vista previa de capas** para inspeccionar cómo se construye de abajo arriba.
 
-Abre el menú de descarga y elige **Descargar STL** o **Descargar 3MF**. Después copia las **Instrucciones de impresión** para conservar el color inicial, las capas de cambio y los ajustes recomendados del laminador.
+Después de generar el modelo, **Descargar 3MF** ocupa el lugar de **Generar modelo 3D** hasta que cambies un ajuste. Para un STL, abre el menú de descarga de la barra de vista previa y elige **Descargar STL**. Después copia las **Instrucciones de impresión** para conservar el color inicial, las capas de cambio y los ajustes recomendados del laminador.
 
 En la aplicación de escritorio, **Abrir en el laminador**, en el mismo menú, exporta el 3MF y lo abre directamente en tu laminador. Si guardas un laminador concreto en lugar de **Predeterminada del sistema**, la opción del menú muestra su nombre, por ejemplo **Abrir en Bambu Studio**. Consulta [Guardar y cancelar](generating-exporting-output#saving-and-cancelling).
 

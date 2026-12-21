@@ -294,7 +294,15 @@
     "previewUnavailable": "Aperçu 3D indisponible",
     "webglUnavailable": "Ce navigateur n’a pas pu démarrer WebGL. Activez l’accélération matérielle ou essayez un autre navigateur.",
     "previewLost": "Le navigateur a arrêté l’aperçu 3D. Rechargez pour le rétablir.",
-    "emptyHint": "Cliquez sur Générer le modèle 3D pour le voir ici"
+    "emptyHint": "Cliquez sur Générer le modèle 3D pour le voir ici",
+    "fitView": "Ajuster le modèle à la vue",
+    "playLayers": "Lire les couches",
+    "pauseLayers": "Pause",
+    "layerOf": "Couche {{layer}} sur {{total}}",
+    "layerRange": "Couches {{from}}–{{to}} sur {{total}}",
+    "imageInset": "Image 2D",
+    "showImage": "Afficher l’image 2D",
+    "hideImage": "Masquer l’image 2D"
   },
   "printSettingsCard": {
     "3DPrintSettings": "Paramètres d’impression 3D",
@@ -489,7 +497,7 @@
     "summaryMeasured": "Toutes les prédictions de couleur reposent sur vos mesures.",
     "summaryWorst": "La couleur la moins fidèle est {{hex}} (ΔE {{value}}).",
     "kpiConfidence": "Confiance dans le résultat ({{label}})",
-    "basisBrightness": "La correspondance des couleurs améliorée est désactivée : l’impression règle donc les hauteurs selon la luminance plutôt que selon ces correspondances. Les couleurs et les ΔE ci-dessous sont les correspondances imprimables les plus proches, et l’impression peut différer. Activez la correspondance des couleurs améliorée pour imprimer ces correspondances.",
+    "basisBrightness": "La correspondance des couleurs améliorée est désactivée : l’impression peut donc différer de ces couleurs.",
     "basisRouted": "Le mode multi-têtes et les empilements par région peuvent imprimer d’autres empilements que la séquence commune affichée ici : considérez donc ces couleurs et ces ΔE comme des estimations.",
     "kpiAverageDeltaE": "ΔE moyen",
     "kpiCertainty": "Certitude (moyenne)",
@@ -530,6 +538,10 @@
       "simulated": "Simulée",
       "unknown": "Inconnue"
     },
-    "detailsHint": "Séparation des couleurs, modèle d’apparence, facteurs de confiance, optimiseur"
+    "detailsHint": "Séparation des couleurs, modèle d’apparence, facteurs de confiance, optimiseur",
+    "turnOn": "Activer",
+    "turnOnEnhanced": "Activer la correspondance des couleurs améliorée",
+    "colorsHintShort": "cible · prédite · écart",
+    "source": "Source"
   }
 }

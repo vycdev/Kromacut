@@ -75,7 +75,7 @@ După ce colorarea automată calculează o stivă, verifică zonele de tranziți
 
 Apasă **Generează modelul 3D**. Când apare modelul, folosește glisorul **Previzualizarea straturilor** pentru a inspecta construirea imprimării de jos în sus.
 
-Deschide meniul de descărcare și alege **Descarcă STL** sau **Descarcă 3MF**. Apoi copiază **Instrucțiunile de imprimare**, ca să ai culoarea de început, straturile de schimbare și setările recomandate pentru slicer.
+După generare, **Descarcă 3MF** ia locul butonului **Generează modelul 3D** până când schimbi o setare. Pentru un STL, deschide meniul de descărcare din bara de previzualizare și alege **Descarcă STL**. Apoi copiază **Instrucțiunile de imprimare**, ca să ai culoarea de început, straturile de schimbare și setările recomandate pentru slicer.
 
 În aplicația desktop, **Deschide în slicer** din același meniu exportă fișierul 3MF și îl deschide direct în slicer. Dacă salvezi un anumit slicer în loc de **Implicit în sistem**, elementul din meniu îi afișează numele, de exemplu **Deschide în Bambu Studio**. Consultă [Salvare și anulare](generating-exporting-output#saving-and-cancelling).
 
