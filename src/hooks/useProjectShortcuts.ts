@@ -33,7 +33,10 @@ export function useProjectShortcuts(options: Options) {
             event.preventDefault();
             if (
                 event.repeat ||
-                document.querySelector('dialog[open], [role="dialog"], [role="alertdialog"]')
+                // The project menu itself advertises these shortcuts.
+                document.querySelector(
+                    'dialog[open], [role="dialog"]:not([data-project-menu]), [role="alertdialog"]'
+                )
             )
                 return;
             if (key === 'KeyS') onSave();

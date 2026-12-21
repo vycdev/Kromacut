@@ -31,12 +31,15 @@ test('the grid lies under the model, reaches past it and stays small', () => {
     }
 });
 
-test('the bed starts hidden and moves with each model', () => {
+test('the bed takes the size of each new model', () => {
     const bed = createPrintBed(true);
-    assert.equal(bed.object.visible, false);
+    const width = () => {
+        bed.object.geometry.computeBoundingBox();
+        return bed.object.geometry.boundingBox!.getSize(new THREE.Vector3()).x;
+    };
     bed.place(model(100, 100));
-    const first = bed.object.geometry;
+    assert.equal(width(), 160);
     bed.place(model(20, 20));
-    assert.notEqual(bed.object.geometry, first);
+    assert.equal(width(), 80);
     bed.dispose();
 });

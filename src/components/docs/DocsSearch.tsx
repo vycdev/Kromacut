@@ -47,7 +47,7 @@ export default function DocsSearch({ query, onQueryChange, results, failed, onNa
         }
         const items = links();
         const at = items.indexOf(document.activeElement as HTMLElement);
-        if (event.key === 'Enter' && at < 0) {
+        if (event.key === 'Enter' && event.target === input.current) {
             items[0]?.click();
         } else if (event.key === 'ArrowDown' && at < items.length - 1) {
             event.preventDefault();

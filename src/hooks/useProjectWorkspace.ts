@@ -35,12 +35,6 @@ interface Options {
     onSaveStart?: () => unknown;
 }
 
-/**
- * The name old projects carry when nobody chose one. New ones store an empty name, which shows as
- * "Untitled" in the reader's language.
- */
-const LEGACY_DEFAULT_NAME = 'Kromacut';
-
 /** A file name from the project name, without characters file systems refuse. */
 function projectFileName(name: string, untitled: string) {
     return `${
@@ -118,7 +112,7 @@ export function useProjectWorkspace({
             try {
                 canvas = createImageCanvas(decoded.image);
                 commit(state, decoded.url, canvas, decoded.sourceFile, history);
-                setName(state.name === LEGACY_DEFAULT_NAME ? '' : state.name);
+                setName(state.name);
             } catch (error) {
                 URL.revokeObjectURL(decoded.url);
                 if (canvas) canvas.width = canvas.height = 1;

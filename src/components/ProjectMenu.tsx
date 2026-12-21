@@ -50,6 +50,7 @@ export default function ProjectMenu({
     const [menuOpen, setMenuOpen] = useState(false);
     /** The name being typed; null while it shows as a title. */
     const [draft, setDraft] = useState<string | null>(null);
+    const [saveRequested, setSaveRequested] = useState(false);
     const title = useRef<HTMLButtonElement>(null);
     // Renaming starts from the menu, which would otherwise give focus back to the title.
     const renaming = useRef(false);
@@ -133,12 +134,23 @@ export default function ProjectMenu({
     const shortcutKeys = useProjectShortcuts({
         enabled: shortcuts,
         onSave: () => {
-            if (!saveDisabled) void save();
+            setMenuOpen(false);
+            // A name still being typed is kept first; the save starts once it has landed.
+            if (draft !== null) finishRename(draft);
+            setSaveRequested(true);
         },
         onOpen: () => {
+            setMenuOpen(false);
             if (!openDisabled) pickFile();
         },
     });
+    useEffect(() => {
+        if (!saveRequested) return;
+        setSaveRequested(false);
+        if (!saveDisabled) void save();
+        // `save` is this render's, with the name just set.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [saveRequested]);
     const finishRename = (next: string | null) => {
         if (next !== null) onNameChange(next.trim());
         setDraft(null);
@@ -228,6 +240,7 @@ export default function ProjectMenu({
                     </PopoverTrigger>
                     <PopoverContent
                         align="start"
+                        data-project-menu=""
                         className="w-60 p-1"
                         onCloseAutoFocus={(e) => {
                             if (!renaming.current) return;

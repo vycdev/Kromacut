@@ -59,9 +59,20 @@ test('@smoke the project title renames, marks unsaved edits and saves from the k
     await expect(page.getByText('Project saved.')).toBeVisible();
     await expect(page.getByTestId('project-unsaved')).toHaveCount(0);
 
+    // Saving while renaming keeps the name just typed, and works with the menu open.
+    await chooseProjectAction(page, 'Rename');
+    await field.fill('Kakapo');
+    const renamed = page.waitForEvent('download');
+    await page.keyboard.press('ControlOrMeta+s');
+    expect((await renamed).suggestedFilename()).toBe('Kakapo.kproj');
+    await title.click();
+    const fromMenu = page.waitForEvent('download');
+    await page.keyboard.press('ControlOrMeta+s');
+    expect((await fromMenu).suggestedFilename()).toBe('Kakapo.kproj');
+
     // Phones keep the title above the controls, as their header is full.
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.locator('aside').getByTestId('project-menu')).toContainText('Bird');
+    await expect(page.locator('aside').getByTestId('project-menu')).toContainText('Kakapo');
     await expect(page.locator('header').getByTestId('project-menu')).toHaveCount(0);
 });
 
