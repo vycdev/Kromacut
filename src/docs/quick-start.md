@@ -75,7 +75,7 @@ After Auto-paint computes a stack, check the transition zones and confidence det
 
 Click **Build 3D model**. When the model appears, use the **Layer preview** slider to inspect how the print builds from bottom to top.
 
-Open the download menu and choose **Download STL** or **Download 3MF**. Then copy the **Print instructions** so you have the start color, swap layers, and recommended slicer settings.
+After a build, **Download 3MF** takes the place of **Build 3D model** until you change a setting. For an STL, open the download menu in the preview toolbar and choose **Download STL**. Then copy the **Print instructions** so you have the start color, swap layers, and recommended slicer settings.
 
 In the desktop app, **Open in slicer** in the same menu exports the 3MF and opens it directly in your slicer. If you save a specific slicer rather than **System default**, the menu item shows its name, such as **Open in Bambu Studio**. See [Saving and cancelling](generating-exporting-output#saving-and-cancelling).
 

@@ -175,7 +175,15 @@
     "headingLink": "Посилання на {{title}}",
     "loading": "Завантаження документації…",
     "loadFailed": "Не вдалося завантажити цей переклад. Спробуйте ще раз.",
-    "retry": "Спробувати знову"
+    "retry": "Спробувати знову",
+    "search": "Пошук у посібниках",
+    "clearSearch": "Очистити пошук",
+    "noResults": "Нічого не знайдено.",
+    "searchFailed": "Не вдалося завантажити посібники. Спробуйте ще раз.",
+    "resultCount_one": "{{count, number}} результат",
+    "resultCount_other": "{{count, number}} результату",
+    "resultCount_few": "{{count, number}} результати",
+    "resultCount_many": "{{count, number}} результатів"
   },
   "awards": {
     "eyebrow": "Визнання",

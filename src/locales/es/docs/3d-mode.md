@@ -151,7 +151,7 @@ Fotografía una placa guardada de recetas, verifica su alineación y guarda colo
 
 ## Controles de vista previa
 
-Arrastra con el botón principal para orbitar, usa la rueda para ampliar y el secundario para desplazar. La cámara nunca cambia dimensiones físicas.
+Arrastra con el botón principal para orbitar, usa la rueda para ampliar y el secundario para desplazar. La cámara nunca cambia dimensiones físicas. **Ajustar el modelo a la vista** vuelve a la primera vista. La cuadrícula bajo el modelo tiene cuadros de 10 mm en impresiones de hasta 400 mm. Junto al modelo hay una imagen pequeña de tu imagen 2D; ciérrala con la **✕** y recupérala en la misma esquina.
 
 La cámara permanece justo fuera del modelo en ambas proyecciones. El zoom ortográfico está limitado para que la cámara también permanezca fuera al cambiar a Perspectiva.
 
@@ -170,7 +170,7 @@ Se recuerdan el modo de vista y la elección simulada/física. **Colores de vist
 
 ## Vista previa de capas
 
-Arrastra los controles inferior y superior de la barra inferior para aislar un intervalo de altura. Se ajustan a la cuadrícula de capas. Pasa el puntero por segmentos de material para información de inicio o cambio.
+Arrastra los controles inferior y superior de la barra inferior para aislar un intervalo de altura. Se ajustan a la cuadrícula de capas. Pasa el puntero por segmentos de material para información de inicio o cambio. **Reproducir capas** apila la impresión capa a capa, y la barra indica la capa actual y su filamento.
 
 Enfoca un control y usa las flechas para moverlo una capa impresa cada vez. Mayús+flecha o Re Pág/Av Pág mueve diez capas; Inicio/Fin lleva a un límite del intervalo. Los controles no pueden cruzarse.
 

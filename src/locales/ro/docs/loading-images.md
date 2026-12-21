@@ -19,7 +19,7 @@ Kromacut pornește fără imagine, iar instrumentele pentru imagine apar după c
 
 | Comandă | Efect |
 | ------------------- | ----------------------------------------------------------------------------------------- |
-| Rotița mouse-ului | Mărește în jurul indicatorului. Schimbă doar vederea, nu rezoluția imaginii sau dimensiunea imprimării. |
+| Rotița mouse-ului | Mărește în jurul indicatorului. Schimbă doar vederea, nu rezoluția imaginii sau dimensiunea imprimării. Butoanele din colț schimbă și ele zoomul, iar **Încadrează imaginea** arată din nou toată imaginea. Pe ecrane tactile, apropie sau depărtează două degete. |
 | Tragere cu butonul stâng | Deplasează vederea când nu este activ niciun instrument de retușare. |
 | Tragere cu butonul mijlociu | Deplasează vederea chiar și când este activ un instrument de retușare. |
 | Comută tabla de șah | Afișează un model în spatele pixelilor transparenți. Modelul nu face parte din imagine sau imprimare. |
@@ -122,7 +122,7 @@ Nu există selecție automată a subiectului sau comandă AI de eliminare a fund
 
 ## Salvarea și deschiderea proiectelor
 
-**Salvează proiectul** include imaginea, ajustările, cuantizarea, paletele bifate, setările de imprimare și filamentele de lucru într-un fișier `.kproj`. Confirmă **Deschide proiectul** pentru a înlocui sesiunea. O paletă personalizată absentă este copiată. Setările de imprimare salvate se păstrează.
+Numele proiectului se află în partea de sus a ferestrei sau, pe telefoane, deasupra comenzilor. Apasă pe el pentru a salva, a deschide sau a redenumi proiectul. Un punct albastru marchează modificări ale imaginii care nu sunt încă într-un fișier de proiect. **Salvează proiectul** include imaginea, ajustările, cuantizarea, paletele bifate, setările de imprimare și filamentele de lucru într-un fișier `.kproj`. Confirmă **Deschide proiectul** pentru a înlocui sesiunea. O paletă personalizată absentă este copiată. Setările de imprimare salvate se păstrează.
 
 Proiectele păstrează și istoricul de anulare 2D: până la ultimii 30 de pași de anulare și 30 de refacere. Majoritatea editărilor se salvează ca editare cu setările ei, nu ca o copie a imaginii, deci adaugă puțin la fișier. Cel mai vechi pas păstrat se salvează ca imagine, iar retușurile salvează doar pixelii pe care i-au schimbat. După deschidere, **Anulează** și **Refă** reconstruiesc fiecare pas repetând editarea lui. Prima anulare după deschidere repetă toți pașii anteriori, ceea ce poate dura pe imagini mari; următoarele sunt imediate.
 

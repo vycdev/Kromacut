@@ -19,7 +19,7 @@ Kromacut starts without an image, and image tools appear once one is loaded. **T
 
 | Control             | Effect                                                                                    |
 | ------------------- | ----------------------------------------------------------------------------------------- |
-| Mouse wheel         | Zooms around the pointer. This changes only the view, not image resolution or print size. |
+| Mouse wheel         | Zooms around the pointer. This changes only the view, not image resolution or print size. The buttons in the corner also zoom, and **Fit image in view** shows the whole image again. On touch screens, pinch to zoom. |
 | Left-drag           | Pans when no touch-up tool is active.                                                     |
 | Middle-drag         | Pans even while a touch-up tool is active.                                                |
 | Toggle checkerboard | Shows a pattern behind transparent pixels. The pattern is not part of the image or print. |
@@ -123,7 +123,7 @@ There is no automatic subject-selection or AI background-removal control. For a 
 
 ## Save and open projects
 
-Use **Save project** to pack the current image, adjustments, quantization settings, checked palettes, print settings, and working filaments into a `.kproj` file. Choose **Open project** and confirm to replace the current workspace. If a required custom palette is missing, the app adds a copy to your library. Built-in palettes are referenced by ID, and existing palettes and saved print defaults keep their values.
+The project's name is at the top of the window, or above the controls on phones. Click it to save, open or rename the project. A blue dot marks image edits that are not in a project file yet. Use **Save project** to pack the current image, adjustments, quantization settings, checked palettes, print settings, and working filaments into a `.kproj` file. Choose **Open project** and confirm to replace the current workspace. If a required custom palette is missing, the app adds a copy to your library. Built-in palettes are referenced by ID, and existing palettes and saved print defaults keep their values.
 
 Projects also keep the 2D undo history: up to the latest 30 Undo and 30 Redo steps. Most edits are saved as the edit and its settings rather than as a copy of the image, so they add little to the file. The oldest kept step is saved as an image, and touch-ups save only the pixels they changed. After opening, **Undo** and **Redo** rebuild each step by repeating its edit. The first Undo after opening repeats every earlier step, which can take a while on large images; later ones are immediate.
 

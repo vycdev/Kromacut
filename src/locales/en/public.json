@@ -173,7 +173,13 @@
     "headingLink": "Link to {{title}}",
     "loading": "Loading documentation…",
     "loadFailed": "This translation could not be loaded. Please try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "search": "Search guides",
+    "clearSearch": "Clear search",
+    "noResults": "No results.",
+    "searchFailed": "The guides could not be loaded. Please try again.",
+    "resultCount_one": "{{count, number}} result",
+    "resultCount_other": "{{count, number}} results"
   },
   "awards": {
     "eyebrow": "Recognition",

@@ -19,7 +19,7 @@ Kromacut parte senza immagine e gli strumenti per l’immagine compaiono dopo av
 
 | Controllo | Effetto |
 | ------------------- | ----------------------------------------------------------------------------------------- |
-| Rotella | Ingrandisce attorno al puntatore. Cambia solo la vista, non risoluzione o dimensioni di stampa. |
+| Rotella | Ingrandisce attorno al puntatore. Cambia solo la vista, non risoluzione o dimensioni di stampa. Anche i pulsanti nell’angolo cambiano lo zoom, e **Adatta l’immagine alla vista** mostra di nuovo l’immagine intera. Sugli schermi touch, pizzica per ingrandire. |
 | Trascinamento sinistro | Sposta senza strumento di ritocco attivo. |
 | Trascinamento centrale | Sposta anche con strumento attivo. |
 | Scacchiera | Mostra un motivo dietro la trasparenza. Non appartiene all’immagine né alla stampa. |
@@ -122,7 +122,7 @@ Non c’è selezione automatica del soggetto o rimozione AI. Per sfondo uniforme
 
 ## Salvare e aprire progetti
 
-**Salva progetto** raccoglie immagine, regolazioni, quantizzazione, tavolozze selezionate, impostazioni di stampa e filamenti di lavoro in un file `.kproj`. Conferma **Apri progetto** per sostituire la sessione. Una tavolozza personalizzata mancante viene copiata. Le impostazioni di stampa salvate restano disponibili.
+Il nome del progetto è in alto nella finestra o, sui telefoni, sopra i controlli. Fai clic per salvare, aprire o rinominare il progetto. Un punto blu segnala modifiche all’immagine non ancora presenti in un file di progetto. **Salva progetto** raccoglie immagine, regolazioni, quantizzazione, tavolozze selezionate, impostazioni di stampa e filamenti di lavoro in un file `.kproj`. Conferma **Apri progetto** per sostituire la sessione. Una tavolozza personalizzata mancante viene copiata. Le impostazioni di stampa salvate restano disponibili.
 
 I progetti conservano anche la cronologia di Annulla 2D: fino agli ultimi 30 passi di Annulla e 30 di Ripeti. La maggior parte delle modifiche viene salvata come operazione con le sue impostazioni anziché come copia dell’immagine, quindi pesa poco sul file. Il passo più vecchio conservato viene salvato come immagine, e i ritocchi salvano solo i pixel modificati. Dopo l’apertura, **Annulla** e **Ripeti** ricostruiscono ogni passo ripetendone la modifica. Il primo Annulla dopo l’apertura ripete tutti i passi precedenti e può richiedere tempo sulle immagini grandi; i successivi sono immediati.
 

@@ -19,7 +19,7 @@ Kromacut empieza sin imagen y las herramientas de imagen aparecen al cargar una.
 
 | Control | Efecto |
 | ------------------- | ----------------------------------------------------------------------------------------- |
-| Rueda del ratón | Amplía alrededor del puntero. Solo cambia la vista, no la resolución ni el tamaño de impresión. |
+| Rueda del ratón | Amplía alrededor del puntero. Solo cambia la vista, no la resolución ni el tamaño de impresión. Los botones de la esquina también cambian el zoom, y **Ajustar la imagen a la vista** vuelve a mostrar la imagen completa. En pantallas táctiles, pellizca para hacer zoom. |
 | Arrastre izquierdo | Desplaza cuando no hay una herramienta de retoque activa. |
 | Arrastre central | Desplaza incluso con una herramienta de retoque activa. |
 | Activar cuadriculado | Muestra un patrón detrás de los píxeles transparentes. No forma parte de la imagen ni de la impresión. |
@@ -122,7 +122,7 @@ No hay selección automática de sujeto ni eliminación de fondo por IA. Para un
 
 ## Guardar y abrir proyectos
 
-**Guardar proyecto** reúne la imagen, los ajustes, la cuantización, las paletas marcadas, los parámetros de impresión y los filamentos de trabajo en un archivo `.kproj`. Confirma **Abrir proyecto** para sustituir la sesión. Si falta una paleta personalizada, se crea una copia. Se conservan los ajustes de impresión guardados.
+El nombre del proyecto está en la parte superior de la ventana o, en teléfonos, encima de los controles. Haz clic en él para guardar, abrir o cambiar el nombre del proyecto. Un punto azul indica cambios en la imagen que aún no están en un archivo de proyecto. **Guardar proyecto** reúne la imagen, los ajustes, la cuantización, las paletas marcadas, los parámetros de impresión y los filamentos de trabajo en un archivo `.kproj`. Confirma **Abrir proyecto** para sustituir la sesión. Si falta una paleta personalizada, se crea una copia. Se conservan los ajustes de impresión guardados.
 
 Los proyectos también guardan el historial de deshacer 2D: hasta los últimos 30 pasos de Deshacer y 30 de Rehacer. La mayoría de las ediciones se guardan como la edición y sus ajustes en vez de como una copia de la imagen, así que apenas aumentan el archivo. El paso más antiguo conservado se guarda como imagen, y los retoques solo guardan los píxeles que cambiaron. Tras abrir, **Deshacer** y **Rehacer** reconstruyen cada paso repitiendo su edición. El primer Deshacer tras abrir repite todos los pasos anteriores, lo que puede tardar en imágenes grandes; los siguientes son inmediatos.
 

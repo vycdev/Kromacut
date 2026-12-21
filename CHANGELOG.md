@@ -4,7 +4,20 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+### Added
+
+- **Print bed.** The 3D model now lies on a 10 mm grid, seen from the front and filling the pane. **Fit model in view** returns to that view after rotating or zooming. Exports are unchanged.
+- **Play layers.** Layer preview can build the print up one layer at a time. It also shows the layer number and the filament printing it.
+- **2D image beside the model.** A small picture of the edited image sits next to the 3D model for comparison. It can be hidden, and starts hidden on phones.
+- **Zoom controls.** The 2D canvas has zoom buttons, a percentage and **Fit image in view**. Touch screens zoom by pinching.
+- **Search in the guides.** Search all guides in the current language and jump to the matching section.
+
 ### Changed
+
+- **Project title.** The project's name now sits in the header, or above the controls on phones, with a menu to save, open and rename it. A blue dot marks unsaved image edits. Ctrl+S and Ctrl+O (⌘S and ⌘O on a Mac) save and open projects. New projects are called Untitled.
+- **Download after a build.** Once a model is built, **Download 3MF** becomes the main button, with **Rebuild** beside it. Changing a setting brings **Build 3D model** back.
+- **Shorter Adjustments.** Each slider sits on one line with its name and value. Narrow sidebars keep two lines.
+- **Results.** The note about Enhanced color matching has a **Turn on** button. A source shared by every color is shown once instead of on every row.
 
 - **Palette and filament controls.** The palette menu opens at the checked palette. On phones, swatches move below long names. A full-width button opens Community palettes when a palette is missing. Unnamed filament rows show the hex code. **Max height** shows its unit inside the field, and **Base layer** and **Hidden material** sit together.
 - **Preview and calibration.** Nozzle size preview keeps its title and close button in view. Phones show each line width beside its preview number and larger color choices in Palette Proof. A check marks chosen colors. Model thickness now uses the same two decimal places as Layer preview.

@@ -5,7 +5,7 @@ import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/Collapsible
 import ThreeDColorRow from './ThreeDColorRow';
 import { Sortable, SortableContent, SortableOverlay } from '@/components/ui/sortable';
 import { Button } from '@/components/ui/button';
-import { Check, ImagePlus, Loader2 } from 'lucide-react';
+import { Check, ImagePlus, Download, Loader2, RotateCw } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import {
     createMultiHeadAnalysisCache,
@@ -14,6 +14,7 @@ import {
 } from '../lib/multiHeadBuild';
 import { autoPaintResultMatchesSliceGrid, autoPaintToSliceHeights } from '../lib/autoPaint';
 import { DEFAULT_BUILD_SETTINGS } from '../lib/buildSettings';
+import { sameBuildRequest, sameNumbers } from '../lib/buildFreshness';
 import { useBuildSettings } from '../hooks/useBuildSettings';
 import { useProfileManager } from '../hooks/useProfileManager';
 import { useColorSlicing } from '../hooks/useColorSlicing';
@@ -94,6 +95,12 @@ interface ThreeDControlsProps {
     onShowResults?: () => void;
     /** Opens the image file picker. Without an image, the build button does this instead. */
     onChooseImage?: () => void;
+    /** A finished model is on screen. */
+    modelReady?: boolean;
+    /** Downloads the built model as 3MF. */
+    onDownload3mf?: () => void;
+    /** An export is already running. */
+    exporting?: boolean;
 }
 
 /** Auto-paint state the right pane needs for its 3D model / Results switch. */
@@ -132,6 +139,9 @@ export default function ThreeDControls({
     rebuildRequest = 0,
     onShowResults,
     onChooseImage,
+    modelReady = false,
+    onDownload3mf,
+    exporting = false,
 }: ThreeDControlsProps) {
     const { t } = useTranslation('printing');
     // --- Build settings, owned by the store App provides ---
@@ -633,20 +643,21 @@ export default function ThreeDControls({
                     heads: multiHeadCount,
                 });
             }
-            onChange(snapshot);
+            onChange({ ...snapshot, requestedSettings: settings });
             return;
         }
 
-        onChange(
-            applyFillerToBuild(
+        onChange({
+            ...applyFillerToBuild(
                 singleHeadBuildSnapshot({
                     ...settings,
                     colorSliceHeights,
                     colorOrder,
                     filteredSwatches: filtered,
                 })
-            )
-        );
+            ),
+            requestedSettings: settings,
+        });
     }, [
         onChange,
         imageCanvas,
@@ -698,6 +709,20 @@ export default function ThreeDControls({
             ? builtState.autoPaintResult?.finalStack?.fingerprint
             : undefined;
     const currentResultFingerprint = autoPaintResult?.finalStack?.fingerprint;
+    // Nothing changed since the build, so downloading it is the next step instead of building.
+    const downloadsModel =
+        !!onDownload3mf &&
+        modelReady &&
+        !buildDisabled &&
+        !!builtState?.requestedSettings &&
+        sameBuildRequest(builtState.requestedSettings, settings) &&
+        (paintMode === 'autopaint'
+            ? !isAwaitingStart &&
+              builtResultFingerprint !== undefined &&
+              builtResultFingerprint === currentResultFingerprint &&
+              builtFillerId === resolvedFillerId
+            : sameNumbers(builtState.colorSliceHeights, colorSliceHeights) &&
+              sameNumbers(builtState.colorOrder, colorOrder));
     const paneStatus: AutoPaintPaneStatus = {
         autoPaintActive: paintMode === 'autopaint',
         available: paintMode === 'autopaint' && (!!autoPaintResult || isAutoPaintComputing),
@@ -812,6 +837,7 @@ export default function ThreeDControls({
                           addFilamentWithProps={addFilamentWithProps}
                           onOpenPaletteProof={openPaletteProof}
                           predictionBasis={predictionBasis}
+                          onEnableEnhancedMatching={() => actions.setEnhancedColorMatch(true)}
                           openSections={resultsOpenSections}
                           onOpenSectionsChange={setResultsOpenSections}
                       />
@@ -849,51 +875,78 @@ export default function ThreeDControls({
             {/* Apply button. It stays in view while the settings scroll, except on a short screen,
             where it would cover most of the room left for them. */}
             <div className="sticky [@media(max-height:560px)]:static -top-4 z-20 -mx-4 -mt-4 px-4 pt-4 pb-2 bg-card border-b border-border flex flex-col gap-2">
-                <Button
-                    onClick={
-                        choosesImage
-                            ? onChooseImage
-                            : addsFilaments
-                              ? () => setCommunityOpen(true)
-                              : paintMode === 'autopaint' && isAwaitingStart
-                                ? startAutoPaint
-                                : handleApply
-                    }
-                    data-testid="build-3d-model"
-                    disabled={buildDisabled && !addsFilaments && !choosesImage}
-                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold transition-all duration-200 shadow-md hover:shadow-lg active:scale-95 gap-1.5 disabled:opacity-60"
-                >
-                    {choosesImage ? (
-                        <>
-                            <ImagePlus className="w-4 h-4" />
-                            <span>{t('workspace:startScreen.chooseImage')}</span>
-                        </>
-                    ) : isAutoPaintComputing || isMultiHeadComputing || isRegionStacksComputing ? (
-                        <>
-                            <Loader2 className="w-4 h-4 animate-spin" />
+                <div className="flex gap-2">
+                    <Button
+                        variant={downloadsModel ? 'outline' : 'default'}
+                        onClick={
+                            choosesImage
+                                ? onChooseImage
+                                : addsFilaments
+                                  ? () => setCommunityOpen(true)
+                                  : paintMode === 'autopaint' && isAwaitingStart
+                                    ? startAutoPaint
+                                    : handleApply
+                        }
+                        data-testid="build-3d-model"
+                        disabled={buildDisabled && !addsFilaments && !choosesImage}
+                        className={
+                            downloadsModel
+                                ? 'shrink-0 gap-1.5 font-semibold'
+                                : 'w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold transition-all duration-200 shadow-md hover:shadow-lg active:scale-95 gap-1.5 disabled:opacity-60'
+                        }
+                    >
+                        {downloadsModel ? (
+                            <>
+                                <RotateCw className="w-4 h-4" aria-hidden />
+                                <span>{t('autoPaintResults.rebuild')}</span>
+                            </>
+                        ) : choosesImage ? (
+                            <>
+                                <ImagePlus className="w-4 h-4" />
+                                <span>{t('workspace:startScreen.chooseImage')}</span>
+                            </>
+                        ) : isAutoPaintComputing ||
+                          isMultiHeadComputing ||
+                          isRegionStacksComputing ? (
+                            <>
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                                <span>
+                                    {t('threeDControls.computing', {
+                                        percentage: autoPaintProgressPercent,
+                                    })}
+                                </span>
+                            </>
+                        ) : addsFilaments ? (
+                            <span>{t('threeDControls.addFilamentsToBuild')}</span>
+                        ) : paintMode === 'autopaint' && isAwaitingStart ? (
+                            <span>{t('threeDControls.runAutoPaint')}</span>
+                        ) : autoPaintBuildUnavailable ? (
                             <span>
-                                {t('threeDControls.computing', {
-                                    percentage: autoPaintProgressPercent,
-                                })}
+                                {autoPaintError
+                                    ? t('threeDControls.autoPaintFailed')
+                                    : t('threeDControls.waitingForAutoPaint')}
                             </span>
-                        </>
-                    ) : addsFilaments ? (
-                        <span>{t('threeDControls.addFilamentsToBuild')}</span>
-                    ) : paintMode === 'autopaint' && isAwaitingStart ? (
-                        <span>{t('threeDControls.runAutoPaint')}</span>
-                    ) : autoPaintBuildUnavailable ? (
-                        <span>
-                            {autoPaintError
-                                ? t('threeDControls.autoPaintFailed')
-                                : t('threeDControls.waitingForAutoPaint')}
-                        </span>
-                    ) : (
-                        <>
-                            <Check className="w-4 h-4" />
-                            <span>{t('threeDControls.build3DModel')}</span>
-                        </>
+                        ) : (
+                            <>
+                                <Check className="w-4 h-4" />
+                                <span>{t('threeDControls.build3DModel')}</span>
+                            </>
+                        )}
+                    </Button>
+                    {downloadsModel && (
+                        <Button
+                            onClick={onDownload3mf}
+                            disabled={exporting}
+                            data-testid="download-built-model"
+                            className="min-w-0 flex-1 gap-1.5 font-semibold shadow-md transition-all duration-200 hover:shadow-lg active:scale-95"
+                        >
+                            <Download className="w-4 h-4" aria-hidden />
+                            <span className="truncate">
+                                {t('workspace:previewActions.download3mf')}
+                            </span>
+                        </Button>
                     )}
-                </Button>
+                </div>
                 {isOptimizerComputing && (
                     <Button
                         variant="outline"

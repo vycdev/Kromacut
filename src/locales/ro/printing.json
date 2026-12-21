@@ -294,7 +294,15 @@
     "previewUnavailable": "Previzualizarea 3D nu este disponibilă",
     "webglUnavailable": "Acest browser nu a putut porni WebGL. Activează accelerarea hardware sau încearcă alt browser.",
     "previewLost": "Browserul a oprit previzualizarea 3D. Reîncarcă pentru a o restaura.",
-    "emptyHint": "Apasă Generează modelul 3D ca să-l vezi aici"
+    "emptyHint": "Apasă Generează modelul 3D ca să-l vezi aici",
+    "fitView": "Încadrează modelul",
+    "playLayers": "Redă straturile",
+    "pauseLayers": "Pauză",
+    "layerOf": "Stratul {{layer}} din {{total}}",
+    "layerRange": "Straturile {{from}}–{{to}} din {{total}}",
+    "imageInset": "Imagine 2D",
+    "showImage": "Arată imaginea 2D",
+    "hideImage": "Ascunde imaginea 2D"
   },
   "printSettingsCard": {
     "3DPrintSettings": "Setări de imprimare 3D",
@@ -489,7 +497,7 @@
     "summaryMeasured": "Toate predicțiile de culoare se bazează pe măsurătorile tale.",
     "summaryWorst": "Cea mai slabă culoare este {{hex}}, cu ΔE {{value}}.",
     "kpiConfidence": "Încrederea în rezultat ({{label}})",
-    "basisBrightness": "Potrivirea îmbunătățită a culorilor este dezactivată, așa că imprimarea stabilește înălțimile după luminanță, nu după aceste potriviri. Culorile și ΔE de mai jos sunt cele mai apropiate potriviri imprimabile, iar imprimarea poate diferi. Activează Potrivirea îmbunătățită a culorilor pentru a imprima aceste potriviri.",
+    "basisBrightness": "Potrivirea îmbunătățită a culorilor este dezactivată, așa că imprimarea poate diferi de aceste culori.",
     "basisRouted": "Modul cu mai multe capete și stivele pe regiune pot imprima alte stive decât secvența comună afișată aici, așa că tratează aceste culori și ΔE ca estimări.",
     "kpiAverageDeltaE": "ΔE mediu",
     "kpiCertainty": "Certitudine (medie)",
@@ -530,6 +538,10 @@
       "simulated": "Simulat",
       "unknown": "Necunoscut"
     },
-    "detailsHint": "Separarea culorilor, model de aspect, factori de încredere, optimizator"
+    "detailsHint": "Separarea culorilor, model de aspect, factori de încredere, optimizator",
+    "turnOn": "Activează",
+    "turnOnEnhanced": "Activează Potrivirea îmbunătățită a culorilor",
+    "colorsHintShort": "țintă · prezis · eroare",
+    "source": "Sursă"
   }
 }

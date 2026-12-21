@@ -268,7 +268,15 @@
         "previewUnavailable": "3D プレビューを表示できません",
         "webglUnavailable": "このブラウザーでは WebGL を開始できませんでした。ハードウェア アクセラレーションを有効にするか、別のブラウザーをお試しください。",
         "previewLost": "ブラウザーが 3D プレビューを停止しました。再読み込みすると復元できます。",
-        "emptyHint": "「3Dモデルを作成」を押すとここに表示されます"
+        "emptyHint": "「3Dモデルを作成」を押すとここに表示されます",
+        "fitView": "モデルを画面に合わせる",
+        "playLayers": "レイヤーを再生",
+        "pauseLayers": "一時停止",
+        "layerOf": "レイヤー{{layer}}/{{total}}",
+        "layerRange": "レイヤー{{from}}–{{to}}/{{total}}",
+        "imageInset": "2D画像",
+        "showImage": "2D画像を表示",
+        "hideImage": "2D画像を非表示"
     },
     "printSettingsCard": {
         "3DPrintSettings": "3D印刷設定",
@@ -453,7 +461,7 @@
         "summaryMeasured": "すべての色予測が実測に基づいています。",
         "summaryWorst": "最も弱い色は{{hex}}（ΔE {{value}}）です。",
         "kpiConfidence": "結果の信頼度（{{label}}）",
-        "basisBrightness": "高度な色合わせがオフのため、印刷ではこれらの一致ではなく明るさで高さが決まります。下の色とΔEは印刷可能な最も近い一致で、実際の印刷とは異なる場合があります。これらの一致で印刷するには、高度な色合わせをオンにしてください。",
+        "basisBrightness": "高度な色合わせがオフのため、実際の印刷はこれらの色と異なる場合があります。",
         "basisRouted": "マルチヘッドモードと領域ごとの積層では、ここに表示される共通の順序とは異なる積層が印刷されることがあるため、これらの色とΔEは推定値として扱ってください。",
         "kpiAverageDeltaE": "平均ΔE",
         "kpiCertainty": "確実性（平均）",
@@ -492,6 +500,10 @@
             "simulated": "シミュレーション",
             "unknown": "不明"
         },
-        "detailsHint": "色の分離、外観モデル、信頼度の要因、最適化"
+        "detailsHint": "色の分離、外観モデル、信頼度の要因、最適化",
+        "turnOn": "オンにする",
+        "turnOnEnhanced": "高度な色合わせをオンにする",
+        "colorsHintShort": "目標 · 予測 · 誤差",
+        "source": "根拠"
     }
 }

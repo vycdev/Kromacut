@@ -173,7 +173,13 @@
         "headingLink": "{{title}}-এর লিংক",
         "loading": "নির্দেশিকা লোড হচ্ছে…",
         "loadFailed": "এই অনুবাদ লোড করা যায়নি। আবার চেষ্টা করুন।",
-        "retry": "আবার চেষ্টা"
+        "retry": "আবার চেষ্টা",
+        "search": "গাইডে খুঁজুন",
+        "clearSearch": "অনুসন্ধান মুছুন",
+        "noResults": "কোনো ফলাফল নেই।",
+        "searchFailed": "গাইডগুলো লোড করা যায়নি। আবার চেষ্টা করুন।",
+        "resultCount_one": "{{count, number}}টি ফলাফল",
+        "resultCount_other": "{{count, number}}টি ফলাফল"
     },
     "awards": {
         "eyebrow": "স্বীকৃতি",

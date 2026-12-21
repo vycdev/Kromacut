@@ -360,6 +360,11 @@ export interface BuildSettings {
 }
 
 export interface ThreeDControlsStateShape {
+    /**
+     * The settings a build was asked for. The build's own fields can differ, as when multi-head
+     * falls back, so checks for later changes compare these.
+     */
+    requestedSettings?: BuildSettings;
     layerHeight: number;
     slicerFirstLayerHeight: number;
     calibrationLayerHeight?: number;

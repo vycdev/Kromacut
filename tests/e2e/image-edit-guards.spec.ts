@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { decodeProject } from '../../src/lib/projectFile';
 import { openWithSample, SAMPLE_IMAGE_PATH } from './helpers/sampleImage';
 import { dropFile, makeRectsPngFile } from './helpers/testImages';
-import { currentSize, resizeApply, undoButton } from './helpers/workspace';
+import { currentSize, resizeApply, undoButton, chooseProjectAction } from './helpers/workspace';
 
 interface HeldEncoding {
     holdNextEncoding: boolean;
@@ -12,8 +12,7 @@ interface HeldEncoding {
 const previewCanvas = (page: Page) => page.getByTestId('image-dropzone').locator('canvas').first();
 const previewPixels = (page: Page) =>
     previewCanvas(page).evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
-const contrastSlider = (page: Page) =>
-    page.getByText('Contrast', { exact: true }).first().locator('../..').getByRole('slider');
+const contrastSlider = (page: Page) => page.getByRole('slider', { name: 'Contrast', exact: true });
 
 const image = (page: Page, size: number) =>
     makeRectsPngFile(page, `${size}.png`, size, size, [
@@ -280,7 +279,9 @@ for (const replacement of ['import', 'quantize', 'dedither']) {
             (window as unknown as HeldEncoding).holdNextEncoding = false;
         });
         await expect(resizeApply(page)).toBeEnabled();
-        await expect(currentSize(page)).toContainText(replacement === 'import' ? '48 × 48' : '64 × 64');
+        await expect(currentSize(page)).toContainText(
+            replacement === 'import' ? '48 × 48' : '64 × 64'
+        );
         // The import started a fresh history; processing added the only step. A late
         // resize would have added another.
         if (replacement !== 'import') {
@@ -648,7 +649,7 @@ test('@smoke a resize clicked while a stroke is still saving is saved as a resiz
     await expect(currentSize(page)).toContainText('32 × 32');
 
     const download = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Save project', exact: true }).click();
+    await chooseProjectAction(page, 'Save project');
     const bytes = await readFile((await (await download).path())!);
     const history = (await decodeProject(new Blob([new Uint8Array(bytes)]))).history!;
     expect(history.past.map((step) => step.kind)).toEqual(['image', 'patch']);

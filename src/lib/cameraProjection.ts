@@ -85,10 +85,16 @@ export function syncPerspectiveFromOrthographic(
     perspective.updateProjectionMatrix();
 }
 
-/** Direction from the model toward an auto-framed camera: above, in front, slightly right. */
-const FRAMING_DIRECTION = new THREE.Vector3(0.9, 0.8, 1).normalize();
-/** Extra distance around the model's bounding sphere so it does not touch the view edges. */
-const FRAMING_PADDING = 1.35;
+/**
+ * Direction from the model toward an auto-framed camera. The print lies on the bed (the XY
+ * plane), so this looks down at it from its front edge and the picture reads upright.
+ */
+const FRAMING_DIRECTION = new THREE.Vector3(0, -0.55, 1).normalize();
+/**
+ * Part of the half view a framed model may reach on each side. The bottom keeps about 14% of the
+ * view clear for the layer control.
+ */
+const FRAMING_LIMITS = { side: 0.9, top: 0.82, bottom: 0.72 };
 
 /** Near plane used for a model with the given bounding-sphere radius. */
 function framingNearPlane(radius: number): number {
@@ -96,9 +102,9 @@ function framingNearPlane(radius: number): number {
 }
 
 /**
- * Points the perspective camera at the center of `model` from a fixed viewing angle, far enough
- * away that the whole bounding sphere fits the narrower of the vertical and horizontal fields of
- * view, so a tall, narrow pane does not cut off the model's sides. Writes the orbit center to
+ * Points the perspective camera at the center of `model` from a fixed viewing angle, just far
+ * enough away that every corner of its bounding box stays within `FRAMING_LIMITS`, on panes of any
+ * shape. Writes the orbit center to
  * `target`. Orthographic views are framed by converting this camera with
  * `matchOrthographicToPerspective`, so both projections frame a model identically.
  */
@@ -108,13 +114,31 @@ export function framePerspectiveCamera(
     target: THREE.Vector3
 ): void {
     const sphere = model.getBoundingSphere(new THREE.Sphere());
-    const halfFov = THREE.MathUtils.degToRad(camera.fov) / 2;
-    const halfFovX =
-        camera.aspect > 0 && Number.isFinite(camera.aspect)
-            ? Math.atan(Math.tan(halfFov) * camera.aspect)
-            : halfFov;
-    const fitHalfFov = Math.min(halfFov, halfFovX);
-    const distance = (FRAMING_PADDING * sphere.radius) / Math.sin(fitHalfFov);
+    const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+    const aspect = camera.aspect > 0 && Number.isFinite(camera.aspect) ? camera.aspect : 1;
+    const right = new THREE.Vector3().crossVectors(camera.up, FRAMING_DIRECTION).normalize();
+    const up = new THREE.Vector3().crossVectors(FRAMING_DIRECTION, right);
+    // A corner nearer than the center by `near` is `distance - near` away along the view.
+    let distance = 0;
+    const corner = new THREE.Vector3();
+    for (let i = 0; i < 8; i++) {
+        corner
+            .set(
+                i & 1 ? model.max.x : model.min.x,
+                i & 2 ? model.max.y : model.min.y,
+                i & 4 ? model.max.z : model.min.z
+            )
+            .sub(sphere.center);
+        const near = corner.dot(FRAMING_DIRECTION);
+        const x = Math.abs(corner.dot(right));
+        const y = corner.dot(up);
+        const yLimit = y < 0 ? FRAMING_LIMITS.bottom : FRAMING_LIMITS.top;
+        distance = Math.max(
+            distance,
+            near + x / (tan * aspect * FRAMING_LIMITS.side),
+            near + Math.abs(y) / (tan * yLimit)
+        );
+    }
 
     target.copy(sphere.center);
     camera.position.copy(sphere.center).addScaledVector(FRAMING_DIRECTION, distance);

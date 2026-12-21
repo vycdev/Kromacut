@@ -173,7 +173,13 @@
     "headingLink": "Link zu {{title}}",
     "loading": "Dokumentation wird geladen…",
     "loadFailed": "Diese Übersetzung konnte nicht geladen werden. Bitte erneut versuchen.",
-    "retry": "Erneut versuchen"
+    "retry": "Erneut versuchen",
+    "search": "Anleitungen durchsuchen",
+    "clearSearch": "Suche löschen",
+    "noResults": "Keine Treffer.",
+    "searchFailed": "Die Anleitungen konnten nicht geladen werden. Bitte erneut versuchen.",
+    "resultCount_one": "{{count, number}} Treffer",
+    "resultCount_other": "{{count, number}} Treffer"
   },
   "awards": {
     "eyebrow": "Anerkennung",

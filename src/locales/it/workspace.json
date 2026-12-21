@@ -239,7 +239,11 @@
     "dragToChangeTheWrapWidth": "Trascina per cambiare la larghezza del testo a capo",
     "resizeTextBox": "Ridimensiona la casella di testo",
     "imageDimensions": "{{width}} × {{height}} px",
-    "imageAndCropDimensions": "{{width}} × {{height}} px · Ritaglio: {{cropWidth}} × {{cropHeight}} px"
+    "imageAndCropDimensions": "{{width}} × {{height}} px · Ritaglio: {{cropWidth}} × {{cropHeight}} px",
+    "zoom": "Zoom",
+    "zoomIn": "Ingrandisci",
+    "zoomOut": "Riduci",
+    "fit": "Adatta l’immagine alla vista"
   },
   "previewActions": {
     "scrollToolsLeft": "Scorri gli strumenti a sinistra",
@@ -460,7 +464,11 @@
     "unsavedDiscard": "Non salvare",
     "unsavedCannotSave": "Al momento il progetto non può essere salvato, ad esempio durante un ritaglio, la creazione del modello 3D o mentre un'altra immagine viene controllata. Annulla per completare prima l'operazione, oppure continua senza salvare.",
     "openError": "Questo file non è un progetto Kromacut, oppure è danneggiato. La sessione attuale è stata conservata.",
-    "imageTooLarge": "I progetti contengono immagini fino a 16,7 megapixel, quindi questa non può essere salvata. Ridimensionala prima."
+    "imageTooLarge": "I progetti contengono immagini fino a 16,7 megapixel, quindi questa non può essere salvata. Ridimensionala prima.",
+    "untitled": "Senza titolo",
+    "unsaved": "Modifiche non salvate",
+    "rename": "Rinomina",
+    "menu": "Progetto: {{name}}"
   },
   "nozzlePreview": {
     "title": "Anteprima per dimensione dell'ugello",

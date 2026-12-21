@@ -239,7 +239,11 @@
     "dragToChangeTheWrapWidth": "Arrastra para cambiar el ancho de ajuste del texto",
     "resizeTextBox": "Cambiar tamaño del cuadro de texto",
     "imageDimensions": "{{width}} × {{height}} px",
-    "imageAndCropDimensions": "{{width}} × {{height}} px · Recorte: {{cropWidth}} × {{cropHeight}} px"
+    "imageAndCropDimensions": "{{width}} × {{height}} px · Recorte: {{cropWidth}} × {{cropHeight}} px",
+    "zoom": "Zoom",
+    "zoomIn": "Acercar",
+    "zoomOut": "Alejar",
+    "fit": "Ajustar la imagen a la vista"
   },
   "previewActions": {
     "scrollToolsLeft": "Desplazar herramientas a la izquierda",
@@ -460,7 +464,11 @@
     "unsavedDiscard": "No guardar",
     "unsavedCannotSave": "El proyecto no se puede guardar ahora mismo, por ejemplo mientras recortas, mientras se crea el modelo 3D o mientras se comprueba otra imagen. Cancela para terminar eso primero, o continúa sin guardar.",
     "openError": "Este archivo no es un proyecto de Kromacut o está dañado. Se ha conservado tu sesión actual.",
-    "imageTooLarge": "Los proyectos admiten imágenes de hasta 16,7 megapíxeles, así que esta no se puede guardar. Cambia antes su tamaño."
+    "imageTooLarge": "Los proyectos admiten imágenes de hasta 16,7 megapíxeles, así que esta no se puede guardar. Cambia antes su tamaño.",
+    "untitled": "Sin título",
+    "unsaved": "Cambios sin guardar",
+    "rename": "Cambiar nombre",
+    "menu": "Proyecto: {{name}}"
   },
   "nozzlePreview": {
     "title": "Vista previa según el tamaño de boquilla",

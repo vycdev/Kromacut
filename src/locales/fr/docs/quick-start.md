@@ -75,7 +75,7 @@ Une fois l’empilement calculé, vérifiez les zones de transition et les déta
 
 Cliquez sur **Générer le modèle 3D**. Lorsque le modèle apparaît, utilisez le curseur **Aperçu des couches** pour examiner la construction de bas en haut.
 
-Ouvrez le menu de téléchargement et choisissez **Télécharger STL** ou **Télécharger 3MF**. Copiez ensuite les **Instructions d’impression** pour conserver la couleur de départ, les couches de changement et les paramètres de découpe recommandés.
+Après la génération, **Télécharger le 3MF** prend la place de **Générer le modèle 3D** jusqu’à ce que vous changiez un réglage. Pour un STL, ouvrez le menu de téléchargement de la barre d’aperçu et choisissez **Télécharger le STL**. Copiez ensuite les **Instructions d’impression** pour conserver la couleur de départ, les couches de changement et les paramètres de découpe recommandés.
 
 Dans l’application de bureau, **Ouvrir dans le logiciel de découpe**, dans ce même menu, exporte le 3MF et l’ouvre directement dans votre logiciel de découpe. Si vous enregistrez un logiciel de découpe précis plutôt que **Application par défaut du système**, l’élément du menu affiche son nom, par exemple **Ouvrir dans Bambu Studio**. Consultez [Enregistrer et annuler](generating-exporting-output#saving-and-cancelling).
 

@@ -64,12 +64,13 @@ import type {
     PrintableFeaturePixelSnapshot,
 } from '../types';
 import type { FinalPrintableStackSnapshot } from '../types/appearance';
-import { Box, Layers } from 'lucide-react';
+import { Box, Maximize, Pause, Play } from 'lucide-react';
 import type { FillerModel } from '../lib/fillerFilament';
 import type { FillerSummary } from '../types';
 import ProgressOverlay from './ProgressOverlay';
 import { printableFirstLayerHeight, printLayerStartingAt } from '../lib/colorSliceHeight';
 import { nextAnimationFrame } from '@/lib/yield';
+import { Button } from '@/components/ui/button';
 
 interface ThreeDViewProps {
     imageSrc?: string | null;
@@ -112,6 +113,10 @@ interface ThreeDViewProps {
     active?: boolean;
     /** Small status shown beside the model size in the top-left corner; must not cover the model. */
     topLeftAccessory?: ReactNode;
+    /** Shown in the top-right corner while there is a model. */
+    topRightAccessory?: ReactNode;
+    /** Reports whether a finished model is on screen, so the parent can offer its download. */
+    onModelReadyChange?: (ready: boolean) => void;
     /** Filler filament for hidden Auto-paint material (#275). */
     filler?: FillerModel;
     /** Reports what the built filler does, or null when the build has none. */
@@ -127,6 +132,9 @@ interface LayerPreviewSegment {
 }
 
 const LAYER_PREVIEW_THUMB_SIZE_PX = 16;
+/** Play runs about this long, whatever the layer count, within the step limits. */
+const LAYER_PLAY_MS = 5000;
+const LAYER_PLAY_STEP_MS = { min: 40, max: 350 };
 
 function heightToPercent(height: number, maxHeight: number) {
     if (maxHeight <= 0) return 0;
@@ -400,6 +408,8 @@ export default function ThreeDView({
     onBuildingChange,
     active = true,
     topLeftAccessory,
+    topRightAccessory,
+    onModelReadyChange,
     filler,
     onFillerSummary,
 }: ThreeDViewProps) {
@@ -484,6 +494,7 @@ export default function ThreeDView({
         requestRender,
         switchCamera,
         frameModel,
+        fitView,
         sceneReady,
         previewFailure,
     } = useThreeScene(mountRef, setIsBuilding, discardModel, active);
@@ -636,6 +647,10 @@ export default function ThreeDView({
     useLayoutEffect(() => {
         onBuildingChange?.(isBuilding);
     }, [onBuildingChange, isBuilding]);
+    const modelReady = !!modelDimensions && maxModelHeight > 0 && !isBuilding && !buildError;
+    useLayoutEffect(() => {
+        onModelReadyChange?.(modelReady);
+    }, [onModelReadyChange, modelReady]);
 
     // Update mesh visibility based on preview height slider
     useEffect(() => {
@@ -661,6 +676,34 @@ export default function ThreeDView({
     const flatPreviewIndex = (height: number) => {
         const index = flatPreviewHeights.findIndex((boundary) => boundary >= height - 1e-6);
         return index < 0 ? flatPreviewHeights.length - 1 : index;
+    };
+
+    const layerCount = flatPreviewHeights.length - 1;
+    const topLayer = flatPreviewIndex(previewHeight ?? maxModelHeight);
+    const bottomLayer = flatPreviewIndex(previewMinHeight) + 1;
+
+    // Play raises the top cutoff one printed layer at a time, as the printer would.
+    const [playingLayers, setPlayingLayers] = useState(false);
+    const canPlayLayers = active && modelReady && layerCount > 0;
+    if (playingLayers && !canPlayLayers) setPlayingLayers(false);
+    useEffect(() => {
+        if (!playingLayers) return;
+        const step = Math.max(
+            LAYER_PLAY_STEP_MS.min,
+            Math.min(LAYER_PLAY_STEP_MS.max, LAYER_PLAY_MS / layerCount)
+        );
+        const timer = window.setTimeout(() => {
+            if (topLayer >= layerCount) setPlayingLayers(false);
+            else setPreviewHeight(flatPreviewHeights[topLayer + 1]);
+        }, step);
+        return () => window.clearTimeout(timer);
+    }, [playingLayers, topLayer, layerCount, flatPreviewHeights]);
+    const toggleLayerPlayback = () => {
+        // At the top, start over from the lowest layer shown.
+        if (!playingLayers && topLayer >= layerCount) {
+            setPreviewHeight(flatPreviewHeights[Math.min(bottomLayer, layerCount)]);
+        }
+        setPlayingLayers(!playingLayers);
     };
 
     const snapPreviewHeight = (value: number): number =>
@@ -740,7 +783,13 @@ export default function ThreeDView({
         setHoveredSegment({ segment, xPercent });
     };
 
+    // The filament printing the top layer shown. Layouts with several filaments per layer have none.
+    const topSegment = layerPreviewSegments.find(
+        (segment) => (previewHeight ?? maxModelHeight) <= segment.endHeight + 1e-6
+    );
+
     const handlePreviewRangeChange = (value: number[]) => {
+        setPlayingLayers(false);
         const low = slabLayout
             ? (flatPreviewHeights[value[0]] ?? 0)
             : snapPreviewHeight(value[0] ?? 0);
@@ -760,6 +809,7 @@ export default function ThreeDView({
         const increasing = ['ArrowRight', 'ArrowUp', 'PageUp'].includes(event.key);
         if (!decreasing && !increasing && event.key !== 'Home' && event.key !== 'End') return;
         event.preventDefault();
+        setPlayingLayers(false);
         const current = upper ? (previewHeight ?? maxModelHeight) : previewMinHeight;
         const page = event.shiftKey || event.key.startsWith('Page') ? 10 : 1;
         const index =
@@ -1192,7 +1242,7 @@ export default function ThreeDView({
                 panes reserve the missing space for the layer control and a small gap. */}
             <div
                 ref={mountRef}
-                className="absolute inset-x-0 top-0 bottom-[clamp(0px,5rem_-_16%,50%)]"
+                className="absolute inset-x-0 top-0 bottom-[clamp(0px,6rem_-_16%,50%)]"
             />
             {previewFailure && (
                 <div
@@ -1250,41 +1300,117 @@ export default function ThreeDView({
                 </div>
             )}
             {(modelDimensions || topLeftAccessory) && (
-                <div className="pointer-events-none absolute top-2 left-2 right-2 z-10 flex flex-wrap items-center gap-2">
-                    {modelDimensions && (
-                        <div
-                            className="rounded-full bg-background/70 px-2 py-1 text-xs font-medium text-muted-foreground tabular-nums"
-                            aria-hidden
-                        >
-                            {t('threeDView.modelDimensions', {
-                                width: formatFixed(modelDimensions.width, 1, i18n.resolvedLanguage),
-                                height: formatFixed(
-                                    modelDimensions.height,
-                                    1,
-                                    i18n.resolvedLanguage
-                                ),
-                                depth: formatFixed(modelDimensions.depth, 2, i18n.resolvedLanguage),
-                            })}
-                            {slabLayout &&
-                                ` ${t('autoPaintTab.physicalLayers', { count: flatPreviewHeights.length - 1 })}`}
-                        </div>
-                    )}
-                    {topLeftAccessory && (
-                        <div className="pointer-events-auto">{topLeftAccessory}</div>
+                <div className="pointer-events-none absolute top-2 left-2 right-2 z-10 flex items-start gap-2">
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                        {modelDimensions && (
+                            <div
+                                className="rounded-full bg-background/70 px-2 py-1 text-xs font-medium text-muted-foreground tabular-nums"
+                                aria-hidden
+                            >
+                                {t('threeDView.modelDimensions', {
+                                    width: formatFixed(
+                                        modelDimensions.width,
+                                        1,
+                                        i18n.resolvedLanguage
+                                    ),
+                                    height: formatFixed(
+                                        modelDimensions.height,
+                                        1,
+                                        i18n.resolvedLanguage
+                                    ),
+                                    depth: formatFixed(
+                                        modelDimensions.depth,
+                                        2,
+                                        i18n.resolvedLanguage
+                                    ),
+                                })}
+                                {slabLayout &&
+                                    ` ${t('autoPaintTab.physicalLayers', { count: flatPreviewHeights.length - 1 })}`}
+                            </div>
+                        )}
+                        {topLeftAccessory && (
+                            <div className="pointer-events-auto">{topLeftAccessory}</div>
+                        )}
+                    </div>
+                    {modelReady && topRightAccessory && (
+                        <div className="pointer-events-auto shrink-0">{topRightAccessory}</div>
                     )}
                 </div>
             )}
+            {modelReady && (
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    onClick={fitView}
+                    title={t('threeDView.fitView')}
+                    aria-label={t('threeDView.fitView')}
+                    data-testid="fit-3d-view"
+                    className="absolute bottom-20 right-4 z-10 h-8 w-8 border-border bg-card shadow-sm hover:border-border hover:bg-muted"
+                >
+                    <Maximize className="h-4 w-4" aria-hidden />
+                </Button>
+            )}
             {/* Layer Preview Slider */}
             {!isBuilding && maxModelHeight > 0 && previewHeight !== null && (
-                <div className="absolute bottom-2 left-4 right-4 bg-background/90 backdrop-blur-sm border border-border/50 rounded-md px-3 py-1 shadow-lg z-10">
-                    <div className="flex items-center gap-2.5">
-                        <Layers className="w-3.5 h-3.5 text-primary flex-shrink-0" />
-                        <div className="flex-1 space-y-0.5">
-                            <div className="flex items-center justify-between text-xs leading-none">
-                                <span className="text-muted-foreground font-medium">
-                                    {t('threeDView.layerPreview')}
+                <div
+                    role="group"
+                    aria-label={t('threeDView.layerPreview')}
+                    className="absolute bottom-2 left-4 right-4 bg-background/90 backdrop-blur-sm border border-border/50 rounded-md px-3 py-1.5 shadow-lg z-10"
+                >
+                    <div className="flex items-center gap-3">
+                        <Button
+                            type="button"
+                            size="icon"
+                            onClick={toggleLayerPlayback}
+                            disabled={!canPlayLayers}
+                            title={t(
+                                playingLayers ? 'threeDView.pauseLayers' : 'threeDView.playLayers'
+                            )}
+                            aria-label={t(
+                                playingLayers ? 'threeDView.pauseLayers' : 'threeDView.playLayers'
+                            )}
+                            data-testid="layer-preview-play"
+                            className="h-8 w-8 shrink-0 rounded-full"
+                        >
+                            {playingLayers ? (
+                                <Pause className="h-3.5 w-3.5 fill-current" aria-hidden />
+                            ) : (
+                                <Play className="h-3.5 w-3.5 fill-current" aria-hidden />
+                            )}
+                        </Button>
+                        <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex items-center justify-between gap-3 text-xs leading-none">
+                                <span
+                                    className="flex min-w-0 items-center gap-1.5 font-semibold tabular-nums"
+                                    data-testid="layer-preview-layer"
+                                >
+                                    <span className="truncate">
+                                        {bottomLayer > 1 && bottomLayer < topLayer
+                                            ? t('threeDView.layerRange', {
+                                                  from: bottomLayer,
+                                                  to: topLayer,
+                                                  total: layerCount,
+                                              })
+                                            : t('threeDView.layerOf', {
+                                                  layer: topLayer,
+                                                  total: layerCount,
+                                              })}
+                                    </span>
+                                    {topSegment && (
+                                        <>
+                                            <span
+                                                className="h-3 w-3 shrink-0 rounded-full border border-border"
+                                                style={{ backgroundColor: topSegment.color }}
+                                                aria-hidden
+                                            />
+                                            <span className="font-normal text-muted-foreground max-[375px]:sr-only">
+                                                {topSegment.color.toLowerCase()}
+                                            </span>
+                                        </>
+                                    )}
                                 </span>
-                                <span className="text-foreground font-semibold tabular-nums">
+                                <span className="shrink-0 text-foreground font-semibold tabular-nums">
                                     {previewHeightLabel}
                                 </span>
                             </div>

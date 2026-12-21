@@ -239,7 +239,11 @@
     "dragToChangeTheWrapWidth": "Faites glisser pour modifier la largeur de retour à la ligne",
     "resizeTextBox": "Redimensionner la zone de texte",
     "imageDimensions": "{{width}} × {{height}} px",
-    "imageAndCropDimensions": "{{width}} × {{height}} px · Recadrage : {{cropWidth}} × {{cropHeight}} px"
+    "imageAndCropDimensions": "{{width}} × {{height}} px · Recadrage : {{cropWidth}} × {{cropHeight}} px",
+    "zoom": "Zoom",
+    "zoomIn": "Zoom avant",
+    "zoomOut": "Zoom arrière",
+    "fit": "Ajuster l’image à la vue"
   },
   "previewActions": {
     "scrollToolsLeft": "Faire défiler les outils vers la gauche",
@@ -460,7 +464,11 @@
     "unsavedDiscard": "Ne pas enregistrer",
     "unsavedCannotSave": "Le projet ne peut pas être enregistré pour le moment, par exemple pendant un recadrage, la création du modèle 3D ou la vérification d'une autre image. Annulez pour terminer d'abord, ou continuez sans enregistrer.",
     "openError": "Ce fichier n’est pas un projet Kromacut, ou il est endommagé. Votre session actuelle a été conservée.",
-    "imageTooLarge": "Les projets acceptent des images jusqu’à 16,7 mégapixels : celle-ci ne peut donc pas être enregistrée. Redimensionnez-la d’abord."
+    "imageTooLarge": "Les projets acceptent des images jusqu’à 16,7 mégapixels : celle-ci ne peut donc pas être enregistrée. Redimensionnez-la d’abord.",
+    "untitled": "Sans titre",
+    "unsaved": "Modifications non enregistrées",
+    "rename": "Renommer",
+    "menu": "Projet : {{name}}"
   },
   "nozzlePreview": {
     "title": "Aperçu selon la taille de buse",

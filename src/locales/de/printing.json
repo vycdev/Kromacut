@@ -270,7 +270,15 @@
     "previewUnavailable": "3D-Vorschau nicht verfügbar",
     "webglUnavailable": "Dieser Browser konnte WebGL nicht starten. Schalte die Hardwarebeschleunigung ein oder probiere einen anderen Browser.",
     "previewLost": "Der Browser hat die 3D-Vorschau beendet. Lade neu, um sie wiederherzustellen.",
-    "emptyHint": "Klicke auf „3D-Modell erstellen“, um es hier zu sehen"
+    "emptyHint": "Klicke auf „3D-Modell erstellen“, um es hier zu sehen",
+    "fitView": "Modell einpassen",
+    "playLayers": "Schichten abspielen",
+    "pauseLayers": "Pause",
+    "layerOf": "Schicht {{layer}} von {{total}}",
+    "layerRange": "Schichten {{from}}–{{to}} von {{total}}",
+    "imageInset": "2D-Bild",
+    "showImage": "2D-Bild einblenden",
+    "hideImage": "2D-Bild ausblenden"
   },
   "printSettingsCard": {
     "3DPrintSettings": "3D-Druckeinstellungen",
@@ -456,7 +464,7 @@
     "summaryMeasured": "Jede Farbvorhersage beruht auf deinen Messungen.",
     "summaryWorst": "Die schwächste Farbe ist {{hex}} mit ΔE {{value}}.",
     "kpiConfidence": "Ergebniszuverlässigkeit ({{label}})",
-    "basisBrightness": "Die verbesserte Farbabstimmung ist aus, daher legt der Druck die Höhen nach Helligkeit statt nach diesen Treffern fest. Die Farben und ΔE-Werte unten sind die nächsten druckbaren Treffer, und der Druck kann abweichen. Schalte die verbesserte Farbabstimmung ein, um diese Treffer zu drucken.",
+    "basisBrightness": "Die verbesserte Farbabstimmung ist aus, daher kann der Druck von diesen Farben abweichen.",
     "basisRouted": "Mehrkopfmodus und Stapel pro Region können andere Stapel drucken als die hier gezeigte gemeinsame Abfolge. Betrachte diese Farben und ΔE-Werte daher als Schätzungen.",
     "kpiAverageDeltaE": "ΔE (Durchschnitt)",
     "kpiCertainty": "Sicherheit (Durchschnitt)",
@@ -496,6 +504,10 @@
       "simulated": "Simuliert",
       "unknown": "Unbekannt"
     },
-    "detailsHint": "Farbtrennung, Erscheinungsmodell, Zuverlässigkeitsfaktoren, Optimierung"
+    "detailsHint": "Farbtrennung, Erscheinungsmodell, Zuverlässigkeitsfaktoren, Optimierung",
+    "turnOn": "Einschalten",
+    "turnOnEnhanced": "Verbesserte Farbabstimmung einschalten",
+    "colorsHintShort": "Ziel · Vorhersage · Abweichung",
+    "source": "Quelle"
   }
 }

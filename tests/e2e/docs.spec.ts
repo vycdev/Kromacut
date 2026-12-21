@@ -224,3 +224,38 @@ test('@docs static pages keep every guide and illustration without JavaScript', 
         await context.close();
     }
 });
+
+test('@docs search finds sections in the current language and opens them', async ({ page }) => {
+    await page.goto('/docs/overview');
+    const box = page.getByTestId('docs-search');
+    await box.fill('nozzle');
+    const results = page.getByTestId('docs-search-results').getByRole('link');
+    await expect(results.first()).toContainText(/nozzle/i);
+    // Results take the place of the contents until the search is cleared.
+    await expect(page.getByRole('heading', { name: 'Contents', exact: true })).toBeHidden();
+    const target = new URL((await results.first().getAttribute('href'))!, page.url());
+    await box.press('Enter');
+    await expect(page).toHaveURL(target.href);
+    await expect(page.locator(target.hash)).toBeInViewport();
+
+    await box.press('ArrowDown');
+    await expect(results.first()).toBeFocused();
+    await results.first().press('ArrowUp');
+    await expect(box).toBeFocused();
+
+    await box.fill('zzzz');
+    await expect(page.getByText('No results.')).toBeVisible();
+    await box.press('Escape');
+    await expect(box).toHaveValue('');
+    await expect(page.getByRole('heading', { name: 'Contents', exact: true })).toBeVisible();
+
+    // On phones a button opens the search. Accents in the text need not be typed.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/de/docs/overview');
+    await page.getByTestId('docs-search-open').click();
+    await expect(box).toBeFocused();
+    await page.keyboard.type('duse');
+    await expect(results.first()).toContainText(/Düse/i);
+    await results.first().click();
+    await expect(box).toBeHidden();
+});

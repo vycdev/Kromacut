@@ -12,6 +12,7 @@ import React, {
 import { isAllDefault } from '../lib/applyAdjustments';
 import { useImageEditRenderer } from '../hooks/useImageEditRenderer';
 import { Check, Move, X } from 'lucide-react';
+import CanvasZoomBar from './CanvasZoomBar';
 import {
     brushSpans,
     floodFill,
@@ -170,6 +171,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         const committedCanvasRef = useRef<HTMLCanvasElement | null>(null);
         const zoomRef = useRef<number>(1);
         const [zoomState, setZoomState] = useState<number>(1);
+        /** What the zoom bar shows; drawing keeps it in step with zooming, panning and resizing. */
+        const [view, setView] = useState({ scale: 1, fitted: true });
         // Track identity so every newly loaded source schedules its own render,
         // even if the previous source was already loaded.
         const [loadedCanvas, setLoadedCanvas] = useState<HTMLCanvasElement | null>(null);
@@ -292,6 +295,15 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
 
             const userZoom = zoomRef.current || 1;
             const totalScale = baseScale * userZoom;
+            const fitted =
+                Math.abs(userZoom - 1) < 1e-3 &&
+                Math.abs(offsetRef.current.x) < 0.5 &&
+                Math.abs(offsetRef.current.y) < 0.5;
+            setView((shown) =>
+                shown.scale === totalScale && shown.fitted === fitted
+                    ? shown
+                    : { scale: totalScale, fitted }
+            );
 
             ctx.setTransform(
                 dpr * totalScale,
@@ -556,22 +568,14 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
 
         // native wheel handler (non-passive) so we can call preventDefault()
         const onWheelCanvasRef = useRef<(e: WheelEvent) => void | null>(null);
-        const onWheelCanvas = (e: WheelEvent) => {
-            const container = previewContainerRef.current;
-            if (!container) return;
-            e.preventDefault();
-            const rect = container.getBoundingClientRect();
-            const cx = e.clientX - rect.left;
-            const cy = e.clientY - rect.top;
-
+        /** Zooms by `factor`, keeping the image under a point of the container in place. */
+        const zoomAt = (cx: number, cy: number, factor: number) => {
             // The same fit drawing uses, including a tool preview's margins.
             const layout = computeImageLayout();
             if (!layout) return;
             const { dx, dy } = layout;
 
             const z = zoomRef.current || 1;
-            const delta = -e.deltaY;
-            const factor = Math.exp(delta * 0.0015);
             const z2 = clamp(z * factor, 0.1, 32);
 
             const newOffsetX = cx - dx - (cx - dx - offsetRef.current.x) * (z2 / z);
@@ -583,7 +587,62 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             offsetRef.current = { x: newOffsetX, y: newOffsetY };
             drawToCanvas();
         };
+        const onWheelCanvas = (e: WheelEvent) => {
+            const container = previewContainerRef.current;
+            if (!container) return;
+            e.preventDefault();
+            const rect = container.getBoundingClientRect();
+            zoomAt(e.clientX - rect.left, e.clientY - rect.top, Math.exp(-e.deltaY * 0.0015));
+        };
         onWheelCanvasRef.current = onWheelCanvas;
+        const zoomFromCenter = (factor: number) => {
+            const container = previewContainerRef.current;
+            if (container) zoomAt(container.clientWidth / 2, container.clientHeight / 2, factor);
+        };
+        const fitView = () => {
+            zoomRef.current = 1;
+            setZoomState(1);
+            offsetRef.current = { x: 0, y: 0 };
+            drawToCanvas();
+        };
+
+        // Touch: two fingers zoom and move the image, and one finger moves it while zoomed in.
+        // Otherwise one finger scrolls the page, as phones place the canvas above the controls.
+        // While a tool or crop is active, its own handling gets every touch.
+        const touchGestureRef = useRef<{ x: number; y: number; distance: number } | null>(null);
+        const onTouchGestureRef = useRef<(e: TouchEvent) => void>(() => {});
+        onTouchGestureRef.current = (e) => {
+            const container = previewContainerRef.current;
+            const touches = Array.from(e.touches);
+            const moves = touches.length === 2 || (touches.length === 1 && !view.fitted);
+            const onControl = e.target instanceof Element && !!e.target.closest('button');
+            if (!container || !moves || touchUpActive || swatchPickActive || isCropMode) {
+                touchGestureRef.current = null;
+                return;
+            }
+            const rect = container.getBoundingClientRect();
+            const [a, b = a] = touches;
+            const next = {
+                x: (a.clientX + b.clientX) / 2 - rect.left,
+                y: (a.clientY + b.clientY) / 2 - rect.top,
+                distance: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+            };
+            const last = touchGestureRef.current;
+            touchGestureRef.current = next;
+            if (e.type !== 'touchmove') {
+                // Keep one-finger taps on the zoom bar working.
+                if (touches.length === 2 && !onControl) e.preventDefault();
+                return;
+            }
+            if (e.cancelable) e.preventDefault();
+            // A finger added or lifted starts a new gesture from where the others are.
+            if (!last || (last.distance === 0) !== (next.distance === 0)) return;
+            offsetRef.current = {
+                x: offsetRef.current.x + next.x - last.x,
+                y: offsetRef.current.y + next.y - last.y,
+            };
+            zoomAt(next.x, next.y, last.distance > 0 ? next.distance / last.distance : 1);
+        };
 
         // === 2D touch-up tools ===
 
@@ -1567,11 +1626,17 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             container.addEventListener('wheel', wrapper as EventListener, {
                 passive: false,
             });
+            const onTouch = (ev: TouchEvent) => onTouchGestureRef.current(ev);
+            const touchEvents = ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const;
+            for (const type of touchEvents) {
+                container.addEventListener(type, onTouch, { passive: false });
+            }
 
             return () => {
                 ro.disconnect();
                 window.removeEventListener('resize', requestDraw);
                 container.removeEventListener('wheel', wrapper as EventListener);
+                for (const type of touchEvents) container.removeEventListener(type, onTouch);
             };
         }, [requestDraw]);
 
@@ -1965,6 +2030,23 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                             return text;
                         })()}
                     </div>
+                ) : null}
+                {imageLoaded &&
+                !isCropMode &&
+                !(previewFailed && workerPreview) &&
+                !(swatchView?.kind === 'merge' && mergeInset) ? (
+                    <CanvasZoomBar
+                        scale={view.scale}
+                        fitted={view.fitted}
+                        onZoom={zoomFromCenter}
+                        onFit={fitView}
+                        // A caption along the bottom needs the whole width of a phone.
+                        className={
+                            overlayCaption && captionPlacement === 'bottom'
+                                ? 'max-sm:hidden'
+                                : undefined
+                        }
+                    />
                 ) : null}
                 {/* crop overlay rendered on top of canvas when crop mode active */}
                 {isCropMode && selection ? (

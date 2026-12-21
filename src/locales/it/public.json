@@ -174,7 +174,14 @@
     "headingLink": "Link a {{title}}",
     "loading": "Caricamento della documentazione…",
     "loadFailed": "Impossibile caricare questa traduzione. Riprova.",
-    "retry": "Riprova"
+    "retry": "Riprova",
+    "search": "Cerca nelle guide",
+    "clearSearch": "Cancella ricerca",
+    "noResults": "Nessun risultato.",
+    "searchFailed": "Impossibile caricare le guide. Riprova.",
+    "resultCount_one": "{{count, number}} risultato",
+    "resultCount_other": "{{count, number}} risultati",
+    "resultCount_many": "{{count, number}} risultati"
   },
   "awards": {
     "eyebrow": "Riconoscimenti",

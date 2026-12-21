@@ -235,7 +235,11 @@
         "dragToChangeTheWrapWidth": "লাইন ভাঙার প্রস্থ বদলাতে টানুন",
         "resizeTextBox": "লেখার বাক্সের আকার বদলান",
         "imageDimensions": "{{width}} × {{height}} px",
-        "imageAndCropDimensions": "{{width}} × {{height}} px · ক্রপ: {{cropWidth}} × {{cropHeight}} px"
+        "imageAndCropDimensions": "{{width}} × {{height}} px · ক্রপ: {{cropWidth}} × {{cropHeight}} px",
+        "zoom": "জুম",
+        "zoomIn": "বড় করুন",
+        "zoomOut": "ছোট করুন",
+        "fit": "ছবিটি ভিউতে মানানসই করুন"
     },
     "previewActions": {
         "scrollToolsLeft": "টুলগুলো বামে স্ক্রল করুন",
@@ -453,7 +457,11 @@
         "unsavedDiscard": "সংরক্ষণ করবেন না",
         "unsavedCannotSave": "এখন প্রকল্পটি সংরক্ষণ করা যাচ্ছে না, যেমন ক্রপ করার সময়, 3D মডেল তৈরির সময় বা অন্য একটি ছবি যাচাই হওয়ার সময়। আগে সেটি শেষ করতে বাতিল করুন, বা সংরক্ষণ না করেই চালিয়ে যান।",
         "openError": "এই ফাইলটি Kromacut প্রকল্প নয়, অথবা এটি ক্ষতিগ্রস্ত। আপনার বর্তমান সেশন অক্ষত আছে।",
-        "imageTooLarge": "প্রকল্পে সর্বোচ্চ ১৬.৭ মেগাপিক্সেলের ছবি রাখা যায়, তাই এটি সংরক্ষণ করা যাবে না। আগে এর আকার বদলান।"
+        "imageTooLarge": "প্রকল্পে সর্বোচ্চ ১৬.৭ মেগাপিক্সেলের ছবি রাখা যায়, তাই এটি সংরক্ষণ করা যাবে না। আগে এর আকার বদলান।",
+        "untitled": "শিরোনামহীন",
+        "unsaved": "অসংরক্ষিত পরিবর্তন",
+        "rename": "নাম বদলান",
+        "menu": "প্রকল্প: {{name}}"
     },
     "nozzlePreview": {
         "title": "নজল আকারের প্রিভিউ",
