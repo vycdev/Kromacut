@@ -70,7 +70,7 @@ Nutze diese einfachere Ausgangsmethode für helligkeitsgeführte Reliefs. Die ve
 
 ## Maximale Höhe
 
-Leere **Maximale Höhe** oder drücke **Automatisch**, um die berechnete, am Schichtraster ausgerichtete Stapelhöhe zu verwenden. Das Feld erlaubt 0,5 bis 20 mm. Die Grenze ist ein Höchstwert, kein Zielwert; das Ergebnis kann kürzer sein.
+Leere **Maximale Höhe** oder drücke **Auto**, um die berechnete, am Schichtraster ausgerichtete Stapelhöhe zu verwenden. Das Feld erlaubt 0,5 bis 20 mm. Die Grenze ist ein Höchstwert, kein Zielwert; das Ergebnis kann kürzer sein.
 
 Eine Grenze zwischen gültigen Schichtgrenzen wird abgerundet. Sind normale Übergänge zu hoch, staucht Kromacut sie und zeigt zum Vergleich die automatische Höhe.
 

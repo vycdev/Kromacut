@@ -1066,7 +1066,7 @@ export default function AutoPaintTab({
                                     <div className="min-w-0 flex-1">
                                         <Label
                                             htmlFor="autopaint-max-height"
-                                            className="text-sm font-medium text-foreground"
+                                            className="text-sm font-medium wrap-anywhere text-foreground"
                                         >
                                             {t('autoPaintTab.maxHeight')}
                                             <span className="sr-only"> mm</span>

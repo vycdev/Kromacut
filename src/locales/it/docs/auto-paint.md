@@ -70,7 +70,7 @@ Usa questa base più semplice per un rilievo guidato dalla luminosità. La corri
 
 ## Altezza massima
 
-Svuota **Altezza massima** o premi **Automatico** per usare l’altezza della pila calcolata e allineata agli strati. Il campo accetta da 0,5 a 20 mm. Un limite è un tetto, non un obiettivo, quindi il risultato può essere più basso.
+Svuota **Altezza massima** o premi **Auto** per usare l’altezza della pila calcolata e allineata agli strati. Il campo accetta da 0,5 a 20 mm. Un limite è un tetto, non un obiettivo, quindi il risultato può essere più basso.
 
 Un limite tra due confini validi degli strati viene arrotondato per difetto. Se le transizioni normali sono troppo alte, Kromacut le comprime e mostra l’altezza automatica per il confronto.
 

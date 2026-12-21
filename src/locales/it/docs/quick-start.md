@@ -66,7 +66,7 @@ Per una prima prova:
 1. Aggiungi i filamenti che userai davvero. Se l’elenco è vuoto, puoi invece scaricare da lì un profilo della community, poi rimuovere i colori che non possiedi. **Aggiungi filamenti per creare**, in cima alla barra laterale, apre lo stesso elenco. Vedi [Profili della community](auto-paint#community-profiles).
 2. Imposta ogni colore il più accuratamente possibile.
 3. Imposta **HD**. Fai clic sul chip di stato del filamento: **Stima HD dal colore** va bene per sperimentare e **Converti da TD…** converte una TD convenzionale (≈10 volte HD); valori calibrati danno in genere i risultati migliori.
-4. Lascia inizialmente **Altezza massima** su **Automatico**.
+4. Lascia inizialmente **Altezza massima** su **Auto**.
 5. Attiva **Corrispondenza colori avanzata** se mancano colori importanti o vuoi cercare un ordine migliore.
 
 Dopo il calcolo, verifica transizioni e affidabilità prima di esportare. Una bassa affidabilità indica spesso un colore utile mancante, HD da calibrare o altezza massima troppo restrittiva.

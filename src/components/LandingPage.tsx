@@ -1126,7 +1126,7 @@ export default function LandingPage() {
             </section>
 
             <section className="border-t border-slate-200/90 bg-slate-100/80 dark:border-border/70 dark:bg-muted/20">
-                <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 px-5 py-14 sm:px-8 md:flex-row md:items-center lg:px-10">
+                <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 px-5 py-14 max-sm:pt-12 sm:px-8 md:flex-row md:items-center lg:px-10">
                     <div>
                         <p className="text-2xl font-extrabold tracking-tight sm:text-3xl">
                             {t('landing.readyToMakeAFlatImagePhysical')}
