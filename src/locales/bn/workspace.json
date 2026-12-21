@@ -469,6 +469,7 @@
         "loadFailed": "প্রিভিউয়ের জন্য ছবিটি পড়া যায়নি।",
         "retry": "আবার চেষ্টা করুন",
         "close": "বন্ধ করুন",
+        "previewNumber": "প্রিভিউ {{index}}",
         "previewTitle": "প্রিভিউ {{index}}: {{lineWidth}} mm লাইন",
         "lineWidth": "লাইন প্রস্থ (mm)",
         "printWidth": "প্রস্থ (mm)",

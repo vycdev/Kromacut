@@ -476,6 +476,7 @@
     "loadFailed": "Não foi possível ler a imagem para a pré-visualização.",
     "retry": "Tentar novamente",
     "close": "Fechar",
+    "previewNumber": "Vista {{index}}",
     "previewTitle": "Pré-visualização {{index}}: linha de {{lineWidth}} mm",
     "lineWidth": "Largura de linha (mm)",
     "printWidth": "Largura (mm)",

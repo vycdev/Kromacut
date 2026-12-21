@@ -157,6 +157,7 @@ function useNumberFormats() {
 function MmField({
     id,
     label,
+    inlineOnPhone = false,
     value,
     min,
     max,
@@ -166,6 +167,7 @@ function MmField({
 }: {
     id: string;
     label: string;
+    inlineOnPhone?: boolean;
     value: number;
     min: number;
     max: number;
@@ -181,8 +183,20 @@ function MmField({
     const parsed = Number.parseFloat(draft);
     const invalid = editing && !(parsed >= min && parsed <= max);
     return (
-        <div className="min-w-0 space-y-1">
-            <Label htmlFor={id} className="text-xs">
+        <div
+            className={cn(
+                'flex min-w-0 flex-col gap-1',
+                inlineOnPhone &&
+                    'max-sm:flex-row max-sm:items-center max-sm:justify-end max-sm:gap-1.5'
+            )}
+        >
+            <Label
+                htmlFor={id}
+                className={cn(
+                    'text-xs',
+                    inlineOnPhone && 'max-sm:wrap-anywhere max-sm:text-muted-foreground'
+                )}
+            >
                 {label}
             </Label>
             <NumberInput
@@ -194,7 +208,10 @@ function MmField({
                 value={shown}
                 aria-invalid={invalid || undefined}
                 data-testid={testId}
-                className="h-8"
+                className={cn(
+                    'h-8',
+                    inlineOnPhone && 'max-sm:w-[4.25rem] max-sm:shrink-0 max-sm:px-2 max-sm:text-sm'
+                )}
                 onBlur={() => setEditing(false)}
                 onChange={(event) => {
                     setEditing(true);
@@ -322,8 +339,8 @@ function NozzlePreviewColumn({
             data-selected={selected}
             onClick={onSelect}
         >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+            <div className="flex items-center justify-between gap-2 sm:flex-wrap">
+                <div className="flex items-center gap-2 max-sm:max-w-[42%]">
                     <input
                         id={`${idBase}-select`}
                         type="radio"
@@ -331,18 +348,24 @@ function NozzlePreviewColumn({
                         checked={selected}
                         onChange={onSelect}
                         aria-labelledby={`${idBase}-title`}
-                        className="h-4 w-4 cursor-pointer accent-[hsl(var(--primary))]"
+                        className="h-4 w-4 shrink-0 cursor-pointer accent-[hsl(var(--primary))]"
                         data-testid="nozzle-preview-select"
                     />
                     <h3 id={`${idBase}-title`} className="cursor-pointer text-sm font-semibold">
-                        {t('nozzlePreview.previewTitle', {
-                            index: index + 1,
-                            lineWidth: format.mm(lineWidthMm),
-                        })}
+                        <span className="max-sm:sr-only">
+                            {t('nozzlePreview.previewTitle', {
+                                index: index + 1,
+                                lineWidth: format.mm(lineWidthMm),
+                            })}
+                        </span>
+                        <span aria-hidden className="wrap-anywhere sm:hidden">
+                            {t('nozzlePreview.previewNumber', { index: index + 1 })}
+                        </span>
                     </h3>
                 </div>
-                <div className="w-28">
+                <div className="min-w-0 max-sm:flex-1 sm:w-28">
                     <MmField
+                        inlineOnPhone
                         id={`${idBase}-line`}
                         label={t('nozzlePreview.lineWidth')}
                         value={lineWidthMm}
@@ -613,7 +636,7 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
             </div>
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent
-                    className="flex max-h-[94vh] w-[96vw] max-w-[1200px] flex-col gap-3 overflow-y-auto p-4 sm:rounded-lg"
+                    className="flex max-h-[94vh] w-[96vw] max-w-[1200px] scroll-pt-20 flex-col gap-3 overflow-y-auto p-4 sm:rounded-lg"
                     data-testid="nozzle-preview-dialog"
                     onOpenAutoFocus={(event) => {
                         // Start on the dialog itself, not the print size field, so a touch
@@ -630,12 +653,13 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                         else cardBodyRef.current?.focus();
                     }}
                 >
-                    <DialogHeader>
+                    <DialogHeader className="sticky -top-4 z-10 -mx-4 -mt-4 shrink-0 space-y-0 border-b bg-background px-12 py-3.5 sm:pl-4">
                         <DialogTitle>{t('nozzlePreview.title')}</DialogTitle>
                         {/* The guide explains the estimate; the dialog only names it for screen readers. */}
                         <DialogDescription className="sr-only">
                             {t('nozzlePreview.disclaimer')}
                         </DialogDescription>
+                        <CornerClose kind="dialog" />
                     </DialogHeader>
 
                     <div className="grid grid-cols-2 items-end gap-2 sm:max-w-xl sm:grid-cols-[1fr_1fr_auto]">
@@ -809,7 +833,6 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                             </Button>
                         </div>
                     </DialogFooter>
-                    <CornerClose kind="dialog" />
                 </DialogContent>
             </Dialog>
         </CollapsibleCard>

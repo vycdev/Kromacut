@@ -108,6 +108,18 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     await page.screenshot({ path: testInfo.outputPath('palette-proof-target-selection.png') });
     await page.setViewportSize({ width: 390, height: 844 });
     await panel.scrollIntoViewIfNeeded();
+    const [first, second, third] = await keyboardTargetGroup
+        .getByRole('button')
+        .evaluateAll((buttons) =>
+            buttons.slice(0, 3).map((button) => {
+                const { x, y } = button.getBoundingClientRect();
+                return { x, y };
+            })
+        );
+    expect(second.y).toBe(first.y);
+    expect(third.y).toBeGreaterThan(first.y);
+    expect(third.x).toBe(first.x);
+    await expect(keyboardTargetGroup.getByRole('button', { pressed: true })).toHaveCount(1);
     expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
     ).toBe(true);

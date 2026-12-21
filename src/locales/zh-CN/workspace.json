@@ -466,6 +466,7 @@
         "loadFailed": "无法读取用于预览的图像。",
         "retry": "重试",
         "close": "关闭",
+        "previewNumber": "预览 {{index}}",
         "previewTitle": "预览 {{index}}:{{lineWidth}} mm 线宽",
         "lineWidth": "线宽 (mm)",
         "printWidth": "宽度 (mm)",
