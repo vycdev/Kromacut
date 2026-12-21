@@ -103,7 +103,7 @@ Malha suavizada também funciona com [Pintura plana](flat-paint). Ambas as orien
 
 Aceita cores reais e **Distância de ocultação (HD)**, prevê misturas e mapeia cores para alturas imprimíveis. Consulte [Controlos de pintura automática](auto-paint) para filamentos, correspondência, detalhe e confiança.
 
-O cartão agrupa as definições em **Filamentos**, **Tamanho**, **Correspondência de cores**, **Método de impressão**, **Base**, **Filamento oculto** e **Otimizador**. Passe o cursor sobre o ⓘ junto a uma definição ou toque nele para ver uma breve explicação.
+O cartão agrupa as definições em **Filamentos**, **Tamanho**, **Correspondência de cores**, **Método de impressão** e **Otimizador**. **Camada de base** e **Material oculto** ficam juntos acima de **Otimizador**. Passe o cursor sobre o ⓘ junto a uma definição ou toque nele para ver uma breve explicação.
 
 ## Calibrar a distância de ocultação
 

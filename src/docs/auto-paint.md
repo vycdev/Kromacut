@@ -238,7 +238,7 @@ Turn on **Per-region stacks** to give each image color its own filament stack. N
 
 ## Base layer
 
-Under **Base**, **Base layer** adds one first layer of a filament from your profile under the whole model, such as a solid black or white back. The base is one first layer thick, using the **First layer** height the model is built with; face-down Flat Paint rounds it up to whole regular layers. Auto-paint plans its own colors on top of it: its first color no longer has to be an opaque foundation, so thin layers can let the base show through, and the predicted colors include that. **None** adds no base, as before. If you delete the base filament from the profile, the choice goes back to None.
+**Base layer** adds one first layer of a filament from your profile under the whole model, such as a solid black or white back. The base is one first layer thick, using the **First layer** height the model is built with; face-down Flat Paint rounds it up to whole regular layers. Auto-paint plans its own colors on top of it: its first color no longer has to be an opaque foundation, so thin layers can let the base show through, and the predicted colors include that. **None** adds no base, as before. If you delete the base filament from the profile, the choice goes back to None.
 
 - Picking the filament Auto-paint would start with anyway changes nothing, because that filament is already the foundation.
 - The base works with every Auto-paint print method. With the shared swap sequence, the print starts in the base filament. In face-up Flat Paint it is the bottom layer, and in face-down Flat Paint it is the back of the slab, printed last. Per-region stacks and Multi-head keep it as the first layer of every color.
@@ -249,7 +249,7 @@ Changing the base runs Auto-paint again, so the results update and the model is 
 
 ## Filler for hidden material
 
-Deep inside a print, the layers above can hide material completely. Under **Filler**, **Hidden material** prints that material in another filament from your profile, such as a cheap or plentiful one. Kromacut counts material as hidden only when the filler moves no predicted color by more than ΔE 1, so a thin dark foundation over a light filler stays as it is. **Auto** keeps the foundation and backing as before, and so does picking the foundation filament.
+Deep inside a print, the layers above can hide material completely. **Hidden material** prints that material in another filament from your profile, such as a cheap or plentiful one. Kromacut counts material as hidden only when the filler moves no predicted color by more than ΔE 1, so a thin dark foundation over a light filler stays as it is. **Auto** keeps the foundation and backing as before, and so does picking the foundation filament.
 
 - In Flat Paint and with Per-region stacks, the filler prints the hidden bottom layers of each color and the backing under shorter columns. It is one more filament object, named Filler, unless the same filament also prints visible layers.
 - With the shared swap sequence, only layers hidden under every color can change, so usually nothing is hidden. When something is, the print starts with the filler, after the base layer if one is set, and swaps to the foundation.

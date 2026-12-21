@@ -10,7 +10,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Copy, Download, Eye, EyeOff, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { CloudDownload, Copy, Download, Eye, EyeOff, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { CommunityLibraryDialog } from './CommunityLibraryDialog';
 import { ImportMenu } from './ImportMenu';
 import { communityPaletteFromFile, type CommunityPaletteEntry } from '../lib/communityCatalog';
@@ -56,6 +56,7 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
     const {
         customPalettes,
         missingSuppliers,
+        selectedPaletteIds,
         selectedPalette,
         importFeedback,
         importInputRef,
@@ -215,17 +216,23 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
             </div>
 
             {missingSuppliers.length > 0 && (
-                <div role="alert" className="space-y-1 rounded-md border bg-muted p-2.5 text-xs">
-                    <p className="font-medium break-words">
-                        {missingSuppliers.map((palette) => palette.label).join(', ')}
-                    </p>
+                <div
+                    role="alert"
+                    className="space-y-2 rounded-md border border-primary/20 bg-primary/5 p-3 text-xs"
+                >
+                    {selectedPaletteIds.length > 1 && (
+                        <p className="font-medium wrap-anywhere">
+                            {missingSuppliers.map((palette) => palette.label).join(', ')}
+                        </p>
+                    )}
                     <p>{t('paletteManager.missingSuppliers')}</p>
                     <Button
-                        variant="link"
+                        variant="outline"
                         size="sm"
-                        className="h-auto p-0 text-xs"
+                        className="h-auto min-h-8 w-full whitespace-normal py-1 text-xs"
                         onClick={() => setCommunityOpen(true)}
                     >
+                        <CloudDownload aria-hidden />
                         {t('paletteManager.importFromCommunity')}
                     </Button>
                 </div>

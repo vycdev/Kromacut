@@ -43,9 +43,9 @@ function PaletteLabel({ palette }: { palette: MergedPalette }) {
     if (palette.id === 'auto') return <span>{t('controlsPanel.auto')}</span>;
     if (palette.missing) {
         return (
-            <span className="flex min-w-0 items-center gap-2">
+            <span className="flex min-w-0 items-center gap-2 whitespace-normal text-left">
                 <CloudDownload className="size-4 shrink-0" aria-hidden />
-                <span className="truncate">{palette.label}</span>
+                <span className="wrap-anywhere">{palette.label}</span>
             </span>
         );
     }
@@ -57,8 +57,11 @@ function PaletteLabel({ palette }: { palette: MergedPalette }) {
     return (
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
             {named ? (
-                <span className="flex min-w-0 grow basis-32 items-center">
-                    <span className="truncate" title={palette.label}>
+                <span className="flex min-w-0 grow basis-32 items-center max-sm:basis-auto">
+                    <span
+                        className="min-w-0 text-left whitespace-normal wrap-anywhere sm:truncate"
+                        title={palette.label}
+                    >
                         {palette.label}
                     </span>
                     <span className="shrink-0 whitespace-pre"> ({count})</span>
@@ -227,7 +230,7 @@ export const PalettePicker: React.FC<Props> = ({
             </PopoverTrigger>
             <PopoverContent
                 align="start"
-                className="max-h-[min(16rem,var(--radix-popover-content-available-height))] w-[var(--radix-popover-trigger-width)] min-w-[8rem] overflow-y-auto p-1"
+                className="relative max-h-[min(16rem,var(--radix-popover-content-available-height))] w-[var(--radix-popover-trigger-width)] min-w-[8rem] overflow-y-auto p-1"
                 onCloseAutoFocus={(e) => {
                     if (tabbingOut.current) e.preventDefault();
                     tabbingOut.current = false;
@@ -241,7 +244,16 @@ export const PalettePicker: React.FC<Props> = ({
                         listRef.current?.querySelector<HTMLElement>(
                             '[role="option"][aria-selected="true"]'
                         ) ?? listRef.current?.querySelector<HTMLElement>('[role="option"]');
-                    first?.focus();
+                    if (!first) return;
+                    first.focus({ preventScroll: true });
+                    // Radix sizes the popover after autofocus. Scroll only its own viewport.
+                    requestAnimationFrame(() => {
+                        const viewport = listRef.current?.parentElement;
+                        if (viewport && document.activeElement === first) {
+                            viewport.scrollTop =
+                                first.offsetTop - (viewport.clientHeight - first.offsetHeight) / 2;
+                        }
+                    });
                 }}
             >
                 <div

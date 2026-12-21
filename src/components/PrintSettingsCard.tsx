@@ -45,8 +45,8 @@ function parseDraftNumber(value: string) {
     return Number.isFinite(parsed) ? parsed : undefined;
 }
 
-function formatModelDimension(value: number, language?: string) {
-    return formatFixed(Number.isFinite(value) ? value : 0, 1, language);
+function formatModelDimension(value: number, language?: string, decimals = 1) {
+    return formatFixed(Number.isFinite(value) ? value : 0, decimals, language);
 }
 
 function fieldInputClass(error: string | undefined, paddingRight: string) {
@@ -347,7 +347,8 @@ export default function PrintSettingsCard({ modelSizeEstimate, onReset }: PrintS
                             ),
                             depth: formatModelDimension(
                                 modelSizeEstimate.depth,
-                                i18n.resolvedLanguage
+                                i18n.resolvedLanguage,
+                                2
                             ),
                         })}
                     </p>

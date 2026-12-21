@@ -238,6 +238,9 @@ test('@smoke a missing supplier default stays checked until explicitly removed',
     await page.goto('/app');
     const picker = page.locator('#palette-select');
     await expect(picker).toContainText('Bambu Lab PLA Basic');
+    const warning = page.getByRole('alert').filter({ hasText: 'Community palettes' });
+    await expect(warning).toBeVisible();
+    await expect(warning).not.toContainText('Bambu Lab PLA Basic');
     await picker.click();
     const missing = page.getByRole('option', { name: /Bambu Lab PLA Basic/ });
     await expect(missing).toHaveAttribute('aria-selected', 'true');

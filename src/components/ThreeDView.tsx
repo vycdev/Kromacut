@@ -1253,7 +1253,7 @@ export default function ThreeDView({
                                     1,
                                     i18n.resolvedLanguage
                                 ),
-                                depth: formatFixed(modelDimensions.depth, 1, i18n.resolvedLanguage),
+                                depth: formatFixed(modelDimensions.depth, 2, i18n.resolvedLanguage),
                             })}
                             {slabLayout &&
                                 ` ${t('autoPaintTab.physicalLayers', { count: flatPreviewHeights.length - 1 })}`}

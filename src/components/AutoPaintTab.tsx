@@ -376,8 +376,7 @@ function BaseSection({
 }) {
     const { t } = useTranslation('printing');
     return (
-        <div className="space-y-2" data-testid="autopaint-base-section">
-            <SectionLabel>{t('autoPaintTab.sectionBase')}</SectionLabel>
+        <div data-testid="autopaint-base-section">
             <ProfileFilamentSelectRow
                 id="autopaint-base"
                 testId="autopaint-base-select"
@@ -409,7 +408,6 @@ function FillerSection({
         !!fillerFilamentId && filaments.some((filament) => filament.id === fillerFilamentId);
     return (
         <div className="space-y-2" data-testid="autopaint-filler-section">
-            <SectionLabel>{t('autoPaintTab.sectionFiller')}</SectionLabel>
             <ProfileFilamentSelectRow
                 id="autopaint-filler"
                 testId="autopaint-filler-select"
@@ -1068,17 +1066,15 @@ export default function AutoPaintTab({
                                     <div className="min-w-0 flex-1">
                                         <Label
                                             htmlFor="autopaint-max-height"
-                                            className="text-xs font-medium text-foreground"
+                                            className="text-sm font-medium text-foreground"
                                         >
-                                            {t('autoPaintTab.maxHeight')}{' '}
-                                            <span className="font-normal text-muted-foreground">
-                                                mm
-                                            </span>
+                                            {t('autoPaintTab.maxHeight')}
+                                            <span className="sr-only"> mm</span>
                                         </Label>
                                         {autoPaintResult && (
                                             <div
                                                 data-testid="autopaint-height-status"
-                                                className="text-[10px] text-muted-foreground"
+                                                className="mt-0.5 text-xs text-muted-foreground"
                                             >
                                                 {t('autoPaintTab.height', {
                                                     height: formatFixed(
@@ -1108,38 +1104,51 @@ export default function AutoPaintTab({
                                             </div>
                                         )}
                                     </div>
-                                    <NumberInput
-                                        id="autopaint-max-height"
-                                        data-testid="autopaint-max-height"
-                                        min={0.5}
-                                        max={20}
-                                        step={0.1}
-                                        value={autoPaintMaxHeight ?? ''}
-                                        placeholder={
-                                            (autoPaintResult?.totalHeight !== undefined
-                                                ? localizeDecimal(autoPaintResult.totalHeight.toFixed(1), i18n.resolvedLanguage)
-                                                : undefined) ??
-                                            t('autoPaintTab.auto')
-                                        }
-                                        onChange={(e) => {
-                                            const v = e.target.value;
-                                            if (v === '' || v === undefined) {
-                                                setAutoPaintMaxHeight(undefined);
-                                            } else {
-                                                const num = Number(v);
-                                                if (!isNaN(num) && num > 0)
-                                                    setAutoPaintMaxHeight(num);
+                                    <div className="relative w-[5.25rem] shrink-0">
+                                        <NumberInput
+                                            id="autopaint-max-height"
+                                            data-testid="autopaint-max-height"
+                                            min={0.5}
+                                            max={20}
+                                            step={0.1}
+                                            value={autoPaintMaxHeight ?? ''}
+                                            placeholder={
+                                                autoPaintResult
+                                                    ? localizeDecimal(
+                                                          autoPaintResult.totalHeight.toFixed(2),
+                                                          i18n.resolvedLanguage
+                                                      )
+                                                    : t('autoPaintTab.auto')
                                             }
-                                        }}
-                                        onBlur={() => {
-                                            if (autoPaintMaxHeight !== undefined) {
-                                                setAutoPaintMaxHeight(
-                                                    Math.max(0.5, Math.min(20, autoPaintMaxHeight))
-                                                );
-                                            }
-                                        }}
-                                        className="h-8 w-24 shrink-0"
-                                    />
+                                            onChange={(e) => {
+                                                const v = e.target.value;
+                                                if (v === '' || v === undefined) {
+                                                    setAutoPaintMaxHeight(undefined);
+                                                } else {
+                                                    const num = Number(v);
+                                                    if (!isNaN(num) && num > 0)
+                                                        setAutoPaintMaxHeight(num);
+                                                }
+                                            }}
+                                            onBlur={() => {
+                                                if (autoPaintMaxHeight !== undefined) {
+                                                    setAutoPaintMaxHeight(
+                                                        Math.max(
+                                                            0.5,
+                                                            Math.min(20, autoPaintMaxHeight)
+                                                        )
+                                                    );
+                                                }
+                                            }}
+                                            className="h-8 pl-2 pr-8 text-sm"
+                                        />
+                                        <span
+                                            aria-hidden
+                                            className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground"
+                                        >
+                                            mm
+                                        </span>
+                                    </div>
                                     <Button
                                         variant="ghost"
                                         size="sm"
@@ -1510,20 +1519,19 @@ export default function AutoPaintTab({
                                 </p>
                             </div>
 
-                            {/* Base: a fixed base layer under the stack */}
-                            <BaseSection
-                                filaments={filaments}
-                                baseFilamentId={baseFilamentId}
-                                onChange={setBaseFilamentId}
-                            />
-
-                            {/* Filler: one filament for hidden material */}
-                            <FillerSection
-                                filaments={filaments}
-                                fillerFilamentId={fillerFilamentId}
-                                onChange={setFillerFilamentId}
-                                result={fillerResult}
-                            />
+                            <div className="space-y-2.5 border-t border-border pt-3">
+                                <BaseSection
+                                    filaments={filaments}
+                                    baseFilamentId={baseFilamentId}
+                                    onChange={setBaseFilamentId}
+                                />
+                                <FillerSection
+                                    filaments={filaments}
+                                    fillerFilamentId={fillerFilamentId}
+                                    onChange={setFillerFilamentId}
+                                    result={fillerResult}
+                                />
+                            </div>
 
                             {/* Optimizer Settings */}
                             <div
