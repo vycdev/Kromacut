@@ -900,7 +900,7 @@ export function FilamentCalibrationDialog({
 
     const renderSelect = () => (
         <>
-            <AlertDialogHeader className="flex-row items-center gap-1.5 space-y-0 text-left">
+            <AlertDialogHeader className="flex-row flex-wrap items-center gap-x-1.5 gap-y-2 space-y-0 text-left">
                 <AlertDialogTitle className="flex items-center gap-2">
                     <FlaskConical className="h-5 w-5 shrink-0 text-primary" />
                     {t('hd.calibrateFilaments')}
@@ -913,19 +913,19 @@ export function FilamentCalibrationDialog({
                 >
                     {t('hd.pickTheFilamentsToCalibrateYouLlPrint')}
                 </InfoTip>
-            </AlertDialogHeader>
-            <div className="space-y-4">
                 <button
                     type="button"
                     onClick={() => {
                         handleClose();
                         openDocsAt('calibration-theory');
                     }}
-                    className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline sm:ml-auto"
                 >
                     <BookOpen className="h-4 w-4" />
                     {t('hd.howCalibrationWorks')}
                 </button>
+            </AlertDialogHeader>
+            <div className="space-y-4">
                 {filaments.length > 0 && (
                     <button
                         type="button"
@@ -959,7 +959,7 @@ export function FilamentCalibrationDialog({
                         </span>
                     </button>
                 )}
-                <div className="max-h-[22rem] space-y-2 overflow-y-auto pr-1">
+                <div className="grid max-h-[22rem] gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
                     {filaments.map((filament) => {
                         const selected = selectedIds.has(filament.id);
                         const isCalibrated = !!activeFrontlitCalibration(filament);
@@ -971,7 +971,7 @@ export function FilamentCalibrationDialog({
                                 aria-pressed={selected}
                                 title={filament.color}
                                 className={cn(
-                                    'flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors',
+                                    'flex w-full min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors',
                                     selected
                                         ? 'border-primary/60 bg-primary/5'
                                         : 'border-border/60 bg-card hover:border-border'
