@@ -54,6 +54,7 @@ import narutoU1Preview from '../../assets/community/naruto-u1-kromacut-preview.j
 import narutoU1Finished from '../../assets/community/naruto-u1-finished.jpg';
 import innovationFundMedal from '../../assets/brand/badges/innovation-fund-medal.png';
 import redditIcon from '../assets/reddit.svg';
+import { desktopDownloads, detectDesktopSystem } from '@/lib/desktopDownloads';
 import { APP_PATH, docsPath, publicPath } from '@/lib/routes';
 import HeroPreview from './HeroPreview';
 import LanguageSetting from './LanguageSetting';
@@ -659,6 +660,59 @@ function ThemePicker({ onChange, themeMode }: ThemePickerProps) {
                 ))}
             </PopoverContent>
         </Popover>
+    );
+}
+
+const systemNames = { mac: 'Mac', windows: 'Windows', linux: 'Linux' };
+
+/** The desktop app for the visitor's system. Phones and unknown systems get the releases page. */
+function DesktopDownloadLinks() {
+    const { t } = useTranslation('public');
+    const system = detectDesktopSystem(navigator);
+    const [main, ...others] = system ? desktopDownloads(system, __APP_VERSION__) : [];
+    const fileNames: Record<string, string> = {
+        intelMac: t('landing.intelMac'),
+        offlineInstaller: t('landing.offlineInstaller'),
+        deb: '.deb',
+        rpm: '.rpm',
+    };
+    const linkClass =
+        'inline-flex min-h-11 items-center underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-6';
+
+    return (
+        <>
+            <a
+                href={main?.href ?? links.releases}
+                target={main ? undefined : '_blank'}
+                rel={main ? undefined : 'noopener noreferrer'}
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-background px-5 py-2.5 font-bold transition-colors motion-reduce:transition-none hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+                <Download aria-hidden="true" className="h-4 w-4" />
+                {system
+                    ? t('landing.downloadFor', { system: systemNames[system] })
+                    : t('landing.desktopReleases')}
+            </a>
+            {main && (
+                <p
+                    data-testid="landing-other-downloads"
+                    className="col-span-full flex flex-wrap justify-center gap-x-5 text-sm text-muted-foreground"
+                >
+                    {others.map(({ id, href }) => (
+                        <a key={id} href={href} className={linkClass}>
+                            {fileNames[id]}
+                        </a>
+                    ))}
+                    <a
+                        href={links.releases}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={linkClass}
+                    >
+                        {t('landing.allReleases')}
+                    </a>
+                </p>
+            )}
+        </>
     );
 }
 
@@ -1320,7 +1374,7 @@ export default function LandingPage() {
                             {t('landing.startWithAnImageFinishWithAPrint')}
                         </p>
                     </div>
-                    <div className="flex flex-wrap gap-3 max-sm:w-full max-sm:flex-col max-sm:text-center max-sm:[&>a]:justify-center">
+                    <div className="grid shrink-0 gap-3 max-sm:w-full sm:grid-cols-2 [&>a]:justify-center">
                         <a
                             ref={finalActionRef}
                             data-testid="landing-final-cta"
@@ -1330,15 +1384,7 @@ export default function LandingPage() {
                             {t('landing.openKromacut')}
                             <ExternalArrow />
                         </a>
-                        <a
-                            href={links.releases}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-background px-5 py-2.5 font-bold transition-colors motion-reduce:transition-none hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                            <Download aria-hidden="true" className="h-4 w-4" />
-                            {t('landing.desktopReleases')}
-                        </a>
+                        <DesktopDownloadLinks />
                     </div>
                 </div>
             </section>
