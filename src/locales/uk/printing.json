@@ -311,8 +311,6 @@
     "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
     "swapLayer": "Шар заміни {{layer}}",
     "height": "Висота: {{height}} mm",
-    "startSegment": "Початок: {{color}} ({{height}} mm)",
-    "swapSegment": "Заміна на шарі {{layer}}: {{color}} ({{height}} mm)",
     "topHeight": "Верх ({{height}})",
     "previewUnavailable": "3D-попередній перегляд недоступний",
     "webglUnavailable": "Цей браузер не зміг запустити WebGL. Увімкніть апаратне прискорення або спробуйте інший браузер.",

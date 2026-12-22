@@ -263,8 +263,6 @@
         "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
         "swapLayer": "বদলের স্তর {{layer}}",
         "height": "উচ্চতা: {{height}} mm",
-        "startSegment": "শুরু: {{color}} ({{height}} mm)",
-        "swapSegment": "স্তর {{layer}}-এ বদল: {{color}} ({{height}} mm)",
         "topHeight": "ওপর ({{height}})",
         "previewUnavailable": "3D প্রিভিউ পাওয়া যাচ্ছে না",
         "webglUnavailable": "এই ব্রাউজার WebGL চালু করতে পারেনি। হার্ডওয়্যার অ্যাক্সিলারেশন চালু করুন, বা অন্য ব্রাউজার ব্যবহার করে দেখুন।",

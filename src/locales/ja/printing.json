@@ -261,8 +261,6 @@
         "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
         "swapLayer": "交換レイヤー{{layer}}",
         "height": "高さ：{{height}} mm",
-        "startSegment": "開始：{{color}}（{{height}} mm）",
-        "swapSegment": "レイヤー{{layer}}で交換：{{color}}（{{height}} mm）",
         "topHeight": "上端（{{height}}）",
         "previewUnavailable": "3D プレビューを表示できません",
         "webglUnavailable": "このブラウザーでは WebGL を開始できませんでした。ハードウェア アクセラレーションを有効にするか、別のブラウザーをお試しください。",

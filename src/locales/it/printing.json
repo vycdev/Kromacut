@@ -287,8 +287,6 @@
     "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
     "swapLayer": "Strato di cambio {{layer}}",
     "height": "Altezza: {{height}} mm",
-    "startSegment": "Inizio: {{color}} ({{height}} mm)",
-    "swapSegment": "Cambio allo strato {{layer}}: {{color}} ({{height}} mm)",
     "topHeight": "Sommità ({{height}})",
     "previewUnavailable": "Anteprima 3D non disponibile",
     "webglUnavailable": "Questo browser non è riuscito ad avviare WebGL. Attiva l'accelerazione hardware o prova un altro browser.",
