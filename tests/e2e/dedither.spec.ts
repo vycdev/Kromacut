@@ -147,7 +147,9 @@ test('@smoke dedither falls back to JavaScript when the WebAssembly download sta
     });
     await roccoWithWasm(page);
     await page.getByTestId('dedither-apply').click();
-    await expect.poll(async () => (await encodedCanvasDigests(page)).length, { timeout: 60_000 }).toBe(1);
+    await expect
+        .poll(async () => (await encodedCanvasDigests(page)).length, { timeout: 60_000 })
+        .toBe(1);
     expect((await encodedCanvasDigests(page))[0]).toBe(goldens['rocco w4 p1']);
     expect((await warning).text()).toContain('timed out');
 });
