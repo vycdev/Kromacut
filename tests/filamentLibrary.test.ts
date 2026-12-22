@@ -157,7 +157,10 @@ test('a library exported as a profile by an older version imports as an ordinary
     assert.equal(isNewerBuildProfile(imported[0]), false);
 });
 
-test('a HueForge spool list larger than a profile fits in the library', () => {
+test('a HueForge spool list larger than a profile fits in the library', (t) => {
+    // Browsers have no randomUUID on a plain http:// address.
+    Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true });
+    t.after(() => Reflect.deleteProperty(crypto, 'randomUUID'));
     const rows = Array.from(
         { length: 400 },
         (_, index) => `Acme,Spool ${index},#${index.toString(16).padStart(6, '0')},2.1`
@@ -165,6 +168,7 @@ test('a HueForge spool list larger than a profile fits in the library', () => {
     const incoming = parseHueForgeCSV(['Brand,Name,Color,TD', ...rows].join('\n'))!;
     const library = withFilaments([], [importableFilaments(incoming)]);
     assert.equal(library.length, 400);
+    assert.equal(createProfile('Filament library', library).filaments.length, 400);
     // Conventional TD is converted to a hiding distance once.
     assert.equal(library[0].td, 0.21);
     assert.deepEqual(importableFilaments([{} as never, null as never]), []);

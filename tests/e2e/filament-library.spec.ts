@@ -142,6 +142,26 @@ test('@smoke ticking library filaments builds a profile, and unticking restores 
     await expect(library(page).getByRole('button', { name: 'Delete', exact: true })).toBeDisabled();
 });
 
+test('@smoke an edit that moves a filament in the list keeps its details open', async ({
+    page,
+}) => {
+    await open3D(page, twoProfiles);
+    // Nothing is clicked in the list, so the details show its first filament.
+    await page.getByRole('button', { name: 'Add filament', exact: true }).click();
+    await expect(field(page, 'Name')).toHaveValue('Red');
+    await field(page, 'Brand').fill('Zed');
+    await field(page, 'Brand').press('Enter');
+    await expect(field(page, 'Name')).toHaveValue('Red');
+    await field(page, 'Color').fill('00ff00');
+    await field(page, 'Color').press('Enter');
+    await expect
+        .poll(async () => (await storedLibrary(page)).map(({ name, color }) => [name, color]))
+        .toEqual([
+            ['Red', '#00ff00'],
+            ['White', '#ffffff'],
+        ]);
+});
+
 test('@smoke adding to an empty library starts a new filament', async ({ page }) => {
     await open3D(page);
     await page.getByRole('button', { name: 'Add filament', exact: true }).click();
