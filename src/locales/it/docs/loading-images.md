@@ -29,6 +29,7 @@ Kromacut parte senza immagine e gli strumenti per l’immagine compaiono dopo av
 | Originale | Tieni premuto per vedere l’immagine aperta al posto delle modifiche. Compare dopo la prima modifica e non cambia nulla. |
 | Percentuale di zoom | Apre un menu con valori da 50% a 400%, **Adatta** e **Griglia dei pixel**, che traccia linee tra i pixel dall’800% di zoom. |
 | Panoramica | Quando lo zoom è aumentato, mostra l’immagine intera con una cornice attorno alla parte visibile. Trascina la cornice o premi i tasti freccia per spostare la vista. |
+| Schermo intero | Nasconde le impostazioni e lascia tutta la finestra all’area di lavoro. Premi di nuovo il pulsante o Esc per riportarle. |
 
 L’anteprima mantiene i bordi netti dei pixel, senza sfumarli. Ingrandisci per trovare pixel isolati e dettagli stretti.
 
