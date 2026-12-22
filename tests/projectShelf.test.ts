@@ -168,11 +168,18 @@ test('a file something else changed is kept until the user chooses', async () =>
     const copy = await saveToShelf(shelf, {
         ...save,
         blob: blob('mine 2'),
-        file,
-        onChanged: 'copy',
+        file: null,
     });
     assert.equal(copy.entry.name, 'Fox (2).kproj');
-    await saveToShelf(shelf, { ...save, blob: blob('mine 3'), file, onChanged: 'replace' });
+    // Replacing covers only the version that was seen.
+    const theirs = { ...file, entry: (await shelf.list())[0] };
+    add('Fox.kproj', 'newer');
+    await assert.rejects(
+        saveToShelf(shelf, { ...save, blob: blob('mine 3'), file: theirs }),
+        rejectsWith('changed')
+    );
+    const newer = { ...file, entry: (await shelf.list())[0] };
+    await saveToShelf(shelf, { ...save, blob: blob('mine 3'), file: newer });
     assert.deepEqual(await texts(), { 'Fox.kproj': 'mine 3', 'Fox (2).kproj': 'mine 2' });
 });
 
@@ -280,15 +287,24 @@ test('the Projects page renames, duplicates and deletes without touching other f
     add('Fox.kproj', 'fox');
     add('Fox (2).kproj', 'fox 2');
     add('Owl.kproj', 'owl');
+    const seen = async (name: string) =>
+        (await shelf.list()).find((entry) => entry.name === name) ?? { name, modified: 0, size: 0 };
     // A numbered copy is counted on, not numbered again.
     assert.equal((await duplicateOnShelf(shelf, 'Fox (2).kproj')).name, 'Fox (3).kproj');
-    assert.equal((await renameOnShelf(shelf, 'Fox.kproj', 'Owl')).name, 'Owl (2).kproj');
+    assert.equal(
+        (await renameOnShelf(shelf, await seen('Fox.kproj'), 'Owl')).name,
+        'Owl (2).kproj'
+    );
     // Names a file cannot have, or that leave nothing, keep the file.
-    assert.equal((await renameOnShelf(shelf, 'Owl.kproj', '...')).name, 'Owl.kproj');
-    assert.equal((await renameOnShelf(shelf, 'Owl.kproj', 'a/b')).name, 'a_b.kproj');
-    await assert.rejects(renameOnShelf(shelf, 'Gone.kproj', 'x'), rejectsWith('notFound'));
-    const fox2 = (await shelf.list()).find(({ name }) => name === 'Fox (2).kproj')!;
-    // Only the version the user saw is deleted.
+    assert.equal((await renameOnShelf(shelf, await seen('Owl.kproj'), '...')).name, 'Owl.kproj');
+    assert.equal((await renameOnShelf(shelf, await seen('Owl.kproj'), 'a/b')).name, 'a_b.kproj');
+    await assert.rejects(
+        renameOnShelf(shelf, await seen('Gone.kproj'), 'x'),
+        rejectsWith('notFound')
+    );
+    const fox2 = await seen('Fox (2).kproj');
+    // Only the version the user saw is renamed or deleted.
+    await assert.rejects(renameOnShelf(shelf, { ...fox2, size: 1 }, 'x'), rejectsWith('changed'));
     await assert.rejects(shelf.remove({ ...fox2, size: 1 }), rejectsWith('changed'));
     await shelf.remove(fox2);
     assert.deepEqual(await texts(), {

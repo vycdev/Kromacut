@@ -91,17 +91,20 @@ const drop = async ({ entries, files }: Stores, name: string) => {
     await requestResult(files.delete(name));
 };
 
-/** Deletes the oldest copies past the limits, with room for `bytes` more, but none of `keep`. */
-async function makeRoom(stores: Stores, bytes: number, keep: ReadonlySet<string | undefined>) {
+/** Deletes the oldest copies past the limits once `name` takes `bytes`, but never `keep`. */
+async function makeRoom(stores: Stores, name: string, bytes: number, keep?: string) {
     const listed = await requestResult(stores.entries.getAll() as IDBRequest<ShelfEntry[]>);
     const copies = listed
-        .filter(({ name }) => !keep.has(name))
-        .sort((a, b) => b.modified - a.modified);
+        .filter((copy) => copy.name !== name)
+        // The one to keep first, then the newest.
+        .sort(
+            (a, b) => Number(b.name === keep) - Number(a.name === keep) || b.modified - a.modified
+        );
     let total = bytes;
-    for (const [index, { name, size }] of copies.entries()) {
-        total += size;
-        if (index > MAX_COPIES - 1 - keep.size || total > MAX_COPIES_BYTES)
-            await drop(stores, name);
+    for (const [index, copy] of copies.entries()) {
+        total += copy.size;
+        if (copy.name === keep) continue;
+        if (index >= MAX_COPIES - 1 || total > MAX_COPIES_BYTES) await drop(stores, copy.name);
     }
 }
 
@@ -118,7 +121,7 @@ async function write(
         if (!expected && found) throw new ShelfError('exists');
         if (expected && !found) throw new ShelfError('notFound');
         if (expected && found && !sameEntry(found, expected)) throw new ShelfError('changed');
-        await makeRoom(stores, bytes.byteLength, new Set(keep ? [name, keep] : [name]));
+        await makeRoom(stores, name, bytes.byteLength, keep);
         const entry: ShelfEntry = {
             name,
             // Always later than the copy it replaces, so a change is never missed.

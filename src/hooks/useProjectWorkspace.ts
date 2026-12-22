@@ -8,8 +8,10 @@ import { browserProjects } from '../lib/browserShelf';
 import { pickProjectFile, type ProjectFolder } from '../lib/projectFolder';
 import { renderThumbnail } from '../lib/projectThumbnail';
 import {
+    findEntry,
     openedProjectName,
     projectStem,
+    sameEntry,
     sameName,
     saveToShelf,
     shelfEntryFor,
@@ -87,6 +89,7 @@ export function useProjectWorkspace({
     // Counts the projects the workspace has held. A save can end after another project replaced
     // the one it wrote, which must not get that one's file: its next Save would overwrite it.
     const projectCount = useRef(0);
+    const running = useRef<Promise<unknown>>(null);
     const [changedFile, setChangedFile] = useState<{
         answer: (choice: ChangedFileChoice) => void;
     } | null>(null);
@@ -142,17 +145,25 @@ export function useProjectWorkspace({
         if (replaced()) return null;
         const blob = await encode();
         const own = ownFile.current?.folder === into ? ownFile.current.file : null;
-        const write = (onChanged: 'fail' | 'replace' | 'copy') =>
-            saveToShelf(into.shelf, { blob, projectName: name, untitled, file: own, onChanged });
-        let file: ShelfFile;
-        try {
-            file = await write('fail');
-        } catch (error) {
-            if (shelfError(error).problem !== 'changed') throw error;
-            const choice = await askAboutChangedFile();
-            if (!choice) return null;
-            file = await write(choice);
-        }
+        const write = async (target: ShelfFile | null): Promise<ShelfFile | null> => {
+            try {
+                return await saveToShelf(into.shelf, {
+                    blob,
+                    projectName: name,
+                    untitled,
+                    file: target,
+                });
+            } catch (error) {
+                if (!target || shelfError(error).problem !== 'changed') throw error;
+                // Replace covers the version the user is asked about, not a still newer one.
+                const seen = findEntry(await into.shelf.list(), target.entry.name);
+                const choice = await askAboutChangedFile();
+                if (!choice) return null;
+                return write(choice === 'copy' ? null : { ...target, entry: seen ?? target.entry });
+            }
+        };
+        const file = await write(own);
+        if (!file) return null;
         if (!replaced()) {
             ownFile.current = { folder: into, file };
             // A numbered file names the project too, unless it was renamed meanwhile.
@@ -168,6 +179,7 @@ export function useProjectWorkspace({
             : undefined;
         if (picked === null || replaced()) return null;
         const blob = await encode();
+        const copy = ownFile.current?.folder === browserProjects ? ownFile.current.file : null;
         if (picked) await picked.write(blob);
         else if (
             !(await saveBlobToFile(blob, {
@@ -178,24 +190,24 @@ export function useProjectWorkspace({
         ) {
             return null;
         }
-        if (!folder) await keepBrowserCopy(blob);
+        if (!folder) await keepBrowserCopy(blob, copy, replaced);
         return { folder: null };
     };
 
     /**
      * Without a folder the Projects page (#329) shows copies the browser keeps. The file itself is
-     * already saved, so a copy that cannot be kept is not an error.
+     * already saved, so a copy that cannot be kept is not an error. `own` is the project's last
+     * copy; one another tab changed since is left alone.
      */
-    const keepBrowserCopy = async (blob: Blob) => {
-        const own = ownFile.current?.folder === browserProjects ? ownFile.current.file : null;
+    const keepBrowserCopy = async (blob: Blob, own: ShelfFile | null, replaced: () => boolean) => {
+        const write = (file: ShelfFile | null) =>
+            saveToShelf(browserProjects.shelf, { blob, projectName: name, untitled, file });
         try {
-            const file = await saveToShelf(browserProjects.shelf, {
-                blob,
-                projectName: name,
-                untitled,
-                file: own,
-                onChanged: 'copy',
+            const file = await write(own).catch((error: unknown) => {
+                if (shelfError(error).problem !== 'changed') throw error;
+                return write(null);
             });
+            if (replaced()) return;
             // The download has the project's own name, so a numbered copy does not rename it.
             ownFile.current = {
                 folder: browserProjects,
@@ -215,11 +227,20 @@ export function useProjectWorkspace({
         const startedWith = onSaveStart?.();
         const started = projectCount.current;
         const replaced = () => projectCount.current !== started;
-        const saved = await (folder && !elsewhere
-            ? saveInFolder(folder, replaced)
-            : saveToFile(replaced));
-        if (saved && !replaced()) onSaved?.(startedWith);
-        return saved;
+        // One save at a time: a second one goes back to the file the first one makes.
+        if (running.current) {
+            await running.current.catch(() => undefined);
+            if (replaced()) return null;
+        }
+        const saving = folder && !elsewhere ? saveInFolder(folder, replaced) : saveToFile(replaced);
+        running.current = saving;
+        try {
+            const saved = await saving;
+            if (saved && !replaced()) onSaved?.(startedWith);
+            return saved;
+        } finally {
+            if (running.current === saving) running.current = null;
+        }
     };
 
     /** The folder's file `source` is, so Save goes back to it. */
@@ -237,8 +258,15 @@ export function useProjectWorkspace({
         }
     };
 
-    /** Replaces the workspace with an opened project; `source` is the file it was read from. */
-    const restore = async ({ state, image, history }: ProjectFile, source?: File | ShelfSource) => {
+    /**
+     * Replaces the workspace with an opened project, unless `cancelled` by then; `source` is the
+     * file it was read from.
+     */
+    const restore = async (
+        { state, image, history }: ProjectFile,
+        source?: File | ShelfSource,
+        cancelled?: () => boolean
+    ) => {
         if (blocked || inFlight.current) throw new Error('busy');
         inFlight.current = true;
         onRestoringChange(true);
@@ -250,6 +278,7 @@ export function useProjectWorkspace({
             if (!decoded.ok) throw new Error('image');
             let canvas: HTMLCanvasElement | undefined;
             try {
+                if (cancelled?.()) throw new Error('cancelled');
                 canvas = createImageCanvas(decoded.image);
                 commit(state, decoded.url, canvas, decoded.sourceFile, history);
                 projectCount.current++;
@@ -284,16 +313,28 @@ export function useProjectWorkspace({
         isOwnFile: (source: ShelfSource) =>
             ownFile.current?.folder === source.folder &&
             sameName(ownFile.current.file.entry.name, source.entry.name),
-        /** The Projects page renamed the project's own file, or with null deleted it. */
-        ownFileChanged: (entry: ShelfEntry | null) => {
+        /**
+         * The Projects page renamed a file, or with null deleted it. By now another project may
+         * be open, so this asks again whether the file is the project's own.
+         */
+        fileChanged: ({ folder, entry }: ShelfSource, renamed: ShelfEntry | null) => {
             const own = ownFile.current;
-            if (!own) return;
-            if (!entry) {
+            if (own?.folder !== folder || !sameName(own.file.entry.name, entry.name)) return;
+            if (!renamed) {
                 ownFile.current = null;
                 return;
             }
-            const projectName = projectStem(entry.name);
-            ownFile.current = { folder: own.folder, file: { entry, projectName } };
+            const projectName = projectStem(renamed.name);
+            ownFile.current = {
+                folder,
+                file: {
+                    // A version this workspace has not seen stays one, so Save still asks.
+                    entry: sameEntry(own.file.entry, entry)
+                        ? renamed
+                        : { ...own.file.entry, name: renamed.name },
+                    projectName,
+                },
+            };
             setName(projectName);
         },
         /** Set while a save waits for the user to say what to do with a changed file. */

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import JSZip from 'jszip';
 import { fakeDesktopBeforeLoad, fakeDesktopCalls } from './helpers/fakeDesktop';
-import { fakeFolderPicker, folderFiles } from './helpers/projectFolder';
+import { changeFolder, fakeFolderPicker, folderFile, folderFiles } from './helpers/projectFolder';
 import { trySample } from './helpers/sampleImage';
 import { makeRectsPngFile } from './helpers/testImages';
 import { chooseProjectAction, initAppStorage, renameProject } from './helpers/workspace';
@@ -61,6 +61,9 @@ test('@smoke the Projects page opens and manages the projects in the folder', as
 
     await cardAction(page, 'Fox', 'Duplicate');
     await expect(cards(page)).toHaveCount(3);
+    await cardAction(page, 'Owl', 'Rename');
+    await page.getByRole('textbox', { name: 'Project name' }).fill('Cancelled');
+    await page.keyboard.press('Escape');
     // Renaming the open project renames it in the workspace too, so Save goes back to it.
     await cardAction(page, 'Owl', 'Rename');
     await page.getByRole('textbox', { name: 'Project name' }).fill('Den');
@@ -93,7 +96,28 @@ test('@smoke the Projects page opens and manages the projects in the folder', as
     await expect(page.getByTestId('project-menu')).toContainText('Fox');
     // The opened project saves over its own file.
     await chooseProjectAction(page, 'Save project');
+    await expect(page.getByRole('region', { name: 'Project' }).getByRole('status')).toHaveText(
+        'Saved to My projects.'
+    );
     await expect.poll(() => folderFiles(page)).toEqual(['Den.kproj', 'Fox.kproj']);
+
+    // Renaming a file something else changed does not hide the change from Save.
+    await changeFolder(page, { write: 'Fox.kproj' });
+    await chooseProjectAction(page, 'Projects');
+    await expect(cards(page)).toHaveCount(2);
+    await cardAction(page, 'Fox', 'Rename');
+    await page.getByRole('textbox', { name: 'Project name' }).fill('Elk');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => folderFiles(page)).toEqual(['Den.kproj', 'Elk.kproj']);
+    await page.goBack();
+    await chooseProjectAction(page, 'Save project');
+    const changed = page.getByTestId('changed-project-dialog');
+    await changed.getByRole('button', { name: 'Replace' }).click();
+    await expect(changed).toHaveCount(0);
+    await expect
+        .poll(async () => (await folderFile(page, 'Elk.kproj')).length)
+        .toBeGreaterThan(1000);
+    expect(await folderFiles(page)).toEqual(['Den.kproj', 'Elk.kproj']);
 });
 
 test('@smoke leaving the page drops the project it was opening', async ({ page }) => {

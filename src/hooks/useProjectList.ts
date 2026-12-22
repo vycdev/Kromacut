@@ -149,7 +149,7 @@ export function useProjectList(chosen: ProjectFolder | null) {
             await refresh();
         },
         rename: (entry: ShelfEntry, name: string) =>
-            act(() => renameOnShelf(folder.shelf, entry.name, name)),
+            act(() => renameOnShelf(folder.shelf, entry, name)),
         duplicate: (entry: ShelfEntry) => act(() => duplicateOnShelf(folder.shelf, entry.name)),
         remove: async (entry: ShelfEntry) =>
             (await act(async () => {

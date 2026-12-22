@@ -53,8 +53,8 @@ interface ProjectsPageProps {
     onOpen: (source: ShelfSource) => void;
     onOpenFile: () => void;
     onNew: () => void;
-    /** The open project's own file was renamed, or with null deleted. */
-    onOwnFileChanged: (entry: ShelfEntry | null) => void;
+    /** A project's file was renamed, or with null deleted. */
+    onFileChanged: (source: ShelfSource, renamed: ShelfEntry | null) => void;
 }
 
 /** All saved projects at once (#329), over the workspace like the guides. */
@@ -67,7 +67,7 @@ export function ProjectsPage({
     onOpen,
     onOpenFile,
     onNew,
-    onOwnFileChanged,
+    onFileChanged,
 }: ProjectsPageProps) {
     const { t, i18n } = useTranslation('workspace');
     const list = useProjectList(projectFolder.folder);
@@ -232,9 +232,8 @@ export function ProjectsPage({
                                 canDownload={list.isBrowserCopies}
                                 onOpen={() => onOpen({ folder, entry })}
                                 onRename={async (name) => {
-                                    const own = isOwnFile({ folder, entry });
                                     const renamed = await list.rename(entry, name);
-                                    if (own && renamed) onOwnFileChanged(renamed);
+                                    if (renamed) onFileChanged({ folder, entry }, renamed);
                                 }}
                                 onDuplicate={() => void list.duplicate(entry)}
                                 onReveal={() => void list.reveal(entry)}
@@ -270,9 +269,9 @@ export function ProjectsPage({
                             <AlertDialogAction
                                 className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                                 onClick={() => {
-                                    const own = isOwnFile({ folder, entry: deleting });
+                                    const source = { folder, entry: deleting };
                                     void list.remove(deleting).then((removed) => {
-                                        if (removed && own) onOwnFileChanged(null);
+                                        if (removed) onFileChanged(source, null);
                                     });
                                 }}
                             >

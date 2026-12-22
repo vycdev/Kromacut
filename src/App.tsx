@@ -820,7 +820,11 @@ function App(): React.ReactElement | null {
             const latest = listed.find(({ name }) => name === entry.name) ?? entry;
             const opened = await decodeProject(await folder.shelf.read(latest.name));
             if (request !== openRequest.current) return;
-            await project.restore(opened, { folder, entry: latest });
+            await project.restore(
+                opened,
+                { folder, entry: latest },
+                () => request !== openRequest.current
+            );
             backToApp();
         } catch (error) {
             console.warn('Project could not be opened', error);
@@ -1488,7 +1492,7 @@ function App(): React.ReactElement | null {
                             projectMenuRef.current?.pickFile();
                         }}
                         onNew={() => void requestNewImage({ kind: 'empty' })}
-                        onOwnFileChanged={project.ownFileChanged}
+                        onFileChanged={project.fileChanged}
                     />
                 )}
                 {docsOpen && (
