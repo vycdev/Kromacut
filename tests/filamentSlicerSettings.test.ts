@@ -97,7 +97,7 @@ test('values reach the filament slot of their color, and other slots keep the de
     assert.deepEqual(settings.nozzle_temperature, ['200', '245']);
     // An empty first layer prints like the others.
     assert.deepEqual(settings.nozzle_temperature_initial_layer, ['200', '245']);
-    // Slicers refuse a temperature above the recommended range, which defaults to 240 °C.
+    // OrcaSlicer checks temperatures against the recommended range, which defaults to 240 °C.
     assert.deepEqual(settings.nozzle_temperature_range_high, ['240', '245']);
     assert.ok(!('nozzle_temperature_range_low' in settings));
     for (const plate of ['cool', 'textured_cool', 'eng', 'hot', 'textured', 'supertack']) {
