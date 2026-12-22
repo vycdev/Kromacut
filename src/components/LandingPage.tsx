@@ -1180,22 +1180,22 @@ export default function LandingPage({ onOpenFile }: { onOpenFile: (file: File) =
                         </a>
                     </div>
                     <figure className="rounded-xl border border-slate-200/90 bg-white/90 px-4 pb-4 pt-2 shadow-md shadow-slate-200/60 sm:px-7 dark:border-border dark:bg-card dark:shadow-none">
-                        <ul>
+                        <ul className="grid grid-cols-[auto_auto_1fr_auto] gap-x-2 sm:gap-x-4">
                             {headPlan.map(({ head, name, color, from, to }) => (
                                 <li
                                     key={head}
-                                    className="flex items-center gap-2 border-b border-border py-4 text-sm sm:gap-4 sm:text-base"
+                                    className="col-span-full grid grid-cols-subgrid items-center border-b border-border py-4 text-sm sm:text-base"
                                 >
-                                    <span className="w-20 shrink-0 font-bold sm:w-24">
+                                    <span className="font-bold whitespace-nowrap sm:min-w-24">
                                         {t('landing.multiHeadHead', { head })}
                                     </span>
                                     <span
                                         aria-hidden="true"
-                                        className="h-6 w-6 shrink-0 rounded-full border border-black/15 dark:border-white/25"
+                                        className="h-6 w-6 rounded-full border border-black/15 dark:border-white/25"
                                         style={{ backgroundColor: color }}
                                     />
-                                    <span className="flex-1">{t(name)}</span>
-                                    <span className="text-right text-muted-foreground">
+                                    <span>{t(name)}</span>
+                                    <span className="text-right whitespace-nowrap text-muted-foreground">
                                         {t('landing.multiHeadLayers', { from, to })}
                                     </span>
                                 </li>
