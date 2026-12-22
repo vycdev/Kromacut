@@ -4,8 +4,8 @@
  * `run()` transfers the pixel buffer to a fresh worker and resolves with the result, or null if
  * it was cancelled. Calling it again or `cancel()` stops the run in flight. Unmounting does not:
  * switching to 3D unmounts the panel, and a dedither started in 2D still finishes and commits.
- * With experimental WebAssembly on, the worker tries the WebAssembly kernel first and falls back to
- * JavaScript, which gives the same pixels, if it cannot load or run.
+ * With WebAssembly on, the worker tries the WebAssembly kernel first on large images and falls back
+ * to JavaScript, which gives the same pixels, if it cannot load or run.
  */
 
 import { useCallback } from 'react';

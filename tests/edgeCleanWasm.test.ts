@@ -6,7 +6,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { kmeansImageData } from '../src/lib/algorithms.ts';
 import {
-    COLOR_CLEANUP_WASM_MIN_PIXELS,
     runColorCleanupJob,
     type ColorCleanupJobRequest,
     type ColorCleanupJobResponse,
@@ -19,6 +18,7 @@ import {
     wasmMergeSmallColors,
     type EdgeCleanWasm,
 } from '../src/lib/edgeCleanWasm.ts';
+import { WASM_MIN_PIXELS } from '../src/lib/experimentalFeatures.ts';
 import { mergeColorStats, mergeSmallColors } from '../src/lib/mergeSmallColors.ts';
 import { randomBlocks, seededRandom, type RandomImage } from './helpers/randomShapes.ts';
 import { readPngFixture, testAssetsRoot } from './imageFixtures.ts';
@@ -127,7 +127,7 @@ test('images without an opaque pixel are left alone', { skip }, async () => {
 /** An image just past the size where jobs try WebAssembly. */
 async function largeImage(): Promise<RandomImage> {
     const image = await rocco(24);
-    assert.ok(image.width * image.height >= COLOR_CLEANUP_WASM_MIN_PIXELS);
+    assert.ok(image.width * image.height >= WASM_MIN_PIXELS);
     return image;
 }
 
