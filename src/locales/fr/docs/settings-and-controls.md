@@ -18,6 +18,8 @@ Cette page rassemble les commandes qui affectent toute l’application ou passen
 | Guides | Ouvre ces guides. **Retour à l’application** vous ramène à votre travail. |
 | Paramètres | Ouvre la boîte des paramètres, avec les commandes de langue, thème, ressources et mises à jour. |
 
+Sur les grands écrans, les paramètres affichent leurs sections à gauche : **Général**, **Avancé**, **À propos** et, dans l’application de bureau, **Mises à jour**. Sur téléphone, tout figure sur une seule page.
+
 Le sélecteur de thème propose **Système**, **Sombre** et **Clair**. **Système** suit la préférence de couleurs du système d’exploitation ou du navigateur et se met à jour lorsqu’elle change. Le thème choisi est conservé pour les sessions suivantes.
 
 Le sélecteur **Langue** modifie l’interface, la documentation, les schémas et les pages publiques. Choisissez **Langue du système** pour suivre une langue prise en charge du navigateur ou du système d’exploitation, ou sélectionnez anglais, français, allemand, italien, roumain, espagnol, japonais, chinois simplifié, hindi, portugais européen, ukrainien ou bengali. Votre choix est enregistré localement et ne change ni vos illustrations, ni vos profils de filaments, ni vos réglages d’impression, ni la géométrie générée. Les traductions et polices sont incluses dans l’application de bureau ; aucun service de traduction en ligne ne reçoit votre travail.

@@ -18,6 +18,8 @@ Esta página reúne controlos que afetam toda a aplicação ou passam despercebi
 | Guias | Abre estes guias. **Voltar à aplicação** regressa ao seu trabalho. |
 | Definições | Abre o diálogo com idioma, tema, recursos e atualizações. |
 
+Em ecrãs maiores, as definições mostram as secções à esquerda: **Geral**, **Avançadas**, **Acerca** e, na aplicação de computador, **Atualizações**. No telemóvel, tudo aparece numa só página.
+
 O tema oferece **Sistema**, **Escuro** e **Claro**. **Sistema** segue a preferência do sistema operativo ou navegador e atualiza quando muda. A escolha fica guardada para outras sessões.
 
 O seletor **Idioma** altera interface, documentação, diagramas e páginas públicas. Escolha **Idioma do sistema** para seguir um idioma suportado do navegador/sistema ou selecione inglês, francês, alemão, italiano, romeno, espanhol, japonês, chinês simplificado, hindi, português europeu, ucraniano ou bengali. A escolha é local e não altera imagens, perfis, definições de impressão nem geometria. Traduções e tipos de letra estão incluídos na aplicação de ambiente de trabalho; nenhum serviço de tradução em linha recebe o trabalho.

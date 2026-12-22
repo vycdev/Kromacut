@@ -18,6 +18,8 @@ Această pagină reunește comenzile care afectează întreaga aplicație sau su
 | Ghiduri | Deschide aceste ghiduri. **Înapoi la aplicație** te readuce la lucru. |
 | Setări | Deschide dialogul de setări, inclusiv comenzile pentru limbă, temă, resurse și actualizări. |
 
+Pe ecranele mai mari, setările își arată secțiunile în stânga: **General**, **Avansat**, **Despre** și, în aplicația desktop, **Actualizări**. Pe telefon, totul apare pe o singură pagină.
+
 Selectorul de temă oferă **Sistem**, **Întunecată** și **Luminoasă**. **Sistem** urmează preferința de schemă cromatică a sistemului de operare sau browserului și se actualizează când aceasta se schimbă. Alegerea temei se salvează pentru sesiunile viitoare.
 
 Selectorul **Limbă** schimbă interfața, documentația, diagramele și paginile publice. Alege **Limba sistemului** pentru a urma o limbă acceptată a browserului sau sistemului de operare ori selectează engleză, franceză, germană, italiană, română, spaniolă, japoneză, chineză simplificată, hindi, portugheză europeană, ucraineană sau bengaleză. Alegerea se salvează local și nu schimbă imaginea, profilurile de filamente, setările de imprimare sau geometria generată. Resursele de traducere și fonturile sunt incluse în aplicația desktop; niciun serviciu online de traducere nu primește lucrările tale.
