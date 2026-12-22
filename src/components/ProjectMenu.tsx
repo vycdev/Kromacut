@@ -1,6 +1,15 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, File as FileIcon, FolderOpen, Pencil, Save, SaveAll, X } from 'lucide-react';
+import {
+    ChevronDown,
+    File as FileIcon,
+    FolderOpen,
+    LayoutGrid,
+    Pencil,
+    Save,
+    SaveAll,
+    X,
+} from 'lucide-react';
 import { decodeProject, type ProjectFile } from '../lib/projectFile';
 import { cn } from '@/lib/utils';
 import { CornerClose } from '@/components/ui/corner-close';
@@ -33,6 +42,8 @@ interface Props {
     onNameChange: (name: string) => void;
     /** Starts over without an image. */
     onNew: () => void;
+    /** Opens the Projects page (#329). */
+    onOpenProjects: () => void;
     /**
      * Saves to the project folder, or to a file the user picks without one or with `elsewhere`;
      * null when they cancel.
@@ -64,6 +75,7 @@ export default function ProjectMenu({
     name,
     onNameChange,
     onNew,
+    onOpenProjects,
     onSave,
     onRestore,
     folder,
@@ -283,6 +295,15 @@ export default function ProjectMenu({
                         >
                             <FileIcon className="h-4 w-4 shrink-0" aria-hidden />
                             {t('project.new')}
+                        </button>
+                        <button
+                            type="button"
+                            className={MENU_ITEM}
+                            data-testid="project-open-projects"
+                            onClick={() => choose(onOpenProjects)}
+                        >
+                            <LayoutGrid className="h-4 w-4 shrink-0" aria-hidden />
+                            {t('project.all')}
                         </button>
                         <button
                             type="button"

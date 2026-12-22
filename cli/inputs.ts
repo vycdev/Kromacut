@@ -35,6 +35,7 @@ import {
     type AutoPaintRepeatLimit,
     type AutoPaintTransitionOpacity,
     type CustomPalette,
+    type FilamentSwaps,
     type PrintProfile,
     type SmoothMeshingStrength,
     type Swatch,
@@ -319,6 +320,14 @@ export const PRINT_OPTIONS: OptionSpec[] = [
         description: 'Smooth meshing strength for layer outlines',
     },
     {
+        name: 'filament-swaps',
+        type: 'choice',
+        value: '<automatic|by-hand>',
+        choices: ['automatic', 'by-hand'],
+        description:
+            'How the printer changes filament: by-hand (one nozzle, no AMS or toolchanger) makes the 3MF pause at every swap in the print instructions',
+    },
+    {
         name: 'print-profile',
         type: 'string',
         value: '<file.kprint|file.3mf|none>',
@@ -565,6 +574,8 @@ export function resolvePrintSettings(
         pixelSize: numberOption(options, 'pixel-size') ?? base.pixelSize,
         smoothMeshingStrength:
             (options.smoothing as SmoothMeshingStrength | undefined) ?? base.smoothMeshingStrength,
+        filamentSwaps:
+            (options['filament-swaps'] as FilamentSwaps | undefined) ?? base.filamentSwaps,
     };
     if (chosen) {
         const ditherLineWidth =

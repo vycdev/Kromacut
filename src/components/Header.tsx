@@ -58,7 +58,7 @@ import {
 import { openAutoPaintDiagnosticsDirectory } from '@/lib/desktopDiagnostics';
 import { localizedReleaseNotes } from '@/lib/localizedReleaseNotes';
 import type { SlicerPreference } from '@/lib/slicerPreference';
-import type { ProjectFolderSetting } from '@/hooks/useProjectFolder';
+import { folderProblemKey, type ProjectFolderSetting } from '@/hooks/useProjectFolder';
 
 interface SlicerSetting {
     preference: SlicerPreference | null;
@@ -239,11 +239,7 @@ function ProjectFolderSection({ folder, problem, choose, forget }: ProjectFolder
             </div>
             {problem && (
                 <p role="alert" className="text-xs text-destructive">
-                    {t(
-                        problem === 'readOnly' || problem === 'denied'
-                            ? 'settings.folderNotWritable'
-                            : 'settings.folderFailed'
-                    )}
+                    {t(folderProblemKey(problem))}
                 </p>
             )}
         </section>

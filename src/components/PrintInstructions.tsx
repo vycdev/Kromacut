@@ -32,6 +32,8 @@ interface PrintInstructionsProps {
     filler?: InstructionFiller;
     /** Fixed base layer under the model (#95). */
     baseLayer?: InstructionBaseLayer;
+    /** The 3MF pauses at each swap of the plan (#450). */
+    pausesInFile?: boolean;
     /** Wall loops and infill percentage: the print profile's, or the recommended ones. */
     strength?: { walls: number; infill: number };
     /** Identifies the built plan. Its swaps can be ticked off; another plan starts unticked. */
@@ -61,6 +63,7 @@ export default function PrintInstructions({
     smoothMeshingStrength = 'none',
     filler,
     baseLayer,
+    pausesInFile = false,
     strength = recommendedStrength(),
     builtPlanKey,
     openRequest,
@@ -288,8 +291,18 @@ export default function PrintInstructions({
                             )}
                         </div>
                         <div>
-                            <div className="font-semibold text-foreground mb-2">
-                                {t('printInstructions.colorSwapPlan')}
+                            <div className="mb-2">
+                                <div className="font-semibold text-foreground">
+                                    {t('printInstructions.colorSwapPlan')}
+                                </div>
+                                {pausesInFile && !tooManyColors && swapPlan.length > 1 && (
+                                    <p
+                                        className="mt-1 text-xs text-muted-foreground"
+                                        data-testid="print-instructions-pauses"
+                                    >
+                                        {t('printInstructions.pausesInFile')}
+                                    </p>
+                                )}
                             </div>
                             {tooManyColors ? (
                                 <div className="text-amber-600 text-sm p-3 rounded-lg bg-amber-500/10 border border-amber-500/20">
