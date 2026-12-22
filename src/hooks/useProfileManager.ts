@@ -402,7 +402,7 @@ export function useProfileManager({
                 setProfiles(result.profiles);
             }
             // A profile that is already saved is skipped, but can still bring slicer settings.
-            takeSettings(result.duplicates.flatMap(({ filaments }) => filaments));
+            takeSettings(result.accepted.flatMap(({ filaments }) => filaments));
 
             setImportFeedback(importSummaryMessage(result, messageCode('messages:profiles.none')));
 

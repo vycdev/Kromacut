@@ -209,10 +209,11 @@ export function slicerSettingsForSlots(
 ): (FilamentSlicerSettings | undefined)[] {
     return slots.map(({ color, materialKey }) => {
         const keyId = materialKey?.replace(/^(?:region-stacks|flat-paint):filament:/, '');
-        const own = filaments.find(({ id }) => id === keyId);
-        if (own) return own.slicer;
         const hex = color && toHex6(color);
         const [first, ...others] = filaments.filter((filament) => toHex6(filament.color) === hex);
+        // Uniform Flat Paint keys hold a color, which could be another filament's id.
+        const own = [first, ...others].find((filament) => filament?.id === keyId);
+        if (own) return own.slicer;
         return others.every(({ slicer }) => sameFilamentSlicerSettings(slicer, first.slicer))
             ? first?.slicer
             : undefined;

@@ -12,6 +12,7 @@ import { estimateHidingDistanceFromColor, toHex6 } from './colorUtils.ts';
 import { colorEditUpdateForFilament } from './filamentUpdates.ts';
 import { sameFilamentSlicerSettings } from './filamentSlicerSettings.ts';
 import { deduplicateName } from './nameUtils.ts';
+import { randomUuid } from './uuid.ts';
 
 /** `td` is the starting hiding distance, frontlit in mm like every stored `td`. */
 export type LibraryFilament = Omit<Filament, 'calibration'>;
@@ -58,7 +59,7 @@ export function normalizeLibrary(filaments: readonly Filament[]): LibraryFilamen
         const key = filamentKey(filament);
         if (keys.has(key)) continue;
         keys.add(key);
-        const id = ids.has(filament.id) ? crypto.randomUUID() : filament.id;
+        const id = ids.has(filament.id) ? randomUuid() : filament.id;
         ids.add(id);
         library.push(toLibraryFilament(filament, id));
     }
@@ -94,7 +95,7 @@ export function withFilaments(
     }
     if (missing.size === 0 && slicer.size === 0) return library;
     const added = [...missing.values()].map((filament) =>
-        toLibraryFilament(filament, crypto.randomUUID())
+        toLibraryFilament(filament, randomUuid())
     );
     return [...library, ...added].map((entry) => {
         const settings = slicer.get(filamentKey(entry));
