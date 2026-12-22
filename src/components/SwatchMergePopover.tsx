@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import React, { useRef } from 'react';
-import { Merge, Pipette, SwatchBook, X } from 'lucide-react';
+import { Blend, Merge, Pipette, SwatchBook, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PopoverContent } from '@/components/ui/popover';
 import { formatShare, swatchKey } from '@/lib/swatchView';
@@ -12,8 +12,8 @@ interface Props {
     swatch: PanelSwatch;
     /** Share of the nontransparent pixels (0–1). */
     share: number;
-    touching: MergeSuggestion[];
-    closest: MergeSuggestion[];
+    /** Closest first; the ones touching the color in the image are marked. */
+    suggestions: MergeSuggestion[];
     target: PanelSwatch | null;
     onTarget: (swatch: PanelSwatch | null) => void;
     onRecolor: () => void;
@@ -35,15 +35,14 @@ function keepsPopoverOpen(target: EventTarget | null) {
 }
 
 /**
- * "Merge into…" for one image color: suggested targets (colors touching it in the image and the
- * closest colors by ΔE), or any color clicked on the image. The canvas previews the chosen
- * target; Merge applies it as one Undo step. "Recolor…" opens the color picker.
+ * "Merge into…" for one image color: suggested targets (the closest colors by ΔE and those
+ * touching it in the image, in one list), or any color clicked on the image. The canvas previews
+ * the chosen target; Merge applies it as one Undo step. "Recolor…" opens the color picker.
  */
 export const SwatchMergePopover: React.FC<Props> = ({
     swatch,
     share,
-    touching,
-    closest,
+    suggestions,
     target,
     onTarget,
     onRecolor,
@@ -59,16 +58,16 @@ export const SwatchMergePopover: React.FC<Props> = ({
     const name = (s: PanelSwatch) =>
         s.a === 0 ? t('swatchesPanel.transparent') : rgbaToHex(swatchRgba(s.hex, s.a));
     const targetKey = target ? swatchKey(target) : null;
-    const suggested = new Set([...touching, ...closest].map((s) => swatchKey(s.swatch)));
-    const chip = (s: PanelSwatch, deltaE?: number, testId?: string) => {
+    const suggested = new Set(suggestions.map((s) => swatchKey(s.swatch)));
+    const chip = (s: PanelSwatch, deltaE = Infinity, touching = false) => {
         const key = swatchKey(s);
         const chosen = key === targetKey;
         return (
             <button
-                key={key + (deltaE === undefined ? '' : '-closest')}
+                key={key}
                 type="button"
                 aria-pressed={chosen}
-                data-testid={testId}
+                data-testid="merge-target"
                 data-color={name(s)}
                 onClick={() => {
                     onTarget(chosen ? null : s);
@@ -86,15 +85,21 @@ export const SwatchMergePopover: React.FC<Props> = ({
                     className="size-4.5 shrink-0 rounded border border-border/70"
                 />
                 <span className="wrap-anywhere">{name(s)}</span>
-                {deltaE !== undefined ? (
-                    <span className="ml-auto whitespace-nowrap tabular-nums text-muted-foreground">
-                        {t('swatchesPanel.deltaE', {
-                            value: new Intl.NumberFormat(locale, {
-                                maximumFractionDigits: deltaE < 10 ? 1 : 0,
-                            }).format(deltaE),
-                        })}
-                    </span>
-                ) : null}
+                <span className="ml-auto flex items-center gap-1 whitespace-nowrap tabular-nums text-muted-foreground">
+                    {touching ? (
+                        <>
+                            <Blend className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                            <span className="sr-only">{t('swatchesPanel.touchingColors')}</span>
+                        </>
+                    ) : null}
+                    {Number.isFinite(deltaE)
+                        ? t('swatchesPanel.deltaE', {
+                              value: new Intl.NumberFormat(locale, {
+                                  maximumFractionDigits: deltaE < 10 ? 1 : 0,
+                              }).format(deltaE),
+                          })
+                        : null}
+                </span>
             </button>
         );
     };
@@ -148,32 +153,33 @@ export const SwatchMergePopover: React.FC<Props> = ({
             </div>
             <div className="space-y-2">
                 <div className="text-sm font-semibold">{t('swatchesPanel.mergeInto')}</div>
-                {[
-                    touching.length > 0 && {
-                        label: t('swatchesPanel.touchingColors'),
-                        testId: 'merge-touching',
-                        chips: touching.map((s) => chip(s.swatch, undefined, 'merge-target')),
-                    },
-                    closest.length > 0 && {
-                        label: t('swatchesPanel.closestColors'),
-                        testId: 'merge-closest',
-                        chips: closest.map((s) => chip(s.swatch, s.deltaE, 'merge-target')),
-                    },
-                    target &&
-                        !suggested.has(swatchKey(target)) && {
-                            label: t('swatchesPanel.pickedTarget'),
-                            chips: chip(target, undefined, 'merge-target'),
-                        },
-                ]
-                    .filter((g): g is Exclude<typeof g, false | null | undefined> => Boolean(g))
-                    .map((group) => (
-                        <section key={group.label} className="space-y-1" aria-label={group.label}>
-                            <div className="text-xs text-muted-foreground">{group.label}</div>
-                            <div className="grid grid-cols-2 gap-1.5" data-testid={group.testId}>
-                                {group.chips}
-                            </div>
-                        </section>
-                    ))}
+                {suggestions.length > 0 ? (
+                    <div
+                        className="grid grid-cols-2 gap-1.5"
+                        role="group"
+                        aria-label={t('swatchesPanel.closestColors')}
+                        data-testid="merge-suggestions"
+                    >
+                        {suggestions.map((s) => chip(s.swatch, s.deltaE, s.touching))}
+                    </div>
+                ) : null}
+                {target && !suggested.has(swatchKey(target)) ? (
+                    <section className="space-y-1" aria-label={t('swatchesPanel.pickedTarget')}>
+                        <div className="text-xs text-muted-foreground">
+                            {t('swatchesPanel.pickedTarget')}
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5">{chip(target)}</div>
+                    </section>
+                ) : null}
+                {suggestions.some((s) => s.touching) ? (
+                    <p
+                        className="flex items-center gap-1.5 text-xs text-muted-foreground"
+                        aria-hidden
+                    >
+                        <Blend className="h-3.5 w-3.5 shrink-0" />
+                        {t('swatchesPanel.touchingColors')}
+                    </p>
+                ) : null}
                 <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <Pipette className="h-3.5 w-3.5 shrink-0" aria-hidden />
                     {t('swatchesPanel.orClickImage')}

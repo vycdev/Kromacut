@@ -98,8 +98,10 @@ export interface ImageDimensions {
 
 export interface MergeSuggestion {
     swatch: SwatchEntry;
-    /** Perceptual distance for "closest" suggestions; undefined for touching ones. */
-    deltaE?: number;
+    /** Perceptual distance; Infinity for the transparent swatch, which has none. */
+    deltaE: number;
+    /** Shares an edge with the selected color in the image. */
+    touching: boolean;
 }
 
 export interface SwatchInspector {
@@ -121,8 +123,8 @@ export interface SwatchInspector {
     setGroup: (keys: string[] | null, target?: string) => void;
     target: SwatchEntry | null;
     setTarget: (swatch: SwatchEntry | null) => void;
-    touching: MergeSuggestion[];
-    closest: MergeSuggestion[];
+    /** The closest colors and those with the most shared edges, each once, closest first. */
+    suggestions: MergeSuggestion[];
     /** Display props for the 2D canvas. */
     canvasView: SwatchCanvasView | null;
     canvasPick: SwatchCanvasPick | null;

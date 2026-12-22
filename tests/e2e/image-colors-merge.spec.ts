@@ -117,8 +117,11 @@ test('@smoke Pick a color from the image, see where it is, and merge it into a t
     // While selected, the rest of the image is dimmed.
     await expect.poll(() => isDimRed(page)).toBe(true);
 
-    // Both regions the blur tone sits between are suggested.
-    const touching = popover.getByTestId('merge-touching').getByTestId('merge-target');
+    // One list, no color twice; both regions the blur tone sits between are marked.
+    const targets = popover.getByTestId('merge-suggestions').getByTestId('merge-target');
+    const colors = await targets.evaluateAll((b) => b.map((x) => x.getAttribute('data-color')));
+    expect(new Set(colors).size).toBe(colors.length);
+    const touching = targets.filter({ hasText: 'Touching it in the image' });
     await expect(touching).toHaveCount(2);
     expect(await touching.evaluateAll((b) => b.map((x) => x.getAttribute('data-color')))).toEqual(
         expect.arrayContaining(['#ff0000', '#0000ff'])
@@ -126,7 +129,7 @@ test('@smoke Pick a color from the image, see where it is, and merge it into a t
     await expect(page.getByTestId('merge-apply')).toBeDisabled();
 
     // Choosing a target previews the merge live, with a before/after inset, without applying it.
-    await popover.getByTestId('merge-touching').locator('[data-color="#0000ff"]').click();
+    await targets.and(popover.locator('[data-color="#0000ff"]')).click();
     await expect(page.getByTestId('swatch-canvas-caption')).toHaveText(
         'Live preview: #800000 → #0000ff · not applied yet'
     );
@@ -182,8 +185,10 @@ test('@smoke The merge popover works in the list view and keeps Recolor', async 
     await row.click();
     const popover = page.getByTestId('swatch-merge-popover');
     await expect(popover).toContainText('#ffffff');
-    // Closest colors list the other colors by ΔE, nearest first.
-    await expect(popover.getByTestId('merge-closest').getByTestId('merge-target')).toHaveCount(4);
+    // The four closest colors are listed; the one touching white is among them.
+    await expect(popover.getByTestId('merge-suggestions').getByTestId('merge-target')).toHaveCount(
+        4
+    );
 
     // Escape closes the popover and returns focus to the color it opened from.
     await page.keyboard.press('Escape');

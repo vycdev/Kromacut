@@ -135,6 +135,7 @@ export interface TouchingColor {
 /**
  * Colors that share a pixel edge (4-connected) with `pixels`, most contacts first, ties by hex.
  * For a blur tone these are the regions it sits between, the natural places to merge it into.
+ * Any of `also` that touches is included after the first `limit`, whatever its contacts.
  */
 export function touchingColors(
     data: ArrayLike<number>,
@@ -142,7 +143,8 @@ export function touchingColors(
     height: number,
     pixels: Uint32Array,
     from: Rgba,
-    limit = Infinity
+    limit = Infinity,
+    also: readonly Rgba[] = []
 ): TouchingColor[] {
     const counts = new Map<number, number>();
     const visit = (q: number) => {
@@ -187,6 +189,12 @@ export function touchingColors(
             i--;
         }
         top[i] = entry;
+    }
+    for (const color of also) {
+        const [r, g, b, a] = a0(color);
+        const key = ((r << 24) | (g << 16) | (b << 8) | a) >>> 0;
+        const contacts = counts.get(key);
+        if (contacts && !top.some((entry) => entry[0] === key)) top.push([key, contacts]);
     }
     return top.map(([key, contacts]) => ({ color: keyColor(key), contacts }));
 }

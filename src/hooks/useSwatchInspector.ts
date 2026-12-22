@@ -5,6 +5,7 @@ import {
     findColorPixels,
     rgbaToHex,
     sameSwatchColor,
+    swatchDistance,
     swatchRgba,
     touchingColors,
     type Rgba,
@@ -16,7 +17,7 @@ import type { MergeSuggestion, SwatchEntry, SwatchInspector } from '../types/wor
 /** Defined in src/types so components never import types from hooks. */
 export type { MergeSuggestion, SwatchInspector };
 
-/** How many targets each suggestion row offers. */
+/** How many closest colors, and how many touching ones, are suggested. */
 const SUGGESTIONS = 4;
 
 const keyOfRgba = (c: Rgba) => `${rgbaToHex([c[0], c[1], c[2], 255])}-${c[3]}`;
@@ -125,11 +126,25 @@ export function useSwatchInspector({
             return null;
         }
         const pixels = findColorPixels(data, selectedColor);
+        const closest = closestColors(
+            selectedColor,
+            swatches.map((s) => swatchRgba(s.hex, s.a)),
+            SUGGESTIONS
+        ).map(({ color }) => color);
         return {
             count: pixels.length,
-            touching: touchingColors(data, width, height, pixels, selectedColor, SUGGESTIONS),
+            closest,
+            touching: touchingColors(
+                data,
+                width,
+                height,
+                pixels,
+                selectedColor,
+                SUGGESTIONS,
+                closest
+            ).map(({ color }) => color),
         };
-    }, [selectedColor, imageCanvas]);
+    }, [selectedColor, imageCanvas, swatches]);
     const selected =
         enabled && selectedColor && scan && scan.count > 0
             ? entryFor(selectedColor, scan.count)
@@ -192,16 +207,18 @@ export function useSwatchInspector({
     const selectedShare =
         selected && selected.a !== 0 && nontransparent > 0 ? selected.count / nontransparent : 0;
 
-    const { touching, closest } = useMemo(() => {
-        if (!selectedColor || !scan) return { touching: [], closest: [] };
-        const closestList: MergeSuggestion[] = closestColors(
-            selectedColor,
-            swatches.map((s) => swatchRgba(s.hex, s.a)),
-            SUGGESTIONS
-        ).map(({ color, deltaE }) => ({ swatch: entryFor(color), deltaE }));
-        const touchingList = scan.touching.map(({ color }) => ({ swatch: entryFor(color) }));
-        return { touching: touchingList, closest: closestList };
-    }, [selectedColor, scan, swatches, entryFor]);
+    const suggestions = useMemo<MergeSuggestion[]>(() => {
+        if (!selectedColor || !scan) return [];
+        const touches = (color: Rgba) => scan.touching.some((c) => sameSwatchColor(c, color));
+        const unique = new Map(
+            [...scan.closest, ...scan.touching].map((color) => [keyOfRgba(color), color])
+        );
+        return Array.from(unique.values(), (color) => ({
+            swatch: entryFor(color),
+            deltaE: swatchDistance(selectedColor, color),
+            touching: touches(color),
+        })).sort((x, y) => (x.deltaE === y.deltaE ? 0 : x.deltaE - y.deltaE));
+    }, [selectedColor, scan, entryFor]);
 
     const label = useCallback(
         (s: SwatchEntry) =>
@@ -298,8 +315,7 @@ export function useSwatchInspector({
         setGroup,
         target,
         setTarget,
-        touching,
-        closest,
+        suggestions,
         canvasView,
         canvasPick,
         reset,
