@@ -41,6 +41,7 @@ All notable changes to Kromacut are documented in this file.
 - **3D framing.** The first view of a new model fits the pane's width as well as its height, so a tall, narrow pane no longer cuts off the model's sides.
 - **Public pages.** Awards, Privacy and Terms use the landing page's **Open Kromacut →** button. The Awards page drops its repeated intro and centers the award on phones. On phones, Privacy and Terms collapse **On this page** into one row. On tablets, the landing header keeps one row with the menu, and the community showcase shows four prints with **Show all**.
 - **Repository layout.** The command-line launcher moved from `bin/kromacut.mjs` to `cli/kromacut.mjs`; `npm run cli` works as before. If you linked the CLI with `npm link`, run `npm link` again. TypeScript and Playwright configs, images and tool settings moved out of the repository root.
+- **Faster pull request checks.** Issue templates and the release workflow no longer start the Rust tests, and the macOS Rust tests run only on the way into `main` and on manual runs, so a shortage of macOS runners no longer holds up changes to `develop`. The Flat Paint browser test is split in two, unit tests have their own job, and browser test fonts come from a cache instead of a package mirror. `develop` skips the browser tests when the merged pull request already ran and passed them on the same files.
 
 ### Fixed
 
