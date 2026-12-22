@@ -16,6 +16,7 @@ import {
     TrendingUp,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ColorSpotlight, ColorSpotlightToggle } from './ColorSpotlight';
 import { cn } from '@/lib/utils';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import type { AutoPaintResult, TransitionZone } from '../lib/autoPaint';
@@ -41,6 +42,7 @@ import {
 import { SEGMENT_GROUP, segmentClass } from '@/components/ui/segmented';
 import { PREVIEW_PANE_IDS, RESULTS_SEPARATION_ID } from '../lib/previewPane';
 import { scrollToTopWithin } from '../lib/scrollWithin';
+import type { PixelImage } from '../lib/colorSpotlight';
 import { useNextBestColorWorker } from '../hooks/useNextBestColorWorker';
 import type {
     AppearanceEffectiveOpticsModelV1,
@@ -58,6 +60,8 @@ interface AutoPaintResultsProps {
     autoPaintMaxHeight?: number;
     filaments: Filament[];
     imageSwatches: Array<{ hex: string; count?: number }>;
+    /** The image as it will print, for showing where a color is. */
+    image?: PixelImage;
     addFilamentWithProps: (props: { color: string; td: number; name: string }) => void;
     onOpenPaletteProof: () => void;
     /**
@@ -750,24 +754,47 @@ function NextFilamentSuggestion({
     );
 }
 
+/** Lets a color row unfold into a picture of where its color is. */
+interface RowSpotlight {
+    image: PixelImage;
+    open: boolean;
+    onToggle: () => void;
+}
+
+/** The whole row can be clicked; the arrow button serves the keyboard and screen readers. */
+const spotlightRowProps = (spotlight?: RowSpotlight) =>
+    spotlight && {
+        onClick: () => {
+            // Selecting the hex to copy it is not a click on the row.
+            if (window.getSelection()?.isCollapsed !== false) spotlight.onToggle();
+        },
+    };
+const SPOTLIGHT_ROW = 'cursor-pointer transition-colors hover:bg-muted/50';
+
 function ColorRow({
     color,
     isWorst,
     showMethod,
     fullBarDeltaE,
+    spotlight,
 }: {
     color: ResultColorSummary;
     isWorst: boolean;
     /** Off when every color has the same source, which the summary above the list says once. */
     showMethod: boolean;
     fullBarDeltaE: number;
+    spotlight?: RowSpotlight;
 }) {
     const { t } = useTranslation('printing');
     const MethodIcon = color.method ? METHOD_ICONS[color.method] : CircleHelp;
     return (
         <li
-            className="grid grid-cols-[auto_1fr_auto_auto] items-center gap-x-2.5 gap-y-0.5 border-b border-border/60 py-2 last:border-b-0 @lg:flex @lg:flex-wrap @lg:gap-x-3 @lg:gap-y-1"
+            className={cn(
+                'grid grid-cols-[auto_1fr_auto_auto_auto] items-center gap-x-2.5 gap-y-0.5 border-b border-border/60 py-2 last:border-b-0 @lg:flex @lg:flex-wrap @lg:gap-x-3 @lg:gap-y-1',
+                spotlight && SPOTLIGHT_ROW
+            )}
             data-testid="autopaint-results-color"
+            {...spotlightRowProps(spotlight)}
         >
             <span
                 className="row-span-2 flex flex-shrink-0 overflow-hidden rounded-md border border-border"
@@ -821,17 +848,31 @@ function ColorRow({
                     percentage: fixed(color.share * 100, 1),
                 })}
             </span>
+            {spotlight && <ColorSpotlightToggle hex={color.targetHex} {...spotlight} />}
+            {spotlight?.open && <ColorSpotlight hex={color.targetHex} image={spotlight.image} />}
         </li>
     );
 }
 
 /** An image color the result has no prediction for, e.g. one Region priority gave no weight. */
-function UnmappedColorRow({ hex, share }: { hex: string; share: number }) {
+function UnmappedColorRow({
+    hex,
+    share,
+    spotlight,
+}: {
+    hex: string;
+    share: number;
+    spotlight?: RowSpotlight;
+}) {
     const { t } = useTranslation('printing');
     return (
         <li
-            className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border/60 py-2 text-muted-foreground last:border-b-0"
+            className={cn(
+                'flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border/60 py-2 text-muted-foreground last:border-b-0',
+                spotlight && SPOTLIGHT_ROW
+            )}
             data-testid="autopaint-results-unmapped-color"
+            {...spotlightRowProps(spotlight)}
         >
             <span className="flex flex-shrink-0 overflow-hidden rounded-md border border-border">
                 <span className="h-5 w-5" style={{ backgroundColor: hex }} />
@@ -845,6 +886,8 @@ function UnmappedColorRow({ hex, share }: { hex: string; share: number }) {
             <span className="ml-auto text-xs tabular-nums">
                 {t('autoPaintResults.colorShare', { percentage: fixed(share * 100, 1) })}
             </span>
+            {spotlight && <ColorSpotlightToggle hex={hex} {...spotlight} />}
+            {spotlight?.open && <ColorSpotlight hex={hex} image={spotlight.image} />}
         </li>
     );
 }
@@ -983,6 +1026,7 @@ export default function AutoPaintResults({
     autoPaintMaxHeight,
     filaments,
     imageSwatches,
+    image,
     addFilamentWithProps,
     onOpenPaletteProof,
     predictionBasis,
@@ -1035,6 +1079,13 @@ export default function AutoPaintResults({
                 : summary.colors,
         [summary.colors, colorSort]
     );
+    const [spotlightHex, setSpotlightHex] = React.useState<string | null>(null);
+    const spotlightFor = (hex: string): RowSpotlight | undefined =>
+        image && {
+            image,
+            open: spotlightHex === hex,
+            onToggle: () => setSpotlightHex((shown) => (shown === hex ? null : hex)),
+        };
     const evidenceSentence =
         knownMethodCount === 0
             ? null
@@ -1264,6 +1315,7 @@ export default function AutoPaintResults({
                                 <ColorRow
                                     key={color.id}
                                     color={color}
+                                    spotlight={spotlightFor(color.targetHex)}
                                     showMethod={!sharedMethod}
                                     isWorst={
                                         summary.colors.length > 1 && color === summary.error.worst
@@ -1279,6 +1331,7 @@ export default function AutoPaintResults({
                                     key={color.hex}
                                     hex={color.hex}
                                     share={color.share}
+                                    spotlight={spotlightFor(color.hex)}
                                 />
                             ))}
                         </ul>

@@ -546,6 +546,8 @@
     "noPrediction": "Sem previsão",
     "targetPredicted": "Alvo {{target}}, previsto {{predicted}}",
     "colorShare": "{{percentage}}% da imagem",
+    "showInImage": "Mostrar {{hex}} na imagem",
+    "colorInImage": "{{hex}} na imagem",
     "deltaE": "ΔE {{value}}",
     "method": {
       "exact": "Medido",

@@ -580,6 +580,8 @@
     "noPrediction": "Немає прогнозу",
     "targetPredicted": "Ціль {{target}}, прогноз {{predicted}}",
     "colorShare": "{{percentage}}% зображення",
+    "showInImage": "Показати {{hex}} на зображенні",
+    "colorInImage": "{{hex}} на зображенні",
     "deltaE": "ΔE {{value}}",
     "method": {
       "exact": "Виміряно",

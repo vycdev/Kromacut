@@ -508,6 +508,8 @@
         "noPrediction": "予測なし",
         "targetPredicted": "目標{{target}}、予測{{predicted}}",
         "colorShare": "画像の{{percentage}}%",
+        "showInImage": "画像内の{{hex}}を表示",
+        "colorInImage": "画像内の{{hex}}",
         "deltaE": "ΔE {{value}}",
         "method": {
             "exact": "実測",
