@@ -105,6 +105,8 @@ interface ThreeDControlsProps {
     instructionsRequest?: number;
     /** Whether a requested build is still being analyzed, before the model builds. */
     onAnalyzingChange?: (analyzing: boolean) => void;
+    /** Each new value makes the next image start with default color heights and order. */
+    forgetColorHeights?: number;
 }
 
 /** Auto-paint state the right pane needs for its 3D model / Results switch. */
@@ -148,6 +150,7 @@ export default function ThreeDControls({
     exporting = false,
     instructionsRequest = 0,
     onAnalyzingChange,
+    forgetColorHeights = 0,
 }: ThreeDControlsProps) {
     const { t } = useTranslation('printing');
     // --- Build settings, owned by the store App provides ---
@@ -265,6 +268,7 @@ export default function ThreeDControls({
         layerHeight,
         slicerFirstLayerHeight,
         persisted,
+        forget: forgetColorHeights,
     });
 
     const { resetPrintSettings } = actions;

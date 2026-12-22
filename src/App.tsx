@@ -766,6 +766,8 @@ function App(): React.ReactElement | null {
     type NewImage = { kind: 'file'; file: File } | { kind: 'sample' } | { kind: 'empty' };
     const [pendingNewImage, setPendingNewImage] = useState<NewImage | null>(null);
     const [savingBeforeNewImage, setSavingBeforeNewImage] = useState(false);
+    // Counts New project, after which the 3D controls forget the last image's color heights.
+    const [newProjects, setNewProjects] = useState(0);
     const startNewImage = (next: NewImage) => {
         if (next.kind === 'file') {
             void handleFiles(next.file);
@@ -774,10 +776,8 @@ function App(): React.ReactElement | null {
         if (next.kind === 'empty') {
             if (!imageActions.startEmptyProject()) return;
             project.setName('');
-            // The 3D controls hold the last image's color heights and order. They mount again
-            // without them; the settings in the store stay.
-            setHasMountedThreeDControls(false);
             resetBuild();
+            setNewProjects((n) => n + 1);
             setFocusStartScreen(true);
             handleModeChange('2d');
             return;
@@ -1660,6 +1660,7 @@ function App(): React.ReactElement | null {
                                             exporting={exportingSTL}
                                             instructionsRequest={instructionsRequest}
                                             onAnalyzingChange={setBuildAnalyzing}
+                                            forgetColorHeights={newProjects}
                                         />
                                     </div>
                                 )}

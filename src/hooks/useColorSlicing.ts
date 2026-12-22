@@ -14,6 +14,8 @@ interface UseColorSlicingOptions {
     layerHeight: number;
     slicerFirstLayerHeight: number;
     persisted?: ThreeDControlsStateShape | null;
+    /** Each new value forgets the heights and order kept for colors that come back. */
+    forget?: number;
 }
 
 export function useColorSlicing({
@@ -21,6 +23,7 @@ export function useColorSlicing({
     layerHeight,
     slicerFirstLayerHeight,
     persisted,
+    forget = 0,
 }: UseColorSlicingOptions) {
     // derive non-transparent swatches once per render and memoize
     const filtered = useMemo(() => {
@@ -112,9 +115,23 @@ export function useColorSlicing({
         prevHeightsRef.current = colorSliceHeights.slice();
     }, [colorSliceHeights]);
 
+    const forgottenRef = useRef(forget);
+    const forgetPendingRef = useRef(false);
+    useEffect(() => {
+        if (forgottenRef.current === forget) return;
+        forgottenRef.current = forget;
+        forgetPendingRef.current = true;
+    }, [forget]);
+
     // Initialize or resize per-color slice heights and preserve ordering when swatches change.
     useEffect(() => {
         if (filtered.length === 0) return;
+        if (forgetPendingRef.current) {
+            forgetPendingRef.current = false;
+            prevFilteredRef.current = null;
+            prevHeightsRef.current = [];
+            prevOrderRef.current = [];
+        }
 
         const {
             order: nextOrder,
