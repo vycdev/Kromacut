@@ -273,6 +273,9 @@ test('@smoke Several colors merge into the one that is kept, as one Undo step', 
     await several.click();
     await expect(apply).toBeDisabled();
     await grid.getByTitle(/^#0000ff /).click();
+    await grid.getByTitle(/^#ffffff /).click();
+    await expect(apply).toHaveText('Merge into #0000ff');
+    await grid.getByTitle(/^#ffffff /).click();
     await grid.getByTitle(/^#ff0000 /).click();
     await expect(grid.getByTitle(/^#ff0000 /)).toHaveAttribute('aria-pressed', 'true');
     // The most used color is kept unless another is chosen, and the image previews it.
@@ -283,6 +286,9 @@ test('@smoke Several colors merge into the one that is kept, as one Undo step', 
     expect(await swatchTitles(page)).toEqual(before);
 
     // From a color's open popover, Ctrl-click adds to it; Shift-click takes the range.
+    // At the end of the sidebar the readout moves the swatches as it appears, so hover first.
+    await grid.getByTitle(/^#0000ff /).hover();
+    await expect(page.getByTestId('swatch-readout')).toContainText('#0000ff');
     await grid.getByTitle(/^#0000ff /).click();
     await expect(page.getByTestId('swatch-merge-popover')).toBeVisible();
     await grid.getByTitle(/^#00ff00 /).click({ modifiers: ['ControlOrMeta'] });

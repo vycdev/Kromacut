@@ -147,7 +147,7 @@ export const SwatchesPanel: React.FC<Props> = ({
                 const range = ordered.slice(Math.min(at, from), Math.max(at, from) + 1);
                 for (const entry of range) keys.add(swatchKey(entry.swatch));
             } else if (!keys.delete(key)) keys.add(key);
-            setGroup([...keys], group?.target ? swatchKey(group.target) : undefined);
+            setGroup([...keys]);
         },
         [group, chosenKeys, selectedKey, ordered, select, setGroup]
     );

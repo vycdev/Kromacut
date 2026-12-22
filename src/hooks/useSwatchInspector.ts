@@ -158,7 +158,9 @@ export function useSwatchInspector({
     const setGroup = useCallback(
         (keys: string[] | null, target?: string) => {
             if (keys && !enabledRef.current) return;
-            setGroupState(keys && { image: imageRef.current, keys, target });
+            setGroupState(
+                (now) => keys && { image: imageRef.current, keys, target: target ?? now?.target }
+            );
             if (!keys) return;
             // The canvas picks one color at a time, and so does the popover.
             setPickActiveState(false);
