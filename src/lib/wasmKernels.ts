@@ -1,6 +1,6 @@
 /**
- * Loads the WebAssembly kernels built into src/wasm/pkg by `npm run build:wasm`, for the dedither
- * worker and for the quantize steps on the main thread.
+ * Loads the WebAssembly kernels built into src/wasm/pkg by `npm run build:wasm`, for the
+ * dedither, quantize and color cleanup workers.
  *
  * The globs match nothing when the package was not built (KROMACUT_SKIP_WASM=1, or a dev server
  * without Rust), and the loader then reports no kernels. The small glue module is bundled where it
@@ -10,9 +10,10 @@
 
 import type { ColorPassWasm } from './colorPassesWasm.ts';
 import type { DeditherWasm } from './deditherWasm.ts';
+import type { EdgeCleanWasm } from './edgeCleanWasm.ts';
 
 /** Every kernel class of the package, with the shared memory. */
-export type WasmKernels = DeditherWasm & ColorPassWasm;
+export type WasmKernels = DeditherWasm & ColorPassWasm & EdgeCleanWasm;
 
 interface KernelPackage {
     default: (options: {
@@ -23,6 +24,7 @@ interface KernelPackage {
     ColorLookup: WasmKernels['ColorLookup'];
     KMeans: WasmKernels['KMeans'];
     MedianCut: WasmKernels['MedianCut'];
+    EdgeClean: WasmKernels['EdgeClean'];
 }
 
 const packages = import.meta.glob<KernelPackage>('../wasm/pkg/kromacut_wasm.js', { eager: true });
@@ -52,6 +54,7 @@ export function loadWasmKernels(): Promise<WasmKernels | null> {
             ColorLookup: kernels.ColorLookup,
             KMeans: kernels.KMeans,
             MedianCut: kernels.MedianCut,
+            EdgeClean: kernels.EdgeClean,
         };
     })();
     return loaded;
