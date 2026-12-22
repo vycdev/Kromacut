@@ -149,6 +149,9 @@
         "heroTitle": "পিক্সেল বদলান <accent>মুদ্রণযোগ্য স্তরে।</accent>",
         "creator": "<name>{{creator}}</name>-এর তৈরি",
         "openPhoto": "{{title}} — {{kind}} {{index}} পূর্ণ আকারে খুলুন",
+        "previousPhoto": "আগের ছবি",
+        "nextPhoto": "পরের ছবি",
+        "openOriginalPhoto": "নতুন ট্যাবে ছবিটি খুলুন",
         "originalArtwork": "মূল শিল্পকর্ম: <credit>{{title}}</credit>",
         "themeLabel": "থিম: {{theme}}"
     },

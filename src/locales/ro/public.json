@@ -150,6 +150,9 @@
     "heroTitle": "Transformă pixelii în <accent>straturi imprimabile.</accent>",
     "creator": "De <name>{{creator}}</name>",
     "openPhoto": "Deschide {{title}} — {{kind}} {{index}} la dimensiune completă",
+    "previousPhoto": "Fotografia anterioară",
+    "nextPhoto": "Fotografia următoare",
+    "openOriginalPhoto": "Deschide fotografia într-o filă nouă",
     "originalArtwork": "Ilustrație originală: <credit>{{title}}</credit>",
     "themeLabel": "Temă: {{theme}}"
   },

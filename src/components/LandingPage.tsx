@@ -10,6 +10,7 @@ import {
     FileText,
     Github,
     Heart,
+    Maximize2,
     Menu,
     MessageCircle,
     Minus,
@@ -57,6 +58,7 @@ import redditIcon from '../assets/reddit.svg';
 import { APP_PATH, docsPath, publicPath } from '@/lib/routes';
 import HeroPreview from './HeroPreview';
 import LanguageSetting from './LanguageSetting';
+import PhotoViewer from './PhotoViewer';
 import { useStickyMobileCta } from '@/hooks/useStickyMobileCta';
 import './landing-mobile-cta.css';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -125,7 +127,7 @@ interface ShowcasePhoto {
     alt: string;
     kind: string;
     note?: string;
-    // Only the thumbnail is framed. The link opens the original photo or screenshot.
+    // Only the thumbnail is framed. The viewer shows the whole photo or screenshot.
     crop?: Pick<React.CSSProperties, 'objectPosition' | 'scale' | 'transformOrigin'>;
 }
 
@@ -411,6 +413,8 @@ function ShowcaseCard({
 }) {
     const { t } = useTranslation('public');
     const { artwork, photos, post, thumbnail } = project;
+    const [openPhoto, setOpenPhoto] = React.useState<number | null>(null);
+    const photoOpener = React.useRef<HTMLElement>(null);
     const frame =
         thumbnail === 'square'
             ? 'aspect-square'
@@ -468,6 +472,15 @@ function ShowcaseCard({
                         href={item.image}
                         target="_blank"
                         rel="noopener noreferrer"
+                        aria-haspopup="dialog"
+                        onClick={(event) => {
+                            // Ctrl- or Cmd-click still opens the photo in a new tab.
+                            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+                                return;
+                            event.preventDefault();
+                            photoOpener.current = event.currentTarget;
+                            setOpenPhoto(index);
+                        }}
                         aria-label={t('landing.openPhoto', {
                             title: project.title,
                             kind: t(item.kind),
@@ -486,7 +499,7 @@ function ShowcaseCard({
                                     className={`h-full w-full ${item.crop ? 'object-cover' : 'object-contain'}`}
                                     style={item.crop}
                                 />
-                                <ArrowUpRight
+                                <Maximize2
                                     aria-hidden
                                     className="absolute right-2 top-2 size-6 rounded-md bg-black/70 p-1 text-white ring-1 ring-white/25"
                                 />
@@ -538,6 +551,21 @@ function ShowcaseCard({
                         </p>
                     )}
                 </footer>
+            )}
+            {openPhoto !== null && (
+                <PhotoViewer
+                    title={project.title}
+                    photos={photos.map((item) => ({
+                        src: item.image,
+                        alt: t(item.alt),
+                        caption: t(item.kind),
+                        note: item.note && t(item.note),
+                    }))}
+                    index={openPhoto}
+                    opener={photoOpener}
+                    onIndexChange={setOpenPhoto}
+                    onClose={() => setOpenPhoto(null)}
+                />
             )}
         </article>
     );

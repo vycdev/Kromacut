@@ -149,6 +149,9 @@
     "heroTitle": "Verwandle Pixel in <accent>druckbare Schichten.</accent>",
     "creator": "Von <name>{{creator}}</name>",
     "openPhoto": "{{title}} – {{kind}} {{index}} in voller Größe öffnen",
+    "previousPhoto": "Vorheriges Foto",
+    "nextPhoto": "Nächstes Foto",
+    "openOriginalPhoto": "Foto in neuem Tab öffnen",
     "originalArtwork": "Originalmotiv: <credit>{{title}}</credit>",
     "themeLabel": "Design: {{theme}}"
   },

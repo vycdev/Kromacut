@@ -148,6 +148,9 @@
         "heroTitle": "ピクセルを<accent>印刷できるレイヤーに。</accent>",
         "creator": "制作：<name>{{creator}}</name>",
         "openPhoto": "{{title}} — {{kind}} {{index}}を原寸で開く",
+        "previousPhoto": "前の写真",
+        "nextPhoto": "次の写真",
+        "openOriginalPhoto": "写真を新しいタブで開く",
         "originalArtwork": "元作品：<credit>{{title}}</credit>",
         "themeLabel": "テーマ：{{theme}}"
     },

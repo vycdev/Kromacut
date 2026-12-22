@@ -149,6 +149,9 @@
     "heroTitle": "Turn pixels into <accent>printable layers.</accent>",
     "creator": "By <name>{{creator}}</name>",
     "openPhoto": "Open {{title}} — {{kind}} {{index}} at full size",
+    "previousPhoto": "Previous photo",
+    "nextPhoto": "Next photo",
+    "openOriginalPhoto": "Open the photo in a new tab",
     "originalArtwork": "Original artwork: <credit>{{title}}</credit>",
     "themeLabel": "Theme: {{theme}}"
   },

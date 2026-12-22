@@ -149,6 +149,9 @@
         "heroTitle": "पिक्सेल को <accent>प्रिंट योग्य परतों में बदलें।</accent>",
         "creator": "<name>{{creator}}</name> द्वारा",
         "openPhoto": "{{title}} — {{kind}} {{index}} पूरे आकार में खोलें",
+        "previousPhoto": "पिछली फ़ोटो",
+        "nextPhoto": "अगली फ़ोटो",
+        "openOriginalPhoto": "फ़ोटो नए टैब में खोलें",
         "originalArtwork": "मूल कलाकृति: <credit>{{title}}</credit>",
         "themeLabel": "थीम: {{theme}}"
     },
