@@ -1686,18 +1686,15 @@ export function FilamentCalibrationDialog({
     const activeSurface =
         surfaces.find((surface) => surface.value === calibrationSurface) ?? surfaces[0];
 
-    const renderEmbeddedSurface = (
-        icon: React.ReactNode,
-        title: string,
-        panel: React.ReactNode
-    ) => (
+    const surfaceTitle = (icon: React.ReactNode, title: string) => (
+        <AlertDialogTitle className="flex items-center gap-2">
+            {icon}
+            {title}
+        </AlertDialogTitle>
+    );
+
+    const renderEmbeddedSurface = (panel: React.ReactNode) => (
         <>
-            <AlertDialogHeader>
-                <AlertDialogTitle className="flex items-center gap-2">
-                    {icon}
-                    {title}
-                </AlertDialogTitle>
-            </AlertDialogHeader>
             {panel}
             <AlertDialogFooter>
                 <Button variant="outline" onClick={handleClose}>
@@ -1773,9 +1770,11 @@ export function FilamentCalibrationDialog({
                 </p>
                 {calibrationSurface === 'palette-proof' ? (
                     renderEmbeddedSurface(
-                        <Palette className="h-5 w-5 text-primary" />,
-                        t('hd.paletteProof'),
                         <PaletteProofPanel
+                            title={surfaceTitle(
+                                <Palette className="h-5 w-5 text-primary" />,
+                                t('hd.paletteProof')
+                            )}
                             snapshot={paletteProofSnapshot}
                             imageCanvas={paletteProofImageCanvas}
                             profile={paletteProofProfile}
@@ -1786,16 +1785,22 @@ export function FilamentCalibrationDialog({
                     )
                 ) : calibrationSurface === 'stack-matrix' ? (
                     renderEmbeddedSurface(
-                        <Grid3X3 className="h-5 w-5 text-primary" />,
-                        t('hd.stackMatrix'),
-                        <StackMatrixCalibrationPanel
-                            filaments={filaments}
-                            layerHeight={printLayerHeight}
-                            firstLayerHeight={firstLayerHeight}
-                            profile={paletteProofProfile}
-                            profileManager={profileManager}
-                            heads={heads}
-                        />
+                        <>
+                            <AlertDialogHeader>
+                                {surfaceTitle(
+                                    <Grid3X3 className="h-5 w-5 text-primary" />,
+                                    t('hd.stackMatrix')
+                                )}
+                            </AlertDialogHeader>
+                            <StackMatrixCalibrationPanel
+                                filaments={filaments}
+                                layerHeight={printLayerHeight}
+                                firstLayerHeight={firstLayerHeight}
+                                profile={paletteProofProfile}
+                                profileManager={profileManager}
+                                heads={heads}
+                            />
+                        </>
                     )
                 ) : (
                     <>
