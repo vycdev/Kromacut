@@ -156,7 +156,11 @@
     "smoothHint": "Mistura os píxeis vizinhos. Ideal para fotografias antes de reduzir as cores.",
     "sharpHint": "Mantém as cores exatas: cada píxel fica com a cor mais frequente da sua área. Ideal depois de reduzir as cores.",
     "width": "Largura",
-    "height": "Altura"
+    "height": "Altura",
+    "matchNozzle": "Ajustar ao bico",
+    "matchNozzleHint": "Torna um píxel tão largo como uma linha impressa: Largura de linha nas definições de impressão 3D, agora {{size}} mm. O bico não consegue imprimir píxeis mais finos.",
+    "matchNozzleFits": "Já se ajusta",
+    "matchNozzleKeepSize": "Para manter a impressão com {{width}} mm de largura, defina Tamanho do píxel em 3D para {{size}} mm."
   },
   "paletteManager": {
     "createNewPalette": "Criar nova paleta",

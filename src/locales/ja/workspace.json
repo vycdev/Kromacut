@@ -154,7 +154,11 @@
         "smoothHint": "隣接するピクセルを混ぜます。色を減らす前の写真に最適です。",
         "sharpHint": "正確な色を保ちます。各ピクセルはその範囲で最も多い色になります。色を減らした後に最適です。",
         "width": "幅",
-        "height": "高さ"
+        "height": "高さ",
+        "matchNozzle": "ノズルに合わせる",
+        "matchNozzleHint": "1ピクセルを印刷線1本と同じ幅にします。3D印刷設定の線幅（現在{{size}} mm）を使います。ノズルはこれより細かいピクセルを印刷できません。",
+        "matchNozzleFits": "調整不要",
+        "matchNozzleKeepSize": "印刷幅を{{width}} mmのままにするには、3Dのピクセル寸法を{{size}} mmにします。"
     },
     "paletteManager": {
         "createNewPalette": "新しいパレットを作成",

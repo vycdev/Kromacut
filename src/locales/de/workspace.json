@@ -154,7 +154,11 @@
     "smoothHint": "Mischt benachbarte Pixel. Am besten für Fotos, bevor du die Farben reduzierst.",
     "sharpHint": "Behält exakte Farben: Jedes Pixel übernimmt die häufigste Farbe seines Bereichs. Am besten nach dem Reduzieren der Farben.",
     "width": "Breite",
-    "height": "Höhe"
+    "height": "Höhe",
+    "matchNozzle": "An die Düse anpassen",
+    "matchNozzleHint": "Macht ein Pixel so breit wie eine gedruckte Linie: Linienbreite in den 3D-Druckeinstellungen, jetzt {{size}} mm. Feinere Pixel kann die Düse nicht drucken.",
+    "matchNozzleFits": "Passt schon",
+    "matchNozzleKeepSize": "Damit der Druck {{width}} mm breit bleibt, stelle Pixelgröße in 3D auf {{size}} mm."
   },
   "paletteManager": {
     "createNewPalette": "Neue Palette erstellen",

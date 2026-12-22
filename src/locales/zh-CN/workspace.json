@@ -154,7 +154,11 @@
         "smoothHint": "混合相邻像素。最适合减少颜色前的照片。",
         "sharpHint": "保留精确颜色：每个像素取其区域内最常见的颜色。最适合减少颜色之后使用。",
         "width": "宽度",
-        "height": "高度"
+        "height": "高度",
+        "matchNozzle": "匹配喷嘴",
+        "matchNozzleHint": "让一个像素与一条打印线同宽，即3D打印设置中的线宽，目前为{{size}} mm。喷嘴无法打印更细的像素。",
+        "matchNozzleFits": "已匹配",
+        "matchNozzleKeepSize": "要保持打印宽度为{{width}} mm，请在3D中将像素尺寸设为{{size}} mm。"
     },
     "paletteManager": {
         "createNewPalette": "新建调色板",

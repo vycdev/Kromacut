@@ -156,7 +156,11 @@
     "smoothHint": "Mezcla los píxeles vecinos. Ideal para fotos antes de reducir los colores.",
     "sharpHint": "Conserva los colores exactos: cada píxel toma el color más frecuente de su zona. Ideal después de reducir los colores.",
     "width": "Ancho",
-    "height": "Alto"
+    "height": "Alto",
+    "matchNozzle": "Ajustar a la boquilla",
+    "matchNozzleHint": "Hace que un píxel sea tan ancho como una línea impresa: Ancho de línea en los ajustes de impresión 3D, ahora {{size}} mm. La boquilla no puede imprimir píxeles más finos.",
+    "matchNozzleFits": "Ya encaja",
+    "matchNozzleKeepSize": "Para que la impresión siga midiendo {{width}} mm de ancho, pon Tamaño de píxel en 3D a {{size}} mm."
   },
   "paletteManager": {
     "createNewPalette": "Crear una paleta",

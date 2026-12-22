@@ -156,7 +156,11 @@
     "smoothHint": "Mélange les pixels voisins. Idéal pour les photos avant de réduire les couleurs.",
     "sharpHint": "Conserve les couleurs exactes : chaque pixel prend la couleur la plus fréquente de sa zone. Idéal après la réduction des couleurs.",
     "width": "Largeur",
-    "height": "Hauteur"
+    "height": "Hauteur",
+    "matchNozzle": "Adapter à la buse",
+    "matchNozzleHint": "Rend un pixel aussi large qu’une ligne imprimée : Largeur de ligne dans les réglages d’impression 3D, actuellement {{size}} mm. La buse ne peut pas imprimer de pixels plus fins.",
+    "matchNozzleFits": "Déjà adapté",
+    "matchNozzleKeepSize": "Pour garder une impression de {{width}} mm de large, réglez Taille des pixels en 3D sur {{size}} mm."
   },
   "paletteManager": {
     "createNewPalette": "Créer une palette",

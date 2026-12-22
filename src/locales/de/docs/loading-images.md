@@ -47,6 +47,8 @@ Schneide unerwünschte Ränder vor der Farbreduktion weg, damit sie nicht mit de
 
 **Maßstab** reicht von **1 % bis 100 %** und beginnt bei **100 %**; dabei ändert sich nichts. Du kannst auch **Breite** oder **Höhe** in Pixeln eingeben, die andere Seite folgt. Die Zeile über **Anwenden** zeigt die Größe vorher und nachher. Klicke zum Verkleinern auf **Anwenden**. Der Rücksetz-Pfeil stellt wieder 100 % ein, nicht das Bild.
 
+**An die Düse anpassen** wählt die Größe, bei der ein Pixel so breit ist wie eine gedruckte Linie, die **Linienbreite** in den [3D-Druckeinstellungen](3d-mode#effective-line-width). Feinere Pixel kann die Düse nicht drucken, daher geht kaum sichtbares Detail verloren und das Modell wird leichter. Der Druck schrumpft mit den Pixeln: Stelle nach **Anwenden** die **Pixelgröße** in 3D auf den angezeigten Wert, damit er gleich groß bleibt.
+
 Wähle, wie Pixel zusammengefasst werden. **Weich**, die Standardeinstellung, mischt benachbarte Pixel. Das passt zu Fotos, kann aber gemischte Kantenfarben und Teiltransparenz erzeugen; skaliere daher vor der Quantisierung oder reduziere die Farben anschließend erneut. **Scharf** gibt jedem neuen Pixel die häufigste exakte Farbe in dem Bereich, den es abdeckt, und fügt daher nie eine Farbe hinzu. Verwende es für Bilder mit bereits reduzierten Farben; Fotos werden damit kantiger. Kromacut merkt sich die Wahl auf diesem Gerät, und beide Methoden funktionieren in jedem Browser gleich. Wiederholtes Anwenden skaliert das bereits skalierte Bild: Zweimal 50 % ergibt 25 % der ursprünglichen Breite und Höhe. Verwende Rückgängig, um Details wiederherzustellen, statt hier eine Vergrößerung zu versuchen.
 
 ### Physische Größe in 3D

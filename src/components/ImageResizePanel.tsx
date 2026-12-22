@@ -7,7 +7,10 @@ import { InfoTip } from '@/components/ui/info-tip';
 import { Slider } from '@/components/ui/slider';
 import { UnitInput } from '@/components/ui/unit-input';
 import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
-import { Check, Loader } from 'lucide-react';
+import { Check, Info, Loader } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { useBuildSettings } from '../hooks/useBuildSettings';
+import { formatTrimmed } from '../lib/numberFormat';
 import type { ImageDimensions } from '../types/workspace';
 import {
     calculateImageResizeDimensions,
@@ -16,6 +19,7 @@ import {
     loadResizeMode,
     MAX_IMAGE_RESIZE_PERCENT,
     MIN_IMAGE_RESIZE_PERCENT,
+    resizeDimensionsForLineWidth,
     resizeDimensionsForSide,
     saveResizeMode,
 } from '../lib/imageResize';
@@ -102,6 +106,29 @@ export const ImageResizePanel: React.FC<Props> = ({
         saveResizeMode(next);
     };
 
+    const { pixelSize, ditherLineWidth: lineWidth } = useBuildSettings().settings;
+    // The size chosen with Match the nozzle and the print width it had, also after Apply.
+    const [matched, setMatched] = useState<{
+        width: number;
+        height: number;
+        printWidth: number;
+    } | null>(null);
+    // One pixel per printed line; null when the pixels are already at least that wide, or will be
+    // once Pixel size follows the size applied last.
+    const alreadyMatched =
+        matched?.width === imageDimensions?.width && matched?.height === imageDimensions?.height;
+    const lineSize =
+        imageDimensions && pixelSize < lineWidth && !alreadyMatched
+            ? resizeDimensionsForLineWidth(
+                  imageDimensions.width,
+                  imageDimensions.height,
+                  pixelSize,
+                  lineWidth
+              )
+            : null;
+    const mm = (value: number, digits: number) =>
+        formatTrimmed(value, digits, i18n.resolvedLanguage);
+
     const chosen =
         target &&
         imageDimensions &&
@@ -117,6 +144,10 @@ export const ImageResizePanel: React.FC<Props> = ({
         (chosen.width >= imageDimensions.width && chosen.height >= imageDimensions.height);
     const applyDisabled = disabled || working || noDimensionChange;
     const allDefault = percent === DEFAULT_IMAGE_RESIZE_PERCENT;
+    const isLineSize =
+        !!lineSize && chosen?.width === lineSize.width && chosen.height === lineSize.height;
+    const showMatched =
+        matched?.width === size?.width && matched?.height === size?.height && pixelSize < lineWidth;
 
     const commitPercent = (value: number) => {
         if (!imageDimensions) return;
@@ -132,6 +163,15 @@ export const ImageResizePanel: React.FC<Props> = ({
         setTarget({
             source: imageDimensions,
             ...resizeDimensionsForSide(width, height, side, pixels),
+        });
+    };
+    const matchLineWidth = () => {
+        if (!imageDimensions || !lineSize) return;
+        setTarget({ source: imageDimensions, ...lineSize });
+        setMatched({
+            width: lineSize.width,
+            height: lineSize.height,
+            printWidth: imageDimensions.opaqueWidth * pixelSize,
         });
     };
 
@@ -234,6 +274,34 @@ export const ImageResizePanel: React.FC<Props> = ({
                     </div>
                 </div>
 
+                <div className="flex items-center gap-1.5">
+                    <span className="text-sm font-medium">{t('imageResizePanel.matchNozzle')}</span>
+                    <InfoTip label={t('imageResizePanel.matchNozzle')}>
+                        {t('imageResizePanel.matchNozzleHint', { size: mm(lineWidth, 3) })}
+                    </InfoTip>
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className={cn(
+                            'ml-auto h-7 px-2.5 text-xs tabular-nums',
+                            isLineSize && 'border-primary bg-primary/10 text-primary'
+                        )}
+                        aria-pressed={isLineSize}
+                        disabled={working || !lineSize}
+                        onClick={matchLineWidth}
+                        data-testid="image-resize-match-nozzle"
+                    >
+                        <span className="sr-only">{t('imageResizePanel.matchNozzle')}: </span>
+                        {lineSize
+                            ? t('canvasPreview.imageDimensions', {
+                                  width: lineSize.width,
+                                  height: lineSize.height,
+                              })
+                            : t('imageResizePanel.matchNozzleFits')}
+                    </Button>
+                </div>
+
                 <div className="space-y-1.5">
                     <div
                         className="flex gap-1 rounded-md bg-muted p-1"
@@ -286,6 +354,22 @@ export const ImageResizePanel: React.FC<Props> = ({
                         </>
                     )}
                 </p>
+
+                {matched && showMatched && (
+                    <div
+                        role="status"
+                        data-testid="image-resize-keep-size"
+                        className="flex items-start gap-2 rounded-md border border-primary/40 bg-primary/10 p-2.5 text-xs text-foreground"
+                    >
+                        <Info className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-primary" />
+                        <span>
+                            {t('imageResizePanel.matchNozzleKeepSize', {
+                                width: mm(matched.printWidth, 1),
+                                size: mm(lineWidth, 3),
+                            })}
+                        </span>
+                    </div>
+                )}
 
                 <Button
                     onClick={handleApply}
