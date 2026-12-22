@@ -41,7 +41,12 @@ import {
 } from '../lib/colorMerge';
 import { SwatchCanvasOverlay } from './SwatchCanvasOverlay';
 import { canvasToPngBlob, useEscapeKey } from '../hooks/canvasTools';
-import type { StepDescriptor, TextTouchUp, TouchUpEditTool } from '../lib/historySteps';
+import type {
+    GrownCanvas,
+    StepDescriptor,
+    TextTouchUp,
+    TouchUpEditTool,
+} from '../lib/historySteps';
 import { originalPlacement, type OriginalPlacement } from '../lib/originalPlacement';
 import { loadImageCanvas } from '../lib/imageCanvas';
 import {
@@ -113,7 +118,7 @@ export interface OriginalImage {
     /** The imported file behind `src`, decoded like the import was. */
     file?: Blob;
     /** How each later image was made, oldest first, to line the original up after a crop. */
-    steps: ReadonlyArray<StepDescriptor | undefined>;
+    steps: ReadonlyArray<StepDescriptor | GrownCanvas | undefined>;
 }
 
 /** Free space kept around the fitted image, in CSS pixels. */

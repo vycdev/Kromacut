@@ -89,6 +89,15 @@ export interface TextTouchUp {
     y: number;
 }
 
+/** A border's result: its size, and where the image before it sits in it. */
+export interface GrownCanvas {
+    kind: 'grown';
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+}
+
 /** The touch-up tools that change pixels. */
 export type TouchUpEditTool = Exclude<TouchUpTool, 'picker'>;
 
@@ -347,6 +356,8 @@ interface RecordedStep {
 const recorded = new Map<string, RecordedStep>();
 const checksums = new Map<string, string>();
 const textTouchUps = new Map<string, TextTouchUp>();
+/** How each border of this session grew the canvas; projects don't store it. */
+const grownCanvases = new Map<string, GrownCanvas>();
 /** The tool behind each touch-up of this session; projects don't store it. */
 const touchUpTools = new Map<string, TouchUpEditTool>();
 
@@ -357,6 +368,15 @@ export function recordTextTouchUp(url: string, text: TextTouchUp): void {
 
 export function textTouchUpFor(url: string): TextTouchUp | undefined {
     return textTouchUps.get(url);
+}
+
+/** Records where the image before a border sits in the history image `url`. */
+export function recordGrownCanvas(url: string, grown: Omit<GrownCanvas, 'kind'>): void {
+    grownCanvases.set(url, { kind: 'grown', ...grown });
+}
+
+export function grownCanvasFor(url: string): GrownCanvas | undefined {
+    return grownCanvases.get(url);
 }
 
 /** Records the tool that made the history image `url`, to name its step. */
@@ -426,6 +446,7 @@ export function pruneHistorySteps(retained: ReadonlySet<string>): void {
     for (const url of recorded.keys()) if (!retained.has(url)) recorded.delete(url);
     for (const url of checksums.keys()) if (!retained.has(url)) checksums.delete(url);
     for (const url of textTouchUps.keys()) if (!retained.has(url)) textTouchUps.delete(url);
+    for (const url of grownCanvases.keys()) if (!retained.has(url)) grownCanvases.delete(url);
     for (const url of touchUpTools.keys()) if (!retained.has(url)) touchUpTools.delete(url);
     for (const id of pending.keys()) if (!retained.has(id)) pending.delete(id);
 }

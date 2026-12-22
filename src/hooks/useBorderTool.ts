@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { formatHexRgb, parseHexRgb } from '../lib/colorSpace';
 import { hexLuminance } from '../lib/colorUtils';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
-import { recordHistoryOp } from '../lib/historySteps';
+import { recordGrownCanvas, recordHistoryOp } from '../lib/historySteps';
 import {
     clampBorderWidth,
     loadBorderPrefs,
@@ -243,6 +243,12 @@ export function useBorderTool({
                 type: 'border',
                 ...prefs,
                 color: hexToRgb(color),
+            });
+            recordGrownCanvas(url, {
+                x: result.offsetX,
+                y: result.offsetY,
+                width: result.canvas.width,
+                height: result.canvas.height,
             });
             commitImage(url, result.canvas);
             onClose();

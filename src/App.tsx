@@ -55,6 +55,7 @@ import { useProjectWorkspace } from './hooks/useProjectWorkspace';
 import { useProjectHistory, type HistoryNotice } from './hooks/useProjectHistory';
 import { useUnsavedProject } from './hooks/useUnsavedProject';
 import {
+    grownCanvasFor,
     historyStepFor,
     isPendingStep,
     pendingStep,
@@ -716,6 +717,7 @@ function App(): React.ReactElement | null {
         imageReady: boolean;
         save: () => Promise<boolean>;
         requestNewImage: (next: NewImage) => void;
+        jumpTo: (src: string) => void;
     } | null>(null);
     /**
      * Lets brush strokes still being saved land as steps first, and waits for the image they
@@ -835,8 +837,26 @@ function App(): React.ReactElement | null {
             imageReady: !!imageCanvas,
             save: project.saveToFile,
             requestNewImage: decideNewImage,
+            jumpTo: (src) => {
+                const undoIndex = past.lastIndexOf(src);
+                const redoIndex = future.lastIndexOf(src);
+                const offset =
+                    undoIndex >= 0
+                        ? undoIndex - past.length
+                        : redoIndex >= 0
+                          ? future.length - redoIndex
+                          : 0;
+                if (offset && imageActions.beginEdit()) void projectHistory.jump(offset);
+            },
         };
     });
+    /** Goes to another step. Brush strokes still being saved land as steps of their own first. */
+    const jumpInHistory = async (offset: number) => {
+        const target = offset < 0 ? past.at(offset) : future.at(-offset);
+        if (!offset || !target) return;
+        await settleTouchUps();
+        settledRef.current?.jumpTo(target);
+    };
     /** Saves the project with every brush stroke made so far. */
     const saveProject = async () =>
         (await settleTouchUps()) && settledRef.current
@@ -947,7 +967,10 @@ function App(): React.ReactElement | null {
             steps: sequence
                 .slice(1)
                 .map(
-                    (src, index) => pendingStep(src)?.step ?? historyStepFor(src, sequence[index])
+                    (src, index) =>
+                        grownCanvasFor(src) ??
+                        pendingStep(src)?.step ??
+                        historyStepFor(src, sequence[index])
                 ),
         };
     }, [originalSrc, past, imageSrc, importedFileFor]);
@@ -1143,9 +1166,7 @@ function App(): React.ReactElement | null {
             undoName={editName(imageSrc, past.at(-1))}
             redoName={editName(future.at(-1), imageSrc)}
             historyRows={historyRows}
-            onHistoryJump={(offset) => {
-                if (imageActions.beginEdit()) void projectHistory.jump(offset);
-            }}
+            onHistoryJump={(offset) => void jumpInHistory(offset)}
             onEnterCrop={enterCrop}
             cropShape={cropShape}
             onCropShapeChange={setCropShape}

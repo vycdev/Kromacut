@@ -1,4 +1,4 @@
-import type { StepDescriptor } from './historySteps.ts';
+import type { GrownCanvas, StepDescriptor } from './historySteps.ts';
 
 interface Size {
     width: number;
@@ -13,18 +13,24 @@ export interface OriginalPlacement extends Size {
 
 /**
  * Lines the opened image up with the current one for a before/after view, following the crops and
- * resizes between them. `steps` lists how each later image was made, oldest first; undefined when
- * unknown. When the steps don't explain the current size, the original is centered over it.
+ * resizes and borders between them. `steps` lists how each later image was made, oldest first;
+ * undefined when unknown. A border from a reopened project doesn't say where it grew. When the steps don't explain the current size, the original is centered over it.
  */
 export function originalPlacement(
     original: Size,
     current: Size,
-    steps: ReadonlyArray<StepDescriptor | undefined>
+    steps: ReadonlyArray<StepDescriptor | GrownCanvas | undefined>
 ): OriginalPlacement {
     let { width, height } = original;
     const at = { x: 0, y: 0, width, height };
     let bordered = false;
     for (const step of steps) {
+        if (step?.kind === 'grown') {
+            at.x += step.x;
+            at.y += step.y;
+            ({ width, height } = step);
+            continue;
+        }
         if (step?.kind !== 'op') continue;
         const { op } = step;
         if (op.type === 'crop') {

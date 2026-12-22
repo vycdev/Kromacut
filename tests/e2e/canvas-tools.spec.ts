@@ -202,6 +202,32 @@ test('@smoke crop shapes keep whole pixels while dragging', async ({ page }) => 
     await expect(undoButton(page)).toHaveAttribute('title', 'Undo Crop');
 });
 
+test('@smoke jumping through the history keeps a stroke that is still being saved', async ({
+    page,
+}) => {
+    await resizeApply(page).click();
+    await expect(canvasSize(page)).toHaveText('30 × 20 px');
+    // Saving the stroke takes long enough to jump before it is a step.
+    await page.evaluate(() => {
+        const encode = HTMLCanvasElement.prototype.toBlob;
+        HTMLCanvasElement.prototype.toBlob = function (...args) {
+            setTimeout(() => encode.apply(this, args), 1500);
+        };
+    });
+    await page.keyboard.press('b');
+    const canvas = (await page.getByTestId('canvas-preview').boundingBox())!;
+    await page.mouse.click(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
+    await page.getByTestId('history-menu').click();
+    await expect(rows(page)).toHaveText(['Opened view.png', 'Resized to 30 × 20now']);
+    await rows(page).first().click();
+    await expect(canvasSize(page)).toHaveText('60 × 40 px');
+    await expect(rows(page)).toHaveText([
+        'Opened view.pngnow',
+        'Resized to 30 × 20',
+        '1 brush stroke',
+    ]);
+});
+
 test('@smoke single-key shortcuts pick tools, and stay quiet while typing and in 3D', async ({
     page,
 }) => {

@@ -338,8 +338,12 @@ function PixelSizeSlider({
                     step={1}
                     onChange={(event) => {
                         const typed = Math.round(Number(event.target.value));
-                        // An empty field or a leading 0 is still being typed.
-                        if (typed >= 1) onChange(Math.min(max, Math.max(min, typed)));
+                        // Below the minimum it is still being typed: 1 on the way to 12.
+                        if (typed >= min) onChange(Math.min(max, typed));
+                    }}
+                    onBlur={(event) => {
+                        const typed = Math.round(Number(event.target.value));
+                        if (typed >= 1 && typed < min) onChange(min);
                     }}
                     aria-label={`${ariaLabel} (${PIXEL_UNIT})`}
                     className="h-8 w-16 pl-2 pr-7 text-sm tabular-nums"
