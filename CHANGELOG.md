@@ -43,6 +43,7 @@ All notable changes to Kromacut are documented in this file.
 - **Faster edits on large images (#68).** On an 11-megapixel photo, the Round edges preview takes 1.8 s instead of 3.3 s, Merge narrow regions 1.7 s instead of 3.2 s, and the printable detail check in Auto-paint 1.7 s instead of 2.5 s. Results are identical.
 - **Experimental WebAssembly (#68).** The optional accelerator now also handles Clean edges and Merge small colors on images of about 512 × 512 pixels and up. On the same photo, Clean edges takes 1.4 s instead of 2.5 s and the Merge small colors count 0.8 s instead of 1.8 s. Results are identical, and JavaScript takes over when WebAssembly cannot run.
 - **Repository layout.** The command-line launcher moved from `bin/kromacut.mjs` to `cli/kromacut.mjs`; `npm run cli` works as before. If you linked the CLI with `npm link`, run `npm link` again. TypeScript and Playwright configs, images and tool settings moved out of the repository root.
+- **Faster pull request checks.** Issue templates and the release workflow no longer start the Rust tests, and the macOS Rust tests run only on the way into `main` and on manual runs, so a shortage of macOS runners no longer holds up changes to `develop`. The Flat Paint browser test is split in two, unit tests have their own job, and browser test fonts come from a cache instead of a package mirror. `develop` skips the browser tests when the merged pull request already ran and passed them on the same files.
 
 ### Fixed
 
