@@ -148,6 +148,7 @@
     "resizePercentage": "Pourcentage de redimensionnement",
     "noImage": "Aucune image",
     "afterResize": "Après redimensionnement",
+    "printSize": "Imprimé : {{width}} × {{height}} mm",
     "resizing": "Redimensionnement…",
     "apply": "Appliquer",
     "method": "Méthode de redimensionnement",

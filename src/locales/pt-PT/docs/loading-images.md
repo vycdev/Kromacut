@@ -45,7 +45,7 @@ Recorte margens indesejadas antes de reduzir cores para não competirem com o mo
 
 ### Redimensionar imagem
 
-A **Escala** vai de **1% a 100%** e começa em **100%**, que não altera nada. Também pode escrever uma **Largura** ou **Altura** em píxeis; o outro lado acompanha. A linha acima de **Aplicar** mostra o tamanho antes e depois. Clique em **Aplicar** para reduzir. A seta volta a 100%; não restaura a imagem.
+A **Escala** vai de **1% a 100%** e começa em **100%**, que não altera nada. Também pode escrever uma **Largura** ou **Altura** em píxeis; o outro lado acompanha. As linhas acima de **Aplicar** mostram o tamanho antes e depois, e o tamanho da impressão com o **Tamanho do píxel** atual. Clique em **Aplicar** para reduzir. A seta volta a 100%; não restaura a imagem.
 
 Escolha como os píxeis são combinados. **Suave**, a predefinição, mistura píxeis vizinhos. Adequa-se a fotografias, mas pode introduzir cores misturadas nos contornos e transparência parcial, por isso redimensione antes de quantizar ou reduza novamente as cores depois. **Nítido** dá a cada novo píxel a cor exata mais frequente na área que cobre, pelo que nunca acrescenta uma cor. Use-o em imagens com as cores já reduzidas; as fotografias ficam mais serrilhadas. O Kromacut memoriza a escolha neste dispositivo, e ambos funcionam da mesma forma em qualquer navegador. Aplicações repetidas reduzem a imagem já reduzida: duas a 50% deixam 25% da largura e altura originais. Use Anular para recuperar detalhe em vez de tentar ampliar aqui.
 

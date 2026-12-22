@@ -148,6 +148,7 @@
     "resizePercentage": "Procent de redimensionare",
     "noImage": "Nicio imagine",
     "afterResize": "După redimensionare",
+    "printSize": "Imprimat: {{width}} × {{height}} mm",
     "resizing": "Se redimensionează…",
     "apply": "Aplică",
     "method": "Metodă de redimensionare",

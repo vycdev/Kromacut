@@ -146,6 +146,7 @@
         "resizePercentage": "縮小率",
         "noImage": "画像なし",
         "afterResize": "変更後",
+        "printSize": "印刷サイズ {{width}} × {{height}} mm",
         "resizing": "サイズ変更中…",
         "apply": "適用",
         "method": "リサイズ方法",

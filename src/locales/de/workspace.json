@@ -146,6 +146,7 @@
     "resizePercentage": "Skalierungsprozentsatz",
     "noImage": "Kein Bild",
     "afterResize": "Nach der Skalierung",
+    "printSize": "Gedruckt {{width}} × {{height}} mm",
     "resizing": "Wird skaliert…",
     "apply": "Anwenden",
     "method": "Skalierungsmethode",

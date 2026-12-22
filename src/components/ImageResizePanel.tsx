@@ -8,6 +8,8 @@ import { Slider } from '@/components/ui/slider';
 import { UnitInput } from '@/components/ui/unit-input';
 import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
 import { Check, Loader } from 'lucide-react';
+import { useBuildSettings } from '../hooks/useBuildSettings';
+import { formatTrimmed } from '../lib/numberFormat';
 import type { ImageDimensions } from '../types/workspace';
 import {
     calculateImageResizeDimensions,
@@ -117,6 +119,11 @@ export const ImageResizePanel: React.FC<Props> = ({
         (chosen.width >= imageDimensions.width && chosen.height >= imageDimensions.height);
     const applyDisabled = disabled || working || noDimensionChange;
     const allDefault = percent === DEFAULT_IMAGE_RESIZE_PERCENT;
+
+    // Transparent margins are not printed, so the size covers the visible area, as on the canvas.
+    const { pixelSize } = useBuildSettings().settings;
+    const printMm = (visible: number, scale: number) =>
+        formatTrimmed(Math.round(visible * scale) * pixelSize, 2, i18n.resolvedLanguage);
 
     const commitPercent = (value: number) => {
         if (!imageDimensions) return;
@@ -259,33 +266,49 @@ export const ImageResizePanel: React.FC<Props> = ({
                     </div>
                 </div>
 
-                <p
-                    className="flex flex-wrap items-center justify-center gap-x-2 text-[13px] tabular-nums text-muted-foreground"
-                    data-testid="image-resize-summary"
-                >
-                    <span data-testid="image-resize-current">
-                        {!imageDimensions
-                            ? t('imageResizePanel.noImage')
-                            : noDimensionChange
-                              ? t('canvasPreview.imageDimensions', {
-                                    width: imageDimensions.width,
-                                    height: imageDimensions.height,
-                                })
-                              : `${imageDimensions.width} × ${imageDimensions.height}`}
-                    </span>
-                    {chosen && !noDimensionChange && (
-                        <>
-                            <span aria-hidden>→</span>
-                            <span className="sr-only">{t('imageResizePanel.afterResize')}</span>
-                            <span className="font-semibold text-foreground">
-                                {t('canvasPreview.imageDimensions', {
-                                    width: chosen.width,
-                                    height: chosen.height,
-                                })}
-                            </span>
-                        </>
+                <div className="space-y-1 text-center tabular-nums text-muted-foreground">
+                    <p
+                        className="flex flex-wrap items-center justify-center gap-x-2 text-[13px]"
+                        data-testid="image-resize-summary"
+                    >
+                        <span data-testid="image-resize-current">
+                            {!imageDimensions
+                                ? t('imageResizePanel.noImage')
+                                : noDimensionChange
+                                  ? t('canvasPreview.imageDimensions', {
+                                        width: imageDimensions.width,
+                                        height: imageDimensions.height,
+                                    })
+                                  : `${imageDimensions.width} × ${imageDimensions.height}`}
+                        </span>
+                        {chosen && !noDimensionChange && (
+                            <>
+                                <span aria-hidden>→</span>
+                                <span className="sr-only">{t('imageResizePanel.afterResize')}</span>
+                                <span className="font-semibold text-foreground">
+                                    {t('canvasPreview.imageDimensions', {
+                                        width: chosen.width,
+                                        height: chosen.height,
+                                    })}
+                                </span>
+                            </>
+                        )}
+                    </p>
+                    {imageDimensions && size && (
+                        <p className="text-xs" data-testid="image-resize-print-size">
+                            {t('imageResizePanel.printSize', {
+                                width: printMm(
+                                    imageDimensions.opaqueWidth,
+                                    size.width / imageDimensions.width
+                                ),
+                                height: printMm(
+                                    imageDimensions.opaqueHeight,
+                                    size.height / imageDimensions.height
+                                ),
+                            })}
+                        </p>
                     )}
-                </p>
+                </div>
 
                 <Button
                     onClick={handleApply}
