@@ -151,7 +151,9 @@ Fotografe uma placa de receitas guardada, verifique alinhamento e guarde cores m
 
 ## Controlos de pré-visualização
 
-Arraste com o botão principal para rodar, use roda para ampliar e botão secundário para deslocar. A câmara nunca altera dimensões físicas. **Ajustar o modelo à vista** repõe a primeira vista. A grelha sob o modelo tem quadrados de 10 mm em impressões até 400 mm. Ao lado do modelo há uma imagem pequena da sua imagem 2D; feche-a com o **✕** e volte a abri-la no mesmo canto.
+Arraste com o botão principal para rodar, use roda para ampliar e botão secundário para deslocar. A câmara nunca altera dimensões físicas. A grelha sob o modelo tem quadrados de 10 mm em impressões até 400 mm. Ao lado do modelo há uma imagem pequena da sua imagem 2D; feche-a com o **✕** e volte a abri-la no mesmo canto.
+
+**Inclinada**, **De cima** e **De frente** passam diretamente para uma vista. Arrastar para o lado roda a impressão sobre a base. **Ajustar o modelo à vista** ajusta a última vista escolhida. A largura e a profundidade estão escritas ao longo das margens da impressão. **Ecrã inteiro** oculta as definições; prima Escape para as recuperar. Clique na imagem pequena para ver a imagem 2D em grande sobre o modelo.
 
 A câmara mantém-se junto ao modelo, mas no exterior, em ambas as projeções. O zoom ortográfico é limitado para que a câmara também permaneça no exterior ao mudar para Perspetiva.
 
@@ -161,16 +163,17 @@ A câmara mantém-se junto ao modelo, mas no exterior, em ambas as projeções. 
 | **Sombreado** | Examinar relevo iluminado e forma. | Só vista; a luz muda a cor aparente. |
 | **Transparente** | Ver camadas sobrepostas. | Só vista; não torna o filamento transparente. |
 | **Aramado** | Examinar arestas coloridas por camada. | Só vista; não são trajetórias de extrusão. |
-| **Cores da pré-visualização** | Alternar misturas simuladas e cores físicas. | Só vista. Exportações mantêm materiais reais. |
+| **Cores da pré-visualização** | Escolher entre **Cores misturadas** simuladas e **Cores dos filamentos** físicas. | Só vista. Exportações mantêm materiais reais. |
 | **Alternar câmara** | Perspetiva com profundidade ou alinhamento ortográfico sem encurtamento. | Só vista. O ângulo de visão e a ampliação mantêm-se entre modos. |
 | **Anular / Refazer** | Percorrer histórico partilhado da imagem. | Não anula campos 3D nem filamentos. Regenere após mudar imagem. |
+| **Guardar uma imagem** | Transferir a vista 3D como PNG, sem os controlos. | Nenhum. |
 | **Transferir** | Exportar STL ou 3MF gerado. | Usa o último modelo, não definições laterais por aplicar. |
 
 Modo de vista e escolha simulada/física são recordados. **Cores da pré-visualização** só aparece para um modelo automático gerado.
 
 ## Pré-visualização de camadas
 
-Arraste as pegas inferior e superior da barra para isolar alturas. As posições encaixam na grelha de camadas. Passe sobre segmentos para informação de início ou troca. **Reproduzir camadas** empilha a impressão camada a camada, e a barra indica a camada atual e o respetivo filamento.
+Arraste as pegas inferior e superior da barra para isolar alturas. As posições encaixam na grelha de camadas. Passe sobre segmentos para informação de início ou troca. **Reproduzir camadas** empilha a impressão camada a camada, e a barra indica a camada atual e o respetivo filamento. Os números sob a barra são as camadas onde o filamento muda. As setas junto à reprodução avançam ou recuam uma camada.
 
 Foca uma pega e usa as setas para avançar uma camada impressa de cada vez. Shift+seta ou Page Up/Down avança dez camadas; Home/End vai até um limite do intervalo. As pegas não podem cruzar-se.
 

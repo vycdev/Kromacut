@@ -9,6 +9,15 @@ function revokeObjectUrl(url: string) {
     }
 }
 
+/** `list` with the current image and the steps passed on the way added, unless it ends so already:
+ * React may run a state updater twice. */
+function appendOnce(list: string[], current: string | null, passed: string[]) {
+    const added = current ? [current, ...passed] : passed;
+    const start = list.length - added.length;
+    if (start >= 0 && added.every((src, index) => list[start + index] === src)) return list;
+    return [...list, ...added];
+}
+
 // Manages image history (undo/redo) and objectURL revocation.
 export function useImageHistory(initial: string | null, onBeforeSet?: () => void) {
     const [imageSrc, setImageSrc] = useState<string | null>(initial);
@@ -59,42 +68,39 @@ export function useImageHistory(initial: string | null, onBeforeSet?: () => void
     // onBeforeSet runs in the event handler, not inside the state updaters below,
     // which React may run later or twice. Skip it when there is nothing to undo or
     // redo, so a no-op does not count as an image change.
-    const undo = useCallback(() => {
-        if (past.length === 0) return;
-        if (onBeforeSet) onBeforeSet();
-        setPast((p) => {
-            if (p.length === 0) return p;
-            const prev = p[p.length - 1];
-            setFuture((f) => {
-                // avoid pushing duplicate current image into future
-                if (imageRef.current) {
-                    if (f.length > 0 && f[f.length - 1] === imageRef.current) return f;
-                    return [...f, imageRef.current];
-                }
-                return f;
-            });
-            setImageSrc(prev);
-            return p.slice(0, p.length - 1);
-        });
-    }, [past.length, onBeforeSet]);
-
-    const redo = useCallback(() => {
-        if (future.length === 0) return;
-        if (onBeforeSet) onBeforeSet();
-        setFuture((f) => {
-            if (f.length === 0) return f;
-            const next = f[f.length - 1];
+    /** Undoes `steps` steps at once; the ones in between become redo steps. */
+    const undo = useCallback(
+        (steps = 1) => {
+            if (past.length === 0) return;
+            if (onBeforeSet) onBeforeSet();
             setPast((p) => {
-                if (imageRef.current) {
-                    if (p.length > 0 && p[p.length - 1] === imageRef.current) return p;
-                    return [...p, imageRef.current];
-                }
-                return p;
+                const count = Math.min(steps, p.length);
+                if (count < 1) return p;
+                const passed = p.slice(p.length - count + 1).reverse();
+                setFuture((f) => appendOnce(f, imageRef.current, passed));
+                setImageSrc(p[p.length - count]);
+                return p.slice(0, p.length - count);
             });
-            setImageSrc(next);
-            return f.slice(0, f.length - 1);
-        });
-    }, [future.length, onBeforeSet]);
+        },
+        [past.length, onBeforeSet]
+    );
+
+    /** Redoes `steps` steps at once; the ones in between become undo steps. */
+    const redo = useCallback(
+        (steps = 1) => {
+            if (future.length === 0) return;
+            if (onBeforeSet) onBeforeSet();
+            setFuture((f) => {
+                const count = Math.min(steps, f.length);
+                if (count < 1) return f;
+                const passed = f.slice(f.length - count + 1).reverse();
+                setPast((p) => appendOnce(p, imageRef.current, passed));
+                setImageSrc(f[f.length - count]);
+                return f.slice(0, f.length - count);
+            });
+        },
+        [future.length, onBeforeSet]
+    );
 
     const clearCurrent = useCallback(() => {
         if (onBeforeSet) onBeforeSet();
@@ -109,13 +115,17 @@ export function useImageHistory(initial: string | null, onBeforeSet?: () => void
     }, []);
 
     // A new image, the sample, an empty new project or an opened project replaces the whole
-    // history: fresh, or the project's saved steps. The retained-URL effect above releases the replaced images.
+    // history: fresh, or the project's saved steps. The retained-URL effect above releases the
+    // replaced images.
+    /** Counts opened images and projects, for controls that must start fresh with each. */
+    const [workspaceEpoch, setWorkspaceEpoch] = useState(0);
     const replaceWorkspaceImage = useCallback(
         (next: string | null, nextPast: string[] = [], nextFuture: string[] = []) => {
             if (onBeforeSet) onBeforeSet();
             setPast(nextPast);
             setFuture(nextFuture);
             setImageSrc(next);
+            setWorkspaceEpoch((epoch) => epoch + 1);
         },
         [onBeforeSet]
     );
@@ -143,6 +153,7 @@ export function useImageHistory(initial: string | null, onBeforeSet?: () => void
         setImage,
         restore,
         replaceWorkspaceImage,
+        workspaceEpoch,
         replaceHistoryEntries,
         removeHistoryEntries,
         clearCurrent,

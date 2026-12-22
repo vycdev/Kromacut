@@ -25,6 +25,8 @@ interface UseAppHandlersParams {
     beginExclusiveEdit: () => (() => boolean) | null;
     endExclusiveEdit: () => void;
     canvasPreviewRef: RefObject<CanvasPreviewHandle | null>;
+    /** The 3D view as it is on screen; null when it cannot be drawn. */
+    capturePicture: () => HTMLCanvasElement | null;
     imageSrc?: string | null;
     invalidate: () => void;
     setImage: (url: string, push?: boolean) => void;
@@ -45,8 +47,11 @@ interface UseAppHandlersParams {
         onProgress?: (p: number) => void,
         onZipProgress?: (progress: { percent: number; currentFile?: string | null }) => void
     ) => Promise<Blob>;
-    /** Called after a model export reaches its destination (not when a save is cancelled). */
-    onModelExported?: () => void;
+    /**
+     * Called after a model export reaches its destination (not when a save is cancelled), with
+     * the saved file's name or path for a 3MF download.
+     */
+    onModelExported?: (downloaded3mf: string | null) => void;
     /** A swatch merge or recolor is being encoded; another must wait until it lands. */
     onSwatchRemapBusyChange?: (busy: boolean) => void;
 }
@@ -116,6 +121,8 @@ function compressionStepLabel(percent: number): MessageCode {
 
 /** Where a finished 3MF goes: a saved file, or the desktop's default 3MF app. */
 interface ThreeMFDestination {
+    /** Saves a file, rather than handing the model to a slicer. */
+    download?: boolean;
     stepLabel: MessageCode;
     /** Resolves to null when the user cancels, such as closing the desktop save dialog. */
     deliver: (blob: Blob, fileName: string) => Promise<string | null>;
@@ -136,9 +143,9 @@ function createPercentStepThrottler(onStep: (percent: number) => void) {
     };
 }
 
-function exportFileName(extension: string) {
+function exportFileName(extension: string, name = 'kromacut') {
     const timestamp = new Date().toISOString().slice(0, 10);
-    return `kromacut-${timestamp}.${extension}`;
+    return `${name}-${timestamp}.${extension}`;
 }
 
 export function useAppHandlers(params: UseAppHandlersParams) {
@@ -146,6 +153,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         beginExclusiveEdit,
         endExclusiveEdit,
         canvasPreviewRef,
+        capturePicture,
         imageSrc,
         invalidate,
         setImage,
@@ -200,6 +208,25 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         }
     }, [canvasPreviewRef]);
 
+    const onSavePicture = useCallback(async () => {
+        try {
+            const picture = capturePicture();
+            const blob = picture && (await canvasToPngBlob(picture));
+            if (!blob) {
+                alert(translate('messages:files.modelNotReady'));
+                return;
+            }
+            await saveBlobToFile(blob, {
+                defaultFileName: exportFileName('png', 'kromacut-3d'),
+                extension: 'png',
+                filterName: messageCode('messages:files.png'),
+            });
+        } catch (err) {
+            console.warn('3D picture could not be saved', err);
+            alertFailure('messages:files.imageFailed', err);
+        }
+    }, [capturePicture]);
+
     const runModelExport = useCallback(
         async (destination: ThreeMFDestination | 'stl') => {
             const stl = destination === 'stl';
@@ -230,7 +257,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
             setExportProgress(0);
             const overlayStartedAt = performance.now();
             let delivering = false;
-            let exported = false;
+            let savedAs: string | null = null;
             try {
                 await waitForOverlayPaint();
                 let blob: Blob;
@@ -268,14 +295,13 @@ export function useAppHandlers(params: UseAppHandlersParams) {
                 );
                 setExportProgress(1);
                 delivering = true;
-                const saved = stl
+                savedAs = stl
                     ? await saveBlobToFile(blob, {
                           defaultFileName: exportFileName('stl'),
                           extension: 'stl',
                           filterName: messageCode('messages:files.stl'),
                       })
                     : await destination.deliver(blob, exportFileName('3mf'));
-                exported = saved !== null;
             } catch (err) {
                 if (stl) {
                     console.warn('STL export failed', err);
@@ -297,7 +323,8 @@ export function useAppHandlers(params: UseAppHandlersParams) {
                 setExportingSTL(false);
                 scheduleExportReset();
             }
-            if (exported) onModelExported?.();
+            if (savedAs === null) return;
+            onModelExported?.(!stl && destination.download ? savedAs : null);
         },
         [
             exportingSTL,
@@ -318,6 +345,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
     const onExport3MF = useCallback(
         () =>
             runModelExport({
+                download: true,
                 stepLabel: messageCode('messages:progress.save3mf'),
                 deliver: (blob, fileName) =>
                     saveBlobToFile(blob, {
@@ -480,6 +508,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
 
     return {
         onExportImage,
+        onSavePicture,
         onExportStl,
         onExport3MF,
         onOpenInSlicer,

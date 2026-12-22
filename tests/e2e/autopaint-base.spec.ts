@@ -16,7 +16,8 @@ import {
 import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 
 const AUTOPAINT_KEY = STORAGE_KEYS.autoPaint;
-const LIGHT = /#c8c1aa/i;
+// The unnamed #c8c1aa filament's suggested name.
+const LIGHT = 'Sand';
 
 const baseSelect = (page: Page) => page.getByTestId('autopaint-base-select');
 
@@ -99,7 +100,7 @@ test('@smoke a base layer filament prints under the Auto-paint stack and is save
     await expect(page.getByTestId('model-outdated-chip')).toHaveCount(0);
     const instructions = page.getByTestId('print-instructions-base');
     await expect(instructions).toContainText('Base layer');
-    await expect(instructions).toContainText(LIGHT);
+    await expect(instructions).toContainText(/#c8c1aa/i);
     await expect(instructions).toContainText('0.16 mm base layer under the whole model');
     const after = lowestZByColor(
         await read3mfModelXml((await downloadModelFile(page, '3mf')).bytes)

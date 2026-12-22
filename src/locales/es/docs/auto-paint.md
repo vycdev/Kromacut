@@ -15,7 +15,7 @@ Si aún no tienes filamentos, elige **Explorar perfiles de la comunidad** para d
 
 ## Paletas grandes y cancelación
 
-El tiempo de búsqueda depende de los colores de destino distintos, no solo de las dimensiones. A partir de 1024 colores, la coincidencia mejorada muestra consejos y espera a **Iniciar pintura automática**. Para fotos, prueba primero **2D → Ajustes de cuantización → Aplicar** con 16–32 colores. Desactivar el **Límite total de repeticiones** o elegir **Rápido** y **Compacto** también reduce el trabajo; estas opciones pueden cambiar el resultado. El acceso rápido configura las tres opciones y espera al inicio. No se reducen colores automáticamente. El umbral es un aviso basado en búsquedas Equilibrado con repeticiones medidas, no un límite de tiempo; las paletas más pequeñas también pueden ser lentas con búsquedas más profundas o más filamentos.
+El tiempo de búsqueda depende de los colores de destino distintos, no solo de las dimensiones. A partir de 1024 colores, la coincidencia mejorada muestra consejos y espera a **Iniciar pintura automática**. Para fotos, prueba primero **2D → Reducir colores → Aplicar** con 16–32 colores. Desactivar el **Límite total de repeticiones** o elegir **Rápido** y **Compacto** también reduce el trabajo; estas opciones pueden cambiar el resultado. El acceso rápido configura las tres opciones y espera al inicio. No se reducen colores automáticamente. El umbral es un aviso basado en búsquedas Equilibrado con repeticiones medidas, no un límite de tiempo; las paletas más pequeñas también pueden ser lentas con búsquedas más profundas o más filamentos.
 
 Durante la búsqueda de filamentos, **Cancelar pintura automática** detiene el proceso en segundo plano. La búsqueda queda detenida hasta **Iniciar pintura automática** o un cambio de ajustes. Cambiar los ajustes o pasar a 2D también cancela el trabajo activo. El progreso es aproximado, no una estimación de tiempo. La cancelación no crea un modelo nuevo; la vista anterior puede seguir visible. Tras el cálculo, elige **Construir modelo 3D**.
 
@@ -40,17 +40,17 @@ El comportamiento medido por canal afecta tanto al color previsto como al grosor
 
 ## Perfiles de filamentos
 
-Cargar un perfil sustituye el conjunto de trabajo. **Cambios sin guardar** significa que el conjunto actual difiere del perfil elegido.
+Cargar un perfil sustituye el conjunto de trabajo. **Cambios sin guardar** significa que el conjunto actual difiere del perfil elegido. **Guardar** está junto al menú de perfiles; el botón **⋯** contiene las demás acciones.
 
 | Acción | Resultado |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Guardar cambios en el perfil actual** | Sobrescribe el perfil seleccionado con el conjunto actual. Desactivado si no hay cambios o perfil seleccionado. |
+| **Guardar**                             | Sobrescribe el perfil seleccionado con el conjunto actual. Desactivado si no hay cambios. Sin perfil seleccionado, pide un nombre y guarda uno nuevo. |
 | **Guardar como nuevo perfil** | Escribe un nombre no vacío para guardar el conjunto actual como perfil aparte. |
-| **Renombrar perfil seleccionado** | Cambia su etiqueta sin cambiar filamentos. No disponible sin selección. |
+| **Renombrar perfil**              | Cambia su etiqueta sin cambiar filamentos. No disponible sin selección. |
 | **Importar → Desde archivo…** | Lee `.kfil`, `.kapp` antiguo, JSON o CSV/TSV de bobinas HueForge compatibles. |
 | **Importar → Perfiles de la comunidad…** | Descarga un perfil compartido por otros usuarios. Consulta [Perfiles de la comunidad](#community-profiles). |
-| **Exportar filamentos actuales como .kfil** | Exporta el conjunto actual. Escritorio abre Guardar como; navegador usa su descarga. Cancelar no cambia calibración. |
-| **Eliminar perfil seleccionado** | Quita el perfil guardado. Exporta antes una copia si la necesitas. |
+| **Exportar como archivo .kfil**             | Exporta el conjunto actual. Escritorio abre Guardar como; navegador usa su descarga. Cancelar no cambia calibración. |
+| **Eliminar perfil**              | Quita el perfil guardado. Exporta antes una copia si la necesitas. |
 
 La evidencia de apariencia pertenece a una configuración exacta. Mientras el perfil seleccionado tenga cambios sin guardar, su evidencia guardada no se pasa a pintura automática. Exportarlos crea otro perfil nombrado sin evidencia incompatible del conjunto antiguo. La calibración HD activa por filamento es distinta de las pruebas y matrices del perfil. Consulta [Compatibilidad de perfiles e importación](settings-and-controls#filament-profile-files).
 
@@ -103,7 +103,7 @@ Usa **Vista previa** para revisar:
 
 - **En riesgo:** ámbar señala regiones finas junto a colores más amplios; rosa, regiones finas sin vecino mayor. Los demás píxeles se atenúan. Son avisos, no predicciones de imposibilidad de impresión.
 - **Resultado:** los píxeles que recibe pintura automática tras la limpieza opcional. No es vista del laminador ni garantía de imprimibilidad.
-- **Señalados / aptos / omitidos:** fracción de avisos, píxeles que cumplen las reglas y número realmente reemplazado. **Píxeles señalados conservados** cuenta explícitamente los avisos que no cambian la imagen.
+- **Demasiado finos / aptos / omitidos:** parte de la imagen que sigue siendo más estrecha que el ancho de línea en todos sus puntos, píxeles que cumplen las reglas y número realmente reemplazado. **Píxeles señalados conservados** cuenta explícitamente los avisos que no cambian la imagen.
 
 Al omitir colores aptos, la imagen limpia se usa para contar objetivos y planificar el apilamiento. Quitar un color completo puede cambiar elecciones en otros lugares, así que revisa el resultado regenerado. Un porcentaje de aviso no nulo con **0 píxeles omitidos** significa que se ha conservado todo el detalle.
 
@@ -176,13 +176,13 @@ Con la misma semilla, los niveles heurísticos superiores conservan el mejor res
 
 ## Vista de resultados
 
-Cuando la Pintura automática termina el cálculo, el panel derecho muestra un selector **Modelo 3D** / **Resultados**. **Resultados** se abre la primera vez que aparecen resultados, y cada **Generar modelo 3D** vuelve a **Modelo 3D**. Volver a calcular mantiene la vista que elegiste.
+Cuando la Pintura automática termina el cálculo, el panel derecho muestra un selector **Modelo 3D** / **Resultados**. **Resultados** se abre la primera vez que aparecen resultados, y cada **Generar modelo 3D** vuelve a **Modelo 3D**. Volver a calcular mantiene la vista que elegiste. En el móvil, los **Resultados** ocupan toda la pantalla y solo se abren cuando los eliges.
 
 | Sección | Qué muestra |
 | ------- | ----------- |
-| **Resumen** | Una línea sobre la **Confianza del resultado** y la seguridad de Kromacut sobre los colores, además de ΔE medio, certeza y altura del apilamiento. |
+| **Resumen** | Lo bien que coinciden los colores y si están calibrados, además del ΔE medio, la certeza y la altura de la pila. |
 | **Siguiente paso** | Qué hacer a continuación: imprimir una Prueba de paleta para los colores simulados más grandes, completar una prueba de validación o probar otro filamento. **Sugerir el siguiente filamento** también está aquí. |
-| **Colores** | Cada color de la imagen junto a su color de impresión previsto, su ΔE, el origen de la predicción y su proporción de la imagen. El peor color va marcado. |
+| **Colores** | Cada color de la imagen junto a su color de impresión previsto, su ΔE, el origen de la predicción y su proporción de la imagen. El peor color va marcado. Ordena la lista por **Mayor área** o **Peor coincidencia**. |
 | **Típico** / **Percentil 95** / **Peor** | **Típico** es la mediana de ΔE por área de imagen. Como mucho, el 5 % del área de la imagen con predicción está peor que el **Percentil 95**. **Peor** es el peor color individual. |
 | **Zonas de transición** y **Detalles** | Contraídos por defecto. Detalles contiene el desglose de la separación de colores, los factores de la Confianza del resultado, el modelo de apariencia y las estadísticas del optimizador descritas más abajo. |
 

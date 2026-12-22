@@ -15,7 +15,7 @@ Solange noch keine Filamente vorhanden sind, wähle **Community-Profile durchsuc
 
 ## Große Paletten und Abbrechen
 
-Die Suchzeit hängt von der Anzahl verschiedener Zielfarben ab, nicht nur von den Bildmaßen. Ab 1.024 Zielfarben zeigt der erweiterte Farbabgleich Hinweise und wartet auf **Autofärbung starten**. Bei Fotos zuerst **2D → Farbquantisierung → Anwenden** mit 16–32 Farben versuchen. **Gesamtlimit für Wiederholungen** ausschalten oder **Schnell** und **Kompakt** wählen reduziert ebenfalls den Suchaufwand; diese Optionen können das Ergebnis ändern. Die Abkürzung setzt alle drei Optionen und wartet weiterhin auf den Start. Farben werden nicht automatisch reduziert. Der Schwellenwert ist ein Hinweis aus Messungen mit ausgewogener Suche und Wiederholungen, keine Zeitgrenze; kleinere Paletten können bei tieferer Suche oder mehr Filamenten ebenfalls langsam sein.
+Die Suchzeit hängt von der Anzahl verschiedener Zielfarben ab, nicht nur von den Bildmaßen. Ab 1.024 Zielfarben zeigt der erweiterte Farbabgleich Hinweise und wartet auf **Autofärbung starten**. Bei Fotos zuerst **2D → Farben reduzieren → Anwenden** mit 16–32 Farben versuchen. **Gesamtlimit für Wiederholungen** ausschalten oder **Schnell** und **Kompakt** wählen reduziert ebenfalls den Suchaufwand; diese Optionen können das Ergebnis ändern. Die Abkürzung setzt alle drei Optionen und wartet weiterhin auf den Start. Farben werden nicht automatisch reduziert. Der Schwellenwert ist ein Hinweis aus Messungen mit ausgewogener Suche und Wiederholungen, keine Zeitgrenze; kleinere Paletten können bei tieferer Suche oder mehr Filamenten ebenfalls langsam sein.
 
 Während der Filamentsuche beendet **Autofärbung abbrechen** den Hintergrundprozess. Die Suche bleibt bis **Autofärbung starten** oder einer Einstellungsänderung gestoppt. Einstellungsänderungen und der Wechsel zu 2D brechen laufende Arbeit ebenfalls ab. Die Fortschrittsanzeige ist keine Zeitschätzung. Beim Abbrechen entsteht kein neues Modell; eine frühere Vorschau kann sichtbar bleiben. Nach dem Berechnen **3D-Modell erstellen** wählen.
 
@@ -40,17 +40,17 @@ Gemessenes Kanalverhalten beeinflusst sowohl die vorhergesagte Farbe als auch di
 
 ## Filamentprofile
 
-Das Laden eines gespeicherten Profils ersetzt das Arbeits-Filamentset. **Ungespeicherte Änderungen** bedeutet, dass das aktuelle Set vom ausgewählten Profil abweicht.
+Das Laden eines gespeicherten Profils ersetzt das Arbeits-Filamentset. **Ungespeicherte Änderungen** bedeutet, dass das aktuelle Set vom ausgewählten Profil abweicht. **Speichern** steht neben dem Profilmenü; die Schaltfläche **⋯** enthält die übrigen Aktionen.
 
 | Aktion | Ergebnis |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Änderungen im aktuellen Profil speichern** | Überschreibt das ausgewählte Profil mit dem aktuellen Set. Deaktiviert ohne Änderungen oder ohne ausgewähltes Profil. |
+| **Speichern**                                | Überschreibt das ausgewählte Profil mit dem aktuellen Set. Deaktiviert ohne Änderungen. Ohne ausgewähltes Profil fragt es nach einem Namen und speichert ein neues. |
 | **Als neues Profil speichern** | Einen nichtleeren Namen eingeben, um das aktuelle Set als separates Profil zu speichern. |
-| **Ausgewähltes Profil umbenennen** | Ändert die Bezeichnung, nicht die Filamente. Ohne ausgewähltes Profil nicht verfügbar. |
+| **Profil umbenennen**              | Ändert die Bezeichnung, nicht die Filamente. Ohne ausgewähltes Profil nicht verfügbar. |
 | **Importieren → Aus Datei…** | Natives `.kfil`, älteres `.kapp`, JSON oder unterstützte HueForge-Spulen-CSV/TSV einlesen. |
 | **Importieren → Community-Profile…** | Ein von anderen Nutzern geteiltes Profil herunterladen. Siehe [Community-Profile](#community-profiles). |
-| **Aktuelle Filamente als .kfil-Datei exportieren** | Exportiert das aktuelle Set. Desktop öffnet Speichern unter, Browser nutzt seinen Downloadablauf. Abbrechen ändert keine Kalibrierung. |
-| **Ausgewähltes Profil löschen** | Entfernt das gespeicherte Profil. Bei Bedarf zuerst eine Sicherung exportieren. |
+| **Als .kfil-Datei exportieren**                    | Exportiert das aktuelle Set. Desktop öffnet Speichern unter, Browser nutzt seinen Downloadablauf. Abbrechen ändert keine Kalibrierung. |
+| **Profil löschen**              | Entfernt das gespeicherte Profil. Bei Bedarf zuerst eine Sicherung exportieren. |
 
 Erscheinungsdaten gehören zu einer exakten Filamentkonfiguration. Solange ein ausgewähltes Profil ungespeicherte Änderungen hat, werden seine gespeicherten Erscheinungsdaten nicht an die Autofärbung übergeben. Der Export dieser Änderungen erstellt ein separat benanntes Profil ohne inkompatible Erscheinungsdaten des alten Sets. Aktive HD-Kalibrierung je Filament ist von Matrix- und Probendaten auf Profilebene getrennt. Siehe [Profilkompatibilität und Importverhalten](settings-and-controls#filament-profile-files).
 
@@ -103,7 +103,7 @@ Mit **Vorschau** kannst du Folgendes prüfen:
 
 - **Gefährdet:** Gelborange markiert schmale Quellfarbbereiche neben breiteren Farben; Rosa markiert schmale Bereiche ohne breiteren Nachbarn. Andere Pixel werden abgedunkelt. Dies sind Warnungen, keine Vorhersage, dass ein Detail nicht gedruckt werden kann.
 - **Ergebnis:** Die Pixel, die die Autofärbung nach der optionalen Bereinigung erhält. Keine Slicer-Vorschau und keine Druckbarkeitsgarantie.
-- **Markiert / geeignet / ausgelassen:** Der Anteil mit Breitenwarnung, die Pixel, die die Regeln für isolierte Punkte erfüllen, und die tatsächlich ersetzte Anzahl. **Markierte Pixel erhalten** zählt ausdrücklich Warnungen, die das Bild nicht verändern.
+- **Zu dünn / geeignet / ausgelassen:** Der Anteil des Bildes, der überall noch schmaler als die Linienbreite ist, die Pixel, die die Regeln für isolierte Punkte erfüllen, und die tatsächlich ersetzte Anzahl. **Markierte Pixel erhalten** zählt ausdrücklich Warnungen, die das Bild nicht verändern.
 
 Werden geeignete Punktfarben ausgelassen, zählt die Autofärbung die Zielfarben und plant den Stapel anhand des bereinigten Bildes. Das Entfernen einer ganzen Zielfarbe kann die Zuordnung anderswo verändern; prüfe daher das neu erstellte Ergebnis. Ein Warnungsanteil größer null bei **0 ausgelassenen Pixeln** bedeutet, dass die Bereinigung sämtliche Quelldetails erhalten hat.
 
@@ -176,13 +176,13 @@ Bei gleichem Startwert behalten höhere heuristische Stufen das beste Ergebnis d
 
 ## Ergebnisansicht
 
-Nach der Berechnung der Autofärbung zeigt der rechte Bereich einen Umschalter **3D-Modell** / **Ergebnisse**. **Ergebnisse** öffnet sich, sobald zum ersten Mal Ergebnisse vorliegen, und jedes **3D-Modell erstellen** wechselt zurück zu **3D-Modell**. Eine Neuberechnung behält die gewählte Ansicht bei.
+Nach der Berechnung der Autofärbung zeigt der rechte Bereich einen Umschalter **3D-Modell** / **Ergebnisse**. **Ergebnisse** öffnet sich, sobald zum ersten Mal Ergebnisse vorliegen, und jedes **3D-Modell erstellen** wechselt zurück zu **3D-Modell**. Eine Neuberechnung behält die gewählte Ansicht bei. Auf Smartphones füllen die **Ergebnisse** den Bildschirm und öffnen sich nur, wenn du sie auswählst.
 
 | Abschnitt | Inhalt |
 | --------- | ------ |
-| **Zusammenfassung** | Eine Zeile zur **Ergebniszuverlässigkeit** und dazu, wie sicher Kromacut bei den Farben ist, außerdem durchschnittlicher ΔE, Sicherheit und Stapelhöhe. |
+| **Zusammenfassung** | Wie gut die Farben übereinstimmen und ob sie kalibriert sind, außerdem durchschnittlicher ΔE, Sicherheit und Stapelhöhe. |
 | **Nächster Schritt** | Was als Nächstes zu tun ist: eine Palettenprobe für die größten simulierten Farben drucken, eine Validierungsprobe abschließen oder ein anderes Filament ausprobieren. Auch **Nächstes Filament empfehlen** befindet sich hier. |
-| **Farben** | Jede Bildfarbe neben ihrer vorhergesagten Druckfarbe, mit ΔE, Herkunft der Vorhersage und Bildanteil. Die schlechteste Farbe ist markiert. |
+| **Farben** | Jede Bildfarbe neben ihrer vorhergesagten Druckfarbe, mit ΔE, Herkunft der Vorhersage und Bildanteil. Die schlechteste Farbe ist markiert. Sortiere die Liste nach **Größte Fläche** oder **Größte Abweichung**. |
 | **Typisch** / **95. Perzentil** / **Schlechtester Wert** | **Typisch** ist der flächengewichtete Median-ΔE des Bildes. Höchstens 5 % der Bildfläche mit Vorhersage sind schlechter als das **95. Perzentil**. **Schlechtester Wert** ist die einzelne schlechteste Farbe. |
 | **Übergangszonen** und **Details** | Standardmäßig eingeklappt. Details enthält die Aufschlüsselung der Farbtrennung sowie die unten beschriebenen Faktoren der Ergebniszuverlässigkeit, das Erscheinungsmodell und Optimierungsstatistiken. |
 

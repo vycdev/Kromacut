@@ -137,6 +137,16 @@ export const SwatchesPanel: React.FC<Props> = ({
         const focused = find(focusedKey);
         return lastPointer === 'focus' ? (focused ?? hovered) : (hovered ?? focused);
     }, [ordered, hoveredKey, focusedKey, lastPointer]);
+    // The readout takes room only while it has a color to show. Between two swatches it keeps the
+    // last one, so the controls below move once on the way in and once on the way out.
+    const [overSwatches, setOverSwatches] = useState(false);
+    const lastShownRef = useRef(shown);
+    if (shown) lastShownRef.current = shown;
+    const readout =
+        shown ??
+        (overSwatches && lastShownRef.current && ordered.includes(lastShownRef.current)
+            ? lastShownRef.current
+            : null);
     // The hovered or focused color is highlighted on the canvas too.
     const shownKey = shown ? swatchKey(shown.swatch) : null;
     useEffect(() => setHighlightKey(shownKey), [shownKey, setHighlightKey]);
@@ -313,6 +323,11 @@ export const SwatchesPanel: React.FC<Props> = ({
                                     ref={anchorRef}
                                     tabIndex={-1}
                                     className="outline-none"
+                                    onMouseEnter={() => setOverSwatches(true)}
+                                    onMouseLeave={() => {
+                                        setOverSwatches(false);
+                                        lastShownRef.current = null;
+                                    }}
                                 >
                                     {view.layout === 'grid' ? (
                                         <SwatchGrid entries={ordered} {...handlers} />
@@ -370,7 +385,7 @@ export const SwatchesPanel: React.FC<Props> = ({
                                 />
                             ) : null}
                         </Popover>
-                        <SwatchReadout shown={shown} locale={locale} />
+                        {readout && <SwatchReadout shown={readout} locale={locale} />}
                         {filamentMatch ? (
                             <FilamentMatchPanel
                                 match={filamentMatch}

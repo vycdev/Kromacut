@@ -35,3 +35,14 @@ const colorMode = createEnumPreference(
 );
 export const loadPreviewColorMode = (): PreviewColorMode => colorMode.load();
 export const savePreviewColorMode = (mode: PreviewColorMode): void => colorMode.save(mode);
+
+/** Order of the Colors list in Results: largest image area first, or largest error first. */
+export type ResultsColorSort = 'area' | 'worst';
+
+const resultsColorSort = createEnumPreference<ResultsColorSort>(
+    STORAGE_KEYS.resultsColorSort,
+    ['area', 'worst'],
+    'area'
+);
+export const loadResultsColorSort = (): ResultsColorSort => resultsColorSort.load();
+export const saveResultsColorSort = (sort: ResultsColorSort): void => resultsColorSort.save(sort);

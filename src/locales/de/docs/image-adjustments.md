@@ -9,7 +9,7 @@ description: Alle Ton- und Farbregler, ihr Einfluss auf Zielfarben und wann die 
 
 Bildanpassungen verändern das Zielbild vor der Farbreduktion. Sie kalibrieren kein Filament, ändern keine Deckdistanz und garantieren nicht, dass eine angezeigte Farbe physisch druckbar ist.
 
-Bewege einen Regler, um seine Wirkung zu sehen; die Vorschau aktualisiert sich nach dem Beenden der Bedienung. Alle Regler beginnen bei null. Einzelne Rücksetz-Pfeile setzen einen Regler zurück, die Rücksetzfunktion des Bereichs alle Regler.
+Bewege einen Regler, um seine Wirkung zu sehen; die Vorschau aktualisiert sich nach dem Beenden der Bedienung. Alle Regler beginnen bei null. Einzelne Rücksetz-Pfeile setzen einen Regler zurück, die Rücksetzfunktion des Bereichs alle Regler. Klicke auf einen Wert, um ihn einzugeben; die Eingabetaste bestätigt, Escape bricht ab. **Auto** stellt Belichtung und Kontrast anhand des Bildes ein, sodass sich seine Töne weiter zwischen Schwarz und Weiß verteilen; die anderen Regler bleiben unverändert. Nutzt ein Bild schon den ganzen Bereich, werden beide auf null gesetzt.
 
 ## Ton- und Farbregler
 

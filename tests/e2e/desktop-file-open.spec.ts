@@ -7,7 +7,12 @@ import {
     type FakeDesktopWindow,
 } from './helpers/fakeDesktop';
 import { storedAutoPaint } from './helpers/appStorage';
-import { canvasSize, collectPageErrors } from './helpers/workspace';
+import {
+    canvasSize,
+    choosePaletteAction,
+    chooseProfileAction,
+    collectPageErrors,
+} from './helpers/workspace';
 import { uploadRectsPng } from './helpers/testImages';
 
 const legacyContent = readFileSync('tests/assets/filament-profiles/2_Colors.kapp', 'utf8');
@@ -311,18 +316,14 @@ for (const ownerChange of ['unchanged', 'renamed', 'replaced', 'deleted'] as con
         }
         await dialog.getByRole('button', { name: 'Close calibration dialog', exact: true }).click();
         if (ownerChange === 'renamed') {
-            await page
-                .getByRole('button', { name: 'Rename selected profile', exact: true })
-                .click();
+            await chooseProfileAction(page, 'Rename profile');
             const name = page.getByPlaceholder('Profile name...', { exact: true });
             await name.fill('Renamed proof owner');
             await name.press('Enter');
             await expect(name).not.toBeVisible();
             await openFiles(page, [incoming]);
         } else if (ownerChange === 'deleted') {
-            await page
-                .getByRole('button', { name: 'Delete selected profile', exact: true })
-                .click();
+            await chooseProfileAction(page, 'Delete profile');
             await expect.poll(() => profiles(page)).toEqual([]);
             await openFiles(page, [incoming]);
             await page
@@ -639,7 +640,7 @@ test('@smoke a queued same-ID palette import runs after the editor saves its dra
         updatedAt: 1,
     };
     await mockDesktop(page, [{ ...paletteFile(original.id), content: JSON.stringify(original) }]);
-    await page.getByRole('button', { name: 'Edit selected palette' }).click();
+    await choosePaletteAction(page, 'Edit palette');
     await page.getByLabel('Palette name', { exact: true }).fill('Saved draft');
     const before = await savedPalettes(page);
     const incoming = { ...original, name: 'Imported palette', colors: ['#00ff00', '#0000ff'] };
@@ -661,7 +662,7 @@ test('@smoke desktop imports wait while the threshold editor is open', async ({ 
     await page.getByRole('button', { name: '2D image', exact: true }).click();
     await uploadRectsPng(page, 'thresholds.png', 32, 16, [[0, 0, 16, 16, '#202020']]);
     await expect(canvasSize(page, '32 × 16 px')).toBeVisible();
-    await page.getByRole('button', { name: 'Edit thresholds', exact: true }).click();
+    await page.getByTestId('threshold-open').click();
     const dialog = page.getByRole('dialog', { name: 'Color thresholds' });
     await expect(dialog).toBeVisible();
     const before = await savedPalettes(page);
@@ -686,7 +687,7 @@ test('@smoke cancelling a palette editor resumes a mixed profile/palette queue w
     page,
 }) => {
     await mockDesktop(page, [paletteFile('Original palette')]);
-    await page.getByRole('button', { name: 'Edit selected palette' }).click();
+    await choosePaletteAction(page, 'Edit palette');
     await page.getByLabel('Palette name', { exact: true }).fill('Discarded draft');
     const before = await savedPalettes(page);
     await openFiles(page, [currentFile, paletteFile('Second palette')]);
@@ -715,12 +716,10 @@ for (const editor of ['Rename', 'Save New'] as const) {
         }) => {
             await mockDesktop(page, [currentFile]);
             await expect.poll(() => lastProfileId(page)).toBe('new-profile');
-            await page
-                .getByRole('button', {
-                    name: editor === 'Rename' ? 'Rename selected profile' : 'Save as new profile',
-                    exact: true,
-                })
-                .click();
+            await chooseProfileAction(
+                page,
+                editor === 'Rename' ? 'Rename profile' : 'Save as new profile'
+            );
             const draft = page.getByPlaceholder('Profile name...', { exact: true });
             const draftName = `${editor} original spools`;
             await draft.fill(draftName);

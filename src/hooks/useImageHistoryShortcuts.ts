@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { isApplePlatform, isOverlayOpen, isTyping } from './shortcutContext';
 
 export function useImageHistoryShortcuts(options: {
     undo: () => void;
@@ -13,7 +14,7 @@ export function useImageHistoryShortcuts(options: {
     latest.current = options;
     useEffect(() => {
         // Ctrl+Y also redoes on Windows and Linux; Apple platforms redo only with Shift+Z.
-        const apple = /Mac|iPhone|iPad|iPod/.test(navigator.platform);
+        const apple = isApplePlatform();
         const onKey = (event: KeyboardEvent) => {
             const { undo, redo, canUndo, canRedo, disabled, beginEdit } = latest.current;
             // Non-Latin layouts report their own letter in `key`; fall back to the physical key.
@@ -33,21 +34,9 @@ export function useImageHistoryShortcuts(options: {
                 (key !== 'z' && key !== 'KeyZ' && !redoKey)
             )
                 return;
-            const target = event.target instanceof Element ? event.target : document.activeElement;
-            if (
-                target?.closest(
-                    'input, textarea, select, [contenteditable="true"], [contenteditable=""], [contenteditable="plaintext-only"], [role="textbox"]'
-                )
-            )
-                return;
             // Dialogs, popovers, menus and open select lists keep their own edits;
             // do not undo the image behind them.
-            if (
-                document.querySelector(
-                    'dialog[open], [role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"]'
-                )
-            )
-                return;
+            if (isTyping(event) || isOverlayOpen()) return;
             event.preventDefault();
             const run = redoKey || event.shiftKey ? canRedo && redo : canUndo && undo;
             if (run && beginEdit()) run();

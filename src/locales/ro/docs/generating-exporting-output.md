@@ -42,7 +42,7 @@ Deschide meniul de descărcare 3D și alege:
 
 Exportul 3MF păstrează, când este posibil, culorile filamentelor fizice din colorarea automată. Verifică totuși atribuirile din slicer înainte de imprimare.
 
-O previzualizare de colorare automată poate arăta zeci de culori amestecate produse din doar câteva role reale. 3MF atribuie aceste filamente reale straturilor fizice, nu câte un material pentru fiecare amestec prezis. Vederea obișnuită a culorilor filamentelor din slicer poate deci arăta diferit de vederea **Simulate** din Kromacut, fără ca atribuirile materialelor să fie greșite. Compară cu culorile **Fizice** când verifici atribuirile.
+O previzualizare de colorare automată poate arăta zeci de culori amestecate produse din doar câteva role reale. 3MF atribuie aceste filamente reale straturilor fizice, nu câte un material pentru fiecare amestec prezis. Vederea obișnuită a culorilor filamentelor din slicer poate deci arăta diferit de vederea **Culori amestecate** din Kromacut, fără ca atribuirile materialelor să fie greșite. Compară cu **Culorile filamentelor** când verifici atribuirile.
 
 STL nu conține culori de filament sau atribuiri automate de role. Folosește planul de schimbări copiat cu comenzile de schimbare a culorii din slicer. Un 3MF este tot un model, nu G-code gata de rulare: alege imprimanta, duza, profilurile de filament, temperaturile și vitezele proprii, apoi feliază-l. Un model foarte detaliat, cum ar fi o fotografie mare cu multe culori, poate fi prea detaliat pentru STL; descarcă 3MF în schimb.
 
@@ -60,12 +60,12 @@ Panoul **Instrucțiuni de imprimare** oferă:
 
 - Recomandări pentru numărul de pereți, umplere, înălțimea stratului și a primului strat.
 - **Începe cu culoarea**.
-- **Plan de schimbare a culorilor**, cu numere de strat și înălțimi aproximative.
+- **Plan de schimbare a culorilor**, cu numere de strat și înălțimi aproximative. După generare, bifează fiecare schimbare în timp ce imprimi; bifele dispar când se schimbă planul.
 - Un buton **Copiază** pentru întregul plan în text simplu.
 - O casetă **Strat de bază** care numește filamentul bazei, când colorarea automată folosește un [strat de bază](auto-paint#base-layer).
 - O casetă **Filament ascuns** care numește filamentul ascuns, când colorarea automată folosește un [filament ascuns](auto-paint#filler-for-hidden-material). În colorarea plană și cu stive pe regiune, obiectul său 3MF se numește Filler sau împarte un obiect cu un filament vizibil de același fel. Cu secvența comună de schimbări nu există casetă: planul de schimbări include filamentul ascuns.
 
-Folosește planul copiat lângă previzualizarea slicerului. Numerele straturilor depind de **Înălțimea stratului** și **Primul strat**, așa că păstrează aceste valori consecvente.
+Folosește planul copiat lângă previzualizarea slicerului. Numerele straturilor depind de **Înălțimea stratului** și **Primul strat**, așa că păstrează aceste valori consecvente. După descărcarea unui 3MF, o notă scurtă enumeră primii pași, iar **Vezi instrucțiunile** deschide acest panou.
 
 ![Un prim strat de 0,10 mm urmat de straturi de 0,04 mm. O schimbare înainte de stratul 4 se află la limita de material de 0,18 mm, iar stratul nou se termină la 0,22 mm.](41_swap_layers.svg)
 

@@ -15,7 +15,7 @@ With no filaments yet, choose **Browse community profiles** to download a [commu
 
 ## Large palettes and cancellation
 
-Search time depends on distinct target colors, not just image dimensions. At 1,024 or more target colors, Enhanced matching waits for **Run Auto-paint** and shows guidance before searching. For photos, try **2D → Quantization settings → Apply** with 16–32 colors first. Turning **Total repeat limit** off or choosing **Fast** and **Compact** also reduces search work; these choices can change the result. The shortcut sets all three options but still waits for you to run the search. No colors are reduced automatically. The threshold is an advisory based on measured Balanced searches with repeats, not a time limit; smaller palettes can also be slow with deeper search or more filaments.
+Search time depends on distinct target colors, not just image dimensions. At 1,024 or more target colors, Enhanced matching waits for **Run Auto-paint** and shows guidance before searching. For photos, try **2D → Reduce colors → Apply** with 16–32 colors first. Turning **Total repeat limit** off or choosing **Fast** and **Compact** also reduces search work; these choices can change the result. The shortcut sets all three options but still waits for you to run the search. No colors are reduced automatically. The threshold is an advisory based on measured Balanced searches with repeats, not a time limit; smaller palettes can also be slow with deeper search or more filaments.
 
 During the filament search, **Cancel Auto-paint** stops the background worker. A cancelled search stays stopped until you choose **Run Auto-paint** or change settings. Changing settings or switching to 2D also cancels active work. Progress is approximate, not a time estimate. Cancellation creates no new model; a previous built preview can remain visible. After calculation finishes, choose **Build 3D model**.
 
@@ -40,17 +40,17 @@ Measured channel behavior affects both predicted color and transition thickness.
 
 ## Filament profiles
 
-Loading a saved profile replaces the working filament set. **Unsaved changes** means the current set differs from the selected profile.
+Loading a saved profile replaces the working filament set. **Unsaved changes** means the current set differs from the selected profile. **Save** sits beside the profile menu; the **⋯** button holds the other actions.
 
 | Action                                     | Result                                                                                                                           |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Save changes to current profile**        | Overwrite the selected profile with the current set. Disabled when unchanged or no profile is selected.                          |
+| **Save**                                   | Overwrite the selected profile with the current set. Disabled when unchanged. With no profile selected, it asks for a name and saves a new one. |
 | **Save as new profile**                    | Enter a nonempty name to save the current set as a separate profile.                                                             |
-| **Rename selected profile**                | Change its label without changing filaments. Unavailable without a selected profile.                                             |
+| **Rename profile**                         | Change its label without changing filaments. Unavailable without a selected profile.                                             |
 | **Import → From file…**                    | Read native `.kfil`, legacy `.kapp`, JSON, or supported HueForge spool CSV/TSV.                                                  |
 | **Import → Community profiles…**           | Download a profile shared by other users. See [Community profiles](#community-profiles).                                         |
-| **Export current filaments as .kfil file** | Export the current set. Desktop opens Save As; browser uses its download flow. Cancelling does not change calibration.           |
-| **Delete selected profile**                | Remove the saved profile. Export a backup first if needed.                                                                       |
+| **Export as .kfil file**                   | Export the current set. Desktop opens Save As; browser uses its download flow. Cancelling does not change calibration.           |
+| **Delete profile**                         | Remove the saved profile. Export a backup first if needed.                                                                       |
 
 Appearance evidence belongs to an exact filament setup. While a selected profile has unsaved edits, its saved appearance evidence is not passed into Auto-paint. Exporting those edits creates a separately named profile without incompatible appearance evidence from the old set. Active per-filament HD calibration is separate from profile-level matrix and proof evidence. See [profile compatibility and import handling](settings-and-controls#filament-profile-files).
 
@@ -103,7 +103,7 @@ Use **Preview** to inspect:
 
 - **At risk:** amber marks thin source-color regions near wider colors; pink marks thin regions without a wider neighbor. Other pixels are dimmed. These are warnings, not a prediction that the detail cannot print.
 - **Result:** the pixels Auto-paint receives after the optional cleanup. This is not a slicer preview or a printability guarantee.
-- **Flagged / eligible / omitted:** the width-warning fraction, pixels meeting the isolated-speck rules, and the actual number replaced. **Flagged pixels kept** explicitly counts warnings that do not change the image.
+- **Too thin / eligible / omitted:** the share of the image in areas nowhere as wide as the line width, after any cleanup, pixels meeting the isolated-speck rules, and the actual number replaced. **Flagged pixels kept** explicitly counts warnings that do not change the image.
 
 When eligible speck colors are omitted, Auto-paint uses the cleaned image to count target colors and plan the stack. Removing an entire target color can change matching choices elsewhere, so inspect the rebuilt result. A nonzero warning percentage with **0 pixels omitted** means cleanup has kept all source detail.
 
@@ -176,13 +176,13 @@ For the same seed, higher heuristic tiers retain the best result from the lower 
 
 ## Results view
 
-After Auto-paint computes, the right pane shows a **3D model** / **Results** switch. **Results** opens the first time results appear, and each **Build 3D model** switches back to **3D model**. Recomputing keeps the view you chose.
+After Auto-paint computes, the right pane shows a **3D model** / **Results** switch. **Results** opens the first time results appear, and each **Build 3D model** switches back to **3D model**. Recomputing keeps the view you chose. On phones, **Results** fill the screen and open only when you choose them.
 
 | Section                                       | What it shows                                                                                                                                                          |
 | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Summary**                                   | One line for **Result confidence** and how sure Kromacut is about the colors, plus average ΔE, certainty, and stack height.                                            |
+| **Summary**                                   | How well the colors match and whether they are calibrated, plus average ΔE, certainty, and stack height. |
 | **Next step**                                 | What to do next: print a Palette Proof for the largest simulated colors, complete a validation proof, or try another filament. **Suggest next filament** is here too.  |
-| **Colors**                                    | Each image color beside its predicted print color, its ΔE, where the prediction comes from, and its share of the image. The worst color is tagged.                     |
+| **Colors**                                    | Each image color beside its predicted print color, its ΔE, where the prediction comes from, and its share of the image. The worst color is tagged. Sort the list by **Largest area** or **Worst match**. |
 | **Typical** / **95th percentile** / **Worst** | **Typical** is the median ΔE by image area. At most 5% of the image area with a prediction is worse than the **95th percentile**. **Worst** is the single worst color. |
 | **Transition zones** and **Details**          | Collapsed by default. Details holds the color separation breakdown, Result confidence factors, the appearance model, and optimizer statistics described below.         |
 

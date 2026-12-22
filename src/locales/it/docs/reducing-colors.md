@@ -68,8 +68,8 @@ Le tavolozze integrate sono di sola lettura: clonale per personalizzarle. Una ta
 
 | Controllo | Cosa fare |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Crea tavolozza | Assegna nome e almeno un colore valido abilitato. Diventa l’unica tavolozza spuntata. |
-| Modifica tavolozza selezionata | Cambia la tavolozza, non i pixel correnti. Applica poi quantizzazione. |
+| Crea tavolozza | Assegna nome e almeno un colore valido abilitato. Diventa l’unica tavolozza spuntata. **Dall’immagine** aggiunge i colori di un’immagine con al massimo 256 colori, prima i più usati. |
+| Modifica tavolozza | Cambia la tavolozza, non i pixel correnti. Applica poi quantizzazione. |
 | Aggiungi | Aggiunge selettore, esadecimale e nome facoltativo. Validi `#RGB` o `#RRGGBB`; righe non valide escluse al salvataggio. |
 | Nome facoltativo | Etichetta il colore, per esempio con la bobina. Non cambia la corrispondenza. |
 | Occhio | Disabilita senza cancellare. Deve rimanere almeno un colore valido attivo. |
@@ -77,10 +77,10 @@ Le tavolozze integrate sono di sola lettura: clonale per personalizzarle. Una ta
 | Clona | Copia una tavolozza diversa da Automatico in una modificabile, preservando nomi e disabilitazioni. |
 | Importa | **Da file…** legge `.kpal` e segnala importati, sovrascritti, duplicati o rinominati. Spunta solo la prima importata quando applicabile. **Tavolozze della community…** scarica una tavolozza dei fornitori. |
 | Esporta | Salva la personalizzata in `.kpal`, con nomi e disabilitati. Clona prima le integrate per una copia modificabile. |
-| Elimina tavolozza selezionata | Rimuove il salvataggio e toglie la spunta; se nient’altro è spuntato, Tavolozza torna ad Automatico. Non cancella pixel. |
+| Elimina tavolozza | Rimuove il salvataggio e toglie la spunta; se nient’altro è spuntato, Tavolozza torna ad Automatico. Non cancella pixel. |
 | Salva / Annulla | Conferma o scarta la bozza. |
 
-Modifica, Clona, Esporta ed Elimina agiscono su una sola tavolozza, quindi sono disponibili solo con esattamente una tavolozza spuntata. **Le mie bobine (5/8)** significa cinque colori abilitati su otto. Partecipano solo gli abilitati. Tavolozze e spunte si salvano localmente: esporta copie prima di cancellare dati. Sono separate dai [profili filamenti](settings-and-controls#filament-profile-files).
+Modifica, Clona, Esporta ed Elimina agiscono su una sola tavolozza, quindi sono disponibili solo con esattamente una tavolozza spuntata. Modifica, Esporta ed Elimina sono nel menu **⋯**. **Le mie bobine (5/8)** significa cinque colori abilitati su otto. Partecipano solo gli abilitati. Tavolozze e spunte si salvano localmente: esporta copie prima di cancellare dati. Sono separate dai [profili filamenti](settings-and-controls#filament-profile-files).
 
 ## Colori dell’immagine
 
@@ -118,7 +118,7 @@ I colori di riferimento sono campioni sRGB approssimativi tratti dalle cartelle 
 
 ## Soglie di luminosità in tempo reale
 
-Sotto **Colori dell'immagine**, la scheda **Soglie di colore** offre **Modifica soglie**, che assegna la luminosità dell’immagine a 2–64 colori. Se l’immagine ha già 8 colori o meno, l’editor parte da quei colori, dal più scuro al più chiaro. Le immagini non ancora ridotte partono da nero, grigio e bianco.
+Nella scheda **Strumenti**, sotto **Colori dell'immagine**, apri **Soglie di colore** per assegnare la luminosità dell’immagine a 2–64 colori. Se l’immagine ha già 8 colori o meno, l’editor parte da quei colori, dal più scuro al più chiaro. Le immagini non ancora ridotte partono da nero, grigio e bianco.
 
 Trascina i triangoli bicolore, sposta con i tasti freccia il triangolo selezionato oppure inserisci limiti da 1 a 255. Un pixel esattamente su un limite va nella fascia più chiara. Imposta ogni colore con il suo campione o il campo esadecimale, oppure scegli una tavolozza in **Tavolozze salvate / di marca** per usarne i colori dal più scuro al più chiaro. Aumentando il **Numero di colori** i tuoi colori restano e quelli nuovi vengono sfumati tra di essi. Diminuendolo resta il colore più chiaro e vengono eliminati i colori appena sotto di esso. Cambiare il numero, o scegliere una tavolozza con un numero di colori diverso, distribuisce di nuovo i limiti in modo uniforme. Un numero digitato si applica quando premi Invio o esci dal campo; le frecce del campo lo applicano subito. **Distribuisci le soglie in modo uniforme** reimposta i limiti, e a ogni apertura dell’editor ripartono distribuiti in modo uniforme.
 

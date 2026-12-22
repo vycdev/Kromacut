@@ -13,7 +13,7 @@ Questa guida segue un progetto tipico dal caricamento all’esportazione.
 
 Senza un’immagine caricata, la vista 2D mostra un’area di rilascio. Trascinaci un’immagine o fai clic su **Scegli immagine**. Per esplorare prima, fai clic su **Prova un esempio** per caricare il logo di Kromacut. In seguito, il pulsante **Scegli file** nella barra dell’anteprima avvia un nuovo progetto con un’altra immagine. Se l’immagine attuale o la sua cronologia di annullamento ha modifiche non salvate, Kromacut chiede prima se scegliere **Salva progetto…**, **Non salvare** o **Annulla**.
 
-Dopo il caricamento, usa la rotella per ingrandire e trascina per spostare la vista. Il pulsante della scacchiera rende più riconoscibili le aree trasparenti.
+Dopo il caricamento, usa la rotella per ingrandire e trascina per spostare la vista. Se l’immagine ha parti trasparenti, dietro compare una scacchiera. Il pulsante della scacchiera la mostra o la nasconde.
 
 ## Regolare l’immagine
 
@@ -27,7 +27,7 @@ Se l’immagine è molto più grande del dettaglio da stampare, usa **Ridimensio
 
 ## Ridurre i colori
 
-In **Impostazioni di quantizzazione**:
+In **Riduci i colori**:
 
 1. Lascia **Tavolozza** su **Automatico**, salvo che tu abbia una tavolozza specifica.
 2. Parti da **Numero di colori** a **16**. Riducilo per meno regioni sorgente o aumentalo se manca dettaglio. Nella pittura automatica non è il numero di bobine o cambi.
@@ -40,7 +40,7 @@ Esamina **Colori dell’immagine**. Passa sopra un campione per vedere dove è u
 
 Se rimangono puntini isolati, usa **Rimuovi dithering** come passaggio di pulizia. È utile perché singoli pixel dispersi possono diventare singoli pezzetti di geometria 3D.
 
-Parti dai valori predefiniti di **Peso** e **Passaggi**, poi **Applica**. Aumenta i passaggi solo se dopo uno restano troppi pixel isolati.
+Parti dai valori predefiniti di **Intensità** e **Passaggi**, poi **Applica**. Aumenta i passaggi solo se dopo uno restano troppi pixel isolati.
 
 Per verificare se linee sottili e piccole zone sono abbastanza larghe da stampare, apri l’**Anteprima per dimensione dell'ugello**. Lì **Unisci zone strette** assegna un colore vicino alle zone troppo strette per la larghezza di linea. Vedi [Anteprima per dimensione dell'ugello](dedithering-cleanup#nozzle-size-preview).
 

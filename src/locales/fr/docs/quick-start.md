@@ -13,7 +13,7 @@ Ce guide présente un projet courant, du chargement de l’image à l’export.
 
 Sans image chargée, l’aperçu 2D affiche une zone de dépôt. Faites-y glisser une image ou cliquez sur **Choisir une image**. Pour explorer d’abord, cliquez sur **Essayer un exemple** afin de charger le logo de Kromacut. Par la suite, le bouton **Choisir un fichier** de la barre d’outils de l’aperçu démarre un nouveau projet avec une autre image. Si l’image actuelle ou son historique d’annulation contient des modifications non enregistrées, Kromacut demande d’abord s’il faut choisir **Enregistrer le projet…**, **Ne pas enregistrer** ou **Annuler**.
 
-Après le chargement, utilisez la molette pour zoomer et faites glisser l’aperçu pour le déplacer. Si l’image contient de la transparence, le bouton de damier permet de mieux distinguer les zones transparentes.
+Après le chargement, utilisez la molette pour zoomer et faites glisser l’aperçu pour le déplacer. Si l’image contient de la transparence, un damier s’affiche derrière. Le bouton de damier l’active ou le masque.
 
 ## Régler l’image
 
@@ -27,7 +27,7 @@ Si l’image est bien plus grande que le niveau de détail souhaité à l’impr
 
 ## Réduire les couleurs
 
-Dans **Paramètres de quantification** :
+Dans **Réduire les couleurs** :
 
 1. Laissez **Palette** sur **Auto**, sauf si vous avez déjà une palette précise en tête.
 2. Commencez avec **Nombre de couleurs** réglé sur **16**. Diminuez-le pour réduire le nombre de zones colorées sources, ou augmentez-le si l’aperçu manque de détails. En peinture automatique, ce nombre ne correspond ni au nombre de bobines ni au nombre de changements de filament.
@@ -40,7 +40,7 @@ Examinez le résultat dans le panneau **Couleurs de l’image**. Survolez un éc
 
 Si la réduction des couleurs laisse des points isolés, utilisez **Détramage** comme passe de débruitage. C’est particulièrement utile, car les pixels isolés de l’image 2D peuvent devenir autant de petits éléments géométriques dans le modèle 3D.
 
-Commencez avec les valeurs par défaut de **Poids** et de **Passes**, puis cliquez sur **Appliquer**. N’augmentez le nombre de passes que si une seule passe laisse encore trop de pixels isolés.
+Commencez avec les valeurs par défaut d’**Intensité** et de **Passes**, puis cliquez sur **Appliquer**. N’augmentez le nombre de passes que si une seule passe laisse encore trop de pixels isolés.
 
 Pour vérifier si les traits fins et les petites zones sont assez larges pour être imprimés, ouvrez l’**Aperçu selon la taille de buse**. **Fusionner les zones étroites** y donne une couleur voisine aux zones trop étroites pour la largeur de ligne. Consultez [Aperçu selon la taille de buse](dedithering-cleanup#nozzle-size-preview).
 

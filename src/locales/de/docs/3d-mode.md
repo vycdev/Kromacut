@@ -151,7 +151,9 @@ Fotografiere eine gespeicherte Rezepttafel, prüfe ihre Ausrichtung und speicher
 
 ## Vorschausteuerung
 
-Ziehe mit der primären Maustaste zum Drehen, nutze das Mausrad zum Zoomen und ziehe mit der sekundären Taste zum Verschieben. Kamerabewegungen verändern niemals physische Abmessungen. **Modell einpassen** stellt die erste Ansicht wieder her. Das Raster unter dem Modell hat bei Drucken bis 400 mm Felder von 10 mm. Neben dem Modell siehst du ein kleines Bild deines 2D-Bilds; schließe es mit dem **✕** und blende es in derselben Ecke wieder ein.
+Ziehe mit der primären Maustaste zum Drehen, nutze das Mausrad zum Zoomen und ziehe mit der sekundären Taste zum Verschieben. Kamerabewegungen verändern niemals physische Abmessungen. Das Raster unter dem Modell hat bei Drucken bis 400 mm Felder von 10 mm. Neben dem Modell siehst du ein kleines Bild deines 2D-Bilds; schließe es mit dem **✕** und blende es in derselben Ecke wieder ein.
+
+**Schräg**, **Oben** und **Vorne** springen zu einer Ansicht. Seitliches Ziehen dreht den Druck auf seinem Bett. **Modell einpassen** passt die zuletzt gewählte Ansicht ein. Breite und Tiefe stehen an den Kanten des Drucks. **Vollbild** blendet die Einstellungen aus; mit Escape kommen sie zurück. Klicke auf das kleine Bild, um das 2D-Bild groß über dem Modell zu sehen.
 
 Die Kamera bleibt in beiden Projektionen knapp außerhalb des Modells. Der orthografische Zoom ist begrenzt, damit die Kamera auch beim Wechsel zur Perspektive außerhalb bleibt.
 
@@ -161,16 +163,17 @@ Die Kamera bleibt in beiden Projektionen knapp außerhalb des Modells. Der ortho
 | **Schattiert** | Beleuchtetes Relief und Form prüfen. | Nur Vorschau; Beleuchtung verändert den Farbeindruck. |
 | **Transparent** | Überlappende Schichten sehen. | Nur Vorschau; macht kein Filament transparent. |
 | **Drahtmodell** | Nach Schichten gefärbte Detailkanten prüfen. | Nur Vorschau, keine Extrusionsbahnen. |
-| **Vorschaufarben** | Zwischen simulierten Mischungen der Autofärbung und physischen Filamentfarben wechseln. | Nur Vorschau. Exporte behalten echte Materialzuweisungen. |
+| **Vorschaufarben** | Zwischen den simulierten **Mischfarben** der Autofärbung und den physischen **Filamentfarben** wechseln. | Nur Vorschau. Exporte behalten echte Materialzuweisungen. |
 | **Kamera umschalten** | Perspektivische Tiefe oder orthografische Ausrichtung ohne perspektivische Verkürzung. | Nur Vorschau. Blickwinkel und Zoom bleiben beim Wechsel erhalten. |
 | **Rückgängig / Wiederholen** | Den gemeinsamen Bildbearbeitungsverlauf durchlaufen. | Kein Rückgängig-Verlauf für 3D-Felder oder Filamentänderungen. Nach Bildänderungen neu erstellen. |
+| **Bild speichern** | Die 3D-Ansicht als PNG ohne Bedienelemente herunterladen. | Keine. |
 | **Herunterladen** | Die erstellte STL oder 3MF exportieren. | Verwendet das zuletzt erstellte Modell, nicht noch nicht übernommene Seitenleisteneinstellungen. |
 
 Ansichtsmodus und Auswahl simuliert/physisch werden gespeichert. **Vorschaufarben** erscheint nur für ein erstelltes Autofärbungsmodell.
 
 ## Schichtvorschau
 
-Ziehe die unteren und oberen Griffe der unteren Leiste, um einen Höhenbereich einzeln zu betrachten. Positionen rasten am Schichtraster ein. Fahre über Materialsegmente, um Start- oder Wechselinformationen zu sehen. **Schichten abspielen** baut den Druck Schicht für Schicht auf, und die Leiste nennt die aktuelle Schicht und ihr Filament.
+Ziehe die unteren und oberen Griffe der unteren Leiste, um einen Höhenbereich einzeln zu betrachten. Positionen rasten am Schichtraster ein. Fahre über Materialsegmente, um Start- oder Wechselinformationen zu sehen. **Schichten abspielen** baut den Druck Schicht für Schicht auf, und die Leiste nennt die aktuelle Schicht und ihr Filament. Die Zahlen unter der Leiste sind die Schichten, in denen das Filament wechselt. Die Pfeile neben der Wiedergabe gehen eine Schicht weiter.
 
 Fokussiere einen Griff und bewege ihn mit den Pfeiltasten um jeweils eine gedruckte Schicht. Umschalt+Pfeil oder Bild auf/ab bewegt ihn um zehn Schichten; Pos1/Ende springt zur Bereichsgrenze. Die Griffe können sich nicht kreuzen.
 

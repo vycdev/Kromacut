@@ -17,6 +17,7 @@ import {
     type PrintableFeatureSimulation,
 } from '../lib/printableFeatures.ts';
 import { CornerClose } from '@/components/ui/corner-close';
+import { formatFixed } from '../lib/numberFormat';
 
 interface PrintableFeaturePreviewProps {
     simulation?: PrintableFeatureSimulation;
@@ -31,7 +32,7 @@ export default function PrintableFeaturePreview({
     isComputing,
     className = '',
 }: PrintableFeaturePreviewProps) {
-    const { t } = useTranslation('printing');
+    const { t, i18n } = useTranslation('printing');
     const [canvas, setCanvas] = React.useState<HTMLCanvasElement | null>(null);
     const [mode, setMode] = React.useState<PreviewMode>('risk');
     const [open, setOpen] = React.useState(false);
@@ -93,27 +94,36 @@ export default function PrintableFeaturePreview({
     if (!simulation) return null;
 
     const { diagnostics } = simulation;
-    const affectedPercent = diagnostics.affectedFraction * 100;
-    const omittedSummary = t('printableFeaturePreview.omittedPixels', {
-        count: diagnostics.omittedPixelCount,
+    // The share of the image in areas nowhere as wide as the line width, after any cleanup.
+    const thinPercent =
+        diagnostics.sourceOpaquePixelCount > 0
+            ? (diagnostics.retainedRiskPixelCount / diagnostics.sourceOpaquePixelCount) * 100
+            : 0;
+    const thinSummary = t('printableFeaturePreview.tooThin', {
+        percentage: formatFixed(
+            thinPercent,
+            thinPercent > 0 && thinPercent < 1 ? 1 : 0,
+            i18n.resolvedLanguage
+        ),
     });
+    const summary = diagnostics.omitAtRiskPixels
+        ? `${thinSummary} · ${t('printableFeaturePreview.omittedPixels', {
+              count: diagnostics.omittedPixelCount,
+          })}`
+        : thinSummary;
 
     return (
         <AlertDialog open={open} onOpenChange={setOpen}>
             <div className={`flex min-h-7 items-center justify-between gap-3 ${className}`}>
                 <p
                     data-testid="printable-detail-summary"
+                    title={summary}
                     className="min-w-0 truncate text-[11px] text-muted-foreground"
                 >
                     <span className="sr-only">
                         {t('printableFeaturePreview.printableDetail')}:{' '}
                     </span>
-                    {t('printableFeaturePreview.flaggedSummary', {
-                        percentage: affectedPercent.toFixed(affectedPercent < 1 ? 1 : 0),
-                        omitted: diagnostics.omitAtRiskPixels
-                            ? omittedSummary
-                            : t('printableFeaturePreview.cleanupOff'),
-                    })}
+                    {summary}
                 </p>
                 <button
                     type="button"
@@ -138,10 +148,7 @@ export default function PrintableFeaturePreview({
 
                 <div className="flex items-center justify-between gap-3">
                     <p className="text-xs text-muted-foreground">
-                        {t('printableFeaturePreview.flaggedSummary', {
-                            percentage: affectedPercent.toFixed(affectedPercent < 1 ? 1 : 0),
-                            omitted: omittedSummary,
-                        })}
+                        {summary}
                         {diagnostics.lostColorCount > 0
                             ? t('printableFeaturePreview.omittedColors', {
                                   count: diagnostics.lostColorCount,

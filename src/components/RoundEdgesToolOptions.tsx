@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import React from 'react';
-import { Check, Loader, X } from 'lucide-react';
+import { Loader } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
@@ -101,31 +101,27 @@ export const ShapeEdgeOptionsShell: React.FC<ShellProps> = ({
                     )}
                 </p>
                 <Button
-                    size="icon"
+                    size="sm"
+                    variant="outline"
                     title={cancelLabel}
-                    aria-label={cancelLabel}
                     onClick={onCancel}
                     disabled={applying}
-                    className="h-8 w-8 border border-border bg-transparent text-foreground shadow-none hover:bg-muted"
+                    className="border-border bg-transparent hover:border-border hover:bg-muted"
                     data-testid={`${testIdPrefix}-cancel`}
                 >
-                    <X className="w-4 h-4" />
+                    {t('previewActions.cancel')}
                 </Button>
                 <Button
-                    size="icon"
-                    title={applyLabel}
+                    size="sm"
                     aria-label={applyLabel}
                     onClick={onApply}
                     disabled={disabled || !canApply}
                     aria-busy={applyAriaBusy}
-                    className="h-8 w-8 bg-primary hover:bg-primary/90 text-primary-foreground disabled:opacity-50"
+                    className="shadow-none"
                     data-testid={`${testIdPrefix}-apply`}
                 >
-                    {applying ? (
-                        <Loader className="w-4 h-4 animate-spin" />
-                    ) : (
-                        <Check className="w-4 h-4" />
-                    )}
+                    {applying && <Loader className="animate-spin" aria-hidden />}
+                    {t('previewActions.apply')}
                 </Button>
             </div>
         </div>

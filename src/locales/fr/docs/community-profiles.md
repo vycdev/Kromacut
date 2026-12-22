@@ -11,7 +11,7 @@ Les utilisateurs de Kromacut partagent des profils de filaments mesurés et des 
 
 ## Télécharger un profil
 
-1. Dans la peinture automatique, ouvrez le menu **Importer** de la barre d’outils des filaments et choisissez **Profils de la communauté…**. Lorsque la liste de filaments est vide, **Parcourir les profils de la communauté** ouvre la même liste.
+1. Dans la peinture automatique, ouvrez le menu **⋯** à côté du profil et choisissez **Profils de la communauté…**. Lorsque la liste de filaments est vide, **Parcourir les profils de la communauté** ouvre la même liste.
 2. Cherchez un profil par marque, gamme, couleur ou imprimante.
 3. Choisissez **Télécharger**. Kromacut l’enregistre dans vos profils et le sélectionne.
 
@@ -52,7 +52,7 @@ Un profil de la communauté est un bon point de départ, pas une garantie. Étal
 
 ## Partager vos mesures
 
-Tout le monde peut ajouter un profil ou une palette. Exportez le profil avec l’icône de téléchargement de la barre d’outils des filaments, puis suivez le [guide des contributeurs](https://github.com/vycdev/Kromacut/blob/develop/community/README.md) : il explique quelles informations de mesure consigner et comment ouvrir une pull request. Si vous ne pouvez pas ouvrir de pull request, utilisez le formulaire de ticket **Community filament profile** sur GitHub et joignez-y le fichier.
+Tout le monde peut ajouter un profil ou une palette. Exportez le profil avec **Exporter en fichier .kfil** dans le menu **⋯**, puis suivez le [guide des contributeurs](https://github.com/vycdev/Kromacut/blob/develop/community/README.md) : il explique quelles informations de mesure consigner et comment ouvrir une pull request. Si vous ne pouvez pas ouvrir de pull request, utilisez le formulaire de ticket **Community filament profile** sur GitHub et joignez-y le fichier.
 
 Chaque contribution est vérifiée automatiquement avant relecture : fichier lisible, informations de mesure complètes, valeurs plausibles et doublons. Une fois fusionnée, elle apparaît dans l’application sans mise à jour de celle-ci.
 

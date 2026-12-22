@@ -68,8 +68,8 @@ Built-in palettes are read-only; clone one to customize it. A downloaded supplie
 
 | Control                 | What to do                                                                                                                                     |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Create new palette      | Name it and add at least one enabled valid color. It becomes the only checked palette.                                                         |
-| Edit selected palette   | Changes a custom palette, not current image pixels. Apply quantization afterward.                                                              |
+| Create new palette      | Name it and add at least one enabled valid color. It becomes the only checked palette. **From image** adds the colors of an image with up to 256 colors, most used first. |
+| Edit palette            | Changes a custom palette, not current image pixels. Apply quantization afterward.                                                              |
 | Add                     | Adds a picker, hex field, and optional name. Valid entries use `#RGB` or `#RRGGBB`; invalid rows are omitted on Save.                          |
 | Optional color name     | Labels a color, for example a spool name. It does not change matching.                                                                         |
 | Eye toggle              | Disables a saved color without deleting it. At least one valid color must remain enabled.                                                      |
@@ -77,10 +77,10 @@ Built-in palettes are read-only; clone one to customize it. A downloaded supplie
 | Clone                   | Copies a non-Auto palette to an editable custom palette, preserving names and disabled flags.                                                  |
 | Import                  | **From file…** reads a `.kpal` file and reports imported, overwritten, duplicate, or renamed entries. Checks only the first imported palette when applicable. **Community palettes…** downloads a supplier palette. |
 | Export                  | Saves the selected custom palette as `.kpal`, including names and disabled colors. Clone built-ins first to export an editable copy.           |
-| Delete selected palette | Removes the saved palette and unchecks it; with nothing else checked, Palette returns to Auto. Does not erase image pixels.                    |
+| Delete palette          | Removes the saved palette and unchecks it; with nothing else checked, Palette returns to Auto. Does not erase image pixels.                    |
 | Save / Cancel           | Commits or discards the editor draft.                                                                                                          |
 
-Edit, Clone, Export and Delete act on one palette, so they are available while exactly one palette is checked. A selector label such as **My Spools (5/8)** means five enabled colors out of eight saved entries. Only enabled colors participate. Palettes and which of them are checked are saved locally; export backups before clearing app/browser storage. They are separate from [filament profiles](settings-and-controls#filament-profile-files).
+Edit, Clone, Export and Delete act on one palette, so they are available while exactly one palette is checked. Edit, Export and Delete are in the **⋯** menu. A selector label such as **My Spools (5/8)** means five enabled colors out of eight saved entries. Only enabled colors participate. Palettes and which of them are checked are saved locally; export backups before clearing app/browser storage. They are separate from [filament profiles](settings-and-controls#filament-profile-files).
 
 ## Image colors
 
@@ -118,7 +118,7 @@ Reference colors are approximate sRGB swatches from brand color charts, not cali
 
 ## Live brightness thresholds
 
-Below **Image colors**, the **Color thresholds** card has **Edit thresholds**, which maps image brightness to 2–64 colors. When the image already has 8 or fewer colors, the editor starts with those colors from darkest to brightest. Images that are not reduced yet start with black, gray and white.
+In the **Tools** card below **Image colors**, open **Color thresholds** to map image brightness to 2–64 colors. When the image already has 8 or fewer colors, the editor starts with those colors from darkest to brightest. Images that are not reduced yet start with black, gray and white.
 
 Drag the two-tone triangles, move a focused triangle with the arrow keys, or enter boundary values from 1 to 255. A pixel exactly on a boundary uses the brighter band. Set each color with its swatch or hex field, or choose a palette under **Saved / brand palettes** to use its colors from darkest to brightest. Raising **Number of colors** keeps your colors and blends new ones between them. Lowering it keeps the brightest color and drops colors from just below it. Changing the count, or choosing a palette with a different number of colors, spaces the boundaries evenly again. A typed count applies when you press Enter or leave the field; the field's arrows apply at once. **Space thresholds evenly** resets the boundaries, and each time the editor opens they start evenly spaced.
 

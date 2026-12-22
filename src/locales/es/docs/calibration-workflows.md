@@ -36,14 +36,14 @@ Una fila describe una bobina real, no un color deseado de imagen.
 | Convertir desde TD… | En el menú del chip de estado, convierte TD convencional de retroiluminación/litofanía con aproximadamente TD × 0,1 | Introduce TD aquí, no en HD. La conversión es estimada y sustituye la calibración de cuña. |
 | Añadir filamento / Quitar filamento | Añade o quita una bobina del conjunto | Pueden cambiar colores físicos disponibles y compatibilidad de evidencia. |
 
-Usa la barra de perfiles bajo **Filamentos** para mantener un conjunto nombrado sin cambios antes de registrar apariencia:
+Usa el menú de perfiles, **Guardar** y el menú **⋯** bajo **Filamentos** para mantener un conjunto nombrado sin cambios antes de registrar apariencia:
 
 - **Lista de perfiles:** carga un conjunto guardado. Cargar otro sustituye la lista de trabajo; guarda antes las ediciones que quieras conservar.
-- **Guardar perfil seleccionado:** sobrescribe sus filamentos con los valores de trabajo. Conserva pruebas y matrices, pero los registros incompatibles dejan de aplicarse.
+- **Guardar:** sobrescribe sus filamentos con los valores de trabajo. Conserva pruebas y matrices, pero los registros incompatibles dejan de aplicarse.
 - **Guardar como nuevo perfil:** crea un conjunto separado. Copia filas y mediciones de cuña, no historial de pruebas y matrices del antiguo.
 - **Renombrar:** cambia la etiqueta sin cambiar mediciones.
 - **Importar:** carga archivos de filamentos. **Exportar** respalda un perfil nombrado sin cambios pendientes, incluidas valoraciones y matrices, como `.kfil`. Escritorio abre Guardar como; web sigue el navegador.
-- **Eliminar perfil seleccionado:** quita el perfil y su evidencia. Exporta una copia antes si podrías necesitarlo.
+- **Eliminar perfil:** quita el perfil y su evidencia. Exporta una copia antes si podrías necesitarlo.
 
 **Cambios sin guardar** indica que el conjunto difiere del perfil. Guárdalo o sobrescríbelo antes de crear matriz o registrar prueba. Exportar con cambios crea un perfil de «ediciones sin guardar» sin historial anterior; no es copia completa de ese historial. Consulta [Formatos e importación de perfiles](settings-and-controls#filament-profile-files).
 

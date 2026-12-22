@@ -55,7 +55,7 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     await page.getByRole('option', { name: '3', exact: true }).click();
     await dialog.getByRole('combobox', { name: 'Palette Proof candidate count' }).click();
     await page.getByRole('option', { name: '2', exact: true }).click();
-    await expect(panel.getByText('20 × 28 mm / 3 targets / 2 candidates')).toBeVisible();
+    await expect(panel.getByText('20 × 28 mm · 3 targets · 2 candidates')).toBeVisible();
     await panel.getByRole('button', { name: 'Choose from image', exact: true }).click();
     await expect(panel).toHaveAttribute('data-screen', 'target-selection');
     const targetImage = panel.getByTestId('palette-proof-target-image');
@@ -130,7 +130,7 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     await panel.getByRole('button', { name: 'Use 1 chosen + 2 smart', exact: true }).click();
     await expect(panel).toHaveAttribute('data-screen', 'proof');
     await expect(panel.getByTestId('palette-proof-target-summary')).toContainText(
-        'Fitted / achievable · 1 chosen / 2 smart'
+        'Fitted / achievable · 1 chosen · 2 smart'
     );
     await expect
         .poll(() =>
@@ -146,7 +146,7 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     await page.getByRole('option', { name: '5', exact: true }).click();
     await dialog.getByRole('combobox', { name: 'Palette Proof candidate count' }).click();
     await page.getByRole('option', { name: '5', exact: true }).click();
-    await expect(panel.getByText('44 × 44 mm / 5 targets / 5 candidates')).toBeVisible();
+    await expect(panel.getByText('44 × 44 mm · 5 targets · 5 candidates')).toBeVisible();
     const firstProofRow = panel.getByTestId('palette-proof-map-target-1');
     await expect(firstProofRow.getByLabel('A1', { exact: true })).toBeVisible();
     await expect(firstProofRow.getByLabel('B1', { exact: true })).toBeVisible();
@@ -207,7 +207,7 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     // completed proof has a real continuation round to exercise below.
     await dialog.getByRole('combobox', { name: 'Palette Proof candidate count' }).click();
     await page.getByRole('option', { name: '4', exact: true }).click();
-    await expect(panel.getByText('36 × 44 mm / 5 targets / 4 candidates')).toBeVisible();
+    await expect(panel.getByText('36 × 44 mm · 5 targets · 4 candidates')).toBeVisible();
 
     const replacementDownloadPromise = page.waitForEvent('download');
     await page.getByTestId('download-palette-proof').click();
@@ -276,10 +276,10 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     await panel.getByRole('button', { name: 'Back to Palette Proof', exact: true }).click();
 
     await dialog.getByRole('combobox', { name: 'Palette Proof record' }).click();
-    await expect(page.getByText('Target set 1 / 1 round', { exact: true })).toBeVisible();
-    await expect(page.getByText('Target set 2 / new', { exact: true })).toBeVisible();
+    await expect(page.getByText('Target set 1 · 1 round', { exact: true })).toBeVisible();
+    await expect(page.getByText('Target set 2 · new', { exact: true })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('palette-proof-grouped-selector.png') });
-    await page.getByRole('option', { name: /^Set 2 \/ New targets \/ not saved$/ }).click();
+    await page.getByRole('option', { name: /^Set 2 · New targets · not saved$/ }).click();
     await expect(dialog.getByRole('tab', { name: 'Proof map' })).toHaveAttribute(
         'data-state',
         'active'
@@ -292,7 +292,7 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     expect(nextProofTargetIds).not.toEqual(firstProofTargetIds);
 
     await dialog.getByRole('combobox', { name: 'Palette Proof record' }).click();
-    await page.getByRole('option', { name: /^Set 1 \/ Initial \// }).click();
+    await page.getByRole('option', { name: /^Set 1 · Initial · / }).click();
     await dialog.getByRole('tab', { name: /Results/ }).click();
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -323,7 +323,7 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
         'This round keeps the previous best, nearby challengers, and at most one exploratory stack per target.'
     );
     await expect(dialog.getByRole('combobox', { name: 'Palette Proof record' })).toContainText(
-        'Set 1 / Continuation 1 / not saved'
+        'Set 1 · Continuation 1 · not saved'
     );
     await expect(dialog.getByTestId('download-palette-proof')).toBeVisible();
 
@@ -342,14 +342,12 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     const dialogZIndex = await dialog.evaluate((element) =>
         Number.parseInt(getComputedStyle(element).zIndex, 10)
     );
-    const previewToolbarZIndex = await page
-        .getByTestId('preview-render-mode-trigger')
-        .evaluate((element) => {
-            // The first ancestor that sets a stacking order: the toolbar's positioned wrapper.
-            let node = element.parentElement;
-            while (node && getComputedStyle(node).zIndex === 'auto') node = node.parentElement;
-            return Number.parseInt(node ? getComputedStyle(node).zIndex : '', 10);
-        });
+    const previewToolbarZIndex = await page.getByTestId('download-3d-model').evaluate((element) => {
+        // The first ancestor that sets a stacking order: the toolbar's positioned wrapper.
+        let node = element.parentElement;
+        while (node && getComputedStyle(node).zIndex === 'auto') node = node.parentElement;
+        return Number.parseInt(node ? getComputedStyle(node).zIndex : '', 10);
+    });
     expect(dialogZIndex).toBeGreaterThan(previewToolbarZIndex);
     expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)

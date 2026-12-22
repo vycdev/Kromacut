@@ -3,7 +3,15 @@ import { readFile } from 'node:fs/promises';
 import { decodeProject } from '../../src/lib/projectFile';
 import { openWithSample, SAMPLE_IMAGE_PATH } from './helpers/sampleImage';
 import { dropFile, makeRectsPngFile } from './helpers/testImages';
-import { currentSize, resizeApply, undoButton, chooseProjectAction } from './helpers/workspace';
+import {
+    currentSize,
+    resizeApply,
+    undoButton,
+    chooseProjectAction,
+    resizeToHalf,
+    scaleToHalf,
+    imageToolsApply,
+} from './helpers/workspace';
 
 interface HeldEncoding {
     holdNextEncoding: boolean;
@@ -60,7 +68,7 @@ async function reloadAs(page: Page, platform: string) {
     // Whatever the reload restored, continue on the 1024×1024 sample.
     await page.getByTestId('image-file-input').setInputFiles(SAMPLE_IMAGE_PATH);
     await expect(currentSize(page)).toContainText('1024 × 1024');
-    await expect(resizeApply(page)).toBeEnabled();
+    await expect(imageToolsApply(page)).toBeEnabled();
 }
 
 test.beforeEach(async ({ page }) => {
@@ -82,7 +90,7 @@ test.beforeEach(async ({ page }) => {
     // A new image starts a new project, so each test begins with an empty history.
     await page.getByTestId('image-file-input').setInputFiles(await image(page, 64));
     await expect(currentSize(page)).toContainText('64 × 64');
-    await expect(resizeApply(page)).toBeEnabled();
+    await expect(imageToolsApply(page)).toBeEnabled();
     await expect(undoButton(page)).toBeDisabled();
 });
 
@@ -90,7 +98,7 @@ for (const modifier of ['Control', 'Meta']) {
     test(`@smoke ${modifier}+Z uses 2D history and respects fields, drafts, crop and 3D`, async ({
         page,
     }) => {
-        await resizeApply(page).click();
+        await resizeToHalf(page);
         await expect(currentSize(page)).toContainText('32 × 32');
         await blur(page);
         await page.keyboard.press(`${modifier}+z`);
@@ -151,7 +159,7 @@ test('@smoke Ctrl+Y redoes in 2D, respects fields and follows the physical Y key
     // Pin a Windows platform so the test does not depend on the host OS.
     await reloadAs(page, 'Win32');
     const redo = page.locator('button[aria-label="Redo"]');
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(currentSize(page)).toContainText('512 × 512');
     await blur(page);
     await page.keyboard.press('Control+z');
@@ -193,7 +201,7 @@ test('@smoke Ctrl+Y redoes in 2D, respects fields and follows the physical Y key
 test('@smoke Ctrl+Y does not redo on macOS', async ({ page }) => {
     await reloadAs(page, 'MacIntel');
     const redo = page.locator('button[aria-label="Redo"]');
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(currentSize(page)).toContainText('512 × 512');
     await blur(page);
     await page.keyboard.press('Meta+z');
@@ -213,14 +221,14 @@ for (const operation of ['quantize', 'dedither']) {
     }) => {
         const input = page.getByTestId('image-file-input');
         const rejectedFile = await image(page, 48);
+        await scaleToHalf(page);
+        await expect(resizeApply(page)).toBeEnabled();
         await holdNextEncoding(page);
         await page.getByTestId(`${operation}-apply`).click();
         await waitForEncoding(page);
         await expect(input).toBeDisabled();
         await expect(resizeApply(page)).toBeDisabled();
-        await expect(
-            page.getByRole('button', { name: 'Edit thresholds', exact: true })
-        ).toBeDisabled();
+        await expect(page.getByTestId('threshold-open')).toBeDisabled();
         await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
         await expect(
             page.getByRole('button', { name: 'Remove image', exact: true })
@@ -237,9 +245,7 @@ for (const operation of ['quantize', 'dedither']) {
         await expect(currentSize(page)).toContainText('64 × 64');
         await releaseEncoding(page);
         await expect(input).toBeEnabled();
-        await expect(
-            page.getByRole('button', { name: 'Edit thresholds', exact: true })
-        ).toBeEnabled();
+        await expect(page.getByTestId('threshold-open')).toBeEnabled();
         await expect(page.getByTestId(`${operation}-apply`)).toBeEnabled();
         // The processing result is the only step: the refused files added none.
         await page.getByRole('button', { name: 'Undo', exact: true }).click();
@@ -252,7 +258,7 @@ for (const replacement of ['import', 'quantize', 'dedither']) {
     test(`@smoke late resize is discarded after ${replacement}`, async ({ page }) => {
         const file = await image(page, 48);
         await holdNextEncoding(page);
-        await resizeApply(page).click();
+        await resizeToHalf(page);
         await waitForEncoding(page);
         if (replacement === 'import') {
             await page.getByTestId('image-file-input').setInputFiles(file);
@@ -278,7 +284,7 @@ for (const replacement of ['import', 'quantize', 'dedither']) {
         await page.evaluate(() => {
             (window as unknown as HeldEncoding).holdNextEncoding = false;
         });
-        await expect(resizeApply(page)).toBeEnabled();
+        await expect(imageToolsApply(page)).toBeEnabled();
         await expect(currentSize(page)).toContainText(
             replacement === 'import' ? '48 × 48' : '64 × 64'
         );
@@ -300,7 +306,7 @@ for (const reenter of [false, true]) {
         const redo = page.locator('button[aria-label="Redo"]');
         await page.getByRole('button', { name: 'Crop', exact: true }).click();
         await holdNextEncoding(page);
-        await page.getByRole('button', { name: 'Save crop', exact: true }).click();
+        await page.getByRole('button', { name: 'Apply crop', exact: true }).click();
         await waitForEncoding(page);
         await page.getByRole('button', { name: 'Cancel crop', exact: true }).click();
         // An older save must not land in a later crop session either.
@@ -552,7 +558,7 @@ for (const operation of ['quantize', 'dedither']) {
 test('@smoke Ctrl+Z ignores an open select list and follows the physical Z key', async ({
     page,
 }) => {
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(currentSize(page)).toContainText('32 × 32');
     await page.getByRole('combobox').first().click();
     await expect(page.getByRole('listbox')).toBeVisible();
@@ -644,7 +650,7 @@ test('@smoke a resize clicked while a stroke is still saving is saved as a resiz
     await waitForEncoding(page);
 
     // Resize waits for the stroke to land, then records its step from the stroke's image.
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await releaseEncoding(page);
     await expect(currentSize(page)).toContainText('32 × 32');
 

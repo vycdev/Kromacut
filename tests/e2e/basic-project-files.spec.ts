@@ -9,11 +9,11 @@ import {
     initAppStorage,
     openAutoPaintTab,
     redoButton,
-    resizeApply,
     swatchTitles,
     undoButton,
     chooseProjectAction,
     renameProject,
+    resizeToHalf,
 } from './helpers/workspace';
 import { build3DModel } from './helpers/model3d';
 import { downloadedPalette, routeCommunityCatalog } from './helpers/community';
@@ -176,7 +176,7 @@ test('@smoke a corrupt project image leaves the current workspace and history in
     await page.getByTestId('image-file-input').setInputFiles(source);
     await expect(canvasSize(page, '15 × 11 px')).toBeVisible();
     // A resize leaves a step to undo.
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(canvasSize(page, '8 × 6 px')).toBeVisible();
     await openProjectArchive(
         page,
@@ -504,7 +504,7 @@ test('@smoke projects save undo steps as edits and rebuild them exactly on Undo 
 
     // Resize (Sharp), quantize, resize (Smooth), then undo the last resize.
     await page.getByTestId('image-resize-mode-sharp').click();
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(size('20×15')).toBeVisible();
     const resized = await settledImageState(page);
     const apply = page.getByTestId('quantize-apply');
@@ -515,7 +515,7 @@ test('@smoke projects save undo steps as edits and rebuild them exactly on Undo 
     await expect(apply).toBeEnabled();
     const quantized = await settledImageState(page);
     await page.getByTestId('image-resize-mode-smooth').click();
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(size('10×8')).toBeVisible();
     const shrunk = await settledImageState(page);
     await undoButton(page).click();
@@ -593,7 +593,7 @@ test('@smoke a new image asks before replacing unsaved changes', async ({ page }
     // Loading an image alone is not an unsaved change.
     await input.setInputFiles(await image(page, 22, 16));
     await expect(size('22×16')).toBeVisible();
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(size('11×8')).toBeVisible();
 
     const dialog = page.getByTestId('unsaved-project-dialog');
@@ -615,7 +615,7 @@ test('@smoke a new image asks before replacing unsaved changes', async ({ page }
     await expect(size('13×7')).toBeVisible();
     await expect(undoButton(page)).toBeDisabled();
 
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(size('7×4')).toBeVisible();
     // While cropping the project can't be saved: the dialog says so and offers only the others.
     await page.getByRole('button', { name: 'Crop', exact: true }).click();
@@ -734,9 +734,9 @@ test('@smoke an edit after Undo replaces saved redo steps and counts as unsaved'
     await input.setInputFiles(await image(page, 40, 30));
     const size = (text: string) => canvasSize(page, `${text.replace('×', ' × ')} px`);
     await expect(size('40×30')).toBeVisible();
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(size('20×15')).toBeVisible();
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(size('10×8')).toBeVisible();
     await undoButton(page).click();
     await expect(size('20×15')).toBeVisible();
@@ -746,7 +746,7 @@ test('@smoke an edit after Undo replaces saved redo steps and counts as unsaved'
 
     // Another edit replaces the saved redo step; Undo then leaves as many steps as were saved.
     await page.getByTestId('image-resize-mode-sharp').click();
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(size('10×8')).toBeVisible();
     await undoButton(page).click();
     await expect(size('20×15')).toBeVisible();
@@ -760,7 +760,7 @@ test('@smoke Undo after Remove image rebuilds an opened project step', async ({ 
     const size = (text: string) => canvasSize(page, `${text.replace('×', ' × ')} px`);
     await expect(size('40×30')).toBeVisible();
     for (const next of ['20×15', '10×8', '5×4']) {
-        await resizeApply(page).click();
+        await resizeToHalf(page);
         await expect(size(next)).toBeVisible();
     }
     await undoButton(page).click();
@@ -798,7 +798,7 @@ test('@smoke removing the image of a project opened at its first step leaves not
     await input.setInputFiles(await image(page, 40, 30));
     const size = (text: string) => canvasSize(page, `${text.replace('×', ' × ')} px`);
     await expect(size('40×30')).toBeVisible();
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(size('20×15')).toBeVisible();
     await undoButton(page).click();
     await expect(size('40×30')).toBeVisible();

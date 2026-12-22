@@ -13,7 +13,7 @@ Diese Anleitung führt durch ein typisches Projekt vom Laden des Bildes bis zum 
 
 Ist kein Bild geladen, zeigt die 2D-Vorschau einen Ablagebereich. Ziehe ein Bild darauf oder klicke auf **Bild auswählen**. Wenn du dich zuerst umsehen möchtest, klicke auf **Beispiel ausprobieren**, um das Kromacut-Logo zu laden. Später startet die Schaltfläche **Datei auswählen** in der Vorschau-Werkzeugleiste ein neues Projekt mit einem anderen Bild. Hat das aktuelle Bild oder sein Rückgängig-Verlauf ungespeicherte Änderungen, fragt Kromacut zuerst, ob du **Projekt speichern…**, **Nicht speichern** oder **Abbrechen** wählen willst.
 
-Nach dem Laden kannst du mit dem Mausrad zoomen und durch Ziehen den Ausschnitt verschieben. Bei transparenten Bildern macht die Schachbrett-Schaltfläche durchsichtige Bereiche leichter erkennbar.
+Nach dem Laden kannst du mit dem Mausrad zoomen und durch Ziehen den Ausschnitt verschieben. Bei transparenten Bildern erscheint dahinter ein Schachbrettmuster. Die Schachbrett-Schaltfläche schaltet es ein oder aus.
 
 ## Das Bild anpassen
 
@@ -27,7 +27,7 @@ Ist das Bild deutlich größer als die Details, die du drucken möchtest, verkle
 
 ## Farben reduzieren
 
-Im Bereich **Farbquantisierung**:
+Im Bereich **Farben reduzieren**:
 
 1. Lass **Palette** auf **Automatisch**, sofern du noch keine bestimmte Palette verwenden möchtest.
 2. Beginne mit **Anzahl der Farben: 16**. Ein niedrigerer Wert erzeugt weniger Ausgangsfarbbereiche, ein höherer erhält mehr Details in der Vorschau. Bei der Autofärbung ist dies nicht die Anzahl der Spulen oder Wechsel.

@@ -68,8 +68,8 @@ Las paletas integradas son de solo lectura; clona una para personalizarla. Una p
 
 | Control | Qué hacer |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Crear paleta | Ponle nombre y añade al menos un color válido activado. Queda como la única paleta marcada. |
-| Editar paleta seleccionada | Cambia una paleta personalizada, no los píxeles actuales. Aplica después la cuantización. |
+| Crear paleta | Ponle nombre y añade al menos un color válido activado. Queda como la única paleta marcada. **De la imagen** añade los colores de una imagen de hasta 256 colores, primero los más usados. |
+| Editar paleta | Cambia una paleta personalizada, no los píxeles actuales. Aplica después la cuantización. |
 | Añadir | Añade selector, campo hexadecimal y nombre opcional. Valores válidos: `#RGB` o `#RRGGBB`; las filas no válidas se omiten al guardar. |
 | Nombre opcional del color | Etiqueta un color, por ejemplo con el nombre de la bobina. No cambia la correspondencia. |
 | Icono de ojo | Desactiva un color guardado sin borrarlo. Debe quedar al menos uno válido activado. |
@@ -77,10 +77,10 @@ Las paletas integradas son de solo lectura; clona una para personalizarla. Una p
 | Clonar | Copia una paleta distinta de Auto a una personalizada editable, conservando nombres y estados desactivados. |
 | Importar | **Desde archivo…** lee un `.kpal` e informa de entradas importadas, sobrescritas, duplicadas o renombradas. Marca solo la primera importada cuando procede. **Paletas de la comunidad…** descarga una paleta de proveedor. |
 | Exportar | Guarda la paleta personalizada seleccionada como `.kpal`, con nombres y colores desactivados. Clona las integradas antes de exportar una copia editable. |
-| Eliminar paleta seleccionada | Quita la paleta guardada y la desmarca; si no queda otra marcada, Paleta vuelve a Auto. No borra píxeles. |
+| Eliminar paleta | Quita la paleta guardada y la desmarca; si no queda otra marcada, Paleta vuelve a Auto. No borra píxeles. |
 | Guardar / Cancelar | Confirma o descarta el borrador del editor. |
 
-Editar, Clonar, Exportar y Eliminar actúan sobre una sola paleta, así que están disponibles mientras haya exactamente una paleta marcada. Una etiqueta como **Mis bobinas (5/8)** significa cinco colores activados de ocho guardados. Solo participan los activados. Las paletas y cuáles están marcadas se guardan localmente; exporta copias antes de borrar datos de la aplicación o navegador. Son independientes de los [perfiles de filamentos](settings-and-controls#filament-profile-files).
+Editar, Clonar, Exportar y Eliminar actúan sobre una sola paleta, así que están disponibles mientras haya exactamente una paleta marcada. Editar, Exportar y Eliminar están en el menú **⋯**. Una etiqueta como **Mis bobinas (5/8)** significa cinco colores activados de ocho guardados. Solo participan los activados. Las paletas y cuáles están marcadas se guardan localmente; exporta copias antes de borrar datos de la aplicación o navegador. Son independientes de los [perfiles de filamentos](settings-and-controls#filament-profile-files).
 
 ## Colores de la imagen
 
@@ -118,7 +118,7 @@ Los colores de referencia son muestras sRGB aproximadas de las cartas de colores
 
 ## Umbrales de brillo en directo
 
-Bajo **Colores de la imagen**, la tarjeta **Umbrales de color** incluye **Editar umbrales**, que asigna el brillo de la imagen a entre 2 y 64 colores. Si la imagen ya tiene 8 colores o menos, el editor empieza con esos colores, del más oscuro al más claro. Las imágenes que aún no se han reducido empiezan con negro, gris y blanco.
+En la tarjeta **Herramientas**, bajo **Colores de la imagen**, abre **Umbrales de color** para asignar el brillo de la imagen a entre 2 y 64 colores. Si la imagen ya tiene 8 colores o menos, el editor empieza con esos colores, del más oscuro al más claro. Las imágenes que aún no se han reducido empiezan con negro, gris y blanco.
 
 Arrastra los triángulos bicolores, mueve con las flechas del teclado el triángulo que tenga el foco o escribe valores de límite del 1 al 255. Un píxel justo en un límite pasa a la banda más clara. Define cada color con su muestra o su campo hexadecimal, o elige una paleta en **Paletas guardadas / de marca** para usar sus colores del más oscuro al más claro. Al subir el **Número de colores** se conservan tus colores y se mezclan otros nuevos entre ellos. Al bajarlo se conserva el color más claro y se quitan los colores que quedan justo por debajo de él. Cambiar el número, o elegir una paleta con otro número de colores, vuelve a espaciar los límites uniformemente. Un número escrito se aplica al pulsar Intro o al salir del campo; las flechas del campo lo aplican al instante. **Espaciar umbrales uniformemente** restablece los límites, y cada vez que se abre el editor empiezan espaciados uniformemente.
 

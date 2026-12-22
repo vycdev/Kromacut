@@ -11,7 +11,7 @@ Utilizatorii Kromacut distribuie profiluri de filament măsurate și paletare de
 
 ## Descărcarea unui profil
 
-1. În colorarea automată, deschide meniul **Importă profil** din bara de filamente și alege **Profiluri ale comunității…**. Când lista de filamente este goală, **Răsfoiește profilurile comunității** deschide aceeași listă.
+1. În colorarea automată, deschide meniul **⋯** de lângă profil și alege **Profiluri ale comunității…**. Când lista de filamente este goală, **Răsfoiește profilurile comunității** deschide aceeași listă.
 2. Caută un profil după marcă, gamă de produse, culoare sau imprimantă.
 3. Alege **Descarcă**. Kromacut îl salvează în profilurile tale și îl selectează.
 
@@ -52,7 +52,7 @@ Un profil al comunității este un bun punct de plecare, nu o garanție. Calibre
 
 ## Distribuirea măsurătorilor tale
 
-Oricine poate adăuga un profil sau o paletă. Exportă profilul cu pictograma de descărcare din bara de filamente, apoi urmează [ghidul pentru contribuitori](https://github.com/vycdev/Kromacut/blob/develop/community/README.md): explică ce detalii de măsurare trebuie notate și cum deschizi un pull request. Dacă nu poți deschide un pull request, folosește formularul de issue **Community filament profile** de pe GitHub și atașează fișierul acolo.
+Oricine poate adăuga un profil sau o paletă. Exportă profilul cu **Exportă ca fișier .kfil** din meniul **⋯**, apoi urmează [ghidul pentru contribuitori](https://github.com/vycdev/Kromacut/blob/develop/community/README.md): explică ce detalii de măsurare trebuie notate și cum deschizi un pull request. Dacă nu poți deschide un pull request, folosește formularul de issue **Community filament profile** de pe GitHub și atașează fișierul acolo.
 
 Fiecare contribuție este verificată automat înainte de revizuire: fișier lizibil, detalii de măsurare complete, valori plauzibile și duplicate. După ce o contribuție este integrată, apare în aplicație fără o actualizare a aplicației.
 

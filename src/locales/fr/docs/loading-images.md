@@ -24,8 +24,10 @@ Kromacut démarre sans image, et les outils d’image apparaissent une fois qu�
 | Molette | Zoome autour du pointeur. Cela change uniquement la vue, pas la résolution ni les dimensions d’impression. Les boutons dans le coin zooment aussi, et **Ajuster l’image à la vue** affiche de nouveau l’image entière. Sur un écran tactile, pincez pour zoomer. |
 | Glisser avec le bouton gauche | Déplace la vue lorsqu’aucun outil de retouche n’est actif. |
 | Glisser avec le bouton central | Déplace la vue même lorsqu’un outil de retouche est actif. |
-| Afficher/masquer le damier | Affiche un motif derrière les pixels transparents. Ce motif ne fait partie ni de l’image ni de l’impression. |
-| Badge des dimensions de l’image | Affiche les dimensions en pixels. Pendant le recadrage, affiche aussi les dimensions proposées. |
+| Afficher/masquer le damier | Affiche un motif derrière les pixels transparents. Ce motif ne fait partie ni de l’image ni de l’impression. S’active de lui-même pour les images avec des parties transparentes. |
+| Badge des dimensions de l’image | Affiche les dimensions en pixels et la taille d’impression de la zone visible avec la **Taille des pixels** actuelle. |
+| Original | Maintenez le bouton pour voir l’image ouverte à la place de vos modifications. Apparaît après la première modification et ne change rien. |
+| Pourcentage de zoom | Ouvre un menu avec 50 % à 400 %, **Ajuster** et **Grille de pixels**, qui trace des lignes entre les pixels à partir de 800 %. |
 
 L’aperçu conserve les bords nets des pixels au lieu de les lisser. Zoomez pour repérer les pixels isolés et les détails étroits.
 
@@ -37,13 +39,13 @@ _Les dimensions schématiques illustrent la relation, pas une taille d’impress
 
 ### Recadrer
 
-Cliquez sur **Recadrer**, faites glisser la sélection ou ses poignées de coin et de bord, puis choisissez **Enregistrer le recadrage**. **Annuler le recadrage** ou **Échap** laisse l’image inchangée. L’enregistrement conserve le rectangle sélectionné à la résolution des pixels de l’image.
+Cliquez sur **Recadrer**, choisissez une forme (**Libre**, **1:1**, **4:3**, **16:9** ou **3:4**), puis faites glisser la sélection ou ses poignées de coin et de bord. La taille affichée près de la sélection est celle que vous obtiendrez. Choisissez ensuite **Appliquer le recadrage**. **Annuler** ou **Échap** laisse l’image inchangée. Le recadrage conserve le rectangle sélectionné à la résolution des pixels de l’image.
 
 Retirez les marges inutiles avant la réduction des couleurs pour qu’elles ne concurrencent pas le sujet dans la palette. Le recadrage est rectangulaire ; utilisez la transparence pour un arrière-plan irrégulier.
 
 ### Redimensionner l’image
 
-L’**Échelle** va de **1 % à 100 %**, avec **50 %** par défaut. **Actuel** et **Après redimensionnement** affichent les dimensions avant validation. Cliquez sur **Appliquer** pour réduire l’image. 100 %, ou une valeur arrondie aux mêmes dimensions, ne change rien. La flèche de réinitialisation rétablit le pourcentage, pas l’image.
+L’**Échelle** va de **1 % à 100 %** et commence à **100 %**, ce qui ne change rien. Vous pouvez aussi saisir une **Largeur** ou une **Hauteur** en pixels ; l’autre côté suit. La ligne au-dessus d’**Appliquer** montre la taille avant et après. Cliquez sur **Appliquer** pour réduire l’image. La flèche de réinitialisation revient à 100 % ; elle ne restaure pas l’image.
 
 Choisissez comment les pixels sont combinés. **Lisse**, l’option par défaut, mélange les pixels voisins. Il convient aux photos, mais peut introduire des couleurs mélangées sur les bords et de la transparence partielle : redimensionnez donc avant la quantification, ou réduisez de nouveau les couleurs après. **Net** donne à chaque nouveau pixel la couleur exacte la plus fréquente dans la zone qu’il couvre, et n’ajoute donc jamais de couleur. Utilisez-le sur des images dont les couleurs sont déjà réduites ; les photos ressortent plus crénelées. Kromacut mémorise ce choix sur cet appareil, et les deux méthodes fonctionnent de la même façon dans tous les navigateurs. Des applications répétées redimensionnent l’image déjà réduite : deux applications à 50 % laissent 25 % de la largeur et de la hauteur initiales. Utilisez Annuler pour restaurer les détails plutôt que de tenter de les agrandir ici.
 
@@ -61,7 +63,7 @@ Réduire les dimensions en pixels allège les calculs et la géométrie. Modifie
 
 | Outil ou champ | Fonctionnement | Effet sur l’impression |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Pinceau | Faites glisser pour peindre des pixels opaques. Le diamètre va de 1 à 64 pixels de l’image, avec 4 par défaut. | Répare les contours, relie des zones ou épaissit les détails. Le curseur montre son emprise. |
+| Pinceau | Faites glisser pour peindre des pixels opaques. Le diamètre va de 1 à 64 pixels de l’image, avec 4 par défaut. Saisissez la taille, ou appuyez sur **[** et **]** pour la modifier. | Répare les contours, relie des zones ou épaissit les détails. Le curseur montre son emprise. |
 | Gomme | Utilise le même réglage de taille, mais écrit des pixels entièrement transparents. | Retire de la matière de la forme et peut créer des trous ou séparer des morceaux. |
 | Remplissage | Remplace la zone cliquée correspondant exactement à ses valeurs RVB et alpha. Les connexions se font par les bords, pas les diagonales. | Recolore une seule zone connectée, pas toutes les occurrences de la couleur. Aucun réglage de tolérance photographique. |
 | Prélever une couleur dans l’image | Prélève un pixel source non transparent et active le pinceau. | Réutilise une couleur de l’image sous-jacente, pas l’effet d’un réglage non appliqué. |
@@ -80,7 +82,7 @@ Chaque trait modifié, remplissage ou placement de texte constitue une étape de
 
 **Bordure**, à côté de **Recadrer** dans la barre d’outils de l’aperçu, trace une bordure d’une seule couleur le long du bord de la forme : partout où un pixel coloré touche un pixel entièrement transparent. Elle suit les contours irréguliers et les contours des trous. Tout ce qui est hors de l’image compte comme transparent : une image sans transparence reçoit donc un cadre.
 
-Tant que l’outil Bordure est ouvert, l’image affiche un aperçu du résultat et rien ne change encore. Le bouton coche applique la bordure en une seule étape d’annulation et ferme l’outil ; X ou **Échap** le ferme sans modification. Bordure, Recadrer et les outils de retouche s’utilisent un à la fois.
+Tant que l’outil Bordure est ouvert, l’image affiche un aperçu du résultat et rien ne change encore. **Appliquer** applique la bordure en une seule étape d’annulation et ferme l’outil ; **Annuler** ou **Échap** le ferme sans modification. Bordure, Recadrer et les outils de retouche s’utilisent un à la fois.
 
 | Réglage | Fonctionnement | Effet sur l’impression |
 | --- | --- | --- |
@@ -97,7 +99,7 @@ Bordure travaille sur l’image sous-jacente, pas sur les réglages non appliqu�
 
 **Arrondir les bords**, dans la barre d'outils de l'aperçu après **Bordure**, arrondit les coins et les marches le long du bord de la forme : partout où un pixel coloré touche un pixel entièrement transparent. Tout ce qui est hors de l'image compte comme transparent : une image sans transparence voit donc ses quatre coins arrondis, et une forme qui touche le bord de l'image s'arrondit là où elle le rencontre. Le canevas ne s'agrandit jamais.
 
-Tant qu'Arrondir les bords est ouvert, l'image affiche un aperçu du résultat et rien ne change encore. Le bouton de validation l'applique en une seule étape d'annulation et ferme l'outil ; X ou **Échap** le ferme sans modification. Arrondir les bords, Bordure, Recadrer et les outils de retouche s'utilisent un à la fois.
+Tant qu'Arrondir les bords est ouvert, l'image affiche un aperçu du résultat et rien ne change encore. **Appliquer** l'applique en une seule étape d'annulation et ferme l'outil ; **Annuler** ou **Échap** le ferme sans modification. Arrondir les bords, Bordure, Recadrer et les outils de retouche s'utilisent un à la fois.
 
 | Réglage | Fonctionnement | Effet sur l'impression |
 | --- | --- | --- |
@@ -116,7 +118,7 @@ Il n’existe pas de sélection automatique du sujet ni de suppression d’arri�
 
 ## Annuler, télécharger et vider
 
-**Annuler** et **Rétablir** parcourent les modifications validées de l’image : recadrage, redimensionnement, application des réglages, quantification, détramage, modifications d’échantillons et retouches. Ils ne conservent pas l’historique de chaque réglage ou mouvement de curseur. Une nouvelle modification efface la branche de rétablissement, et une nouvelle image démarre un historique vierge. Kromacut garde aussi sur cet appareil une copie de récupération de l’image de travail et de jusqu’à ses 30 dernières étapes d’annulation et de rétablissement, qui reviennent après un plantage ou un rechargement. Les très grandes images gardent moins d’étapes, et les fenêtres privées ne gardent que l’image actuelle. Cette copie n’est pas une sauvegarde et disparaît si les données de l’application ou du navigateur sont effacées ; téléchargez l’image si vous voulez la conserver.
+**Annuler** et **Rétablir** parcourent les modifications validées de l’image : recadrage, redimensionnement, application des réglages, quantification, détramage, modifications d’échantillons et retouches. Ils ne conservent pas l’historique de chaque réglage ou mouvement de curseur. Une nouvelle modification efface la branche de rétablissement, et une nouvelle image démarre un historique vierge. Kromacut garde aussi sur cet appareil une copie de récupération de l’image de travail et de jusqu’à ses 30 dernières étapes d’annulation et de rétablissement, qui reviennent après un plantage ou un rechargement. Les très grandes images gardent moins d’étapes, et les fenêtres privées ne gardent que l’image actuelle. Cette copie n’est pas une sauvegarde et disparaît si les données de l’application ou du navigateur sont effacées ; téléchargez l’image si vous voulez la conserver. Le bouton **Historique** de la barre d’outils 2D liste chaque étape par son nom ; choisissez-en une pour y revenir ou y avancer.
 
 **Télécharger l’image** enregistre l’image de travail sous-jacente en PNG à sa résolution en pixels. Le zoom, le damier, les poignées de recadrage et les brouillons de texte sont exclus. Validez le texte et **Appliquez les réglages** d’abord pour les inclure. Sur ordinateur, une boîte d’enregistrement s’ouvre ; dans le navigateur, l’emplacement dépend des paramètres de téléchargement.
 

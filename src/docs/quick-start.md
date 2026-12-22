@@ -13,7 +13,7 @@ This guide walks through a typical project from image loading to export.
 
 When no image is loaded, the 2D preview shows a drop zone. Drag an image onto it or click **Choose image**. To explore first, click **Try a sample** to load the Kromacut logo. Later, the **Choose file** button in the preview toolbar starts a new project with another image. If the current image or its undo history has unsaved changes, Kromacut first asks whether to **Save project…**, **Don't save**, or **Cancel**.
 
-After loading, use the mouse wheel to zoom and drag the preview to pan. If the image has transparency, the checkerboard button can make transparent areas easier to see.
+After loading, use the mouse wheel to zoom and drag the preview to pan. If the image has transparency, a checker pattern shows behind it. The checkerboard button turns the pattern on or off.
 
 ## Adjust the image
 
@@ -27,7 +27,7 @@ If the image is much larger than the detail you want to print, use **Resize imag
 
 ## Reduce colors
 
-In **Quantization settings**:
+In **Reduce colors**:
 
 1. Leave **Palette** on **Auto** unless you already have a specific palette in mind.
 2. Start with **Number of colors** set to **16**. Lower it for fewer source color regions, or raise it if the preview needs more detail. In Auto-paint, this count is not the number of spools or swaps.
@@ -40,7 +40,7 @@ Use the **Image colors** panel to inspect the result. Hover over a swatch to see
 
 If color reduction leaves isolated speckles, use **Dedither** as a denoising pass. It is especially useful because individual stray pixels in the 2D image can become individual bits of geometry in the 3D model.
 
-Start with the default **Weight** and **Passes**, then click **Apply**. Increase passes only when the image still has too many isolated pixels after one pass.
+Start with the default **Strength** and **Passes**, then click **Apply**. Increase passes only when the image still has too many isolated pixels after one pass.
 
 To check whether thin lines and small regions are wide enough to print, open the **Nozzle size preview**. **Merge narrow regions** there gives regions too narrow for the line width a neighboring color. See [Nozzle size preview](dedithering-cleanup#nozzle-size-preview).
 

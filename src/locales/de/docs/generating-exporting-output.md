@@ -42,7 +42,7 @@ Ein neu berechneter Stapel der Autofärbung ist nicht dasselbe wie ein neu erste
 
 Der 3MF-Export erhält in der Autofärbung möglichst die tatsächlichen Filamentfarben. Prüfe vor dem Drucken trotzdem die Zuweisungen im Slicer.
 
-Eine Vorschau der Autofärbung kann Dutzende Mischfarben aus nur wenigen tatsächlichen Spulen zeigen. Die 3MF-Datei weist den physischen Schichten diese echten Filamente zu, nicht je ein Material pro vorhergesagter Mischung. Deshalb kann die normale Filamentfarbansicht eines Slicers anders aussehen als Kromacuts Ansicht **Simuliert**, ohne dass Materialzuweisungen falsch sind. Vergleiche zur Kontrolle der Zuweisungen mit den **physischen** Farben.
+Eine Vorschau der Autofärbung kann Dutzende Mischfarben aus nur wenigen tatsächlichen Spulen zeigen. Die 3MF-Datei weist den physischen Schichten diese echten Filamente zu, nicht je ein Material pro vorhergesagter Mischung. Deshalb kann die normale Filamentfarbansicht eines Slicers anders aussehen als Kromacuts Ansicht **Mischfarben**, ohne dass Materialzuweisungen falsch sind. Vergleiche zur Kontrolle der Zuweisungen mit den **Filamentfarben**.
 
 STL enthält keine Filamentfarben oder automatischen Spulenzuweisungen. Verwende den kopierten Wechselplan mit den Farbwechselfunktionen des Slicers. Auch eine 3MF-Datei ist weiterhin ein Modell und kein direkt ausführbarer G-Code: Wähle Drucker, Düse, Filamentprofile, Temperaturen und Geschwindigkeiten selbst und slice das Modell anschließend. Ein sehr detailreiches Modell, etwa ein großes Foto mit vielen Farben, kann für STL zu detailreich sein; lade stattdessen 3MF herunter.
 
@@ -60,12 +60,12 @@ Der Bereich **Druckanweisungen** enthält:
 
 - Empfohlene Wandschleifen, Füllung, Schichthöhe und Höhe der ersten Schicht.
 - **Mit Farbe beginnen**.
-- Einen **Farbwechselplan** mit Schichtnummern und ungefähren Höhen.
+- Einen **Farbwechselplan** mit Schichtnummern und ungefähren Höhen. Nach dem Erstellen kannst du jeden Wechsel beim Drucken abhaken; die Häkchen verschwinden, wenn sich der Plan ändert.
 - Eine Schaltfläche **Kopieren** für den vollständigen Plan als Klartext.
 - Einen Kasten **Basisschicht**, der das Basisfilament nennt, wenn die Autofärbung eine [Basisschicht](auto-paint#base-layer) verwendet.
 - Einen Kasten **Füllung**, der das Füllfilament nennt, wenn die Autofärbung eine [Füllung](auto-paint#filler-for-hidden-material) verwendet. Beim Flachdruck und bei Stapeln pro Region heißt ihr 3MF-Objekt Filler, oder sie teilt sich ein Objekt mit einem sichtbaren Filament derselben Sorte. Bei der gemeinsamen Wechselfolge gibt es keinen Kasten: Der Wechselplan enthält die Füllung.
 
-Nutze den kopierten Plan neben der Slicer-Vorschau. Die Schichtnummern hängen von **Schichthöhe** und **Erste Schicht** ab; halte diese Werte daher konsistent.
+Nutze den kopierten Plan neben der Slicer-Vorschau. Die Schichtnummern hängen von **Schichthöhe** und **Erste Schicht** ab; halte diese Werte daher konsistent. Nach einem 3MF-Download nennt ein kurzer Hinweis die ersten Schritte; **Anleitung ansehen** öffnet diesen Bereich.
 
 ![Eine erste Schicht von 0,10 mm, gefolgt von 0,04-mm-Schichten. Ein Wechsel vor Schicht 4 liegt an einer Materialgrenze von 0,18 mm, während die neue Schicht bei 0,22 mm endet.](41_swap_layers.svg)
 

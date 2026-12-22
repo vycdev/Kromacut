@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import LanguageSetting from './LanguageSetting';
+import { ShortcutsMenu } from './ShortcutsMenu';
 import { Button } from '@/components/ui/button';
 import { SEGMENT_GROUP, segmentClass } from '@/components/ui/segmented';
 import {
@@ -388,6 +389,7 @@ export const Header: React.FC<Props> = ({
                         {t('navigation.backToApp')}
                     </Button>
                 )}
+                {!docsOpen && <ShortcutsMenu />}
                 <Button
                     ref={settingsButtonRef}
                     size="icon"

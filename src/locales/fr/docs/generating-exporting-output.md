@@ -42,7 +42,7 @@ Ouvrez le menu de téléchargement 3D et choisissez :
 
 L’export 3MF conserve si possible les couleurs des filaments physiques en peinture automatique. Vérifiez tout de même les affectations dans le logiciel de découpe avant l’impression.
 
-Un aperçu de peinture automatique peut montrer des dizaines de mélanges provenant de quelques bobines réelles. Le 3MF affecte ces filaments réels aux couches physiques, pas un matériau par mélange prédit. La vue habituelle des couleurs de filament dans un logiciel de découpe peut donc différer de la vue **Simulées** de Kromacut sans que les affectations soient erronées. Comparez avec les couleurs **Physiques** pour vérifier les affectations.
+Un aperçu de peinture automatique peut montrer des dizaines de mélanges provenant de quelques bobines réelles. Le 3MF affecte ces filaments réels aux couches physiques, pas un matériau par mélange prédit. La vue habituelle des couleurs de filament dans un logiciel de découpe peut donc différer de la vue **Couleurs mélangées** de Kromacut sans que les affectations soient erronées. Comparez avec les **Couleurs des filaments** pour vérifier les affectations.
 
 Le STL ne contient ni couleurs de filament ni affectations automatiques de bobines. Utilisez le plan de changements copié avec les commandes de changement de couleur du logiciel de découpe. Un 3MF reste un modèle, pas un G-code prêt à exécuter : choisissez votre imprimante, buse, profils de filament, températures et vitesses, puis découpez-le. Un modèle très détaillé, comme une grande photo avec beaucoup de couleurs, peut être trop détaillé pour le STL ; téléchargez plutôt le 3MF.
 
@@ -60,12 +60,12 @@ Le panneau **Instructions d’impression** fournit :
 
 - Les nombres de parois, le remplissage, la hauteur de couche et celle de première couche recommandés.
 - **Commencer avec la couleur**.
-- Le **Plan de changements de couleur**, avec numéros de couche et hauteurs approximatives.
+- Le **Plan de changements de couleur**, avec numéros de couche et hauteurs approximatives. Après une génération, cochez chaque changement pendant l’impression ; les coches s’effacent quand le plan change.
 - Un bouton **Copier** pour le plan complet en texte brut.
 - Un encadré **Couche de base** qui nomme le filament de la base, lorsque la peinture automatique utilise une [couche de base](auto-paint#base-layer).
 - Un encadré **Filament caché** qui nomme le filament caché, lorsque la peinture automatique utilise un [filament caché](auto-paint#filler-for-hidden-material). En peinture à plat et avec les empilements par région, son objet 3MF est nommé Filler, ou il partage un objet avec un filament visible du même type. Avec la séquence de changements commune, il n’y a pas d’encadré : le plan de changements inclut le filament caché.
 
-Consultez le plan copié à côté de l’aperçu du logiciel de découpe. Les numéros de couche dépendent de **Hauteur de couche** et de **Première couche** : gardez ces valeurs cohérentes.
+Consultez le plan copié à côté de l’aperçu du logiciel de découpe. Les numéros de couche dépendent de **Hauteur de couche** et de **Première couche** : gardez ces valeurs cohérentes. Après le téléchargement d’un 3MF, une courte note liste les premières étapes et **Voir les instructions** ouvre ce panneau.
 
 ![Une première couche de 0,10 mm suivie de couches de 0,04 mm. Un changement avant la couche 4 se situe à la frontière de matériau de 0,18 mm, tandis que la nouvelle couche se termine à 0,22 mm.](41_swap_layers.svg)
 

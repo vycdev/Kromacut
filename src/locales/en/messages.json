@@ -30,7 +30,7 @@
         "mergeSmallColors": "Merging small colors",
         "mergeNarrowRegions": "Merging narrow regions",
         "addBorder": "Adding border",
-        "quantize": "Quantizing colors",
+        "quantize": "Reducing colors",
         "processing": "Processing",
         "processImage": "Processing image",
         "workspace": "Preparing 3D workspace",

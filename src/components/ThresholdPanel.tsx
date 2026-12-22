@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as Slider from '@radix-ui/react-slider';
 import { useTranslation } from 'react-i18next';
-import { Check, Loader } from 'lucide-react';
+import { Check, Loader, SlidersHorizontal } from 'lucide-react';
 import {
     MAX_THRESHOLD_COLORS,
     MIN_THRESHOLD_COLORS,
@@ -15,7 +15,8 @@ import { useThresholdPreview, type ThresholdRenderer } from '../hooks/useThresho
 import { useThresholdSession, type ThresholdSessionError } from '../hooks/useThresholdSession';
 import type { ThresholdCapture } from '../types';
 import type { HistoryOp } from '../lib/historySteps';
-import { CollapsibleCard } from '@/components/CollapsibleCard';
+import { ToolRow } from '@/components/ToolsCard';
+import { paletteDisplayName } from '@/lib/paletteNames';
 import {
     AlertDialog,
     AlertDialogCancel,
@@ -274,22 +275,15 @@ export default function ThresholdPanel({
 
     return (
         <>
-            <CollapsibleCard
-                id="color-thresholds"
+            <ToolRow
+                icon={SlidersHorizontal}
                 title={t('threshold.title')}
-                subtitle={t('threshold.summary')}
-            >
-                <Button
-                    ref={trigger}
-                    type="button"
-                    variant="outline"
-                    className="w-full"
-                    disabled={!imageSrc || blocked}
-                    onClick={openEditor}
-                >
-                    {t('threshold.open')}
-                </Button>
-            </CollapsibleCard>
+                description={t('threshold.summary')}
+                buttonRef={trigger}
+                disabled={!imageSrc || blocked}
+                onOpen={openEditor}
+                testId="threshold-open"
+            />
             <AlertDialog
                 open={open}
                 onOpenChange={(next) => {
@@ -335,7 +329,7 @@ export default function ThresholdPanel({
                                     {t('threshold.original')}
                                 </Label>
                             </div>
-                            <div className="mt-6 px-3 pb-7">
+                            <div className="mt-6 px-3 pb-9">
                                 <Slider.Root
                                     min={1}
                                     max={255}
@@ -395,7 +389,10 @@ export default function ThresholdPanel({
                                                     }}
                                                 />
                                             </span>
-                                            <span className="absolute left-1/2 top-9 -translate-x-1/2 font-mono text-xs">
+                                            <span
+                                                data-testid="threshold-number"
+                                                className="absolute left-1/2 top-[43px] -translate-x-1/2 text-[13px] leading-none font-semibold tabular-nums text-foreground"
+                                            >
                                                 {value}
                                             </span>
                                         </Slider.Thumb>
@@ -413,7 +410,7 @@ export default function ThresholdPanel({
                                     <SelectContent>
                                         {choosablePalettes.map((p) => (
                                             <SelectItem key={p.id} value={p.id}>
-                                                {p.label}
+                                                {paletteDisplayName(p, t)} ({p.colors.length})
                                             </SelectItem>
                                         ))}
                                     </SelectContent>

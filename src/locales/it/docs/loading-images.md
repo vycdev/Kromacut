@@ -24,8 +24,10 @@ Kromacut parte senza immagine e gli strumenti per l’immagine compaiono dopo av
 | Rotella | Ingrandisce attorno al puntatore. Cambia solo la vista, non risoluzione o dimensioni di stampa. Anche i pulsanti nell’angolo cambiano lo zoom, e **Adatta l’immagine alla vista** mostra di nuovo l’immagine intera. Sugli schermi touch, pizzica per ingrandire. |
 | Trascinamento sinistro | Sposta senza strumento di ritocco attivo. |
 | Trascinamento centrale | Sposta anche con strumento attivo. |
-| Scacchiera | Mostra un motivo dietro la trasparenza. Non appartiene all’immagine né alla stampa. |
-| Indicatore dimensioni | Mostra pixel e, durante ritaglio, dimensioni proposte. |
+| Scacchiera | Mostra un motivo dietro la trasparenza. Non appartiene all’immagine né alla stampa. Si attiva da sola per le immagini con parti trasparenti. |
+| Indicatore dimensioni | Mostra le dimensioni in pixel e la dimensione di stampa dell’area visibile con la **Dimensione pixel** attuale. |
+| Originale | Tieni premuto per vedere l’immagine aperta al posto delle modifiche. Compare dopo la prima modifica e non cambia nulla. |
+| Percentuale di zoom | Apre un menu con valori da 50% a 400%, **Adatta** e **Griglia dei pixel**, che traccia linee tra i pixel dall’800% di zoom. |
 
 L’anteprima mantiene i bordi netti dei pixel, senza sfumarli. Ingrandisci per trovare pixel isolati e dettagli stretti.
 
@@ -37,13 +39,13 @@ _Dimensioni schematiche per illustrare la relazione, non consigli di dimensione.
 
 ### Ritagliare
 
-Fai clic su **Ritaglia**, trascina selezione o maniglie di angoli e bordi, poi **Salva ritaglio**. **Annulla ritaglio** o **Esc** lascia tutto invariato. Salvare mantiene il rettangolo selezionato alla risoluzione dell’immagine.
+Fai clic su **Ritaglia**, scegli una forma (**Libero**, **1:1**, **4:3**, **16:9** o **3:4**) e trascina la selezione o le maniglie di angoli e bordi. La dimensione accanto alla selezione è quella che otterrai. Poi scegli **Applica ritaglio**. **Annulla** o **Esc** lascia tutto invariato. Il ritaglio mantiene il rettangolo selezionato alla risoluzione dell’immagine.
 
 Elimina margini inutili prima di ridurre colori, affinché non competano col soggetto. Il ritaglio è rettangolare; usa trasparenza per uno sfondo irregolare.
 
 ### Ridimensionare l’immagine
 
-**Scala** va da **1% a 100%**, predefinito **50%**. **Attuale** e **Dopo il ridimensionamento** mostrano le dimensioni prima di confermare. **Applica** riduce. 100%, o valori arrotondati alle stesse dimensioni, non cambiano nulla. La freccia ripristina la percentuale, non l’immagine.
+**Scala** va da **1% a 100%** e parte da **100%**, che non cambia nulla. Puoi anche digitare **Larghezza** o **Altezza** in pixel: l’altro lato si adegua. La riga sopra **Applica** mostra le dimensioni prima e dopo. **Applica** riduce. La freccia torna a 100%, non ripristina l’immagine.
 
 Scegli come combinare i pixel. **Morbido**, il predefinito, fonde i pixel vicini. È adatto alle foto, ma può introdurre colori misti sui bordi e trasparenza parziale: ridimensiona prima della quantizzazione o riduci di nuovo dopo. **Nitido** dà a ogni nuovo pixel il colore esatto più frequente nell’area che copre, quindi non aggiunge mai colori. Usalo su immagini con colori già ridotti; le foto risultano più seghettate. Kromacut ricorda la scelta su questo dispositivo, ed entrambi funzionano allo stesso modo in ogni browser. Due applicazioni al 50% lasciano il 25% di larghezza e altezza originali perché ogni volta si lavora sul risultato precedente. Usa Annulla per recuperare dettagli, invece di tentare un ingrandimento qui.
 
@@ -61,7 +63,7 @@ Ridurre pixel diminuisce elaborazione e geometria. Cambiare solo Dimensione pixe
 
 | Strumento o campo | Funzionamento | Effetto sulla stampa |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Pennello | Trascina per pixel opachi. Diametro 1–64 pixel, predefinito 4. | Ripara contorni, unisce regioni o ispessisce dettagli. Il cursore mostra l’impronta. |
+| Pennello | Trascina per pixel opachi. Diametro 1–64 pixel, predefinito 4. Digita la dimensione, oppure premi **[** e **]** per cambiarla. | Ripara contorni, unisce regioni o ispessisce dettagli. Il cursore mostra l’impronta. |
 | Gomma | Stessa dimensione, ma scrive trasparenza completa. | Toglie materiale, potenzialmente creando fori o pezzi separati. |
 | Riempimento | Sostituisce la regione cliccata con RGB e alfa esatti. Connessioni per bordi, non diagonali. | Ricolora una regione, non tutte le occorrenze. Nessuna tolleranza fotografica. |
 | Preleva colore dall’immagine | Campiona un pixel sorgente non trasparente e passa al Pennello. | Riusa il colore sottostante, non una regolazione non incorporata. |
@@ -80,7 +82,7 @@ Ogni tratto modificato, riempimento o testo è un passo nello storico. Un tratto
 
 **Contorno**, accanto a **Ritaglia** nella barra degli strumenti dell’anteprima, disegna un contorno di un solo colore lungo il bordo della forma: ovunque un pixel colorato tocchi un pixel completamente trasparente. Segue sagome irregolari e le sagome dei buchi. Tutto ciò che sta fuori dall’immagine conta come trasparente, quindi un’immagine senza trasparenza riceve una cornice.
 
-Finché Contorno è aperto, l’immagine mostra l’anteprima del risultato e non cambia ancora nulla. Il pulsante di spunta applica il contorno come un unico passaggio di annullamento e chiude lo strumento; X o **Esc** lo chiude senza modifiche. Contorno, Ritaglia e gli strumenti di ritocco si usano uno alla volta.
+Finché Contorno è aperto, l’immagine mostra l’anteprima del risultato e non cambia ancora nulla. **Applica** applica il contorno come un unico passaggio di annullamento e chiude lo strumento; **Annulla** o **Esc** lo chiude senza modifiche. Contorno, Ritaglia e gli strumenti di ritocco si usano uno alla volta.
 
 | Impostazione | Come funziona | Effetto sulla stampa |
 | --- | --- | --- |
@@ -97,7 +99,7 @@ Contorno lavora sull’immagine di base, non sulle regolazioni non applicate, e 
 
 **Arrotonda i bordi**, nella barra degli strumenti dell'anteprima dopo **Contorno**, arrotonda gli angoli e i gradini lungo il bordo della forma: ovunque un pixel colorato incontra un pixel completamente trasparente. Tutto ciò che sta fuori dall'immagine conta come trasparente, quindi un'immagine senza trasparenza ha i quattro angoli arrotondati, e una forma che tocca il bordo dell'immagine si arrotonda dove lo incontra. La tela non si ingrandisce mai.
 
-Mentre Arrotonda i bordi è aperto, l'immagine mostra l'anteprima del risultato e non cambia ancora nulla. Il pulsante di conferma lo applica come un solo passo di Annulla e chiude lo strumento; X o **Esc** lo chiude senza modifiche. Arrotonda i bordi, Contorno, Ritaglia e gli strumenti di ritocco si usano uno alla volta.
+Mentre Arrotonda i bordi è aperto, l'immagine mostra l'anteprima del risultato e non cambia ancora nulla. **Applica** lo applica come un solo passo di Annulla e chiude lo strumento; **Annulla** o **Esc** lo chiude senza modifiche. Arrotonda i bordi, Contorno, Ritaglia e gli strumenti di ritocco si usano uno alla volta.
 
 | Impostazione | Come funziona | Effetto sulla stampa |
 | --- | --- | --- |
@@ -116,7 +118,7 @@ Non c’è selezione automatica del soggetto o rimozione AI. Per sfondo uniforme
 
 ## Annullare, scaricare e svuotare
 
-**Annulla** e **Ripeti** percorrono modifiche confermate: ritaglio, ridimensionamento, regolazioni incorporate, quantizzazione, pulizia, campioni e ritocchi. Non registrano ogni impostazione o movimento. Una nuova modifica cancella il percorso di ripetizione, e una nuova immagine avvia una cronologia nuova. Kromacut conserva anche su questo dispositivo una copia di recupero dell’immagine di lavoro e fino ai suoi ultimi 30 passi di Annulla e 30 di Ripeti, che tornano dopo un arresto anomalo o un ricaricamento. Le immagini molto grandi conservano meno passi, e le finestre private solo l’immagine attuale. La copia non è un backup e si perde se cancelli i dati dell’app o del browser; scarica l’immagine per conservarla.
+**Annulla** e **Ripeti** percorrono modifiche confermate: ritaglio, ridimensionamento, regolazioni incorporate, quantizzazione, pulizia, campioni e ritocchi. Non registrano ogni impostazione o movimento. Una nuova modifica cancella il percorso di ripetizione, e una nuova immagine avvia una cronologia nuova. Kromacut conserva anche su questo dispositivo una copia di recupero dell’immagine di lavoro e fino ai suoi ultimi 30 passi di Annulla e 30 di Ripeti, che tornano dopo un arresto anomalo o un ricaricamento. Le immagini molto grandi conservano meno passi, e le finestre private solo l’immagine attuale. La copia non è un backup e si perde se cancelli i dati dell’app o del browser; scarica l’immagine per conservarla. Il pulsante **Cronologia** nella barra degli strumenti 2D elenca ogni passaggio per nome; scegline uno per tornare indietro o avanti fino a lì.
 
 **Scarica immagine** salva la sorgente di lavoro come PNG alla risoluzione dei pixel. Esclude zoom, scacchiera, maniglie e bozze di testo. Conferma testo e **Applica regolazioni** prima. Desktop apre una finestra di salvataggio; browser segue le sue impostazioni.
 

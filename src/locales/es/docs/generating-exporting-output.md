@@ -42,7 +42,7 @@ Abre el menú de descarga 3D y elige:
 
 La exportación 3MF conserva los colores físicos de los filamentos en pintura automática siempre que sea posible. Revisa igualmente las asignaciones antes de imprimir.
 
-Una vista automática puede mostrar docenas de mezclas hechas con pocas bobinas reales. El 3MF asigna esos filamentos reales a las capas físicas, no un material por mezcla prevista. Por eso, la vista habitual de colores del laminador puede diferir de la vista **Simulados** de Kromacut sin que las asignaciones estén mal. Compara con colores **Físicos** al comprobarlas.
+Una vista automática puede mostrar docenas de mezclas hechas con pocas bobinas reales. El 3MF asigna esos filamentos reales a las capas físicas, no un material por mezcla prevista. Por eso, la vista habitual de colores del laminador puede diferir de la vista **Colores mezclados** de Kromacut sin que las asignaciones estén mal. Compara con **Colores de filamento** al comprobarlas.
 
 STL no contiene colores de filamento ni asignaciones automáticas de bobinas. Usa el plan copiado con los controles de cambio de color del laminador. Un 3MF sigue siendo un modelo, no G-code listo para ejecutar: elige impresora, boquilla, perfiles, temperaturas y velocidades, y después lamina. Un modelo con mucho detalle, como una foto grande con muchos colores, puede tener demasiado detalle para STL; descarga 3MF en su lugar.
 
@@ -60,12 +60,12 @@ El panel **Instrucciones de impresión** proporciona:
 
 - Perímetros, relleno, altura de capa y primera capa recomendados.
 - **Empezar con el color**.
-- **Plan de cambios de color** con números de capa y alturas aproximadas.
+- **Plan de cambios de color** con números de capa y alturas aproximadas. Tras generar el modelo, marca cada cambio mientras imprimes; las marcas se borran cuando cambia el plan.
 - Un botón **Copiar** para el plan completo en texto sin formato.
 - Un recuadro **Capa base** que indica el filamento de la base, cuando la pintura automática usa una [capa base](auto-paint#base-layer).
 - Un recuadro **Filamento oculto** que indica el filamento oculto, cuando la pintura automática usa un [filamento oculto](auto-paint#filler-for-hidden-material). En pintura plana y con pilas por región su objeto 3MF se llama Filler, o comparte objeto con un filamento visible del mismo tipo. Con la secuencia de cambios compartida no hay recuadro: el plan de cambios incluye el filamento oculto.
 
-Usa el plan copiado junto a la vista del laminador. Los números dependen de **Altura de capa** y **Primera capa**, así que mantén esos valores coherentes.
+Usa el plan copiado junto a la vista del laminador. Los números dependen de **Altura de capa** y **Primera capa**, así que mantén esos valores coherentes. Tras descargar un 3MF, una nota breve enumera los primeros pasos y **Ver instrucciones** abre este panel.
 
 ![Una primera capa de 0,10 mm seguida de capas de 0,04 mm. El cambio antes de la capa 4 está en la frontera de 0,18 mm, mientras la nueva capa termina a 0,22 mm.](41_swap_layers.svg)
 

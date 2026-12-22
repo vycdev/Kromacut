@@ -5,24 +5,8 @@ import { translateMessage } from '../lib/runtimeMessages';
 import React from 'react';
 import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
 import { NumberInput, Input } from '@/components/ui/input';
-import {
-    LIBRARY_ACTION,
-    LIBRARY_DELETE,
-    LIBRARY_DIVIDER,
-    LIBRARY_TOOLBAR,
-} from '@/components/ui/library-toolbar';
 import { Button } from '@/components/ui/button';
-import {
-    Plus,
-    Trash2,
-    Save,
-    Download,
-    Globe,
-    FilePlus,
-    Pencil,
-    Loader2,
-    FlaskConical,
-} from 'lucide-react';
+import { Plus, Globe, Loader2, FlaskConical } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import {
@@ -32,7 +16,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { TabsContent } from '@/components/ui/tabs';
 import { InfoTip } from '@/components/ui/info-tip';
 import {
@@ -58,6 +41,7 @@ import {
     formatFillerDelta,
 } from '../lib/fillerFilament';
 import { effectiveBaseFilamentId } from '../lib/baseLayer';
+import { filamentDisplayName } from '../lib/filamentNames';
 import { useBuildSettings } from '../hooks/useBuildSettings';
 import FilamentRow from './FilamentRow';
 import {
@@ -66,7 +50,7 @@ import {
     type CalibrationSurface,
 } from './FilamentCalibrationDialog';
 import { CommunityLibraryDialog } from './CommunityLibraryDialog';
-import { ImportMenu } from './ImportMenu';
+import { ProfileActions } from './ProfileActionsMenu';
 import { communityProfileFromFile } from '../lib/communityCatalog';
 import { getExactBaseOrderCount } from '../lib/optimizer';
 import { MAX_MULTI_HEAD_HEADS } from '../lib/multiHeadAnalysisColorFirst';
@@ -93,7 +77,7 @@ const LABEL_GROUP = 'flex min-w-0 items-center gap-1';
 const LABEL = 'cursor-pointer text-xs font-medium text-foreground';
 const SUBRULE = 'ml-1 border-l-2 border-border/60 pl-3';
 const SUBLIST = `${SUBRULE} space-y-2`;
-// A switched-off row or group fades once; its disabled controls don't fade a second time.
+// The Optimizer group stays in view but fades while off; its disabled controls don't fade a second time.
 const DIMMED =
     'opacity-60 pointer-events-none [&_:disabled]:!opacity-100 [&_[data-disabled]]:!opacity-100';
 
@@ -131,8 +115,6 @@ function SwitchRow({
     aboutLabel,
     checked,
     onCheckedChange,
-    disabled,
-    dimmed,
 }: {
     id: string;
     testId: string;
@@ -141,17 +123,9 @@ function SwitchRow({
     aboutLabel?: string;
     checked: boolean;
     onCheckedChange: (checked: boolean) => void;
-    disabled?: boolean;
-    dimmed?: boolean;
 }) {
     return (
-        <div
-            className={
-                dimmed !== undefined
-                    ? `${ROW} transition-opacity ${dimmed ? DIMMED : 'opacity-100'}`
-                    : ROW
-            }
-        >
+        <div className={ROW}>
             {tip ? (
                 <span className={LABEL_GROUP}>
                     <Label htmlFor={id} className={LABEL}>
@@ -169,7 +143,6 @@ function SwitchRow({
                 data-testid={testId}
                 checked={checked}
                 onCheckedChange={onCheckedChange}
-                disabled={disabled}
             />
         </div>
     );
@@ -185,7 +158,6 @@ function SelectRow({
     onValueChange,
     options,
     disabled,
-    dimmed,
     compact = false,
 }: {
     id: string;
@@ -197,7 +169,6 @@ function SelectRow({
     onValueChange: (value: string) => void;
     options: ReadonlyArray<readonly [string, string]>;
     disabled?: boolean;
-    dimmed?: boolean;
     compact?: boolean;
 }) {
     const labelEl = tip ? (
@@ -220,15 +191,7 @@ function SelectRow({
         </Label>
     );
     return (
-        <div
-            className={
-                compact
-                    ? 'flex items-center gap-2'
-                    : dimmed !== undefined
-                      ? `${ROW} transition-opacity ${dimmed ? DIMMED : 'opacity-100'}`
-                      : ROW
-            }
-        >
+        <div className={compact ? 'flex items-center gap-2' : ROW}>
             {labelEl}
             <Select value={value} onValueChange={onValueChange} disabled={disabled}>
                 <SelectTrigger
@@ -349,15 +312,16 @@ function ProfileFilamentSelectRow({
                             value={filamentOptionValue(filament.id)}
                             className="text-xs"
                         >
-                            <span className="flex min-w-0 items-center gap-1.5">
+                            <span
+                                className="flex min-w-0 items-center gap-1.5"
+                                title={filament.color}
+                            >
                                 <span
                                     aria-hidden
                                     className="h-3 w-3 shrink-0 rounded-sm border border-border"
                                     style={{ background: filament.color }}
                                 />
-                                <span className="truncate">
-                                    {filament.name?.trim() || filament.color}
-                                </span>
+                                <span className="truncate">{filamentDisplayName(filament)}</span>
                             </span>
                         </SelectItem>
                     ))}
@@ -471,71 +435,6 @@ function ProfileSelectItem({
                 <span className="truncate">{profile.name}</span>
             </div>
         </SelectItem>
-    );
-}
-
-function ProfileNamePopover({
-    open,
-    onOpenChange,
-    title,
-    triggerTitle,
-    placeholder,
-    value,
-    onChange,
-    onSubmit,
-    submitLabel,
-    disabled,
-    icon,
-}: {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    title: string;
-    triggerTitle: string;
-    placeholder: string;
-    value: string;
-    onChange: (v: string) => void;
-    onSubmit: () => void;
-    submitLabel: string;
-    disabled?: boolean;
-    icon: React.ReactNode;
-}) {
-    return (
-        <Popover open={open} onOpenChange={onOpenChange}>
-            <PopoverTrigger asChild>
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    className={LIBRARY_ACTION}
-                    title={triggerTitle}
-                    disabled={disabled}
-                >
-                    {icon}
-                </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-64 p-3" align="end">
-                <div className="space-y-2">
-                    <h4 className="text-xs font-semibold">{title}</h4>
-                    <Input
-                        placeholder={placeholder}
-                        value={value}
-                        onChange={(e) => onChange(e.target.value)}
-                        onKeyDown={(e) => {
-                            if (e.key === 'Enter') onSubmit();
-                        }}
-                        className="h-8 text-xs"
-                        autoFocus
-                    />
-                    <Button
-                        size="sm"
-                        onClick={onSubmit}
-                        disabled={!value.trim()}
-                        className="w-full h-7 text-xs cursor-pointer"
-                    >
-                        {submitLabel}
-                    </Button>
-                </div>
-            </PopoverContent>
-        </Popover>
     );
 }
 
@@ -723,23 +622,8 @@ export default function AutoPaintTab({
         profiles,
         activeProfileId,
         isDirty,
-        showSaveNewPopover,
-        setShowSaveNewPopover,
-        saveProfileName,
-        setSaveProfileName,
-        showRenamePopover,
-        setShowRenamePopover,
-        renameProfileName,
-        setRenameProfileName,
         importFeedback,
-        importInputRef,
-        handleSaveNewProfile,
-        handleOverwriteProfile,
-        handleRenameProfile,
         handleLoadProfile,
-        handleDeleteProfile,
-        handleExportProfile,
-        handleImportFile,
         importCommunityProfile,
     } = profileManager;
     const { t, i18n } = useTranslation('printing');
@@ -812,6 +696,17 @@ export default function AutoPaintTab({
     );
     React.useEffect(() => setLocalOptimizerSeed(optimizerSeed?.toString() ?? ''), [optimizerSeed]);
 
+    // On Auto the field itself shows the real height. A cap can give a lower one.
+    const heightCompressed =
+        !!autoPaintResult &&
+        autoPaintMaxHeight !== undefined &&
+        autoPaintMaxHeight < autoPaintResult.autoHeight;
+    const heightNote =
+        heightCompressed ||
+        (!!autoPaintResult &&
+            autoPaintMaxHeight !== undefined &&
+            autoPaintResult.totalHeight.toFixed(2) !== autoPaintMaxHeight.toFixed(2));
+
     const exactBaseOrderCount = React.useMemo(
         () => getExactBaseOrderCount(filaments.length),
         [filaments.length]
@@ -876,12 +771,12 @@ export default function AutoPaintTab({
                             </span>
                         )}
                     </div>
-                    <div className="@container flex flex-wrap items-center gap-1.5">
+                    <div className="flex items-center gap-1.5">
                         <Select value={activeProfileId ?? ''} onValueChange={handleLoadProfile}>
                             <SelectTrigger
                                 ref={profileTriggerRef}
                                 aria-labelledby="autopaint-profiles-label autopaint-profile-value"
-                                className="h-8 min-w-0 flex-1 text-xs @max-[31rem]:basis-full [&>span]:min-w-0 [&>svg]:shrink-0"
+                                className="h-8 min-w-0 flex-1 text-xs [&>span]:min-w-0 [&>svg]:shrink-0"
                             >
                                 <SelectValue
                                     id="autopaint-profile-value"
@@ -901,91 +796,11 @@ export default function AutoPaintTab({
                             </SelectContent>
                         </Select>
 
-                        <div className={LIBRARY_TOOLBAR}>
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className={LIBRARY_ACTION}
-                                title={t('autoPaintTab.saveChangesToCurrentProfile')}
-                                disabled={!activeProfileId || !isDirty}
-                                onClick={handleOverwriteProfile}
-                            >
-                                <Save className="w-4 h-4" />
-                            </Button>
-
-                            <ProfileNamePopover
-                                open={showSaveNewPopover}
-                                onOpenChange={setShowSaveNewPopover}
-                                title={t('autoPaintTab.saveNewProfile')}
-                                triggerTitle={t('autoPaintTab.saveAsNewProfile')}
-                                placeholder={t('autoPaintTab.profileName')}
-                                value={saveProfileName}
-                                onChange={setSaveProfileName}
-                                onSubmit={() => handleSaveNewProfile(saveProfileName)}
-                                submitLabel={t('autoPaintTab.save')}
-                                icon={<FilePlus className="w-4 h-4" />}
-                            />
-
-                            <ProfileNamePopover
-                                open={showRenamePopover}
-                                onOpenChange={setShowRenamePopover}
-                                title={t('autoPaintTab.renameProfile')}
-                                triggerTitle={t('autoPaintTab.renameSelectedProfile')}
-                                placeholder={t('autoPaintTab.profileName')}
-                                value={renameProfileName}
-                                onChange={setRenameProfileName}
-                                onSubmit={() => handleRenameProfile(renameProfileName)}
-                                submitLabel={t('autoPaintTab.rename')}
-                                disabled={!activeProfileId}
-                                icon={<Pencil className="w-4 h-4" />}
-                            />
-
-                            <span aria-hidden className={LIBRARY_DIVIDER} />
-
-                            <input
-                                ref={importInputRef}
-                                type="file"
-                                accept=".kfil,.kapp,.json,.csv,.tsv"
-                                data-testid="autopaint-profile-import-input"
-                                className="hidden"
-                                onChange={handleImportFile}
-                            />
-                            <ImportMenu
-                                title={t('autoPaintTab.importProfile')}
-                                fileLabel={t('autoPaintTab.importFromFile')}
-                                communityLabel={t('autoPaintTab.importFromCommunity')}
-                                onFile={() => importInputRef.current?.click()}
-                                onCommunity={() => setCommunityOpen(true)}
-                                className={LIBRARY_ACTION}
-                                testId="autopaint-profile-import"
-                            />
-
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className={LIBRARY_ACTION}
-                                title={t('autoPaintTab.exportCurrentFilamentsAsKfilFile')}
-                                onClick={handleExportProfile}
-                                disabled={filaments.length === 0}
-                            >
-                                <Download className="w-4 h-4" />
-                            </Button>
-
-                            <span aria-hidden className={LIBRARY_DIVIDER} />
-
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className={LIBRARY_DELETE}
-                                title={t('autoPaintTab.deleteSelectedProfile')}
-                                disabled={!activeProfileId}
-                                onClick={() =>
-                                    activeProfileId && handleDeleteProfile(activeProfileId)
-                                }
-                            >
-                                <Trash2 className="w-4 h-4" />
-                            </Button>
-                        </div>
+                        <ProfileActions
+                            profileManager={profileManager}
+                            canExport={filaments.length > 0}
+                            onOpenCommunity={() => setCommunityOpen(true)}
+                        />
                     </div>
 
                     {importFeedback && (
@@ -1076,7 +891,7 @@ export default function AutoPaintTab({
                                             {t('autoPaintTab.maxHeight')}
                                             <span className="sr-only"> mm</span>
                                         </Label>
-                                        {autoPaintResult && (
+                                        {heightNote && autoPaintResult && (
                                             <div
                                                 data-testid="autopaint-height-status"
                                                 className="mt-0.5 text-xs text-muted-foreground"
@@ -1088,24 +903,17 @@ export default function AutoPaintTab({
                                                         i18n.resolvedLanguage
                                                     ),
                                                 })}
-                                                {autoPaintMaxHeight === undefined && (
-                                                    <span className="ml-1 text-primary">
-                                                        {t('autoPaintTab.auto2')}
+                                                {heightCompressed && (
+                                                    <span className="ml-1 text-amber-600">
+                                                        {t('autoPaintTab.compressedBelowAuto', {
+                                                            height: formatFixed(
+                                                                autoPaintResult.autoHeight,
+                                                                1,
+                                                                i18n.resolvedLanguage
+                                                            ),
+                                                        })}
                                                     </span>
                                                 )}
-                                                {autoPaintMaxHeight !== undefined &&
-                                                    autoPaintMaxHeight <
-                                                        autoPaintResult.autoHeight && (
-                                                        <span className="ml-1 text-amber-600">
-                                                            {t('autoPaintTab.compressedBelowAuto', {
-                                                                height: formatFixed(
-                                                                    autoPaintResult.autoHeight,
-                                                                    1,
-                                                                    i18n.resolvedLanguage
-                                                                ),
-                                                            })}
-                                                        </span>
-                                                    )}
                                             </div>
                                         )}
                                     </div>
@@ -1237,118 +1045,119 @@ export default function AutoPaintTab({
                                     checked={enhancedColorMatch}
                                     onCheckedChange={setEnhancedColorMatch}
                                 />
-                                <div className={SUBLIST}>
-                                    <SelectRow
-                                        id="repeated-swaps"
-                                        label={t('autoPaintTab.totalRepeatLimit')}
-                                        value={maxRepeatedSwaps.toString()}
-                                        onValueChange={(value) =>
-                                            setMaxRepeatedSwaps(
-                                                Number(value) as AutoPaintRepeatLimit
-                                            )
-                                        }
-                                        disabled={!enhancedColorMatch}
-                                        dimmed={!enhancedColorMatch}
-                                        options={REPEAT_LIMIT_OPTIONS.map(([v, k]) => [v, t(k)])}
-                                    />
-                                    <SwitchRow
-                                        id="preserve-separation"
-                                        testId="autopaint-preserve-separation"
-                                        label={t('autoPaintTab.preserveColorSeparation')}
-                                        checked={preserveSeparation}
-                                        onCheckedChange={setPreserveSeparation}
-                                        disabled={!enhancedColorMatch}
-                                        dimmed={!enhancedColorMatch}
-                                    />
-                                    {preserveSeparation && enhancedColorMatch && (
-                                        <>
-                                            <div className={ROW}>
-                                                <span className={LABEL_GROUP}>
-                                                    <Label
-                                                        htmlFor="separation-max-delta-e"
-                                                        className={LABEL}
-                                                    >
-                                                        {t('autoPaintTab.uniqueMatchLimitE')}
-                                                    </Label>
-                                                    <InfoTip
-                                                        label={about(
-                                                            t('autoPaintTab.uniqueMatchLimitE')
+                                {/* A project can have one of these on by itself, and it still
+                                    applies. */}
+                                {(enhancedColorMatch || preserveSeparation || heightDithering) && (
+                                    <div className={SUBLIST}>
+                                        <SelectRow
+                                            id="repeated-swaps"
+                                            label={t('autoPaintTab.totalRepeatLimit')}
+                                            value={maxRepeatedSwaps.toString()}
+                                            onValueChange={(value) =>
+                                                setMaxRepeatedSwaps(
+                                                    Number(value) as AutoPaintRepeatLimit
+                                                )
+                                            }
+                                            options={REPEAT_LIMIT_OPTIONS.map(([v, k]) => [
+                                                v,
+                                                t(k),
+                                            ])}
+                                        />
+                                        <SwitchRow
+                                            id="preserve-separation"
+                                            testId="autopaint-preserve-separation"
+                                            label={t('autoPaintTab.preserveColorSeparation')}
+                                            checked={preserveSeparation}
+                                            onCheckedChange={setPreserveSeparation}
+                                        />
+                                        {preserveSeparation && (
+                                            <>
+                                                <div className={ROW}>
+                                                    <span className={LABEL_GROUP}>
+                                                        <Label
+                                                            htmlFor="separation-max-delta-e"
+                                                            className={LABEL}
+                                                        >
+                                                            {t('autoPaintTab.uniqueMatchLimitE')}
+                                                        </Label>
+                                                        <InfoTip
+                                                            label={about(
+                                                                t('autoPaintTab.uniqueMatchLimitE')
+                                                            )}
+                                                        >
+                                                            {t('autoPaintTab.separationLimitTip')}
+                                                        </InfoTip>
+                                                    </span>
+                                                    <NumberInput
+                                                        id="separation-max-delta-e"
+                                                        data-testid="autopaint-separation-max-delta-e"
+                                                        aria-label={t(
+                                                            'autoPaintTab.uniqueMatchColorErrorLimit'
                                                         )}
-                                                    >
-                                                        {t('autoPaintTab.separationLimitTip')}
-                                                    </InfoTip>
-                                                </span>
-                                                <NumberInput
-                                                    id="separation-max-delta-e"
-                                                    data-testid="autopaint-separation-max-delta-e"
-                                                    aria-label={t(
-                                                        'autoPaintTab.uniqueMatchColorErrorLimit'
-                                                    )}
-                                                    min={MIN_SEPARATION_MAX_DELTA_E}
-                                                    max={MAX_SEPARATION_MAX_DELTA_E}
-                                                    step={0.1}
-                                                    inputMode="decimal"
-                                                    value={localSeparationMaxDeltaE}
-                                                    onChange={(event) =>
-                                                        setLocalSeparationMaxDeltaE(
-                                                            event.target.value
-                                                        )
-                                                    }
-                                                    onBlur={() => {
-                                                        const parsed =
-                                                            Number(localSeparationMaxDeltaE);
-                                                        const normalized =
-                                                            localSeparationMaxDeltaE.trim() ===
-                                                                '' || !Number.isFinite(parsed)
-                                                                ? separationMaxDeltaE
-                                                                : normalizeSeparationMaxDeltaE(
-                                                                      parsed
-                                                                  );
-                                                        setSeparationMaxDeltaE(normalized);
-                                                        setLocalSeparationMaxDeltaE(
-                                                            normalized.toString()
-                                                        );
-                                                    }}
-                                                    onKeyDown={(event) => {
-                                                        if (event.key === 'Enter')
-                                                            event.currentTarget.blur();
-                                                    }}
-                                                    className="h-7 w-20 shrink-0 text-right font-mono text-xs font-semibold"
-                                                />
-                                            </div>
-                                            <SwitchRow
-                                                id="fail-on-separation-error"
-                                                testId="autopaint-fail-on-separation-error"
-                                                label={t(
-                                                    'autoPaintTab.requireAUniqueMatchForEveryColor'
-                                                )}
-                                                aboutLabel={about(
-                                                    t(
+                                                        min={MIN_SEPARATION_MAX_DELTA_E}
+                                                        max={MAX_SEPARATION_MAX_DELTA_E}
+                                                        step={0.1}
+                                                        inputMode="decimal"
+                                                        value={localSeparationMaxDeltaE}
+                                                        onChange={(event) =>
+                                                            setLocalSeparationMaxDeltaE(
+                                                                event.target.value
+                                                            )
+                                                        }
+                                                        onBlur={() => {
+                                                            const parsed =
+                                                                Number(localSeparationMaxDeltaE);
+                                                            const normalized =
+                                                                localSeparationMaxDeltaE.trim() ===
+                                                                    '' || !Number.isFinite(parsed)
+                                                                    ? separationMaxDeltaE
+                                                                    : normalizeSeparationMaxDeltaE(
+                                                                          parsed
+                                                                      );
+                                                            setSeparationMaxDeltaE(normalized);
+                                                            setLocalSeparationMaxDeltaE(
+                                                                normalized.toString()
+                                                            );
+                                                        }}
+                                                        onKeyDown={(event) => {
+                                                            if (event.key === 'Enter')
+                                                                event.currentTarget.blur();
+                                                        }}
+                                                        className="h-7 w-20 shrink-0 text-right font-mono text-xs font-semibold"
+                                                    />
+                                                </div>
+                                                <SwitchRow
+                                                    id="fail-on-separation-error"
+                                                    testId="autopaint-fail-on-separation-error"
+                                                    label={t(
                                                         'autoPaintTab.requireAUniqueMatchForEveryColor'
-                                                    )
-                                                )}
-                                                tip={t('autoPaintTab.requireEveryColorTip')}
-                                                checked={failOnSeparationError}
-                                                onCheckedChange={setFailOnSeparationError}
-                                            />
-                                            {autoPaintResult?.colorSeparation && (
-                                                <ColorSeparationSummary
-                                                    report={autoPaintResult.colorSeparation}
-                                                    onShowDetails={onShowSeparationDetails}
+                                                    )}
+                                                    aboutLabel={about(
+                                                        t(
+                                                            'autoPaintTab.requireAUniqueMatchForEveryColor'
+                                                        )
+                                                    )}
+                                                    tip={t('autoPaintTab.requireEveryColorTip')}
+                                                    checked={failOnSeparationError}
+                                                    onCheckedChange={setFailOnSeparationError}
                                                 />
-                                            )}
-                                        </>
-                                    )}
-                                    <SwitchRow
-                                        id="height-dithering"
-                                        testId="autopaint-height-dithering"
-                                        label={t('autoPaintTab.heightDithering')}
-                                        checked={heightDithering}
-                                        onCheckedChange={setHeightDithering}
-                                        disabled={!enhancedColorMatch}
-                                        dimmed={!enhancedColorMatch}
-                                    />
-                                </div>
+                                                {autoPaintResult?.colorSeparation && (
+                                                    <ColorSeparationSummary
+                                                        report={autoPaintResult.colorSeparation}
+                                                        onShowDetails={onShowSeparationDetails}
+                                                    />
+                                                )}
+                                            </>
+                                        )}
+                                        <SwitchRow
+                                            id="height-dithering"
+                                            testId="autopaint-height-dithering"
+                                            label={t('autoPaintTab.heightDithering')}
+                                            checked={heightDithering}
+                                            onCheckedChange={setHeightDithering}
+                                        />
+                                    </div>
+                                )}
                             </div>
 
                             {/* Print method: Flat Paint, Per-region stacks, Multi-head */}
@@ -1364,17 +1173,17 @@ export default function AutoPaintTab({
                                     onCheckedChange={handleFlatPaintToggle}
                                 />
                                 <ConflictNote note={conflictNote} anchor="flatPaint" />
-                                <div className={SUBLIST}>
-                                    <SwitchRow
-                                        id="flat-paint-face-up"
-                                        testId="autopaint-flat-paint-face-up"
-                                        label={t('autoPaintTab.faceUpNoClearLayer')}
-                                        checked={flatPaintFaceUp}
-                                        onCheckedChange={setFlatPaintFaceUp}
-                                        disabled={!flatPaint}
-                                        dimmed={!flatPaint}
-                                    />
-                                </div>
+                                {flatPaint && (
+                                    <div className={SUBLIST}>
+                                        <SwitchRow
+                                            id="flat-paint-face-up"
+                                            testId="autopaint-flat-paint-face-up"
+                                            label={t('autoPaintTab.faceUpNoClearLayer')}
+                                            checked={flatPaintFaceUp}
+                                            onCheckedChange={setFlatPaintFaceUp}
+                                        />
+                                    </div>
+                                )}
 
                                 <SwitchRow
                                     id="region-stacks"

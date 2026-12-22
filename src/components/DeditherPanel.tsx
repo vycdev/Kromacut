@@ -1,9 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import React, { useCallback, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Slider } from '@/components/ui/slider';
-import { Label } from '@/components/ui/label';
 import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
+import { SliderRow, SliderRows } from '@/components/SliderRow';
 import { Check, Loader } from 'lucide-react';
 import type { CanvasPreviewHandle } from './CanvasPreview';
 import { deditherRowProgress } from '../lib/progress';
@@ -180,69 +179,38 @@ export const DeditherPanel: React.FC<Props> = ({
             }
         >
             <div className="space-y-4">
-                {[
-                    {
-                        id: 'weight-slider',
-                        testId: 'dedither-weight-slider',
-                        label: t('deditherPanel.weight'),
-                        ariaLabel: t('deditherPanel.deditherWeight'),
-                        resetTitle: t('deditherPanel.resetWeightToDefault'),
-                        resetAriaLabel: t('deditherPanel.resetWeight'),
-                        value: weight,
-                        defaultValue: DEFAULT_WEIGHT,
-                        max: 9,
-                        onChange: setWeight,
-                    },
-                    {
-                        id: 'passes-slider',
-                        testId: 'dedither-passes-slider',
-                        label: t('deditherPanel.passes'),
-                        ariaLabel: t('deditherPanel.deditherPasses'),
-                        resetTitle: t('deditherPanel.resetPassesToDefault'),
-                        resetAriaLabel: t('deditherPanel.resetPasses'),
-                        value: passes,
-                        defaultValue: DEFAULT_PASSES,
-                        max: 10,
-                        onChange: setPasses,
-                    },
-                ].map((slider) => (
-                    <div key={slider.id} className="space-y-2">
-                        <div className="flex justify-between items-center text-sm gap-2">
-                            <Label htmlFor={slider.id} className="font-medium">
-                                {slider.label}
-                            </Label>
-                            <div className="flex items-center gap-2 [&>button:disabled]:invisible">
-                                <span
-                                    className={`py-1 text-xs tabular-nums ${slider.value === slider.defaultValue ? 'font-medium text-muted-foreground' : 'font-semibold text-primary'}`}
-                                >
-                                    {slider.value}
-                                </span>
-                                <ResetButton
-                                    size="sm"
-                                    onClick={(e) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        slider.onChange(slider.defaultValue);
-                                    }}
-                                    disabled={slider.value === slider.defaultValue}
-                                    title={slider.resetTitle}
-                                    ariaLabel={slider.resetAriaLabel}
-                                />
-                            </div>
-                        </div>
-                        <Slider
-                            id={slider.id}
-                            data-testid={slider.testId}
-                            aria-label={slider.ariaLabel}
-                            min={1}
-                            max={slider.max}
-                            step={1}
-                            value={[slider.value]}
-                            onValueChange={(value) => slider.onChange(value[0])}
-                            className="w-full"
-                        />
-                    </div>
-                ))}
+                <SliderRows>
+                    <SliderRow
+                        label={t('deditherPanel.weight')}
+                        sliderLabel={t('deditherPanel.deditherWeight')}
+                        min={1}
+                        max={9}
+                        step={1}
+                        value={weight}
+                        defaultValue={DEFAULT_WEIGHT}
+                        sliderTestId="dedither-weight-slider"
+                        onSlide={setWeight}
+                        onType={setWeight}
+                        onReset={() => setWeight(DEFAULT_WEIGHT)}
+                        resetTitle={t('deditherPanel.resetWeightToDefault')}
+                        resetLabel={t('deditherPanel.resetWeight')}
+                    />
+                    <SliderRow
+                        label={t('deditherPanel.passes')}
+                        sliderLabel={t('deditherPanel.deditherPasses')}
+                        min={1}
+                        max={10}
+                        step={1}
+                        value={passes}
+                        defaultValue={DEFAULT_PASSES}
+                        sliderTestId="dedither-passes-slider"
+                        onSlide={setPasses}
+                        onType={setPasses}
+                        onReset={() => setPasses(DEFAULT_PASSES)}
+                        resetTitle={t('deditherPanel.resetPassesToDefault')}
+                        resetLabel={t('deditherPanel.resetPasses')}
+                    />
+                </SliderRows>
 
                 <div className="h-px bg-border/50" />
 

@@ -42,7 +42,7 @@ Abra o menu de transferência 3D e escolha:
 
 O 3MF preserva as cores físicas dos filamentos na pintura automática quando possível. Verifique sempre as atribuições no laminador antes de imprimir.
 
-Uma vista automática pode mostrar dezenas de misturas de poucas bobinas. O 3MF atribui esses filamentos reais às camadas, não um material por mistura. A vista normal do laminador pode diferir de **Simuladas** sem atribuições erradas. Compare com **Físicas** ao verificar materiais.
+Uma vista automática pode mostrar dezenas de misturas de poucas bobinas. O 3MF atribui esses filamentos reais às camadas, não um material por mistura. A vista normal do laminador pode diferir de **Cores misturadas** sem atribuições erradas. Compare com **Cores dos filamentos** ao verificar materiais.
 
 STL não contém cores nem atribuições automáticas de bobinas. Use o plano copiado com os controlos de troca do laminador. Um 3MF é ainda um modelo, não G-code pronto: escolha impressora, bico, perfis, temperaturas e velocidades, e depois lamine. Um modelo muito detalhado, como uma fotografia grande com muitas cores, pode ser demasiado detalhado para STL; transfira antes o 3MF.
 
@@ -60,12 +60,12 @@ O painel **Instruções de impressão** fornece:
 
 - Perímetros, enchimento, altura de camada e primeira camada recomendados.
 - **Começar com a cor**.
-- **Plano de trocas de cor** com camadas e alturas aproximadas.
+- **Plano de trocas de cor** com camadas e alturas aproximadas. Depois da geração, assinale cada troca enquanto imprime; as marcas desaparecem quando o plano muda.
 - Um botão **Copiar** para o plano completo em texto simples.
 - Uma caixa **Camada de base** que indica o filamento da base, quando a pintura automática usa uma [camada de base](auto-paint#base-layer).
 - Uma caixa **Filamento oculto** que indica o filamento oculto, quando a pintura automática usa um [filamento oculto](auto-paint#filler-for-hidden-material). Na pintura plana e com pilhas por região, o objeto 3MF dele chama-se Filler, ou partilha um objeto com um filamento visível do mesmo tipo. Com a sequência de trocas partilhada não há caixa: o plano de trocas inclui o filamento oculto.
 
-Use o plano junto da vista do laminador. Os números dependem de **Altura de camada** e **Primeira camada**; mantenha-os consistentes.
+Use o plano junto da vista do laminador. Os números dependem de **Altura de camada** e **Primeira camada**; mantenha-os consistentes. Depois de transferir um 3MF, uma nota curta lista os primeiros passos e **Ver instruções** abre este painel.
 
 ![Primeira camada de 0,10 mm seguida por camadas de 0,04 mm. A troca antes da camada 4 está na fronteira de 0,18 mm, mas a nova camada termina a 0,22 mm.](41_swap_layers.svg)
 

@@ -6,8 +6,8 @@ import {
     collectPageErrors,
     currentSize,
     initAppStorage,
-    resizeApply,
     undoButton,
+    resizeToHalf,
 } from './helpers/workspace';
 import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 
@@ -75,7 +75,7 @@ for (const setting of ['print-layer-height', 'print-first-layer-height'] as cons
         await setSteps(firstHeight, 4, '0.52');
         await setSteps(secondHeight, 2, '0.24');
         await mode2d.click();
-        await resizeApply(page).click();
+        await resizeToHalf(page);
         await expect(currentSize(page)).toContainText('8 × 8');
         await page.getByRole('button', { name: 'Remove image', exact: true }).click();
         await mode3d.click();

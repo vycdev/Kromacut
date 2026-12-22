@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import {calibrationBaseHeight, generateCalibration3mf, generateCalibrationStl} from '../src/lib/generateCalibrationPrint.ts';
+import {
+    calibrationBaseHeight,
+    calibrationStripSize,
+    DEFAULT_CALIBRATION_PRINT_OPTIONS,
+    generateCalibration3mf,
+    generateCalibrationStl,
+} from '../src/lib/generateCalibrationPrint.ts';
 import { load3mfZip, read3mfArchive } from './helpers/archive3mf.ts';
 import { assertValidXml10Members } from './helpers/xml.ts';
 
@@ -30,6 +36,27 @@ test('generateCalibrationStl writes one closed shell per base/wedge/reference pa
     assert.equal(buffer.byteLength, 84 + triangleCount * 50);
 });
 
+test('the calibration dialog states the size the strip really prints at', async () => {
+    const buffer = await generateCalibrationStl(DEFAULT_CALIBRATION_PRINT_OPTIONS).arrayBuffer();
+    const view = new DataView(buffer);
+    const min = [Infinity, Infinity];
+    const max = [-Infinity, -Infinity];
+    for (let triangle = 0; triangle < view.getUint32(80, true); triangle++) {
+        for (let vertex = 0; vertex < 3; vertex++) {
+            for (const axis of [0, 1]) {
+                const offset = 84 + triangle * 50 + 12 + vertex * 12 + axis * 4;
+                const value = view.getFloat32(offset, true);
+                min[axis] = Math.min(min[axis], value);
+                max[axis] = Math.max(max[axis], value);
+            }
+        }
+    }
+    const size = calibrationStripSize(DEFAULT_CALIBRATION_PRINT_OPTIONS);
+    assert.ok(Math.abs(size.width - (max[0] - min[0])) < 1e-3);
+    assert.ok(Math.abs(size.height - (max[1] - min[1])) < 1e-3);
+    assert.deepEqual([Math.round(size.width), Math.round(size.height)], [130, 15]);
+});
+
 test('calibration base and patch tops align to the first-layer-aware slicer grid', () => {
     const baseH = calibrationBaseHeight(baseOptions);
     const firstLayerTop = Math.max(baseOptions.layerHeight, baseOptions.firstLayerHeight);
@@ -55,12 +82,28 @@ test('generateCalibration3mf builds slots in profile order and colors the parts'
     ];
     // Calibrate red + green over a black base (white is uncalibrated but still a slot).
     const tiles = [
-        { filamentId: 'a', color: '#ff0000', baseFilamentId: 'k', baseColor: '#000000', name: 'Red' },
-        { filamentId: 'b', color: '#00aa55', baseFilamentId: 'k', baseColor: '#000000', name: 'Green' },
+        {
+            filamentId: 'a',
+            color: '#ff0000',
+            baseFilamentId: 'k',
+            baseColor: '#000000',
+            name: 'Red',
+        },
+        {
+            filamentId: 'b',
+            color: '#00aa55',
+            baseFilamentId: 'k',
+            baseColor: '#000000',
+            name: 'Green',
+        },
     ];
     const blob = await generateCalibration3mf(tiles, baseOptions, profileFilaments);
-    const { zip, modelXml: model, modelSettingsXml: modelSettings, projectSettings: project } =
-        await read3mfArchive(blob);
+    const {
+        zip,
+        modelXml: model,
+        modelSettingsXml: modelSettings,
+        projectSettings: project,
+    } = await read3mfArchive(blob);
 
     assert.ok(zip.file('[Content_Types].xml'), 'content types present');
     assert.ok(zip.file('_rels/.rels'), 'relationships present');

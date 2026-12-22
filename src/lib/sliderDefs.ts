@@ -1,5 +1,9 @@
+type SliderGroup = 'light' | 'color' | 'detail';
+
 export type SliderDef = {
     key: string;
+    /** The heading the slider is listed under. */
+    group: SliderGroup;
     labelKey: string;
     min: number;
     max: number;
@@ -9,13 +13,14 @@ export type SliderDef = {
     unitKey?: string;
 };
 
-function adjustment(key: string, labelKey: string, unit: string): SliderDef {
-    return { key, labelKey, min: -100, max: 100, step: 1, default: 0, unit };
+function adjustment(group: SliderGroup, key: string, labelKey: string, unit: string): SliderDef {
+    return { key, group, labelKey, min: -100, max: 100, step: 1, default: 0, unit };
 }
 
 export const SLIDER_DEFS: SliderDef[] = [
     {
         key: 'exposure',
+        group: 'light',
         labelKey: 'adjustments.exposure',
         min: -3,
         max: 3,
@@ -23,15 +28,16 @@ export const SLIDER_DEFS: SliderDef[] = [
         default: 0,
         unitKey: 'adjustments.stops',
     },
-    adjustment('contrast', 'adjustments.contrast', '%'),
-    adjustment('highlights', 'adjustments.highlights', '%'),
-    adjustment('shadows', 'adjustments.shadows', '%'),
-    adjustment('whites', 'adjustments.whites', '%'),
-    adjustment('blacks', 'adjustments.blacks', '%'),
-    adjustment('saturation', 'adjustments.saturation', '%'),
-    adjustment('vibrance', 'adjustments.vibrance', '%'),
+    adjustment('light', 'contrast', 'adjustments.contrast', '%'),
+    adjustment('light', 'highlights', 'adjustments.highlights', '%'),
+    adjustment('light', 'shadows', 'adjustments.shadows', '%'),
+    adjustment('light', 'whites', 'adjustments.whites', '%'),
+    adjustment('light', 'blacks', 'adjustments.blacks', '%'),
+    adjustment('color', 'saturation', 'adjustments.saturation', '%'),
+    adjustment('color', 'vibrance', 'adjustments.vibrance', '%'),
     {
         key: 'hue',
+        group: 'color',
         labelKey: 'adjustments.hue',
         min: -180,
         max: 180,
@@ -39,7 +45,7 @@ export const SLIDER_DEFS: SliderDef[] = [
         default: 0,
         unitKey: 'adjustments.degrees',
     },
-    adjustment('temperature', 'adjustments.temperature', ''),
-    adjustment('tint', 'adjustments.tint', ''),
-    adjustment('clarity', 'adjustments.clarity', ''),
+    adjustment('color', 'temperature', 'adjustments.temperature', ''),
+    adjustment('color', 'tint', 'adjustments.tint', ''),
+    adjustment('detail', 'clarity', 'adjustments.clarity', ''),
 ];

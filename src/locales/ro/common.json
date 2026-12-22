@@ -52,7 +52,7 @@
     "slicerForget": "Uită",
     "experimental": "Experimental",
     "wasm": "Accelerare WebAssembly",
-    "wasmDescription": "Rulează eliminarea dithering-ului și reducerea culorilor (Aplică din Setări de cuantizare) cu nuclee WebAssembly mai rapide. Rezultatele sunt identice; dacă nu se pot încărca, rulează versiunea standard.",
+    "wasmDescription": "Rulează eliminarea dithering-ului și reducerea culorilor (Aplică din „Redu culorile”) cu nuclee WebAssembly mai rapide. Rezultatele sunt identice; dacă nu se pot încărca, rulează versiunea standard.",
     "wasmEnable": "Activează accelerarea experimentală WebAssembly"
   },
   "diagnostics": {

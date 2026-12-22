@@ -24,8 +24,10 @@ Kromacut startet ohne Bild; die Bildwerkzeuge erscheinen, sobald eines geladen i
 | Mausrad | Zoomt um den Mauszeiger. Das verändert nur die Ansicht, nicht die Bildauflösung oder Druckgröße. Die Schaltflächen in der Ecke zoomen ebenfalls, und **Bild einpassen** zeigt wieder das ganze Bild. Auf Touchscreens zoomst du mit zwei Fingern. |
 | Ziehen mit linker Maustaste | Verschiebt den Ausschnitt, wenn kein Retuschierwerkzeug aktiv ist. |
 | Ziehen mit mittlerer Maustaste | Verschiebt den Ausschnitt auch bei aktivem Retuschierwerkzeug. |
-| Schachbrett umschalten | Zeigt ein Muster hinter transparenten Pixeln. Es gehört nicht zum Bild oder Druck. |
-| Bildgrößenanzeige | Zeigt die Pixelabmessungen. Beim Zuschneiden zeigt sie zusätzlich die vorgesehenen Zuschnittabmessungen. |
+| Schachbrett umschalten | Zeigt ein Muster hinter transparenten Pixeln. Es gehört nicht zum Bild oder Druck. Bei Bildern mit transparenten Bereichen ist es von selbst eingeschaltet. |
+| Bildgrößenanzeige | Zeigt die Pixelabmessungen und die Druckgröße des sichtbaren Bereichs bei der aktuellen **Pixelgröße**. |
+| Original | Gedrückt halten, um statt deiner Bearbeitungen das geöffnete Bild zu sehen. Erscheint nach der ersten Bearbeitung und verändert nichts. |
+| Zoom-Prozentwert | Öffnet ein Menü mit 50 % bis 400 %, **Einpassen** und **Pixelraster**, das ab 800 % Zoom Linien zwischen den Pixeln zeichnet. |
 
 Die Vorschau stellt Pixelkanten scharf dar, statt sie zu glätten. Vergrößere das Bild, um einzelne Pixel und schmale Details zu finden.
 
@@ -37,13 +39,13 @@ _Die schematischen Abmessungen zeigen den Zusammenhang, keine empfohlene Druckgr
 
 ### Zuschneiden
 
-Klicke auf **Zuschneiden**, ziehe die Auswahl oder ihre Eck- und Kantengriffe und wähle **Zuschnitt speichern**. **Zuschnitt abbrechen** oder **Escape** lässt das Bild unverändert. Beim Speichern bleibt das ausgewählte Rechteck in Bildpixelauflösung erhalten.
+Klicke auf **Zuschneiden**, wähle eine Form (**Frei**, **1:1**, **4:3**, **16:9** oder **3:4**) und ziehe die Auswahl oder ihre Eck- und Kantengriffe. Die Größe neben der Auswahl ist das Ergebnis. Wähle dann **Zuschneiden** in der Leiste. **Abbrechen** oder **Escape** lässt das Bild unverändert. Der Zuschnitt behält das ausgewählte Rechteck in Bildpixelauflösung.
 
 Schneide unerwünschte Ränder vor der Farbreduktion weg, damit sie nicht mit dem Motiv um Palettenfarben konkurrieren. Der Zuschnitt ist rechteckig; verwende Transparenz für einen unregelmäßigen Hintergrund.
 
 ### Bild skalieren
 
-**Maßstab** reicht von **1 % bis 100 %**, Standard **50 %**. **Aktuell** und **Nach der Skalierung** zeigen die Abmessungen vor dem Übernehmen. Klicke zum Verkleinern auf **Anwenden**. 100 % oder ein Wert, der auf dieselben Abmessungen gerundet wird, bewirkt nichts. Der Rücksetz-Pfeil setzt den Prozentsatz zurück, nicht das Bild.
+**Maßstab** reicht von **1 % bis 100 %** und beginnt bei **100 %**; dabei ändert sich nichts. Du kannst auch **Breite** oder **Höhe** in Pixeln eingeben, die andere Seite folgt. Die Zeile über **Anwenden** zeigt die Größe vorher und nachher. Klicke zum Verkleinern auf **Anwenden**. Der Rücksetz-Pfeil stellt wieder 100 % ein, nicht das Bild.
 
 Wähle, wie Pixel zusammengefasst werden. **Weich**, die Standardeinstellung, mischt benachbarte Pixel. Das passt zu Fotos, kann aber gemischte Kantenfarben und Teiltransparenz erzeugen; skaliere daher vor der Quantisierung oder reduziere die Farben anschließend erneut. **Scharf** gibt jedem neuen Pixel die häufigste exakte Farbe in dem Bereich, den es abdeckt, und fügt daher nie eine Farbe hinzu. Verwende es für Bilder mit bereits reduzierten Farben; Fotos werden damit kantiger. Kromacut merkt sich die Wahl auf diesem Gerät, und beide Methoden funktionieren in jedem Browser gleich. Wiederholtes Anwenden skaliert das bereits skalierte Bild: Zweimal 50 % ergibt 25 % der ursprünglichen Breite und Höhe. Verwende Rückgängig, um Details wiederherzustellen, statt hier eine Vergrößerung zu versuchen.
 
@@ -61,7 +63,7 @@ Weniger Pixel verringern Verarbeitungs- und Geometrieaufwand. Eine Änderung der
 
 | Werkzeug oder Feld | Funktionsweise | Auswirkung auf den Druck |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Pinsel | Durch Ziehen undurchsichtige Pixel malen. Größe ist ein Durchmesser von 1 bis 64 Bildpixeln, Standard 4. | Repariert Konturen, verbindet Bereiche oder verbreitert Details. Der Cursor zeigt die Werkzeugfläche. |
+| Pinsel | Durch Ziehen undurchsichtige Pixel malen. Größe ist ein Durchmesser von 1 bis 64 Bildpixeln, Standard 4. Gib die Größe ein oder ändere sie mit **[** und **]**. | Repariert Konturen, verbindet Bereiche oder verbreitert Details. Der Cursor zeigt die Werkzeugfläche. |
 | Radierer | Verwendet dieselbe Größensteuerung, schreibt aber vollständig transparente Pixel. | Entfernt Material aus der Form und kann Löcher erzeugen oder Teile voneinander trennen. |
 | Füllen | Ersetzt den angeklickten Bereich mit exakt übereinstimmendem RGB und Alpha. Verbindungen zählen über Kanten, nicht diagonal. | Färbt einen zusammenhängenden Bereich um, nicht jedes Vorkommen der Farbe. Es gibt keine fotografische Farbtoleranz. |
 | Farbe aus Bild aufnehmen | Nimmt einen nichttransparenten Quellpixel auf und wechselt zum Pinsel. | Verwendet eine Farbe des zugrunde liegenden Bildes, keinen noch nicht übernommenen Anpassungseffekt. |
@@ -80,7 +82,7 @@ Jeder verändernde Pinselstrich, jede Füllung und jede Textplatzierung ist ein 
 
 **Umrandung** neben **Zuschneiden** in der Vorschau-Werkzeugleiste zeichnet eine einfarbige Umrandung entlang der Kante der Form: überall dort, wo ein farbiges Pixel auf ein vollständig transparentes trifft. Sie folgt unregelmäßigen Umrissen und den Umrissen von Löchern. Alles außerhalb des Bildes gilt als transparent, daher bekommt ein Bild ohne Transparenz einen Rahmen.
 
-Solange Umrandung geöffnet ist, zeigt das Bild eine Vorschau des Ergebnisses und es ändert sich noch nichts. Der Haken wendet die Umrandung als einen Rückgängig-Schritt an und schließt das Werkzeug; X oder **Escape** schließt es ohne Änderungen. Umrandung, Zuschneiden und die Retuschierwerkzeuge werden einzeln verwendet.
+Solange Umrandung geöffnet ist, zeigt das Bild eine Vorschau des Ergebnisses und es ändert sich noch nichts. **Anwenden** wendet die Umrandung als einen Rückgängig-Schritt an und schließt das Werkzeug; **Abbrechen** oder **Escape** schließt es ohne Änderungen. Umrandung, Zuschneiden und die Retuschierwerkzeuge werden einzeln verwendet.
 
 | Einstellung | Funktionsweise | Wirkung auf den Druck |
 | --- | --- | --- |
@@ -97,7 +99,7 @@ Umrandung arbeitet mit dem zugrunde liegenden Bild, nicht mit nicht angewendeten
 
 **Kanten abrunden** in der Vorschau-Werkzeugleiste nach **Umrandung** rundet Ecken und Treppenstufen entlang der Kante der Form ab: überall dort, wo ein farbiges Pixel auf ein vollständig transparentes trifft. Alles außerhalb des Bildes gilt als transparent, daher bekommt ein Bild ohne Transparenz vier abgerundete Ecken, und eine Form, die den Bildrand berührt, wird dort abgerundet, wo sie auf ihn trifft. Die Leinwand wird nie größer.
 
-Solange Kanten abrunden geöffnet ist, zeigt das Bild eine Vorschau des Ergebnisses, und noch ändert sich nichts. Der Haken wendet es als einen Rückgängig-Schritt an und schließt das Werkzeug; X oder **Escape** schließt es ohne Änderungen. Kanten abrunden, Umrandung, Zuschneiden und die Retuschierwerkzeuge werden jeweils einzeln verwendet.
+Solange Kanten abrunden geöffnet ist, zeigt das Bild eine Vorschau des Ergebnisses, und noch ändert sich nichts. **Anwenden** wendet es als einen Rückgängig-Schritt an und schließt das Werkzeug; **Abbrechen** oder **Escape** schließt es ohne Änderungen. Kanten abrunden, Umrandung, Zuschneiden und die Retuschierwerkzeuge werden jeweils einzeln verwendet.
 
 | Einstellung | Funktionsweise | Auswirkung auf den Druck |
 | --- | --- | --- |
@@ -116,7 +118,7 @@ Es gibt keine automatische Motivauswahl oder KI-Hintergrundentfernung. Klicke be
 
 ## Rückgängig, Herunterladen und Leeren
 
-**Rückgängig** und **Wiederholen** durchlaufen übernommene Bildänderungen wie Zuschneiden, Skalieren, übernommene Anpassungen, Quantisierung, Rasterglättung, Farbfeldbearbeitungen und Retuschen. Sie sind kein Verlauf aller Einstellungen oder Reglerbewegungen. Eine neue Bildbearbeitung löscht den Wiederholen-Zweig, und ein neues Bild beginnt einen neuen Verlauf. Kromacut legt außerdem auf diesem Gerät eine Wiederherstellungskopie des Arbeitsbilds und bis zu seiner letzten 30 Rückgängig- und 30 Wiederholen-Schritte an, die nach einem Absturz oder Neuladen zurückkommen. Sehr große Bilder behalten weniger Schritte, und private Fenster behalten nur das aktuelle Bild. Die Kopie ist keine Sicherung und geht verloren, wenn App- oder Browserdaten gelöscht werden; lade das Bild herunter, wenn du es behalten willst.
+**Rückgängig** und **Wiederholen** durchlaufen übernommene Bildänderungen wie Zuschneiden, Skalieren, übernommene Anpassungen, Quantisierung, Rasterglättung, Farbfeldbearbeitungen und Retuschen. Sie sind kein Verlauf aller Einstellungen oder Reglerbewegungen. Eine neue Bildbearbeitung löscht den Wiederholen-Zweig, und ein neues Bild beginnt einen neuen Verlauf. Kromacut legt außerdem auf diesem Gerät eine Wiederherstellungskopie des Arbeitsbilds und bis zu seiner letzten 30 Rückgängig- und 30 Wiederholen-Schritte an, die nach einem Absturz oder Neuladen zurückkommen. Sehr große Bilder behalten weniger Schritte, und private Fenster behalten nur das aktuelle Bild. Die Kopie ist keine Sicherung und geht verloren, wenn App- oder Browserdaten gelöscht werden; lade das Bild herunter, wenn du es behalten willst. Die Schaltfläche **Verlauf** in der 2D-Werkzeugleiste listet jeden Schritt mit Namen auf; wähle einen aus, um dorthin zurück- oder vorzugehen.
 
 **Bild herunterladen** speichert das zugrunde liegende Arbeitsbild als PNG in Bildpixelauflösung. Zoom, Schachbrett, Zuschnittgriffe und Textentwürfe werden nicht gespeichert. Übernimm Text und **Bildanpassungen** zuerst, damit sie enthalten sind. Die Desktop-App verwendet einen Speicherdialog; im Browser richtet sich der Speicherort nach dessen Download-Einstellungen.
 

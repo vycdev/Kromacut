@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import type { CanvasPreviewHandle } from '../types/workspace';
 import { ADJUSTMENT_DEFAULTS } from '../lib/applyAdjustments';
 import { decodeImage } from '../lib/decodeImage';
-import { calculateImageResizeDimensions } from '../lib/imageResize';
 import { useImageEditGuard } from './useImageEditGuard';
 import type { useImageImport } from './useImageImport';
 import type { useImageCanvas } from './useImageCanvas';
@@ -14,8 +13,10 @@ import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 import {
     recordHistoryOp,
     recordTextTouchUp,
+    recordTouchUpTool,
     type HistoryOp,
     type TextTouchUp,
+    type TouchUpEditTool,
 } from '../lib/historySteps';
 import { resampleImage, type ResizeMode } from '../lib/resample';
 import { NARROW_MERGE_TOO_LARGE } from '../lib/narrowRegionMerge';
@@ -166,7 +167,10 @@ export function useImageEditingActions({
         onWorkspaceReplaced?.();
         return true;
     };
-    const resizeCurrentImage = async (percent: number, mode: ResizeMode) => {
+    const resizeCurrentImage = async (
+        target: { width: number; height: number },
+        mode: ResizeMode
+    ) => {
         // A stroke still being saved lands as its own step first, so the resize reads the
         // image its history step is recorded from.
         const preview = canvasPreviewRef.current;
@@ -180,12 +184,9 @@ export function useImageEditingActions({
             sourceUrl = URL.createObjectURL(sourceBlob);
             const img = await decodeImage(sourceUrl);
             if (!img || !current()) return;
-            const target = calculateImageResizeDimensions(
-                img.naturalWidth,
-                img.naturalHeight,
-                percent
-            );
-            if (target.width >= img.naturalWidth && target.height >= img.naturalHeight) return;
+            // Resize only shrinks.
+            if (target.width > img.naturalWidth || target.height > img.naturalHeight) return;
+            if (target.width === img.naturalWidth && target.height === img.naturalHeight) return;
             const source = document.createElement('canvas');
             source.width = img.naturalWidth;
             source.height = img.naturalHeight;
@@ -294,7 +295,7 @@ export function useImageEditingActions({
     };
     // CanvasPreview already binds asynchronous strokes to their source and tool session.
     const touchUpGeneration = operation.current.generation;
-    const commitTouchUp = (blob: Blob, text?: TextTouchUp) => {
+    const commitTouchUp = (blob: Blob, tool: TouchUpEditTool, text?: TextTouchUp) => {
         if (
             processingActive ||
             operation.current.busy ||
@@ -302,6 +303,7 @@ export function useImageEditingActions({
         )
             return;
         const url = commit(blob);
+        recordTouchUpTool(url, tool);
         if (text) recordTextTouchUp(url, text);
         return url;
     };

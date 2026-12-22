@@ -9,7 +9,7 @@ description: Tous les curseurs de tonalité et de couleur, leur effet sur les co
 
 Les réglages modifient l’image cible avant la réduction des couleurs. Ils n’étalonnent pas le filament, ne modifient pas sa distance de masquage et ne garantissent pas qu’une couleur affichée soit physiquement imprimable.
 
-Déplacez un curseur pour prévisualiser son effet ; l’aperçu se met à jour lorsque vous terminez l’interaction. Tous commencent à zéro. Les flèches individuelles réinitialisent un curseur ; la réinitialisation du panneau les rétablit tous.
+Déplacez un curseur pour prévisualiser son effet ; l’aperçu se met à jour lorsque vous terminez l’interaction. Tous commencent à zéro. Les flèches individuelles réinitialisent un curseur ; la réinitialisation du panneau les rétablit tous. Cliquez sur une valeur pour la saisir ; Entrée confirme et Échap annule. **Auto** règle l’exposition et le contraste d’après l’image, afin que ses tons s’étendent davantage du noir au blanc ; les autres curseurs ne bougent pas. Si l’image occupe déjà toute la plage, les deux sont mis à zéro.
 
 ## Commandes de tonalité et de couleur
 

@@ -5,8 +5,8 @@ import {
     collectPageErrors,
     currentSize,
     redoButton,
-    resizeApply,
     undoButton,
+    resizeToHalf,
 } from './helpers/workspace';
 
 // The size from the crash report in issue #228. Noise keeps the PNG large (several MB).
@@ -67,7 +67,7 @@ async function upload(page: Page, name: string, width: number, height: number, s
 }
 
 async function resizeByHalf(page: Page, expected: string) {
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(currentSize(page)).toContainText(expected);
 }
 

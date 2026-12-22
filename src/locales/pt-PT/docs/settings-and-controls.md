@@ -50,9 +50,11 @@ A maioria das secções laterais pode recolher-se pelo título. Recolher esconde
 
 Em 2D, **Ctrl+Z** (**Cmd+Z** no macOS) anula e **Ctrl+Shift+Z** (**Cmd+Shift+Z**) refaz uma edição da imagem. No Windows e no Linux, **Ctrl+Y** também refaz. Os atalhos são ignorados em campos editáveis, caixas de diálogo, painéis emergentes, menus e listas abertas, durante o recorte ou o processamento e em 3D. Consulte [Atalhos do histórico 2D](image-adjustments#2d-history-shortcuts).
 
+Em 2D também funcionam teclas simples: **B** para Pincel, **E** para Borracha, **G** para Preenchimento, **T** para Texto, **I** para recolher uma cor, **C** para Recortar, **[** e **]** para o tamanho da ferramenta e **0** para ajustar a imagem. Prima **?**, ou o botão com o ponto de interrogação no cabeçalho, para a lista de todos os atalhos.
+
 ## Aceleração WebAssembly experimental
 
-O interruptor **Aceleração WebAssembly** nas Definições executa **Remover pontilhamento** e a redução de cores de **Aplicar** nas **Definições de quantização** com versões WebAssembly mais rápidas dos mesmos passos. A redução de cores é a que mais ganha em fotografias grandes. Está desligado por predefinição. O resultado é idêntico píxel a píxel, por isso pode ligá-lo ou desligá-lo a qualquer momento. Se a versão WebAssembly não carregar ou não funcionar, a versão normal assume e o passo termina na mesma. As outras ferramentas ainda não são afetadas.
+O interruptor **Aceleração WebAssembly** nas Definições executa **Remover pontilhamento** e a redução de cores de **Aplicar** em **Reduzir cores** com versões WebAssembly mais rápidas dos mesmos passos. A redução de cores é a que mais ganha em fotografias grandes. Está desligado por predefinição. O resultado é idêntico píxel a píxel, por isso pode ligá-lo ou desligá-lo a qualquer momento. Se a versão WebAssembly não carregar ou não funcionar, a versão normal assume e o passo termina na mesma. As outras ferramentas ainda não são afetadas.
 
 ## Definições de impressão guardadas
 
@@ -97,7 +99,7 @@ Use paletas personalizadas para corresponder a filamentos conhecidos ou a uma co
 
 Os perfis são conjuntos nomeados que pode guardar, carregar, importar e exportar. Usam `.kfil` e guardam cores, nomes, HD, calibração, provas e avaliações, e planos limitados de matrizes e cores medidas quando disponíveis. Antigos `.kapp` continuam importáveis. Perfis antigos guardavam valores não calibrados na escala TD convencional; são convertidos automaticamente (×0,1) ao carregar/importar.
 
-Use o **ícone de carregamento** na barra de perfis e escolha **De um ficheiro…** para importar um ficheiro, ou **Perfis da comunidade…** para [transferir um perfil partilhado](community-profiles). Um ficheiro antigo com o mesmo ID sem aparência entra como cópia renomeada em vez de apagar evidências novas; uma falha de armazenamento mantém a lista e mostra erro. Use o **ícone de transferência** para exportar o conjunto atual. A extensão predefinida é `.kfil`. Com edições por guardar, a exportação cria um perfil de «edições por guardar» sem evidências ligadas às identidades antigas.
+Abra o menu **⋯** ao lado do perfil e escolha **De um ficheiro…** para importar um ficheiro, ou **Perfis da comunidade…** para [transferir um perfil partilhado](community-profiles). Um ficheiro antigo com o mesmo ID sem aparência entra como cópia renomeada em vez de apagar evidências novas; uma falha de armazenamento mantém a lista e mostra erro. Use **Exportar como ficheiro .kfil** no mesmo menu para exportar o conjunto atual. A extensão predefinida é `.kfil`. Com edições por guardar, a exportação cria um perfil de «edições por guardar» sem evidências ligadas às identidades antigas.
 
 ### Formatos de importação suportados
 
@@ -120,7 +122,7 @@ Após cada importação aparece um resumo de importados, substituídos, ignorado
 
 ### Importar do HueForge
 
-Bibliotecas de bobinas HueForge (`.csv` ou `.tsv`) são importáveis diretamente. Use **Export Spools** no HueForge para guardar CSV e depois clique no ícone de carregamento na barra de perfis, escolha **De um ficheiro…** e selecione o ficheiro. O delimitador (vírgula ou tabulação) é detetado no cabeçalho. Cada bobina torna-se `<Brand>-<Color Name>-<Hex>`, por exemplo `Inland Basic-Light Brown-#BF9C81`. UUID HueForge mantém-se como ID para evitar duplicados ao reimportar. As TD são entradas convencionais de retroiluminação/litofania e convertem-se em HD frontal.
+Bibliotecas de bobinas HueForge (`.csv` ou `.tsv`) são importáveis diretamente. Use **Export Spools** no HueForge para guardar CSV e depois abra o menu **⋯** ao lado do perfil, escolha **De um ficheiro…** e selecione o ficheiro. O delimitador (vírgula ou tabulação) é detetado no cabeçalho. Cada bobina torna-se `<Brand>-<Color Name>-<Hex>`, por exemplo `Inland Basic-Light Brown-#BF9C81`. UUID HueForge mantém-se como ID para evitar duplicados ao reimportar. As TD são entradas convencionais de retroiluminação/litofania e convertem-se em HD frontal.
 
 ## Avisos de atualização no ambiente de trabalho
 

@@ -50,9 +50,11 @@ Die meisten Seitenleistenbereiche lassen sich über ihre Überschrift einklappen
 
 Im 2D-Modus macht **Strg+Z** (**Cmd+Z** unter macOS) eine Bildbearbeitung rückgängig, und **Strg+Umschalt+Z** (**Cmd+Umschalt+Z**) stellt sie wieder her. Unter Windows und Linux stellt auch **Strg+Y** sie wieder her. In bearbeitbaren Feldern, Dialogen, Popovers, Menüs und geöffneten Listen, beim Zuschneiden, während der Verarbeitung und im 3D-Modus werden die Kürzel ignoriert. Siehe [Tastenkürzel für den 2D-Verlauf](image-adjustments#2d-history-shortcuts).
 
+In 2D funktionieren auch einzelne Tasten: **B** für Pinsel, **E** für Radierer, **G** für Füllen, **T** für Text, **I** zum Aufnehmen einer Farbe, **C** für Zuschneiden, **[** und **]** für die Werkzeuggröße und **0**, um das Bild einzupassen. Drücke **?** oder die Fragezeichen-Schaltfläche in der Kopfzeile für eine Liste aller Tastenkürzel.
+
 ## Experimentelle WebAssembly-Beschleunigung
 
-Der Schalter **WebAssembly-Beschleunigung** in den Einstellungen führt **Raster glätten** und die Farbreduktion hinter **Anwenden** in der **Farbquantisierung** mit schnelleren WebAssembly-Versionen derselben Schritte aus. Die Farbreduktion gewinnt bei großen Fotos am meisten. Der Schalter ist standardmäßig aus. Das Ergebnis ist Pixel für Pixel identisch, du kannst ihn also jederzeit ein- oder ausschalten. Lässt sich die WebAssembly-Version nicht laden oder ausführen, übernimmt die Standardversion und der Schritt wird trotzdem fertig. Andere Werkzeuge sind noch nicht betroffen.
+Der Schalter **WebAssembly-Beschleunigung** in den Einstellungen führt **Raster glätten** und die Farbreduktion hinter **Anwenden** unter **Farben reduzieren** mit schnelleren WebAssembly-Versionen derselben Schritte aus. Die Farbreduktion gewinnt bei großen Fotos am meisten. Der Schalter ist standardmäßig aus. Das Ergebnis ist Pixel für Pixel identisch, du kannst ihn also jederzeit ein- oder ausschalten. Lässt sich die WebAssembly-Version nicht laden oder ausführen, übernimmt die Standardversion und der Schritt wird trotzdem fertig. Andere Werkzeuge sind noch nicht betroffen.
 
 ## Gespeicherte Druckeinstellungen
 
@@ -97,7 +99,7 @@ Nutze eigene Paletten, wenn das reduzierte Bild einem bekannten Filamentset oder
 
 Filamentprofile der Autofärbung sind benannte Filamentsets zum Speichern, Laden, Importieren und Exportieren. Sie verwenden `.kfil` und speichern Filamentfarben, Namen, Deckdistanzen, Kalibrierdaten, gespeicherte Aufzeichnungen und Bewertungen von Palettenproben sowie, sofern vorhanden, begrenzte Stapelmatrix-Pläne und gemessene Farben. Ältere `.kapp`-Profile lassen sich weiterhin importieren. Frühere Versionen speicherten unkalibrierte Werte auf der herkömmlichen TD-Skala; beim Laden oder Importieren werden sie automatisch umgerechnet (×0,1).
 
-Klicke auf das **Hochladen-Symbol** in der Profilwerkzeugleiste der Autofärbung und wähle **Aus Datei…**, um eine Datei zu importieren, oder **Community-Profile…**, um ein [geteiltes Profil herunterzuladen](community-profiles). Eine ältere Datei mit derselben ID ohne Erscheinungsdaten wird als separate, umbenannte Kopie importiert, statt neuere Kalibrierdaten zu löschen. Bei einem Speicherfehler bleibt die bestehende Profilliste unverändert und eine Fehlermeldung erscheint. Das **Herunterladen-Symbol** exportiert das aktuelle Filamentset. Exporte verwenden standardmäßig `.kfil`. Hat das geladene Profil ungespeicherte Filamentänderungen, entsteht beim Export ein neues Profil „ungespeicherte Änderungen“ ohne Erscheinungsdaten, die an die alten Filamentidentitäten gebunden sind.
+Öffne das Menü **⋯** neben dem Autofärbungsprofil und wähle **Aus Datei…**, um eine Datei zu importieren, oder **Community-Profile…**, um ein [geteiltes Profil herunterzuladen](community-profiles). Eine ältere Datei mit derselben ID ohne Erscheinungsdaten wird als separate, umbenannte Kopie importiert, statt neuere Kalibrierdaten zu löschen. Bei einem Speicherfehler bleibt die bestehende Profilliste unverändert und eine Fehlermeldung erscheint. **Als .kfil-Datei exportieren** im selben Menü exportiert das aktuelle Filamentset. Exporte verwenden standardmäßig `.kfil`. Hat das geladene Profil ungespeicherte Filamentänderungen, entsteht beim Export ein neues Profil „ungespeicherte Änderungen“ ohne Erscheinungsdaten, die an die alten Filamentidentitäten gebunden sind.
 
 ### Unterstützte Importformate
 
@@ -120,7 +122,7 @@ Nach jedem Import zeigt eine kurze Zusammenfassung die Anzahl importierter, übe
 
 ### Aus HueForge importieren
 
-Exporte der HueForge-Spulenbibliothek (`.csv` oder `.tsv`) lassen sich direkt importieren. Speichere in HueForge mit **Export Spools** eine CSV-Datei, klicke danach auf das Hochladen-Symbol der Filamentprofil-Werkzeugleiste der Autofärbung, wähle **Aus Datei…** und dann die Datei. Das Trennzeichen, Komma oder Tabulator, wird automatisch an der Kopfzeile erkannt. Jede Spule wird zu einem Filamenteintrag namens `<Brand>-<Color Name>-<Hex>`, beispielsweise `Inland Basic-Light Brown-#BF9C81`. HueForge-UUIDs bleiben als Filament-IDs erhalten, damit ein erneuter Import derselben Bibliothek keine Duplikate erzeugt. HueForge-TD-Werte werden als herkömmliche Eingaben für hinterleuchtete Lithophanien behandelt und beim Import in Deckdistanzen für Auflicht umgerechnet.
+Exporte der HueForge-Spulenbibliothek (`.csv` oder `.tsv`) lassen sich direkt importieren. Speichere in HueForge mit **Export Spools** eine CSV-Datei, öffne danach das Menü **⋯** neben dem Autofärbungsprofil, wähle **Aus Datei…** und dann die Datei. Das Trennzeichen, Komma oder Tabulator, wird automatisch an der Kopfzeile erkannt. Jede Spule wird zu einem Filamenteintrag namens `<Brand>-<Color Name>-<Hex>`, beispielsweise `Inland Basic-Light Brown-#BF9C81`. HueForge-UUIDs bleiben als Filament-IDs erhalten, damit ein erneuter Import derselben Bibliothek keine Duplikate erzeugt. HueForge-TD-Werte werden als herkömmliche Eingaben für hinterleuchtete Lithophanien behandelt und beim Import in Deckdistanzen für Auflicht umgerechnet.
 
 ## Desktop-Update-Hinweise
 

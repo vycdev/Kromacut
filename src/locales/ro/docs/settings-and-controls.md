@@ -50,9 +50,11 @@ Majoritatea secțiunilor laterale pot fi restrânse apăsând titlul. Restrânge
 
 În 2D, **Ctrl+Z** (**Cmd+Z** pe macOS) anulează o editare a imaginii, iar **Ctrl+Shift+Z** (**Cmd+Shift+Z**) o reface. Pe Windows și Linux, o reface și **Ctrl+Y**. Comenzile rapide sunt ignorate în câmpurile editabile, în dialoguri, ferestre pop-up, meniuri și liste deschise, în timpul decupării sau al procesării și în 3D. Consultă [Comenzi rapide pentru istoricul 2D](image-adjustments#2d-history-shortcuts).
 
+În 2D funcționează și taste simple: **B** pentru Pensulă, **E** pentru Radieră, **G** pentru Umplere, **T** pentru Text, **I** pentru a prelua o culoare, **C** pentru Decupează, **[** și **]** pentru dimensiunea instrumentului și **0** pentru a încadra imaginea. Apasă **?** sau butonul cu semnul întrebării din antet pentru lista tuturor comenzilor rapide.
+
 ## Accelerare WebAssembly experimentală
 
-Comutatorul **Accelerare WebAssembly** din Setări rulează **Eliminare dithering** și reducerea culorilor din spatele butonului **Aplică** din **Setări de cuantizare** cu versiuni WebAssembly mai rapide ale acelorași pași. Reducerea culorilor câștigă cel mai mult la fotografiile mari. Este dezactivat implicit. Rezultatul este identic pixel cu pixel, deci îl poți porni sau opri oricând. Dacă versiunea WebAssembly nu se poate încărca sau rula, preia versiunea standard și pasul se încheie oricum. Celelalte instrumente nu sunt încă afectate.
+Comutatorul **Accelerare WebAssembly** din Setări rulează **Eliminare dithering** și reducerea culorilor din spatele butonului **Aplică** din **Redu culorile** cu versiuni WebAssembly mai rapide ale acelorași pași. Reducerea culorilor câștigă cel mai mult la fotografiile mari. Este dezactivat implicit. Rezultatul este identic pixel cu pixel, deci îl poți porni sau opri oricând. Dacă versiunea WebAssembly nu se poate încărca sau rula, preia versiunea standard și pasul se încheie oricum. Celelalte instrumente nu sunt încă afectate.
 
 ## Setările de imprimare salvate
 
@@ -97,7 +99,7 @@ Folosește palete personalizate când vrei ca imaginea redusă să corespundă u
 
 Profilurile de filamente pentru colorarea automată sunt seturi denumite de filamente care pot fi salvate, încărcate, importate și exportate. Folosesc `.kfil` și stochează culorile, numele, distanțele de acoperire, datele de calibrare, înregistrările și evaluările probei de paletă salvate și, când sunt disponibile, planurile limitate din matricea de stive și culorile măsurate. Fișierele mai vechi `.kapp` pot fi importate în continuare. Profilurile salvate de versiuni vechi stocau valorile necalibrate pe scara TD convențională; acestea sunt convertite automat (×0,1) la încărcare sau import.
 
-Folosește **pictograma de încărcare** din bara profilului de colorare automată și alege **Din fișier…** pentru a importa un fișier sau **Profiluri ale comunității…** pentru a [descărca un profil distribuit](community-profiles). Un fișier mai vechi cu același ID, fără date de aspect, este importat ca o copie separată redenumită în loc să șteargă date de calibrare mai noi, iar o eroare de stocare lasă lista existentă de profiluri neschimbată și afișează un mesaj de eroare. Folosește **pictograma de descărcare** pentru a exporta setul curent de filamente. Fișierele exportate au implicit extensia `.kfil`. Când profilul încărcat are editări de filament nesalvate, exportul este un profil nou de „editări nesalvate”, fără date de aspect legate de identitățile vechi ale filamentelor.
+Deschide meniul **⋯** de lângă profilul de colorare automată și alege **Din fișier…** pentru a importa un fișier sau **Profiluri ale comunității…** pentru a [descărca un profil distribuit](community-profiles). Un fișier mai vechi cu același ID, fără date de aspect, este importat ca o copie separată redenumită în loc să șteargă date de calibrare mai noi, iar o eroare de stocare lasă lista existentă de profiluri neschimbată și afișează un mesaj de eroare. Folosește **Exportă ca fișier .kfil** din același meniu pentru a exporta setul curent de filamente. Fișierele exportate au implicit extensia `.kfil`. Când profilul încărcat are editări de filament nesalvate, exportul este un profil nou de „editări nesalvate”, fără date de aspect legate de identitățile vechi ale filamentelor.
 
 ### Formate de import acceptate
 
@@ -120,7 +122,7 @@ După fiecare import apare un scurt rezumat al numărului de profiluri importate
 
 ### Importul din HueForge
 
-Exporturile bibliotecii de role HueForge (`.csv` sau `.tsv`) pot fi importate direct. Folosește **Export Spools** în HueForge pentru a salva un CSV, apoi apasă pictograma de încărcare din bara profilului de filamente pentru colorarea automată, alege **Din fișier…** și selectează fișierul. Separatorul (virgulă sau tabulator) este detectat automat din rândul de antet. Fiecare rolă devine o intrare de filament denumită `<Brand>-<Color Name>-<Hex>`, de exemplu `Inland Basic-Light Brown-#BF9C81`. UUID-urile HueForge sunt păstrate ca ID-uri de filament, astfel că reimportarea aceleiași biblioteci nu creează duplicate. Valorile TD HueForge sunt tratate ca intrări TD convenționale pentru retroiluminare/litofanie și convertite în distanțe de acoperire la iluminare frontală în timpul importului.
+Exporturile bibliotecii de role HueForge (`.csv` sau `.tsv`) pot fi importate direct. Folosește **Export Spools** în HueForge pentru a salva un CSV, apoi deschide meniul **⋯** de lângă profilul de colorare automată, alege **Din fișier…** și selectează fișierul. Separatorul (virgulă sau tabulator) este detectat automat din rândul de antet. Fiecare rolă devine o intrare de filament denumită `<Brand>-<Color Name>-<Hex>`, de exemplu `Inland Basic-Light Brown-#BF9C81`. UUID-urile HueForge sunt păstrate ca ID-uri de filament, astfel că reimportarea aceleiași biblioteci nu creează duplicate. Valorile TD HueForge sunt tratate ca intrări TD convenționale pentru retroiluminare/litofanie și convertite în distanțe de acoperire la iluminare frontală în timpul importului.
 
 ## Notificări de actualizare pe desktop
 

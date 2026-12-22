@@ -13,7 +13,7 @@ Acest ghid parcurge un proiect obișnuit, de la încărcarea imaginii până la 
 
 Când nu este încărcată nicio imagine, previzualizarea 2D afișează o zonă de plasare. Trage o imagine pe ea sau apasă **Alege imaginea**. Ca să explorezi mai întâi, apasă **Încearcă un exemplu** pentru a încărca sigla Kromacut. Ulterior, butonul **Alege fișierul** din bara de instrumente a previzualizării pornește un proiect nou cu altă imagine. Dacă imaginea curentă sau istoricul ei de anulare are modificări nesalvate, Kromacut te întreabă mai întâi, cu variantele **Salvează proiectul…**, **Nu salva** sau **Anulează**.
 
-După încărcare, folosește rotița mouse-ului pentru zoom și trage previzualizarea pentru deplasare. Dacă imaginea are transparență, butonul cu tablă de șah poate face zonele transparente mai ușor de văzut.
+După încărcare, folosește rotița mouse-ului pentru zoom și trage previzualizarea pentru deplasare. Dacă imaginea are transparență, în spatele ei apare un model de tablă de șah. Butonul cu tablă de șah îl afișează sau îl ascunde.
 
 ## Ajustează imaginea
 
@@ -27,7 +27,7 @@ Dacă imaginea este mult mai mare decât detaliile pe care vrei să le imprimi, 
 
 ## Redu culorile
 
-În **Setări de cuantizare**:
+În **Redu culorile**:
 
 1. Lasă **Paletă** pe **Auto**, dacă nu ai deja în vedere o anumită paletă.
 2. Începe cu **Număr de culori** la **16**. Micșorează-l pentru mai puține regiuni de culoare sursă sau mărește-l dacă previzualizarea are nevoie de mai multe detalii. În colorarea automată, acest număr nu reprezintă numărul de role sau de schimbări.

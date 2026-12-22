@@ -15,7 +15,7 @@ Tant que vous n’avez aucun filament, choisissez **Parcourir les profils de la 
 
 ## Grandes palettes et annulation
 
-Le temps de recherche dépend du nombre de couleurs cibles distinctes, pas seulement des dimensions. À partir de 1 024 couleurs cibles, la correspondance améliorée attend **Lancer la peinture automatique** et affiche des conseils avant la recherche. Pour une photo, essayez d’abord **2D → Paramètres de quantification → Appliquer** avec 16–32 couleurs. Désactiver la **Limite totale de répétitions** ou choisir **Rapide** et **Compact** réduit aussi le travail ; ces choix peuvent modifier le résultat. Le raccourci règle ces trois options, puis attend votre lancement. Aucune couleur n’est réduite automatiquement. Ce seuil est un avertissement fondé sur des recherches Équilibré avec répétitions, pas une limite de durée ; de plus petites palettes peuvent aussi être lentes avec une recherche plus poussée ou davantage de filaments.
+Le temps de recherche dépend du nombre de couleurs cibles distinctes, pas seulement des dimensions. À partir de 1 024 couleurs cibles, la correspondance améliorée attend **Lancer la peinture automatique** et affiche des conseils avant la recherche. Pour une photo, essayez d’abord **2D → Réduire les couleurs → Appliquer** avec 16–32 couleurs. Désactiver la **Limite totale de répétitions** ou choisir **Rapide** et **Compact** réduit aussi le travail ; ces choix peuvent modifier le résultat. Le raccourci règle ces trois options, puis attend votre lancement. Aucune couleur n’est réduite automatiquement. Ce seuil est un avertissement fondé sur des recherches Équilibré avec répétitions, pas une limite de durée ; de plus petites palettes peuvent aussi être lentes avec une recherche plus poussée ou davantage de filaments.
 
 Pendant la recherche de filaments, **Annuler la peinture automatique** arrête le traitement en arrière-plan. Il reste arrêté jusqu’à **Lancer la peinture automatique** ou une modification des réglages. Modifier les réglages ou revenir en 2D annule aussi le travail actif. La progression est approximative et ne donne pas de durée restante. L’annulation ne crée aucun nouveau modèle ; l’aperçu précédent peut rester visible. Après le calcul, choisissez **Construire le modèle 3D**.
 
@@ -40,17 +40,17 @@ Le comportement mesuré des canaux affecte à la fois la couleur prédite et l�
 
 ## Profils de filaments
 
-Charger un profil enregistré remplace le jeu de filaments de travail. **Modifications non enregistrées** signifie que le jeu actuel diffère du profil sélectionné.
+Charger un profil enregistré remplace le jeu de filaments de travail. **Modifications non enregistrées** signifie que le jeu actuel diffère du profil sélectionné. **Enregistrer** se trouve à côté du menu des profils ; le bouton **⋯** contient les autres actions.
 
 | Action | Résultat |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Enregistrer les modifications du profil actuel** | Remplace le profil sélectionné par le jeu actuel. Désactivé sans changement ou sans profil sélectionné. |
+| **Enregistrer**                                    | Remplace le profil sélectionné par le jeu actuel. Désactivé sans changement. Sans profil sélectionné, il demande un nom et enregistre un nouveau profil. |
 | **Enregistrer comme nouveau profil** | Saisissez un nom non vide pour enregistrer le jeu actuel comme profil distinct. |
-| **Renommer le profil sélectionné** | Change son étiquette sans modifier les filaments. Indisponible sans profil sélectionné. |
+| **Renommer le profil**             | Change son étiquette sans modifier les filaments. Indisponible sans profil sélectionné. |
 | **Importer → Depuis un fichier…** | Lit les formats natifs `.kfil`, anciens `.kapp`, JSON ou CSV/TSV de bobines HueForge pris en charge. |
 | **Importer → Profils de la communauté…** | Télécharge un profil partagé par d’autres utilisateurs. Consultez [Profils de la communauté](#community-profiles). |
-| **Exporter les filaments actuels en fichier .kfil** | Exporte le jeu actuel. Sur ordinateur, ouvre Enregistrer sous ; dans le navigateur, suit le téléchargement habituel. Annuler ne change pas l’étalonnage. |
-| **Supprimer le profil sélectionné** | Retire le profil enregistré. Exportez une sauvegarde d’abord si nécessaire. |
+| **Exporter en fichier .kfil**                       | Exporte le jeu actuel. Sur ordinateur, ouvre Enregistrer sous ; dans le navigateur, suit le téléchargement habituel. Annuler ne change pas l’étalonnage. |
+| **Supprimer le profil**             | Retire le profil enregistré. Exportez une sauvegarde d’abord si nécessaire. |
 
 Les observations d’apparence appartiennent à une configuration exacte de filaments. Tant qu’un profil sélectionné comporte des modifications non enregistrées, ses observations d’apparence sauvegardées ne sont pas transmises à la peinture automatique. Exporter ces modifications crée un profil nommé séparément, sans les observations incompatibles de l’ancien jeu. L’étalonnage HD actif par filament est distinct des observations de matrice et d’épreuve au niveau du profil. Consultez la [compatibilité des profils et la gestion des imports](settings-and-controls#filament-profile-files).
 
@@ -103,7 +103,7 @@ Utilisez **Aperçu** pour examiner :
 
 - **À risque :** l’orange marque les zones étroites de couleur source proches de couleurs plus larges ; le rose marque les zones fines sans voisin plus large. Les autres pixels sont assombris. Ce sont des avertissements, pas la prédiction qu’un détail ne peut pas être imprimé.
 - **Résultat :** les pixels reçus par la peinture automatique après le nettoyage facultatif. Ce n’est ni un aperçu de découpe ni une garantie d’imprimabilité.
-- **Signalés / admissibles / omis :** la proportion d’avertissements de largeur, les pixels respectant les règles de points isolés et le nombre réellement remplacé. **Pixels signalés conservés** compte explicitement les avertissements qui ne modifient pas l’image.
+- **Trop fins / admissibles / omis :** la part de l’image qui reste partout plus étroite que la largeur de ligne, les pixels respectant les règles de points isolés et le nombre réellement remplacé. **Pixels signalés conservés** compte explicitement les avertissements qui ne modifient pas l’image.
 
 Lorsque des couleurs de points admissibles sont omises, la peinture automatique utilise l’image nettoyée pour compter les couleurs cibles et préparer l’empilement. Supprimer une couleur cible entière peut modifier les choix de correspondance ailleurs : examinez donc le résultat régénéré. Un pourcentage d’avertissement non nul avec **0 pixel omis** signifie que le nettoyage a conservé tous les détails sources.
 
@@ -176,13 +176,13 @@ Le détail des transitions affecte les transitions des matériaux supérieurs, p
 
 ## Vue des résultats
 
-Une fois la peinture automatique calculée, le volet de droite affiche un sélecteur **Modèle 3D** / **Résultats**. **Résultats** s’ouvre la première fois que des résultats apparaissent, et chaque **Générer le modèle 3D** rebascule sur **Modèle 3D**. Un nouveau calcul conserve la vue choisie.
+Une fois la peinture automatique calculée, le volet de droite affiche un sélecteur **Modèle 3D** / **Résultats**. **Résultats** s’ouvre la première fois que des résultats apparaissent, et chaque **Générer le modèle 3D** rebascule sur **Modèle 3D**. Un nouveau calcul conserve la vue choisie. Sur téléphone, les **Résultats** occupent tout l’écran et ne s’ouvrent que si vous les choisissez.
 
 | Section | Contenu |
 | ------- | ------- |
-| **Résumé** | Une ligne sur la **Confiance dans le résultat** et sur le degré de certitude de Kromacut pour les couleurs, plus le ΔE moyen, la certitude et la hauteur de l’empilement. |
+| **Résumé** | La qualité de la correspondance des couleurs et leur étalonnage, plus le ΔE moyen, la certitude et la hauteur de l’empilement. |
 | **Étape suivante** | Que faire ensuite : imprimer une épreuve de palette pour les plus grandes couleurs simulées, terminer une épreuve de validation ou essayer un autre filament. **Suggérer le prochain filament** se trouve aussi ici. |
-| **Couleurs** | Chaque couleur de l’image à côté de la couleur d’impression prédite, avec son ΔE, l’origine de la prédiction et sa part de l’image. La couleur la moins fidèle est signalée. |
+| **Couleurs** | Chaque couleur de l’image à côté de la couleur d’impression prédite, avec son ΔE, l’origine de la prédiction et sa part de l’image. La couleur la moins fidèle est signalée. Triez la liste par **Plus grande surface** ou **Plus grand écart**. |
 | **Typique** / **95e centile** / **Pire** | **Typique** est le ΔE médian pondéré par la surface de l’image. Au plus 5 % de la surface de l’image ayant une prédiction sont moins bons que le **95e centile**. **Pire** est la couleur la moins fidèle. |
 | **Zones de transition** et **Détails** | Repliées par défaut. Détails regroupe le détail de la séparation des couleurs, les facteurs de la confiance du résultat, le modèle d’apparence et les statistiques de l’optimiseur décrits ci-dessous. |
 

@@ -131,8 +131,12 @@ test('@smoke nozzle preview compares line widths without changing the image', as
     const dialog = page.getByTestId('nozzle-preview-dialog');
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText('not a sliced toolpath');
-    // Transparent margins are excluded from the exact visible size.
-    await expect(dialog.getByTestId('nozzle-source-info')).toContainText('200 × 100 px');
+    // Transparent margins are excluded from the exact visible size, listed behind the ⓘ.
+    await dialog.getByRole('button', { name: 'About Nozzle size preview' }).click();
+    await expect(page.getByTestId('nozzle-source-info')).toContainText('200 × 100 px');
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('nozzle-source-info')).toHaveCount(0);
+    await expect(dialog).toBeVisible();
 
     const columns = dialog.getByTestId('nozzle-preview-column');
     await expect(columns).toHaveCount(2);
@@ -382,7 +386,9 @@ test('@smoke a sampled preview leaves the merge decision to full resolution', as
     await expect(canvasSize(page, '1200 × 1200 px')).toBeVisible();
     await page.getByTestId('nozzle-preview-open').click();
     const dialog = page.getByTestId('nozzle-preview-dialog');
-    await expect(dialog.getByTestId('nozzle-source-info')).toContainText('Previewed at');
+    await dialog.getByRole('button', { name: 'About Nozzle size preview' }).click();
+    await expect(page.getByTestId('nozzle-source-info')).toContainText('Previewed at');
+    await page.keyboard.press('Escape');
     await dialog.getByTestId('nozzle-print-width').fill('240');
     const fine = dialog.getByTestId('nozzle-preview-column').nth(1);
     await fine.getByTestId('nozzle-preview-select').check();

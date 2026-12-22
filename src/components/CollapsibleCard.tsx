@@ -1,9 +1,13 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronDown, RotateCcw } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { cn } from '@/lib/utils';
+import { scrollToTopWithin } from '@/lib/scrollWithin';
 import { isGroupCollapsed, setGroupCollapsed } from '@/lib/collapsedGroups';
+
+/** A little longer than the collapsible-down animation. */
+const OPEN_ANIMATION_MS = 250;
 
 interface CollapsibleCardProps {
     /** Stable identifier used to persist the collapsed state across sessions. */
@@ -20,6 +24,8 @@ interface CollapsibleCardProps {
     /** Extra indicators rendered in the header only while the card is collapsed. */
     collapsedSummary?: React.ReactNode;
     className?: string;
+    /** Opens the card, scrolls to it and focuses it each time this number changes. */
+    openRequest?: number;
     children: React.ReactNode;
 }
 
@@ -64,6 +70,7 @@ export const CollapsibleCard: React.FC<CollapsibleCardProps> = ({
     actions,
     collapsedSummary,
     className,
+    openRequest,
     children,
 }) => {
     const [open, setOpen] = useState(() => !isGroupCollapsed(id));
@@ -77,8 +84,39 @@ export const CollapsibleCard: React.FC<CollapsibleCardProps> = ({
         [id]
     );
 
+    const cardRef = useRef<HTMLDivElement>(null);
+    const handledRequestRef = useRef(openRequest);
+    useEffect(() => {
+        if (openRequest === handledRequestRef.current) return;
+        handledRequestRef.current = openRequest;
+        handleOpenChange(true);
+        // Opening animates, so a closed card has no room to scroll to its top yet.
+        const timer = window.setTimeout(
+            () => {
+                if (!cardRef.current) return;
+                cardRef.current.focus({ preventScroll: true });
+                scrollToTopWithin(cardRef.current, 'smooth');
+            },
+            open ? 0 : OPEN_ANIMATION_MS
+        );
+        return () => window.clearTimeout(timer);
+        // Only a new request scrolls, not opening or closing the card by hand.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [openRequest]);
+
     return (
-        <Card className={cn('p-4 border-border/50 dark:border-border', !open && 'py-3', className)}>
+        <Card
+            ref={cardRef}
+            tabIndex={openRequest === undefined ? undefined : -1}
+            className={cn(
+                'p-4 border-border/50 dark:border-border',
+                // Clears the build button that stays above the scrolled settings.
+                openRequest !== undefined &&
+                    'scroll-mt-20 outline-none [@media(max-height:560px)]:scroll-mt-4',
+                !open && 'py-3',
+                className
+            )}
+        >
             <Collapsible open={open} onOpenChange={handleOpenChange}>
                 <div
                     className={cn(

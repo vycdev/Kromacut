@@ -50,9 +50,11 @@ La mayoría de las secciones laterales se pliegan desde sus títulos. Plegar ocu
 
 En 2D, **Ctrl+Z** (**Cmd+Z** en macOS) deshace y **Ctrl+Mayús+Z** (**Cmd+Mayús+Z**) rehace una edición de imagen. En Windows y Linux, **Ctrl+Y** también rehace. Los atajos se ignoran en campos editables, cuadros de diálogo, paneles emergentes, menús y listas abiertas, al recortar, durante el procesamiento y en 3D. Consulta [Atajos del historial 2D](image-adjustments#2d-history-shortcuts).
 
+En 2D también funcionan teclas sueltas: **B** para Pincel, **E** para Borrador, **G** para Relleno, **T** para Texto, **I** para tomar un color, **C** para Recortar, **[** y **]** para el tamaño de la herramienta y **0** para ajustar la imagen. Pulsa **?**, o el botón con el signo de interrogación del encabezado, para ver la lista de todos los atajos.
+
 ## Aceleración WebAssembly experimental
 
-La opción **Aceleración WebAssembly** de Ajustes ejecuta **Eliminar tramado** y la reducción de colores de **Aplicar** en **Ajustes de cuantización** con versiones WebAssembly más rápidas de los mismos pasos. La reducción de colores es la que más gana con fotos grandes. Está desactivada por defecto. El resultado es idéntico píxel a píxel, así que puedes activarla o desactivarla en cualquier momento. Si la versión WebAssembly no se puede cargar o ejecutar, la versión estándar toma el relevo y el paso termina igualmente. Las demás herramientas aún no cambian.
+La opción **Aceleración WebAssembly** de Ajustes ejecuta **Eliminar tramado** y la reducción de colores de **Aplicar** en **Reducir colores** con versiones WebAssembly más rápidas de los mismos pasos. La reducción de colores es la que más gana con fotos grandes. Está desactivada por defecto. El resultado es idéntico píxel a píxel, así que puedes activarla o desactivarla en cualquier momento. Si la versión WebAssembly no se puede cargar o ejecutar, la versión estándar toma el relevo y el paso termina igualmente. Las demás herramientas aún no cambian.
 
 ## Ajustes de impresión guardados
 
@@ -97,7 +99,7 @@ Usa paletas personalizadas para hacer coincidir la imagen reducida con filamento
 
 Los perfiles de pintura automática son conjuntos nombrados que puedes guardar, cargar, importar y exportar. Usan `.kfil` y almacenan colores, nombres, HD, calibración, registros y valoraciones de pruebas de paleta y, cuando existen, planes limitados de matrices y colores medidos. Los antiguos `.kapp` siguen siendo importables. Los perfiles de versiones anteriores guardaban valores no calibrados en escala TD convencional; se convierten automáticamente (×0,1) al cargar o importar.
 
-Usa el **icono de carga** en la barra de perfiles y elige **Desde archivo…** para importar un archivo o **Perfiles de la comunidad…** para [descargar un perfil compartido](community-profiles). Un archivo antiguo con el mismo ID y sin apariencia se importa como copia renombrada separada en vez de borrar evidencia reciente; un error de almacenamiento deja intacta la lista existente y muestra un mensaje. Usa el **icono de descarga** para exportar el conjunto actual. Los archivos usan `.kfil` por defecto. Si el perfil cargado tiene ediciones sin guardar, la exportación crea un perfil nuevo de «ediciones sin guardar» sin evidencia de apariencia vinculada a las identidades anteriores.
+Abre el menú **⋯** junto al perfil y elige **Desde archivo…** para importar un archivo o **Perfiles de la comunidad…** para [descargar un perfil compartido](community-profiles). Un archivo antiguo con el mismo ID y sin apariencia se importa como copia renombrada separada en vez de borrar evidencia reciente; un error de almacenamiento deja intacta la lista existente y muestra un mensaje. Usa **Exportar como archivo .kfil** en el mismo menú para exportar el conjunto actual. Los archivos usan `.kfil` por defecto. Si el perfil cargado tiene ediciones sin guardar, la exportación crea un perfil nuevo de «ediciones sin guardar» sin evidencia de apariencia vinculada a las identidades anteriores.
 
 ### Formatos de importación compatibles
 
@@ -120,7 +122,7 @@ Después de cada importación aparece un resumen de perfiles importados, sobresc
 
 ### Importar desde HueForge
 
-Las bibliotecas de bobinas HueForge (`.csv` o `.tsv`) se importan directamente. Usa **Export Spools** en HueForge para guardar un CSV y después el icono de carga de la barra de perfiles y **Desde archivo…** para elegirlo. El separador (coma o tabulación) se detecta en la cabecera. Cada bobina se convierte en una entrada llamada `<Brand>-<Color Name>-<Hex>`, por ejemplo `Inland Basic-Light Brown-#BF9C81`. Los UUID de HueForge se conservan como ID de filamentos para que reimportar no duplique entradas. Las TD de HueForge se tratan como entradas convencionales de retroiluminación/litofanía y se convierten a HD frontal durante la importación.
+Las bibliotecas de bobinas HueForge (`.csv` o `.tsv`) se importan directamente. Usa **Export Spools** en HueForge para guardar un CSV y después abre el menú **⋯** junto al perfil y usa **Desde archivo…** para elegirlo. El separador (coma o tabulación) se detecta en la cabecera. Cada bobina se convierte en una entrada llamada `<Brand>-<Color Name>-<Hex>`, por ejemplo `Inland Basic-Light Brown-#BF9C81`. Los UUID de HueForge se conservan como ID de filamentos para que reimportar no duplique entradas. Las TD de HueForge se tratan como entradas convencionales de retroiluminación/litofanía y se convierten a HD frontal durante la importación.
 
 ## Avisos de actualización en escritorio
 
