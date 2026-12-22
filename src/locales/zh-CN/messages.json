@@ -66,6 +66,7 @@
         "project": "Kromacut 项目",
         "noImage": "没有可下载的图像",
         "imageFailed": "图像导出失败。请重试。",
+        "copyFailed": "无法复制图像。请重试。",
         "modelNotReady": "3D 模型尚未准备好",
         "stlFailed": "STL 导出失败。请重试，或改为下载 3MF。",
         "threeMfFailed": "3MF 导出失败。请重试。",

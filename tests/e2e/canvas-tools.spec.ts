@@ -335,3 +335,26 @@ test('@smoke the checker pattern follows transparency and the pixel grid is reme
     await zoom.click();
     await expect(grid).toHaveAttribute('aria-checked', 'true');
 });
+
+test('@smoke the 2D image downloads as PNG and copies to the clipboard', async ({
+    page,
+    context,
+}) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await uploadRectsPng(page, 'copy.png', 60, 40, [[0, 0, 60, 40, '#c03020']]);
+    const button = page.getByRole('button', { name: 'Download image', exact: true });
+    await button.click();
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download PNG', exact: true }).click();
+    expect((await download).suggestedFilename()).toMatch(/\.png$/);
+
+    await button.click();
+    await page.getByRole('button', { name: 'Copy image', exact: true }).click();
+    await expect(page.getByText('Image copied', { exact: true })).toBeAttached();
+    const copied = await page.evaluate(async () => {
+        const [item] = await navigator.clipboard.read();
+        const image = await createImageBitmap(await item.getType('image/png'));
+        return [image.width, image.height];
+    });
+    expect(copied).toEqual([60, 40]);
+});

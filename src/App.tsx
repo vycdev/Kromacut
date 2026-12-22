@@ -1217,6 +1217,7 @@ function App(): React.ReactElement | null {
     const capturePicture = useCallback(() => threeDViewRef.current?.capturePicture() ?? null, []);
     const {
         onExportImage,
+        onCopyImage,
         onSavePicture,
         onExportStl,
         onExport3MF,
@@ -1306,6 +1307,7 @@ function App(): React.ReactElement | null {
                 imageActions.clearImage();
             }}
             onExportImage={onExportImage}
+            onCopyImage={onCopyImage}
             onExportStl={onExportStl}
             onExport3MF={onExport3MF}
             onOpenInSlicer={isTauri() ? slicerChoice.onOpenInSlicer : undefined}

@@ -66,6 +66,7 @@
     "project": "Proiect Kromacut",
     "noImage": "Nicio imagine disponibilă pentru descărcare",
     "imageFailed": "Exportul imaginii a eșuat. Încearcă din nou.",
+    "copyFailed": "Imaginea nu a putut fi copiată. Încearcă din nou.",
     "modelNotReady": "Modelul 3D nu este încă pregătit",
     "stlFailed": "Exportul STL a eșuat. Încearcă din nou sau descarcă 3MF în schimb.",
     "threeMfFailed": "Exportul 3MF a eșuat. Încearcă din nou.",
