@@ -88,6 +88,8 @@ Kromacut recomandă:
 - Înălțimea stratului: valoarea afișată în **Instrucțiuni de imprimare**
 - Înălțimea primului strat: valoarea afișată în **Instrucțiuni de imprimare**
 
+Un [profil de imprimare](3d-mode#print-profiles) scrie în 3MF valorile tale și presetările slicerului tău.
+
 Inspectează întotdeauna previzualizarea slicerului înainte de imprimare. Înălțimile sunt aproximative, iar slicerele pot afișa diferit schimbările de strat în funcție de setările primului strat.
 
 Păstrează exportul la **scară Z de 100%** și folosește o înălțime constantă a stratului, identică modelului. Schimbarea scării Z sau activarea înălțimii variabile a straturilor deplasează tranzițiile fizice și invalidează planul copiat. Dacă ai nevoie de altă înălțime de strat, seteaz-o în Kromacut și regenerează. Schimbarea scării XY modifică și detaliile imprimabile față de duză; setează dimensiunea dorită în Kromacut pentru ca verificarea lățimii liniei să folosească acea dimensiune.

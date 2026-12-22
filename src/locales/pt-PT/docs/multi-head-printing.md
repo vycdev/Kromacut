@@ -62,7 +62,7 @@ Após uma criação bem-sucedida, a pré-visualização mostra a cor simulada at
 
 ![Três cabeças mantêm os filamentos inalterados entre fases; apenas as cargas modificadas exigem recargas manuais.](02_nozzle_swap_schedule.svg)
 
-Usa uma impressora multicabeças compatível. O 3MF inclui apenas um perfil de impressora genérico, por isso seleciona a tua impressora no programa de corte antes de fatiar, por exemplo **Snapmaker U1** no Snapmaker Orca. Antes de imprimir, verifica no programa de corte as associações das cabeças, as alturas da primeira camada e das camadas normais e o tratamento das pausas. Um ponto de controlo pode exigir a recarga de várias cabeças.
+Usa uma impressora multicabeças compatível. O 3MF inclui apenas um perfil de impressora genérico, por isso seleciona a tua impressora no programa de corte antes de fatiar, por exemplo **Snapmaker U1** no Snapmaker Orca. Antes de imprimir, verifica no programa de corte as associações das cabeças, as alturas da primeira camada e das camadas normais e o tratamento das pausas. Um ponto de controlo pode exigir a recarga de várias cabeças. Um [perfil de impressão](3d-mode#print-profiles) pode selecioná-la por ti.
 
 As impressões de calibração usam o mesmo número de cabeças. Consulta [Fluxos de calibração](calibration-workflows) para os lotes da distância de ocultação, o plano das cabeças da prova de paleta e o limite de filamentos da matriz de empilhamentos.
 

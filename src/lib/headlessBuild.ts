@@ -11,6 +11,7 @@ import type {
     Filament,
     FillerSummary,
     MultiHeadRoutingPlan,
+    PrintProfile,
     RegionStackPlan,
     SmoothMeshingStrength,
     Swatch,
@@ -65,6 +66,8 @@ export interface HeadlessPrintSettings {
     slicerFirstLayerHeight: number;
     pixelSize: number;
     smoothMeshingStrength: SmoothMeshingStrength;
+    /** Print profile (#330) for the 3MF and the instructions. */
+    printProfile?: PrintProfile | null;
 }
 
 export const DEFAULT_HEADLESS_PRINT_SETTINGS: HeadlessPrintSettings = { ...DEFAULT_PRINT_SETTINGS };
@@ -326,6 +329,7 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
             slicerFirstLayerHeight: print.slicerFirstLayerHeight,
             pixelSize: print.pixelSize,
             smoothMeshingStrength: print.smoothMeshingStrength,
+            printProfile: print.printProfile,
             multiHeadMode: autoPaint.multiHeadMode,
             multiHeadCount: autoPaint.multiHeadCount,
             multiHeadSearchDepth: autoPaint.multiHeadSearchDepth,
@@ -439,6 +443,7 @@ export function export3mfOptionsFromState(
             state.slicerFirstLayerHeight
         ),
         smoothMeshingStrength: state.smoothMeshingStrength,
+        printProfile: state.printProfile?.settings,
         layerFilamentColors:
             state.paintMode === 'autopaint'
                 ? state.autoPaintFilamentSwatches?.map((s) => s.hex)
