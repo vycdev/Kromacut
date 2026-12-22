@@ -20,6 +20,8 @@ Cette page rassemble les commandes qui affectent toute l’application ou passen
 
 Le sélecteur de thème propose **Système**, **Sombre** et **Clair**. **Système** suit la préférence de couleurs du système d’exploitation ou du navigateur et se met à jour lorsqu’elle change. Le thème choisi est conservé pour les sessions suivantes.
 
+**Taille du texte** agrandit le texte et les commandes de l’application et des guides : **Normale**, **Grande** ou **Très grande**. Le choix est conservé dans ce navigateur. Les images, les modèles et les fichiers exportés ne changent pas.
+
 Le sélecteur **Langue** modifie l’interface, la documentation, les schémas et les pages publiques. Choisissez **Langue du système** pour suivre une langue prise en charge du navigateur ou du système d’exploitation, ou sélectionnez anglais, français, allemand, italien, roumain, espagnol, japonais, chinois simplifié, hindi, portugais européen, ukrainien ou bengali. Votre choix est enregistré localement et ne change ni vos illustrations, ni vos profils de filaments, ni vos réglages d’impression, ni la géométrie générée. Les traductions et polices sont incluses dans l’application de bureau ; aucun service de traduction en ligne ne reçoit votre travail.
 
 Les pages publiques proposent aussi un sélecteur de langue. La documentation traduite utilise des liens partageables préfixés par la langue, comme `/ro/docs/overview`. Les noms de pages et les ancres de section restent stables d’une langue à l’autre. Les extensions de fichiers, données numériques des modèles, noms saisis par l’utilisateur et titres originaux des œuvres communautaires ne sont pas traduits.

@@ -20,6 +20,8 @@ This page collects controls that affect the whole app or are easy to miss.
 
 The theme selector offers **System**, **Dark**, and **Light**. **System** follows the operating system or browser color-scheme preference and updates when that preference changes. The theme choice is saved for later sessions.
 
+**Text size** makes the text and controls of the app and the guides larger: **Normal**, **Large**, or **Larger**. The choice is saved in this browser. Images, models, and exported files stay the same.
+
 The **Language** selector changes the interface, documentation, diagrams, and public pages. Choose **System language** to follow a supported browser or operating-system language, or select English, French, German, Italian, Romanian, Spanish, Japanese, Simplified Chinese, Hindi, European Portuguese, Ukrainian, or Bengali. Your choice is saved locally and does not change your artwork, filament profiles, print settings, or generated geometry. Translation resources and fonts are bundled with the desktop app; no online translation service receives your work.
 
 Public pages also offer a language selector. Translated documentation uses shareable language-prefixed links, such as `/ro/docs/overview`. Page names and section anchors remain stable across languages. File extensions, numeric model data, user-entered names, and original community artwork titles are not translated.

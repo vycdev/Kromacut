@@ -16,6 +16,12 @@
     "alpha": "Opacitate",
     "saturationBrightness": "Saturație {{saturation}}%, Luminozitate {{brightness}}%"
   },
+  "textSize": {
+    "title": "Dimensiunea textului",
+    "normal": "Normală",
+    "large": "Mare",
+    "larger": "Mai mare"
+  },
   "language": {
     "title": "Limbă",
     "system": "Limba sistemului",

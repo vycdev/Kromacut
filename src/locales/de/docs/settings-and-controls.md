@@ -20,6 +20,8 @@ Diese Seite sammelt Funktionen, die die gesamte App betreffen oder leicht übers
 
 Die Darstellungsauswahl bietet **System**, **Dunkel** und **Hell**. **System** folgt dem Farbschema des Betriebssystems oder Browsers und aktualisiert sich, wenn diese Vorgabe geändert wird. Die Auswahl wird für spätere Sitzungen gespeichert.
 
+**Textgröße** vergrößert Text und Bedienelemente der App und der Anleitungen: **Normal**, **Groß** oder **Größer**. Die Auswahl wird in diesem Browser gespeichert. Bilder, Modelle und exportierte Dateien bleiben gleich.
+
 Die Auswahl **Sprache** ändert Oberfläche, Dokumentation, Diagramme und öffentliche Seiten. Wähle **Systemsprache**, um einer unterstützten Browser- oder Betriebssystemsprache zu folgen, oder wähle Englisch, Französisch, Deutsch, Italienisch, Rumänisch, Spanisch, Japanisch, vereinfachtes Chinesisch, Hindi, europäisches Portugiesisch, Ukrainisch oder Bengalisch. Die Auswahl wird lokal gespeichert und verändert weder Motiv, Filamentprofile, Druckeinstellungen noch erzeugte Geometrie. Übersetzungen und Schriften sind in der Desktop-App enthalten; kein Online-Übersetzungsdienst erhält deine Arbeit.
 
 Auch öffentliche Seiten bieten eine Sprachauswahl. Übersetzte Dokumentation verwendet teilbare Links mit Sprachpräfix, etwa `/ro/docs/overview`. Seitennamen und Abschnittsanker bleiben über die Sprachen hinweg stabil. Dateiendungen, numerische Modelldaten, selbst eingegebene Namen und Originaltitel von Community-Kunstwerken werden nicht übersetzt.

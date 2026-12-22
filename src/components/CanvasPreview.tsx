@@ -2123,7 +2123,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 {imageLoaded && committedCanvasRef.current && !overlayCaption ? (
                     <div
                         className={cn(
-                            'pointer-events-none absolute bottom-2 left-2 z-40 flex flex-col rounded-md bg-background/70 px-2 py-1 text-xs font-medium text-muted-foreground tabular-nums sm:bottom-4 sm:left-4 @min-[36rem]:bottom-[1.4rem] @min-[36rem]:flex-row @min-[36rem]:gap-1 @min-[36rem]:rounded-full',
+                            'pointer-events-none absolute bottom-2 left-2 z-40 flex flex-col rounded-md bg-background/70 px-2 py-1 text-xs font-medium text-muted-foreground tabular-nums sm:bottom-4 sm:left-4 @max-[21.5rem]:bottom-[3.75rem] sm:@max-[26rem]:bottom-[4.25rem] @min-[36rem]:bottom-[1.4rem] @min-[36rem]:flex-row @min-[36rem]:gap-1 @min-[36rem]:rounded-full',
                             // The crop box needs the corner of a phone, and the pressed compare
                             // button the width of a narrow pane.
                             isCropMode && 'max-sm:hidden',

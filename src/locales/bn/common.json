@@ -16,6 +16,12 @@
         "alpha": "অস্বচ্ছতা",
         "saturationBrightness": "সম্পৃক্ততা {{saturation}}%, উজ্জ্বলতা {{brightness}}%"
     },
+    "textSize": {
+        "title": "লেখার আকার",
+        "normal": "স্বাভাবিক",
+        "large": "বড়",
+        "larger": "আরও বড়"
+    },
     "language": {
         "title": "ভাষা",
         "system": "সিস্টেমের ভাষা",

@@ -16,6 +16,12 @@
         "alpha": "不透明度",
         "saturationBrightness": "彩度{{saturation}}%、明度{{brightness}}%"
     },
+    "textSize": {
+        "title": "文字サイズ",
+        "normal": "標準",
+        "large": "大",
+        "larger": "特大"
+    },
     "language": {
         "title": "言語",
         "system": "システムの言語",

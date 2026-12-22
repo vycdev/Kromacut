@@ -132,7 +132,7 @@ export const CollapsibleCard: React.FC<CollapsibleCardProps> = ({
                             >
                                 <ChevronDown className="w-4 h-4 mt-0.5 flex-shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=closed]:-rotate-90" />
                                 <span className="space-y-1 min-w-0">
-                                    <span className="block text-sm font-semibold text-foreground">
+                                    <span className="block text-sm font-semibold text-foreground hyphens-auto [overflow-wrap:anywhere]">
                                         {title}
                                     </span>
                                     {open && subtitle && (

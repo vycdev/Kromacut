@@ -16,6 +16,12 @@
         "alpha": "अपारदर्शिता",
         "saturationBrightness": "संतृप्ति {{saturation}}%, चमक {{brightness}}%"
     },
+    "textSize": {
+        "title": "टेक्स्ट का आकार",
+        "normal": "सामान्य",
+        "large": "बड़ा",
+        "larger": "और बड़ा"
+    },
     "language": {
         "title": "भाषा",
         "system": "सिस्टम की भाषा",

@@ -11,6 +11,7 @@ import { QuickTips } from './components/QuickTips.tsx';
 import NotFoundPage from './components/NotFoundPage.tsx';
 import { AppErrorBoundary } from './components/AppErrorBoundary.tsx';
 import { applyThemeMode, getStoredThemeMode } from './lib/theme';
+import { applyTextSize, getStoredTextSize } from './lib/textSize';
 import { applyAppSeo, applyHomeSeo } from './lib/seo';
 import { hasLaunched, selectRoute, shouldRedirectHomeToApp } from './lib/routes';
 
@@ -30,6 +31,8 @@ if (
 }
 
 const route = selectRoute(window.location.pathname, desktopRuntime);
+// The home page keeps the size it is designed for.
+if (route !== 'landing') applyTextSize(getStoredTextSize());
 const PrivacyPage = lazy(() => import('./components/PrivacyPage.tsx'));
 const TermsPage = lazy(() => import('./components/TermsPage.tsx'));
 const AwardsPage = lazy(() => import('./components/AwardsPage.tsx'));

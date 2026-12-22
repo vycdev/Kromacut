@@ -354,6 +354,37 @@ body,
     }
 }
 
+/* Text size setting (`src/lib/textSize.ts`). Text and spacing are in rem, so the page scales from
+ * here. In percent, so a larger size set in the browser still counts. */
+:root[data-text-size='large'] {
+    font-size: 112.5%;
+}
+
+:root[data-text-size='larger'] {
+    font-size: 125%;
+}
+
+/* Small labels use pixel sizes, which the root size does not reach. */
+@layer utilities {
+    :root[data-text-size] {
+        .text-\[9px\] {
+            font-size: 0.5625rem;
+        }
+        .text-\[10px\] {
+            font-size: 0.625rem;
+        }
+        .text-\[11px\] {
+            font-size: 0.6875rem;
+        }
+        .text-\[12px\] {
+            font-size: 0.75rem;
+        }
+        .text-\[13px\] {
+            font-size: 0.8125rem;
+        }
+    }
+}
+
 @layer base {
     * {
         @apply border-border outline-ring/50;

@@ -16,6 +16,12 @@
         "alpha": "不透明度",
         "saturationBrightness": "饱和度{{saturation}}%，明度{{brightness}}%"
     },
+    "textSize": {
+        "title": "文字大小",
+        "normal": "标准",
+        "large": "大",
+        "larger": "更大"
+    },
     "language": {
         "title": "语言",
         "system": "系统语言",

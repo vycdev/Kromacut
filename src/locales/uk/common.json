@@ -16,6 +16,12 @@
     "alpha": "Непрозорість",
     "saturationBrightness": "Насиченість {{saturation}}%, яскравість {{brightness}}%"
   },
+  "textSize": {
+    "title": "Розмір тексту",
+    "normal": "Звичайний",
+    "large": "Великий",
+    "larger": "Більший"
+  },
   "language": {
     "title": "Мова",
     "system": "Мова системи",

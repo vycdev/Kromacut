@@ -1120,7 +1120,7 @@ export default function AutoPaintResults({
                                     key={index}
                                     className="flex flex-col-reverse border-border px-3 py-2 @lg:py-3 [&:not(:first-child)]:border-l @max-2xl:[&:nth-child(3)]:border-l-0 @max-2xl:[&:nth-child(n+3)]:border-t"
                                 >
-                                    <dt className="mt-0.5 text-xs text-muted-foreground">
+                                    <dt className="mt-0.5 hyphens-auto text-xs text-muted-foreground">
                                         {kpi.label}
                                     </dt>
                                     <dd className="text-xl font-bold tabular-nums">{kpi.value}</dd>

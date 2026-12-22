@@ -16,6 +16,12 @@
     "alpha": "Deckkraft",
     "saturationBrightness": "Sättigung {{saturation}} %, Helligkeit {{brightness}} %"
   },
+  "textSize": {
+    "title": "Textgröße",
+    "normal": "Normal",
+    "large": "Groß",
+    "larger": "Größer"
+  },
   "language": {
     "title": "Sprache",
     "system": "Systemsprache",

@@ -16,6 +16,12 @@
     "alpha": "Opacidade",
     "saturationBrightness": "Saturação {{saturation}}%, brilho {{brightness}}%"
   },
+  "textSize": {
+    "title": "Tamanho do texto",
+    "normal": "Normal",
+    "large": "Grande",
+    "larger": "Maior"
+  },
   "language": {
     "title": "Idioma",
     "system": "Idioma do sistema",
