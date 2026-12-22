@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { STORAGE_KEYS, storedProfilesText } from './helpers/appStorage';
 
 test.describe('landing page smoke @smoke', () => {
@@ -180,6 +182,38 @@ test.describe('landing page smoke @smoke', () => {
         await expect(page).toHaveURL(/\/app$/);
         await expect(page.getByTestId('image-file-input')).toBeAttached();
         await expect.poll(() => page.evaluate(() => localStorage.getItem('kromacut.has-launched.v1'))).toBe('v1');
+    });
+
+    test('an image dropped or chosen on the landing page opens in the app without leaving the device', async ({ page }) => {
+        const image = path.resolve('src/assets/logo.png');
+        const sent: string[] = [];
+        page.on('request', (request) => {
+            if (request.method() !== 'GET') sent.push(request.url());
+        });
+        await page.goto('/');
+        const transfer = await page.evaluateHandle((bytes) => {
+            const data = new DataTransfer();
+            data.items.add(new File([new Uint8Array(bytes)], 'dropped.png', { type: 'image/png' }));
+            return data;
+        }, [...readFileSync(image)]);
+        await page.getByTestId('landing-hero').dispatchEvent('dragover', { dataTransfer: transfer });
+        await expect(page.getByTestId('drop-overlay')).toBeVisible();
+        await page.getByTestId('landing-hero').dispatchEvent('drop', { dataTransfer: transfer });
+        await expect(page).toHaveURL(/\/app$/);
+        await expect(page.getByTestId('project-menu')).toBeVisible();
+        await expect(page.getByTestId('image-start-screen')).toHaveCount(0);
+        await expect(page.getByTestId('quantize-apply')).toBeEnabled();
+        expect(sent).toEqual([]);
+
+        // Back shows the landing page again, not the app under its address, and Forward the app.
+        await page.goBack();
+        await expect(page.getByTestId('landing-page')).toBeVisible();
+        await page.goForward();
+        await expect(page.getByTestId('project-menu')).toBeVisible();
+        await page.goto('/?landing=1');
+        await page.getByTestId('landing-image-input').setInputFiles(image);
+        await expect(page).toHaveURL(/\/app$/);
+        await expect(page.getByTestId('quantize-apply')).toBeEnabled();
     });
 
     test('landing bypass and same-origin storage survive navigation', async ({ page }) => {
