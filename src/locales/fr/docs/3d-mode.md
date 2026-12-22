@@ -151,7 +151,7 @@ Photographiez une planche de recettes enregistrée, vérifiez l’alignement et 
 
 ## Commandes d’aperçu
 
-Faites glisser avec le bouton principal pour tourner autour du modèle, utilisez la molette pour zoomer et le bouton secondaire pour déplacer la vue. Les mouvements de caméra ne modifient jamais les dimensions physiques. La grille sous le modèle a des carreaux de 10 mm pour les impressions jusqu’à 400 mm. Une petite image de votre image 2D se trouve à côté du modèle ; fermez-la avec sa **✕** et réaffichez-la depuis le même coin.
+Faites glisser avec le bouton principal pour tourner autour du modèle, utilisez la molette pour zoomer et le bouton secondaire pour déplacer la vue. Les mouvements de caméra ne modifient jamais les dimensions physiques. La grille sous le modèle a des carreaux de 10 mm pour les impressions jusqu’à 400 mm. Une petite image de votre image 2D se trouve à côté du modèle ; fermez-la avec sa **✕** et réaffichez-la depuis le même coin. Cliquez sur **Plateau** au-dessus du modèle pour choisir la taille du plateau de votre imprimante. L’aperçu dessine alors ce plateau autour de l’impression et signale quand elle est trop grande, même tournée de 90°. Les téléchargements ne changent pas.
 
 **Inclinée**, **Dessus** et **Avant** passent directement à une vue. Faire glisser latéralement fait tourner l’impression sur son plateau. **Ajuster le modèle à la vue** ajuste la dernière vue choisie. La largeur et la profondeur sont indiquées le long des bords de l’impression. **Plein écran** masque les réglages ; appuyez sur Échap pour les retrouver. Cliquez sur la petite image pour voir l’image 2D en grand sur le modèle.
 

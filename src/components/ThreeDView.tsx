@@ -88,7 +88,9 @@ import LayerSwapNumbers from './LayerSwapNumbers';
 import ModelSizeLabels from './ModelSizeLabels';
 import type { FillerModel } from '../lib/fillerFilament';
 import type { FillerSummary } from '../types';
+import PrinterBedMenu from './PrinterBedMenu';
 import ProgressOverlay from './ProgressOverlay';
+import { loadPrinterBed, savePrinterBed } from '../lib/printerBed';
 import { printableFirstLayerHeight, printLayerStartingAt } from '../lib/colorSliceHeight';
 import { nextAnimationFrame } from '@/lib/yield';
 import { Button } from '@/components/ui/button';
@@ -466,6 +468,7 @@ export default function ThreeDView({
         onFillerSummaryRef.current = onFillerSummary;
     }, [onFillerSummary]);
     const mountRef = useRef<HTMLDivElement | null>(null);
+    const [printerBed, setPrinterBed] = useState(loadPrinterBed);
     const meshWorker = useMeshBuildWorker();
     const [isBuilding, setIsBuilding] = useState(false);
     const [buildError, setBuildError] = useState<RuntimeMessage | null>(null);
@@ -539,12 +542,13 @@ export default function ThreeDView({
         fitView,
         cameraView,
         showView,
+        showBed,
         capturePicture,
         cameraBoundsRef,
         onViewChangeRef,
         sceneReady,
         previewFailure,
-    } = useThreeScene(mountRef, setIsBuilding, discardModel, active);
+    } = useThreeScene(mountRef, setIsBuilding, discardModel, active, printerBed);
 
     useImperativeHandle(handleRef, () => ({ capturePicture }), [capturePicture]);
 
@@ -1408,6 +1412,23 @@ export default function ThreeDView({
                                 })}
                                 {slabLayout &&
                                     ` ${t('autoPaintTab.physicalLayers', { count: flatPreviewHeights.length - 1 })}`}
+                            </div>
+                        )}
+                        {modelReady && modelDimensions && (
+                            <div className="pointer-events-auto" data-covers-model>
+                                <PrinterBedMenu
+                                    bed={printerBed}
+                                    onChange={(bed) => {
+                                        setPrinterBed(bed);
+                                        savePrinterBed(bed);
+                                        if (bed) showBed(bed);
+                                        else fitView();
+                                    }}
+                                    model={{
+                                        width: modelDimensions.width,
+                                        depth: modelDimensions.height,
+                                    }}
+                                />
                             </div>
                         )}
                         {topLeftAccessory && (

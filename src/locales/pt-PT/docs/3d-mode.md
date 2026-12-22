@@ -151,7 +151,7 @@ Fotografe uma placa de receitas guardada, verifique alinhamento e guarde cores m
 
 ## Controlos de pré-visualização
 
-Arraste com o botão principal para rodar, use roda para ampliar e botão secundário para deslocar. A câmara nunca altera dimensões físicas. A grelha sob o modelo tem quadrados de 10 mm em impressões até 400 mm. Ao lado do modelo há uma imagem pequena da sua imagem 2D; feche-a com o **✕** e volte a abri-la no mesmo canto.
+Arraste com o botão principal para rodar, use roda para ampliar e botão secundário para deslocar. A câmara nunca altera dimensões físicas. A grelha sob o modelo tem quadrados de 10 mm em impressões até 400 mm. Ao lado do modelo há uma imagem pequena da sua imagem 2D; feche-a com o **✕** e volte a abri-la no mesmo canto. Clique em **Mesa de impressão** acima do modelo para escolher o tamanho da mesa da sua impressora. A pré-visualização desenha então essa mesa à volta da impressão e avisa quando esta é demasiado grande, mesmo rodada 90°. As transferências não mudam.
 
 **Inclinada**, **De cima** e **De frente** passam diretamente para uma vista. Arrastar para o lado roda a impressão sobre a base. **Ajustar o modelo à vista** ajusta a última vista escolhida. A largura e a profundidade estão escritas ao longo das margens da impressão. **Ecrã inteiro** oculta as definições; prima Escape para as recuperar. Clique na imagem pequena para ver a imagem 2D em grande sobre o modelo.
 

@@ -13,6 +13,7 @@ import {
     type CameraView,
 } from '../lib/cameraProjection.ts';
 import { createPrintBed } from '../lib/printBed.ts';
+import { placeOnBed, type PrinterBed } from '../lib/printerBed.ts';
 
 /** The app's `--canvas` colour behind the model. */
 const canvasColor = (dark: boolean) => (dark ? 0x0b0c0d : 0xeceff3);
@@ -21,7 +22,9 @@ export function useThreeScene(
     mountRef: React.RefObject<HTMLDivElement | null>,
     setIsBuilding: (v: boolean) => void,
     discardModel: (group: THREE.Group) => void,
-    active = true
+    active = true,
+    /** The size of the user's print bed, or null for a grid that follows the model. */
+    printerBed: PrinterBed | null = null
 ) {
     const rafRef = useRef<number | null>(null);
     const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
@@ -47,7 +50,15 @@ export function useThreeScene(
 
     const requestRenderRef = useRef<(() => void) | null>(null);
     const switchCameraRef = useRef<((isOrtho: boolean) => void) | null>(null);
-    const frameModelRef = useRef<((model: THREE.Box3, view: CameraView) => void) | null>(null);
+    const frameModelRef = useRef<
+        ((model: THREE.Box3, view: CameraView, around?: THREE.Box3) => void) | null
+    >(null);
+    const printerBedRef = useRef(printerBed);
+    const placeBedRef = useRef<(() => void) | null>(null);
+    useEffect(() => {
+        printerBedRef.current = printerBed;
+        placeBedRef.current?.();
+    }, [printerBed]);
     const requestRender = useCallback(() => requestRenderRef.current?.(), []);
     const switchCamera = useCallback((isOrtho: boolean) => switchCameraRef.current?.(isOrtho), []);
     const showView = useCallback((view: CameraView) => {
@@ -64,6 +75,24 @@ export function useThreeScene(
     }, []);
     /** Fits the model again, in the view chosen last. */
     const fitView = useCallback(() => showView(chosenViewRef.current), [showView]);
+    /** Shows the model with all of `bed` around it, in the view chosen last. */
+    const showBed = useCallback((bed: PrinterBed) => {
+        const model = cameraBoundsRef.current;
+        if (!model) return;
+        const size = model.getSize(new THREE.Vector3());
+        const { width, depth } = placeOnBed(size.x, size.y, bed);
+        const around = model
+            .clone()
+            .expandByVector(
+                new THREE.Vector3(
+                    Math.max(0, (width - size.x) / 2),
+                    Math.max(0, (depth - size.y) / 2),
+                    0
+                )
+            );
+        frameModelRef.current?.(model, chosenViewRef.current, around);
+        requestRenderRef.current?.();
+    }, []);
     /** The 3D view as it is on screen, without the controls over it. */
     const capturePicture = useCallback((): HTMLCanvasElement | null => {
         const renderer = rendererRef.current;
@@ -249,7 +278,12 @@ export function useThreeScene(
 
                 // Frames the model in perspective terms. An active orthographic camera takes the
                 // same framing, so rebuilding frames the model identically in both projections.
-                const frameModel = (model: THREE.Box3, view: CameraView) => {
+                const placeBed = () => {
+                    if (cameraBoundsRef.current)
+                        bed.place(cameraBoundsRef.current, printerBedRef.current);
+                };
+                placeBedRef.current = placeBed;
+                const frameModel = (model: THREE.Box3, view: CameraView, around = model) => {
                     const cam = cameraRef.current;
                     const persp = perspCameraRef.current;
                     const ctrl = controlsRef.current;
@@ -265,11 +299,18 @@ export function useThreeScene(
                     ctrl.update();
                     ctrl.enableDamping = true;
                     framePerspectiveCamera(persp, model, ctrl.target, view);
+                    if (around !== model) {
+                        // Farther back, but still able to go as near to the model as before.
+                        const { near } = persp;
+                        framePerspectiveCamera(persp, around, ctrl.target, view);
+                        persp.near = near;
+                        persp.updateProjectionMatrix();
+                    }
                     if (cam instanceof THREE.OrthographicCamera) {
                         matchOrthographicToPerspective(cam, persp, ctrl.target, paneAspect);
                     }
                     cameraBoundsRef.current = model.clone();
-                    bed.place(model);
+                    placeBed();
                     updateControls();
                 };
                 frameModelRef.current = frameModel;
@@ -347,6 +388,7 @@ export function useThreeScene(
                     materialRef.current = null;
                     switchCameraRef.current = null;
                     frameModelRef.current = null;
+                    placeBedRef.current = null;
                     cameraBoundsRef.current = null;
                     setIsBuilding(false);
                     setSceneReady(false);
@@ -375,6 +417,7 @@ export function useThreeScene(
         fitView,
         cameraView,
         showView,
+        showBed,
         capturePicture,
         cameraBoundsRef,
         onViewChangeRef,

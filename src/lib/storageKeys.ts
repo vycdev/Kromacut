@@ -48,6 +48,8 @@ export const STORAGE_KEYS = {
     resultsColorSort: 'kromacut.ui.resultsColorSort.v1',
     /** Whether the 2D image shows beside the 3D model. */
     modelImage: 'kromacut.ui.modelImage.v1',
+    /** The size of the user's print bed, drawn under the 3D model. */
+    printerBed: 'kromacut.ui.printerBed.v1',
     theme: 'theme',
 } as const;
 

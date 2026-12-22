@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
-import { createPrintBed, printBedCellSize, printBedLines } from '../src/lib/printBed.ts';
+import {
+    createPrintBed,
+    printBedCellSize,
+    printBedLines,
+    printerBedLines,
+} from '../src/lib/printBed.ts';
+import { placeOnBed } from '../src/lib/printerBed.ts';
 
 const model = (width: number, height: number) =>
     new THREE.Box3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(width, height, 1.3));
@@ -42,4 +48,22 @@ test('the bed takes the size of each new model', () => {
     bed.place(model(20, 20));
     assert.equal(width(), 80);
     bed.dispose();
+});
+
+test('a print fits a bed as it lies or turned by 90 degrees', () => {
+    const mk4 = { width: 250, depth: 210 };
+    assert.deepEqual(placeOnBed(240, 100, mk4), { width: 250, depth: 210, fits: true });
+    assert.deepEqual(placeOnBed(205, 240, mk4), { width: 210, depth: 250, fits: true });
+    assert.deepEqual(placeOnBed(240, 240, mk4), { width: 250, depth: 210, fits: false });
+    // 2560 pixels of 0.1 mm add up to a hair over 256.
+    assert.ok(placeOnBed(256.00000000000006, 100, { width: 256, depth: 256 }).fits);
+});
+
+test('a chosen bed is drawn at its real size, centered under the model', () => {
+    const { grid, edge } = printerBedLines(model(100, 80), { width: 256, depth: 256 });
+    const bounds = new THREE.Box3().setFromArray(edge);
+    assert.deepEqual(bounds.min.toArray().slice(0, 2), [-78, -88]);
+    assert.deepEqual(bounds.max.toArray().slice(0, 2), [178, 168]);
+    assert.ok(bounds.max.z < 0);
+    assert.ok(new THREE.Box3().setFromArray(grid).max.x <= 178);
 });

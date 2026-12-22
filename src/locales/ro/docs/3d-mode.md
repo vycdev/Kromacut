@@ -151,7 +151,7 @@ Fotografiază o placă de rețete salvată, verifică alinierea și salvează cu
 
 ## Comenzi de previzualizare
 
-Trage cu butonul principal al mouse-ului pentru orbitare, folosește rotița pentru zoom și trage cu butonul secundar pentru deplasare. Mișcarea camerei nu schimbă niciodată dimensiunile fizice. Grila de sub model are pătrate de 10 mm la imprimări de până la 400 mm. Lângă model se află o versiune mică a imaginii 2D; închide-o cu **✕** și readu-o din același colț.
+Trage cu butonul principal al mouse-ului pentru orbitare, folosește rotița pentru zoom și trage cu butonul secundar pentru deplasare. Mișcarea camerei nu schimbă niciodată dimensiunile fizice. Grila de sub model are pătrate de 10 mm la imprimări de până la 400 mm. Lângă model se află o versiune mică a imaginii 2D; închide-o cu **✕** și readu-o din același colț. Apasă pe **Pat de imprimare** deasupra modelului pentru a alege mărimea patului imprimantei tale. Previzualizarea desenează acel pat în jurul printului și anunță când printul este prea mare, chiar și rotit cu 90°. Descărcările nu se schimbă.
 
 **Înclinat**, **De sus** și **Din față** trec direct la o vedere. Tragerea în lateral rotește imprimarea pe patul ei. **Încadrează modelul** încadrează ultima vedere aleasă. Lățimea și adâncimea sunt scrise de-a lungul marginilor imprimării. **Ecran complet** ascunde setările; apasă Escape ca să revină. Dă clic pe imaginea mică pentru a vedea imaginea 2D mare peste model.
 

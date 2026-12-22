@@ -151,7 +151,7 @@ Fotografía una placa guardada de recetas, verifica su alineación y guarda colo
 
 ## Controles de vista previa
 
-Arrastra con el botón principal para orbitar, usa la rueda para ampliar y el secundario para desplazar. La cámara nunca cambia dimensiones físicas. La cuadrícula bajo el modelo tiene cuadros de 10 mm en impresiones de hasta 400 mm. Junto al modelo hay una imagen pequeña de tu imagen 2D; ciérrala con la **✕** y recupérala en la misma esquina.
+Arrastra con el botón principal para orbitar, usa la rueda para ampliar y el secundario para desplazar. La cámara nunca cambia dimensiones físicas. La cuadrícula bajo el modelo tiene cuadros de 10 mm en impresiones de hasta 400 mm. Junto al modelo hay una imagen pequeña de tu imagen 2D; ciérrala con la **✕** y recupérala en la misma esquina. Pulsa **Cama de impresión** sobre el modelo para elegir el tamaño de la cama de tu impresora. La vista dibuja entonces esa cama alrededor de la impresión y avisa cuando es demasiado grande, incluso girada 90°. Las descargas no cambian.
 
 **Inclinada**, **Superior** y **Frontal** saltan a una vista. Al arrastrar hacia los lados, la impresión gira sobre su cama. **Ajustar el modelo a la vista** ajusta la última vista elegida. El ancho y la profundidad aparecen junto a los bordes de la impresión. **Pantalla completa** oculta los ajustes; pulsa Escape para recuperarlos. Haz clic en la imagen pequeña para ver la imagen 2D en grande sobre el modelo.
 

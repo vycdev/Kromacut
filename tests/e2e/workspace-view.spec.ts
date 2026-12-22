@@ -307,3 +307,27 @@ test('@smoke Results colors sort by the worst match and remember it', async ({ p
     await page.getByRole('button', { name: '3D model', exact: true }).click();
     await expect(worst).toHaveAttribute('aria-pressed', 'true', { timeout: 90_000 });
 });
+
+test('@smoke the preview draws the chosen print bed, says when the print is too big and remembers it', async ({
+    page,
+}) => {
+    await openWithModel(page);
+    const chip = page.getByTestId('printer-bed');
+    await expect(chip).toHaveText('Print bed');
+    await chip.click();
+    await page.getByTestId('printer-bed-250x210').check({ force: true });
+    await expect(chip).toHaveText('250 × 210 mm');
+
+    await page.getByTestId('printer-bed-custom').check({ force: true });
+    await page.getByRole('spinbutton', { name: 'Bed width' }).fill('60');
+    await page.keyboard.press('Escape');
+    await expect(chip).toHaveText('60 × 210 mm');
+
+    // 60 × 40 pixels at 2 mm are 120 × 80 mm.
+    await page.getByLabel('Pixel size').fill('2');
+    await build3DModel(page, { timeout: 60_000 });
+    await expect(chip).toHaveText('Too big for 60 × 210 mm');
+
+    await openWithModel(page);
+    await expect(chip).toContainText('60 × 210 mm');
+});
