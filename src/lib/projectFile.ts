@@ -13,6 +13,7 @@ import {
     type PrintSettings,
 } from './printSettingsStorage.ts';
 import { readImageStyle, styleEntries } from './imageStyles.ts';
+import { readPrintProfile } from './printProfile.ts';
 import { SLIDER_DEFS } from './sliderDefs.ts';
 import {
     isChecksum,
@@ -145,6 +146,7 @@ export function readProjectState(value: unknown): ProjectState {
     const preferences = asRecord(state.quantize);
     const print = asRecord(state.print ?? state.threeD);
     const input = asRecord(state.working3D ?? state.threeD);
+    const printProfile = readPrintProfile(print.printProfile);
     const rawAdjustments = asRecord(state.adjustments);
     const adjustments = {
         ...Object.fromEntries(
@@ -218,6 +220,7 @@ export function readProjectState(value: unknown): ProjectState {
             ),
             pixelSize: bounded(print.pixelSize, 0.01, 10, DEFAULT_PRINT_SETTINGS.pixelSize),
             smoothMeshingStrength: normalizeSmoothMeshingStrength(print.smoothMeshingStrength),
+            ...(printProfile ? { printProfile } : {}),
         },
         working3D,
     };

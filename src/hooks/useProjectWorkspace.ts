@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { canvasToPngBlob } from './canvasTools';
 import { saveBlobToFile } from './saveBlobToFile';
 import { createImageCanvas, validateCanvasImageFile } from '../lib/imageCanvas';
+import { safeFileStem } from '../lib/fileName';
 import { messageCode } from '../lib/messageCode.ts';
 import {
     encodeProject,
@@ -35,16 +36,8 @@ interface Options {
     onSaveStart?: () => unknown;
 }
 
-/** A file name from the project name, without characters file systems refuse. */
-function projectFileName(name: string, untitled: string) {
-    return `${
-        Array.from(name)
-            .filter((c) => c.charCodeAt(0) >= 32)
-            .join('')
-            .replace(/[<>:"/\\|?*]/g, '_')
-            .trim() || untitled
-    }.kproj`;
-}
+const projectFileName = (name: string, untitled: string) =>
+    `${safeFileStem(name) || untitled}.kproj`;
 
 export function useProjectWorkspace({
     blocked,
