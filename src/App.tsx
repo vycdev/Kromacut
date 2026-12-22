@@ -177,6 +177,8 @@ function App(): React.ReactElement | null {
     const { t } = useTranslation('common');
     const toolPath = appPath(isTauri());
     const [starPromptOpen, setStarPromptOpen] = useState(false);
+    // After an export the GitHub star question waits for the download note to close.
+    const [starPromptDue, setStarPromptDue] = useState(false);
     const notifications = useNotificationPreference();
 
     const [finalColors, setFinalColors] = useState<number>(16);
@@ -639,7 +641,7 @@ function App(): React.ReactElement | null {
     useEffect(() => setDownloadNote(null), [builtThreeDState]);
     const handleModelExported = useCallback(
         (downloaded3mf: string | null) => {
-            if (claimStarPrompt()) setStarPromptOpen(true);
+            setStarPromptDue(true);
             if (downloaded3mf === null) return;
             setDownloadNote({
                 // The desktop save dialog gives a full path.
@@ -649,6 +651,11 @@ function App(): React.ReactElement | null {
         },
         [builtModelState, builtFillerSummary]
     );
+    useEffect(() => {
+        if (!starPromptDue || downloadNote !== null) return;
+        setStarPromptDue(false);
+        if (claimStarPrompt()) setStarPromptOpen(true);
+    }, [starPromptDue, downloadNote]);
     const [instructionsRequest, setInstructionsRequest] = useState(0);
     const showInstructions = useCallback(() => {
         setDownloadNote(null);
@@ -2040,11 +2047,14 @@ function App(): React.ReactElement | null {
                     className={cn(
                         'pointer-events-none fixed inset-x-0 bottom-0 z-50 flex max-h-dvh flex-col items-end gap-3 overflow-y-auto overscroll-contain p-4 sm:left-auto [&>*]:shrink-0',
                         // Clear of the 3D pane's Layer preview and fit button.
-                        downloadNoteShown && 'sm:pb-28'
+                        (downloadNoteShown || (starPromptOpen && mode === '3d' && !docsOpen)) &&
+                            'sm:pb-28'
                     )}
                 >
                     {notifications.enabled && !docsOpen && <AppNotificationCard />}
-                    {starPromptOpen && <StarPrompt onClose={() => setStarPromptOpen(false)} />}
+                    {starPromptOpen && downloadNote === null && (
+                        <StarPrompt onClose={() => setStarPromptOpen(false)} />
+                    )}
                     <DownloadNote
                         note={downloadNoteShown ? downloadNote : null}
                         onClose={() => setDownloadNote(null)}
