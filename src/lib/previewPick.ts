@@ -111,7 +111,7 @@ export function createModelPicker(
             const { background } = scene;
             const oldAlpha = renderer.getClearAlpha();
             renderer.getClearColor(oldClear);
-            parts = [];
+            const drawn: THREE.Mesh[] = (parts = []);
             material.uniforms.top.value = top * reliefScale;
             try {
                 for (const other of others) other.visible = false;
@@ -126,8 +126,9 @@ export function createModelPicker(
                 scene.overrideMaterial = null;
                 scene.background = background;
                 for (const other of others) other.visible = true;
+                // A replaced model must not stay in memory until the next pick.
+                parts = [];
             }
-            const drawn = parts;
             const pixel = new Uint8Array(4);
             await renderer.readRenderTargetPixelsAsync(target, 0, 0, 1, 1, pixel);
             return readSpot(pixel, top, drawn);

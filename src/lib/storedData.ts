@@ -21,7 +21,7 @@ const DATABASE_STORES = [KV_STORE, IMAGE_BLOB_STORE, IMAGE_SESSION_STORE];
 /** Every database besides the main one. They may not exist, and are never created here. */
 const OTHER_DATABASES = [PROJECT_COPIES_DB];
 const OPEN_TIMEOUT_MS = 3000;
-const REQUEST_KEY = 'kromacut.deleteStoredData';
+const REQUEST_KEY = STORAGE_KEYS.deleteStoredData;
 
 function storageOrNull(name: 'localStorage' | 'sessionStorage'): Storage | null {
     try {

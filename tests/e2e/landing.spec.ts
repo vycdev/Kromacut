@@ -241,7 +241,9 @@ test.describe('landing page smoke @smoke', () => {
         await expect(viewer.getByText('1 / 3')).toBeVisible();
         await viewer.getByRole('button', { name: 'Next photo' }).click();
         await expect(viewer.getByRole('img')).toHaveAttribute('alt', /textured build plate/);
-        await expect(viewer.getByRole('link', { name: 'Open the photo in a new tab' })).toHaveAttribute('href', /skelly-on-plate/);
+        await expect(
+            viewer.getByRole('link', { name: 'Open the photo in a new tab' })
+        ).toHaveAttribute('href', /skelly-on-plate/);
         await page.keyboard.press('Escape');
         await expect(viewer).toHaveCount(0);
         await expect(last).toBeFocused();
@@ -349,19 +351,28 @@ test.describe('landing page smoke @smoke', () => {
             .toBe('v1');
     });
 
-    test('an image dropped or chosen on the landing page opens in the app without leaving the device', async ({ page }) => {
+    test('an image dropped or chosen on the landing page opens in the app without leaving the device', async ({
+        page,
+    }) => {
         const image = path.resolve('src/assets/logo.png');
         const sent: string[] = [];
         page.on('request', (request) => {
             if (request.method() !== 'GET') sent.push(request.url());
         });
         await page.goto('/');
-        const transfer = await page.evaluateHandle((bytes) => {
-            const data = new DataTransfer();
-            data.items.add(new File([new Uint8Array(bytes)], 'dropped.png', { type: 'image/png' }));
-            return data;
-        }, [...readFileSync(image)]);
-        await page.getByTestId('landing-hero').dispatchEvent('dragover', { dataTransfer: transfer });
+        const transfer = await page.evaluateHandle(
+            (bytes) => {
+                const data = new DataTransfer();
+                data.items.add(
+                    new File([new Uint8Array(bytes)], 'dropped.png', { type: 'image/png' })
+                );
+                return data;
+            },
+            [...readFileSync(image)]
+        );
+        await page
+            .getByTestId('landing-hero')
+            .dispatchEvent('dragover', { dataTransfer: transfer });
         await expect(page.getByTestId('drop-overlay')).toBeVisible();
         await page.getByTestId('landing-hero').dispatchEvent('drop', { dataTransfer: transfer });
         await expect(page).toHaveURL(/\/app$/);
@@ -466,7 +477,9 @@ test.describe('landing page smoke @smoke', () => {
         expect(requests.filter((url) => url.endsWith('.mp4'))).toEqual([]);
     });
 
-    test('the divider between artwork and print follows the pointer and the keyboard', async ({ page }) => {
+    test('the divider between artwork and print follows the pointer and the keyboard', async ({
+        page,
+    }) => {
         await page.goto('/?landing=1');
         const comparison = page.getByTestId('print-comparison');
         const divider = comparison.getByRole('slider');
@@ -553,7 +566,9 @@ test.describe('landing page smoke @smoke', () => {
         }
         // Community stands beside Product and Legal.
         const groups = page.getByRole('navigation', { name: 'Footer navigation' }).locator('> div');
-        const lefts = await groups.evaluateAll((items) => items.map((el) => el.getBoundingClientRect().left));
+        const lefts = await groups.evaluateAll((items) =>
+            items.map((el) => el.getBoundingClientRect().left)
+        );
         expect(lefts).toHaveLength(3);
         expect(lefts[2]).toBe(lefts[0]);
         expect(lefts[1]).toBeGreaterThan(lefts[0]);
@@ -593,7 +608,9 @@ test.describe('landing page smoke @smoke', () => {
     test('the header language switch changes the page and the footer switch', async ({ page }) => {
         await page.setViewportSize({ width: 1024, height: 800 });
         await page.goto('/?landing=1');
-        const switcher = page.getByTestId('landing-community-links').getByRole('combobox', { name: 'Language' });
+        const switcher = page
+            .getByTestId('landing-community-links')
+            .getByRole('combobox', { name: 'Language' });
         await switcher.click();
         await page.getByRole('option', { name: 'Français', exact: true }).click();
         await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
@@ -626,7 +643,9 @@ test.describe('landing page smoke @smoke', () => {
 
         const dialog = page.getByRole('dialog', { name: 'Settings' });
         await expect(dialog).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Close settings' })).toBeFocused();
+        const close = page.getByRole('button', { name: 'Close settings' });
+        await expect(close).toBeFocused();
+        await dialog.getByRole('button', { name: 'About', exact: true }).click();
         await expect(dialog.getByRole('button', { name: /Docs/ })).toBeVisible();
         await expect(dialog.getByRole('link', { name: /Discord/ })).toBeVisible();
         await expect(dialog.getByRole('link', { name: 'r/kromacut on Reddit' })).toBeVisible();
@@ -634,6 +653,7 @@ test.describe('landing page smoke @smoke', () => {
         await expect(dialog.getByRole('link', { name: /Support me/ })).toBeVisible();
 
         // Shift+Tab from Close wraps to the last control, the Awards link.
+        await close.focus();
         await page.keyboard.press('Shift+Tab');
         await expect(dialog.getByRole('link', { name: 'Awards' })).toBeFocused();
         await page.keyboard.press('Escape');
@@ -710,10 +730,9 @@ test.describe('landing page smoke @smoke', () => {
     }) => {
         await page.goto('/docs/overview');
         await page.getByRole('button', { name: 'Open settings' }).click();
-        await page
-            .getByRole('dialog', { name: 'Settings' })
-            .getByRole('button', { name: /Docs/ })
-            .click();
+        const dialog = page.getByRole('dialog', { name: 'Settings' });
+        await dialog.getByRole('button', { name: 'About', exact: true }).click();
+        await dialog.getByRole('button', { name: /Docs/ }).click();
 
         await expect(page).toHaveURL(/\/docs\/overview$/);
         await expect(page.getByRole('heading', { name: 'Contents' })).toBeVisible();

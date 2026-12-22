@@ -17,7 +17,7 @@ import { messageCode } from '@/lib/messageCode';
 import { loadCustomPalettes } from '@/lib/paletteManager';
 import { PRINT_PROFILE_EXTENSION, printProfileFile } from '@/lib/printProfile';
 import { loadPrintProfiles } from '@/lib/printProfileStorage';
-import { loadProfiles } from '@/lib/profileManager';
+import { loadProfiles, storedProfileRecord } from '@/lib/profileManager';
 import { forgetProjectFolder } from '@/lib/projectFolder';
 import { countProjectCopies, deleteStoredData, measureStoredData } from '@/lib/storedData';
 
@@ -132,7 +132,7 @@ export function DeleteDataDialog({ saveProject, onClose }: DeleteDataDialogProps
             name: t('yourData.profiles', { number: profiles.length }),
             save: profiles.length
                 ? () =>
-                      saveBlobToFile(jsonFile(profiles), {
+                      saveBlobToFile(jsonFile(profiles.map(storedProfileRecord)), {
                           defaultFileName: 'kromacut-profiles.kfil',
                           extension: 'kfil',
                           filterName: messageCode('messages:files.profile'),
@@ -175,7 +175,10 @@ export function DeleteDataDialog({ saveProject, onClose }: DeleteDataDialogProps
                 if (!open && !busy) onClose();
             }}
         >
-            <AlertDialogContent data-testid="delete-data-dialog">
+            <AlertDialogContent
+                className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+                data-testid="delete-data-dialog"
+            >
                 <AlertDialogHeader>
                     <AlertDialogTitle>{t('yourData.confirmTitle')}</AlertDialogTitle>
                     <AlertDialogDescription>

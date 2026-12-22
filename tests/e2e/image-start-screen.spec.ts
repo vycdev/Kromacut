@@ -112,7 +112,7 @@ test('@smoke the Text color picker and hint stay reachable on narrow canvases', 
     const textHint = 'Click the image and start typing';
     await expect(options.getByTestId('touchup-color-chip')).toBeInViewport({ ratio: 1 });
     await options.getByRole('button', { name: textHint }).press('Enter');
-    await expect(page.getByRole('dialog', { name: textHint })).toHaveText(textHint);
+    await expect(page.getByRole('dialog', { name: textHint })).toContainText(textHint);
     // The eraser has fewer options, so its hint is written out where there is room.
     await page.getByTestId('touchup-tool-eraser').click();
     const hint = 'Drag over the image to erase';

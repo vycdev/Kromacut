@@ -220,7 +220,8 @@
         "fromImageTooMany": "এখানে ছবির রঙ ব্যবহার করতে তা কমিয়ে সর্বোচ্চ {{max}}টি করুন।",
         "paste": "পেস্ট করুন",
         "pasteTitle": "hex কোড বা coolors.co লিংক পেস্ট করুন",
-        "pasteNothing": "hex কোড বা coolors.co লিংক কপি করে এখানে পেস্ট করুন।"
+        "pasteNothing": "hex কোড বা coolors.co লিংক কপি করে এখানে পেস্ট করুন।",
+        "pasteTooMany": "একটি প্যালেটে সর্বোচ্চ {{max, number}}টি রঙ থাকতে পারে।"
     },
     "swatchesPanel": {
         "imageColors": "ছবির রঙ",

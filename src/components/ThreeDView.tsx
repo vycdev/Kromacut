@@ -920,8 +920,8 @@ export default function ThreeDView({
     });
     const showToLayer = (layer: number | 'all') => {
         setPlayingLayers(false);
-        // A lower cutoff above the chosen layer would hide it again.
-        if (layer === 'all' || layer < bottomLayer) setPreviewMinHeight(0);
+        setSingleLayer(false);
+        setPreviewMinHeight(0);
         setPreviewHeight(layer === 'all' ? maxModelHeight : flatPreviewHeights[layer]);
     };
 
@@ -1224,7 +1224,11 @@ export default function ThreeDView({
                                 modelGroup.add(modelPartMesh(part));
                             },
                         });
-                        if (!workerBuild || !isCurrent()) return;
+                        if (!workerBuild) return;
+                        if (!isCurrent()) {
+                            meshWorker.release(workerBuild.buildId);
+                            return;
+                        }
                         built = workerBuild;
                         modelGroup.userData[KROMACUT_MODEL_EXPORTER] = workerModelExporter(
                             meshWorker,
@@ -1250,9 +1254,11 @@ export default function ThreeDView({
                         onStep: pushBuildOverlayStep,
                         onProgress: pushProgress,
                         // Slab and multi-head parts appear as they finish.
-                        onMesh: (mesh) => modelGroup.add(mesh),
+                        onMesh: (mesh) => {
+                            if (isCurrent()) modelGroup.add(mesh);
+                        },
                     });
-                    if (!local) return;
+                    if (!local || !isCurrent()) return;
                     built = local;
                     if (local.buildExportMeshes) {
                         modelGroup.userData[KROMACUT_BUILD_EXPORT_MESHES] = local.buildExportMeshes;

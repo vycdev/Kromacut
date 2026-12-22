@@ -43,6 +43,8 @@ export function TurnImageMenu({ disabled, onTurn, className, itemClassName }: Pr
                 collisionPadding={8}
                 aria-label={t('previewActions.rotateFlip')}
                 className="flex w-auto min-w-44 flex-col p-1"
+                // The More menu around it closes on a click inside.
+                onClick={(event) => event.stopPropagation()}
             >
                 {IMAGE_TURNS.map((turn, index) => {
                     const Icon = ICONS[turn];

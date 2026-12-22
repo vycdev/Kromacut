@@ -25,6 +25,7 @@ import { ImportMenu } from './ImportMenu';
 import { communityPaletteFromFile, type CommunityPaletteEntry } from '../lib/communityCatalog';
 import { HexColorPickerBody } from '@/components/ui/localized-color-picker';
 import { cn } from '@/lib/utils';
+import { MAX_IMPORTED_PALETTE_COLORS } from '@/lib/paletteManager';
 import { paletteDisplayName } from '@/lib/paletteNames';
 import { parsePaletteText } from '@/lib/paletteText';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -134,7 +135,7 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
 
     const openCreate = useCallback(() => {
         setEditingId(null);
-        setPasteFailed(false);
+        setPasteNote(null);
         setEditor({ name: '', colors: [NEW_COLOR] });
         setDialogOpen(true);
     }, [setDialogOpen]);
@@ -144,7 +145,7 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
         if (!cp) return;
         const disabled = new Set(cp.disabledColors ?? []);
         setEditingId(cp.id);
-        setPasteFailed(false);
+        setPasteNote(null);
         setEditor({
             name: cp.name,
             colors: cp.colors.map((hex, i) => ({
@@ -180,23 +181,28 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
     }, []);
 
     // Adds the colors the palette doesn't have yet, in place of the untouched first row.
-    const addColors = (hexes: string[]) =>
-        setEditor((prev) => {
-            const kept =
-                prev.colors.length === 1 && prev.colors[0] === NEW_COLOR ? [] : prev.colors;
-            const present = new Set(kept.map((c) => normalizeHex(c.hex)));
-            const added = hexes
-                .map(normalizeHex)
-                .filter((hex) => !present.has(hex))
-                .map((hex) => ({ id: newColorId(), hex, enabled: true, name: '' }));
-            return { ...prev, colors: [...kept, ...added] };
-        });
-    // Set when Paste found no colors, or the browser kept the clipboard to itself.
-    const [pasteFailed, setPasteFailed] = useState(false);
+    const addColors = (hexes: string[]) => {
+        const kept =
+            editor.colors.length === 1 && editor.colors[0] === NEW_COLOR ? [] : editor.colors;
+        const present = new Set(kept.map((c) => normalizeHex(c.hex)));
+        const added = hexes
+            .map(normalizeHex)
+            .filter((hex) => !present.has(hex))
+            .map((hex) => ({ id: newColorId(), hex, enabled: true, name: '' }));
+        // A larger palette could not be imported again, nor kept in a project.
+        if (kept.length + added.length > MAX_IMPORTED_PALETTE_COLORS) {
+            setPasteNote('pasteTooMany');
+            return;
+        }
+        setPasteNote(null);
+        setEditor((prev) => ({ ...prev, colors: [...kept, ...added] }));
+    };
+    // Set when Paste found no colors or too many, or the browser kept the clipboard to itself.
+    const [pasteNote, setPasteNote] = useState<'pasteNothing' | 'pasteTooMany' | null>(null);
     const pasteColors = (text: string) => {
         const colors = parsePaletteText(text);
-        setPasteFailed(colors.length === 0);
         if (colors.length > 0) addColors(colors);
+        else setPasteNote('pasteNothing');
     };
     const pasteFromClipboard = async () => {
         let text = '';
@@ -483,13 +489,15 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                                     })}
                                 </p>
                             )}
-                            {pasteFailed && (
+                            {pasteNote && (
                                 <p
                                     role="status"
                                     className="text-xs text-muted-foreground"
                                     data-testid="palette-paste-note"
                                 >
-                                    {t('paletteManager.pasteNothing')}
+                                    {t(`paletteManager.${pasteNote}`, {
+                                        max: MAX_IMPORTED_PALETTE_COLORS,
+                                    })}
                                 </p>
                             )}
                             <div ref={colorList} className="max-h-52 overflow-y-auto pr-1">

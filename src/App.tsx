@@ -872,7 +872,10 @@ function App(): React.ReactElement | null {
     // An open tool closes first.
     useEscapeKey(
         canvasFullScreen && !docsOpen && !isCropMode && !touchUpTool && !shapeEdgeTool,
-        () => setCanvasFullScreen(false)
+        () => {
+            // So does the divider over the original.
+            if (!canvasPreviewRef.current?.closeCompareDivider()) setCanvasFullScreen(false);
+        }
     );
     const { handleFiles, applyQuantize } = imageActions;
     // A new image, the sample or New project starts a new project. With unsaved changes, it waits
@@ -1933,7 +1936,10 @@ function App(): React.ReactElement | null {
                                             imageDimensions={imageDimensions}
                                             builtState={builtThreeDState}
                                             builtFillerSummary={builtFillerSummary}
-                                            builtFilamentVolumes={builtFilamentVolumes}
+                                            // A changed image outdates the model they measure.
+                                            builtFilamentVolumes={
+                                                builtThreeDState && builtFilamentVolumes
+                                            }
                                             onChange={handleThreeDStateChange}
                                             persisted={threeDState}
                                             desktopProfileFile={

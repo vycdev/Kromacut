@@ -76,7 +76,17 @@ test('@smoke Your data saves what it can and deletes everything Kromacut stored,
     );
     await page.getByTestId('start-try-sample').click();
     await page.getByRole('button', { name: '3D model', exact: true }).click();
-    await page.getByTestId('autopaint-profile-import-input').setInputFiles(FOUR_COLOR_PROFILE_PATH);
+    // From a newer Kromacut, whose own fields this one keeps without knowing them.
+    const newerProfile = {
+        ...JSON.parse(await readFile(FOUR_COLOR_PROFILE_PATH, 'utf8')),
+        version: 99,
+        later: { note: 'kept' },
+    };
+    await page.getByTestId('autopaint-profile-import-input').setInputFiles({
+        name: 'newer.kfil',
+        mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify(newerProfile)),
+    });
     await expect.poll(async () => (await databaseCounts(page)).kv).toBe(1);
     // An edit, so there is an image to recover.
     await page.getByRole('button', { name: '2D image', exact: true }).click();
@@ -104,6 +114,9 @@ test('@smoke Your data saves what it can and deletes everything Kromacut stored,
     expect((await save('project')).suggestedFilename()).toMatch(/\.kproj$/);
     await expect(dialog).toContainText('Browser copies of saved projects (1)');
     const profiles = await (await save('profiles')).path();
+    expect(JSON.parse(await readFile(profiles, 'utf8'))).toMatchObject([
+        { version: 99, later: { note: 'kept' } },
+    ]);
     const palettes = await (await save('palettes')).path();
     expect(JSON.parse(await readFile(palettes, 'utf8'))).toMatchObject([{ name: 'Mine' }]);
     const printProfiles = await save('print-profiles');

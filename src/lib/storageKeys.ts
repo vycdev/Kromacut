@@ -67,6 +67,8 @@ export const STORAGE_KEYS = {
     pictureOptions: 'kromacut.ui.pictureOptions.v1',
     /** The colors last used in any color picker (`recentColors.ts`). */
     recentColors: 'kromacut.ui.recentColors.v1',
+    /** Set in this tab's sessionStorage while a deletion of all data finishes (`storedData.ts`). */
+    deleteStoredData: 'kromacut.deleteStoredData',
     theme: 'theme',
 } as const;
 

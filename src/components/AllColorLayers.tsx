@@ -41,9 +41,12 @@ export function AllColorLayers({
         if (draft.trim() === '' || !Number.isFinite(Number(draft))) setDraft(null);
         else apply(Number(draft));
     };
-    // Mixed colors first level out: down to the thinnest, or up to the thickest.
-    const step = (up: boolean) =>
-        apply(up ? (mixed ? most : most + 1) : mixed ? fewest : fewest - 1);
+    const step = (up: boolean) => {
+        const typed = draft?.trim() ? Number(draft) : NaN;
+        if (Number.isFinite(typed)) apply(typed + (up ? 1 : -1));
+        // Mixed colors first level out: down to the thinnest, or up to the thickest.
+        else apply(up ? (mixed ? most : most + 1) : mixed ? fewest : fewest - 1);
+    };
     return (
         <div className="mb-3 flex items-center justify-between gap-2 pl-2 pr-1">
             <span className="text-xs font-medium text-muted-foreground">

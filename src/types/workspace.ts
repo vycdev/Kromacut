@@ -27,6 +27,8 @@ export interface CanvasPreviewHandle {
     /** Zooms by a factor, or to a number of screen pixels per image pixel, around the center. */
     zoomBy: (factor: number) => void;
     zoomTo: (scale: number) => void;
+    /** Closes the divider over the original; false when it was not open. */
+    closeCompareDivider: () => boolean;
     // promise-based helpers so callers can await the next draw cycle
     redrawAsync?: () => Promise<void>;
     waitForNextDraw?: () => Promise<void>;

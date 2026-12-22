@@ -220,7 +220,8 @@
         "fromImageTooMany": "छवि के रंग यहाँ इस्तेमाल करने के लिए उन्हें घटाकर अधिकतम {{max}} करें।",
         "paste": "पेस्ट करें",
         "pasteTitle": "hex कोड या coolors.co लिंक पेस्ट करें",
-        "pasteNothing": "hex कोड या coolors.co लिंक कॉपी करें, फिर यहाँ पेस्ट करें।"
+        "pasteNothing": "hex कोड या coolors.co लिंक कॉपी करें, फिर यहाँ पेस्ट करें।",
+        "pasteTooMany": "एक पैलेट में अधिकतम {{max, number}} रंग हो सकते हैं।"
     },
     "swatchesPanel": {
         "imageColors": "चित्र के रंग",

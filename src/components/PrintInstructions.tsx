@@ -61,6 +61,8 @@ const heightText = (height: number, language?: string) =>
 /** A filament's own name, or a plain color name when it only has its hex code. */
 const shownName = (name: string, hex: string) => (name === hex ? suggestedFilamentName(hex) : name);
 
+const NO_TICKS: ReadonlySet<number> = new Set();
+
 const settingParts = { setting: <dt />, value: <dd className="shrink-0" /> };
 
 export default function PrintInstructions({
@@ -91,19 +93,19 @@ export default function PrintInstructions({
     const swapId = useId();
     const [ticks, setTicks] = useState<{ planKey?: string; done: ReadonlySet<number> }>({
         planKey: builtPlanKey,
-        done: new Set(),
+        done: NO_TICKS,
     });
-    if (ticks.planKey !== builtPlanKey) setTicks({ planKey: builtPlanKey, done: new Set() });
-    const toggleTick = (index: number) =>
-        setTicks(({ planKey, done }) => {
-            const next = new Set(done);
-            if (!next.delete(index)) next.add(index);
-            return { planKey, done: next };
-        });
+    // Ticks of another plan wait for a canceled build to bring that plan back.
+    const done = ticks.planKey === builtPlanKey ? ticks.done : NO_TICKS;
+    const toggleTick = (index: number) => {
+        const next = new Set(done);
+        if (!next.delete(index)) next.add(index);
+        setTicks({ planKey: builtPlanKey, done: next });
+    };
     // Once one swap is ticked off, the first one left stands out.
     const nextSwap =
-        ticks.done.size > 0
-            ? swapPlan.findIndex(({ type }, index) => type === 'swap' && !ticks.done.has(index))
+        done.size > 0
+            ? swapPlan.findIndex(({ type }, index) => type === 'swap' && !done.has(index))
             : -1;
     const strengthKeys = {
         none: 'printSettingsCard.smoothingNone',
@@ -327,9 +329,9 @@ export default function PrintInstructions({
                                         role="status"
                                         className="shrink-0 text-xs tabular-nums text-muted-foreground"
                                     >
-                                        {ticks.done.size > 0 &&
+                                        {done.size > 0 &&
                                             t('printInstructions.swapsDone', {
-                                                done: ticks.done.size,
+                                                done: done.size,
                                                 total: swapPlan.length - 1,
                                             })}
                                     </span>
@@ -369,7 +371,7 @@ export default function PrintInstructions({
                                                         </span>
                                                     ) : (
                                                         <TickBox
-                                                            checked={ticks.done.has(idx)}
+                                                            checked={done.has(idx)}
                                                             onChange={() => toggleTick(idx)}
                                                             next={idx === nextSwap}
                                                         />
