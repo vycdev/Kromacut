@@ -152,12 +152,20 @@ export function modelSettingsObjectXml(
     id: number,
     name: string,
     extruder: number | undefined,
-    partsXml: string
+    partsXml: string,
+    /** Slicer settings that belong to this object. */
+    settings: Readonly<Record<string, string>> = {}
 ): string {
     return (
         ` <object id="${id}">\n` +
         `  <metadata key="name" value="${escapeXmlAttribute(name)}"/>\n` +
         (extruder === undefined ? '' : `  <metadata key="extruder" value="${extruder}"/>\n`) +
+        Object.entries(settings)
+            .map(
+                ([key, value]) =>
+                    `  <metadata key="${key}" value="${escapeXmlAttribute(value)}"/>\n`
+            )
+            .join('') +
         partsXml +
         ` </object>\n`
     );

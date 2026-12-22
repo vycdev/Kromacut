@@ -100,8 +100,12 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
     const now = options.now ?? (() => performance.now());
     let currentBuild = 0;
     /** What a slab build keeps for its 3MF export solids. */
-    let retained: { buildId: number; buildExportMeshes: ExportModel['buildExportMeshes'] } | null =
-        null;
+    let retained: {
+        buildId: number;
+        buildExportMeshes: ExportModel['buildExportMeshes'];
+        /** In the preview parts, about as many as the export solids will have. */
+        triangles: number;
+    } | null = null;
 
     const throttled = <T>(send: (value: T) => void) => {
         let last = -Infinity;
@@ -129,6 +133,7 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
         const isCurrent = () => currentBuild === id;
         let step: ModelBuildStep | undefined;
         let progress: number | undefined;
+        let triangles = 0;
         const report = throttled<true>(() => post({ type: 'progress', id, progress, step }));
         try {
             const result = await buildModelParts(
@@ -153,6 +158,7 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
                     },
                     onPart: (part) => {
                         report.flush();
+                        triangles += part.indices.length / 3;
                         const message = transferablePart(part);
                         post({ type: 'part', id, part: message.part }, message.transfer);
                     },
@@ -164,7 +170,7 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
             }
             report.flush();
             if (result.buildExportMeshes) {
-                retained = { buildId: id, buildExportMeshes: result.buildExportMeshes };
+                retained = { buildId: id, buildExportMeshes: result.buildExportMeshes, triangles };
             }
             post({
                 type: 'built',
@@ -214,11 +220,10 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
                     throw new Error('The model to export is no longer available');
                 }
                 let wasm: ZipEntryWasm | null = null;
-                // The parts of a slab layout stay here, so its size is not known in advance.
-                const triangles = request.parts.reduce((sum, p) => sum + p.indices.length / 3, 0);
-                const large =
-                    !!model.buildExportMeshes ||
-                    triangles >= (options.wasmMinTriangles ?? WASM_MIN_TRIANGLES);
+                const triangles = model.buildExportMeshes
+                    ? retained!.triangles
+                    : request.parts.reduce((sum, part) => sum + part.indices.length / 3, 0);
+                const large = triangles >= (options.wasmMinTriangles ?? WASM_MIN_TRIANGLES);
                 if (request.wasm && large && options.loadWasm) {
                     try {
                         wasm = await options.loadWasm();

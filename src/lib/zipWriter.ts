@@ -254,9 +254,10 @@ export class StreamingZipWriter {
                     const active: WasmZipDeflater = kernel;
                     const piece = tryKernel(() => active.finish());
                     if (piece) {
-                        add(piece);
+                        // The piece is a copy, so nothing after this can leave the kernel's memory.
                         active.free();
                         kernel = null;
+                        add(piece);
                     } else {
                         deflate = createDeflate();
                     }

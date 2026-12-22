@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { FolderOpen, ImagePlus, Sparkles, Upload } from 'lucide-react';
+import { FolderOpen, ImagePlus, LayoutGrid, Sparkles, Upload } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { isApplePlatform } from '@/lib/utils';
@@ -8,6 +8,8 @@ interface ImageStartScreenProps {
     /** Importing or processing; the image actions wait until it finishes. */
     disabled: boolean;
     openProjectDisabled: boolean;
+    /** Saved projects are known: the third button opens the Projects page, not a file. */
+    hasProjects: boolean;
     onChooseImage: () => void;
     onTrySample: () => void;
     onOpenProject: () => void;
@@ -24,6 +26,7 @@ const PASTE_KEYS = isApplePlatform() ? '⌘V' : 'Ctrl+V';
 export default function ImageStartScreen({
     disabled,
     openProjectDisabled,
+    hasProjects,
     onChooseImage,
     onTrySample,
     onOpenProject,
@@ -90,8 +93,12 @@ export default function ImageStartScreen({
                             disabled={openProjectDisabled}
                             data-testid="start-open-project"
                         >
-                            <FolderOpen className="h-4 w-4" aria-hidden />
-                            {t('project.open')}
+                            {hasProjects ? (
+                                <LayoutGrid className="h-4 w-4" aria-hidden />
+                            ) : (
+                                <FolderOpen className="h-4 w-4" aria-hidden />
+                            )}
+                            {t(hasProjects ? 'project.all' : 'project.open')}
                         </Button>
                     </div>
                     {/* Phones and tablets have no paste shortcut. */}

@@ -7,7 +7,7 @@
 
 use miniz_oxide::deflate::core::{compress_to_output, CompressorOxide, TDEFLFlush, TDEFLStatus};
 
-/// Up to four match probes per position with lazy matching, as raw deflate: no zlib header, no
+/// The crate's probe setting at 4, a short search, with lazy matching, as raw deflate: no zlib header, no
 /// checksum. Model text repeats so regularly that this beats the crate's level 2 on size and its
 /// level 4 on speed.
 const FLAGS: u32 = 4;

@@ -253,6 +253,12 @@ const CASES: Array<{ name: string; input: string; argv: string[]; stl: boolean }
     },
     { name: 'base layer and filler relief', input: 'base.kproj', argv: [], stl: true },
     {
+        name: 'relief with swap pauses',
+        input: 'base.kproj',
+        argv: ['--filament-swaps', 'by-hand'],
+        stl: false,
+    },
+    {
         name: 'Flat Paint with a filler',
         input: 'filler.kproj',
         argv: ['--mode', 'flat-paint'],
@@ -370,25 +376,28 @@ describe('mesh worker builds', () => {
         assert.equal(retired.length, 1, 'only kernels that ran are retired');
     });
 
-    test('a small 3MF does not load the kernel', async () => {
+    test('a small 3MF does not load the kernel, in any layout', async () => {
         let loads = 0;
         const loadWasm = async () => {
             loads++;
             return null;
         };
-        const { worker, parts } = await workerBuild(
-            await prepare('blocks.png'),
-            workerHost({ loadWasm })
-        );
-        const { fallbackReason } = await workerExport(worker, {
-            id: 2,
-            buildId: 1,
-            format: '3mf',
-            parts,
-            sourceImage: null,
-            wasm: true,
-        });
-        assert.deepEqual([loads, fallbackReason], [0, undefined]);
+        for (const argv of [[], ['--mode', 'flat-paint']]) {
+            const { worker, parts, done } = await workerBuild(
+                await prepare('auto.kproj', ...argv),
+                workerHost({ loadWasm })
+            );
+            assert.ok(done?.type === 'built' && done.summary.exportsSolids === argv.length > 0);
+            const { fallbackReason } = await workerExport(worker, {
+                id: 2,
+                buildId: 1,
+                format: '3mf',
+                parts: argv.length > 0 ? [] : parts,
+                sourceImage: null,
+                wasm: true,
+            });
+            assert.deepEqual([loads, fallbackReason], [0, undefined]);
+        }
     });
 
     test('a newer build stops the one before it', async () => {

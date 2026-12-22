@@ -6,6 +6,7 @@
  */
 import type {
     Filament,
+    FilamentSwaps,
     FillerSummary,
     InstructionBaseLayer,
     InstructionFiller,
@@ -57,6 +58,8 @@ export interface PrintInstructionSettings {
     filler?: InstructionFiller;
     /** Fixed base layer under the model (#95). */
     baseLayer?: InstructionBaseLayer;
+    /** With `by-hand`, the 3MF pauses at each swap (#450). */
+    filamentSwaps?: FilamentSwaps;
     /** The chosen print profile (#330). */
     printProfile?: PrintProfile | null;
 }
@@ -76,6 +79,7 @@ export interface WorkingInstructionSettings {
     regionStacks: boolean;
     multiHeadMode: boolean;
     smoothMeshingStrength: SmoothMeshingStrength;
+    filamentSwaps: FilamentSwaps;
     printProfile?: PrintProfile | null;
 }
 
@@ -129,6 +133,7 @@ export function printInstructionSettingsFromState(
         baseLayer: autoPaint
             ? describeBaseLayer(state.autoPaintResult?.finalStack, state.filaments)
             : undefined,
+        filamentSwaps: state.filamentSwaps,
         printProfile: state.printProfile,
     };
 }
@@ -147,6 +152,8 @@ export function printInstructionSettings(
         return {
             ...settings,
             smoothMeshingStrength: settings.smoothMeshingStrength ?? working.smoothMeshingStrength,
+            // A 3MF is written with the current setting, not the build's.
+            filamentSwaps: working.filamentSwaps,
             // The 3MF gets the profile in use when it is written, not the build's.
             printProfile: working.printProfile,
         };
@@ -173,6 +180,7 @@ export function printInstructionSettings(
         baseLayer: autoPaint
             ? describeBaseLayer(working.autoPaintResult?.finalStack, working.filaments)
             : undefined,
+        filamentSwaps: working.filamentSwaps,
         printProfile: working.printProfile,
     };
 }
@@ -240,6 +248,7 @@ export function instructionText(
             smoothMeshingStrength: settings.smoothMeshingStrength,
             filler: settings.filler,
             baseLayer: settings.baseLayer,
+            pausesInFile: settings.filamentSwaps === 'by-hand',
             strength: recommendedStrength(settings.printProfile?.settings),
         },
         translator
