@@ -62,7 +62,7 @@ Um **perfil de impressão** guarda uma vez as definições do teu slicer e escre
 
 O 3MF abre então com as tuas próprias predefinições de impressora e processo, e só mudam as definições preenchidas aqui. Todas as definições são opcionais: uma vazia mostra **Do slicer** e mantém o valor da tua predefinição. Os perfis novos começam com 1 perímetro e 100% de preenchimento, que tornam sólidas as camadas de cor. Os filamentos sem predefinição própria usam a do primeiro filamento desse projeto.
 
-Funciona no Bambu Studio, no OrcaSlicer e no Snapmaker Orca, se as predefinições estiverem instaladas no slicer que abre o ficheiro. Os ficheiros STL, as impressões de calibração e o PrusaSlicer não usam perfis de impressão.
+Funciona no Bambu Studio, no OrcaSlicer e no Snapmaker Orca, se as predefinições estiverem instaladas no slicer que abre o ficheiro. O Bambu Studio ignora um perfil que não indica predefinições. Os ficheiros STL, as impressões de calibração e o PrusaSlicer não usam perfis de impressão.
 
 Escolher um perfil também define **Altura de camada**, **Primeira camada** e **Largura de linha**, quando o perfil os inclui. Podes continuar a editá-los; **Guardar** mantém a alteração no perfil. O menu **⋯** edita, duplica e elimina perfis, e partilha-os como ficheiros `.kprint`. Um projeto mantém o perfil com que foi guardado.
 

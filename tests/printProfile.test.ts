@@ -275,10 +275,26 @@ test('a preset saved inside a project links the system preset below it', () => {
             /noPreset/
         );
     }
+    // The user's own preset may well be named after Kromacut.
+    const own = slicerProjectPresets({ ...savedConfig, print_settings_id: 'My Kromacut 0.08' });
+    assert.equal(own.settings.slicer?.process.name, 'My Kromacut 0.08');
     assert.throws(
         () => slicerProjectPresets({ ...savedConfig, different_settings_to_system: undefined }),
         /noPreset/
     );
+});
+
+test('a printer with different nozzles keeps them', () => {
+    const nozzle_diameter = ['0.4', '0.6', '0.4', '0.6'];
+    const { settings } = slicerProjectPresets({ ...savedConfig, nozzle_diameter });
+    assert.equal(settings.nozzle, undefined);
+    const written: Record<string, unknown> = {
+        filament_colour: ['#1'],
+        nozzle_diameter: ['0.4'],
+    };
+    const { printer } = applyPrintProfile(written, settings);
+    assert.equal(printer?.changedKeys.includes('nozzle_diameter'), false);
+    assert.deepEqual(written.nozzle_diameter, nozzle_diameter);
 });
 
 test('the filament preset keeps its changes only when there is one value per filament', () => {
@@ -334,6 +350,7 @@ test('unusable saved settings are left out one by one', () => {
                     printer_settings_id: 'x',
                     'bad key;': '1',
                     machine_start_gcode: 'G28',
+                    post_process: ['/me/x.sh'],
                     nested: { a: 1 },
                 },
             },

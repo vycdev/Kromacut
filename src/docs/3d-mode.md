@@ -62,7 +62,7 @@ A **print profile** saves your slicer settings once and writes them into every 3
 
 The 3MF then opens with your own printer and process presets, and only the settings filled in here change. Every setting is optional: an empty one shows **From slicer** and keeps your preset's value. New profiles start with 1 wall loop and 100% infill, which keep color layers solid. Filaments without a slicer preset of their own use the first filament's preset from that project.
 
-This works in Bambu Studio, OrcaSlicer and Snapmaker Orca, when the presets are installed in the slicer that opens the file. STL files, calibration prints and PrusaSlicer don't use print profiles.
+This works in Bambu Studio, OrcaSlicer and Snapmaker Orca, when the presets are installed in the slicer that opens the file. Bambu Studio skips a profile that names no presets. STL files, calibration prints and PrusaSlicer don't use print profiles.
 
 Choosing a profile also sets **Layer height**, **First layer** and **Line width** where the profile has them. You can still edit them; **Save** keeps the change in the profile. The **⋯** menu edits, duplicates and deletes profiles, and shares them as `.kprint` files. A project keeps the profile it was saved with.
 
