@@ -299,6 +299,8 @@
     "pauseLayers": "Pausa",
     "layerOf": "Strato {{layer}} di {{total}}",
     "layerRange": "Strati {{from}}–{{to}} di {{total}}",
+    "showToLayer": "Mostra fino allo strato {{layer}}",
+    "showAllLayers": "Mostra tutti gli strati",
     "imageInset": "Immagine 2D",
     "showImage": "Mostra l’immagine 2D",
     "hideImage": "Nascondi l’immagine 2D",

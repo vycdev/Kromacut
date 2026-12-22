@@ -299,6 +299,8 @@
     "pauseLayers": "Pauză",
     "layerOf": "Stratul {{layer}} din {{total}}",
     "layerRange": "Straturile {{from}}–{{to}} din {{total}}",
+    "showToLayer": "Arată până la stratul {{layer}}",
+    "showAllLayers": "Arată toate straturile",
     "imageInset": "Imagine 2D",
     "showImage": "Arată imaginea 2D",
     "hideImage": "Ascunde imaginea 2D",

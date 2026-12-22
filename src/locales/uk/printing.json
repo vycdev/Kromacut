@@ -323,6 +323,8 @@
     "pauseLayers": "Пауза",
     "layerOf": "Шар {{layer}} з {{total}}",
     "layerRange": "Шари {{from}}–{{to}} з {{total}}",
+    "showToLayer": "Показати до шару {{layer}}",
+    "showAllLayers": "Показати всі шари",
     "imageInset": "2D-зображення",
     "showImage": "Показати 2D-зображення",
     "hideImage": "Сховати 2D-зображення",

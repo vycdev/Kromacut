@@ -173,7 +173,7 @@ Modul de vizualizare și alegerile simulate/fizice sunt memorate. **Culori de pr
 
 ## Previzualizarea straturilor
 
-Trage mânerele inferior și superior ale barei de jos pentru a izola un interval de înălțime. Pozițiile se aliniază la grila straturilor. Treci cursorul peste segmentele de material pentru informații despre început sau schimbare. **Redă straturile** construiește imprimarea strat cu strat, iar bara arată stratul curent și filamentul lui. Numerele de sub bară sunt straturile la care se schimbă filamentul. Săgețile de lângă redare mută cu un strat.
+Trage mânerele inferior și superior ale barei de jos pentru a izola un interval de înălțime. Pozițiile se aliniază la grila straturilor. Treci cursorul peste segmentele de material pentru informații despre început sau schimbare. **Redă straturile** construiește imprimarea strat cu strat, iar bara arată stratul curent și filamentul lui. Numerele de sub bară sunt straturile la care se schimbă filamentul. Săgețile de lângă redare mută cu un strat. Apasă un număr pentru a vedea imprimarea până la acel strat și **Vârf** pentru a o vedea întreagă.
 
 Selectează un mâner și folosește săgețile pentru a avansa câte un strat imprimat. Shift+săgeată sau Page Up/Down mută zece straturi; Home/End duce la limita intervalului. Mânerele nu se pot intersecta.
 

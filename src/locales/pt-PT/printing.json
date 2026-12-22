@@ -299,6 +299,8 @@
     "pauseLayers": "Pausar",
     "layerOf": "Camada {{layer}} de {{total}}",
     "layerRange": "Camadas {{from}}–{{to}} de {{total}}",
+    "showToLayer": "Mostrar até à camada {{layer}}",
+    "showAllLayers": "Mostrar todas as camadas",
     "imageInset": "Imagem 2D",
     "showImage": "Mostrar a imagem 2D",
     "hideImage": "Ocultar a imagem 2D",

@@ -273,6 +273,8 @@
         "pauseLayers": "一時停止",
         "layerOf": "レイヤー{{layer}}/{{total}}",
         "layerRange": "レイヤー{{from}}–{{to}}/{{total}}",
+        "showToLayer": "レイヤー{{layer}}まで表示",
+        "showAllLayers": "すべてのレイヤーを表示",
         "imageInset": "2D画像",
         "showImage": "2D画像を表示",
         "hideImage": "2D画像を非表示",

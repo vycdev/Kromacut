@@ -1,21 +1,36 @@
 import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { cn } from '../lib/utils';
 
 /** Free space in pixels between two labels. */
 const GAP = 6;
+/** The labels are small, so a wider area around them takes the click. */
+const LABEL_BUTTON =
+    'cursor-pointer rounded-sm transition-colors after:absolute after:-inset-x-2 after:-top-1 after:-bottom-2.5 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
 
 interface LayerSwapNumbersProps {
     /** Layers where the filament changes, with the CSS position of their mark on the bar. */
     swaps: Array<{ layer: number; left: string }>;
     base: string;
     top: string;
+    /** The highest layer shown. */
+    shown: number;
+    /** Shows the print up to a layer, or all of it. */
+    onShow: (layer: number | 'all') => void;
 }
 
 /**
  * The row under the Layer preview bar: its two ends, and the layer number at each filament swap.
+ * Pressing a number shows the print up to that layer, and pressing the top label shows all of it.
  * Numbers that would touch the one before them are left out, and an end label gives way to them.
  */
-export default function LayerSwapNumbers({ swaps, base, top }: LayerSwapNumbersProps) {
+export default function LayerSwapNumbers({
+    swaps,
+    base,
+    top,
+    shown,
+    onShow,
+}: LayerSwapNumbersProps) {
     const { t } = useTranslation('printing');
     const rowRef = useRef<HTMLDivElement>(null);
     const key = swaps.map(({ layer, left }) => `${layer}@${left}`).join('|');
@@ -54,17 +69,33 @@ export default function LayerSwapNumbers({ swaps, base, top }: LayerSwapNumbersP
         >
             <span>{base}</span>
             {swaps.map(({ layer, left }) => (
-                <span
+                <button
                     key={`${layer}-${left}`}
+                    type="button"
                     data-testid="layer-preview-swap"
-                    title={t('threeDView.swapLayer', { layer })}
-                    className="absolute top-0 -translate-x-1/2 font-semibold tabular-nums"
+                    onClick={() => onShow(layer)}
+                    aria-pressed={layer === shown}
+                    title={t('threeDView.showToLayer', { layer })}
+                    aria-label={t('threeDView.showToLayer', { layer })}
+                    className={cn(
+                        LABEL_BUTTON,
+                        'absolute top-0 -translate-x-1/2 font-semibold tabular-nums',
+                        layer === shown && 'text-foreground'
+                    )}
                     style={{ left }}
                 >
                     {layer}
-                </span>
+                </button>
             ))}
-            <span>{top}</span>
+            <button
+                type="button"
+                data-testid="layer-preview-all"
+                onClick={() => onShow('all')}
+                title={t('threeDView.showAllLayers')}
+                className={cn(LABEL_BUTTON, 'relative')}
+            >
+                {top}
+            </button>
         </div>
     );
 }

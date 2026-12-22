@@ -275,6 +275,8 @@
         "pauseLayers": "Pause",
         "layerOf": "Layer {{layer}} of {{total}}",
         "layerRange": "Layers {{from}}–{{to}} of {{total}}",
+        "showToLayer": "Show up to layer {{layer}}",
+        "showAllLayers": "Show all layers",
         "imageInset": "2D image",
         "showImage": "Show 2D image",
         "hideImage": "Hide 2D image",

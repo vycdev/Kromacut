@@ -275,6 +275,8 @@
         "pauseLayers": "বিরতি",
         "layerOf": "{{total}}টির মধ্যে স্তর {{layer}}",
         "layerRange": "{{total}}টির মধ্যে স্তর {{from}}–{{to}}",
+        "showToLayer": "স্তর {{layer}} পর্যন্ত দেখান",
+        "showAllLayers": "সব স্তর দেখান",
         "imageInset": "2D ছবি",
         "showImage": "2D ছবি দেখান",
         "hideImage": "2D ছবি লুকান",

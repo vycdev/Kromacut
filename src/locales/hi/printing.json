@@ -275,6 +275,8 @@
         "pauseLayers": "रोकें",
         "layerOf": "{{total}} में से परत {{layer}}",
         "layerRange": "{{total}} में से परतें {{from}}–{{to}}",
+        "showToLayer": "परत {{layer}} तक दिखाएँ",
+        "showAllLayers": "सभी परतें दिखाएँ",
         "imageInset": "2D छवि",
         "showImage": "2D छवि दिखाएँ",
         "hideImage": "2D छवि छिपाएँ",

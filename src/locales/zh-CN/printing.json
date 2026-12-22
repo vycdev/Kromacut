@@ -273,6 +273,8 @@
         "pauseLayers": "暂停",
         "layerOf": "第{{layer}}层，共{{total}}层",
         "layerRange": "第{{from}}–{{to}}层，共{{total}}层",
+        "showToLayer": "显示到第{{layer}}层",
+        "showAllLayers": "显示所有层",
         "imageInset": "2D图像",
         "showImage": "显示2D图像",
         "hideImage": "隐藏2D图像",

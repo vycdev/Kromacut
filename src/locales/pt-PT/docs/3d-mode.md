@@ -173,7 +173,7 @@ Modo de vista e escolha simulada/física são recordados. **Cores da pré-visual
 
 ## Pré-visualização de camadas
 
-Arraste as pegas inferior e superior da barra para isolar alturas. As posições encaixam na grelha de camadas. Passe sobre segmentos para informação de início ou troca. **Reproduzir camadas** empilha a impressão camada a camada, e a barra indica a camada atual e o respetivo filamento. Os números sob a barra são as camadas onde o filamento muda. As setas junto à reprodução avançam ou recuam uma camada.
+Arraste as pegas inferior e superior da barra para isolar alturas. As posições encaixam na grelha de camadas. Passe sobre segmentos para informação de início ou troca. **Reproduzir camadas** empilha a impressão camada a camada, e a barra indica a camada atual e o respetivo filamento. Os números sob a barra são as camadas onde o filamento muda. As setas junto à reprodução avançam ou recuam uma camada. Clique num número para ver a impressão até essa camada e em **Topo** para a ver inteira.
 
 Foca uma pega e usa as setas para avançar uma camada impressa de cada vez. Shift+seta ou Page Up/Down avança dez camadas; Home/End vai até um limite do intervalo. As pegas não podem cruzar-se.
 

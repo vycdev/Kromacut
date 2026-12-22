@@ -299,6 +299,8 @@
     "pauseLayers": "Pause",
     "layerOf": "Couche {{layer}} sur {{total}}",
     "layerRange": "Couches {{from}}–{{to}} sur {{total}}",
+    "showToLayer": "Afficher jusqu’à la couche {{layer}}",
+    "showAllLayers": "Afficher toutes les couches",
     "imageInset": "Image 2D",
     "showImage": "Afficher l’image 2D",
     "hideImage": "Masquer l’image 2D",

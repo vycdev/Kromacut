@@ -230,7 +230,14 @@ test('@smoke the 3D view jumps, steps, enlarges the image, saves a picture and f
     await expect(layer).not.toHaveText(before);
     await forward.click();
     await expect(layer).toHaveText(before);
-    await expect(page.getByTestId('layer-preview-swap').first()).toBeVisible();
+    // The numbers under the bar show the print up to a swap, and the top label all of it.
+    const swap = page.getByTestId('layer-preview-swap').first();
+    const swapLayer = (await swap.innerText()).trim();
+    await swap.click();
+    await expect(layer).toContainText(`Layer ${swapLayer} of`);
+    await expect(swap).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('layer-preview-all').click();
+    await expect(layer).toHaveText(before);
 
     const enlarge = view('Enlarge 2D image');
     await enlarge.click();
