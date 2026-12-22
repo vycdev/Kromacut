@@ -176,7 +176,7 @@ For the same seed, higher heuristic tiers retain the best result from the lower 
 
 ## Results view
 
-After Auto-paint computes, the right pane shows a **3D model** / **Results** switch. **Results** opens the first time results appear, and each **Build 3D model** switches back to **3D model**. Recomputing keeps the view you chose. On phones, **Results** fill the screen and open only when you choose them.
+After Auto-paint computes, the right pane shows a **3D model** / **Results** switch. **Results** opens the first time results appear, and each **Build 3D model** switches back to **3D model**. Recomputing keeps the view you chose. On phones, **Results** fill the screen and open only when you choose them. They start with your image and the predicted print; drag the divider to compare the two.
 
 | Section                                       | What it shows                                                                                                                                                          |
 | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

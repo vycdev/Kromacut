@@ -41,6 +41,8 @@ import {
 import { SEGMENT_GROUP, segmentClass } from '@/components/ui/segmented';
 import { PREVIEW_PANE_IDS, RESULTS_SEPARATION_ID } from '../lib/previewPane';
 import { scrollToTopWithin } from '../lib/scrollWithin';
+import type { PixelImage } from '../lib/predictedPrint';
+import { ResultComparison } from './ResultComparison';
 import { useNextBestColorWorker } from '../hooks/useNextBestColorWorker';
 import type {
     AppearanceEffectiveOpticsModelV1,
@@ -53,6 +55,9 @@ const fixed = (value: number, digits: number) => formatFixed(value, digits, i18n
 
 interface AutoPaintResultsProps {
     result: AutoPaintResult;
+    /** The image of the 2D view, and the same image as Auto-paint matched it. */
+    imageCanvas: HTMLCanvasElement | null;
+    printableImage?: PixelImage;
     /** Physical printer layers in the sliced stack; undefined when the slice grid does not match. */
     physicalLayerCount?: number;
     autoPaintMaxHeight?: number;
@@ -979,6 +984,8 @@ function ResultsNavigation({ onNavigate }: { onNavigate: (id: string) => void })
 /** Auto-paint results report shown in the right pane (M2 single-column layout, #122). */
 export default function AutoPaintResults({
     result,
+    imageCanvas,
+    printableImage,
     physicalLayerCount,
     autoPaintMaxHeight,
     filaments,
@@ -1114,6 +1121,13 @@ export default function AutoPaintResults({
                                     value: fixed(summary.error.worst.deltaE, 1),
                                 })}
                         </p>
+                        {imageCanvas && printableImage && summary.colors.length > 0 && (
+                            <ResultComparison
+                                imageCanvas={imageCanvas}
+                                printableImage={printableImage}
+                                colors={summary.colors}
+                            />
+                        )}
                         <dl className="grid grid-cols-2 overflow-hidden rounded-xl border border-border bg-card @2xl:grid-cols-4">
                             {kpis.map((kpi, index) => (
                                 <div

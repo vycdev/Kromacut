@@ -176,7 +176,7 @@ Con la misma semilla, los niveles heurísticos superiores conservan el mejor res
 
 ## Vista de resultados
 
-Cuando la Pintura automática termina el cálculo, el panel derecho muestra un selector **Modelo 3D** / **Resultados**. **Resultados** se abre la primera vez que aparecen resultados, y cada **Generar modelo 3D** vuelve a **Modelo 3D**. Volver a calcular mantiene la vista que elegiste. En el móvil, los **Resultados** ocupan toda la pantalla y solo se abren cuando los eliges.
+Cuando la Pintura automática termina el cálculo, el panel derecho muestra un selector **Modelo 3D** / **Resultados**. **Resultados** se abre la primera vez que aparecen resultados, y cada **Generar modelo 3D** vuelve a **Modelo 3D**. Volver a calcular mantiene la vista que elegiste. En el móvil, los **Resultados** ocupan toda la pantalla y solo se abren cuando los eliges. Empiezan con tu imagen y la impresión prevista; arrastra el divisor para compararlas.
 
 | Sección | Qué muestra |
 | ------- | ----------- |

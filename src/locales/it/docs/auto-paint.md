@@ -176,7 +176,7 @@ A parità di seme, i livelli euristici superiori conservano il risultato miglior
 
 ## Vista dei risultati
 
-Dopo il calcolo della pittura automatica, il riquadro destro mostra un selettore **Modello 3D** / **Risultati**. **Risultati** si apre la prima volta che compaiono dei risultati e ogni **Crea modello 3D** torna a **Modello 3D**. Un nuovo calcolo mantiene la vista scelta. Sui telefoni i **Risultati** occupano tutto lo schermo e si aprono solo quando li scegli.
+Dopo il calcolo della pittura automatica, il riquadro destro mostra un selettore **Modello 3D** / **Risultati**. **Risultati** si apre la prima volta che compaiono dei risultati e ogni **Crea modello 3D** torna a **Modello 3D**. Un nuovo calcolo mantiene la vista scelta. Sui telefoni i **Risultati** occupano tutto lo schermo e si aprono solo quando li scegli. Iniziano con la tua immagine e la stampa prevista; trascina il divisore per confrontarle.
 
 | Sezione | Contenuto |
 | ------- | --------- |

@@ -176,7 +176,7 @@ Le détail des transitions affecte les transitions des matériaux supérieurs, p
 
 ## Vue des résultats
 
-Une fois la peinture automatique calculée, le volet de droite affiche un sélecteur **Modèle 3D** / **Résultats**. **Résultats** s’ouvre la première fois que des résultats apparaissent, et chaque **Générer le modèle 3D** rebascule sur **Modèle 3D**. Un nouveau calcul conserve la vue choisie. Sur téléphone, les **Résultats** occupent tout l’écran et ne s’ouvrent que si vous les choisissez.
+Une fois la peinture automatique calculée, le volet de droite affiche un sélecteur **Modèle 3D** / **Résultats**. **Résultats** s’ouvre la première fois que des résultats apparaissent, et chaque **Générer le modèle 3D** rebascule sur **Modèle 3D**. Un nouveau calcul conserve la vue choisie. Sur téléphone, les **Résultats** occupent tout l’écran et ne s’ouvrent que si vous les choisissez. Ils commencent par votre image et l’impression prédite ; faites glisser le séparateur pour les comparer.
 
 | Section | Contenu |
 | ------- | ------- |
