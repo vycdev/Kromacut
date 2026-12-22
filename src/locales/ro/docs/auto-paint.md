@@ -55,7 +55,7 @@ Un filament poate avea setări opționale de slicer, scrise în 3MF pentru acel 
 - **Profil din slicer** numește un profil de filament pe care slicerul tău îl are deja. Fișierul 3MF se deschide cu acel profil și toate setările lui, deci este cel mai aproape de configurația ta obișnuită. Scrie numele exact așa cum apare în slicer.
 - **Setează aici** scrie doar valorile introduse. O temperatură goală pentru primul strat urmează celelalte straturi, iar **Pat** se aplică tuturor tipurilor de placă.
 
-Dacă slicerul nu are profilul numit, folosește valorile lui generice. La o imprimantă cu mai multe capete, fiecare cap primește setările filamentului cu care începe. Bambu Studio citește setările de filament doar împreună cu un [profil de imprimare](3d-mode#print-profiles) care îți numește imprimanta. Printurile de calibrare nu conțin aceste setări. Verifică întotdeauna temperaturile în slicer înainte de imprimare.
+Dacă slicerul nu are profilul numit, folosește valorile lui generice. La o imprimantă cu mai multe capete, fiecare cap primește setările filamentului cu care începe. OrcaSlicer și Snapmaker Orca citesc aceste setări; Bambu Studio și PrusaSlicer le ignoră. Printurile de calibrare nu conțin aceste setări. Verifică întotdeauna temperaturile în slicer înainte de imprimare.
 
 ## Profiluri de filamente
 
