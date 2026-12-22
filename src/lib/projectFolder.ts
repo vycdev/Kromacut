@@ -22,6 +22,8 @@ export interface ProjectFolder {
      * key press. Throws `denied` when the user refuses.
      */
     ensureAccess(): Promise<void>;
+    /** The browser's handle, where there is one. */
+    handle?: FolderHandle;
 }
 
 const HANDLE_KEY = 'projectFolder';
@@ -85,6 +87,7 @@ function nativeFolder({ name, path }: NativeFolder): ProjectFolder {
 
 function handleFolder(handle: FolderHandle): ProjectFolder {
     return {
+        handle,
         shelf: folderHandleShelf(handle),
         ensureAccess: async () => {
             const mode = { mode: 'readwrite' } as const;
@@ -130,11 +133,17 @@ export async function loadProjectFolder(): Promise<ProjectFolder | null> {
     }
 }
 
-/** Shows the folder picker and saves the choice. Null when the user cancels. */
-export async function chooseProjectFolder(title: string): Promise<ProjectFolder | null> {
+/**
+ * Shows the folder picker and saves the choice. Null when the user cancels, and `current` when
+ * they choose the same folder again, so the open project keeps its file there.
+ */
+export async function chooseProjectFolder(
+    title: string,
+    current: ProjectFolder | null
+): Promise<ProjectFolder | null> {
     if (isTauri()) {
         const folder = await native<NativeFolder | null>('choose_project_folder', { title });
-        return folder && nativeFolder(folder);
+        return folder && (folder.path === current?.shelf.location ? current : nativeFolder(folder));
     }
     let handle: FolderHandle;
     try {
@@ -152,7 +161,7 @@ export async function chooseProjectFolder(title: string): Promise<ProjectFolder 
     await storeHandle(handle).catch((error: unknown) =>
         console.warn('The project folder lasts only for this session', error)
     );
-    return folder;
+    return current?.handle && (await handle.isSameEntry(current.handle)) ? current : folder;
 }
 
 /** A file the user picked in the browser's own save dialog. */

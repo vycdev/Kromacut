@@ -83,6 +83,9 @@ export function useProjectWorkspace({
     const inFlight = useRef(false);
     // The project's own file in the folder, which Save replaces. It belongs to that folder only.
     const ownFile = useRef<{ folder: ProjectFolder; file: ShelfFile } | null>(null);
+    // Counts the projects the workspace has held. A save can end after another project replaced
+    // the one it wrote, which must not get that one's file: its next Save would overwrite it.
+    const projectCount = useRef(0);
     const [changedFile, setChangedFile] = useState<{
         answer: (choice: ChangedFileChoice) => void;
     } | null>(null);
@@ -129,9 +132,13 @@ export function useProjectWorkspace({
         }
     };
 
-    const saveInFolder = async (into: ProjectFolder): Promise<ProjectSave | null> => {
+    const saveInFolder = async (
+        into: ProjectFolder,
+        replaced: () => boolean
+    ): Promise<ProjectSave | null> => {
         // The browser may ask for access again, which it allows only right after the click.
         await into.ensureAccess();
+        if (replaced()) return null;
         const blob = await encode();
         const own = ownFile.current?.folder === into ? ownFile.current.file : null;
         const write = (onChanged: 'fail' | 'replace' | 'copy') =>
@@ -145,18 +152,20 @@ export function useProjectWorkspace({
             if (!choice) return null;
             file = await write(choice);
         }
-        ownFile.current = { folder: into, file };
-        // A numbered file names the project too, unless it was renamed meanwhile.
-        setName((current) => (current === name ? file.projectName : current));
+        if (!replaced()) {
+            ownFile.current = { folder: into, file };
+            // A numbered file names the project too, unless it was renamed meanwhile.
+            setName((current) => (current === name ? file.projectName : current));
+        }
         return { folder: into.shelf.label };
     };
 
-    const saveToFile = async (): Promise<ProjectSave | null> => {
+    const saveToFile = async (replaced: () => boolean): Promise<ProjectSave | null> => {
         const fileName = projectFileName(name, untitled);
         const picked = folder
             ? await pickProjectFile(fileName, translate('messages:files.project'))
             : undefined;
-        if (picked === null) return null;
+        if (picked === null || replaced()) return null;
         const blob = await encode();
         if (picked) await picked.write(blob);
         else if (
@@ -203,8 +212,12 @@ export function useProjectWorkspace({
     const save = async ({ elsewhere = false } = {}): Promise<ProjectSave | null> => {
         if (blocked || inFlight.current || !imageCanvas) throw new Error('image');
         const startedWith = onSaveStart?.();
-        const saved = await (folder && !elsewhere ? saveInFolder(folder) : saveToFile());
-        if (saved) onSaved?.(startedWith);
+        const started = projectCount.current;
+        const replaced = () => projectCount.current !== started;
+        const saved = await (folder && !elsewhere
+            ? saveInFolder(folder, replaced)
+            : saveToFile(replaced));
+        if (saved && !replaced()) onSaved?.(startedWith);
         return saved;
     };
 
@@ -238,6 +251,7 @@ export function useProjectWorkspace({
             try {
                 canvas = createImageCanvas(decoded.image);
                 commit(state, decoded.url, canvas, decoded.sourceFile, history);
+                projectCount.current++;
                 const projectName = own ? openedProjectName(own.entry, state.name) : state.name;
                 ownFile.current = own && {
                     folder: own.folder,
@@ -262,6 +276,7 @@ export function useProjectWorkspace({
         restore,
         /** A new image or an empty workspace is a new project: Save makes it a new file. */
         startNewProject: () => {
+            projectCount.current++;
             ownFile.current = null;
         },
         /** The project's own file, so the Projects page can mark it. */

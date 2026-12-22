@@ -55,10 +55,11 @@ const MAX_VALUES_LENGTH = 256 * 1024;
 const SETTING_KEY = /^[a-z][a-z0-9_]{0,79}$/;
 /**
  * Settings a profile never keeps: preset names and compatibility the links write themselves, and
- * printer addresses, accounts and passwords, which must not travel in a shared file.
+ * printer addresses, accounts and passwords, which must not travel in a shared file, nor scripts
+ * the slicer runs, which could be anything in a file from someone else.
  */
 const SKIPPED_KEY =
-    /^(name|from|version|inherits.*|.*_settings_id|setting_id|.*compatible_.*|print_?host.*|.*(password|passwd|api_?key|access_code|token|serial|webui|bbl_use_print_?host).*)$/;
+    /^(name|from|version|inherits.*|.*_settings_id|setting_id|.*compatible_.*|print_?host.*|post_process|.*(password|passwd|api_?key|access_code|token|serial|webui|bbl_use_print_?host).*)$/;
 
 function asRecord(value: unknown): Record<string, unknown> {
     return value && typeof value === 'object' && !Array.isArray(value)

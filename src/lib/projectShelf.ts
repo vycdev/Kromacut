@@ -79,6 +79,8 @@ export interface ProjectShelf {
 export function shelfError(error: unknown): ShelfError {
     if (error instanceof ShelfError) return error;
     if (typeof error === 'string') {
+        // The disk filled up while the file was written: ENOSPC, or ERROR_DISK_FULL on Windows.
+        if (/\(os error (28|112)\)/.test(error)) return new ShelfError('full', error);
         return new ShelfError(PROBLEMS.has(error) ? (error as ShelfProblem) : 'failed', error);
     }
     const name = error instanceof Error ? error.name : '';
@@ -101,8 +103,12 @@ export const projectStem = (fileName: string) =>
 /** File names that differ only in case or in how accents are stored clash on macOS and Windows. */
 const clashKey = (name: string) => name.normalize('NFC').toLowerCase();
 
+/** The same name; some drives list accents in another form than the one a file was saved with. */
+export const sameName = (a: string, b: string) => a.normalize('NFC') === b.normalize('NFC');
+
 export const sameEntry = (a: ShelfEntry | null, b: ShelfEntry | null) =>
-    a === b || (!!a && !!b && a.name === b.name && a.modified === b.modified && a.size === b.size);
+    a === b ||
+    (!!a && !!b && sameName(a.name, b.name) && a.modified === b.modified && a.size === b.size);
 
 /** Saves a copy of a project beside it, and returns the copy. */
 export async function duplicateOnShelf(shelf: ProjectShelf, name: string): Promise<ShelfEntry> {
@@ -187,7 +193,7 @@ export async function saveToShelf(
 ): Promise<ShelfFile> {
     const stem = fileStem(projectName) || untitled;
     const entries = await shelf.list();
-    let current = file && (entries.find(({ name }) => name === file.entry.name) ?? null);
+    let current = file && (entries.find(({ name }) => sameName(name, file.entry.name)) ?? null);
     if (file && current && !sameEntry(current, file.entry)) {
         if (onChanged === 'fail') throw new ShelfError('changed');
         if (onChanged === 'copy') current = null;
@@ -263,6 +269,12 @@ export interface FolderHandle extends FileSystemDirectoryHandle {
 
 const isNotFound = (error: unknown) => error instanceof Error && error.name === 'NotFoundError';
 
+/** Runs one change at a time over all tabs, so two cannot take the same name or file. */
+const exclusively = <T>(action: () => Promise<T>): Promise<T> =>
+    typeof navigator !== 'undefined' && navigator.locks
+        ? navigator.locks.request('kromacut-project-folder', action)
+        : action();
+
 /** Projects in a folder a Chromium browser was given access to. */
 export function folderHandleShelf(folder: FolderHandle): ProjectShelf {
     /** Runs `action`; a folder that is gone reads as `missing`, not as a missing file. */
@@ -331,11 +343,20 @@ export function folderHandleShelf(folder: FolderHandle): ProjectShelf {
                     throw new ShelfError('changed');
                 }
                 const handle = await folder.getFileHandle(name, { create: true });
+                const before = entryOf(found ?? (await handle.getFile()));
+                const unchanged = async () => {
+                    const now = await find(name);
+                    return !!now && sameEntry(entryOf(now), before);
+                };
                 try {
                     // The browser writes a temporary file and swaps it in when the stream closes.
                     const stream = await handle.createWritable();
                     try {
                         await stream.write(blob);
+                        // Another program may have written the file meanwhile.
+                        if (!(await unchanged())) {
+                            throw new ShelfError(expected ? 'changed' : 'exists');
+                        }
                         await stream.close();
                     } catch (error) {
                         await stream.abort().catch(() => undefined);
@@ -343,7 +364,9 @@ export function folderHandleShelf(folder: FolderHandle): ProjectShelf {
                     }
                 } catch (error) {
                     // `create` left an empty file behind.
-                    if (!expected) await folder.removeEntry(name).catch(() => undefined);
+                    if (!expected && (await unchanged().catch(() => false))) {
+                        await folder.removeEntry(name).catch(() => undefined);
+                    }
                     throw error;
                 }
                 return entryOf(await handle.getFile());
@@ -370,5 +393,9 @@ export function folderHandleShelf(folder: FolderHandle): ProjectShelf {
                 return entry;
             }),
     };
-    return shelf;
+    return {
+        ...shelf,
+        write: (...args) => exclusively(() => shelf.write(...args)),
+        rename: (...args) => exclusively(() => shelf.rename(...args)),
+    };
 }

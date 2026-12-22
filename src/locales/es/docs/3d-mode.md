@@ -62,7 +62,7 @@ Un **perfil de impresión** guarda una vez los ajustes de tu laminador y los esc
 
 El 3MF se abre entonces con tus propios perfiles de impresora y proceso, y solo cambian los ajustes que rellenes aquí. Todos los ajustes son opcionales: uno vacío muestra **Del laminador** y conserva el valor de tu perfil. Los perfiles nuevos empiezan con 1 perímetro y 100 % de relleno, para que las capas de color queden macizas. Los filamentos sin perfil propio usan el del primer filamento de ese proyecto.
 
-Funciona en Bambu Studio, OrcaSlicer y Snapmaker Orca, si los perfiles están instalados en el laminador que abre el archivo. Los archivos STL, las impresiones de calibración y PrusaSlicer no usan perfiles de impresión.
+Funciona en Bambu Studio, OrcaSlicer y Snapmaker Orca, si los perfiles están instalados en el laminador que abre el archivo. Bambu Studio ignora un perfil de impresión que no nombra perfiles del laminador. Los archivos STL, las impresiones de calibración y PrusaSlicer no usan perfiles de impresión.
 
 Al elegir un perfil también se ajustan **Altura de capa**, **Primera capa** y **Ancho de línea** si el perfil los incluye. Puedes seguir editándolos; **Guardar** conserva el cambio en el perfil. El menú **⋯** edita, duplica y elimina perfiles, y los comparte como archivos `.kprint`. Un proyecto conserva el perfil con el que se guardó.
 

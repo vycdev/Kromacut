@@ -62,7 +62,7 @@ Un **profil de imprimare** salvează o singură dată setările slicerului tău 
 
 Fișierul 3MF se deschide apoi cu presetările tale de imprimantă și proces și se schimbă doar setările completate aici. Fiecare setare este opțională: una goală arată **Din slicer** și păstrează valoarea presetării tale. Profilurile noi încep cu 1 contur de perete și umplere 100%, ca straturile de culoare să fie pline. Filamentele fără presetare proprie o folosesc pe cea a primului filament din acel proiect.
 
-Funcționează în Bambu Studio, OrcaSlicer și Snapmaker Orca, dacă presetările sunt instalate în slicerul care deschide fișierul. Fișierele STL, imprimările de calibrare și PrusaSlicer nu folosesc profiluri de imprimare.
+Funcționează în Bambu Studio, OrcaSlicer și Snapmaker Orca, dacă presetările sunt instalate în slicerul care deschide fișierul. Bambu Studio ignoră un profil care nu indică presetări. Fișierele STL, imprimările de calibrare și PrusaSlicer nu folosesc profiluri de imprimare.
 
 Alegerea unui profil setează și **Înălțimea stratului**, **Primul strat** și **Lățimea liniei**, dacă profilul le conține. Le poți edita în continuare; **Salvează** păstrează modificarea în profil. Meniul **⋯** editează, duplică și șterge profiluri și le partajează ca fișiere `.kprint`. Un proiect păstrează profilul cu care a fost salvat.
 

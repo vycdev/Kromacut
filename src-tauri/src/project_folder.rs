@@ -266,7 +266,8 @@ pub fn begin_project_save<R: Runtime>(
     check_destination(&path, expected)?;
     // Replace the file a link points to, not the link, as Save As does.
     let path = std::fs::canonicalize(&path).unwrap_or(path);
-    begin_save(&app, &state, path).map_err(|error| {
+    let check = Box::new(move |path: &Path| check_destination(path, expected));
+    begin_save(&app, &state, path, Some(check)).map_err(|error| {
         log::warn!("Failed to start saving a project: {error}");
         // The usual cause: the folder or the file cannot be written.
         check_writable(&folder)

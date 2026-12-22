@@ -42,7 +42,10 @@ export function useProjectFolder(): ProjectFolderSetting {
         choose: async () => {
             setProblem(null);
             try {
-                const chosen = await chooseProjectFolder(translate('common:settings.folderChoose'));
+                const chosen = await chooseProjectFolder(
+                    translate('common:settings.folderChoose'),
+                    folder
+                );
                 if (chosen) setFolder(chosen);
                 return !!chosen;
             } catch (error) {
