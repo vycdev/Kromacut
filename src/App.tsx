@@ -166,6 +166,7 @@ import {
 import type { ReliefScale } from './lib/reliefScale';
 import { buildDocsPath, parseDocsLocation } from './lib/docs/navigation';
 import { applyAppSeo } from './lib/seo';
+import { takeHandedOverFile } from './lib/landingFile';
 import { PROJECTS_HASH, appPath, isDocsRoute, markLaunched } from './lib/routes';
 import { isTauri } from '@tauri-apps/api/core';
 import { prewarmAutoPaintProfiles } from './lib/profileManager';
@@ -1418,6 +1419,11 @@ function App(): React.ReactElement | null {
     });
     useImagePaste({ enabled: filesEnabled, onFile: openImageFile });
     usePreventFileNavigation();
+    // A file from the landing page opens like a dropped one, once the workspace can take it.
+    useEffect(() => {
+        const file = filesEnabled && takeHandedOverFile();
+        if (file) void openDroppedFile(file);
+    });
     const capturePicture = useCallback(
         (options: PictureOptions) => threeDViewRef.current?.capturePicture(options) ?? null,
         []
