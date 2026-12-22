@@ -1105,7 +1105,6 @@ export default function ThreeDControls({
                         }
                         actions={
                             <>
-                                <SliceSortMenu onSort={sortColors} disabled={filtered.length < 2} />
                                 <ResetButton
                                     onClick={handleResetHeights}
                                     disabled={isResetState}
@@ -1125,14 +1124,16 @@ export default function ThreeDControls({
                                 layerHeight={layerHeight}
                                 firstLayerHeight={slicerFirstLayerHeight}
                                 onChange={setAllLayers}
-                            />
+                            >
+                                <SliceSortMenu onSort={sortColors} disabled={filtered.length < 2} />
+                            </AllColorLayers>
                         )}
                         <Sortable
                             value={displayOrder.map(String)}
                             onValueChange={handleColorOrderChange}
                         >
                             <SortableContent asChild>
-                                <div>
+                                <div className="@container">
                                     {displayOrder.length > 256 ? (
                                         <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-md text-sm text-destructive-foreground">
                                             <p className="font-semibold mb-2">

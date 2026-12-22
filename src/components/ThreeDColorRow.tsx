@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import React, { useState, useEffect } from 'react';
 import { Slider } from '@/components/ui/slider';
-import { GripVertical } from 'lucide-react';
+import { GripVertical, Layers } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { NumberInput } from '@/components/ui/input';
 import { SortableItem, SortableItemHandle } from '@/components/ui/sortable';
@@ -101,15 +101,26 @@ function ThreeDColorRowInner({ fi, hex, value, layerHeight, minHeight, onChange 
                     />
                 </div>
 
-                {/* An unseen two-digit count reserves the width, so the sliders end in line. */}
+                {/* An unseen two-digit count reserves the width, so the sliders end in line. In a
+                    narrow sidebar an icon stands for the word, which leaves room to slide. */}
                 <div
                     data-testid="color-layer-count"
-                    className="grid shrink-0 text-right text-xs tabular-nums text-muted-foreground *:col-start-1 *:row-start-1"
+                    title={t('threeDColorRow.layerCount', { count: layers })}
+                    className="relative grid shrink-0 text-right text-xs tabular-nums text-muted-foreground *:col-start-1 *:row-start-1"
                 >
-                    <span className="invisible" aria-hidden>
+                    <span className="invisible @max-[22rem]:hidden" aria-hidden>
                         {t('threeDColorRow.layerCount', { count: 88 })}
                     </span>
-                    <span>{t('threeDColorRow.layerCount', { count: layers })}</span>
+                    <span className="@max-[22rem]:sr-only">
+                        {t('threeDColorRow.layerCount', { count: layers })}
+                    </span>
+                    <span
+                        className="hidden min-w-8 items-center justify-between gap-1 @max-[22rem]:flex"
+                        aria-hidden
+                    >
+                        <Layers className="size-3.5" />
+                        {layers}
+                    </span>
                 </div>
 
                 {/* The unit is part of the field, so a click on it starts typing too. */}

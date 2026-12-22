@@ -32,7 +32,7 @@ export function SliceSortMenu({
                     aria-label={t('threeDControls.sortColors')}
                     aria-haspopup="menu"
                     data-testid="slice-sort-menu"
-                    className="flex h-7 w-7 flex-shrink-0 cursor-pointer select-none items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-muted-foreground data-[state=open]:bg-accent"
+                    className="flex h-8 w-8 flex-shrink-0 cursor-pointer select-none items-center justify-center rounded-md border border-input bg-background text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-background disabled:hover:text-muted-foreground data-[state=open]:bg-accent"
                 >
                     <ArrowDownUp className="h-4 w-4" aria-hidden />
                 </button>
