@@ -282,6 +282,7 @@
     "zoomIn": "Zoom avant",
     "zoomOut": "Zoom arrière",
     "fit": "Ajuster l’image à la vue",
+    "miniMap": "Vue d’ensemble. Glissez pour déplacer la vue.",
     "printSize": "{{width}} × {{height}} mm",
     "holdForOriginal": "Maintenir pour voir l’original",
     "original": "Original",

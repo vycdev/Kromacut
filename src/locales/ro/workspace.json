@@ -282,6 +282,7 @@
     "zoomIn": "Mărește",
     "zoomOut": "Micșorează",
     "fit": "Încadrează imaginea",
+    "miniMap": "Vedere de ansamblu. Trage pentru a deplasa vederea.",
     "printSize": "{{width}} × {{height}} mm",
     "holdForOriginal": "Ține apăsat pentru a vedea originalul",
     "original": "Original",

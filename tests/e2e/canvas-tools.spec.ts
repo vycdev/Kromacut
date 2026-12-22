@@ -202,6 +202,33 @@ test('@smoke the size label names the color and position under the pointer', asy
     await expect(pixel).toBeHidden();
 });
 
+test('@smoke the overview shows while zoomed in and moves the view', async ({ page }) => {
+    const map = page.getByTestId('canvas-mini-map');
+    /** The color in the middle of the 2D view. */
+    const middle = () =>
+        page.getByTestId('canvas-preview').evaluate((el) => {
+            const canvas = el.querySelector('canvas')!;
+            const [x, y] = [canvas.width / 2, canvas.height / 2];
+            return [...canvas.getContext('2d')!.getImageData(x, y, 1, 1).data];
+        });
+    await expect(map).toHaveCount(0);
+    for (let step = 0; step < 6; step++)
+        await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+    await expect(map).toBeVisible();
+    expect(await middle()).toEqual([32, 32, 32, 255]);
+    // The frame moves with the pointer, and stops at the image's edge.
+    const box = (await map.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width + 50, box.y + box.height / 2, { steps: 4 });
+    await page.mouse.up();
+    expect(await middle()).toEqual([216, 216, 216, 255]);
+    for (let step = 0; step < 6; step++) await map.press('ArrowLeft');
+    expect(await middle()).toEqual([32, 32, 32, 255]);
+    await page.getByTestId('canvas-zoom-fit').click();
+    await expect(map).toHaveCount(0);
+});
+
 test('@smoke crop shapes keep whole pixels while dragging', async ({ page }) => {
     await crop(page).click();
     const size = page.getByTestId('crop-size');

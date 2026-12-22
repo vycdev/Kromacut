@@ -278,6 +278,7 @@
         "zoomIn": "বড় করুন",
         "zoomOut": "ছোট করুন",
         "fit": "ছবিটি ভিউতে মানানসই করুন",
+        "miniMap": "সংক্ষিপ্ত দৃশ্য। দৃশ্য সরাতে টানুন।",
         "printSize": "{{width}} × {{height}} mm",
         "holdForOriginal": "মূল ছবি দেখতে চেপে ধরুন",
         "original": "মূল",

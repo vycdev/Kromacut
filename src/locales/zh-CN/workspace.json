@@ -278,6 +278,7 @@
         "zoomIn": "放大",
         "zoomOut": "缩小",
         "fit": "使图像适合视图",
+        "miniMap": "概览图。拖动可移动视图。",
         "printSize": "{{width}} × {{height}} mm",
         "holdForOriginal": "按住查看原图",
         "original": "原图",

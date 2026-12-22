@@ -278,6 +278,7 @@
         "zoomIn": "拡大",
         "zoomOut": "縮小",
         "fit": "画像を画面に合わせる",
+        "miniMap": "全体図。ドラッグで表示を移動します。",
         "printSize": "{{width}} × {{height}} mm",
         "holdForOriginal": "押している間、元画像を表示",
         "original": "元画像",

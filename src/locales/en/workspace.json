@@ -278,6 +278,7 @@
         "zoomIn": "Zoom in",
         "zoomOut": "Zoom out",
         "fit": "Fit image in view",
+        "miniMap": "Overview. Drag to move the view.",
         "printSize": "{{width}} × {{height}} mm",
         "holdForOriginal": "Hold to see the original",
         "original": "Original",
