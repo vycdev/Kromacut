@@ -189,6 +189,8 @@
         "colorsWithDisabled_other": "颜色（{{count}}，已禁用 {{disabled}}）",
         "disableColorNumber": "禁用颜色 {{number}}",
         "enableColorNumber": "启用颜色 {{number}}",
+        "reorderColorNumber": "移动颜色 {{number}}",
+        "dragToReorder": "拖动以调整顺序",
         "moreActions": "更多调色板操作",
         "exportKpal": "导出 .kpal",
         "deletePalette": "删除调色板",

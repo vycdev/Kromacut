@@ -75,6 +75,7 @@ Les palettes intégrées sont en lecture seule ; clonez-en une pour la personnal
 | Ajouter | Ajoute un sélecteur, un champ hexadécimal et un nom facultatif. Les entrées valides utilisent `#RGB` ou `#RRGGBB` ; les lignes invalides sont omises à l’enregistrement. |
 | Nom de couleur facultatif | Étiquette une couleur, par exemple avec un nom de bobine. Ne modifie pas la correspondance. |
 | Icône œil | Désactive une couleur enregistrée sans la supprimer. Au moins une couleur valide doit rester activée. |
+| Poignée de déplacement | Déplace la couleur vers le haut ou le bas de la palette. Au clavier, appuyez sur Espace, utilisez les flèches, puis appuyez de nouveau sur Espace. |
 | Retirer une ligne | Supprime la ligne ; impossible de supprimer la dernière. |
 | Cloner | Copie une palette autre qu’Auto en palette personnalisée modifiable, en conservant les noms et les couleurs désactivées. |
 | Importer | **Depuis un fichier…** lit un fichier `.kpal` et indique les entrées importées, remplacées, en double ou renommées. Coche uniquement la première palette importée le cas échéant. **Palettes de la communauté…** télécharge une palette de fournisseur. |

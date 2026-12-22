@@ -191,6 +191,8 @@
     "colorsWithDisabled_other": "Cores ({{count}}, {{disabled}} desativadas)",
     "disableColorNumber": "Desativar a cor {{number}}",
     "enableColorNumber": "Ativar a cor {{number}}",
+    "reorderColorNumber": "Mover a cor {{number}}",
+    "dragToReorder": "Arraste para reordenar",
     "colorCount_many": "Cores ({{count}})",
     "colorsWithDisabled_many": "Cores ({{count}}, {{disabled}} desativadas)",
     "moreActions": "Mais ações da paleta",

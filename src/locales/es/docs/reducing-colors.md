@@ -75,6 +75,7 @@ Las paletas integradas son de solo lectura; clona una para personalizarla. Una p
 | Añadir | Añade selector, campo hexadecimal y nombre opcional. Valores válidos: `#RGB` o `#RRGGBB`; las filas no válidas se omiten al guardar. |
 | Nombre opcional del color | Etiqueta un color, por ejemplo con el nombre de la bobina. No cambia la correspondencia. |
 | Icono de ojo | Desactiva un color guardado sin borrarlo. Debe quedar al menos uno válido activado. |
+| Asa de arrastre | Sube o baja el color en la paleta. Con el teclado, pulsa Espacio, usa las flechas y vuelve a pulsar Espacio. |
 | Quitar fila | Borra la fila; no puedes quitar la última. |
 | Clonar | Copia una paleta distinta de Auto a una personalizada editable, conservando nombres y estados desactivados. |
 | Importar | **Desde archivo…** lee un `.kpal` e informa de entradas importadas, sobrescritas, duplicadas o renombradas. Marca solo la primera importada cuando procede. **Paletas de la comunidad…** descarga una paleta de proveedor. |

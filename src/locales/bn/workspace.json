@@ -189,6 +189,8 @@
         "colorsWithDisabled_other": "রঙ ({{count}}, বন্ধ: {{disabled}})",
         "disableColorNumber": "রঙ {{number}} বন্ধ করুন",
         "enableColorNumber": "রঙ {{number}} চালু করুন",
+        "reorderColorNumber": "রঙ {{number}} সরান",
+        "dragToReorder": "ক্রম বদলাতে টানুন",
         "moreActions": "প্যালেটের আরও কাজ",
         "exportKpal": ".kpal রপ্তানি করুন",
         "deletePalette": "প্যালেট মুছুন",

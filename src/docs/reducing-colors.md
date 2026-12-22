@@ -75,6 +75,7 @@ Built-in palettes are read-only; clone one to customize it. A downloaded supplie
 | Add                     | Adds a picker, hex field, and optional name. Valid entries use `#RGB` or `#RRGGBB`; invalid rows are omitted on Save.                          |
 | Optional color name     | Labels a color, for example a spool name. It does not change matching.                                                                         |
 | Eye toggle              | Disables a saved color without deleting it. At least one valid color must remain enabled.                                                      |
+| Drag handle             | Moves the color up or down in the palette. With the keyboard, press Space, use the arrow keys, then press Space again.                         |
 | Remove row              | Deletes the row; you cannot remove the last row.                                                                                               |
 | Clone                   | Copies a non-Auto palette to an editable custom palette, preserving names and disabled flags.                                                  |
 | Import                  | **From file…** reads a `.kpal` file and reports imported, overwritten, duplicate, or renamed entries. Checks only the first imported palette when applicable. **Community palettes…** downloads a supplier palette. |

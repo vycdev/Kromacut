@@ -75,6 +75,7 @@ Paletas integradas são só de leitura; clone uma para personalizar. Uma paleta 
 | Adicionar | Acrescenta seletor, hexadecimal e nome opcional. Use `#RGB` ou `#RRGGBB`; linhas inválidas são omitidas ao guardar. |
 | Nome opcional | Identifica a cor, por exemplo com a bobina. Não altera a correspondência. |
 | Ícone de olho | Desativa sem apagar. Tem de restar uma cor válida ativada. |
+| Pega de arrastamento | Move a cor para cima ou para baixo na paleta. Com o teclado, prima Espaço, use as setas e prima Espaço de novo. |
 | Remover linha | Apaga a linha; não pode remover a última. |
 | Clonar | Copia uma paleta diferente de Auto para uma personalizada editável, preservando nomes e estados desativados. |
 | Importar | **De um ficheiro…** lê `.kpal` e informa entradas importadas, substituídas, duplicadas ou renomeadas. Marca apenas a primeira importada quando aplicável. **Paletas da comunidade…** transfere uma paleta de fabricante. |

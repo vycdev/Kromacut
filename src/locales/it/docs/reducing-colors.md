@@ -75,6 +75,7 @@ Le tavolozze integrate sono di sola lettura: clonale per personalizzarle. Una ta
 | Aggiungi | Aggiunge selettore, esadecimale e nome facoltativo. Validi `#RGB` o `#RRGGBB`; righe non valide escluse al salvataggio. |
 | Nome facoltativo | Etichetta il colore, per esempio con la bobina. Non cambia la corrispondenza. |
 | Occhio | Disabilita senza cancellare. Deve rimanere almeno un colore valido attivo. |
+| Maniglia di trascinamento | Sposta il colore su o giù nella tavolozza. Da tastiera, premi Spazio, usa le frecce, poi premi di nuovo Spazio. |
 | Rimuovi riga | Cancella la riga; non puoi rimuovere l’ultima. |
 | Clona | Copia una tavolozza diversa da Automatico in una modificabile, preservando nomi e disabilitazioni. |
 | Importa | **Da file…** legge `.kpal` e segnala importati, sovrascritti, duplicati o rinominati. Spunta solo la prima importata quando applicabile. **Tavolozze della community…** scarica una tavolozza dei fornitori. |

@@ -75,6 +75,7 @@ Paletele încorporate sunt doar pentru citire; clonează una pentru a o personal
 | Adaugă | Adaugă un selector, un câmp hexazecimal și un nume opțional. Intrările valide folosesc `#RGB` sau `#RRGGBB`; rândurile nevalide sunt omise la Salvare. |
 | Nume opțional al culorii | Etichetează o culoare, de exemplu cu numele rolei. Nu schimbă potrivirea. |
 | Comutatorul cu ochi | Dezactivează o culoare salvată fără să o șteargă. Trebuie să rămână activată cel puțin o culoare validă. |
+| Mâner de tragere | Mută culoarea în sus sau în jos în paletă. De la tastatură, apasă Spațiu, folosește săgețile, apoi apasă din nou Spațiu. |
 | Elimină rândul | Șterge rândul; nu poți elimina ultimul rând. |
 | Clonează | Copiază o paletă diferită de Auto într-o paletă personalizată editabilă, păstrând numele și stările dezactivate. |
 | Importă | **Din fișier…** citește un fișier `.kpal` și raportează intrările importate, suprascrise, duplicate sau redenumite. Bifează doar prima paletă importată când este cazul. **Palete ale comunității…** descarcă o paletă de la producător. |

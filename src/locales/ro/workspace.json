@@ -191,6 +191,8 @@
     "colorsWithDisabled_other": "Culori ({{count}}, {{disabled}} dezactivate)",
     "disableColorNumber": "Dezactivează culoarea {{number}}",
     "enableColorNumber": "Activează culoarea {{number}}",
+    "reorderColorNumber": "Mută culoarea {{number}}",
+    "dragToReorder": "Trage pentru reordonare",
     "colorCount_few": "Culori ({{count}})",
     "colorsWithDisabled_few": "Culori ({{count}}, {{disabled}} dezactivate)",
     "moreActions": "Mai multe acțiuni pentru paletă",
