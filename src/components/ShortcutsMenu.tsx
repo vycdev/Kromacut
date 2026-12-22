@@ -26,6 +26,7 @@ export function ShortcutsMenu() {
     const command = apple ? '⌘' : 'Ctrl';
     const columns: Array<Array<[label: string, keys: string[]]>> = [
         [
+            [t('actionSearch.title'), [command, 'K']],
             [t('previewActions.undo'), [command, 'Z']],
             [t('previewActions.redo'), apple ? ['⇧', command, 'Z'] : [command, 'Y']],
             [t('project.save'), [command, 'S']],

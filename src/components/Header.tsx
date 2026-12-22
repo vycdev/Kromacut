@@ -74,6 +74,7 @@ interface Props {
     notifications: { enabled: boolean; change: (enabled: boolean) => void };
     docsOpen: boolean;
     onBackToApp: () => void;
+    actionSearch: React.ReactNode;
     onOpenDocs: () => void;
     /** Desktop only: the slicer Open in Slicer uses without asking. */
     slicer?: SlicerSetting;
@@ -251,6 +252,7 @@ export const Header: React.FC<Props> = ({
     project,
     docsOpen,
     onBackToApp,
+    actionSearch,
     onOpenDocs,
     slicer,
     projectFolder,
@@ -448,6 +450,7 @@ export const Header: React.FC<Props> = ({
             </div>
             {!docsOpen && <div className="w-42 shrink-0 sm:hidden">{modeTabs}</div>}
             <div className="flex items-center justify-end gap-2.5 max-sm:flex-1">
+                {actionSearch}
                 {!docsOpen && (
                     <Button
                         variant="ghost"

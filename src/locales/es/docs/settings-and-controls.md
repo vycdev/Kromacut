@@ -42,6 +42,8 @@ Puedes arrastrar el separador vertical entre controles y vista previa. Amplía e
 
 Las páginas de documentación usan enlaces compartibles `/docs/...`. Abrir uno lleva directamente a la guía correspondiente.
 
+Pulsa **Ctrl+K** (**Cmd+K** en macOS), o la lupa de la cabecera, para buscar por nombre cualquier herramienta, vista, tarjeta, ajuste o guía. Las flechas eligen un resultado e **Intro** lo abre. Un ajuste se muestra, nunca se cambia.
+
 En pantallas pequeñas, despliega **Contenido** para elegir guía o **En esta página** para saltar a una sección. Ambos se cierran tras seleccionar para dejar espacio de lectura. Las ilustraciones se abren a tamaño completo al pulsarlas o enfocar su enlace y pulsar Intro.
 
 La mayoría de las secciones laterales se pliegan desde sus títulos. Plegar oculta controles, no efectos: los ajustes activos, parámetros de impresión y opciones del optimizador siguen aplicándose. Los resúmenes y puntos de estado ayudan a detectar cambios activos. El estado abierto/cerrado se recuerda. Desplegar una sección no la restablece.

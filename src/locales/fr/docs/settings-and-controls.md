@@ -42,6 +42,8 @@ La séparation verticale entre le panneau de commandes et l’aperçu peut être
 
 Les pages de documentation utilisent des liens `/docs/...` partageables. Ouvrir un de ces liens vous amène directement au guide correspondant.
 
+Appuyez sur **Ctrl+K** (**Cmd+K** sur macOS), ou sur la loupe dans l’en-tête, pour chercher par son nom un outil, une vue, une carte, un réglage ou un guide. Les flèches choisissent un résultat et **Entrée** l’ouvre. Un réglage est montré, jamais modifié.
+
 Sur les petits écrans, développez **Sommaire** pour choisir un guide ou **Sur cette page** pour atteindre une section. Les deux se referment après sélection pour laisser de la place à la lecture. Les illustrations s’ouvrent en taille réelle en cliquant dessus ou en ciblant leur lien puis en appuyant sur Entrée.
 
 La plupart des sections latérales peuvent être repliées par leur titre. Le repli masque les commandes, pas leurs effets : les réglages actifs, les paramètres d’impression et les options d’optimisation restent appliqués. Les résumés repliés et les indicateurs d’état aident à repérer les changements actifs. L’état ouvert/fermé est mémorisé. Développer une section ne la réinitialise pas.
