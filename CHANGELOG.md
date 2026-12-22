@@ -7,6 +7,7 @@ All notable changes to Kromacut are documented in this file.
 ### Added
 
 - **Filament library.** All your filaments in one place, shared by every Auto-paint profile. **Add filament** or a filament's name opens it. Tick the ones a profile uses, and edit a name, brand or color once for every profile that has it. Each profile keeps its own HD and calibration. Existing profiles fill the library by themselves, and it can import and export filaments, including HueForge spool lists.
+- **Use your own filaments.** **Use one of mine…** in a filament's status menu, or in the note shown after opening a project with filaments you don't have, suggests the closest filaments in your library. Auto-paint plans the print again with the one you pick and shows both pictures side by side with their average ΔE, height and swaps. Nothing changes until you use it, and **Undo** brings the old filament and plan back. An opened project's filaments no longer join your library by themselves. Auto-paint only.
 - **Print bed.** The 3D model now lies on a 10 mm grid, seen from the front and filling the pane. **Fit model in view** returns to that view after rotating or zooming. Exports are unchanged.
 - **Play layers.** Layer preview can build the print up one layer at a time. It also shows the layer number and the filament printing it.
 - **2D image beside the model.** A small picture of the edited image sits next to the 3D model for comparison. It can be hidden, and starts hidden on phones.

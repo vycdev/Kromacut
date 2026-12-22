@@ -28,6 +28,7 @@ Timpul de căutare depinde de numărul culorilor țintă distincte, nu doar de d
 | **Nume** | Dă rolei o etichetă utilă. | O identifică. Un nume gol revine la o etichetă automată bazată pe culoare. |
 | **HD** | Distanță de acoperire la iluminare frontală, 0,01–2 mm. | HD mai mic acoperă mai repede culorile inferioare. HD mai mare necesită mai multă grosime și transmite mai mult la aceeași grosime. |
 | **Cip de stare** | Inspectează **Estimare** (pictograma cu baghetă magică pe telefoanele cu ecran îngust) sau eticheta de încredere calibrată; treci cursorul pentru valorile canalelor RGB. Dă clic pe el pentru a deschide meniul HD al rândului. | Descrie datele HD ale rândului, nu precizia întregii imagini. |
+| **Folosește unul de-al meu…** | În meniul cipului de stare, compară planul cu un filament pe care îl ai. | Înlocuiește filamentul doar când accepți. Vezi [Folosește unul dintre filamentele tale](#use-one-of-your-own-filaments). |
 | **Calibrează acest filament…** | În meniul cipului de stare, deschide **Calibrează** cu acest filament deja selectat. | Înregistrează date fizice doar pentru această rolă. |
 | **Estimează HD din culoare** | În meniul cipului de stare, estimează HD din culoarea mostrei. | O presupunere inițială, nu o măsurătoare. |
 | **Convertește din TD…** | În meniul cipului de stare, introdu Distanța de transmisie convențională pentru litofanie/retroiluminare și apasă **Convertește**. | Convertește aproximativ TD × 0,1, rotunjit la 0,01 mm și limitat la intervalul HD. Nu converti din nou o valoare HD. |
@@ -40,13 +41,24 @@ Comportamentul măsurat al canalelor influențează atât culoarea prezisă, câ
 
 ## Biblioteca de filamente
 
-Biblioteca arată fiecare filament o singură dată, pentru toate profilurile tale. Deschide-o cu **Adaugă filament**, din numele unui filament sau cu **Biblioteca de filamente…** din meniul **⋯**. Filamentele din profilurile salvate, importate și descărcate sunt adăugate automat. Același nume, aceeași marcă și aceeași culoare înseamnă același filament.
+Biblioteca arată fiecare filament o singură dată, pentru toate profilurile tale. Deschide-o cu **Adaugă filament**, din numele unui filament sau cu **Biblioteca de filamente…** din meniul **⋯**. Filamentele din profilurile salvate, importate și descărcate sunt adăugate automat. Cele dintr-un proiect deschis rămân în afară până când le apeși numele sau le salvezi într-un profil. Același nume, aceeași marcă și aceeași culoare înseamnă același filament.
 
 - **Bifează** un filament ca să îl folosești în profilul curent.
 - **Numele, marca și culoarea** aparțin filamentului. O modificare se aplică fiecărui profil salvat care îl folosește. O culoare nouă dezactivează măsurătorile făcute pentru cea veche.
 - **HD inițial** este copiat când adaugi filamentul într-un profil. Apoi HD și calibrarea aparțin profilului: calibrarea într-un profil nu schimbă niciodată altul.
 - **Importă…** adaugă filamentele dintr-un profil sau dintr-o listă de role HueForge fără să creeze un profil. **Exportă** salvează toată biblioteca într-un fișier `.kfil`.
 - **Șterge** este disponibil când niciun profil nu mai folosește filamentul.
+
+## Folosește unul dintre filamentele tale
+
+Ca să imprimi cu un filament pe care îl ai în locul unuia din listă, deschide meniul cipului său de stare și alege **Folosește unul de-al meu…**. După ce deschizi un proiect, o notă deasupra listei numără filamentele lui care nu sunt în biblioteca ta. **Folosește unul de-al meu…** începe de acolo cu primul.
+
+- Cele mai apropiate filamente din biblioteca ta apar primele, după culoare și distanța de acoperire. **Apropiat** înseamnă o culoare asemănătoare și cel mult dublul sau jumătatea HD. O notă spune când niciunul nu este apropiat. **În uz** marchează un filament aflat deja în listă; dacă îl alegi, rămâne un filament mai puțin.
+- Colorarea automată planifică straturi noi pentru filamentul ales. **Acum** și **Cu …** arată imaginea imprimată de fiecare plan, prezisă la fel ca modelul 3D, cu diferența medie de culoare față de imagine (ΔE, mai mic este mai bine), înălțimea și schimbările.
+- Un filament necalibrat este marcat ca mai puțin sigur. [Calibrează-l](calibration-workflows) înainte să te bazezi pe imagine.
+- Nimic nu se schimbă până nu apeși **Folosește …**. Filamentul ia atunci locul celui vechi, inclusiv ca strat de bază sau umplutură. Un profil salvat rămâne neschimbat până îl salvezi. **Anulează acțiunea** readuce vechiul filament și planul lui, până când modifici din nou lista.
+
+Funcționează doar cu colorarea automată, pentru că modul Manual imprimă culorile imaginii și nu are listă de filamente. Pentru o imagine cu foarte multe culori, apasă **Pornește colorarea automată** ca să pornești planificarea.
 
 ## Profiluri de filamente
 

@@ -28,6 +28,7 @@ Während der Filamentsuche beendet **Autofärbung abbrechen** den Hintergrundpro
 | **Name** | Die Spule sinnvoll benennen. | Identifiziert sie. Ein leerer Name wird durch eine automatische farbbasierte Bezeichnung ersetzt. |
 | **HD** | Deckdistanz unter Auflicht, 0,01 bis 2 mm. | Kürzere HD verdeckt untere Farben schneller. Längere HD benötigt mehr Dicke und lässt bei gleicher Dicke mehr durch. |
 | **Status-Chip** | **Schätzung** (auf schmalen Smartphones als Zauberstab) oder eine kalibrierte Zuverlässigkeitsangabe prüfen; per Mauszeiger RGB-Kanalwerte anzeigen. Ein Klick öffnet das HD-Menü der Zeile. | Beschreibt die HD-Datenlage dieser Zeile, nicht die Genauigkeit des gesamten Bildes. |
+| **Eines von meinen verwenden…** | Vergleiche im Menü des Status-Chips den Plan mit einem Filament, das du besitzt. | Ersetzt das Filament erst, wenn du zustimmst. Siehe [Eines deiner eigenen Filamente verwenden](#use-one-of-your-own-filaments). |
 | **Dieses Filament kalibrieren…** | Im Menü des Status-Chips **Kalibrieren** mit diesem Filament bereits ausgewählt öffnen. | Physische Daten nur für diese Spule erfassen. |
 | **HD aus Farbe schätzen** | Im Menü des Status-Chips die HD aus der Farbfeldfarbe schätzen. | Ein Ausgangswert, keine Messung. |
 | **Aus TD umrechnen…** | Im Menü des Status-Chips herkömmliche Transmission Distance für Lithophanien/Hinterleuchtung eingeben und **Umrechnen** drücken. | Rechnet ungefähr TD × 0,1 um, rundet auf 0,01 mm und begrenzt auf den HD-Bereich. Einen HD-Wert nicht erneut umrechnen. |
@@ -40,13 +41,24 @@ Gemessenes Kanalverhalten beeinflusst sowohl die vorhergesagte Farbe als auch di
 
 ## Filamentbibliothek
 
-Die Bibliothek führt jedes Filament einmal auf, für alle deine Profile. Öffne sie mit **Filament hinzufügen**, über den Namen eines Filaments oder mit **Filamentbibliothek…** im Menü **⋯**. Filamente aus gespeicherten, importierten und heruntergeladenen Profilen kommen automatisch hinein. Gleicher Name, gleiche Marke und gleiche Farbe gelten als dasselbe Filament.
+Die Bibliothek führt jedes Filament einmal auf, für alle deine Profile. Öffne sie mit **Filament hinzufügen**, über den Namen eines Filaments oder mit **Filamentbibliothek…** im Menü **⋯**. Filamente aus gespeicherten, importierten und heruntergeladenen Profilen kommen automatisch hinein. Filamente aus einem geöffneten Projekt kommen erst hinein, wenn du ihren Namen anklickst oder sie in einem Profil speicherst. Gleicher Name, gleiche Marke und gleiche Farbe gelten als dasselbe Filament.
 
 - Ein **angekreuztes** Filament wird im aktuellen Profil verwendet.
 - **Name, Marke und Farbe** gehören zum Filament. Eine Änderung gilt für jedes gespeicherte Profil, das es verwendet. Eine neue Farbe macht die für die alte Farbe erfassten Messungen inaktiv.
 - Die **Start-HD** wird kopiert, wenn du das Filament zu einem Profil hinzufügst. Danach gehören HD und Kalibrierung zum Profil: Eine Kalibrierung in einem Profil ändert kein anderes.
 - **Importieren…** übernimmt Filamente aus einem Profil oder einer HueForge-Spulenliste, ohne ein Profil anzulegen. **Exportieren** speichert die ganze Bibliothek als `.kfil`-Datei.
 - **Löschen** ist möglich, sobald kein Profil das Filament mehr verwendet.
+
+## Eines deiner eigenen Filamente verwenden
+
+Um statt eines Filaments aus der Liste eines zu drucken, das du besitzt, öffne das Menü seines Status-Chips und wähle **Eines von meinen verwenden…**. Nach dem Öffnen eines Projekts zählt ein Hinweis über der Liste die Filamente, die in deiner Bibliothek fehlen. **Meine verwenden…** beginnt dort mit dem ersten.
+
+- Die ähnlichsten Filamente deiner Bibliothek stehen oben, nach Farbe und Deckabstand. **Ähnlich** bedeutet eine ähnliche Farbe und höchstens die doppelte oder halbe HD. Ein Hinweis erscheint, wenn keines ähnlich ist. **In Verwendung** kennzeichnet ein Filament, das schon in der Liste steht; wählst du es, bleibt ein Filament weniger.
+- Die Autofärbung plant neue Schichten für das gewählte Filament. **Jetzt** und **Mit …** zeigen das Bild, das jeder Plan druckt, genauso vorhergesagt wie das 3D-Modell, mit mittlerem Farbabstand zum Bild (ΔE, niedriger ist besser), Höhe und Wechseln.
+- Ein nicht kalibriertes Filament ist als weniger sicher gekennzeichnet. [Kalibriere es](calibration-workflows), bevor du dich auf das Bild verlässt.
+- Nichts ändert sich, bis du **… verwenden** drückst. Dann nimmt das Filament den Platz des alten ein, auch als Basisschicht oder Füller. Ein gespeichertes Profil bleibt, wie es ist, bis du es speicherst. **Rückgängig** holt das alte Filament und seinen Plan zurück, solange du die Liste nicht wieder änderst.
+
+Das geht nur mit der Autofärbung, denn der Modus Manuell druckt Bildfarben und hat keine Filamentliste. Bei einem Bild mit sehr vielen Farben startest du die Planung mit **Autofärbung starten**.
 
 ## Filamentprofile
 
