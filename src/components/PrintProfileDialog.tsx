@@ -159,8 +159,8 @@ export function PrintProfileDialog({
         setError(null);
         try {
             const project = await readSlicerProject(file);
-            const next = { ...settings, ...project.settings };
-            setSettings(next);
+            // A printer with different nozzles has no single size, so an earlier one goes.
+            set({ nozzle: undefined, ...project.settings });
             setNumbers((current) => ({ ...current, ...presentNumbers(project.settings) }));
             setName((current) => current.trim() || project.name);
         } catch (failure) {
@@ -469,7 +469,11 @@ export function PrintProfileDialog({
                         <Button type="button" variant="outline" onClick={onClose}>
                             {t('printProfile.cancel')}
                         </Button>
-                        <Button type="submit" data-testid="print-profile-save-dialog">
+                        <Button
+                            type="submit"
+                            disabled={reading}
+                            data-testid="print-profile-save-dialog"
+                        >
                             {t('printProfile.save')}
                         </Button>
                     </DialogFooter>

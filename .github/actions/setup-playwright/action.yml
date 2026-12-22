@@ -1,0 +1,48 @@
+name: Set up Playwright Chromium
+description: >-
+    Chromium for the locked Playwright version, and the fonts of its system packages, from one
+    cache. Needs node_modules.
+runs:
+    using: composite
+    steps:
+        # ImageOS (for example ubuntu24) keys the cache by runner image, so a cache built on another
+        # Ubuntu release is never restored here.
+        - name: Read the Playwright version
+          id: playwright
+          shell: bash
+          run: |
+              echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+              echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
+
+        - name: Cache Chromium and fonts
+          id: cache
+          uses: actions/cache@v4
+          with:
+              path: |
+                  ~/.cache/ms-playwright
+                  ~/.local/share/fonts
+              key: playwright-fonts-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-chromium
+
+        - name: Install Chromium
+          if: steps.cache.outputs.cache-hit != 'true'
+          shell: bash
+          run: npx playwright install chromium
+
+        # The runner image already has every library Chromium needs. Playwright's system packages
+        # only add fonts, and a slow package mirror used to hold jobs up for minutes, so they are
+        # installed once and their fonts cached. If a new image drops a library, install them again.
+        - name: Install Playwright system packages
+          shell: bash
+          env:
+              CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+          run: |
+              missing=$(find ~/.cache/ms-playwright -type f \( -name chrome -o -name chrome-headless-shell -o -name headless_shell \) \
+                  -exec ldd {} + | grep 'not found' || true)
+              if [ "$CACHE_HIT" = true ] && [ -z "$missing" ]; then
+                  echo "Chromium and fonts came from the cache."
+                  exit 0
+              fi
+              echo "$missing"
+              npx playwright install-deps chromium
+              mkdir -p ~/.local/share/fonts
+              cp -r /usr/share/fonts/. ~/.local/share/fonts/

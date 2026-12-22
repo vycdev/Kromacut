@@ -62,7 +62,7 @@ Un **profilo di stampa** salva una volta le impostazioni del tuo slicer e le scr
 
 Il 3MF si apre quindi con i tuoi preset di stampante e processo, e cambiano solo le impostazioni compilate qui. Ogni impostazione è facoltativa: se vuota mostra **Dallo slicer** e mantiene il valore del tuo preset. I nuovi profili partono da 1 perimetro e riempimento al 100%, che rendono pieni gli strati di colore. I filamenti senza un preset proprio usano quello del primo filamento di quel progetto.
 
-Funziona in Bambu Studio, OrcaSlicer e Snapmaker Orca, se i preset sono installati nello slicer che apre il file. File STL, stampe di calibrazione e PrusaSlicer non usano i profili di stampa.
+Funziona in Bambu Studio, OrcaSlicer e Snapmaker Orca, se i preset sono installati nello slicer che apre il file. Bambu Studio ignora un profilo che non indica preset. File STL, stampe di calibrazione e PrusaSlicer non usano i profili di stampa.
 
 Scegliere un profilo imposta anche **Altezza dello strato**, **Primo strato** e **Larghezza linea**, se il profilo li contiene. Puoi ancora modificarli; **Salva** mantiene la modifica nel profilo. Il menu **⋯** modifica, duplica ed elimina i profili e li condivide come file `.kprint`. Un progetto mantiene il profilo con cui è stato salvato.
 

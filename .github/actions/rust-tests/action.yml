@@ -24,18 +24,57 @@ runs:
         - name: Install Rust stable
           uses: dtolnay/rust-toolchain@stable
 
+        # A slow package mirror used to hold this job up for minutes, so the package files are
+        # cached. Which ones are needed depends on what the runner image already has, so the key
+        # names the exact image version. Pull requests only restore.
+        - name: Read the runner image version
+          if: runner.os == 'Linux'
+          id: image
+          shell: bash
+          run: echo "version=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+
+        - name: Restore Linux packages
+          if: runner.os == 'Linux'
+          id: packages
+          uses: actions/cache/restore@v4
+          with:
+              path: ~/.cache/rust-tests-packages
+              key: rust-tests-packages-${{ steps.image.outputs.version }}-${{ hashFiles('.github/actions/rust-tests/action.yml') }}
+
         # The same packages release.yml installs to build the Linux app.
         - name: Install Linux dependencies
           if: runner.os == 'Linux'
           shell: bash
+          env:
+              CACHE_HIT: ${{ steps.packages.outputs.cache-hit }}
           run: |
+              packages=(libwebkit2gtk-4.0-dev libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf zsync)
+              files=~/.cache/rust-tests-packages
+              # Without package sources apt can only use these files and what the image already has.
+              # The names make it fail when one of these packages is missing, as it does for a
+              # missing dependency.
+              if [ "$CACHE_HIT" = true ] && sudo apt-get install -y -o Dir::Etc::sourcelist=/dev/null \
+                  -o Dir::Etc::sourceparts=/dev/null "$files"/*.deb "${packages[@]}"; then
+                  echo "The Linux packages came from the cache."
+                  exit 0
+              fi
+              sudo apt-get clean
               sudo apt-get update
-              sudo apt-get install -y libwebkit2gtk-4.0-dev libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf zsync
+              sudo apt-get install -y "${packages[@]}"
+              mkdir -p "$files"
+              cp /var/cache/apt/archives/*.deb "$files"
+
+        - name: Save Linux packages
+          if: runner.os == 'Linux' && steps.packages.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
+          uses: actions/cache/save@v4
+          with:
+              path: ~/.cache/rust-tests-packages
+              key: ${{ steps.packages.outputs.cache-primary-key }}
 
         # Caches the cargo registry and src-tauri/target. Pull request runs only restore, so
         # they do not each fill the repository's cache quota. The key names the old rust_tests
         # matrix job rather than each job, so every macOS attempt restores the same cache that
-        # develop saved; the key still differs per OS and architecture.
+        # main saved; the key still differs per OS and architecture.
         - name: Cache cargo
           uses: Swatinem/rust-cache@v2
           with:

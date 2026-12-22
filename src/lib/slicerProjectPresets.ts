@@ -30,6 +30,9 @@ function strings(value: unknown): string[] {
 /** A preset saved inside a project is listed as "name(file.3mf)"; it exists in no other slicer. */
 const isProjectPreset = (name: string) => /\(.*\.3mf\)$/i.test(name);
 
+/** The made-up presets a 3MF from Kromacut names without a print profile; no slicer has them. */
+const isKromacutPreset = (name: string) => /^(Generic PLA @)?Kromacut [\d.]+ nozzle$/.test(name);
+
 function presetFrom(
     config: Record<string, unknown>,
     nameKey: string,
@@ -39,7 +42,7 @@ function presetFrom(
     const parent = (strings(config.inherits_group)[slot] ?? '').trim();
     // A project's own preset links through the system preset it is based on.
     const linked = isProjectPreset(name) ? parent : name;
-    if (!linked || isProjectPreset(linked) || /\bKromacut\b/.test(linked)) return null;
+    if (!linked || isProjectPreset(linked) || isKromacutPreset(linked)) return null;
     const changed = (strings(config.different_settings_to_system)[slot] ?? '').split(';');
     return {
         name: linked,
@@ -84,7 +87,8 @@ export function slicerProjectPresets(config: Record<string, unknown>): SlicerPro
         .filter((size) => size >= min && size <= max);
     const settings = readPrintProfileSettings({
         slicer: { printer, process, filament, nozzles },
-        nozzle: nozzles[0],
+        // Heads with different nozzles stay as the slicer has them; one size would replace them all.
+        nozzle: new Set(nozzles).size === 1 ? nozzles[0] : undefined,
         layerHeight: Number(strings(config.layer_height)[0] || NaN),
         firstLayerHeight: Number(strings(config.initial_layer_print_height)[0] || NaN),
     });

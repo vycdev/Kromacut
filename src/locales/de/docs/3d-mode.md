@@ -62,7 +62,7 @@ Ein **Druckprofil** speichert deine Slicer-Einstellungen einmal und schreibt sie
 
 Die 3MF öffnet sich dann mit deinen eigenen Drucker- und Prozessprofilen, und nur die hier ausgefüllten Einstellungen ändern sich. Jede Einstellung ist optional: Eine leere zeigt **Vom Slicer** und behält den Wert deines Slicer-Profils. Neue Profile beginnen mit 1 Wandlinie und 100 % Füllung, damit Farbschichten geschlossen bleiben. Filamente ohne eigenes Slicer-Profil verwenden das Profil des ersten Filaments aus diesem Projekt.
 
-Das funktioniert in Bambu Studio, OrcaSlicer und Snapmaker Orca, wenn die Profile im öffnenden Slicer installiert sind. STL-Dateien, Kalibrierdrucke und PrusaSlicer verwenden keine Druckprofile.
+Das funktioniert in Bambu Studio, OrcaSlicer und Snapmaker Orca, wenn die Profile im öffnenden Slicer installiert sind. Ein Druckprofil ohne verknüpfte Slicer-Profile ignoriert Bambu Studio. STL-Dateien, Kalibrierdrucke und PrusaSlicer verwenden keine Druckprofile.
 
 Die Auswahl eines Profils setzt auch **Schichthöhe**, **Erste Schicht** und **Linienbreite**, sofern das Profil sie enthält. Du kannst sie weiterhin ändern; **Speichern** übernimmt die Änderung ins Profil. Im Menü **⋯** bearbeitest, duplizierst und löschst du Profile und teilst sie als `.kprint`-Dateien. Ein Projekt behält das Profil, mit dem es gespeichert wurde.
 
