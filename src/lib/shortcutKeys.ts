@@ -12,7 +12,11 @@ export function shortcutKeys(element: Element): string[] {
     if (!shortcut) return [];
     const apple = isApplePlatform();
     const keys = shortcut.split('+');
-    const symbols: Record<string, string> = apple ? { Meta: '⌘', Shift: '⇧' } : { Control: 'Ctrl' };
+    const symbols: Record<string, string> = {
+        // The + key's name in `aria-keyshortcuts`, where + itself joins keys.
+        Plus: '+',
+        ...(apple ? { Meta: '⌘', Shift: '⇧' } : { Control: 'Ctrl' }),
+    };
     // Apple writes Shift before Command.
     if (apple) keys.sort((a, b) => Number(b === 'Shift') - Number(a === 'Shift'));
     return keys.map((key) => symbols[key] ?? key);

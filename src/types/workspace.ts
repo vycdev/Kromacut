@@ -24,6 +24,9 @@ export interface CanvasPreviewHandle {
     redraw: () => void;
     /** Shows the whole image again. */
     fitView: () => void;
+    /** Zooms by a factor, or to a number of screen pixels per image pixel, around the center. */
+    zoomBy: (factor: number) => void;
+    zoomTo: (scale: number) => void;
     // promise-based helpers so callers can await the next draw cycle
     redrawAsync?: () => Promise<void>;
     waitForNextDraw?: () => Promise<void>;

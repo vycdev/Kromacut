@@ -77,7 +77,7 @@ import {
     useImageEditingActions,
 } from './hooks/useImageEditingActions';
 import { useImageHistoryShortcuts } from './hooks/useImageHistoryShortcuts';
-import { useCanvasShortcuts } from './hooks/useCanvasShortcuts';
+import { useCanvasShortcuts, ZOOM_STEP } from './hooks/useCanvasShortcuts';
 import { historyStepName, historyTimeline, type HistoryStepName } from './lib/historyTimeline';
 import { pixelGridPreference } from './lib/pixelGridPreference';
 import { BRUSH_SIZE, TEXT_SIZE } from './lib/touchup';
@@ -1015,6 +1015,8 @@ function App(): React.ReactElement | null {
             else if (tool !== touchUpTool) handleTouchUpToolChange(tool);
         },
         onFit: () => canvasPreviewRef.current?.fitView(),
+        onZoomStep: (step) => canvasPreviewRef.current?.zoomBy(ZOOM_STEP ** step),
+        onActualSize: () => canvasPreviewRef.current?.zoomTo(1),
         onSizeStep: (step) => {
             const clampTo =
                 ({ min, max }: { min: number; max: number }) =>

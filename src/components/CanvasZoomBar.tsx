@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
+import { ZOOM_STEP } from '../hooks/useCanvasShortcuts';
 import { formatFixed } from '../lib/numberFormat';
 
 interface Props {
@@ -20,7 +21,6 @@ interface Props {
     onPixelGridChange?: (on: boolean) => void;
 }
 
-const STEP = 1.25;
 const LEVELS = [4, 2, 1, 0.5];
 const BUTTON = 'h-8 w-8 bg-transparent hover:bg-muted';
 const ITEM =
@@ -57,9 +57,10 @@ export default function CanvasZoomBar({
                 variant="ghost"
                 size="icon"
                 className={BUTTON}
-                onClick={() => onZoom(1 / STEP)}
+                onClick={() => onZoom(1 / ZOOM_STEP)}
                 title={t('canvasPreview.zoomOut')}
                 aria-label={t('canvasPreview.zoomOut')}
+                aria-keyshortcuts="-"
             >
                 <Minus aria-hidden />
             </Button>
@@ -92,6 +93,14 @@ export default function CanvasZoomBar({
                                 onClick={() => choose(() => onZoomTo(level))}
                             >
                                 {`${formatFixed(level * 100, 0, i18n.resolvedLanguage)}%`}
+                                {level === 1 ? (
+                                    <kbd
+                                        className="font-sans text-xs text-muted-foreground"
+                                        aria-hidden
+                                    >
+                                        1
+                                    </kbd>
+                                ) : null}
                             </button>
                         );
                     })}
@@ -137,9 +146,10 @@ export default function CanvasZoomBar({
                 variant="ghost"
                 size="icon"
                 className={BUTTON}
-                onClick={() => onZoom(STEP)}
+                onClick={() => onZoom(ZOOM_STEP)}
                 title={t('canvasPreview.zoomIn')}
                 aria-label={t('canvasPreview.zoomIn')}
+                aria-keyshortcuts="Plus"
             >
                 <Plus aria-hidden />
             </Button>

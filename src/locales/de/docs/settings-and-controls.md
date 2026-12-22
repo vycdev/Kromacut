@@ -50,7 +50,7 @@ Die meisten Seitenleistenbereiche lassen sich über ihre Überschrift einklappen
 
 Im 2D-Modus macht **Strg+Z** (**Cmd+Z** unter macOS) eine Bildbearbeitung rückgängig, und **Strg+Umschalt+Z** (**Cmd+Umschalt+Z**) stellt sie wieder her. Unter Windows und Linux stellt auch **Strg+Y** sie wieder her. In bearbeitbaren Feldern, Dialogen, Popovers, Menüs und geöffneten Listen, beim Zuschneiden, während der Verarbeitung und im 3D-Modus werden die Kürzel ignoriert. Siehe [Tastenkürzel für den 2D-Verlauf](image-adjustments#2d-history-shortcuts).
 
-In 2D funktionieren auch einzelne Tasten: **B** für Pinsel, **E** für Radierer, **G** für Füllen, **T** für Text, **I** zum Aufnehmen einer Farbe, **C** für Zuschneiden, **[** und **]** für die Werkzeuggröße und **0**, um das Bild einzupassen. Drücke **?** oder die Fragezeichen-Schaltfläche in der Kopfzeile für eine Liste aller Tastenkürzel.
+In 2D funktionieren auch einzelne Tasten: **B** für Pinsel, **E** für Radierer, **G** für Füllen, **T** für Text, **I** zum Aufnehmen einer Farbe, **C** für Zuschneiden, **[** und **]** für die Werkzeuggröße, **+** und **-** zum Zoomen, **1** für 100 % und **0**, um das Bild einzupassen. Drücke **?** oder die Fragezeichen-Schaltfläche in der Kopfzeile für eine Liste aller Tastenkürzel.
 
 ## Experimentelle WebAssembly-Beschleunigung
 
