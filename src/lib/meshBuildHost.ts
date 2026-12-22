@@ -56,10 +56,10 @@ export interface MeshBuildHostOptions {
 }
 
 /**
- * Loading the WebAssembly module takes longer than it saves on a smaller model, which JavaScript
- * writes in a few milliseconds.
+ * Loading the WebAssembly module takes longer than it saves on a smaller model: about 10 ms, once,
+ * while JavaScript needs about 1 ms per 1,000 triangles and the kernel half of that.
  */
-const WASM_MIN_TRIANGLES = 10_000;
+const WASM_MIN_TRIANGLES = 50_000;
 
 /**
  * The kernels start loading when a build finishes, so they are nearly always there by the time it

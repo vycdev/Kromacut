@@ -389,8 +389,7 @@ describe('mesh worker builds', () => {
         for (const argv of [[], ['--mode', 'flat-paint']]) {
             const { worker, parts, done } = await workerBuild(
                 await prepare('auto.kproj', ...argv),
-                // A little more than the Flat Paint preview has.
-                workerHost({ loadWasm, wasmMinTriangles: 20_000 })
+                workerHost({ loadWasm })
             );
             assert.ok(done?.type === 'built' && done.summary.exportsSolids === argv.length > 0);
             const { fallbackReason } = await workerExport(worker, {
@@ -407,13 +406,11 @@ describe('mesh worker builds', () => {
 
     test('an export does not wait for a kernel that is still loading', async () => {
         const build = await prepare('base.kproj', '--mode', 'per-region-flat');
-        const { worker, parts, done } = await workerBuild(
+        const { worker, done } = await workerBuild(
             build,
-            workerHost({ loadWasm: () => new Promise(() => {}) })
+            workerHost({ loadWasm: () => new Promise(() => {}), wasmMinTriangles: 0 })
         );
         assert.ok(done?.type === 'built' && done.summary.exportsSolids);
-        const triangles = parts.reduce((sum, part) => sum + part.indices.length / 3, 0);
-        assert.ok(triangles > 10_000, 'large enough to ask for the kernel');
         const threeMf = (id: number, wasm: boolean) =>
             seeded(() =>
                 workerExport(worker, {
