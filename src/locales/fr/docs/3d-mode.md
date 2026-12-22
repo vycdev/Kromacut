@@ -54,7 +54,7 @@ Les champs acceptent de larges plages : 0,01–10 mm/pixel pour la taille du pix
 
 ## Mode Manuel
 
-**Épaisseurs des couleurs** répertorie les **Couleurs de l’image** non transparentes. Chaque ligne comporte une poignée de déplacement, un échantillon, un curseur d’épaisseur et une valeur en millimètres. Cette valeur est l’épaisseur de la séquence de couleur, pas la hauteur absolue de son sommet. Une séquence peut couvrir plusieurs couches du logiciel de découpe.
+**Épaisseurs des couleurs** répertorie les **Couleurs de l’image** non transparentes. Chaque ligne comporte une poignée de déplacement, un échantillon, un curseur d’épaisseur et l’épaisseur en couches et en millimètres. Cette valeur est l’épaisseur de la séquence de couleur, pas la hauteur absolue de son sommet. Une séquence peut couvrir plusieurs couches du logiciel de découpe.
 
 ![Trois séquences manuelles créent des hauteurs cumulées ; augmenter une séquence inférieure relève toutes les surfaces suivantes.](11_manual_layers.svg)
 

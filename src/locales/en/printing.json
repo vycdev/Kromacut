@@ -407,7 +407,9 @@
         "reorderColorDragHandle": "Reorder color - drag handle",
         "dragToReorder": "Drag to reorder",
         "colorSwatch": "Color swatch: {{hex}}",
-        "heightSlider": "Height of {{hex}}"
+        "heightSlider": "Height of {{hex}}",
+        "layerCount_one": "{{count, number}} layer",
+        "layerCount_other": "{{count, number}} layers"
     },
     "runtime": {
         "preparingMeshInputs": "Preparing mesh inputs",

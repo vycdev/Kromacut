@@ -439,7 +439,10 @@
     "reorderColorDragHandle": "Reordenar cor — pega de arrastamento",
     "dragToReorder": "Arraste para reordenar",
     "colorSwatch": "Amostra de cor: {{hex}}",
-    "heightSlider": "Altura de {{hex}}"
+    "heightSlider": "Altura de {{hex}}",
+    "layerCount_one": "{{count, number}} camada",
+    "layerCount_other": "{{count, number}} camadas",
+    "layerCount_many": "{{count, number}} camadas"
   },
   "runtime": {
     "preparingMeshInputs": "A preparar os dados da malha",

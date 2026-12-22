@@ -4,6 +4,7 @@ import { Slider } from '@/components/ui/slider';
 import { GripVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SortableItem, SortableItemHandle } from '@/components/ui/sortable';
+import { printLayerStartingAt } from '../lib/colorSliceHeight';
 
 type Props = {
     fi: number;
@@ -30,6 +31,9 @@ function ThreeDColorRowInner({ fi, hex, value, layerHeight, minHeight, onChange 
     const handleValueCommit = (v: number[]) => {
         onChange(fi, v[0]);
     };
+
+    // The first color's lowest height is one first layer; every other step is one regular layer.
+    const layers = printLayerStartingAt(tempValue, layerHeight, minHeight ?? layerHeight) - 1;
 
     return (
         <SortableItem value={String(fi)} asChild>
@@ -67,6 +71,17 @@ function ThreeDColorRowInner({ fi, hex, value, layerHeight, minHeight, onChange 
                         onValueCommit={handleValueCommit}
                         className="cursor-pointer"
                     />
+                </div>
+
+                {/* An unseen two-digit count reserves the width, so the sliders end in line. */}
+                <div
+                    data-testid="color-layer-count"
+                    className="grid shrink-0 text-right text-xs tabular-nums text-muted-foreground *:col-start-1 *:row-start-1"
+                >
+                    <span className="invisible" aria-hidden>
+                        {t('threeDColorRow.layerCount', { count: 88 })}
+                    </span>
+                    <span>{t('threeDColorRow.layerCount', { count: layers })}</span>
                 </div>
 
                 <div className="shrink-0 px-1 text-xs font-medium tabular-nums">

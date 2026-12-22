@@ -471,7 +471,11 @@
     "reorderColorDragHandle": "Змінити порядок кольору — маркер перетягування",
     "dragToReorder": "Перетягніть для зміни порядку",
     "colorSwatch": "Зразок кольору: {{hex}}",
-    "heightSlider": "Висота для {{hex}}"
+    "heightSlider": "Висота для {{hex}}",
+    "layerCount_one": "{{count, number}} шар",
+    "layerCount_other": "{{count, number}} шару",
+    "layerCount_few": "{{count, number}} шари",
+    "layerCount_many": "{{count, number}} шарів"
   },
   "runtime": {
     "preparingMeshInputs": "Підготовка вхідних даних сітки",

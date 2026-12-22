@@ -54,7 +54,7 @@ I campi accettano intervalli ampi: 0,01–10 mm/pixel per la dimensione pixel, 0
 
 ## Modalità manuale
 
-**Altezze degli strati colore** elenca i **Colori dell’immagine** non trasparenti. Ogni riga contiene una maniglia di trascinamento, un campione colore, un cursore dello spessore e il valore in millimetri. Questo valore è lo spessore della sequenza di quel colore, non l’altezza assoluta della sua sommità. Una sequenza può occupare più strati dello slicer.
+**Altezze degli strati colore** elenca i **Colori dell’immagine** non trasparenti. Ogni riga contiene una maniglia di trascinamento, un campione colore, un cursore dello spessore e lo spessore in strati e millimetri. Questo valore è lo spessore della sequenza di quel colore, non l’altezza assoluta della sua sommità. Una sequenza può occupare più strati dello slicer.
 
 ![Tre sequenze manuali formano altezze cumulative; aumentare una sequenza inferiore alza ogni superficie successiva.](11_manual_layers.svg)
 

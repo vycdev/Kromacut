@@ -407,7 +407,9 @@
         "reorderColorDragHandle": "रंग का क्रम बदलने का ड्रैग हैंडल",
         "dragToReorder": "क्रम बदलने के लिए खींचें",
         "colorSwatch": "रंग नमूना: {{hex}}",
-        "heightSlider": "{{hex}} की ऊँचाई"
+        "heightSlider": "{{hex}} की ऊँचाई",
+        "layerCount_one": "{{count, number}} परत",
+        "layerCount_other": "{{count, number}} परतें"
     },
     "runtime": {
         "preparingMeshInputs": "मेश इनपुट तैयार हो रहे हैं",
