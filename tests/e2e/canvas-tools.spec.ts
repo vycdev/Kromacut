@@ -179,6 +179,29 @@ test('@smoke holding Original shows the opened image and leaves the edits alone'
     expect(await swatchTitles(page)).toEqual(before);
 });
 
+test('@smoke the size label names the color and position under the pointer', async ({ page }) => {
+    const pixel = page.getByTestId('canvas-pixel');
+    await expect(pixel).toBeHidden();
+    const canvas = (await page.getByTestId('canvas-preview').boundingBox())!;
+    const { scale, left, top } = await fittedImage(page, 60, 40);
+    const point = (x: number, y: number) =>
+        page.mouse.move(canvas.x + left + (x + 0.5) * scale, canvas.y + top + (y + 0.5) * scale);
+    await point(35, 7);
+    await expect(pixel).toHaveText('#20202035, 7');
+    await point(36, 7);
+    await expect(pixel).toHaveText('#d8d8d836, 7');
+    // Painting changes the color under a pointer that stays where it is, and Undo brings it back.
+    await page.keyboard.press('b');
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(pixel).toHaveText('#00000036, 7');
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(pixel).toHaveText('#d8d8d836, 7');
+    // Beside the image there is no pixel to name.
+    await point(-3, 7);
+    await expect(pixel).toBeHidden();
+});
+
 test('@smoke crop shapes keep whole pixels while dragging', async ({ page }) => {
     await crop(page).click();
     const size = page.getByTestId('crop-size');

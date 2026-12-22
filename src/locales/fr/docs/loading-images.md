@@ -25,7 +25,7 @@ Kromacut démarre sans image, et les outils d’image apparaissent une fois qu�
 | Glisser avec le bouton gauche | Déplace la vue lorsqu’aucun outil de retouche n’est actif. |
 | Glisser avec le bouton central | Déplace la vue même lorsqu’un outil de retouche est actif. |
 | Afficher/masquer le damier | Affiche un motif derrière les pixels transparents. Ce motif ne fait partie ni de l’image ni de l’impression. S’active de lui-même pour les images avec des parties transparentes. |
-| Badge des dimensions de l’image | Affiche les dimensions en pixels et la taille d’impression de la zone visible avec la **Taille des pixels** actuelle. |
+| Badge des dimensions de l’image | Affiche les dimensions en pixels et la taille d’impression de la zone visible avec la **Taille des pixels** actuelle. Pointez l’image avec la souris pour voir aussi la couleur et la position de ce pixel. |
 | Original | Maintenez le bouton pour voir l’image ouverte à la place de vos modifications. Apparaît après la première modification et ne change rien. |
 | Pourcentage de zoom | Ouvre un menu avec 50 % à 400 %, **Ajuster** et **Grille de pixels**, qui trace des lignes entre les pixels à partir de 800 %. |
 
