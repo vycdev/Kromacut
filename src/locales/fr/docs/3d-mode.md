@@ -167,7 +167,7 @@ Photographiez une planche de recettes enregistrée, vérifiez l’alignement et 
 
 Faites glisser avec le bouton principal pour tourner autour du modèle, utilisez la molette pour zoomer et le bouton secondaire pour déplacer la vue. Les mouvements de caméra ne modifient jamais les dimensions physiques. La grille sous le modèle a des carreaux de 10 mm pour les impressions jusqu’à 400 mm. Une petite image de votre image 2D se trouve à côté du modèle ; fermez-la avec sa **✕** et réaffichez-la depuis le même coin.
 
-**Inclinée**, **Dessus** et **Avant** passent directement à une vue. Faire glisser latéralement fait tourner l’impression sur son plateau. **Ajuster le modèle à la vue** ajuste la dernière vue choisie. La largeur et la profondeur sont indiquées le long des bords de l’impression. **Plein écran** masque les réglages ; appuyez sur Échap pour les retrouver. Cliquez sur la petite image pour voir l’image 2D en grand sur le modèle.
+**Inclinée**, **Dessus** et **Avant** passent directement à une vue. Faire glisser latéralement fait tourner l’impression sur son plateau. **Ajuster le modèle à la vue** ajuste la dernière vue choisie. La largeur et la profondeur sont indiquées le long des bords de l’impression. **Plein écran** masque les réglages ; appuyez sur Échap pour les retrouver. Cliquez sur la petite image pour voir l’image 2D en grand sur le modèle. Double-cliquez sur un point du modèle pour le centrer et vous en approcher ; double-cliquez à côté du modèle pour l’ajuster de nouveau.
 
 La caméra reste juste à l’extérieur du modèle dans les deux projections. Le zoom orthographique est limité afin que la caméra reste aussi à l’extérieur lors du passage en perspective.
 
@@ -180,7 +180,7 @@ La caméra reste juste à l’extérieur du modèle dans les deux projections. L
 | **Couleurs de l’aperçu** | Choisir entre les **Couleurs mélangées** simulées de la peinture automatique et les **Couleurs des filaments** réelles. | Aperçu uniquement. Les exports conservent les affectations réelles de matériaux. |
 | **Basculer la caméra** | Alterner profondeur en perspective et alignement orthographique sans raccourcissement. | Aperçu uniquement. L’angle de vue et le zoom sont conservés d’un mode à l’autre. |
 | **Annuler / Rétablir** | Parcourir l’historique partagé de retouche d’image. | Pas un historique des champs 3D ou des filaments. Régénérez après une modification de l’image. |
-| **Enregistrer une image** | Télécharger la vue 3D en PNG, sans les commandes. | Aucun. |
+| **Enregistrer une image** | Télécharger le modèle tel que vous le voyez en PNG à fond transparent, recadré à sa taille. Vous pouvez garder le fond, ajouter le plateau et les dimensions ou doubler la résolution. | Aucun. |
 | **Télécharger** | Exporter le STL ou 3MF généré. | Utilise le dernier modèle généré, pas les paramètres latéraux non appliqués. |
 
 Le mode de vue et le choix simulé/physique sont mémorisés. **Couleurs de l’aperçu** apparaît uniquement pour un modèle de peinture automatique déjà généré.

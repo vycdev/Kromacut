@@ -353,7 +353,9 @@
         "imageCopied": "图像已复制",
         "download3dModel": "下载 3D 模型",
         "downloadStl": "下载 STL",
+        "downloadStlHint": "仅形状，不含颜色",
         "download3mf": "下载 3MF",
+        "download3mfHint": "形状和耗材颜色",
         "openInSlicer": "在切片软件中打开",
         "openInSlicerHint": "导出 3MF 并在切片软件中打开",
         "openInNamedSlicer": "在 {{name}} 中打开",
@@ -393,6 +395,11 @@
         "previewColors": "预览颜色",
         "previewColorsTitle": "预览颜色：{{colors}}",
         "savePicture": "保存图片",
+        "pictureTransparent": "透明背景",
+        "pictureBed": "打印平台",
+        "pictureSizes": "尺寸",
+        "pictureDouble": "双倍分辨率",
+        "pictureSave": "保存 PNG",
         "cancel": "取消",
         "apply": "应用",
         "cropShape": "裁剪形状",
@@ -428,14 +435,7 @@
         "goToCard": "前往：{{card}}"
     },
     "progressOverlay": {
-        "elapsed": "已用时间",
-        "eta": "预计剩余时间",
-        "step": "步骤",
-        "stepOfTotal": "{{step}} / {{total}}",
-        "overallProgress": "{{title}}：总体进度",
-        "stepProgress": "{{title}}：{{step}}",
-        "estimating": "正在估算",
-        "finishing": "即将完成"
+        "timeLeft": "剩余 {{time}}"
     },
     "adjustments": {
         "exposure": "曝光",

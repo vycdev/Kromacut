@@ -85,9 +85,11 @@ import {
 import { useEscapeKey } from '../hooks/canvasTools';
 import { cn } from '../lib/utils';
 import LayerSwapNumbers from './LayerSwapNumbers';
-import ModelSizeLabels from './ModelSizeLabels';
+import ModelSizeLabels, { type ModelSizeLabelsHandle } from './ModelSizeLabels';
 import type { FillerModel } from '../lib/fillerFilament';
 import type { FillerSummary } from '../types';
+import type { PictureOptions } from '../lib/pictureOptions';
+import { trimPicture } from '../lib/trimPicture';
 import ProgressOverlay from './ProgressOverlay';
 import { printableFirstLayerHeight, printLayerStartingAt } from '../lib/colorSliceHeight';
 import { nextAnimationFrame } from '@/lib/yield';
@@ -97,7 +99,7 @@ import { segmentClass } from '@/components/ui/segmented';
 /** What the parent's toolbar can ask of the 3D view. */
 export interface ThreeDViewHandle {
     /** The model as it is on screen, without the controls; null when nothing can be drawn. */
-    capturePicture: () => HTMLCanvasElement | null;
+    capturePicture: (options: PictureOptions) => HTMLCanvasElement | null;
 }
 
 interface ThreeDViewProps {
@@ -136,8 +138,12 @@ interface ThreeDViewProps {
     previewColorMode?: PreviewColorMode;
     /** Signals that mesh generation has taken over from the parent's preparation overlay. */
     onBuildStarted?: () => void;
+    /** Reports a build stopped by the user, and whether the model before it is back on screen. */
+    onBuildCanceled?: (modelKept: boolean) => void;
     /** Reports whether mesh generation is running, so the parent can block export meanwhile. */
     onBuildingChange?: (building: boolean) => void;
+    /** Reports how far the build is, in whole percent, for the browser tab's title. */
+    onBuildPercent?: (percent: number) => void;
     /** Pauses continuous preview rendering while the retained 3D workspace is hidden. */
     active?: boolean;
     /** Small status shown beside the model size in the top-left corner; must not cover the model. */
@@ -379,6 +385,26 @@ function workerModelExporter(
     };
 }
 
+/** Models up to this size stay in memory while the next one builds, in case it is canceled. */
+const SET_ASIDE_MAX_BYTES = 256 * 1024 * 1024;
+
+function modelByteLength(root: THREE.Object3D) {
+    let bytes = 0;
+    root.traverse((child) => {
+        if (!(child instanceof THREE.Mesh)) return;
+        bytes += child.geometry.getAttribute('position')?.array.byteLength ?? 0;
+        bytes += child.geometry.getIndex()?.array.byteLength ?? 0;
+    });
+    return bytes;
+}
+
+/** Moves a model's meshes and export data to another group. */
+function moveModel(from: THREE.Object3D, to: THREE.Object3D) {
+    for (const child of [...from.children]) to.add(child);
+    to.userData = from.userData;
+    from.userData = {};
+}
+
 function clearLastMeshRef(modelGroup: THREE.Object3D) {
     // Export geometry and the source image belong to the cleared build.
     releaseModelExporter(modelGroup);
@@ -442,7 +468,9 @@ export default function ThreeDView({
     previewRenderMode = 'shaded',
     previewColorMode = 'simulated',
     onBuildStarted,
+    onBuildCanceled,
     onBuildingChange,
+    onBuildPercent,
     active = true,
     topLeftAccessory,
     topRightAccessory,
@@ -465,6 +493,7 @@ export default function ThreeDView({
     useEffect(() => {
         onFillerSummaryRef.current = onFillerSummary;
     }, [onFillerSummary]);
+    const fillerSummaryRef = useRef<FillerSummary | null>(null);
     const mountRef = useRef<HTMLDivElement | null>(null);
     const meshWorker = useMeshBuildWorker();
     const [isBuilding, setIsBuilding] = useState(false);
@@ -514,6 +543,16 @@ export default function ThreeDView({
         [clearWireframeOverlay]
     );
 
+    /** The finished model while its replacement builds, with what the view showed of it. */
+    const setAsideRef = useRef<{ model: THREE.Group; showAgain: () => void } | null>(null);
+    const discardSetAside = useCallback(() => {
+        const model = setAsideRef.current?.model;
+        setAsideRef.current = null;
+        if (!model) return;
+        disposePreviewModel(model, previewMaterialBaselinesRef.current);
+        clearLastMeshRef(model);
+    }, []);
+
     // A project switch can unmount the entire scene without another build effect.
     const discardModel = useCallback(
         (group: THREE.Group) => {
@@ -524,8 +563,9 @@ export default function ThreeDView({
                 debounceTimerRef.current = null;
             }
             clearModel(group);
+            discardSetAside();
         },
-        [clearModel, meshWorker]
+        [clearModel, discardSetAside, meshWorker]
     );
 
     const {
@@ -546,7 +586,18 @@ export default function ThreeDView({
         previewFailure,
     } = useThreeScene(mountRef, setIsBuilding, discardModel, active);
 
-    useImperativeHandle(handleRef, () => ({ capturePicture }), [capturePicture]);
+    const sizeLabelsRef = useRef<ModelSizeLabelsHandle>(null);
+    useImperativeHandle(
+        handleRef,
+        () => ({
+            capturePicture: (options) => {
+                const picture = capturePicture(options);
+                if (picture && options.sizes) sizeLabelsRef.current?.draw(picture);
+                return picture && options.transparent ? trimPicture(picture) : picture;
+            },
+        }),
+        [capturePicture]
+    );
 
     const fullScreenButtonRef = useRef<HTMLButtonElement>(null);
     const leaveFullScreen = useCallback(() => {
@@ -703,6 +754,58 @@ export default function ThreeDView({
     useLayoutEffect(() => {
         onBuildingChange?.(isBuilding);
     }, [onBuildingChange, isBuilding]);
+    const buildPercent = isBuilding ? Math.round(buildProgress * 100) : null;
+    useEffect(() => {
+        if (buildPercent !== null) onBuildPercent?.(buildPercent);
+    }, [onBuildPercent, buildPercent]);
+    /** Empties the scene for a build, keeping the finished model in it for {@link cancelBuild}. */
+    const setModelAsideRef = useRef<(modelGroup: THREE.Group) => void>(() => {});
+    setModelAsideRef.current = (modelGroup) => {
+        // A model that is set aside already means the scene holds parts of an unfinished build.
+        const keep =
+            !setAsideRef.current &&
+            modelDimensions !== null &&
+            modelGroup.children.length > 0 &&
+            modelByteLength(modelGroup) <= SET_ASIDE_MAX_BYTES;
+        if (keep) {
+            const model = new THREE.Group();
+            moveModel(modelGroup, model);
+            const fillerSummary = fillerSummaryRef.current;
+            setAsideRef.current = {
+                model,
+                showAgain: () => {
+                    setModelDimensions(modelDimensions);
+                    setMaxModelHeight(maxModelHeight);
+                    setPreviewMinHeight(previewMinHeight);
+                    setPreviewHeight(previewHeight);
+                    onFillerSummaryRef.current?.(fillerSummary);
+                },
+            };
+        }
+        clearModel(modelGroup);
+    };
+    const focusBeforeBuildRef = useRef<Element | null>(null);
+    const cancelBuild = () => {
+        const modelGroup = modelGroupRef.current;
+        if (!modelGroup) return;
+        const kept = setAsideRef.current;
+        setAsideRef.current = null;
+        discardModel(modelGroup);
+        if (kept) {
+            moveModel(kept.model, modelGroup);
+            (window as unknown as { __KROMACUT_LAST_MESH?: THREE.Object3D }).__KROMACUT_LAST_MESH =
+                modelGroup;
+            kept.showAgain();
+            if (previewRenderMode === 'wireframe') {
+                void rebuildWireframeOverlay().then(() => requestRender());
+            }
+        }
+        onBuildCanceled?.(kept !== null);
+        setIsBuilding(false);
+        requestRender();
+        // The Cancel button is about to go; the button that started the build takes over.
+        if (focusBeforeBuildRef.current instanceof HTMLElement) focusBeforeBuildRef.current.focus();
+    };
     const modelReady = !!modelDimensions && maxModelHeight > 0 && !isBuilding && !buildError;
     useLayoutEffect(() => {
         onModelReadyChange?.(modelReady);
@@ -965,6 +1068,8 @@ export default function ThreeDView({
         debounceTimerRef.current = window.setTimeout(() => {
             debounceTimerRef.current = null;
             const buildStartedAt = performance.now();
+            focusBeforeBuildRef.current = document.activeElement;
+            setModelAsideRef.current(modelGroup);
             setIsBuilding(true);
             setBuildError(null);
             setModelDimensions(null);
@@ -1126,7 +1231,9 @@ export default function ThreeDView({
                     regionStackPlan,
                 });
                 modelGroup.userData[KROMACUT_SOURCE_IMAGE] = canvasSourceImage(img);
-                onFillerSummaryRef.current?.(autoPaintEnabled ? built.fillerSummary : null);
+                fillerSummaryRef.current = autoPaintEnabled ? built.fillerSummary : null;
+                onFillerSummaryRef.current?.(fillerSummaryRef.current);
+                discardSetAside();
                 try {
                     (
                         window as unknown as { __KROMACUT_LAST_MESH?: THREE.Object3D }
@@ -1221,6 +1328,7 @@ export default function ThreeDView({
                 // Parts are rendered progressively. Never leave an unfinished
                 // backing on screen or expose it as a completed export.
                 clearModel(modelGroup);
+                discardSetAside();
                 setModelDimensions(null);
                 setMaxModelHeight(0);
                 setPreviewMinHeight(0);
@@ -1269,6 +1377,7 @@ export default function ThreeDView({
         requestRender,
         clearModel,
         discardModel,
+        discardSetAside,
         clearWireframeOverlay,
         rebuildWireframeOverlay,
         onBuildStarted,
@@ -1317,6 +1426,7 @@ export default function ThreeDView({
                         cameraRef={cameraRef}
                         boundsRef={cameraBoundsRef}
                         onViewChangeRef={onViewChangeRef}
+                        handleRef={sizeLabelsRef}
                     />
                 )}
             </div>
@@ -1360,10 +1470,8 @@ export default function ThreeDView({
                             : t('threeDView.generatingMesh')
                     }
                     stepLabel={currentBuildOverlayStep.stepLabel}
-                    stepIndex={currentBuildOverlayStep.stepIndex}
-                    stepCount={currentBuildOverlayStep.stepCount}
-                    stepProgress={currentBuildOverlayStep.stepProgress}
                     progress={buildProgress}
+                    onCancel={cancelBuild}
                 />
             )}
             {!modelDimensions && !isBuilding && !buildError && !previewFailure && (

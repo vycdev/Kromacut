@@ -165,7 +165,7 @@ Photograph a saved recipe board, verify alignment, and save measured colors for 
 
 Drag with the primary mouse button to orbit, use the wheel to zoom, and drag with the secondary button to pan. Camera movement never changes physical dimensions. The grid under the model has 10 mm squares for prints up to 400 mm. A small picture of your 2D image sits beside the model; close it with its **✕**, and bring it back from the same corner.
 
-**Tilted**, **Top** and **Front** jump to a view. Dragging sideways turns the print on its bed. **Fit model in view** fits the view you chose last. The width and depth are written along the print’s edges. **Full screen** hides the settings; press Escape to bring them back. Click the small picture to see the 2D image large over the model.
+**Tilted**, **Top** and **Front** jump to a view. Dragging sideways turns the print on its bed. **Fit model in view** fits the view you chose last. The width and depth are written along the print’s edges. **Full screen** hides the settings; press Escape to bring them back. Click the small picture to see the 2D image large over the model. Double-click a spot on the model to center it and move closer; double-click beside the model to fit it again.
 
 The camera stays just outside the model in both projections. Orthographic zoom is limited so switching to Perspective also keeps the camera outside.
 
@@ -178,7 +178,7 @@ The camera stays just outside the model in both projections. Orthographic zoom i
 | **Preview colors** | Switch between Auto-paint’s simulated **Blended colors** and the physical **Filament colors**. | Preview only. Exports keep real material assignments.                             |
 | **Camera toggle**  | Perspective depth versus orthographic alignment without foreshortening.  | Preview only. Viewing angle and zoom carry over between modes.                    |
 | **Undo / Redo**    | Step through shared image-edit history.                                  | Not an undo stack for 3D fields or filament edits. Rebuild after an image change. |
-| **Save a picture** | Download the 3D view as a PNG, without the controls. | None. |
+| **Save a picture** | Download the model as you see it as a PNG with a transparent background, cut to its size. You can keep the background, add the bed and the sizes, or double the resolution. | None. |
 | **Download**       | Export the built STL or 3MF.                                             | Uses the last built model, not unapplied sidebar settings.                        |
 
 View mode and simulated/physical choices are remembered. **Preview colors** appears only for a built Auto-paint model.

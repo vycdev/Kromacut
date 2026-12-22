@@ -1,8 +1,9 @@
 /**
  * One-time GitHub star prompt.
  *
- * App shows it once, after the first model export that reaches its destination. The claim is
- * stored before it appears, so dismissing it, starring, or reloading never brings it back.
+ * App shows it once, after the first model export that reaches its destination and after the
+ * download note is closed. The claim is stored before it appears, so dismissing it, starring, or
+ * reloading never brings it back.
  */
 
 import type React from 'react';

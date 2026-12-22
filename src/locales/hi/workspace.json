@@ -353,7 +353,9 @@
         "imageCopied": "चित्र कॉपी हुआ",
         "download3dModel": "3D मॉडल डाउनलोड करें",
         "downloadStl": "STL डाउनलोड करें",
+        "downloadStlHint": "केवल आकार, रंग नहीं",
         "download3mf": "3MF डाउनलोड करें",
+        "download3mfHint": "आकार और फ़िलामेंट के रंग",
         "openInSlicer": "स्लाइसर में खोलें",
         "openInSlicerHint": "3MF निर्यात करें और उसे अपने स्लाइसर में खोलें",
         "openInNamedSlicer": "{{name}} में खोलें",
@@ -393,6 +395,11 @@
         "previewColors": "पूर्वावलोकन के रंग",
         "previewColorsTitle": "पूर्वावलोकन के रंग: {{colors}}",
         "savePicture": "चित्र सहेजें",
+        "pictureTransparent": "पारदर्शी पृष्ठभूमि",
+        "pictureBed": "प्रिंट बेड",
+        "pictureSizes": "माप",
+        "pictureDouble": "दोगुना रेज़ोल्यूशन",
+        "pictureSave": "PNG सहेजें",
         "cancel": "रद्द करें",
         "apply": "लागू करें",
         "cropShape": "क्रॉप का आकार",
@@ -428,14 +435,7 @@
         "goToCard": "यहाँ जाएँ: {{card}}"
     },
     "progressOverlay": {
-        "elapsed": "बीता समय",
-        "eta": "अनुमानित शेष समय",
-        "step": "चरण",
-        "stepOfTotal": "{{total}} में से {{step}}",
-        "overallProgress": "{{title}}: कुल प्रगति",
-        "stepProgress": "{{title}}: {{step}}",
-        "estimating": "अनुमान लग रहा है",
-        "finishing": "पूरा हो रहा है"
+        "timeLeft": "{{time}} शेष"
     },
     "adjustments": {
         "exposure": "एक्सपोज़र",

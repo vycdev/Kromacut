@@ -50,6 +50,7 @@ test('@smoke the project title renames, marks unsaved edits and saves from the k
     await expect(title).toBeFocused();
     await renameProject(page, 'Bird');
     await expect(title).toBeFocused();
+    await expect(page).toHaveTitle('Bird | Kromacut');
 
     await nudgeAdjustment(page);
     await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
@@ -123,7 +124,6 @@ test('@smoke a finished build offers its download until a setting changes', asyn
     await openWithModel(page);
     const build = page.getByTestId('build-3d-model');
     const downloadButton = page.getByTestId('download-built-model');
-    await expect(build).toHaveText('Rebuild');
     const download = page.waitForEvent('download');
     await downloadButton.click();
     expect((await download).suggestedFilename()).toMatch(/\.3mf$/);
@@ -139,8 +139,25 @@ test('@smoke a finished build offers its download until a setting changes', asyn
     await expect(downloadButton).toBeVisible();
     await pixelSize.fill('0.2');
     await pixelSize.blur();
+    // The browser tab counts along, and says so when nobody is looking.
+    await page.evaluate(() => {
+        const titles: string[] = [];
+        Object.assign(window, { tabTitles: titles });
+        new MutationObserver(() => titles.push(document.title)).observe(document.head, {
+            childList: true,
+            subtree: true,
+        });
+        document.hasFocus = () => false;
+    });
     await build3DModel(page, { timeout: 60_000 });
     await expect(downloadButton).toBeVisible();
+    const titles = await page.evaluate(
+        () => (window as unknown as { tabTitles: string[] }).tabTitles
+    );
+    expect(titles.some((title) => /^\d+% · /.test(title))).toBe(true);
+    await expect(page).toHaveTitle(/^Ready · /);
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(page).toHaveTitle(/^Kromacut app/);
 });
 
 test('@smoke Layer preview plays the print, and the 2D image can be hidden', async ({ page }) => {
@@ -223,6 +240,19 @@ test('@smoke the 3D view jumps, steps, enlarges the image, saves a picture and f
     await page.getByTestId('fit-3d-view').click();
     await expect(view('Top')).toHaveAttribute('aria-pressed', 'true');
 
+    // Double-clicking the model moves closer; double-clicking beside it fits it again.
+    const widthLine = async () => {
+        const line = page.getByTestId('model-size-labels').locator('path').first();
+        return (await line.getAttribute('d'))!.replace(/\.\d+/g, '');
+    };
+    const fitted = await widthLine();
+    await page.mouse.dblclick(x, y);
+    await expect.poll(widthLine).not.toBe(fitted);
+    // The small print now fills the pane, so step back to have a spot beside it.
+    await page.mouse.wheel(0, 3000);
+    await page.mouse.dblclick(canvas.x + 6, y);
+    await expect.poll(widthLine).toBe(fitted);
+
     const layer = page.getByTestId('layer-preview-layer');
     const before = (await layer.textContent())!;
     const forward = view('One layer forward');
@@ -241,23 +271,41 @@ test('@smoke the 3D view jumps, steps, enlarges the image, saves a picture and f
     await expect(enlarged).toHaveCount(0);
     await expect(enlarge).toBeFocused();
 
-    // The picture holds the drawn model, not an empty frame.
-    const saved = page.waitForEvent('download');
+    // The picture holds the drawn model, not an empty frame, and what was asked for beside it.
+    const savePicture = async () => {
+        const saved = page.waitForEvent('download');
+        await page.getByTestId('save-picture-file').click();
+        const download = await saved;
+        expect(download.suggestedFilename()).toMatch(/^kromacut-3d-.*\.png$/);
+        const png = readFileSync(await download.path()).toString('base64');
+        return page.evaluate(async (data) => {
+            const image = await createImageBitmap(
+                await (await fetch(`data:image/png;base64,${data}`)).blob()
+            );
+            const canvas = new OffscreenCanvas(image.width, image.height);
+            const context = canvas.getContext('2d')!;
+            context.drawImage(image, 0, 0);
+            const { data: pixels } = context.getImageData(0, 0, image.width, image.height);
+            return {
+                width: image.width,
+                colors: new Set(new Uint32Array(pixels.buffer)).size,
+                cornerAlpha: pixels[3],
+            };
+        }, png);
+    };
     await view('Save a picture').click();
-    const download = await saved;
-    expect(download.suggestedFilename()).toMatch(/^kromacut-3d-.*\.png$/);
-    const png = readFileSync(await download.path()).toString('base64');
-    const colors = await page.evaluate(async (data) => {
-        const image = await createImageBitmap(
-            await (await fetch(`data:image/png;base64,${data}`)).blob()
-        );
-        const canvas = new OffscreenCanvas(image.width, image.height);
-        const context = canvas.getContext('2d')!;
-        context.drawImage(image, 0, 0);
-        const { data: pixels } = context.getImageData(0, 0, image.width, image.height);
-        return new Set(new Uint32Array(pixels.buffer)).size;
-    }, png);
-    expect(colors).toBeGreaterThan(2);
+    const cutOut = await savePicture();
+    expect(cutOut.colors).toBeGreaterThan(2);
+    expect(cutOut.cornerAlpha).toBe(0);
+    await view('Save a picture').click();
+    await page.getByRole('switch', { name: 'Transparent background' }).click();
+    const plain = await savePicture();
+    expect(plain.cornerAlpha).toBe(255);
+    // Without a background, the empty space around the model goes too.
+    expect(cutOut.width).toBeLessThan(plain.width);
+    await view('Save a picture').click();
+    await page.getByRole('switch', { name: 'Double resolution' }).click();
+    expect((await savePicture()).width).toBe(plain.width * 2);
 
     const sidebar = page.getByTestId('workspace-sidebar');
     const width = async () =>
@@ -359,4 +407,58 @@ test('@smoke Results colors sort by the worst match and remember it', async ({ p
     await page.reload();
     await page.getByRole('button', { name: '3D model', exact: true }).click();
     await expect(worst).toHaveAttribute('aria-pressed', 'true', { timeout: 90_000 });
+});
+
+test('@smoke canceling a build brings the previous model back, ready to download', async ({
+    page,
+}) => {
+    // Hold mesh builds in flight while the flag is set, however fast the machine is.
+    await page.addInitScript(() => {
+        const send = Worker.prototype.postMessage;
+        Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
+            const message = args[0] as { type?: string; settings?: unknown } | null;
+            const held = (window as unknown as { __holdBuilds?: boolean }).__holdBuilds;
+            if (held && message?.type === 'build') return;
+            (send as (...args: unknown[]) => void).apply(this, args);
+        } as typeof send;
+    });
+    const holdBuilds = (held: boolean) =>
+        page.evaluate((held) => Object.assign(window, { __holdBuilds: held }), held);
+    await openWithImage(page);
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
+    await page.getByTestId('autopaint-profile-import-input').setInputFiles(TWO_COLOR_PROFILE_PATH);
+    await expect(page.getByTestId('autopaint-results')).toBeVisible({ timeout: 90_000 });
+
+    // Without a model yet, canceling goes back to the empty view.
+    await holdBuilds(true);
+    const build = page.getByTestId('build-3d-model');
+    const cancel = page.getByTestId('progress-cancel');
+    await build.click();
+    await cancel.click();
+    await expect(page.getByTestId('empty-3d-hint')).toBeVisible();
+    await expect(build).toBeFocused();
+    await holdBuilds(false);
+    await build3DModel(page, { timeout: 60_000 });
+
+    const downloadStl = async () => {
+        const download = page.waitForEvent('download');
+        await page.getByTestId('download-3d-model').click();
+        await page.getByTestId('download-stl').click();
+        return readFileSync(await (await download).path());
+    };
+    const size = page.getByTestId('model-size');
+    const builtSize = (await size.textContent())!;
+    const builtStl = await downloadStl();
+
+    await page.getByLabel('Pixel size').fill('0.3');
+    await holdBuilds(true);
+    await build.click();
+    await expect(size).toHaveCount(0);
+    await cancel.click();
+    await expect(size).toHaveText(builtSize);
+    expect((await downloadStl()).equals(builtStl)).toBe(true);
+
+    await holdBuilds(false);
+    await build3DModel(page, { timeout: 60_000 });
+    await expect(size).not.toHaveText(builtSize);
 });

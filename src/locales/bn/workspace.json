@@ -353,7 +353,9 @@
         "imageCopied": "ছবি কপি হয়েছে",
         "download3dModel": "3D মডেল ডাউনলোড",
         "downloadStl": "STL ডাউনলোড",
+        "downloadStlHint": "শুধু আকৃতি, রং ছাড়া",
         "download3mf": "3MF ডাউনলোড",
+        "download3mfHint": "আকৃতি ও ফিলামেন্টের রং",
         "openInSlicer": "স্লাইসারে খুলুন",
         "openInSlicerHint": "3MF এক্সপোর্ট করে আপনার স্লাইসারে খুলুন",
         "openInNamedSlicer": "{{name}}-এ খুলুন",
@@ -393,6 +395,11 @@
         "previewColors": "প্রিভিউয়ের রং",
         "previewColorsTitle": "প্রিভিউয়ের রং: {{colors}}",
         "savePicture": "ছবি সংরক্ষণ করুন",
+        "pictureTransparent": "স্বচ্ছ পটভূমি",
+        "pictureBed": "প্রিন্ট বেড",
+        "pictureSizes": "মাপ",
+        "pictureDouble": "দ্বিগুণ রেজোলিউশন",
+        "pictureSave": "PNG সংরক্ষণ করুন",
         "cancel": "বাতিল",
         "apply": "প্রয়োগ করুন",
         "cropShape": "ক্রপের আকৃতি",
@@ -428,14 +435,7 @@
         "goToCard": "যান: {{card}}"
     },
     "progressOverlay": {
-        "elapsed": "কেটে যাওয়া সময়",
-        "eta": "আনুমানিক বাকি সময়",
-        "step": "ধাপ",
-        "stepOfTotal": "{{total}}-এর মধ্যে {{step}}",
-        "overallProgress": "{{title}}: মোট অগ্রগতি",
-        "stepProgress": "{{title}}: {{step}}",
-        "estimating": "অনুমান করা হচ্ছে",
-        "finishing": "শেষ হচ্ছে"
+        "timeLeft": "{{time}} বাকি"
     },
     "adjustments": {
         "exposure": "এক্সপোজার",

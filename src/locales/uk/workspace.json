@@ -361,7 +361,9 @@
     "imageCopied": "Зображення скопійовано",
     "download3dModel": "Завантажити 3D-модель",
     "downloadStl": "Завантажити STL",
+    "downloadStlHint": "Лише форма, без кольорів",
     "download3mf": "Завантажити 3MF",
+    "download3mfHint": "Форма з кольорами філаментів",
     "openInSlicer": "Відкрити в слайсері",
     "openInSlicerHint": "Експортувати 3MF і відкрити його у вашому слайсері",
     "openInNamedSlicer": "Відкрити в {{name}}",
@@ -401,6 +403,11 @@
     "previewColors": "Кольори перегляду",
     "previewColorsTitle": "Кольори перегляду: {{colors}}",
     "savePicture": "Зберегти зображення",
+    "pictureTransparent": "Прозоре тло",
+    "pictureBed": "Стіл друку",
+    "pictureSizes": "Розміри",
+    "pictureDouble": "Подвійна роздільність",
+    "pictureSave": "Зберегти PNG",
     "cancel": "Скасувати",
     "apply": "Застосувати",
     "cropShape": "Форма обрізання",
@@ -436,14 +443,7 @@
     "goToCard": "Перейти: {{card}}"
   },
   "progressOverlay": {
-    "elapsed": "Минуло",
-    "eta": "Залишилося",
-    "step": "Крок",
-    "stepOfTotal": "{{step}} із {{total}}",
-    "overallProgress": "{{title}}: загальний перебіг",
-    "stepProgress": "{{title}}: {{step}}",
-    "estimating": "оцінювання",
-    "finishing": "завершення"
+    "timeLeft": "залишилося {{time}}"
   },
   "adjustments": {
     "exposure": "Експозиція",

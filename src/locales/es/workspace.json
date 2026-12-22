@@ -357,7 +357,9 @@
     "imageCopied": "Imagen copiada",
     "download3dModel": "Descargar modelo 3D",
     "downloadStl": "Descargar STL",
+    "downloadStlHint": "Solo la forma, sin colores",
     "download3mf": "Descargar 3MF",
+    "download3mfHint": "Forma con los colores de los filamentos",
     "openInSlicer": "Abrir en el laminador",
     "openInSlicerHint": "Exporta un 3MF y ábrelo en tu laminador",
     "openInNamedSlicer": "Abrir en {{name}}",
@@ -397,6 +399,11 @@
     "previewColors": "Colores de la vista previa",
     "previewColorsTitle": "Colores de la vista previa: {{colors}}",
     "savePicture": "Guardar una imagen",
+    "pictureTransparent": "Fondo transparente",
+    "pictureBed": "Cama de impresión",
+    "pictureSizes": "Medidas",
+    "pictureDouble": "Doble resolución",
+    "pictureSave": "Guardar PNG",
     "cancel": "Cancelar",
     "apply": "Aplicar",
     "cropShape": "Forma del recorte",
@@ -432,14 +439,7 @@
     "goToCard": "Ir a: {{card}}"
   },
   "progressOverlay": {
-    "elapsed": "Transcurrido",
-    "eta": "Tiempo restante estimado",
-    "step": "Paso",
-    "stepOfTotal": "{{step}} de {{total}}",
-    "overallProgress": "{{title}}: progreso total",
-    "stepProgress": "{{title}}: {{step}}",
-    "estimating": "calculando",
-    "finishing": "finalizando"
+    "timeLeft": "quedan {{time}}"
   },
   "adjustments": {
     "exposure": "Exposición",

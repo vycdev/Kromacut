@@ -167,7 +167,7 @@ Fotografe uma placa de receitas guardada, verifique alinhamento e guarde cores m
 
 Arraste com o botão principal para rodar, use roda para ampliar e botão secundário para deslocar. A câmara nunca altera dimensões físicas. A grelha sob o modelo tem quadrados de 10 mm em impressões até 400 mm. Ao lado do modelo há uma imagem pequena da sua imagem 2D; feche-a com o **✕** e volte a abri-la no mesmo canto.
 
-**Inclinada**, **De cima** e **De frente** passam diretamente para uma vista. Arrastar para o lado roda a impressão sobre a base. **Ajustar o modelo à vista** ajusta a última vista escolhida. A largura e a profundidade estão escritas ao longo das margens da impressão. **Ecrã inteiro** oculta as definições; prima Escape para as recuperar. Clique na imagem pequena para ver a imagem 2D em grande sobre o modelo.
+**Inclinada**, **De cima** e **De frente** passam diretamente para uma vista. Arrastar para o lado roda a impressão sobre a base. **Ajustar o modelo à vista** ajusta a última vista escolhida. A largura e a profundidade estão escritas ao longo das margens da impressão. **Ecrã inteiro** oculta as definições; prima Escape para as recuperar. Clique na imagem pequena para ver a imagem 2D em grande sobre o modelo. Faça duplo clique num ponto do modelo para o centrar e aproximar; faça duplo clique ao lado do modelo para o ajustar de novo.
 
 A câmara mantém-se junto ao modelo, mas no exterior, em ambas as projeções. O zoom ortográfico é limitado para que a câmara também permaneça no exterior ao mudar para Perspetiva.
 
@@ -180,7 +180,7 @@ A câmara mantém-se junto ao modelo, mas no exterior, em ambas as projeções. 
 | **Cores da pré-visualização** | Escolher entre **Cores misturadas** simuladas e **Cores dos filamentos** físicas. | Só vista. Exportações mantêm materiais reais. |
 | **Alternar câmara** | Perspetiva com profundidade ou alinhamento ortográfico sem encurtamento. | Só vista. O ângulo de visão e a ampliação mantêm-se entre modos. |
 | **Anular / Refazer** | Percorrer histórico partilhado da imagem. | Não anula campos 3D nem filamentos. Regenere após mudar imagem. |
-| **Guardar uma imagem** | Transferir a vista 3D como PNG, sem os controlos. | Nenhum. |
+| **Guardar uma imagem** | Transferir o modelo tal como o vê num PNG com fundo transparente, recortado ao seu tamanho. Pode manter o fundo, acrescentar a mesa e as medidas ou duplicar a resolução. | Nenhum. |
 | **Transferir** | Exportar STL ou 3MF gerado. | Usa o último modelo, não definições laterais por aplicar. |
 
 Modo de vista e escolha simulada/física são recordados. **Cores da pré-visualização** só aparece para um modelo automático gerado.

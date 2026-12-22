@@ -16,11 +16,13 @@ import type { CropShape } from '../lib/cropBox';
 import type { CanvasBackground } from '../lib/canvasBackground';
 import type { HistoryRow } from '../lib/historyTimeline';
 import type { ImageTurn } from '../lib/turnImage';
+import type { PictureOptions } from '../lib/pictureOptions';
 import { CropToolOptions } from './CropToolOptions';
 import { TurnImageMenu } from './TurnImageMenu';
 import { HistoryMenu } from './HistoryMenu';
 import { TextStyleOptions } from './TextStyleOptions';
 import { ToolColorChips } from './ToolColorChips';
+import { PictureMenu } from './PictureMenu';
 import type { PreviewColorMode, PreviewRenderMode, ShapeEdgeTool, TouchUpTool } from '@/types';
 import {
     ChevronDown,
@@ -39,7 +41,6 @@ import {
     FileBox,
     FileType,
     Box,
-    Camera,
     ChartArea,
     Check,
     Copy,
@@ -112,7 +113,7 @@ interface PreviewActionsProps {
     /** Focuses Choose file, or the menu it is in. */
     pickFileButtonRef?: React.Ref<Pick<HTMLButtonElement, 'focus'>>;
     /** Saves the 3D view as a PNG, without the controls. */
-    onSavePicture?: () => Promise<void>;
+    onSavePicture?: (options: PictureOptions) => Promise<void>;
     /** There is no finished model to take a picture of. */
     pictureDisabled?: boolean;
     /** Results cover the model, so its view buttons are left out. */
@@ -1022,17 +1023,11 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
             [
                 'picture',
                 showModelViews && onSavePicture && (
-                    <Button
-                        size="icon"
-                        title={t('previewActions.savePicture')}
-                        aria-label={t('previewActions.savePicture')}
+                    <PictureMenu
+                        onSave={onSavePicture}
                         disabled={pictureDisabled}
-                        onClick={() => void onSavePicture()}
-                        data-testid="save-3d-picture"
                         className={TOOL_BTN}
-                    >
-                        <Camera className="w-4 h-4" />
-                    </Button>
+                    />
                 ),
             ],
             [
@@ -1082,12 +1077,14 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                                     testId: 'download-stl',
                                     icon: <FileBox className="w-4 h-4 text-muted-foreground" />,
                                     label: t('previewActions.downloadStl'),
+                                    hint: t('previewActions.downloadStlHint'),
                                 },
                                 {
                                     onClick: onExport3MF,
                                     testId: 'download-3mf',
                                     icon: <FileType className="w-4 h-4 text-muted-foreground" />,
                                     label: t('previewActions.download3mf'),
+                                    hint: t('previewActions.download3mfHint'),
                                 },
                                 onOpenInSlicer && {
                                     onClick: onOpenInSlicer,
@@ -1124,10 +1121,17 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                                         data-testid={item.testId}
                                         title={item.title}
                                         disabled={exportingSTL || modelExportDisabled}
-                                        className={MENU_ITEM_CLS}
+                                        className={cn(MENU_ITEM_CLS, item.hint && 'h-auto py-2')}
                                     >
                                         {item.icon}
-                                        <span>{item.label}</span>
+                                        <span className="text-left">
+                                            {item.label}
+                                            {item.hint && (
+                                                <span className="block text-xs text-muted-foreground">
+                                                    {item.hint}
+                                                </span>
+                                            )}
+                                        </span>
                                     </Button>
                                 ))}
                         </PopoverContent>

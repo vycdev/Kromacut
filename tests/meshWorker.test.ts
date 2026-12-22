@@ -371,6 +371,26 @@ describe('mesh worker builds', () => {
         assert.match(done?.type === 'error' ? done.error : '', /no longer available/);
     });
 
+    test('a slab 3MF still exports after the build meant to replace it is canceled', async () => {
+        const build = await prepare('auto.kproj', '--mode', 'flat-paint');
+        const { worker } = await workerBuild(build);
+        const next = worker.handle({
+            type: 'build',
+            id: 2,
+            image: {
+                data: build.buildPixels,
+                width: build.source.image.width,
+                height: build.source.image.height,
+            },
+            bounds: build.bounds,
+            settings: meshWorkerSettings(modelBuildSettingsFromState(build.state))!,
+        });
+        await worker.handle({ type: 'cancel', id: 2 });
+        await next;
+        assert.ok(worker.received.some((m) => m.id === 2 && m.type === 'cancelled'));
+        await workerExport(worker, { id: 3, buildId: 1, format: '3mf', parts: [] });
+    });
+
     test('build errors come back as errors', async () => {
         const build = await prepare('base.kproj', '--mode', 'multi-head', '--heads', '3');
         const settings = modelBuildSettingsFromState(build.state);
