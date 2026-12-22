@@ -300,6 +300,13 @@ test('@smoke a pasted image starts a project from 2D and 3D, but not from text f
     await pasteImage(page, other);
     await expect(canvasSize(page)).toHaveText('9 × 5 px');
     await expect(mode3d).toHaveAttribute('aria-pressed', 'false');
+
+    // A paste ends crop, as other dropped files do.
+    await page.getByRole('button', { name: 'Crop', exact: true }).click();
+    await expect(page.getByTestId('crop-options')).toBeVisible();
+    await pasteImage(page, png);
+    await expect(canvasSize(page)).toHaveText('12 × 6 px');
+    await expect(page.getByTestId('crop-options')).toHaveCount(0);
 });
 
 test('@smoke phones show only the start card until an image is loaded', async ({ page }) => {

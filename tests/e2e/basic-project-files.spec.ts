@@ -884,6 +884,33 @@ test('@smoke 3D settings mark the project unsaved, and New project asks before s
     await expect(pixelSize).toHaveValue('0.2');
 });
 
+test("@smoke New project forgets the last image's Manual color heights", async ({ page }) => {
+    await page.goto('/app');
+    const input = page.getByTestId('image-file-input');
+    const openManual = async () => {
+        await openAutoPaintTab(page);
+        await page.getByRole('tab', { name: 'Manual', exact: true }).click();
+    };
+    const height = page.getByRole('slider', { name: /^Height of #/ }).last();
+    await input.setInputFiles(await image(page, 24, 16));
+    await expect(canvasSize(page, '24 × 16 px')).toBeVisible();
+    await openManual();
+    const before = (await height.getAttribute('aria-valuenow'))!;
+    await height.focus();
+    for (let i = 0; i < 3; i++) await height.press('ArrowRight');
+    await expect(height).not.toHaveAttribute('aria-valuenow', before);
+
+    await chooseProjectAction(page, 'New project');
+    const question = page.getByTestId('unsaved-project-dialog');
+    if (await question.isVisible())
+        await question.getByRole('button', { name: "Don't save", exact: true }).click();
+    await expect(page.getByTestId('image-start-screen')).toBeVisible();
+    await input.setInputFiles(await image(page, 24, 16));
+    await expect(canvasSize(page, '24 × 16 px')).toBeVisible();
+    await openManual();
+    await expect(height).toHaveAttribute('aria-valuenow', before);
+});
+
 test('@smoke projects and filament profiles open when dropped anywhere, in 2D and 3D', async ({
     page,
 }) => {

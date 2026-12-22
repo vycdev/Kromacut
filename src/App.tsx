@@ -604,6 +604,8 @@ function App(): React.ReactElement | null {
     const requestRebuild = useCallback(() => setRebuildRequest((n) => n + 1), []);
     const showResults = useCallback(() => setPreviewView('results'), []);
     const [isThreeDBuilding, setIsThreeDBuilding] = useState(false);
+    // Multi-head and per-region stacks are analyzed before the model itself builds.
+    const [buildAnalyzing, setBuildAnalyzing] = useState(false);
     const [modelReady, setModelReady] = useState(false);
     // While building, the preview actions are inert: the build overlays cover only the preview,
     // and never block keyboard or screen-reader access on their own.
@@ -747,6 +749,15 @@ function App(): React.ReactElement | null {
             setProjectPrintSettings(undefined);
         },
     });
+    const [resizing, setResizing] = useState(false);
+    const resizeImage: typeof imageActions.resizeCurrentImage = async (target, method) => {
+        setResizing(true);
+        try {
+            await imageActions.resizeCurrentImage(target, method);
+        } finally {
+            setResizing(false);
+        }
+    };
     // Escape leaves crop like it closes the Border and Round edges tools.
     useEscapeKey(isCropMode, imageActions.cancelCrop);
     const { handleFiles, applyQuantize } = imageActions;
@@ -763,6 +774,10 @@ function App(): React.ReactElement | null {
         if (next.kind === 'empty') {
             if (!imageActions.startEmptyProject()) return;
             project.setName('');
+            // The 3D controls hold the last image's color heights and order. They mount again
+            // without them; the settings in the store stay.
+            setHasMountedThreeDControls(false);
+            resetBuild();
             setFocusStartScreen(true);
             handleModeChange('2d');
             return;
@@ -1167,6 +1182,8 @@ function App(): React.ReactElement | null {
     }, [droppedProject, projectBlocked]);
     /** An image from outside the workspace; it opens in 2D, where import progress and errors show. */
     const openImageFile = (file: File) => {
+        // Saving the current project, which the question offers, waits for crop to end.
+        if (isCropMode) imageActions.cancelCrop();
         if (mode !== '2d') handleModeChange('2d');
         void requestNewImage({ kind: 'file', file });
     };
@@ -1182,7 +1199,15 @@ function App(): React.ReactElement | null {
     // Quantize and dedither commit their result through image history, which cancels a pending
     // import, and a build or export still reads the current image, so refuse files until they
     // finish rather than drop one silently.
-    const filesEnabled = !docsOpen && !imageEditBusy && !threeDBuildBusy && !exportingSTL;
+    // Recovery brings back an image that a new one must ask about first.
+    const filesEnabled =
+        !docsOpen &&
+        !recoveringImage &&
+        !imageEditBusy &&
+        !resizing &&
+        !threeDBuildBusy &&
+        !buildAnalyzing &&
+        !exportingSTL;
     const fileDragOver = useWindowFileDrop({
         enabled: filesEnabled,
         onFile: (file) => void openDroppedFile(file),
@@ -1466,7 +1491,7 @@ function App(): React.ReactElement | null {
                                                     key={workspaceEpoch}
                                                     imageDimensions={imageDimensions}
                                                     disabled={imageToolDisabled}
-                                                    onApply={imageActions.resizeCurrentImage}
+                                                    onApply={resizeImage}
                                                 />
                                                 <DeditherPanel
                                                     beginEdit={imageActions.beginProcessingEdit}
@@ -1634,6 +1659,7 @@ function App(): React.ReactElement | null {
                                             onDownload3mf={onExport3MF}
                                             exporting={exportingSTL}
                                             instructionsRequest={instructionsRequest}
+                                            onAnalyzingChange={setBuildAnalyzing}
                                         />
                                     </div>
                                 )}

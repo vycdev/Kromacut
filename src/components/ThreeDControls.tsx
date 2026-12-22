@@ -103,6 +103,8 @@ interface ThreeDControlsProps {
     exporting?: boolean;
     /** Changes when Print Instructions should open and scroll into view. */
     instructionsRequest?: number;
+    /** Whether a requested build is still being analyzed, before the model builds. */
+    onAnalyzingChange?: (analyzing: boolean) => void;
 }
 
 /** Auto-paint state the right pane needs for its 3D model / Results switch. */
@@ -145,6 +147,7 @@ export default function ThreeDControls({
     onDownload3mf,
     exporting = false,
     instructionsRequest = 0,
+    onAnalyzingChange,
 }: ThreeDControlsProps) {
     const { t } = useTranslation('printing');
     // --- Build settings, owned by the store App provides ---
@@ -339,6 +342,11 @@ export default function ThreeDControls({
         run: runRegionStacks,
         cancel: cancelRegionStacks,
     } = useRegionStacksWorker();
+    const isBuildAnalyzing = isMultiHeadComputing || isRegionStacksComputing;
+    useEffect(() => {
+        onAnalyzingChange?.(isBuildAnalyzing);
+        return () => onAnalyzingChange?.(false);
+    }, [isBuildAnalyzing, onAnalyzingChange]);
     const [buildRevision] = useState(createBuildRevision);
     const [multiHeadAnalysisCache] = useState(() =>
         createMultiHeadAnalysisCache<NonNullable<Awaited<ReturnType<typeof runMultiHead>>>>()
