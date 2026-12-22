@@ -57,6 +57,7 @@ import {
 import { openAutoPaintDiagnosticsDirectory } from '@/lib/desktopDiagnostics';
 import { localizedReleaseNotes } from '@/lib/localizedReleaseNotes';
 import type { SlicerPreference } from '@/lib/slicerPreference';
+import { folderProblemKey, type ProjectFolderSetting } from '@/hooks/useProjectFolder';
 
 interface SlicerSetting {
     preference: SlicerPreference | null;
@@ -76,6 +77,8 @@ interface Props {
     onOpenDocs: () => void;
     /** Desktop only: the slicer Open in Slicer uses without asking. */
     slicer?: SlicerSetting;
+    /** Where Save puts projects (#328); hidden where the browser can't save to a folder. */
+    projectFolder: ProjectFolderSetting;
 }
 
 const appVersion = __APP_VERSION__;
@@ -162,6 +165,83 @@ function SettingsSwitchRow({
     );
 }
 
+/** Where Save puts projects: choose, change or forget the folder. */
+function ProjectFolderSection({ folder, problem, choose, forget }: ProjectFolderSetting) {
+    const { t } = useTranslation('common');
+    const titleId = React.useId();
+    const currentId = React.useId();
+    const chooseRef = React.useRef<HTMLButtonElement>(null);
+    return (
+        <section
+            className="mt-5 space-y-3 border-t border-border pt-5"
+            data-testid="settings-project-folder"
+        >
+            <div>
+                <div id={titleId} className="text-sm font-medium text-foreground">
+                    {t('settings.folder')}
+                </div>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    {t('settings.folderDescription')}
+                </p>
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-background p-3">
+                <div className="min-w-0">
+                    <div
+                        id={currentId}
+                        className="truncate text-sm font-medium text-foreground"
+                        title={folder?.shelf.label}
+                        data-testid="settings-project-folder-current"
+                    >
+                        {folder?.shelf.label ?? t('settings.folderNone')}
+                    </div>
+                    {folder?.shelf.location && (
+                        <div
+                            className="mt-1 truncate text-xs text-muted-foreground"
+                            title={folder.shelf.location}
+                        >
+                            {folder.shelf.location}
+                        </div>
+                    )}
+                </div>
+                <div className="flex flex-shrink-0 items-center gap-2">
+                    <Button
+                        ref={chooseRef}
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        aria-describedby={`${titleId} ${currentId}`}
+                        onClick={() => void choose()}
+                        data-testid="settings-project-folder-choose"
+                    >
+                        {t(folder ? 'settings.folderChange' : 'settings.folderPick')}
+                    </Button>
+                    {folder && (
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            aria-describedby={`${titleId} ${currentId}`}
+                            onClick={() => {
+                                // Forget goes away with the folder; keep the focus in the row.
+                                chooseRef.current?.focus();
+                                void forget();
+                            }}
+                            data-testid="settings-project-folder-forget"
+                        >
+                            {t('settings.folderForget')}
+                        </Button>
+                    )}
+                </div>
+            </div>
+            {problem && (
+                <p role="alert" className="text-xs text-destructive">
+                    {t(folderProblemKey(problem))}
+                </p>
+            )}
+        </section>
+    );
+}
+
 export const Header: React.FC<Props> = ({
     modeTabs,
     project,
@@ -169,6 +249,7 @@ export const Header: React.FC<Props> = ({
     onBackToApp,
     onOpenDocs,
     slicer,
+    projectFolder,
     notifications,
 }) => {
     const { t, i18n } = useTranslation('common');
@@ -497,6 +578,8 @@ export const Header: React.FC<Props> = ({
                                 aria-label={t('settings.notifications')}
                             />
                         </div>
+
+                        {projectFolder.supported && <ProjectFolderSection {...projectFolder} />}
 
                         {slicer && (
                             <section

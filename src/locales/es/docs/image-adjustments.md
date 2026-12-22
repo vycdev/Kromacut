@@ -9,7 +9,24 @@ description: Todos los controles de tono y color, su efecto en los colores objet
 
 Los ajustes cambian la imagen objetivo antes de reducir colores. No calibran el filamento, no cambian la distancia de ocultación ni garantizan que un color mostrado sea físicamente imprimible.
 
-Mueve un deslizador para previsualizar su efecto; la vista se actualiza al terminar la interacción. Todos empiezan en cero. La flecha junto a un deslizador, o un doble clic en su nombre, lo restablece; el restablecimiento del panel recupera todos. Haz clic en un valor para escribirlo; Intro confirma y Escape cancela. **Auto** ajusta la exposición y el contraste según la imagen para que sus tonos se repartan más entre el negro y el blanco; los demás deslizadores no cambian. Si la imagen ya usa todo el rango, ambos quedan en cero.
+Mueve un deslizador para previsualizar su efecto; la vista se actualiza al terminar la interacción. Todos empiezan en cero. La flecha junto a un deslizador, o un doble clic en su nombre, lo restablece; el restablecimiento del panel recupera todos y desactiva el estilo. Haz clic en un valor para escribirlo; Intro confirma y Escape cancela. **Auto** ajusta la exposición y el contraste según la imagen para que sus tonos se repartan más entre el negro y el blanco; los demás deslizadores no cambian. Si la imagen ya usa todo el rango, ambos quedan en cero.
+
+## Estilos
+
+Las miniaturas de **Estilo** muestran seis aspectos sobre tu propia imagen. Haz clic en uno para previsualizarlo y vuelve a hacer clic para desactivarlo. **Intensidad** mezcla el aspecto con la imagen, del 1 % al 100 %.
+
+| Estilo | Resultado | Filamentos recomendados |
+| --- | --- | --- |
+| Blanco y negro | Tonos de gris. | Negro, gris, blanco |
+| Alto contraste | Sobre todo blanco y negro, con pocos grises entre ambos. | Negro, blanco |
+| Sepia | De marrón oscuro a crema. | Negro, marrón, beige |
+| Cálido | De marrón oscuro a amarillo pálido, pasando por naranja. | Negro, marrón, naranja, beige |
+| Frío | De azul marino a azul pálido, pasando por azul. | Azul, cian, blanco |
+| Dos colores | De un color oscuro a uno claro que tú eliges. | Los dos colores elegidos |
+
+Un estilo colorea cada píxel solo según su brillo, así que las zonas que solo se diferencian en el color pueden fundirse. Se aplica después de los deslizadores: usa **Exposición**, **Contraste** y los demás deslizadores de tono para decidir qué queda oscuro o claro. **Dos colores** añade botones para elegir el color **Oscuro** y el **Claro** y para intercambiarlos. El último par se recuerda en este dispositivo.
+
+Un estilo solo cambia la imagen. Las zonas transparentes siguen siendo transparentes, y tus filamentos, paletas y ajustes de impresión no cambian. Tampoco reduce los colores: haz clic en **Aplicar** y después reduce los colores como siempre.
 
 ## Controles de tono y color
 
@@ -47,7 +64,7 @@ Excepto Exposición, que se mueve en pasos de 0,01, los deslizadores usan pasos 
 
 ![La vista previa parte de la imagen original. Aplicar incorpora ese aspecto y restablece controles; cuantización, exportación PNG y 3D usan después los píxeles aplicados.](33_adjustment_bake.svg)
 
-**Aplicar** incorpora el aspecto actual a la imagen subyacente, devuelve los deslizadores a cero y crea un paso en el historial. No reduce colores, genera el modelo ni cambia ajustes de impresión. Está desactivado hasta que mueves un deslizador.
+**Aplicar** incorpora el aspecto actual a la imagen subyacente, devuelve los deslizadores a cero, desactiva el estilo y crea un paso en el historial. No reduce colores, genera el modelo ni cambia ajustes de impresión. Está desactivado hasta que eliges un estilo o mueves un deslizador.
 
 La vista previa y Aplicar se ejecutan en segundo plano cuando es posible. Mientras Aplicar se ejecuta, los controles de ajuste esperan. Si falla una vista previa, **Reintentar vista previa** vuelve a calcular los ajustes actuales. Si Aplicar falla, se conservan la imagen actual y los valores de los deslizadores para que puedas reintentarlo.
 
