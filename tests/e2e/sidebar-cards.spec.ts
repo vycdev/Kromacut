@@ -30,3 +30,12 @@ test('@smoke the icons above the sidebar jump to a card and open it', async ({ p
     await jump('Print instructions').click();
     await expect(page.getByRole('button', { name: /^Print instructions/ })).toBeInViewport();
 });
+
+test('@smoke on a phone the first card is marked once an image opens', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/app');
+    await uploadRectsPng(page, 'one.png', 40, 40, [[0, 0, 40, 40, '#2040C0']]);
+    const nav = page.getByTestId('sidebar-card-nav');
+    await expect(nav.locator('[aria-current]')).toHaveCount(1);
+    await expect(nav.getByRole('button').first()).toHaveAttribute('aria-current', 'true');
+});
