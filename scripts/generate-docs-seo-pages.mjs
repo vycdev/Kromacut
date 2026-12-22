@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { FOOTER_GROUPS } from '../src/lib/siteFooter.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -440,7 +441,34 @@ function writeAppPage(template) {
     writeFileSync(path.join(outputDir, 'index.html'), updateAppHead(template));
 }
 
-function generateNotFoundPage(template) {
+const readEnglishCatalog = () =>
+    JSON.parse(readFileSync(path.join(rootDir, 'src/locales/en/public.json'), 'utf8'));
+
+// Static twin of SiteFooter. The app adds the language switch.
+function siteFooter(logo, catalog) {
+    const text = (key) => {
+        const [section, name] = key.split('.');
+        return escapeHtml(catalog[section][name]);
+    };
+    const groups = FOOTER_GROUPS.map(({ id, title, links }) => {
+        const items = links.map(({ label, path, href }) => {
+            const name = 'key' in label ? text(label.key) : label.name;
+            return path
+                ? `<li><a href="${path}">${name}</a></li>`
+                : `<li><a href="${href}" target="_blank" rel="noopener noreferrer">${name}</a></li>`;
+        });
+        return `<div><p id="footer-${id}">${text(title)}</p><ul aria-labelledby="footer-${id}">${items.join('')}</ul></div>`;
+    });
+    return `<footer class="site-footer">
+                <div class="site-footer-about">
+                    <a class="site-footer-brand" href="/?landing=1"><img src="${logo}" width="32" height="32" alt=""> Kromacut</a>
+                    <p>${text('landing.openSourceToolsForTurningImagesIntoColorLayered3D')}</p>
+                </div>
+                <nav class="site-footer-links" aria-label="${text('landing.footerNavigation')}">${groups.join('')}</nav>
+            </footer>`;
+}
+
+function generateNotFoundPage(template, catalog = readEnglishCatalog()) {
     const title = 'Page not found | Kromacut';
     const description =
         "This page doesn't exist. Open Kromacut, return to the homepage, or browse the documentation.";
@@ -521,6 +549,7 @@ function generateNotFoundPage(template) {
                     <a class="not-found-docs-link" href="/docs/overview">Browse documentation ${arrowUpRight}</a>
                 </footer>
             </div>
+            ${siteFooter(logo, catalog)}
         </main>
     </div>`
     );
@@ -545,7 +574,8 @@ function writeSitemap(docs) {
 function generateLegalPage(
     template,
     kind,
-    notice = JSON.parse(readFileSync(path.join(rootDir, `src/data/${kind}Notice.json`), 'utf8'))
+    notice = JSON.parse(readFileSync(path.join(rootDir, `src/data/${kind}Notice.json`), 'utf8')),
+    catalog = readEnglishCatalog()
 ) {
     const logo = findBuiltAsset('logo-');
     // Both lazy pages share the same legal-page shell. Locate its CSS by the
@@ -623,11 +653,8 @@ function generateLegalPage(
                         <noscript><p>Enable JavaScript to reveal the public contact email. It is not included in the static page to deter simple address scrapers.</p></noscript>
                     </section>
                 </article>
-                <footer class="privacy-footer">
-                    <a href="/?landing=1">Go to homepage</a><a href="/docs/overview">Browse documentation</a>
-                    ${kind === 'privacy' ? '<a href="/terms">Terms &amp; conditions</a>' : '<a href="/privacy">Privacy &amp; local data</a>'}
-                </footer>
             </div>
+            ${siteFooter(logo, catalog)}
         </main>
     </div>`
     );
@@ -644,10 +671,7 @@ function writeLegalPage(template, kind) {
 const SNAPMAKER_INNOVATION_FUND_URL = 'https://www.snapmaker.com/innovation-fund';
 
 // Static twin of AwardsPage, so the page is crawlable and works without JavaScript.
-function generateAwardsPage(
-    template,
-    catalog = JSON.parse(readFileSync(path.join(rootDir, 'src/locales/en/public.json'), 'utf8'))
-) {
+function generateAwardsPage(template, catalog = readEnglishCatalog()) {
     const logo = findBuiltAsset('logo-');
     const medal = findBuiltAsset('innovation-fund-medal-');
     const stylesheet = readdirSync(path.join(distDir, 'assets')).find(
@@ -694,10 +718,8 @@ function generateAwardsPage(
                         </div>
                     </section>
                 </article>
-                <footer class="privacy-footer">
-                    <a href="/?landing=1">${escapeHtml(navigation.home)}</a><a href="/docs/overview">${escapeHtml(navigation.docs)}</a><a href="/privacy">${escapeHtml(navigation.privacy)}</a><a href="/terms">${escapeHtml(navigation.terms)}</a>
-                </footer>
             </div>
+            ${siteFooter(logo, catalog)}
         </main>
     </div>`
     );

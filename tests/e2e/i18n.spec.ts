@@ -144,7 +144,7 @@ test('English public pages and legal contact remain usable through i18n', async 
     await expect(
         page.getByRole('button', { name: 'Copy email address', exact: true })
     ).toBeVisible();
-    await page.getByRole('link', { name: 'Browse documentation', exact: true }).click();
+    await page.getByRole('link', { name: 'Docs', exact: true }).click();
     await expect(
         page.getByRole('navigation', { name: 'Documentation', exact: true })
     ).toBeVisible();
@@ -158,19 +158,14 @@ for (const width of [1440, 1024, 768, 390]) {
         await page.goto('/ro/?landing=1');
         const language = page.getByTestId('app-language');
         const footer = page.locator('footer').filter({ has: language });
-        const navigation = footer.getByRole('navigation');
-        const community = navigation.getByTestId('landing-footer-community');
-        const utility = navigation.getByTestId('landing-footer-utility');
-        const terms = utility.getByTestId('landing-terms-link');
-        const privacy = utility.getByTestId('landing-privacy-link');
-        // The utility row starts with whichever link comes first (Awards since #126).
-        const firstUtilityLink = utility.getByRole('link').first();
+        const terms = footer.getByTestId('landing-terms-link');
+        const tagline = footer.locator('p').first();
         const brand = footer.getByRole('link', { name: 'Kromacut', exact: true });
 
         for (const code of ['ro', 'en'] as const) {
             if (code === 'en') await selectLanguage(page, code);
             await expect(page.locator('html')).toHaveAttribute('lang', code);
-            await expect(utility.getByTestId('app-language')).toHaveCount(1);
+            await expect(footer.getByTestId('app-language')).toHaveCount(1);
             await expect(language).toHaveRole('combobox');
             await expect(language).toHaveText(languageName(code));
             await expect(language).toHaveAccessibleName(code === 'ro' ? 'Limbă' : 'Language');
@@ -208,45 +203,19 @@ for (const width of [1440, 1024, 768, 390]) {
             ).toBe(true);
 
             const triggerBounds = (await language.boundingBox())!;
-            const termsBounds = (await terms.boundingBox())!;
-            const privacyBounds = (await privacy.boundingBox())!;
-            const firstUtilityBounds = (await firstUtilityLink.boundingBox())!;
-            const utilityBounds = (await utility.boundingBox())!;
+            const taglineBounds = (await tagline.boundingBox())!;
             const brandBounds = (await brand.boundingBox())!;
-            const communityLinkBounds = await Promise.all(
-                (await community.getByRole('link').all()).map(
-                    async (link) => (await link.boundingBox())!
-                )
-            );
-            const firstCommunityLink = communityLinkBounds[0];
-            const centerY = (bounds: { y: number; height: number }) => bounds.y + bounds.height / 2;
-            const rowGap = await utility.evaluate((element) =>
-                parseFloat(getComputedStyle(element).rowGap)
-            );
-            const rowDistance =
-                (centerY(triggerBounds) - centerY(termsBounds)) / (termsBounds.height + rowGap);
-            expect(triggerBounds.height).toBeCloseTo(termsBounds.height, 0);
-            expect(rowDistance).toBeGreaterThanOrEqual(-0.01);
-            expect(rowDistance).toBeCloseTo(Math.round(rowDistance), 1);
-            expect(triggerBounds.x).toBeGreaterThanOrEqual(utilityBounds.x - 1);
-            expect(triggerBounds.x + triggerBounds.width).toBeLessThanOrEqual(
-                utilityBounds.x + utilityBounds.width + 1
-            );
+            expect(triggerBounds.height).toBeCloseTo((await terms.boundingBox())!.height, 0);
             if (width >= 1024) {
-                expect(centerY(triggerBounds)).toBeCloseTo(centerY(termsBounds), 0);
-                expect(centerY(triggerBounds)).toBeCloseTo(centerY(privacyBounds), 0);
-                expect(centerY(brandBounds)).toBeCloseTo(centerY(firstCommunityLink), 0);
-                const firstRowRight = Math.max(
-                    ...communityLinkBounds
-                        .filter(
-                            (bounds) => Math.abs(centerY(bounds) - centerY(firstCommunityLink)) < 1
-                        )
-                        .map((bounds) => bounds.x + bounds.width)
-                );
-                expect(triggerBounds.x + triggerBounds.width).toBeCloseTo(firstRowRight, 0);
+                // Under the text, with the icon in line with it.
+                expect(triggerBounds.y).toBeGreaterThan(taglineBounds.y + taglineBounds.height);
+                const icon = (await language.locator('svg').first().boundingBox())!;
+                expect(icon.x).toBeCloseTo(brandBounds.x, 0);
             } else {
-                expect(firstCommunityLink.x).toBeCloseTo(brandBounds.x, 0);
-                expect(firstUtilityBounds.x).toBeCloseTo(brandBounds.x, 0);
+                // Across from the logo, at the right edge.
+                expect(triggerBounds.y).toBeCloseTo(brandBounds.y, 0);
+                expect(triggerBounds.x + triggerBounds.width).toBeLessThanOrEqual(width);
+                expect(triggerBounds.x).toBeGreaterThan(brandBounds.x + brandBounds.width);
             }
             expect(
                 await page.evaluate(

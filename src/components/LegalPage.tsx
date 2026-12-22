@@ -5,19 +5,17 @@ import logo from '@/assets/logo.png';
 import { applyPrivacySeo, applyTermsSeo } from '@/lib/seo';
 import { useSyncTheme } from '@/hooks/useThemeMode';
 import PublicContactEmail from './PublicContactEmail';
-import LanguageSetting from './LanguageSetting';
+import SiteFooter from './SiteFooter';
 import { publicPath } from '@/lib/routes';
 import './privacy-page.css';
 
 export function PublicDocumentLayout({
     testId,
     headingId,
-    footerLinks,
     children,
 }: {
     testId: string;
     headingId: string;
-    footerLinks: ReactNode;
     children: ReactNode;
 }) {
     const { t } = useTranslation('public');
@@ -41,13 +39,8 @@ export function PublicDocumentLayout({
                     </a>
                 </header>
                 <article className="privacy-article">{children}</article>
-                <footer className="privacy-footer">
-                    <a href={`${publicPath('/')}?landing=1`}>{t('navigation.home')}</a>
-                    <a href={publicPath('/docs/overview')}>{t('navigation.docs')}</a>
-                    {footerLinks}
-                </footer>
-                <LanguageSetting compact />
             </div>
+            <SiteFooter />
         </main>
     );
 }
@@ -90,17 +83,7 @@ export default function LegalPage({
     }, [kind, notice.seoTitle, notice.description]);
 
     return (
-        <PublicDocumentLayout
-            testId={`${kind}-page`}
-            headingId={headingId}
-            footerLinks={
-                kind === 'privacy' ? (
-                    <a href={publicPath('/terms')}>{t('navigation.terms')}</a>
-                ) : (
-                    <a href={publicPath('/privacy')}>{t('navigation.privacy')}</a>
-                )
-            }
-        >
+        <PublicDocumentLayout testId={`${kind}-page`} headingId={headingId}>
             <p className="privacy-eyebrow">
                 {t(kind === 'privacy' ? 'legal.privacyEyebrow' : 'legal.termsEyebrow')}
             </p>
