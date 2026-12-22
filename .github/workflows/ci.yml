@@ -29,8 +29,8 @@ jobs:
     # Decides which jobs this run needs and lists the e2e jobs. Pushes to main and manual runs need
     # every job. A pull request skips the Rust tests when it changes nothing they build, and the e2e
     # suites when it changes only documentation outside the app. A push to develop skips the e2e
-    # suites when it merges a pull request whose CI passed on exactly the same files. The macOS Rust
-    # tests run only into main, because GitHub is often short of macOS runners.
+    # suites when it merges a pull request that passed them on exactly the same files. The macOS Rust
+    # tests run only into main and by hand, because GitHub is often short of macOS runners.
     plan:
         name: Plan
         runs-on: ubuntu-24.04
@@ -60,21 +60,25 @@ jobs:
                   HEAD_SHA: ${{ github.event.pull_request.head.sha }}
               run: |
                   # Whether this commit merges a branch that already had all of develop, so CI for
-                  # the branch tested exactly these files, and that CI passed. On any error the e2e
-                  # suites run.
+                  # the branch tested exactly these files, and that CI ran the e2e suites and
+                  # passed. On any error the e2e suites run.
                   tested_before_merge() {
-                      local repo="repos/$GITHUB_REPOSITORY" parents base head extra behind result
+                      local repo="repos/$GITHUB_REPOSITORY" parents base head extra behind tree head_tree result e2e_passed
                       parents=$(gh api "$repo/commits/$GITHUB_SHA" --jq '[.parents[].sha] | join(" ")') || return 1
                       read -r base head extra <<< "$parents"
                       [ -n "$head" ] && [ -z "$extra" ] || return 1
                       behind=$(gh api "$repo/compare/$base...$head" --jq .behind_by) || return 1
                       [ "$behind" = 0 ] || return 1
-                      [ "$(gh api "$repo/git/commits/$GITHUB_SHA" --jq .tree.sha)" = \
-                          "$(gh api "$repo/git/commits/$head" --jq .tree.sha)" ] || return 1
+                      tree=$(gh api "$repo/git/commits/$GITHUB_SHA" --jq .tree.sha) || return 1
+                      head_tree=$(gh api "$repo/git/commits/$head" --jq .tree.sha) || return 1
+                      [ "$tree" = "$head_tree" ] || return 1
                       result=$(gh api "$repo/commits/$head/check-runs?check_name=CI%20passed&filter=latest" \
                           --jq '[.check_runs[] | select(.app.slug == "github-actions") | .conclusion] | unique | join(" ")') || return 1
-                      echo "$head has the same files, and its CI result is: ${result:-none}"
-                      [ "$result" = success ]
+                      # CI also passes without the e2e suites, when only documentation changed.
+                      e2e_passed=$(gh api "$repo/commits/$head/check-runs?filter=latest&per_page=100" \
+                          --jq 'any(.check_runs[]; .app.slug == "github-actions" and .conclusion == "success" and (.name | startswith("E2E (")))') || return 1
+                      echo "$head has the same files. CI result: ${result:-none}. E2E suites passed: $e2e_passed."
+                      [ "$result" = success ] && [ "$e2e_passed" = true ]
                   }
                   if [ "$EVENT" = push ] && [ "$GITHUB_REF" = refs/heads/develop ] && tested_before_merge; then
                       echo "rust=true" >> "$GITHUB_OUTPUT"
