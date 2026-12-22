@@ -196,6 +196,8 @@
     "image": "Documentation image",
     "fullSize": "Open illustration at full size",
     "headingLink": "Link to {{title}}",
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied",
     "loading": "Loading documentation…",
     "loadFailed": "This translation could not be loaded. Please try again.",
     "retry": "Try again",

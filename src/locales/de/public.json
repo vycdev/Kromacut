@@ -196,6 +196,8 @@
     "image": "Dokumentationsbild",
     "fullSize": "Illustration in voller Größe öffnen",
     "headingLink": "Link zu {{title}}",
+    "copyLink": "Link kopieren",
+    "linkCopied": "Link kopiert",
     "loading": "Dokumentation wird geladen…",
     "loadFailed": "Diese Übersetzung konnte nicht geladen werden. Bitte erneut versuchen.",
     "retry": "Erneut versuchen",
