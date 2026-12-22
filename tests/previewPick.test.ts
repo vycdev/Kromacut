@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 
-import { createModelPicker, layerOfSpot, readSpot } from '../src/lib/previewPick.ts';
+import { createModelPicker, layerOfSpot, readPoint, readSpot } from '../src/lib/previewPick.ts';
 import { previewLayerHeights } from '../src/lib/previewLayerRange.ts';
 
 /** The pixel the graphics card draws for a height in a part (see `previewPick.ts`). */
@@ -62,8 +62,38 @@ test('a print shown taller is picked as it looks and still gives its true height
             (args[5] as Uint8Array).set(pixelAt(3.2, drawn.top, 1)),
     } as unknown as THREE.WebGLRenderer;
     const picker = createModelPicker(renderer, scene, model);
-    const spot = await picker.pick(new THREE.PerspectiveCamera(), 1.4, 5, 10, 10, 100, 100);
+    const spot = await picker.pick(new THREE.PerspectiveCamera(), 1.4, 5, {
+        x: 10,
+        y: 10,
+        width: 100,
+        height: 100,
+    });
     assert.equal(drawn.scale, 5);
     assert.equal(model.scale.z, 1);
     assert.ok(spot && Math.abs(spot.height - 0.64) < 1e-4);
+});
+
+test('a point is read back where its pixel was drawn, in both projections', () => {
+    const [width, height] = [800, 600];
+    const point = new THREE.Vector3(12, -7, 3.2);
+    const cameras = [
+        new THREE.PerspectiveCamera(50, width / height, 0.5, 5000),
+        new THREE.OrthographicCamera(-80, 80, 60, -60, 0.5, 5000),
+    ];
+    for (const camera of cameras) {
+        camera.up.set(0, 0, 1);
+        camera.position.set(20, -160, 90);
+        camera.lookAt(0, 0, 0);
+        camera.updateMatrixWorld();
+        const drawn = point.clone().project(camera);
+        const x = Math.floor(((drawn.x + 1) / 2) * width);
+        const y = Math.floor(((1 - drawn.y) / 2) * height);
+        camera.setViewOffset(width, height, x, y, 1, 1);
+        const depth = Math.round(((drawn.z + 1) / 2) * 16777215);
+        const pixel = [depth >> 16, (depth >> 8) & 255, depth & 255, 255];
+        const found = readPoint(pixel, camera);
+        // Half a pixel is about 0.15 mm here.
+        assert.ok(found && found.distanceTo(point) < 0.3, `${found?.toArray()}`);
+        assert.equal(readPoint([0, 0, 0, 0], camera), null);
+    }
 });
