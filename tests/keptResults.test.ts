@@ -200,6 +200,8 @@ test('different settings leave out the ones that do nothing in either build', ()
     assert.deepEqual(differentBuildSettings(base, { ...base, optimizerSeed: 3 }), [
         'optimizerSeed',
     ]);
+    const printProfile = { id: 'p1', name: 'Fast', settings: {} };
+    assert.deepEqual(differentBuildSettings(base, { ...base, printProfile }), ['printProfile']);
     const recalibrated = filaments.map((filament, i) => (i ? filament : { ...filament, td: 0.5 }));
     assert.deepEqual(differentBuildSettings(base, { ...base, filaments: recalibrated }), [
         'filaments',
@@ -224,7 +226,11 @@ test('a project round-trips its kept results', async () => {
     const kept = [
         keptWith({ profileId: 'profile-1' }),
         keptWith({
-            settings: settingsWith({ flatPaint: true, optimizerSeed: 9 }),
+            settings: settingsWith({
+                flatPaint: true,
+                optimizerSeed: 9,
+                printProfile: { id: 'p1', name: 'Fast', settings: { brim: 'no_brim' } },
+            }),
             stats: { ...keptWith().stats, averageDeltaE: null, swaps: null },
         }),
     ];

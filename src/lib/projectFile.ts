@@ -22,6 +22,7 @@ import {
     normalizeSmoothMeshingStrength,
     type PrintSettings,
 } from './printSettingsStorage.ts';
+import { readPrintProfile } from './printProfile.ts';
 import { SLIDER_DEFS } from './sliderDefs.ts';
 import {
     isChecksum,
@@ -162,6 +163,7 @@ function paletteFrom(value: unknown): CustomPalette | undefined {
 
 function readPrintSettings(value: unknown): PrintSettings {
     const print = asRecord(value);
+    const printProfile = readPrintProfile(print.printProfile);
     return {
         layerHeight: bounded(print.layerHeight, 0.01, 10, DEFAULT_PRINT_SETTINGS.layerHeight),
         slicerFirstLayerHeight: bounded(
@@ -172,6 +174,7 @@ function readPrintSettings(value: unknown): PrintSettings {
         ),
         pixelSize: bounded(print.pixelSize, 0.01, 10, DEFAULT_PRINT_SETTINGS.pixelSize),
         smoothMeshingStrength: normalizeSmoothMeshingStrength(print.smoothMeshingStrength),
+        ...(printProfile ? { printProfile } : {}),
     };
 }
 

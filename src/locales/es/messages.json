@@ -62,6 +62,7 @@
     "stl": "Modelo STL",
     "threeMf": "Modelo 3MF",
     "profile": "Perfil de filamentos",
+    "printProfile": "Perfil de impresión",
     "palette": "Paleta de colores",
     "project": "Proyecto de Kromacut",
     "noImage": "No hay ninguna imagen disponible para descargar",
@@ -81,6 +82,12 @@
     "groupColorMissing": "Al grupo de exportación «{{name}}» le falta kromacutFilamentHex",
     "groupColorsMixed": "El grupo de exportación «{{name}}» contiene varios colores de filamento",
     "stlTooDetailed": "El modelo tiene demasiado detalle para STL. Reduce el tamaño de la imagen o el número de colores."
+  },
+  "printProfiles": {
+    "saveFailed": "No se ha guardado el perfil de impresión. El almacenamiento del navegador está lleno o bloqueado.",
+    "invalidFile": "Este archivo no es un perfil de impresión.",
+    "newerFile": "Este perfil de impresión se guardó con una versión más reciente de Kromacut.",
+    "exportFailed": "No se ha podido exportar el perfil de impresión. Inténtalo de nuevo."
   },
   "workers": {
     "autoPaintFailed": "El proceso de pintura automática ha fallado",
@@ -234,7 +241,7 @@
     "title": "Instrucciones de impresión 3D",
     "layerHeight": "Altura de capa: {{height}} mm",
     "firstLayerHeight": "Altura de la primera capa: {{height}} mm",
-    "recommended": "Recomendado: 1 perímetro; relleno: 100 %",
+    "recommended": "Recomendado: perímetros: {{walls}}; relleno: {{infill}} %",
     "flatFaceUp": "Modo pintura plana (boca arriba, sin capa transparente):",
     "flatFaceDown": "Modo pintura plana (boca abajo con soporte transparente):",
     "export3mf": "- Exporta como 3MF: el modelo contiene un objeto por filamento.",

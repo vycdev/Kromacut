@@ -1,6 +1,6 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, File as FileIcon, FolderOpen, Pencil, Save, X } from 'lucide-react';
+import { ChevronDown, File as FileIcon, FolderOpen, Pencil, Save, SaveAll, X } from 'lucide-react';
 import { decodeProject, type ProjectFile } from '../lib/projectFile';
 import { cn } from '@/lib/utils';
 import { CornerClose } from '@/components/ui/corner-close';
@@ -8,6 +8,9 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { useProjectShortcuts } from '../hooks/useProjectShortcuts';
+import type { ProjectSave } from '../hooks/useProjectWorkspace';
+import { projectProblem, type ProjectProblem } from '../lib/projectProblem';
+
 export interface ProjectMenuHandle {
     /** Opens the project file picker. */
     pickFile: () => void;
@@ -30,10 +33,20 @@ interface Props {
     onNameChange: (name: string) => void;
     /** Starts over without an image. */
     onNew: () => void;
-    /** Saves to a file the user picks; false when they cancel. */
-    onSave: () => Promise<boolean>;
-    onRestore: (project: ProjectFile) => Promise<void>;
+    /**
+     * Saves to the project folder, or to a file the user picks without one or with `elsewhere`;
+     * null when they cancel.
+     */
+    onSave: (options?: { elsewhere?: boolean }) => Promise<ProjectSave | null>;
+    /** `source` is the file the project was read from. */
+    onRestore: (project: ProjectFile, source: File) => Promise<void>;
+    /** The project folder's name (#328); null saves each project to a file the user picks. */
+    folder: string | null;
+    onChooseFolder: () => Promise<boolean>;
 }
+
+type Failure = ProjectProblem | 'error' | 'openError';
+type Status = { failure: Failure } | { note: 'saved' | 'opened' } | { savedTo: string };
 
 /** Success notes in the header go away; errors stay until dismissed or the next action. */
 const NOTE_MS = 6000;
@@ -53,12 +66,14 @@ export default function ProjectMenu({
     onNew,
     onSave,
     onRestore,
+    folder,
+    onChooseFolder,
 }: Props) {
     const { t } = useTranslation('workspace');
     const [busy, setBusy] = useState(false);
     const running = useRef(false);
-    const [status, setStatus] = useState<string | null>(null);
-    const [pending, setPending] = useState<ProjectFile | null>(null);
+    const [status, setStatus] = useState<Status | null>(null);
+    const [pending, setPending] = useState<{ project: ProjectFile; source: File } | null>(null);
     const [menuOpen, setMenuOpen] = useState(false);
     /** The name being typed; null while it shows as a title. */
     const [draft, setDraft] = useState<string | null>(null);
@@ -73,19 +88,19 @@ export default function ProjectMenu({
     }, [pending]);
     // Opening names the likely cause; saving keeps the general message.
     const error = (e: unknown, fallback: 'error' | 'openError' = 'error') =>
-        setStatus(
-            e instanceof Error && ['version', 'tooLarge', 'imageTooLarge'].includes(e.message)
-                ? e.message
-                : fallback
-        );
-    async function save() {
+        setStatus({ failure: projectProblem(e) ?? fallback });
+    async function save(options?: { elsewhere?: boolean }) {
         if (running.current || disabled || !canSave) return;
         running.current = true;
         setBusy(true);
         setStatus(null);
         try {
-            if (await onSave()) setStatus('saved');
+            const saved = await onSave(options);
+            if (saved) {
+                setStatus(saved.folder === null ? { note: 'saved' } : { savedTo: saved.folder });
+            }
         } catch (e) {
+            console.warn('Project could not be saved', e);
             error(e);
         } finally {
             running.current = false;
@@ -98,7 +113,7 @@ export default function ProjectMenu({
         setBusy(true);
         setStatus(null);
         try {
-            setPending(await decodeProject(file));
+            setPending({ project: await decodeProject(file), source: file });
         } catch (e) {
             console.warn('Project could not be opened', e);
             error(e, 'openError');
@@ -113,9 +128,9 @@ export default function ProjectMenu({
         setBusy(true);
         setStatus(null);
         try {
-            await onRestore(pending);
+            await onRestore(pending.project, pending.source);
             setPending(null);
-            setStatus('opened');
+            setStatus({ note: 'opened' });
         } catch (e) {
             console.warn('Project could not be opened', e);
             setPending(null);
@@ -125,13 +140,8 @@ export default function ProjectMenu({
             setBusy(false);
         }
     }
-    const failed =
-        !busy &&
-        (status === 'error' ||
-            status === 'openError' ||
-            status === 'imageTooLarge' ||
-            status === 'tooLarge' ||
-            status === 'version');
+    const failure = !busy && status && 'failure' in status ? status.failure : null;
+    const failed = failure !== null;
     const inHeader = placement === 'header';
     const passing = inHeader && !busy && !failed && status !== null;
     useEffect(() => {
@@ -185,7 +195,11 @@ export default function ProjectMenu({
                     inHeader && (failed ? 'flex-1 leading-5' : 'min-w-0 truncate')
                 )}
             >
-                {t(`project.${busy ? 'busy' : status}`)}
+                {busy || !status
+                    ? t('project.busy')
+                    : 'savedTo' in status
+                      ? t('project.savedTo', { folder: status.savedTo })
+                      : t(`project.${'failure' in status ? status.failure : status.note}`)}
             </p>
         ) : null;
 
@@ -282,6 +296,18 @@ export default function ProjectMenu({
                                 {shortcutKeys.save}
                             </kbd>
                         </button>
+                        {folder !== null && (
+                            <button
+                                type="button"
+                                className={MENU_ITEM}
+                                disabled={saveDisabled}
+                                data-testid="project-save-as"
+                                onClick={() => choose(() => void save({ elsewhere: true }))}
+                            >
+                                <SaveAll className="h-4 w-4 shrink-0" aria-hidden />
+                                {t('project.saveAs')}
+                            </button>
+                        )}
                         <button
                             type="button"
                             className={MENU_ITEM}
@@ -322,9 +348,39 @@ export default function ProjectMenu({
                     if (file && !busy && !disabled) void open(file);
                 }}
             />
-            {inHeader && failed ? (
-                <div className="absolute left-0 top-full z-50 mt-2 flex w-80 items-start gap-2 rounded-md border border-destructive/50 bg-popover p-3 shadow-lg">
-                    {message}
+            {failure !== null ? (
+                <div
+                    className={cn(
+                        'flex items-start gap-2 rounded-md border border-destructive/50 bg-popover p-3',
+                        inHeader && 'absolute left-0 top-full z-50 mt-2 w-80 shadow-lg'
+                    )}
+                >
+                    <div className="min-w-0 flex-1 space-y-2">
+                        {message}
+                        {failure.startsWith('folder') && (
+                            <div className="flex flex-wrap gap-2">
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={saveDisabled}
+                                    onClick={() => void save({ elsewhere: true })}
+                                >
+                                    {t('project.saveAs')}
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => {
+                                        void onChooseFolder().then(
+                                            (chosen) => chosen && setSaveRequested(true)
+                                        );
+                                    }}
+                                >
+                                    {t('project.chooseFolder')}
+                                </Button>
+                            </div>
+                        )}
+                    </div>
                     <Button
                         variant="ghost"
                         size="icon"
@@ -352,7 +408,7 @@ export default function ProjectMenu({
                     <div className="flex flex-col space-y-2 pr-8 text-left">
                         <h2 className="text-lg font-semibold">
                             {t('project.openTitle', {
-                                name: pending.state.name || t('project.untitled'),
+                                name: pending.project.state.name || t('project.untitled'),
                             })}
                         </h2>
                         <p className="text-sm text-muted-foreground">{t('project.replace')}</p>

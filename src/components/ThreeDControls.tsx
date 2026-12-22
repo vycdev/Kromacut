@@ -55,6 +55,7 @@ import {
 import type { DesktopFileRequest } from '../lib/desktopFileInbox';
 import type { RestorePoint, RestoreRequest } from '../lib/keptResults';
 import { printInstructionSettings } from '../lib/printInstructionSettings';
+import { recommendedStrength } from '../lib/printProfile';
 import { DesktopProfileImport } from './DesktopProfileImport';
 
 // Re-export types for backward compatibility
@@ -170,6 +171,7 @@ export default function ThreeDControls({
         slicerFirstLayerHeight,
         pixelSize,
         smoothMeshingStrength,
+        printProfile,
         paintMode,
         autoPaintMaxHeight,
         enhancedColorMatch,
@@ -464,12 +466,14 @@ export default function ThreeDControls({
                     regionStacks,
                     multiHeadMode,
                     smoothMeshingStrength,
+                    printProfile,
                 },
                 builtFillerSummary
             ),
         [
             builtState,
             builtFillerSummary,
+            printProfile,
             paintMode,
             autoPaintResult,
             colorOrder,
@@ -1245,6 +1249,7 @@ export default function ThreeDControls({
                     }
                     filler={instructionFiller}
                     baseLayer={instructionBaseLayer}
+                    strength={recommendedStrength(printProfile?.settings)}
                     builtPlanKey={builtPlanKey}
                     openRequest={instructionsRequest}
                 />

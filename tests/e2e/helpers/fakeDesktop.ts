@@ -57,7 +57,7 @@ function installFakeDesktopRuntime() {
         },
     };
     desktop.handle('get_app_version', () => '4.1.0');
-    desktop.handle(['check_for_updates', 'take_opened_file'], () => null);
+    desktop.handle(['check_for_updates', 'take_opened_file', 'project_folder'], () => null);
     // Native saves stream into a temporary sibling, then replace the chosen file with it.
     desktop.handle('begin_safe_file_save', ({ path }: { path: string }) =>
         path.replace(/[^\\/]+$/, (name) => `.${name}.kromacut-tmp`)

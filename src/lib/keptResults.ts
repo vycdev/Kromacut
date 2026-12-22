@@ -12,6 +12,7 @@ import type {
 import type { BuiltPictureSummary } from './builtPicture.ts';
 import { BUILD_SETTING_KEYS } from './buildSettings.ts';
 import { toHex6 } from './colorUtils.ts';
+import { samePrintProfile } from './printProfile.ts';
 import {
     instructionHeadSchedule,
     instructionSwapPlan,
@@ -149,6 +150,7 @@ export function differentBuildSettings(
         if (NOT_BUILT.has(key)) return false;
         const parent = DEPENDS_ON[key];
         if (parent && !a[parent] && !b[parent]) return false;
+        if (key === 'printProfile') return !samePrintProfile(a.printProfile, b.printProfile);
         return key === 'filaments'
             ? a.filaments.length !== b.filaments.length ||
                   a.filaments.some((filament, index) => !sameFilament(filament, b.filaments[index]))

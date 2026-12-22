@@ -125,7 +125,12 @@ const SETTING_LABELS = {
     multiHeadColorMode: 'multiHead.colorGrouping',
     fillerFilamentId: 'autoPaintTab.hiddenMaterial',
     baseFilamentId: 'autoPaintTab.baseLayer',
-} as const satisfies Partial<Record<keyof BuildSettings, string>>;
+    printProfile: 'printProfile.choose',
+} as const satisfies Record<
+    // Kept results are all Auto-paint builds, and the wedge's layer height never reaches one.
+    Exclude<keyof BuildSettings, 'paintMode' | 'calibrationLayerHeight'>,
+    string
+>;
 
 const CHOICE_LABELS = {
     smoothMeshingStrength: {
@@ -233,6 +238,8 @@ function DifferentSettings({
                 return filamentName(settings.fillerFilamentId, t('autoPaintTab.fillerAuto'));
             case 'baseFilamentId':
                 return filamentName(settings.baseFilamentId, t('autoPaintTab.baseNone'));
+            case 'printProfile':
+                return settings.printProfile?.name ?? t('printProfile.none');
             case 'smoothMeshingStrength':
                 return t(CHOICE_LABELS[key][settings[key]]);
             case 'optimizerAlgorithm':
@@ -374,7 +381,10 @@ export default function CompareResults({
     };
 
     // Any changed setting counts, also one Auto-paint does not depend on, such as pixel size.
-    const outdated = !!now && differentBuildSettings(settings, now.settings).length > 0;
+    // A print profile only changes the download.
+    const outdated =
+        !!now &&
+        differentBuildSettings(settings, now.settings).some((key) => key !== 'printProfile');
     const inUse =
         currentKept === selected && !differentBuildSettings(settings, selected.settings).length;
     return (
