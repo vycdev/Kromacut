@@ -223,7 +223,7 @@ export function useProfileManager({
     }, [filaments, activeProfile, isDirty]);
 
     const mutateActiveAppearance = useCallback(
-        <T>(
+        <T,>(
             /** The errors each failure throws. */
             messages: {
                 missing: MessageCode;
@@ -290,12 +290,7 @@ export function useProfileManager({
                     storage: messageCode('messages:profiles.proofRecordFailed'),
                 },
                 (owner) => ({
-                    appearance: setPaletteTargetResponse(
-                        owner.appearance,
-                        proofId,
-                        column,
-                        response
-                    ),
+                    appearance: setPaletteTargetResponse(owner.appearance, proofId, column, response),
                     result: undefined,
                 })
             ),
