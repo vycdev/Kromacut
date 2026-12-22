@@ -519,6 +519,7 @@ function App(): React.ReactElement | null {
         autoPaintActive: false,
         available: false,
         modelOutdated: false,
+        outdatedBy: [],
         canRebuild: false,
     });
     const [resultsHost, setResultsHost] = useState<HTMLDivElement | null>(null);
@@ -1919,6 +1920,9 @@ function App(): React.ReactElement | null {
                                                         previewSwitchShown &&
                                                         autoPaintPaneStatus.modelOutdated ? (
                                                             <ModelOutdatedChip
+                                                                changes={
+                                                                    autoPaintPaneStatus.outdatedBy
+                                                                }
                                                                 canRebuild={
                                                                     autoPaintPaneStatus.canRebuild
                                                                 }

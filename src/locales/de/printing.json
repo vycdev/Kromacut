@@ -459,6 +459,7 @@
     "outdatedTabHint": "Das 3D-Modell wurde vor dem neuesten Autofärbungsergebnis erstellt.",
     "outdatedChip": "Veraltet · vor der neuesten Autofärbung erstellt",
     "outdatedShort": "Veraltet",
+    "outdatedChanges": "Seit dem Erstellen geändert: {{changes}}",
     "rebuild": "Neu erstellen",
     "onThisPage": "Auf dieser Seite",
     "eyebrow": "Autofärbungsergebnis",

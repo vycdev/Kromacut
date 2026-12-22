@@ -491,6 +491,7 @@
     "outdatedTabHint": "O modelo 3D foi gerado antes do último resultado da Pintura automática.",
     "outdatedChip": "Desatualizado · anterior à última Pintura automática",
     "outdatedShort": "Desatualizado",
+    "outdatedChanges": "Alterado desde a criação: {{changes}}",
     "rebuild": "Gerar de novo",
     "onThisPage": "Nesta página",
     "eyebrow": "Resultado da Pintura automática",

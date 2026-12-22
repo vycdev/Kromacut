@@ -156,6 +156,7 @@ test('@smoke Auto-paint results live in the right pane and an outdated model sta
     await expect(maxHeight).toHaveValue('0.6');
     await maxHeight.blur();
     await expect(page.getByTestId('model-outdated-chip')).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByTestId('model-outdated-changes')).toHaveText('Max height');
     await expect(page.getByTestId('preview-view-model')).toHaveAttribute('data-state', 'active');
     await expectModelUnobstructed(page);
 });
