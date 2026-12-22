@@ -101,7 +101,7 @@ For 3MF, review material or filament assignments in your slicer. Kromacut preser
 
 For STL, no filament color assignments are carried in the file. Use the **Print instructions** for filament swaps.
 
-Auto-paint's Simulated view shows estimated blends; slicers normally show physical filament colors. Toggle Kromacut to **Physical** for the assignment check, then inspect the actual spool mapping. Neither view is proof of the final printed color.
+Auto-paint's **Blended colors** view shows estimated blends; slicers normally show physical filament colors. Toggle Kromacut to **Filament colors** for the assignment check, then inspect the actual spool mapping. Neither view is proof of the final printed color.
 
 ## The slicer does not open
 

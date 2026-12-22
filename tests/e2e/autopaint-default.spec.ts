@@ -94,7 +94,7 @@ test('@smoke the empty Auto-paint list downloads a community profile', async ({ 
     await expect(page.getByTestId('print-instructions-pending')).toBeVisible();
     await expect(page.getByText(/did not produce a valid stack/)).toHaveCount(0);
     // Nothing is built, so there is no model to recolor.
-    await expect(page.getByTestId('preview-color-mode-toggle')).toHaveCount(0);
+    await expect(page.getByTestId('preview-color-mode-trigger')).toHaveCount(0);
 
     await empty.getByRole('button', { name: 'Browse community profiles' }).click();
     const dialog = page.getByTestId('community-profiles-dialog');

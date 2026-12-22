@@ -276,7 +276,19 @@
         "layerRange": "レイヤー{{from}}–{{to}}/{{total}}",
         "imageInset": "2D画像",
         "showImage": "2D画像を表示",
-        "hideImage": "2D画像を非表示"
+        "hideImage": "2D画像を非表示",
+        "quickViews": "クイックビュー",
+        "view": {
+            "tilted": "斜め",
+            "top": "上面",
+            "front": "正面"
+        },
+        "fullScreen": "全画面表示",
+        "exitFullScreen": "全画面表示を終了",
+        "previousLayer": "1レイヤー戻る",
+        "nextLayer": "1レイヤー進む",
+        "enlargeImage": "2D画像を拡大",
+        "closeImage": "2D画像を閉じる"
     },
     "printSettingsCard": {
         "3DPrintSettings": "3D印刷設定",
@@ -450,12 +462,18 @@
         "rebuild": "再作成",
         "onThisPage": "このページの内容",
         "eyebrow": "自動ペイントの結果",
-        "headline": {
-            "high": "結果の信頼度：{{quality}}（確実性：高）",
-            "medium": "結果の信頼度：{{quality}}（確実性：中）",
-            "low": "結果の信頼度：{{quality}}（確実性：低）"
+        "headline": "{{match}}（{{calibration}}）",
+        "match": {
+            "excellent": "非常に良い一致",
+            "good": "良い一致",
+            "fair": "普通の一致",
+            "low": "低い一致"
         },
-        "headlineUnknown": "結果の信頼度：{{quality}}",
+        "calibrated": {
+            "none": "未校正",
+            "partly": "一部校正済み",
+            "well": "十分に校正済み"
+        },
         "summaryAllSimulated_other": "色予測（{{count}}件）はすべてシミュレーションのため、校正するまで実際の印刷の見え方は不確かです。",
         "summarySomeSimulated": "色予測{{total}}件のうち{{simulated}}件はシミュレーションで、残りは実測に基づいています。",
         "summaryMeasured": "すべての色予測が実測に基づいています。",
@@ -504,6 +522,12 @@
         "turnOn": "オンにする",
         "turnOnEnhanced": "高度な色合わせをオンにする",
         "colorsHintShort": "目標 · 予測 · 誤差",
-        "source": "根拠"
+        "source": "根拠",
+        "noMeasurements": "まだ測定値がありません。配色見本を印刷すると追加できます。",
+        "sortColors": "色の並べ替え",
+        "sort": {
+            "area": "面積が大きい順",
+            "worst": "差が大きい順"
+        }
     }
 }

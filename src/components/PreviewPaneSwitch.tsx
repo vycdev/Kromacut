@@ -28,7 +28,7 @@ export default function PreviewPaneSwitch({
                     data-testid="preview-view-model"
                     aria-controls={PREVIEW_PANE_IDS.model}
                     title={modelOutdated ? outdatedHint : t('autoPaintResults.viewModel')}
-                    className="relative gap-1.5"
+                    className="relative gap-1.5 max-[350px]:px-2"
                 >
                     <Box className="h-3.5 w-3.5" aria-hidden />
                     <span className="@max-[32rem]:sr-only">{t('autoPaintResults.viewModel')}</span>
@@ -49,7 +49,7 @@ export default function PreviewPaneSwitch({
                     data-testid="preview-view-results"
                     aria-controls={PREVIEW_PANE_IDS.results}
                     title={t('autoPaintResults.viewResults')}
-                    className="gap-1.5"
+                    className="gap-1.5 max-[350px]:px-2"
                 >
                     <ChartColumn className="h-3.5 w-3.5" aria-hidden />
                     <span className="@max-[32rem]:sr-only">

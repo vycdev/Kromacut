@@ -42,7 +42,7 @@ Abra o menu de transferência 3D e escolha:
 
 O 3MF preserva as cores físicas dos filamentos na pintura automática quando possível. Verifique sempre as atribuições no laminador antes de imprimir.
 
-Uma vista automática pode mostrar dezenas de misturas de poucas bobinas. O 3MF atribui esses filamentos reais às camadas, não um material por mistura. A vista normal do laminador pode diferir de **Simuladas** sem atribuições erradas. Compare com **Físicas** ao verificar materiais.
+Uma vista automática pode mostrar dezenas de misturas de poucas bobinas. O 3MF atribui esses filamentos reais às camadas, não um material por mistura. A vista normal do laminador pode diferir de **Cores misturadas** sem atribuições erradas. Compare com **Cores dos filamentos** ao verificar materiais.
 
 STL não contém cores nem atribuições automáticas de bobinas. Use o plano copiado com os controlos de troca do laminador. Um 3MF é ainda um modelo, não G-code pronto: escolha impressora, bico, perfis, temperaturas e velocidades, e depois lamine. Um modelo muito detalhado, como uma fotografia grande com muitas cores, pode ser demasiado detalhado para STL; transfira antes o 3MF.
 
