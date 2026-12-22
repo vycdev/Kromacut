@@ -617,14 +617,13 @@ test('@smoke a new image asks before replacing unsaved changes', async ({ page }
 
     await resizeToHalf(page);
     await expect(size('7×4')).toBeVisible();
-    // While cropping the project can't be saved: the dialog says so and offers only the others.
+    // A new image ends cropping, so the project can still be saved first.
     await page.getByRole('button', { name: 'Crop', exact: true }).click();
     await input.setInputFiles(await image(page, 9, 9));
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Save project…', exact: true })).toBeDisabled();
-    await expect(dialog).toContainText("The project can't be saved right now");
+    await expect(dialog.getByRole('button', { name: 'Save project…', exact: true })).toBeEnabled();
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
-    await page.getByRole('button', { name: 'Cancel crop', exact: true }).click();
+    await expect(page.getByTestId('crop-options')).toHaveCount(0);
     await expect(size('7×4')).toBeVisible();
 
     // Remove image keeps the undo steps, so they still count as unsaved.
