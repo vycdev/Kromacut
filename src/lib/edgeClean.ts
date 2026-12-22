@@ -130,10 +130,33 @@ export function labOf(rgb: number): [number, number, number] {
 }
 
 /** Lab triplets for a palette, flattened: [L0, a0, b0, L1, …]. */
-export function paletteLab(palette: readonly number[]): Float64Array {
+export function paletteLab(palette: ArrayLike<number>): Float64Array {
     const lab = new Float64Array(palette.length * 3);
     for (let c = 0; c < palette.length; c++) lab.set(labOf(palette[c]), c * 3);
     return lab;
+}
+
+/**
+ * The color each color folds into: the most common one within `maxDeltaE` of it, or itself.
+ * `distance` gives the ΔE between two palette colors.
+ */
+export function foldNearDuplicates(
+    count: ArrayLike<number>,
+    distance: (a: number, b: number) => number,
+    maxDeltaE = EDGE_CLEAN_DEFAULTS.duplicateDeltaE
+): Int32Array {
+    const order = Array.from({ length: count.length }, (_, i) => i).sort(
+        (a, b) => count[b] - count[a] || a - b
+    );
+    const into = new Int32Array(count.length).fill(-1);
+    for (const c of order) {
+        if (into[c] >= 0) continue;
+        into[c] = c;
+        for (const d of order) {
+            if (into[d] < 0 && distance(c, d) < maxDeltaE) into[d] = c;
+        }
+    }
+    return into;
 }
 
 // [dx, dy, step length]
@@ -204,26 +227,8 @@ export function analyzeEdges(
 
     // 0. Fold near-duplicates into the more common color.
     let idx = image.idx;
-    const foldedInto = Int32Array.from({ length: P }, (_, i) => i);
-    {
-        const order = Array.from({ length: P }, (_, i) => i).sort(
-            (a, b) => count[b] - count[a] || a - b
-        );
-        const rep = new Int32Array(P).fill(-1);
-        let folded = false;
-        for (const c of order) {
-            if (rep[c] >= 0) continue;
-            rep[c] = c;
-            for (const d of order) {
-                if (rep[d] < 0 && dE(c, d) < o.duplicateDeltaE) {
-                    rep[d] = c;
-                    folded = true;
-                }
-            }
-        }
-        if (folded) idx = idx.map((v) => (v < 0 ? v : rep[v]));
-        foldedInto.set(rep);
-    }
+    const foldedInto = foldNearDuplicates(count, dE, o.duplicateDeltaE);
+    if (foldedInto.some((into, c) => into !== c)) idx = idx.map((v) => (v < 0 ? v : foldedInto[v]));
 
     // 1. Interior pixels, core colors and solid pixels.
     const foldedCount = new Int32Array(P);
