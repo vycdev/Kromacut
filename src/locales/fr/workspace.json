@@ -327,6 +327,7 @@
     "chooseSlicer": "Choisir le logiciel de découpe…",
     "chooseSlicerHint": "Changer ou oublier le logiciel de découpe utilisé par « Ouvrir dans le logiciel de découpe »",
     "toggleCheckerboard": "Afficher ou masquer le damier",
+    "histogram": "Histogramme",
     "chooseFile": "Choisir un fichier",
     "removeImage": "Retirer l’image",
     "changeToolColor": "Changer la couleur de l’outil",

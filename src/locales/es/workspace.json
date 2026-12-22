@@ -327,6 +327,7 @@
     "chooseSlicer": "Elegir laminador…",
     "chooseSlicerHint": "Cambia u olvida el laminador que usa «Abrir en el laminador»",
     "toggleCheckerboard": "Mostrar u ocultar el damero",
+    "histogram": "Histograma",
     "chooseFile": "Elegir archivo",
     "removeImage": "Quitar imagen",
     "changeToolColor": "Cambiar el color de la herramienta",

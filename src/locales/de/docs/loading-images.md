@@ -25,6 +25,7 @@ Kromacut startet ohne Bild; die Bildwerkzeuge erscheinen, sobald eines geladen i
 | Ziehen mit linker Maustaste | Verschiebt den Ausschnitt, wenn kein Retuschierwerkzeug aktiv ist. |
 | Ziehen mit mittlerer Maustaste | Verschiebt den Ausschnitt auch bei aktivem Retuschierwerkzeug. |
 | Schachbrett umschalten | Zeigt ein Muster hinter transparenten Pixeln. Es gehört nicht zum Bild oder Druck. Bei Bildern mit transparenten Bereichen ist es von selbst eingeschaltet. |
+| Histogramm | Zeigt, wie sich Rot, Grün und Blau des Bildes verteilen, links dunkel und rechts hell, mit einer weißen Linie für die Helligkeit. Es folgt den Bildanpassungen und lässt transparente Pixel aus. |
 | Bildgrößenanzeige | Zeigt die Pixelabmessungen und die Druckgröße des sichtbaren Bereichs bei der aktuellen **Pixelgröße**. |
 | Original | Gedrückt halten, um statt deiner Bearbeitungen das geöffnete Bild zu sehen. Erscheint nach der ersten Bearbeitung und verändert nichts. |
 | Zoom-Prozentwert | Öffnet ein Menü mit 50 % bis 400 %, **Einpassen** und **Pixelraster**, das ab 800 % Zoom Linien zwischen den Pixeln zeichnet. |

@@ -323,6 +323,7 @@
         "chooseSlicer": "选择切片软件…",
         "chooseSlicerHint": "更改或清除“在切片软件中打开”所用的切片软件",
         "toggleCheckerboard": "切换棋盘格背景",
+        "histogram": "直方图",
         "chooseFile": "选择文件",
         "removeImage": "移除图像",
         "changeToolColor": "更改工具颜色",

@@ -323,6 +323,7 @@
         "chooseSlicer": "スライサーを選択…",
         "chooseSlicerHint": "「スライサーで開く」で使うスライサーを変更、または設定を解除します",
         "toggleCheckerboard": "市松模様の表示を切り替え",
+        "histogram": "ヒストグラム",
         "chooseFile": "ファイルを選択",
         "removeImage": "画像を削除",
         "changeToolColor": "ツールの色を変更",

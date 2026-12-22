@@ -327,6 +327,7 @@
     "chooseSlicer": "Escolher laminador…",
     "chooseSlicerHint": "Alterar ou esquecer o laminador usado por «Abrir no laminador»",
     "toggleCheckerboard": "Mostrar ou ocultar o quadriculado",
+    "histogram": "Histograma",
     "chooseFile": "Escolher ficheiro",
     "removeImage": "Remover imagem",
     "changeToolColor": "Alterar a cor da ferramenta",

@@ -25,6 +25,7 @@ Kromacut empieza sin imagen y las herramientas de imagen aparecen al cargar una.
 | Arrastre izquierdo | Desplaza cuando no hay una herramienta de retoque activa. |
 | Arrastre central | Desplaza incluso con una herramienta de retoque activa. |
 | Activar cuadriculado | Muestra un patrón detrás de los píxeles transparentes. No forma parte de la imagen ni de la impresión. Se activa solo en imágenes con partes transparentes. |
+| Histograma | Muestra cómo se reparten el rojo, el verde y el azul de la imagen, de oscuro a la izquierda a claro a la derecha, con una línea blanca para el brillo. Sigue los ajustes y omite los píxeles transparentes. |
 | Insignia de tamaño | Muestra las dimensiones en píxeles y el tamaño de impresión de la zona visible con el **Tamaño de píxel** actual. |
 | Original | Mantén pulsado para ver la imagen que abriste en lugar de tus ediciones. Aparece tras la primera edición y no cambia nada. |
 | Porcentaje de zoom | Abre un menú con valores del 50 % al 400 %, **Ajustar** y **Cuadrícula de píxeles**, que dibuja líneas entre los píxeles desde el 800 % de zoom. |

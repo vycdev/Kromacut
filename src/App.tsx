@@ -45,6 +45,7 @@ import { useRoundEdgesTool } from './hooks/useRoundEdgesTool';
 import { sampleCanvasPixels, useEscapeKey } from './hooks/canvasTools';
 import { autoLight } from './lib/autoLight';
 import { AdjustmentsPanel } from './components/AdjustmentsPanel';
+import { CanvasHistogram, type CanvasHistogramHandle } from './components/CanvasHistogram';
 import { DeditherPanel } from './components/DeditherPanel';
 import { ToolsCard } from './components/ToolsCard';
 import { NozzlePreviewPanel } from './components/NozzlePreviewPanel';
@@ -80,6 +81,7 @@ import { useImageHistoryShortcuts } from './hooks/useImageHistoryShortcuts';
 import { useCanvasShortcuts } from './hooks/useCanvasShortcuts';
 import { historyStepName, historyTimeline, type HistoryStepName } from './lib/historyTimeline';
 import { pixelGridPreference } from './lib/pixelGridPreference';
+import { histogramPreference } from './lib/histogramPreference';
 import { BRUSH_SIZE, TEXT_SIZE } from './lib/touchup';
 import type { CropShape } from './lib/cropBox';
 import { useImageCanvas } from './hooks/useImageCanvas';
@@ -364,6 +366,14 @@ function App(): React.ReactElement | null {
     };
     const [pixelGrid, setPixelGrid] = useState(pixelGridPreference.get);
     useEffect(() => pixelGridPreference.subscribe(setPixelGrid), []);
+    const [showHistogram, setShowHistogram] = useState(histogramPreference.get);
+    useEffect(() => histogramPreference.subscribe(setShowHistogram), []);
+    const histogramRef = useRef<CanvasHistogramHandle | null>(null);
+    // Straight to the histogram: a slider step must not render the whole app.
+    const followSliders = useCallback(
+        (vals: Record<string, number>) => histogramRef.current?.follow(vals),
+        []
+    );
     const [isCropMode, setIsCropMode] = useState(false);
     const [cropShape, setCropShape] = useState<CropShape>('free');
     const [hasValidCropSelection, setHasValidCropSelection] = useState(false);
@@ -1299,6 +1309,8 @@ function App(): React.ReactElement | null {
             onSaveCrop={imageActions.saveCrop}
             onCancelCrop={imageActions.cancelCrop}
             onToggleCheckerboard={() => setCheckerboardChoice(!showCheckerboard)}
+            showHistogram={showHistogram}
+            onToggleHistogram={() => histogramPreference.save(!showHistogram)}
             onPickFile={() => inputRef.current?.click()}
             pickFileDisabled={imageEditBusy}
             onClear={() => {
@@ -1479,6 +1491,7 @@ function App(): React.ReactElement | null {
                                                             canvasPreviewRef.current?.redraw()
                                                         );
                                                     }}
+                                                    onLive={followSliders}
                                                     onBake={imageActions.bakeAdjustments}
                                                     getAutoLight={() => {
                                                         const pixels =
@@ -1733,6 +1746,21 @@ function App(): React.ReactElement | null {
                                                 roundEdgesTool.canvasPreview
                                             }
                                             captionPlacement={shapeEdgeTool ? 'bottom' : 'top'}
+                                            histogram={
+                                                showHistogram &&
+                                                imageCanvas && (
+                                                    <CanvasHistogram
+                                                        ref={histogramRef}
+                                                        image={imageCanvas}
+                                                        adjustments={adjustments}
+                                                        toolOptionsOpen={
+                                                            isCropMode ||
+                                                            !!touchUpTool ||
+                                                            !!shapeEdgeTool
+                                                        }
+                                                    />
+                                                )
+                                            }
                                         />
                                         {/* Hidden while a stored session is restored, so it never flashes. */}
                                         {showStartScreen && (
