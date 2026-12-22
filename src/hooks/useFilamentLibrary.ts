@@ -20,6 +20,7 @@ import {
     applyLibraryEdits,
     editLibraryFilament,
     filamentKey,
+    findLibraryFilament,
     sameFilament,
     withFilaments,
     type FilamentIdentity,
