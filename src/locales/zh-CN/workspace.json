@@ -275,6 +275,7 @@
         "resizeTextBox": "调整文本框尺寸",
         "imageDimensions": "{{width}} × {{height}} px",
         "zoom": "缩放",
+        "previewHeight": "预览高度",
         "zoomIn": "放大",
         "zoomOut": "缩小",
         "fit": "使图像适合视图",

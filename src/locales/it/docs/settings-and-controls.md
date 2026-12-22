@@ -36,7 +36,7 @@ Gli avvisi possono includere testo formattato, link e immagini. Quando viene car
 
 ## Modalità dell’area di lavoro
 
-Usa **Immagine 2D** e **Modello 3D** per passare dalla preparazione dell’immagine alla generazione del modello. Sui telefoni sono abbreviati in **2D** e **3D**.
+Usa **Immagine 2D** e **Modello 3D** per passare dalla preparazione dell’immagine alla generazione del modello. Sui telefoni sono abbreviati in **2D** e **3D**. Sui telefoni, trascina la maniglia sotto l’immagine per renderla più alta o più bassa. Toccala due volte per tornare all’altezza iniziale.
 
 Il separatore verticale è trascinabile. Allarga il pannello sinistro per dettagli o l’anteprima per l’ispezione.
 

@@ -36,7 +36,7 @@ Mitteilungen können formatierten Text, Links und Bilder enthalten. Beim Laden e
 
 ## Arbeitsbereichsmodi
 
-Mit **2D-Bild** und **3D-Modell** wechselst du zwischen Bildvorbereitung und Modellerzeugung. Auf Smartphones heißen sie kurz **2D** und **3D**.
+Mit **2D-Bild** und **3D-Modell** wechselst du zwischen Bildvorbereitung und Modellerzeugung. Auf Smartphones heißen sie kurz **2D** und **3D**. Ziehe auf Smartphones am Griff unter dem Bild, um es höher oder niedriger zu machen. Doppeltippen stellt die ursprüngliche Höhe wieder her.
 
 Die vertikale Trennlinie zwischen Steuerbereich und Vorschau lässt sich ziehen. Verbreitere den linken Bereich für detaillierte Einstellungen oder die Vorschau zum Untersuchen von Bild oder Modell.
 

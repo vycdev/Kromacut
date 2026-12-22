@@ -279,6 +279,7 @@
     "resizeTextBox": "Cambiar tamaño del cuadro de texto",
     "imageDimensions": "{{width}} × {{height}} px",
     "zoom": "Zoom",
+    "previewHeight": "Altura de la vista previa",
     "zoomIn": "Acercar",
     "zoomOut": "Alejar",
     "fit": "Ajustar la imagen a la vista",

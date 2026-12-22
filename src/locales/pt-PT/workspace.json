@@ -279,6 +279,7 @@
     "resizeTextBox": "Redimensionar caixa de texto",
     "imageDimensions": "{{width}} × {{height}} px",
     "zoom": "Zoom",
+    "previewHeight": "Altura da pré-visualização",
     "zoomIn": "Ampliar",
     "zoomOut": "Reduzir",
     "fit": "Ajustar a imagem à vista",

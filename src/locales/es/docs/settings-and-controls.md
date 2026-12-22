@@ -36,7 +36,7 @@ Los avisos pueden incluir texto con formato, enlaces e imágenes. Al cargar una 
 
 ## Modos del espacio de trabajo
 
-Usa **Imagen 2D** y **Modelo 3D** para alternar entre preparación de imagen y generación del modelo. En los teléfonos se abrevian como **2D** y **3D**.
+Usa **Imagen 2D** y **Modelo 3D** para alternar entre preparación de imagen y generación del modelo. En los teléfonos se abrevian como **2D** y **3D**. En los teléfonos, arrastra el tirador bajo la imagen para darle más o menos altura. Tócalo dos veces para volver a la altura inicial.
 
 Puedes arrastrar el separador vertical entre controles y vista previa. Amplía el panel izquierdo para trabajar con ajustes detallados o la vista para inspeccionar imagen o modelo.
 

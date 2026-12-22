@@ -271,6 +271,33 @@ test('@smoke the 3D view jumps, steps, enlarges the image, saves a picture and f
     await expect.poll(width).toBe(narrow);
 });
 
+test('@smoke on phones the picture can be dragged taller, and stays so', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openWithImage(page);
+    const handle = page.getByRole('separator', { name: 'Preview height' });
+    const top = async () => (await handle.boundingBox())!.y;
+    const usual = await top();
+    const drag = async (by: number) => {
+        const { x, y, width, height } = (await handle.boundingBox())!;
+        await page.mouse.move(x + width / 2, y + height / 2);
+        await page.mouse.down();
+        await page.mouse.move(x + width / 2, y + height / 2 + by, { steps: 5 });
+        await page.mouse.up();
+    };
+    await drag(100);
+    await expect.poll(top).toBeCloseTo(usual + 100, 0);
+    // The controls keep some room however far it goes.
+    await drag(600);
+    await expect(page.getByTestId('workspace-sidebar')).toBeInViewport({ ratio: 1 });
+    await handle.press('ArrowUp');
+    const set = await top();
+    await page.reload();
+    await expect(page.getByTestId('canvas-zoom')).toBeVisible();
+    await expect.poll(top).toBeCloseTo(set, 0);
+    await handle.dblclick();
+    await expect.poll(top).toBeCloseTo(usual, 0);
+});
+
 test('@smoke phones open Results on request, with the whole screen for them', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openWithImage(page);

@@ -275,6 +275,7 @@
         "resizeTextBox": "テキストボックスのサイズ変更",
         "imageDimensions": "{{width}} × {{height}} px",
         "zoom": "ズーム",
+        "previewHeight": "プレビューの高さ",
         "zoomIn": "拡大",
         "zoomOut": "縮小",
         "fit": "画像を画面に合わせる",
