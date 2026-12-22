@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { BORDER_CHIP_COUNT } from '../hooks/useBorderTool';
 
 /** The image's most used colors as one-click picks for the active tool. */
 export function ToolColorChips({
@@ -12,12 +11,11 @@ export function ToolColorChips({
     onChange: (hex: string) => void;
 }) {
     const { t } = useTranslation('workspace');
-    const chips = colors.slice(0, BORDER_CHIP_COUNT);
-    if (chips.length === 0) return null;
+    if (colors.length === 0) return null;
     // Under the other options where they do not all fit in one row.
     return (
         <div className="order-last flex basis-full items-center gap-1.5 @min-[34rem]:order-none @min-[34rem]:mr-1 @min-[34rem]:basis-auto">
-            {chips.map((hex) => (
+            {colors.map((hex) => (
                 <button
                     key={hex}
                     type="button"
