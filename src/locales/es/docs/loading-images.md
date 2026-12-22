@@ -43,6 +43,8 @@ Haz clic en **Recortar**, elige una forma (**Libre**, **1:1**, **4:3**, **16:9**
 
 Recorta márgenes innecesarios antes de reducir colores para que no compitan con el sujeto por la paleta. El recorte es rectangular; usa transparencia para un fondo irregular.
 
+**Girar o voltear**, junto a **Recortar**, gira la imagen un cuarto de vuelta a la izquierda o a la derecha, o la refleja. Ningún píxel se mezcla y cada giro es un paso de deshacer. El menú queda abierto, así que haz clic dos veces para media vuelta.
+
 ### Redimensionar imagen
 
 La **Escala** va del **1 % al 100 %** y empieza en el **100 %**, que no cambia nada. También puedes escribir un **Ancho** o un **Alto** en píxeles; el otro lado se ajusta solo. La línea sobre **Aplicar** muestra el tamaño antes y después. Haz clic en **Aplicar** para reducir. La flecha vuelve al 100 %; no restaura la imagen.

@@ -12,7 +12,9 @@ import { ariaCommandKey, ariaRedoKeys } from '../lib/shortcutKeys';
 import { BRUSH_SIZE, TEXT_SIZE } from '../lib/touchup';
 import type { CropShape } from '../lib/cropBox';
 import type { HistoryRow } from '../lib/historyTimeline';
+import type { ImageTurn } from '../lib/turnImage';
 import { CropToolOptions } from './CropToolOptions';
+import { TurnImageMenu } from './TurnImageMenu';
 import { HistoryMenu } from './HistoryMenu';
 import type { PreviewColorMode, PreviewRenderMode, ShapeEdgeTool, TouchUpTool } from '@/types';
 import {
@@ -73,6 +75,8 @@ interface PreviewActionsProps {
     onCancelCrop: () => void;
     cropShape?: CropShape;
     onCropShapeChange?: (shape: CropShape) => void;
+    /** Rotates or mirrors the 2D image. */
+    onTurnImage?: (turn: ImageTurn) => void;
     showCheckerboard?: boolean;
     onToggleCheckerboard: () => void;
     onPickFile: () => void;
@@ -485,6 +489,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     onCancelCrop,
     cropShape = 'free',
     onCropShapeChange,
+    onTurnImage,
     showCheckerboard = false,
     onToggleCheckerboard,
     onPickFile,
@@ -783,6 +788,17 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                     >
                         <Crop className="w-4 h-4" />
                     </Button>
+                ),
+            ],
+            [
+                'turn',
+                mode === '2d' && hasImage && !isCropMode && onTurnImage && (
+                    <TurnImageMenu
+                        disabled={!imageAvailable}
+                        onTurn={onTurnImage}
+                        className={TOOL_BTN}
+                        itemClassName={MENU_ITEM_CLS}
+                    />
                 ),
             ],
             [

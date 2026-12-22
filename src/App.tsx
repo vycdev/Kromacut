@@ -82,6 +82,7 @@ import { historyStepName, historyTimeline, type HistoryStepName } from './lib/hi
 import { pixelGridPreference } from './lib/pixelGridPreference';
 import { BRUSH_SIZE, TEXT_SIZE } from './lib/touchup';
 import type { CropShape } from './lib/cropBox';
+import type { ImageTurn } from './lib/turnImage';
 import { useImageCanvas } from './hooks/useImageCanvas';
 import { useImageSessionRecovery } from './hooks/useImageSessionRecovery';
 import { useImageImport, type ImageImportError } from './hooks/useImageImport';
@@ -151,7 +152,7 @@ import {
 } from './components/ui/alert-dialog';
 import { Button } from './components/ui/button';
 import { Loader, X } from 'lucide-react';
-import { delay } from './lib/yield';
+import { afterNextPaint, delay } from './lib/yield';
 import { BuildSettingsContext, useBuildSettingsStore } from './hooks/useBuildSettings';
 import { createBuildSettings } from './lib/buildSettings';
 import { CornerClose } from './components/ui/corner-close';
@@ -1000,6 +1001,14 @@ function App(): React.ReactElement | null {
         beginEdit: imageActions.beginEdit,
     });
 
+    const turnImage = async (turn: ImageTurn) => {
+        // Leaving Text places what was typed, so it turns with the image.
+        if (touchUpTool === 'text') {
+            setTouchUpTool(null);
+            await afterNextPaint();
+        }
+        imageActions.turnImage(turn);
+    };
     const enterCrop = () => {
         if (!imageSrc || !imageActions.beginEdit()) return;
         setTouchUpTool(null);
@@ -1295,6 +1304,7 @@ function App(): React.ReactElement | null {
             onEnterCrop={enterCrop}
             cropShape={cropShape}
             onCropShapeChange={setCropShape}
+            onTurnImage={(turn) => void turnImage(turn)}
             showCheckerboard={showCheckerboard}
             onSaveCrop={imageActions.saveCrop}
             onCancelCrop={imageActions.cancelCrop}

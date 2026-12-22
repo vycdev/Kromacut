@@ -12,6 +12,7 @@ import { ROUND_EDGES_MAX_RADIUS, ROUND_EDGES_MIN_RADIUS } from './roundEdges.ts'
 import { sha256 } from './sha256.ts';
 import { BORDER_WIDTH_MAX, BORDER_WIDTH_MIN } from './shapeBorder.ts';
 import { SLIDER_DEFS } from './sliderDefs.ts';
+import { IMAGE_TURNS, type ImageTurn } from './turnImage.ts';
 import type { TouchUpTool } from '../types/index.ts';
 
 export type Rgb = readonly [number, number, number];
@@ -40,6 +41,8 @@ export type HistoryOp =
       }
     | { type: 'resize'; width: number; height: number; mode: ResizeMode }
     | { type: 'crop'; x: number; y: number; width: number; height: number }
+    /** A quarter turn or a mirrored image. */
+    | { type: ImageTurn }
     /** Bake adjustments. */
     | { type: 'adjust'; adjustments: Record<string, number> }
     /** Brightness thresholds, on the image with the adjustments live at the time. */
@@ -330,8 +333,10 @@ export function readHistoryOp(value: unknown): HistoryOp | null {
                 return null;
             return { type: 'roundEdges', radius, fillInner, holes, protectThin };
         }
-        default:
-            return null;
+        default: {
+            const turn = IMAGE_TURNS.find((name) => name === op.type);
+            return turn ? { type: turn } : null;
+        }
     }
 }
 

@@ -43,6 +43,8 @@ Klicke auf **Zuschneiden**, wähle eine Form (**Frei**, **1:1**, **4:3**, **16:9
 
 Schneide unerwünschte Ränder vor der Farbreduktion weg, damit sie nicht mit dem Motiv um Palettenfarben konkurrieren. Der Zuschnitt ist rechteckig; verwende Transparenz für einen unregelmäßigen Hintergrund.
 
+**Drehen oder spiegeln** neben **Zuschneiden** dreht das Bild um eine Vierteldrehung nach links oder rechts oder spiegelt es. Dabei wird kein Pixel vermischt, und jede Drehung ist ein eigener Rückgängig-Schritt. Das Menü bleibt offen, für eine halbe Drehung klickst du also zweimal.
+
 ### Bild skalieren
 
 **Maßstab** reicht von **1 % bis 100 %** und beginnt bei **100 %**; dabei ändert sich nichts. Du kannst auch **Breite** oder **Höhe** in Pixeln eingeben, die andere Seite folgt. Die Zeile über **Anwenden** zeigt die Größe vorher und nachher. Klicke zum Verkleinern auf **Anwenden**. Der Rücksetz-Pfeil stellt wieder 100 % ein, nicht das Bild.

@@ -43,6 +43,8 @@ Fai clic su **Ritaglia**, scegli una forma (**Libero**, **1:1**, **4:3**, **16:9
 
 Elimina margini inutili prima di ridurre colori, affinché non competano col soggetto. Il ritaglio è rettangolare; usa trasparenza per uno sfondo irregolare.
 
+**Ruota o capovolgi**, accanto a **Ritaglia**, ruota l’immagine di un quarto di giro a sinistra o a destra, oppure la specchia. Nessun pixel viene mescolato e ogni rotazione è un passaggio di annullamento. Il menu resta aperto: fai clic due volte per mezzo giro.
+
 ### Ridimensionare l’immagine
 
 **Scala** va da **1% a 100%** e parte da **100%**, che non cambia nulla. Puoi anche digitare **Larghezza** o **Altezza** in pixel: l’altro lato si adegua. La riga sopra **Applica** mostra le dimensioni prima e dopo. **Applica** riduce. La freccia torna a 100%, non ripristina l’immagine.

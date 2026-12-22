@@ -43,6 +43,8 @@ Apasă **Decupează**, alege o formă (**Liber**, **1:1**, **4:3**, **16:9** sau
 
 Decupează marginile nedorite înainte de reducerea culorilor, ca să nu concureze cu subiectul pentru paletă. Decuparea este dreptunghiulară; pentru un fundal neregulat folosește transparența.
 
+**Rotește sau oglindește**, lângă **Decupează**, rotește imaginea un sfert de tură la stânga sau la dreapta ori o oglindește. Niciun pixel nu este amestecat, iar fiecare rotire este un pas de anulare. Meniul rămâne deschis, deci dă clic de două ori pentru o jumătate de tură.
+
 ### Redimensionarea imaginii
 
 **Scară** variază de la **1% la 100%** și pornește de la **100%**, care nu schimbă nimic. Poți introduce și o **Lățime** sau o **Înălțime** în pixeli; cealaltă latură se adaptează. Linia de deasupra butonului **Aplică** arată dimensiunea înainte și după. Apasă **Aplică** pentru micșorare. Săgeata de resetare revine la 100%, nu restabilește imaginea.
