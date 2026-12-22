@@ -50,8 +50,9 @@ runs:
           run: |
               packages=(libwebkit2gtk-4.0-dev libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf zsync)
               files=~/.cache/rust-tests-packages
-              # Without package sources apt can only use these files. The names make it fail when one
-              # of these packages is missing, as it does for a missing dependency.
+              # Without package sources apt can only use these files and what the image already has.
+              # The names make it fail when one of these packages is missing, as it does for a
+              # missing dependency.
               if [ "$CACHE_HIT" = true ] && sudo apt-get install -y -o Dir::Etc::sourcelist=/dev/null \
                   -o Dir::Etc::sourceparts=/dev/null "$files"/*.deb "${packages[@]}"; then
                   echo "The Linux packages came from the cache."
