@@ -279,6 +279,9 @@ test('@smoke a library edit in another tab reaches this tab’s filaments', asyn
     const first = await openTab();
     await expect.poll(async () => (await storedLibrary(page)).length).toBe(2);
     const other = await openTab();
+    const hd = (tab: Page) => tab.getByTestId('filament-hd-input').first();
+    await hd(other).fill('0.55');
+    await hd(other).press('Enter');
     await names(other).first().click();
     await field(other, 'Name').fill('Ruby');
     await field(other, 'Name').press('Enter');
@@ -288,7 +291,10 @@ test('@smoke a library edit in another tab reaches this tab’s filaments', asyn
     for (const tab of [first, page]) {
         await expect(names(tab)).toHaveText(['Ruby', 'White']);
         await expect(tab.getByText('Unsaved changes', { exact: true })).toHaveCount(0);
+        await expect(hd(tab)).toHaveValue('0.21');
     }
+    // Following the edit doesn't save these tabs' older settings over that tab's.
+    expect((await storedAutoPaint(page)).filaments[0]).toMatchObject({ name: 'Ruby', td: 0.55 });
     expect((await storedLibrary(page)).map(({ name }) => name)).toEqual(['Ruby', 'White']);
 });
 

@@ -541,7 +541,7 @@ function App(): React.ReactElement | null {
     useLibraryEditsWithoutControls(
         hasMountedThreeDControls,
         buildSettings.filaments,
-        buildSettingsStore.actions.setFilaments
+        buildSettingsStore.actions.followLibrary
     );
     const unsavedProject = useUnsavedProject(
         {
