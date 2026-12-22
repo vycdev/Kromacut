@@ -35,7 +35,7 @@ runs:
         # Caches the cargo registry and src-tauri/target. Pull request runs only restore, so
         # they do not each fill the repository's cache quota. The key names the old rust_tests
         # matrix job rather than each job, so every macOS attempt restores the same cache that
-        # develop saved; the key still differs per OS and architecture.
+        # main saved; the key still differs per OS and architecture.
         - name: Cache cargo
           uses: Swatinem/rust-cache@v2
           with:
