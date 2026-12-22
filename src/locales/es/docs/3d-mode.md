@@ -151,7 +151,9 @@ Fotografía una placa guardada de recetas, verifica su alineación y guarda colo
 
 ## Controles de vista previa
 
-Arrastra con el botón principal para orbitar, usa la rueda para ampliar y el secundario para desplazar. La cámara nunca cambia dimensiones físicas. **Ajustar el modelo a la vista** vuelve a la primera vista. La cuadrícula bajo el modelo tiene cuadros de 10 mm en impresiones de hasta 400 mm. Junto al modelo hay una imagen pequeña de tu imagen 2D; ciérrala con la **✕** y recupérala en la misma esquina.
+Arrastra con el botón principal para orbitar, usa la rueda para ampliar y el secundario para desplazar. La cámara nunca cambia dimensiones físicas. La cuadrícula bajo el modelo tiene cuadros de 10 mm en impresiones de hasta 400 mm. Junto al modelo hay una imagen pequeña de tu imagen 2D; ciérrala con la **✕** y recupérala en la misma esquina.
+
+**Inclinada**, **Superior** y **Frontal** saltan a una vista. Al arrastrar hacia los lados, la impresión gira sobre su cama. **Ajustar el modelo a la vista** ajusta la última vista elegida. El ancho y la profundidad aparecen junto a los bordes de la impresión. **Pantalla completa** oculta los ajustes; pulsa Escape para recuperarlos. Haz clic en la imagen pequeña para ver la imagen 2D en grande sobre el modelo.
 
 La cámara permanece justo fuera del modelo en ambas proyecciones. El zoom ortográfico está limitado para que la cámara también permanezca fuera al cambiar a Perspectiva.
 
@@ -161,16 +163,17 @@ La cámara permanece justo fuera del modelo en ambas proyecciones. El zoom ortog
 | **Sombreado** | Inspeccionar relieve iluminado y forma. | Solo vista; la luz cambia la apariencia del color. |
 | **Transparente** | Ver capas superpuestas. | Solo vista; no vuelve transparente el filamento. |
 | **Alámbrico** | Examinar aristas coloreadas por capa. | Solo vista; no son trayectorias de extrusión. |
-| **Colores de vista previa** | Alternar mezclas simuladas y colores físicos. | Solo vista. Las exportaciones conservan asignaciones reales. |
+| **Colores de vista previa** | Elegir entre los **Colores mezclados** simulados y los **Colores de filamento** físicos. | Solo vista. Las exportaciones conservan asignaciones reales. |
 | **Cambiar cámara** | Perspectiva con profundidad u ortográfica sin acortamiento. | Solo vista. El ángulo de vista y la ampliación se conservan al cambiar de modo. |
 | **Deshacer / Rehacer** | Recorrer historial compartido de imagen. | No deshace campos 3D ni filamentos. Regenera tras cambiar la imagen. |
+| **Guardar una imagen** | Descargar la vista 3D como PNG, sin los controles. | Ninguno. |
 | **Descargar** | Exportar STL o 3MF generado. | Usa el último modelo, no ajustes laterales sin aplicar. |
 
 Se recuerdan el modo de vista y la elección simulada/física. **Colores de vista previa** solo aparece para un modelo generado de pintura automática.
 
 ## Vista previa de capas
 
-Arrastra los controles inferior y superior de la barra inferior para aislar un intervalo de altura. Se ajustan a la cuadrícula de capas. Pasa el puntero por segmentos de material para información de inicio o cambio. **Reproducir capas** apila la impresión capa a capa, y la barra indica la capa actual y su filamento.
+Arrastra los controles inferior y superior de la barra inferior para aislar un intervalo de altura. Se ajustan a la cuadrícula de capas. Pasa el puntero por segmentos de material para información de inicio o cambio. **Reproducir capas** apila la impresión capa a capa, y la barra indica la capa actual y su filamento. Los números bajo la barra son las capas donde cambia el filamento. Las flechas junto a la reproducción avanzan o retroceden una capa.
 
 Enfoca un control y usa las flechas para moverlo una capa impresa cada vez. Mayús+flecha o Re Pág/Av Pág mueve diez capas; Inicio/Fin lleva a un límite del intervalo. Los controles no pueden cruzarse.
 

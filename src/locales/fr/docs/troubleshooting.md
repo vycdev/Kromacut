@@ -101,7 +101,7 @@ Pour le 3MF, vérifiez les affectations de matériaux ou de filaments dans le lo
 
 Le STL ne contient aucune affectation de couleur de filament. Utilisez les **Instructions d’impression** pour les changements.
 
-La vue Simulées de peinture automatique montre des mélanges estimés ; les logiciels de découpe affichent généralement les couleurs des filaments physiques. Passez Kromacut en **Physiques** pour vérifier les affectations, puis contrôlez l’association réelle des bobines. Aucune des deux vues ne prouve la couleur finale imprimée.
+La vue **Couleurs mélangées** de la peinture automatique montre des mélanges estimés ; les logiciels de découpe affichent généralement les couleurs des filaments physiques. Passez Kromacut en **Couleurs des filaments** pour vérifier les affectations, puis contrôlez l’association réelle des bobines. Aucune des deux vues ne prouve la couleur finale imprimée.
 
 ## Le logiciel de découpe ne s’ouvre pas
 

@@ -263,10 +263,6 @@
     "clickTheImageAndStartTyping": "Haz clic en la imagen y empieza a escribir",
     "clickTheImageToPickAColor": "Haz clic en la imagen para tomar un color",
     "3dPreviewView": "Modo de vista previa 3D",
-    "showingPhysicalFilamentColorsSwitchToSimulatedColors": "Se muestran los colores reales de los filamentos; cambiar a colores simulados",
-    "showingSimulatedColorsSwitchToPhysicalFilamentColors": "Se muestran los colores simulados; cambiar a colores reales de los filamentos",
-    "switchPreviewToSimulatedColors": "Cambiar la vista previa a colores simulados",
-    "switchPreviewToPhysicalFilamentColors": "Cambiar la vista previa a colores reales de los filamentos",
     "switchToPerspectiveCamera": "Cambiar a cámara en perspectiva",
     "switchToOrthographicCamera": "Cambiar a cámara ortográfica",
     "undo": "Deshacer",
@@ -300,7 +296,12 @@
     "exportingProgress": "Exportando… {{percent}} %",
     "useColor": "Usar el color {{color}}",
     "pixelSize": "{{size}} px",
-    "border": "Contorno"
+    "border": "Contorno",
+    "blendedColors": "Colores mezclados",
+    "filamentColors": "Colores de filamento",
+    "previewColors": "Colores de la vista previa",
+    "previewColorsTitle": "Colores de la vista previa: {{colors}}",
+    "savePicture": "Guardar una imagen"
   },
   "slicerChooser": {
     "title": "Abrir en el laminador",

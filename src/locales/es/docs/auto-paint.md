@@ -176,13 +176,13 @@ Con la misma semilla, los niveles heurísticos superiores conservan el mejor res
 
 ## Vista de resultados
 
-Cuando la Pintura automática termina el cálculo, el panel derecho muestra un selector **Modelo 3D** / **Resultados**. **Resultados** se abre la primera vez que aparecen resultados, y cada **Generar modelo 3D** vuelve a **Modelo 3D**. Volver a calcular mantiene la vista que elegiste.
+Cuando la Pintura automática termina el cálculo, el panel derecho muestra un selector **Modelo 3D** / **Resultados**. **Resultados** se abre la primera vez que aparecen resultados, y cada **Generar modelo 3D** vuelve a **Modelo 3D**. Volver a calcular mantiene la vista que elegiste. En el móvil, los **Resultados** ocupan toda la pantalla y solo se abren cuando los eliges.
 
 | Sección | Qué muestra |
 | ------- | ----------- |
-| **Resumen** | Una línea sobre la **Confianza del resultado** y la seguridad de Kromacut sobre los colores, además de ΔE medio, certeza y altura del apilamiento. |
+| **Resumen** | Lo bien que coinciden los colores y si están calibrados, además del ΔE medio, la certeza y la altura de la pila. |
 | **Siguiente paso** | Qué hacer a continuación: imprimir una Prueba de paleta para los colores simulados más grandes, completar una prueba de validación o probar otro filamento. **Sugerir el siguiente filamento** también está aquí. |
-| **Colores** | Cada color de la imagen junto a su color de impresión previsto, su ΔE, el origen de la predicción y su proporción de la imagen. El peor color va marcado. |
+| **Colores** | Cada color de la imagen junto a su color de impresión previsto, su ΔE, el origen de la predicción y su proporción de la imagen. El peor color va marcado. Ordena la lista por **Mayor área** o **Peor coincidencia**. |
 | **Típico** / **Percentil 95** / **Peor** | **Típico** es la mediana de ΔE por área de imagen. Como mucho, el 5 % del área de la imagen con predicción está peor que el **Percentil 95**. **Peor** es el peor color individual. |
 | **Zonas de transición** y **Detalles** | Contraídos por defecto. Detalles contiene el desglose de la separación de colores, los factores de la Confianza del resultado, el modelo de apariencia y las estadísticas del optimizador descritas más abajo. |
 

@@ -101,7 +101,7 @@ En 3MF, revisa las asignaciones de materiales o filamentos del laminador. Kromac
 
 STL no incluye asignaciones de color de filamento. Usa las **Instrucciones de impresión** para los cambios.
 
-La vista Simulados muestra mezclas estimadas; los laminadores suelen mostrar colores físicos. Cambia Kromacut a **Físicos** para revisar las asignaciones y después comprueba las bobinas reales. Ninguna vista demuestra el color final impreso.
+La vista **Colores mezclados** muestra mezclas estimadas; los laminadores suelen mostrar colores físicos. Cambia Kromacut a **Colores de filamento** para revisar las asignaciones y después comprueba las bobinas reales. Ninguna vista demuestra el color final impreso.
 
 ## El laminador no se abre
 

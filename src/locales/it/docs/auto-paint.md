@@ -176,13 +176,13 @@ A parità di seme, i livelli euristici superiori conservano il risultato miglior
 
 ## Vista dei risultati
 
-Dopo il calcolo della pittura automatica, il riquadro destro mostra un selettore **Modello 3D** / **Risultati**. **Risultati** si apre la prima volta che compaiono dei risultati e ogni **Crea modello 3D** torna a **Modello 3D**. Un nuovo calcolo mantiene la vista scelta.
+Dopo il calcolo della pittura automatica, il riquadro destro mostra un selettore **Modello 3D** / **Risultati**. **Risultati** si apre la prima volta che compaiono dei risultati e ogni **Crea modello 3D** torna a **Modello 3D**. Un nuovo calcolo mantiene la vista scelta. Sui telefoni i **Risultati** occupano tutto lo schermo e si aprono solo quando li scegli.
 
 | Sezione | Contenuto |
 | ------- | --------- |
-| **Riepilogo** | Una riga sull’**Affidabilità del risultato** e su quanto Kromacut è sicuro dei colori, più ΔE medio, certezza e altezza della pila. |
+| **Riepilogo** | Quanto corrispondono i colori e se sono calibrati, oltre a ΔE medio, certezza e altezza della pila. |
 | **Passo successivo** | Cosa fare dopo: stampare una prova di tavolozza per i colori simulati più estesi, completare una prova di convalida o provare un altro filamento. Qui si trova anche **Suggerisci il prossimo filamento**. |
-| **Colori** | Ogni colore dell’immagine accanto al colore di stampa previsto, con il suo ΔE, l’origine della previsione e la sua quota dell’immagine. Il colore peggiore è contrassegnato. |
+| **Colori** | Ogni colore dell’immagine accanto al colore di stampa previsto, con il suo ΔE, l’origine della previsione e la sua quota dell’immagine. Il colore peggiore è contrassegnato. Ordina l’elenco per **Area maggiore** o **Scarto maggiore**. |
 | **Tipico** / **95° percentile** / **Peggiore** | **Tipico** è il ΔE mediano ponderato per area dell’immagine. Al massimo il 5% dell’area dell’immagine con una previsione è peggiore del **95° percentile**. **Peggiore** è il singolo colore peggiore. |
 | **Zone di transizione** e **Dettagli** | Comprimate per impostazione predefinita. Dettagli contiene il dettaglio della separazione dei colori, i fattori dell’affidabilità del risultato, il modello di aspetto e le statistiche dell’ottimizzatore descritti sotto. |
 

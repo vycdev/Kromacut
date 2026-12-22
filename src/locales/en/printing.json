@@ -278,7 +278,19 @@
         "layerRange": "Layers {{from}}–{{to}} of {{total}}",
         "imageInset": "2D image",
         "showImage": "Show 2D image",
-        "hideImage": "Hide 2D image"
+        "hideImage": "Hide 2D image",
+        "quickViews": "Quick views",
+        "view": {
+            "tilted": "Tilted",
+            "top": "Top",
+            "front": "Front"
+        },
+        "fullScreen": "Full screen",
+        "exitFullScreen": "Exit full screen",
+        "previousLayer": "One layer back",
+        "nextLayer": "One layer forward",
+        "enlargeImage": "Enlarge 2D image",
+        "closeImage": "Close 2D image"
     },
     "printSettingsCard": {
         "3DPrintSettings": "3D print settings",
@@ -452,12 +464,18 @@
         "rebuild": "Rebuild",
         "onThisPage": "On this page",
         "eyebrow": "Auto-paint result",
-        "headline": {
-            "high": "Result confidence: {{quality}} · high certainty",
-            "medium": "Result confidence: {{quality}} · medium certainty",
-            "low": "Result confidence: {{quality}} · low certainty"
+        "headline": "{{match}} · {{calibration}}",
+        "match": {
+            "excellent": "Excellent match",
+            "good": "Good match",
+            "fair": "Fair match",
+            "low": "Poor match"
         },
-        "headlineUnknown": "Result confidence: {{quality}}",
+        "calibrated": {
+            "none": "not calibrated yet",
+            "partly": "partly calibrated",
+            "well": "well calibrated"
+        },
         "summaryAllSimulated_one": "The only color prediction is simulated, so how the print really looks is uncertain until you calibrate.",
         "summaryAllSimulated_other": "All {{count}} color predictions are simulated, so how the print really looks is uncertain until you calibrate.",
         "summarySomeSimulated": "{{simulated}} of {{total}} color predictions are simulated; the rest are based on your measurements.",
@@ -508,6 +526,12 @@
         "turnOn": "Turn on",
         "turnOnEnhanced": "Turn on Enhanced color matching",
         "colorsHintShort": "target · predicted · error",
-        "source": "Source"
+        "source": "Source",
+        "noMeasurements": "No measurements yet. Print a Palette Proof to add some.",
+        "sortColors": "Sort colors",
+        "sort": {
+            "area": "Largest area",
+            "worst": "Worst match"
+        }
     }
 }

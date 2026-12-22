@@ -259,10 +259,6 @@
         "clickTheImageAndStartTyping": "ছবিতে ক্লিক করে লিখতে শুরু করুন",
         "clickTheImageToPickAColor": "রঙ নিতে ছবিতে ক্লিক করুন",
         "3dPreviewView": "3D প্রিভিউ দৃশ্য",
-        "showingPhysicalFilamentColorsSwitchToSimulatedColors": "আসল ফিলামেন্টের রঙ দেখানো হচ্ছে — সিমুলেট করা রঙে যান",
-        "showingSimulatedColorsSwitchToPhysicalFilamentColors": "সিমুলেট করা রঙ দেখানো হচ্ছে — আসল ফিলামেন্টের রঙে যান",
-        "switchPreviewToSimulatedColors": "প্রিভিউতে সিমুলেট করা রঙ দেখান",
-        "switchPreviewToPhysicalFilamentColors": "প্রিভিউতে আসল ফিলামেন্টের রঙ দেখান",
         "switchToPerspectiveCamera": "পার্সপেক্টিভ ক্যামেরায় যান",
         "switchToOrthographicCamera": "অর্থোগ্রাফিক ক্যামেরায় যান",
         "undo": "পূর্বাবস্থায় ফেরান",
@@ -296,7 +292,12 @@
         "exportingProgress": "রপ্তানি হচ্ছে… {{percent}}%",
         "useColor": "{{color}} রঙ ব্যবহার করুন",
         "pixelSize": "{{size}} px",
-        "border": "বর্ডার"
+        "border": "বর্ডার",
+        "blendedColors": "মিশ্রিত রং",
+        "filamentColors": "ফিলামেন্টের রং",
+        "previewColors": "প্রিভিউয়ের রং",
+        "previewColorsTitle": "প্রিভিউয়ের রং: {{colors}}",
+        "savePicture": "ছবি সংরক্ষণ করুন"
     },
     "slicerChooser": {
         "title": "স্লাইসারে খুলুন",

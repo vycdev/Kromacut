@@ -176,13 +176,13 @@ For the same seed, higher heuristic tiers retain the best result from the lower 
 
 ## Results view
 
-After Auto-paint computes, the right pane shows a **3D model** / **Results** switch. **Results** opens the first time results appear, and each **Build 3D model** switches back to **3D model**. Recomputing keeps the view you chose.
+After Auto-paint computes, the right pane shows a **3D model** / **Results** switch. **Results** opens the first time results appear, and each **Build 3D model** switches back to **3D model**. Recomputing keeps the view you chose. On phones, **Results** fill the screen and open only when you choose them.
 
 | Section                                       | What it shows                                                                                                                                                          |
 | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Summary**                                   | One line for **Result confidence** and how sure Kromacut is about the colors, plus average ΔE, certainty, and stack height.                                            |
+| **Summary**                                   | How well the colors match and whether they are calibrated, plus average ΔE, certainty, and stack height. |
 | **Next step**                                 | What to do next: print a Palette Proof for the largest simulated colors, complete a validation proof, or try another filament. **Suggest next filament** is here too.  |
-| **Colors**                                    | Each image color beside its predicted print color, its ΔE, where the prediction comes from, and its share of the image. The worst color is tagged.                     |
+| **Colors**                                    | Each image color beside its predicted print color, its ΔE, where the prediction comes from, and its share of the image. The worst color is tagged. Sort the list by **Largest area** or **Worst match**. |
 | **Typical** / **95th percentile** / **Worst** | **Typical** is the median ΔE by image area. At most 5% of the image area with a prediction is worse than the **95th percentile**. **Worst** is the single worst color. |
 | **Transition zones** and **Details**          | Collapsed by default. Details holds the color separation breakdown, Result confidence factors, the appearance model, and optimizer statistics described below.         |
 
