@@ -108,6 +108,7 @@
     "apply": "Applica",
     "resetSettingDefault": "Ripristina il valore predefinito di {{setting}}",
     "resetSetting": "Ripristina {{setting}}",
+    "doubleClickToReset": "Doppio clic per ripristinare",
     "group": {
       "light": "Luce",
       "color": "Colore",
@@ -133,6 +134,8 @@
     "resetPassesToDefault": "Ripristina il numero predefinito di passate",
     "resetPasses": "Ripristina le passate",
     "deditherPasses": "Passate di rimozione dithering",
+    "before": "Prima",
+    "after": "Dopo",
     "applying": "Applicazione…",
     "apply": "Applica",
     "failed": "Rimozione dithering non riuscita. Riprova o usa un'immagine più piccola."
@@ -146,8 +149,11 @@
     "resetResizePercentage": "Ripristina la percentuale di ridimensionamento",
     "scale": "Scala",
     "resizePercentage": "Percentuale di ridimensionamento",
+    "quickSizes": "Dimensioni rapide",
+    "nozzle": "Ugello",
     "noImage": "Nessuna immagine",
     "afterResize": "Dopo il ridimensionamento",
+    "printSize": "Stampa: {{width}} × {{height}} mm",
     "resizing": "Ridimensionamento…",
     "apply": "Applica",
     "method": "Metodo di ridimensionamento",
@@ -156,7 +162,11 @@
     "smoothHint": "Fonde i pixel vicini. Ideale per le foto prima di ridurre i colori.",
     "sharpHint": "Mantiene i colori esatti: ogni pixel prende il colore più frequente della sua area. Ideale dopo aver ridotto i colori.",
     "width": "Larghezza",
-    "height": "Altezza"
+    "height": "Altezza",
+    "matchNozzle": "Adatta all’ugello",
+    "matchNozzleHint": "Rende un pixel largo quanto una linea stampata: Larghezza linea nelle impostazioni di stampa 3D, ora {{size}} mm. L’ugello non può stampare pixel più fini.",
+    "matchNozzleFits": "Già adatta",
+    "matchNozzleKeepSize": "Per mantenere la stampa larga {{width}} mm, imposta Dimensione pixel in 3D su {{size}} mm."
   },
   "paletteManager": {
     "createNewPalette": "Crea una nuova tavolozza",
@@ -340,6 +350,7 @@
     "openInNamedSlicer": "Apri in {{name}}",
     "chooseSlicer": "Scegli slicer…",
     "chooseSlicerHint": "Cambia o dimentica lo slicer usato da «Apri nello slicer»",
+    "histogram": "Istogramma",
     "background": "Sfondo",
     "backgroundTitle": "Sfondo: {{background}}",
     "checkerboard": "Scacchiera",
@@ -403,7 +414,9 @@
     "2d": "2D",
     "3d": "3D",
     "image": "Immagine 2D",
-    "model": "Modello 3D"
+    "model": "Modello 3D",
+    "cards": "Vai a una scheda",
+    "goToCard": "Vai a: {{card}}"
   },
   "progressOverlay": {
     "elapsed": "Trascorso",

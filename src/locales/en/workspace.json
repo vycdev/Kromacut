@@ -106,6 +106,7 @@
         "apply": "Apply",
         "resetSettingDefault": "Reset {{setting}} to default",
         "resetSetting": "Reset {{setting}}",
+        "doubleClickToReset": "Double-click to reset",
         "group": {
             "light": "Light",
             "color": "Color",
@@ -131,6 +132,8 @@
         "resetPassesToDefault": "Reset passes to default",
         "resetPasses": "Reset passes",
         "deditherPasses": "Dedither passes",
+        "before": "Before",
+        "after": "After",
         "applying": "Applying...",
         "apply": "Apply",
         "failed": "Dedither failed. Try again, or use a smaller image."
@@ -144,8 +147,11 @@
         "resetResizePercentage": "Reset resize percentage",
         "scale": "Scale",
         "resizePercentage": "Resize percentage",
+        "quickSizes": "Quick sizes",
+        "nozzle": "Nozzle",
         "noImage": "No image",
         "afterResize": "After resize",
+        "printSize": "Prints {{width}} × {{height}} mm",
         "resizing": "Resizing...",
         "apply": "Apply",
         "method": "Resize method",
@@ -154,7 +160,11 @@
         "smoothHint": "Blends neighboring pixels. Best for photos before you reduce colors.",
         "sharpHint": "Keeps exact colors: each pixel takes the most common color in its area. Best after reducing colors.",
         "width": "Width",
-        "height": "Height"
+        "height": "Height",
+        "matchNozzle": "Match the nozzle",
+        "matchNozzleHint": "Makes one pixel as wide as one printed line: Line width in the 3D print settings, now {{size}} mm. The nozzle can't print finer pixels.",
+        "matchNozzleFits": "Already fits",
+        "matchNozzleKeepSize": "To keep the print {{width}} mm wide, set Pixel size in 3D to {{size}} mm."
     },
     "paletteManager": {
         "createNewPalette": "Create new palette",
@@ -336,6 +346,7 @@
         "openInNamedSlicer": "Open in {{name}}",
         "chooseSlicer": "Choose slicer…",
         "chooseSlicerHint": "Change or forget the slicer that Open in slicer uses",
+        "histogram": "Histogram",
         "background": "Background",
         "backgroundTitle": "Background: {{background}}",
         "checkerboard": "Checkerboard",
@@ -399,7 +410,9 @@
         "2d": "2D",
         "3d": "3D",
         "image": "2D image",
-        "model": "3D model"
+        "model": "3D model",
+        "cards": "Jump to a card",
+        "goToCard": "Go to: {{card}}"
     },
     "progressOverlay": {
         "elapsed": "Elapsed",

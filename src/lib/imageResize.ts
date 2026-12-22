@@ -55,6 +55,19 @@ export function resizeDimensionsForSide(
     };
 }
 
+/** The size where one pixel is as wide as one printed line, at the same print size. */
+export function resizeDimensionsForLineWidth(
+    sourceWidth: number,
+    sourceHeight: number,
+    pixelSizeMm: number,
+    lineWidthMm: number
+): ImageResizeDimensions {
+    // Rounding the longer side is the smaller error.
+    const side = sourceWidth >= sourceHeight ? 'width' : 'height';
+    const pixels = (Math.max(sourceWidth, sourceHeight) * pixelSizeMm) / lineWidthMm;
+    return resizeDimensionsForSide(sourceWidth, sourceHeight, side, pixels);
+}
+
 export const RESIZE_MODE_STORAGE_KEY = STORAGE_KEYS.resizeMode;
 
 const resizeMode = createEnumPreference(RESIZE_MODE_STORAGE_KEY, isResizeMode, DEFAULT_RESIZE_MODE);

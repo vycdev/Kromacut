@@ -25,6 +25,7 @@ Kromacut startet ohne Bild; die Bildwerkzeuge erscheinen, sobald eines geladen i
 | Ziehen mit linker Maustaste | Verschiebt den Ausschnitt, wenn kein Retuschierwerkzeug aktiv ist. |
 | Ziehen mit mittlerer Maustaste oder mit gehaltener **Leertaste** | Verschiebt den Ausschnitt auch bei aktivem Werkzeug. |
 | Hintergrund | Legt fest, was hinter dem Bild zu sehen ist: Schachbrett, Weiß, Schwarz oder Schlicht. Es gehört nicht zum Bild oder Druck. Bilder mit transparenten Bereichen bekommen das Schachbrett von selbst. |
+| Histogramm | Zeigt, wie sich Rot, Grün und Blau des Bildes verteilen, links dunkel und rechts hell, mit einer weißen Linie für die Helligkeit. Es folgt den Bildanpassungen und lässt transparente Pixel aus. |
 | Bildgrößenanzeige | Zeigt die Pixelabmessungen und die Druckgröße des sichtbaren Bereichs bei der aktuellen **Pixelgröße**. Zeigst du mit der Maus auf das Bild, siehst du auch Farbe und Position dieses Pixels. |
 | Original | Klicke für einen verschiebbaren Trenner: links das geöffnete Bild, rechts deine Bearbeitungen. Ein weiterer Klick oder Escape schließt ihn. Gedrückt halten, um statt deiner Bearbeitungen das geöffnete Bild zu sehen. Erscheint nach der ersten Bearbeitung und verändert nichts. |
 | Zoom-Prozentwert | Öffnet ein Menü mit 50 % bis 400 %, **Einpassen** und **Pixelraster**, das ab 800 % Zoom Linien zwischen den Pixeln zeichnet. |
@@ -50,7 +51,9 @@ Schneide unerwünschte Ränder vor der Farbreduktion weg, damit sie nicht mit de
 
 ### Bild skalieren
 
-**Maßstab** reicht von **1 % bis 100 %** und beginnt bei **100 %**; dabei ändert sich nichts. Du kannst auch **Breite** oder **Höhe** in Pixeln eingeben, die andere Seite folgt. Die Zeile über **Anwenden** zeigt die Größe vorher und nachher. Klicke zum Verkleinern auf **Anwenden**. Der Rücksetz-Pfeil stellt wieder 100 % ein, nicht das Bild.
+**Maßstab** reicht von **1 % bis 100 %** und beginnt bei **100 %**; dabei ändert sich nichts. Die Tasten daneben springen auf **25 %**, **50 %** oder **75 %**. Du kannst auch **Breite** oder **Höhe** in Pixeln eingeben, die andere Seite folgt. Die Zeilen über **Anwenden** zeigen die Größe vorher und nachher und wie groß der Druck mit der aktuellen **Pixelgröße** wird. Klicke zum Verkleinern auf **Anwenden**. Der Rücksetz-Pfeil stellt wieder 100 % ein, nicht das Bild.
+
+**Düse** wählt die Größe, bei der ein Pixel so breit ist wie eine gedruckte Linie, die **Linienbreite** in den [3D-Druckeinstellungen](3d-mode#effective-line-width). Feinere Pixel kann die Düse nicht drucken, daher geht kaum sichtbares Detail verloren und das Modell wird leichter. Der Druck schrumpft mit den Pixeln: Stelle nach **Anwenden** die **Pixelgröße** in 3D auf den angezeigten Wert, damit er gleich groß bleibt.
 
 Wähle, wie Pixel zusammengefasst werden. **Weich**, die Standardeinstellung, mischt benachbarte Pixel. Das passt zu Fotos, kann aber gemischte Kantenfarben und Teiltransparenz erzeugen; skaliere daher vor der Quantisierung oder reduziere die Farben anschließend erneut. **Scharf** gibt jedem neuen Pixel die häufigste exakte Farbe in dem Bereich, den es abdeckt, und fügt daher nie eine Farbe hinzu. Verwende es für Bilder mit bereits reduzierten Farben; Fotos werden damit kantiger. Kromacut merkt sich die Wahl auf diesem Gerät, und beide Methoden funktionieren in jedem Browser gleich. Wiederholtes Anwenden skaliert das bereits skalierte Bild: Zweimal 50 % ergibt 25 % der ursprünglichen Breite und Höhe. Verwende Rückgängig, um Details wiederherzustellen, statt hier eine Vergrößerung zu versuchen.
 

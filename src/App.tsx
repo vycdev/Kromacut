@@ -45,6 +45,8 @@ import { useRoundEdgesTool } from './hooks/useRoundEdgesTool';
 import { sampleCanvasPixels, useEscapeKey } from './hooks/canvasTools';
 import { autoLight } from './lib/autoLight';
 import { AdjustmentsPanel } from './components/AdjustmentsPanel';
+import { CanvasHistogram, type CanvasHistogramHandle } from './components/CanvasHistogram';
+import { SidebarCardNav } from './components/SidebarCardNav';
 import { DeditherPanel } from './components/DeditherPanel';
 import { ToolsCard } from './components/ToolsCard';
 import { NozzlePreviewPanel } from './components/NozzlePreviewPanel';
@@ -91,6 +93,7 @@ import {
     saveCanvasBackground,
     type CanvasBackground,
 } from './lib/canvasBackground';
+import { histogramPreference } from './lib/histogramPreference';
 import { BRUSH_SIZE, TEXT_SIZE } from './lib/touchup';
 import { DEFAULT_TEXT_STYLE } from './lib/textFonts';
 import type { CropShape } from './lib/cropBox';
@@ -352,6 +355,7 @@ function App(): React.ReactElement | null {
     );
     // adjustments managed locally inside AdjustmentsPanel now
     const inputRef = useRef<HTMLInputElement | null>(null);
+    const sidebarRef = useRef<HTMLDivElement | null>(null);
     const canvasPreviewRef = useRef<CanvasPreviewHandle | null>(null);
     const renderThreshold: CanvasPreviewHandle['renderThresholdImage'] = useCallback(
         (source, bands, output, signal) => {
@@ -386,6 +390,14 @@ function App(): React.ReactElement | null {
     };
     const [pixelGrid, setPixelGrid] = useState(pixelGridPreference.get);
     useEffect(() => pixelGridPreference.subscribe(setPixelGrid), []);
+    const [showHistogram, setShowHistogram] = useState(histogramPreference.get);
+    useEffect(() => histogramPreference.subscribe(setShowHistogram), []);
+    const histogramRef = useRef<CanvasHistogramHandle | null>(null);
+    // Straight to the histogram: a slider step must not render the whole app.
+    const followSliders = useCallback(
+        (vals: Record<string, number>) => histogramRef.current?.follow(vals),
+        []
+    );
     const [isCropMode, setIsCropMode] = useState(false);
     const [cropShape, setCropShape] = useState<CropShape>('free');
     const [hasValidCropSelection, setHasValidCropSelection] = useState(false);
@@ -1383,6 +1395,8 @@ function App(): React.ReactElement | null {
             onSaveCrop={imageActions.saveCrop}
             onCancelCrop={imageActions.cancelCrop}
             onCanvasBackgroundChange={chooseBackground}
+            showHistogram={showHistogram}
+            onToggleHistogram={() => histogramPreference.save(!showHistogram)}
             onPickFile={() => inputRef.current?.click()}
             pickFileDisabled={imageEditBusy}
             onClear={() => {
@@ -1513,15 +1527,27 @@ function App(): React.ReactElement | null {
                         secondOnly={previewOnly}
                     >
                         <aside className="h-full w-full bg-sidebar border-r border-border flex flex-col min-h-0">
-                            <div className="hidden border-b border-border p-4 pr-[25px] sm:block">
-                                {modeTabs}
-                            </div>
                             {phone && projectMenu}
+                            <div
+                                className={cn(
+                                    'space-y-2 border-b border-border px-4 py-1 sm:p-4 sm:pr-[25px] sm:pb-2',
+                                    showStartScreen || previewOnly ? 'max-sm:hidden' : ''
+                                )}
+                            >
+                                <div className="max-sm:hidden">{modeTabs}</div>
+                                <SidebarCardNav
+                                    scrollerRef={sidebarRef}
+                                    mode={mode}
+                                    paintMode={buildSettings.paintMode}
+                                    disabled={showStartScreen}
+                                />
+                            </div>
                             {/* Anchor absolute screen-reader labels inside the scroller so they
                                 cannot extend the document below the workspace. */}
                             <div
                                 className={`relative flex-1 overflow-auto p-4 ${previewOnly ? 'hidden' : ''}`}
                                 data-testid="workspace-sidebar"
+                                ref={sidebarRef}
                             >
                                 {/* Always mounted, so 3D's Choose image can open it too. */}
                                 <input
@@ -1575,6 +1601,7 @@ function App(): React.ReactElement | null {
                                                             canvasPreviewRef.current?.redraw()
                                                         );
                                                     }}
+                                                    onLive={followSliders}
                                                     onBake={imageActions.bakeAdjustments}
                                                     getAutoLight={() => {
                                                         const pixels =
@@ -1592,6 +1619,7 @@ function App(): React.ReactElement | null {
                                                 <DeditherPanel
                                                     beginEdit={imageActions.beginProcessingEdit}
                                                     canvasRef={canvasPreviewRef}
+                                                    image={imageCanvas}
                                                     onApplyResult={commitImageUrl}
                                                     adjustments={adjustments}
                                                     onWorkingChange={
@@ -1844,6 +1872,21 @@ function App(): React.ReactElement | null {
                                                 roundEdgesTool.canvasPreview
                                             }
                                             captionPlacement={shapeEdgeTool ? 'bottom' : 'top'}
+                                            histogram={
+                                                showHistogram &&
+                                                imageCanvas && (
+                                                    <CanvasHistogram
+                                                        ref={histogramRef}
+                                                        image={imageCanvas}
+                                                        adjustments={adjustments}
+                                                        toolOptionsOpen={
+                                                            isCropMode ||
+                                                            !!touchUpTool ||
+                                                            !!shapeEdgeTool
+                                                        }
+                                                    />
+                                                )
+                                            }
                                         />
                                         {/* Hidden while a stored session is restored, so it never flashes. */}
                                         {showStartScreen && (

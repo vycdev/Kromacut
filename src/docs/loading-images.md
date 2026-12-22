@@ -25,6 +25,7 @@ Kromacut starts without an image, and image tools appear once one is loaded. **T
 | Left-drag           | Pans when no touch-up tool is active.                                                     |
 | Middle-drag, or hold **Space** and drag | Pans even while a tool is active. |
 | Background | Sets what shows behind the image: a checkerboard, white, black or plain. It is not part of the image or print. Images with transparent parts get the checkerboard by themselves. |
+| Histogram | Shows how the image's red, green and blue are spread from dark on the left to bright on the right, with a white line for the brightness. It follows the adjustments and skips transparent pixels. |
 | Image size badge    | Shows pixel dimensions and the print size of the visible area at the current **Pixel size**. Point at the image with a mouse to also see that pixel's color and position. |
 | Original | Click for a divider you can drag, with the image you opened on its left and your edits on its right. Click again or press Escape to close it. Hold to see the image you opened in place of your edits. Appears after the first edit and changes nothing. |
 | Zoom percentage | Opens a menu with 50% to 400%, **Fit** and **Pixel grid**, which draws lines between pixels from 800% zoom. |
@@ -50,7 +51,9 @@ Crop out unwanted margins before reducing colors so they do not compete with the
 
 ### Resize image
 
-**Scale** runs from **1% to 100%** and starts at **100%**, which changes nothing. You can also type a **Width** or **Height** in pixels; the other side follows. The line above **Apply** shows the size before and after. Click **Apply** to downscale. The reset arrow returns to 100%; it does not restore the image.
+**Scale** runs from **1% to 100%** and starts at **100%**, which changes nothing. The buttons beside it jump to **25%**, **50%** or **75%**. You can also type a **Width** or **Height** in pixels; the other side follows. The lines above **Apply** show the size before and after, and how big the print becomes at the current **Pixel size**. Click **Apply** to downscale. The reset arrow returns to 100%; it does not restore the image.
+
+**Nozzle** picks the size where one pixel is as wide as one printed line, the **Line width** in [3D print settings](3d-mode#effective-line-width). The nozzle cannot print finer pixels, so little visible detail is lost and the model gets lighter. The print shrinks with the pixels: after **Apply**, set **Pixel size** in 3D to the value shown to keep its size.
 
 Choose how pixels are combined. **Smooth**, the default, blends neighboring pixels. It suits photos, but it can introduce blended edge colors and partial transparency, so resize before quantization or reduce colors again afterward. **Sharp** gives each new pixel the most common exact color in the area it covers, so it never adds a color. Use it on images whose colors are already reduced; photos come out more jagged. Kromacut remembers the choice on this device, and both work the same way in every browser. Repeated applications resize the already-resized image: two 50% applications leave 25% of the original width and height. Use Undo to restore detail rather than trying to enlarge it here.
 

@@ -108,6 +108,7 @@
     "apply": "Aplicar",
     "resetSettingDefault": "Repor a predefinição de {{setting}}",
     "resetSetting": "Repor {{setting}}",
+    "doubleClickToReset": "Duplo clique para repor",
     "group": {
       "light": "Luz",
       "color": "Cor",
@@ -133,6 +134,8 @@
     "resetPassesToDefault": "Repor o número predefinido de passagens",
     "resetPasses": "Repor passagens",
     "deditherPasses": "Passagens de remoção de pontilhamento",
+    "before": "Antes",
+    "after": "Depois",
     "applying": "A aplicar…",
     "apply": "Aplicar",
     "failed": "Não foi possível remover o pontilhamento. Tente novamente ou use uma imagem mais pequena."
@@ -146,8 +149,11 @@
     "resetResizePercentage": "Repor a percentagem de redimensionamento",
     "scale": "Escala",
     "resizePercentage": "Percentagem de redimensionamento",
+    "quickSizes": "Tamanhos rápidos",
+    "nozzle": "Bico",
     "noImage": "Sem imagem",
     "afterResize": "Após redimensionar",
+    "printSize": "Impresso: {{width}} × {{height}} mm",
     "resizing": "A redimensionar…",
     "apply": "Aplicar",
     "method": "Método de redimensionamento",
@@ -156,7 +162,11 @@
     "smoothHint": "Mistura os píxeis vizinhos. Ideal para fotografias antes de reduzir as cores.",
     "sharpHint": "Mantém as cores exatas: cada píxel fica com a cor mais frequente da sua área. Ideal depois de reduzir as cores.",
     "width": "Largura",
-    "height": "Altura"
+    "height": "Altura",
+    "matchNozzle": "Ajustar ao bico",
+    "matchNozzleHint": "Torna um píxel tão largo como uma linha impressa: Largura de linha nas definições de impressão 3D, agora {{size}} mm. O bico não consegue imprimir píxeis mais finos.",
+    "matchNozzleFits": "Já se ajusta",
+    "matchNozzleKeepSize": "Para manter a impressão com {{width}} mm de largura, defina Tamanho do píxel em 3D para {{size}} mm."
   },
   "paletteManager": {
     "createNewPalette": "Criar nova paleta",
@@ -340,6 +350,7 @@
     "openInNamedSlicer": "Abrir no {{name}}",
     "chooseSlicer": "Escolher laminador…",
     "chooseSlicerHint": "Alterar ou esquecer o laminador usado por «Abrir no laminador»",
+    "histogram": "Histograma",
     "background": "Fundo",
     "backgroundTitle": "Fundo: {{background}}",
     "checkerboard": "Xadrez",
@@ -403,7 +414,9 @@
     "2d": "2D",
     "3d": "3D",
     "image": "Imagem 2D",
-    "model": "Modelo 3D"
+    "model": "Modelo 3D",
+    "cards": "Ir para um cartão",
+    "goToCard": "Ir para: {{card}}"
   },
   "progressOverlay": {
     "elapsed": "Tempo decorrido",

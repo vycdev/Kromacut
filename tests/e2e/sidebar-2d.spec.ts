@@ -32,6 +32,9 @@ test('@smoke adjustment values can be typed, and Auto sets exposure and contrast
     await contrast.press('Enter');
     await expect(contrast).toHaveValue('100');
     await expect(apply).toBeEnabled();
+    await page.getByText('Contrast', { exact: true }).dblclick();
+    await expect(contrast).toHaveValue('0');
+    await expect(apply).toBeDisabled();
 
     await slider('Saturation').focus();
     await slider('Saturation').press('ArrowRight');
@@ -59,6 +62,7 @@ test('@smoke Resize image starts at 100% and shrinks to a typed width', async ({
     await page.getByTestId('image-resize-width').fill('33');
     await expect(page.getByTestId('image-resize-height')).toHaveValue('20');
     await expect(page.getByTestId('image-resize-summary')).toContainText('33 × 20 px');
+    await expect(page.getByTestId('image-resize-print-size')).toHaveText('Prints 3.3 × 2 mm');
     await resizeApply(page).click();
     await expect(currentSize(page)).toHaveText('33 × 20 px');
     // The new size is the new 100%.

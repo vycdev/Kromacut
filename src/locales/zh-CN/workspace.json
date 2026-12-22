@@ -106,6 +106,7 @@
         "apply": "应用",
         "resetSettingDefault": "将{{setting}}恢复默认值",
         "resetSetting": "重置{{setting}}",
+        "doubleClickToReset": "双击重置",
         "group": {
             "light": "光线",
             "color": "颜色",
@@ -131,6 +132,8 @@
         "resetPassesToDefault": "将处理次数恢复默认值",
         "resetPasses": "重置处理次数",
         "deditherPasses": "去抖色处理次数",
+        "before": "之前",
+        "after": "之后",
         "applying": "正在应用…",
         "apply": "应用",
         "failed": "去抖色失败。请重试，或使用更小的图像。"
@@ -144,8 +147,11 @@
         "resetResizePercentage": "重置缩放比例",
         "scale": "缩放",
         "resizePercentage": "缩放比例",
+        "quickSizes": "快捷尺寸",
+        "nozzle": "喷嘴",
         "noImage": "无图像",
         "afterResize": "调整后",
+        "printSize": "打印尺寸 {{width}} × {{height}} mm",
         "resizing": "正在调整…",
         "apply": "应用",
         "method": "缩放方式",
@@ -154,7 +160,11 @@
         "smoothHint": "混合相邻像素。最适合减少颜色前的照片。",
         "sharpHint": "保留精确颜色：每个像素取其区域内最常见的颜色。最适合减少颜色之后使用。",
         "width": "宽度",
-        "height": "高度"
+        "height": "高度",
+        "matchNozzle": "匹配喷嘴",
+        "matchNozzleHint": "让一个像素与一条打印线同宽，即3D打印设置中的线宽，目前为{{size}} mm。喷嘴无法打印更细的像素。",
+        "matchNozzleFits": "已匹配",
+        "matchNozzleKeepSize": "要保持打印宽度为{{width}} mm，请在3D中将像素尺寸设为{{size}} mm。"
     },
     "paletteManager": {
         "createNewPalette": "新建调色板",
@@ -336,6 +346,7 @@
         "openInNamedSlicer": "在 {{name}} 中打开",
         "chooseSlicer": "选择切片软件…",
         "chooseSlicerHint": "更改或清除“在切片软件中打开”所用的切片软件",
+        "histogram": "直方图",
         "background": "背景",
         "backgroundTitle": "背景：{{background}}",
         "checkerboard": "棋盘格",
@@ -399,7 +410,9 @@
         "2d": "2D",
         "3d": "3D",
         "image": "2D图像",
-        "model": "3D模型"
+        "model": "3D模型",
+        "cards": "跳转到卡片",
+        "goToCard": "前往：{{card}}"
     },
     "progressOverlay": {
         "elapsed": "已用时间",

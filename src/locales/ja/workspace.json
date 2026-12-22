@@ -106,6 +106,7 @@
         "apply": "適用",
         "resetSettingDefault": "{{setting}}を初期値に戻す",
         "resetSetting": "{{setting}}をリセット",
+        "doubleClickToReset": "ダブルクリックでリセット",
         "group": {
             "light": "明るさ",
             "color": "カラー",
@@ -131,6 +132,8 @@
         "resetPassesToDefault": "処理回数を初期値に戻す",
         "resetPasses": "処理回数をリセット",
         "deditherPasses": "ディザ除去の処理回数",
+        "before": "適用前",
+        "after": "適用後",
         "applying": "適用中…",
         "apply": "適用",
         "failed": "ディザ除去に失敗しました。もう一度試すか、小さい画像を使ってください。"
@@ -144,8 +147,11 @@
         "resetResizePercentage": "縮小率をリセット",
         "scale": "倍率",
         "resizePercentage": "縮小率",
+        "quickSizes": "サイズのショートカット",
+        "nozzle": "ノズル",
         "noImage": "画像なし",
         "afterResize": "変更後",
+        "printSize": "印刷サイズ {{width}} × {{height}} mm",
         "resizing": "サイズ変更中…",
         "apply": "適用",
         "method": "リサイズ方法",
@@ -154,7 +160,11 @@
         "smoothHint": "隣接するピクセルを混ぜます。色を減らす前の写真に最適です。",
         "sharpHint": "正確な色を保ちます。各ピクセルはその範囲で最も多い色になります。色を減らした後に最適です。",
         "width": "幅",
-        "height": "高さ"
+        "height": "高さ",
+        "matchNozzle": "ノズルに合わせる",
+        "matchNozzleHint": "1ピクセルを印刷線1本と同じ幅にします。3D印刷設定の線幅（現在{{size}} mm）を使います。ノズルはこれより細かいピクセルを印刷できません。",
+        "matchNozzleFits": "調整不要",
+        "matchNozzleKeepSize": "印刷幅を{{width}} mmのままにするには、3Dのピクセル寸法を{{size}} mmにします。"
     },
     "paletteManager": {
         "createNewPalette": "新しいパレットを作成",
@@ -336,6 +346,7 @@
         "openInNamedSlicer": "{{name}} で開く",
         "chooseSlicer": "スライサーを選択…",
         "chooseSlicerHint": "「スライサーで開く」で使うスライサーを変更、または設定を解除します",
+        "histogram": "ヒストグラム",
         "background": "背景",
         "backgroundTitle": "背景: {{background}}",
         "checkerboard": "市松模様",
@@ -399,7 +410,9 @@
         "2d": "2D",
         "3d": "3D",
         "image": "2D画像",
-        "model": "3Dモデル"
+        "model": "3Dモデル",
+        "cards": "カードへ移動",
+        "goToCard": "移動: {{card}}"
     },
     "progressOverlay": {
         "elapsed": "経過時間",

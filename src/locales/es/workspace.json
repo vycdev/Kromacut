@@ -108,6 +108,7 @@
     "apply": "Aplicar",
     "resetSettingDefault": "Restablecer {{setting}} al valor predeterminado",
     "resetSetting": "Restablecer {{setting}}",
+    "doubleClickToReset": "Doble clic para restablecer",
     "group": {
       "light": "Luz",
       "color": "Color",
@@ -133,6 +134,8 @@
     "resetPassesToDefault": "Restablecer el número de pasadas predeterminado",
     "resetPasses": "Restablecer pasadas",
     "deditherPasses": "Pasadas de eliminación de tramado",
+    "before": "Antes",
+    "after": "Después",
     "applying": "Aplicando…",
     "apply": "Aplicar",
     "failed": "No se pudo eliminar el tramado. Vuelve a intentarlo o usa una imagen más pequeña."
@@ -146,8 +149,11 @@
     "resetResizePercentage": "Restablecer el porcentaje de cambio de tamaño",
     "scale": "Escala",
     "resizePercentage": "Porcentaje de cambio de tamaño",
+    "quickSizes": "Tamaños rápidos",
+    "nozzle": "Boquilla",
     "noImage": "Sin imagen",
     "afterResize": "Después del cambio",
+    "printSize": "Impreso: {{width}} × {{height}} mm",
     "resizing": "Cambiando tamaño…",
     "apply": "Aplicar",
     "method": "Método de redimensionado",
@@ -156,7 +162,11 @@
     "smoothHint": "Mezcla los píxeles vecinos. Ideal para fotos antes de reducir los colores.",
     "sharpHint": "Conserva los colores exactos: cada píxel toma el color más frecuente de su zona. Ideal después de reducir los colores.",
     "width": "Ancho",
-    "height": "Alto"
+    "height": "Alto",
+    "matchNozzle": "Ajustar a la boquilla",
+    "matchNozzleHint": "Hace que un píxel sea tan ancho como una línea impresa: Ancho de línea en los ajustes de impresión 3D, ahora {{size}} mm. La boquilla no puede imprimir píxeles más finos.",
+    "matchNozzleFits": "Ya encaja",
+    "matchNozzleKeepSize": "Para que la impresión siga midiendo {{width}} mm de ancho, pon Tamaño de píxel en 3D a {{size}} mm."
   },
   "paletteManager": {
     "createNewPalette": "Crear una paleta",
@@ -340,6 +350,7 @@
     "openInNamedSlicer": "Abrir en {{name}}",
     "chooseSlicer": "Elegir laminador…",
     "chooseSlicerHint": "Cambia u olvida el laminador que usa «Abrir en el laminador»",
+    "histogram": "Histograma",
     "background": "Fondo",
     "backgroundTitle": "Fondo: {{background}}",
     "checkerboard": "Cuadriculado",
@@ -403,7 +414,9 @@
     "2d": "2D",
     "3d": "3D",
     "image": "Imagen 2D",
-    "model": "Modelo 3D"
+    "model": "Modelo 3D",
+    "cards": "Ir a una tarjeta",
+    "goToCard": "Ir a: {{card}}"
   },
   "progressOverlay": {
     "elapsed": "Transcurrido",

@@ -25,6 +25,7 @@ Kromacut pornește fără imagine, iar instrumentele pentru imagine apar după c
 | Tragere cu butonul stâng | Deplasează vederea când nu este activ niciun instrument de retușare. |
 | Tragere cu butonul mijlociu sau cu **Spațiu** apăsat | Deplasează vederea chiar și când este activ un instrument. |
 | Fundal | Stabilește ce se vede în spatele imaginii: tablă de șah, alb, negru sau simplu. Nu face parte din imagine sau imprimare. Imaginile cu părți transparente primesc singure tabla de șah. |
+| Histogramă | Arată cum sunt distribuite roșul, verdele și albastrul imaginii, de la întunecat în stânga la luminos în dreapta, cu o linie albă pentru luminozitate. Urmează ajustările și ignoră pixelii transparenți. |
 | Indicatorul dimensiunii imaginii | Afișează dimensiunile în pixeli și dimensiunea de imprimare a zonei vizibile la **Dimensiunea pixelului** curentă. Când indici imaginea cu mouse-ul, apar și culoarea și poziția acelui pixel. |
 | Original | Fă clic pentru un separator pe care îl poți trage: în stânga imaginea deschisă, în dreapta editările tale. Fă clic din nou sau apasă Escape pentru a-l închide. Ține apăsat pentru a vedea imaginea deschisă în locul editărilor tale. Apare după prima editare și nu schimbă nimic. |
 | Procentul de zoom | Deschide un meniu cu 50% până la 400%, **Încadrează** și **Grilă de pixeli**, care trasează linii între pixeli de la zoom 800%. |
@@ -50,7 +51,9 @@ Decupează marginile nedorite înainte de reducerea culorilor, ca să nu concure
 
 ### Redimensionarea imaginii
 
-**Scară** variază de la **1% la 100%** și pornește de la **100%**, care nu schimbă nimic. Poți introduce și o **Lățime** sau o **Înălțime** în pixeli; cealaltă latură se adaptează. Linia de deasupra butonului **Aplică** arată dimensiunea înainte și după. Apasă **Aplică** pentru micșorare. Săgeata de resetare revine la 100%, nu restabilește imaginea.
+**Scară** variază de la **1% la 100%** și pornește de la **100%**, care nu schimbă nimic. Butoanele de alături trec direct la **25%**, **50%** sau **75%**. Poți introduce și o **Lățime** sau o **Înălțime** în pixeli; cealaltă latură se adaptează. Liniile de deasupra butonului **Aplică** arată dimensiunea înainte și după, precum și cât de mare devine printul la **Dimensiunea pixelului** actuală. Apasă **Aplică** pentru micșorare. Săgeata de resetare revine la 100%, nu restabilește imaginea.
+
+**Duză** alege dimensiunea la care un pixel este la fel de lat ca o linie imprimată, **Lățimea liniei** din [setările de imprimare 3D](3d-mode#effective-line-width). Duza nu poate imprima pixeli mai fini, așa că se pierd puține detalii vizibile, iar modelul devine mai ușor. Printul se micșorează odată cu pixelii: după **Aplică**, setează **Dimensiunea pixelului** în 3D la valoarea afișată ca să-i păstrezi mărimea.
 
 Alege cum se combină pixelii. **Fin**, opțiunea implicită, amestecă pixelii vecini. Se potrivește fotografiilor, dar poate introduce culori amestecate pe margini și transparență parțială, așa că redimensionează înainte de cuantizare sau redu din nou culorile după aceea. **Clar** dă fiecărui pixel nou cea mai frecventă culoare exactă din zona pe care o acoperă, deci nu adaugă niciodată o culoare. Folosește-l pentru imagini cu culorile deja reduse; fotografiile ies mai zimțate. Kromacut ține minte alegerea pe acest dispozitiv, iar ambele metode funcționează la fel în orice browser. Aplicările repetate redimensionează imaginea deja redimensionată: două aplicări de 50% păstrează 25% din lățimea și înălțimea originale. Folosește Anulează pentru a recupera detaliile, nu încerca să mărești imaginea aici.
 

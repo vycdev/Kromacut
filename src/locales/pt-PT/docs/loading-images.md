@@ -25,6 +25,7 @@ O Kromacut começa sem imagem e as ferramentas de imagem aparecem depois de carr
 | Arrastar com botão esquerdo | Desloca quando não há ferramenta de retoque ativa. |
 | Arrastar com botão central ou com **Espaço** premido | Desloca mesmo com uma ferramenta ativa. |
 | Fundo | Define o que aparece atrás da imagem: xadrez, branco, preto ou liso. Não faz parte da imagem nem da impressão. As imagens com partes transparentes recebem o xadrez por si. |
+| Histograma | Mostra como se distribuem o vermelho, o verde e o azul da imagem, do escuro à esquerda ao claro à direita, com uma linha branca para o brilho. Acompanha os ajustes e ignora os píxeis transparentes. |
 | Indicador de tamanho | Mostra as dimensões em píxeis e o tamanho de impressão da área visível com o **Tamanho do píxel** atual. Ao apontar para a imagem com o rato, também se veem a cor e a posição desse píxel. |
 | Original | Clique para mostrar um divisor que pode arrastar: à esquerda a imagem que abriu, à direita as suas edições. Clique de novo ou prima Escape para o fechar. Mantenha premido para ver a imagem que abriu em vez das suas edições. Aparece após a primeira edição e não altera nada. |
 | Percentagem de zoom | Abre um menu com 50% a 400%, **Ajustar** e **Grelha de píxeis**, que traça linhas entre os píxeis a partir de 800% de zoom. |
@@ -50,7 +51,9 @@ Recorte margens indesejadas antes de reduzir cores para não competirem com o mo
 
 ### Redimensionar imagem
 
-A **Escala** vai de **1% a 100%** e começa em **100%**, que não altera nada. Também pode escrever uma **Largura** ou **Altura** em píxeis; o outro lado acompanha. A linha acima de **Aplicar** mostra o tamanho antes e depois. Clique em **Aplicar** para reduzir. A seta volta a 100%; não restaura a imagem.
+A **Escala** vai de **1% a 100%** e começa em **100%**, que não altera nada. Os botões ao lado passam diretamente para **25%**, **50%** ou **75%**. Também pode escrever uma **Largura** ou **Altura** em píxeis; o outro lado acompanha. As linhas acima de **Aplicar** mostram o tamanho antes e depois, e o tamanho da impressão com o **Tamanho do píxel** atual. Clique em **Aplicar** para reduzir. A seta volta a 100%; não restaura a imagem.
+
+**Bico** escolhe o tamanho em que um píxel é tão largo como uma linha impressa, a **Largura de linha** nas [definições de impressão 3D](3d-mode#effective-line-width). O bico não consegue imprimir píxeis mais finos, por isso perde-se pouco detalhe visível e o modelo fica mais leve. A impressão encolhe com os píxeis: depois de **Aplicar**, defina **Tamanho do píxel** em 3D para o valor indicado para manter o tamanho.
 
 Escolha como os píxeis são combinados. **Suave**, a predefinição, mistura píxeis vizinhos. Adequa-se a fotografias, mas pode introduzir cores misturadas nos contornos e transparência parcial, por isso redimensione antes de quantizar ou reduza novamente as cores depois. **Nítido** dá a cada novo píxel a cor exata mais frequente na área que cobre, pelo que nunca acrescenta uma cor. Use-o em imagens com as cores já reduzidas; as fotografias ficam mais serrilhadas. O Kromacut memoriza a escolha neste dispositivo, e ambos funcionam da mesma forma em qualquer navegador. Aplicações repetidas reduzem a imagem já reduzida: duas a 50% deixam 25% da largura e altura originais. Use Anular para recuperar detalhe em vez de tentar ampliar aqui.
 

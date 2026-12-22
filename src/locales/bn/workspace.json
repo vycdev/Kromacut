@@ -106,6 +106,7 @@
         "apply": "প্রয়োগ করুন",
         "resetSettingDefault": "{{setting}} ডিফল্টে ফেরান",
         "resetSetting": "{{setting}} রিসেট করুন",
+        "doubleClickToReset": "রিসেট করতে ডাবল-ক্লিক করুন",
         "group": {
             "light": "আলো",
             "color": "রঙ",
@@ -131,6 +132,8 @@
         "resetPassesToDefault": "ধাপের সংখ্যা ডিফল্টে ফেরান",
         "resetPasses": "ধাপের সংখ্যা রিসেট করুন",
         "deditherPasses": "ডিথার সরানোর ধাপের সংখ্যা",
+        "before": "আগে",
+        "after": "পরে",
         "applying": "প্রয়োগ হচ্ছে…",
         "apply": "প্রয়োগ করুন",
         "failed": "ডিথার সরানো ব্যর্থ হয়েছে। আবার চেষ্টা করুন, বা ছোট ছবি ব্যবহার করুন।"
@@ -144,8 +147,11 @@
         "resetResizePercentage": "আকারের শতাংশ রিসেট করুন",
         "scale": "স্কেল",
         "resizePercentage": "আকারের শতাংশ",
+        "quickSizes": "দ্রুত আকার",
+        "nozzle": "নজল",
         "noImage": "ছবি নেই",
         "afterResize": "আকার বদলানোর পর",
+        "printSize": "প্রিন্ট: {{width}} × {{height}} mm",
         "resizing": "আকার বদলানো হচ্ছে…",
         "apply": "প্রয়োগ করুন",
         "method": "আকার বদলের পদ্ধতি",
@@ -154,7 +160,11 @@
         "smoothHint": "পাশের পিক্সেলগুলো মিশিয়ে দেয়। রং কমানোর আগে ছবির জন্য সবচেয়ে ভালো।",
         "sharpHint": "হুবহু রং রাখে: প্রতিটি পিক্সেল তার এলাকার সবচেয়ে বেশি থাকা রংটি নেয়। রং কমানোর পরে সবচেয়ে ভালো।",
         "width": "প্রস্থ",
-        "height": "উচ্চতা"
+        "height": "উচ্চতা",
+        "matchNozzle": "নজল অনুযায়ী",
+        "matchNozzleHint": "একটি পিক্সেলকে একটি প্রিন্ট করা রেখার সমান চওড়া করে: 3D প্রিন্ট সেটিংসের রেখার প্রস্থ, এখন {{size}} mm। নজল এর চেয়ে সূক্ষ্ম পিক্সেল প্রিন্ট করতে পারে না।",
+        "matchNozzleFits": "আগেই ঠিক",
+        "matchNozzleKeepSize": "প্রিন্ট {{width}} mm চওড়া রাখতে 3D-তে পিক্সেলের আকার {{size}} mm করুন।"
     },
     "paletteManager": {
         "createNewPalette": "নতুন প্যালেট তৈরি করুন",
@@ -336,6 +346,7 @@
         "openInNamedSlicer": "{{name}}-এ খুলুন",
         "chooseSlicer": "স্লাইসার বেছে নিন…",
         "chooseSlicerHint": "«স্লাইসারে খুলুন» যে স্লাইসার ব্যবহার করে তা বদলান বা ভুলে যান",
+        "histogram": "হিস্টোগ্রাম",
         "background": "পটভূমি",
         "backgroundTitle": "পটভূমি: {{background}}",
         "checkerboard": "দাবার ছক",
@@ -399,7 +410,9 @@
         "2d": "2D",
         "3d": "3D",
         "image": "2D ছবি",
-        "model": "3D মডেল"
+        "model": "3D মডেল",
+        "cards": "কার্ডে যান",
+        "goToCard": "যান: {{card}}"
     },
     "progressOverlay": {
         "elapsed": "কেটে যাওয়া সময়",

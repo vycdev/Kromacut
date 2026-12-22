@@ -13,6 +13,8 @@ interface Props {
     initial?: Record<string, number>;
     /** Called when user finishes a slider drag (pointer up). */
     onCommit?: (vals: Record<string, number>) => void;
+    /** Follows the sliders while they move, before anything is committed. */
+    onLive?: (vals: Record<string, number>) => void;
     /** Explicit bake/apply: permanently apply current adjustments to the underlying image. */
     onBake?: (vals: Record<string, number>) => void;
     /** Exposure and contrast read from the current image; null when it can't be read. */
@@ -21,7 +23,7 @@ interface Props {
 
 // Memoize to avoid parent re-render noise when props are stable
 export const AdjustmentsPanel: React.FC<Props> = React.memo(
-    ({ defs, initial, onCommit, onBake, getAutoLight, disabled = false }) => {
+    ({ defs, initial, onCommit, onLive, onBake, getAutoLight, disabled = false }) => {
         const { t } = useTranslation('workspace');
         // Local state only; parent not updated per-drag
         const [values, setValues] = useState<Record<string, number>>(() => {
@@ -34,6 +36,8 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
         // Keep a ref to latest values for unmount commit without recreating flush
         const valuesRef = useRef(values);
         valuesRef.current = values;
+
+        useEffect(() => onLive?.(values), [onLive, values]);
 
         // Track if a commit is pending (user dragging)
         const dirtyRef = useRef(false);
@@ -197,6 +201,7 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
                                 )}
                                 <SliderRow
                                     centered
+                                    trackColors={s.trackColors}
                                     label={setting}
                                     unit={s.unitKey ? t(s.unitKey) : s.unit}
                                     disabled={disabled}

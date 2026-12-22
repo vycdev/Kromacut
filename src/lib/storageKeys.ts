@@ -51,6 +51,8 @@ export const STORAGE_KEYS = {
     canvasBackground: 'kromacut.ui.canvasBackground.v1',
     /** How tall the picture is on phones, once set by hand (`phonePreviewHeight.ts`). */
     phonePreviewHeight: 'kromacut.ui.phonePreviewHeight.v1',
+    /** Whether the 2D view shows the image's histogram. */
+    histogram: 'kromacut.ui.histogram.v1',
     /** Order of the Colors list in Results. */
     resultsColorSort: 'kromacut.ui.resultsColorSort.v1',
     /** Whether the 2D image shows beside the 3D model. */

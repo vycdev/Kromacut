@@ -58,7 +58,7 @@ Commencez par la tâche que vous souhaitez accomplir. Chaque guide explique les 
 L’espace de travail comprend trois zones principales :
 
 - L’en-tête contient le logo Kromacut, le nom du projet avec son menu et les boutons **Guides** et **Paramètres**. Les paramètres regroupent le thème, la langue, les liens vers la communauté, le choix du logiciel de découpe et les options expérimentales. Consultez [Commandes de l’en-tête](settings-and-controls#header-controls).
-- Le panneau de gauche contient les commandes du mode actif.
+- Le panneau de gauche contient les commandes du mode actif. Les icônes en haut mènent à chaque carte.
     - En **2D**, il présente les réglages, le redimensionnement, le détramage, la quantification avec les palettes personnalisées, les couleurs de l’image, les seuils de couleur et l’aperçu selon la taille de buse.
     - En **3D**, il présente les paramètres d’impression, les commandes manuelles, celles de peinture automatique et les instructions d’impression.
 - L’aperçu principal affiche le canevas de l’image 2D ou le modèle 3D.

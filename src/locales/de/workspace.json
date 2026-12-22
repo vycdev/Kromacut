@@ -106,6 +106,7 @@
     "apply": "Anwenden",
     "resetSettingDefault": "{{setting}} auf Standard zurücksetzen",
     "resetSetting": "{{setting}} zurücksetzen",
+    "doubleClickToReset": "Doppelklicken zum Zurücksetzen",
     "group": {
       "light": "Licht",
       "color": "Farbe",
@@ -131,6 +132,8 @@
     "resetPassesToDefault": "Durchläufe auf Standard zurücksetzen",
     "resetPasses": "Durchläufe zurücksetzen",
     "deditherPasses": "Durchläufe der Rasterglättung",
+    "before": "Vorher",
+    "after": "Nachher",
     "applying": "Wird angewendet…",
     "apply": "Anwenden",
     "failed": "Raster glätten ist fehlgeschlagen. Versuche es erneut oder nutze ein kleineres Bild."
@@ -144,8 +147,11 @@
     "resetResizePercentage": "Skalierungsprozentsatz zurücksetzen",
     "scale": "Maßstab",
     "resizePercentage": "Skalierungsprozentsatz",
+    "quickSizes": "Schnellgrößen",
+    "nozzle": "Düse",
     "noImage": "Kein Bild",
     "afterResize": "Nach der Skalierung",
+    "printSize": "Gedruckt {{width}} × {{height}} mm",
     "resizing": "Wird skaliert…",
     "apply": "Anwenden",
     "method": "Skalierungsmethode",
@@ -154,7 +160,11 @@
     "smoothHint": "Mischt benachbarte Pixel. Am besten für Fotos, bevor du die Farben reduzierst.",
     "sharpHint": "Behält exakte Farben: Jedes Pixel übernimmt die häufigste Farbe seines Bereichs. Am besten nach dem Reduzieren der Farben.",
     "width": "Breite",
-    "height": "Höhe"
+    "height": "Höhe",
+    "matchNozzle": "An die Düse anpassen",
+    "matchNozzleHint": "Macht ein Pixel so breit wie eine gedruckte Linie: Linienbreite in den 3D-Druckeinstellungen, jetzt {{size}} mm. Feinere Pixel kann die Düse nicht drucken.",
+    "matchNozzleFits": "Passt schon",
+    "matchNozzleKeepSize": "Damit der Druck {{width}} mm breit bleibt, stelle Pixelgröße in 3D auf {{size}} mm."
   },
   "paletteManager": {
     "createNewPalette": "Neue Palette erstellen",
@@ -336,6 +346,7 @@
     "openInNamedSlicer": "In {{name}} öffnen",
     "chooseSlicer": "Slicer auswählen…",
     "chooseSlicerHint": "Den Slicer für „Im Slicer öffnen“ ändern oder vergessen",
+    "histogram": "Histogramm",
     "background": "Hintergrund",
     "backgroundTitle": "Hintergrund: {{background}}",
     "checkerboard": "Schachbrett",
@@ -399,7 +410,9 @@
     "2d": "2D",
     "3d": "3D",
     "image": "2D-Bild",
-    "model": "3D-Modell"
+    "model": "3D-Modell",
+    "cards": "Zu einer Karte springen",
+    "goToCard": "Gehe zu: {{card}}"
   },
   "progressOverlay": {
     "elapsed": "Vergangen",

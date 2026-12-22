@@ -40,6 +40,7 @@ import {
     FileType,
     Box,
     Camera,
+    ChartArea,
     Check,
     Copy,
     createLucideIcon,
@@ -87,6 +88,9 @@ interface PreviewActionsProps {
     onTrimCrop?: () => void;
     canvasBackground?: CanvasBackground;
     onCanvasBackgroundChange: (background: CanvasBackground) => void;
+    /** The histogram shows over the 2D canvas. */
+    showHistogram?: boolean;
+    onToggleHistogram?: () => void;
     onPickFile: () => void;
     /** Image imports are refused while quantize or dedither is running. */
     pickFileDisabled?: boolean;
@@ -159,6 +163,8 @@ const TOOL_BTN =
     'h-8 w-8 shrink-0 bg-transparent text-foreground shadow-none hover:bg-muted hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed';
 const TOOL_BTN_ACTIVE = `${TOOL_BTN} bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground`;
 const TOOL_BTN_DESTRUCTIVE = `${TOOL_BTN} text-destructive hover:bg-destructive/10 hover:text-destructive`;
+/** The histogram shows; not blue, as it is a view setting, not a tool. */
+const TOOL_BTN_ON = `${TOOL_BTN} bg-muted`;
 /** Tool buttons that open a view menu name the current choice where the pane has room. */
 const TOOL_MENU_BTN = `${TOOL_BTN} w-auto gap-1.5 px-2 text-[13px]`;
 
@@ -638,6 +644,8 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     onTrimCrop,
     canvasBackground = 'plain',
     onCanvasBackgroundChange,
+    showHistogram = false,
+    onToggleHistogram,
     onPickFile,
     pickFileDisabled = false,
     onClear,
@@ -1139,6 +1147,21 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                         testId="canvas-background"
                         wordsClass="hidden"
                     />
+                ),
+            ],
+            [
+                'histogram',
+                extras2d && onToggleHistogram && (
+                    <Button
+                        size="icon"
+                        title={t('previewActions.histogram')}
+                        aria-label={t('previewActions.histogram')}
+                        aria-pressed={showHistogram}
+                        onClick={onToggleHistogram}
+                        className={showHistogram ? TOOL_BTN_ON : TOOL_BTN}
+                    >
+                        <ChartArea className="w-4 h-4" />
+                    </Button>
                 ),
             ],
         ],

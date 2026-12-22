@@ -108,6 +108,7 @@
     "apply": "Appliquer",
     "resetSettingDefault": "Rétablir la valeur par défaut de {{setting}}",
     "resetSetting": "Réinitialiser {{setting}}",
+    "doubleClickToReset": "Double-cliquez pour réinitialiser",
     "group": {
       "light": "Lumière",
       "color": "Couleur",
@@ -133,6 +134,8 @@
     "resetPassesToDefault": "Rétablir le nombre de passes par défaut",
     "resetPasses": "Réinitialiser le nombre de passes",
     "deditherPasses": "Passes de détramage",
+    "before": "Avant",
+    "after": "Après",
     "applying": "Application…",
     "apply": "Appliquer",
     "failed": "Échec du détramage. Réessayez ou utilisez une image plus petite."
@@ -146,8 +149,11 @@
     "resetResizePercentage": "Réinitialiser le pourcentage de redimensionnement",
     "scale": "Échelle",
     "resizePercentage": "Pourcentage de redimensionnement",
+    "quickSizes": "Tailles rapides",
+    "nozzle": "Buse",
     "noImage": "Aucune image",
     "afterResize": "Après redimensionnement",
+    "printSize": "Imprimé : {{width}} × {{height}} mm",
     "resizing": "Redimensionnement…",
     "apply": "Appliquer",
     "method": "Méthode de redimensionnement",
@@ -156,7 +162,11 @@
     "smoothHint": "Mélange les pixels voisins. Idéal pour les photos avant de réduire les couleurs.",
     "sharpHint": "Conserve les couleurs exactes : chaque pixel prend la couleur la plus fréquente de sa zone. Idéal après la réduction des couleurs.",
     "width": "Largeur",
-    "height": "Hauteur"
+    "height": "Hauteur",
+    "matchNozzle": "Adapter à la buse",
+    "matchNozzleHint": "Rend un pixel aussi large qu’une ligne imprimée : Largeur de ligne dans les réglages d’impression 3D, actuellement {{size}} mm. La buse ne peut pas imprimer de pixels plus fins.",
+    "matchNozzleFits": "Déjà adapté",
+    "matchNozzleKeepSize": "Pour garder une impression de {{width}} mm de large, réglez Taille des pixels en 3D sur {{size}} mm."
   },
   "paletteManager": {
     "createNewPalette": "Créer une palette",
@@ -340,6 +350,7 @@
     "openInNamedSlicer": "Ouvrir dans {{name}}",
     "chooseSlicer": "Choisir le logiciel de découpe…",
     "chooseSlicerHint": "Changer ou oublier le logiciel de découpe utilisé par « Ouvrir dans le logiciel de découpe »",
+    "histogram": "Histogramme",
     "background": "Arrière-plan",
     "backgroundTitle": "Arrière-plan : {{background}}",
     "checkerboard": "Damier",
@@ -403,7 +414,9 @@
     "2d": "2D",
     "3d": "3D",
     "image": "Image 2D",
-    "model": "Modèle 3D"
+    "model": "Modèle 3D",
+    "cards": "Aller à une carte",
+    "goToCard": "Aller à : {{card}}"
   },
   "progressOverlay": {
     "elapsed": "Temps écoulé",
