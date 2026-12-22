@@ -22,7 +22,8 @@ La scheda mostra **Dimensione pixel** e **Larghezza linea**, poi **Altezza dello
 | **Primo strato** | Il primo passo sopra il piatto. | Va impostata separatamente. Il primo colore deve essere spesso almeno quanto il maggiore tra altezza regolare e altezza del primo strato. |
 | **Larghezza linea** | Larghezza di estrusione usata dai controlli dei dettagli stampabili e dal dithering dell’altezza della pittura automatica. | Usa la larghezza di linea prevista dallo slicer, non il diametro dell’ugello o la dimensione pixel. Non modifica il profilo della stampante. |
 | **Mesh levigata** | Trasforma i bordi a gradini dei pixel in contorni connessi levigati. | Modifica la geometria esportata, non solo l’illuminazione. Non aggiunge dettagli all’immagine e non stira la superficie. |
-| **Reimposta** | Ripristina 0,1 mm/pixel, strati regolari da 0,12 mm, primo strato da 0,2 mm, larghezza della linea da 0,42 mm e levigatura disattivata. | Riporta anche gli spessori manuali al minimo, mantenendo l’ordine attuale dei colori. |
+| **Cambi filamento** | Indica come la stampante cambia filamento. Con **A mano** il 3MF fa una pausa a ogni cambio. | Cambia il 3MF, non il modello, quindi non serve ricostruire. Vedi [Pause per i cambi a mano](generating-exporting-output#pauses-for-swaps-by-hand). |
+| **Reimposta** | Ripristina 0,1 mm/pixel, strati regolari da 0,12 mm, primo strato da 0,2 mm, larghezza della linea da 0,42 mm e levigatura disattivata. | Riporta anche gli spessori manuali al minimo, mantenendo l’ordine attuale dei colori. I cambi filamento tornano su **Automatico**. |
 
 ### La dimensione pixel non è la dimensione dell’ugello
 

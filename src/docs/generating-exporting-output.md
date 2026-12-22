@@ -79,6 +79,17 @@ A **Per-region stacks** relief has no swap plan either: export 3MF, assign each 
 
 With **Multi-head mode**, a successful build shows a **Head schedule** instead of the start color and swap plan: load the listed filaments into their numbered heads before printing, leave **EMPTY** heads unused, and reload only the marked heads at each layer checkpoint. If the build fell back to a single-head model, the normal start color and swap plan appear instead. See [Multi-head printing](multi-head-printing#head-schedule-and-export).
 
+## Pauses for swaps by hand
+
+If your printer has one nozzle and no AMS or toolchanger, set **Filament swaps** in **3D print settings** to **By hand**. The 3MF then pauses at every swap listed in **Print instructions**, so you don't add pauses in the slicer. This covers Manual and normal Auto-paint models. Flat Paint, Per-region stacks and Multi-head models keep **Automatic**. STL files have no pauses.
+
+1. Download the 3MF and open it as a project. If PrusaSlicer asks, keep **Open as project**.
+2. Choose your own printer and filament. Bambu Studio and Orca-based slicers use that printer's pause command. PrusaSlicer uses its color change command, usually `M600`.
+3. Set the first layer height from **Print instructions**. The regular layer height is saved with the model.
+4. Slice, then check the stops on the layer slider in the preview.
+
+Load the starting filament before printing, then the listed filament at each stop. The file has one filament, so the slicer can show the whole model in one color. If no stops appear, the printer profile has no pause command: add the one your printer supports, such as `M600` or `M25`.
+
 ## Recommended slicer setup
 
 Kromacut recommends:

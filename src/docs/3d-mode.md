@@ -22,7 +22,8 @@ The card shows **Pixel size** and **Line width**, then **Layer height** and **Fi
 | **First layer**    | The first step above the plate.                                                                           | Match this separately. The first color must be at least the greater of regular and first-layer heights.             |
 | **Line width**     | The extrusion width used for Auto-paint's printable-detail checks and height dithering.                   | Match your slicer's intended line width, not nozzle diameter or Pixel size. It does not change the printer profile. |
 | **Smooth meshing**       | Changes pixel-stepped boundaries to smoothed connected contours.                                                    | Changes exported geometry, not just lighting. It does not add image detail or iron the surface.                     |
-| **Reset**          | Restores 0.1 mm/pixel, 0.12 mm regular layers, 0.2 mm first layer, 0.42 mm line width, and smoothing off. | Also resets manual thicknesses to minimums, preserving current color order.                                         |
+| **Filament swaps** | How the printer changes filament. **By hand** makes the 3MF pause at every swap. | Changes the 3MF, not the model, so no rebuild is needed. See [Pauses for swaps by hand](generating-exporting-output#pauses-for-swaps-by-hand). |
+| **Reset**          | Restores 0.1 mm/pixel, 0.12 mm regular layers, 0.2 mm first layer, 0.42 mm line width, and smoothing off. | Also resets manual thicknesses to minimums, preserving current color order. Filament swaps returns to **Automatic**. |
 
 ### Pixel size is not nozzle size
 

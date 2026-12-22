@@ -163,6 +163,7 @@ export default function ThreeDControls({
         slicerFirstLayerHeight,
         pixelSize,
         smoothMeshingStrength,
+        filamentSwaps,
         paintMode,
         autoPaintMaxHeight,
         enhancedColorMatch,
@@ -454,6 +455,7 @@ export default function ThreeDControls({
                     regionStacks,
                     multiHeadMode,
                     smoothMeshingStrength,
+                    filamentSwaps,
                 },
                 builtFillerSummary
             ),
@@ -473,6 +475,7 @@ export default function ThreeDControls({
             regionStacks,
             multiHeadMode,
             smoothMeshingStrength,
+            filamentSwaps,
         ]
     );
     const instructionPaintMode = instructionSettings.paintMode;
@@ -1178,6 +1181,7 @@ export default function ThreeDControls({
                     }
                     filler={instructionFiller}
                     baseLayer={instructionBaseLayer}
+                    pausesInFile={instructionSettings.filamentSwaps === 'by-hand'}
                     builtPlanKey={builtPlanKey}
                     openRequest={instructionsRequest}
                 />

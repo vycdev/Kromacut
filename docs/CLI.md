@@ -127,6 +127,9 @@ Plans filament stacks for an image or project, as the 3D panel's Apply does.
 - **Printable detail:** `--line-width`, `--omit-at-risk-pixels`, `--height-dithering` and
   `--weighting`.
 - **Print:** `--layer-height`, `--first-layer-height`, `--pixel-size` and `--smoothing`.
+    - `--filament-swaps by-hand` is for a printer with one nozzle and no AMS or toolchanger: the 3MF
+      has one filament and pauses at every swap in the print instructions. It changes nothing in
+      Flat Paint, per-region and multi-head files.
 
 Settings are applied in this order: the app defaults, then the project's saved settings, then flags.
 A project saved with a Filler filament prints hidden material in it, as the app does. A project

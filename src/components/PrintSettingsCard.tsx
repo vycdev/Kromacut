@@ -10,7 +10,7 @@ import {
     SelectContent,
     SelectItem,
 } from '@/components/ui/select';
-import type { SmoothMeshingStrength } from '../types';
+import type { FilamentSwaps, SmoothMeshingStrength } from '../types';
 import { useBuildSettings } from '../hooks/useBuildSettings';
 import { arePrintSettingsDefault, DEFAULT_EFFECTIVE_LINE_WIDTH } from '../lib/printSettingsStorage';
 import { InfoTip } from '@/components/ui/info-tip';
@@ -192,6 +192,7 @@ export default function PrintSettingsCard({ modelSizeEstimate, onReset }: PrintS
         pixelSize,
         ditherLineWidth: effectiveLineWidth,
         smoothMeshingStrength,
+        filamentSwaps,
     } = settings;
     const {
         setLayerHeight: onLayerHeightChange,
@@ -199,7 +200,12 @@ export default function PrintSettingsCard({ modelSizeEstimate, onReset }: PrintS
         setPixelSize: onPixelSizeChange,
         setDitherLineWidth: onEffectiveLineWidthChange,
         setSmoothMeshingStrength: onSmoothMeshingStrengthChange,
+        setFilamentSwaps: onFilamentSwapsChange,
     } = actions;
+    // These print several filaments on a layer, or have a head for each.
+    const needsFilamentChanger =
+        settings.paintMode === 'autopaint' &&
+        (settings.flatPaint || settings.regionStacks || settings.multiHeadMode);
     const allDefault =
         effectiveLineWidth === DEFAULT_EFFECTIVE_LINE_WIDTH &&
         arePrintSettingsDefault({
@@ -207,6 +213,7 @@ export default function PrintSettingsCard({ modelSizeEstimate, onReset }: PrintS
             slicerFirstLayerHeight,
             pixelSize,
             smoothMeshingStrength,
+            filamentSwaps,
         });
     const idPrefix = useId();
     const [lineWidthDraft, setLineWidthDraft] = useState(() => effectiveLineWidth.toString());
@@ -393,6 +400,43 @@ export default function PrintSettingsCard({ modelSizeEstimate, onReset }: PrintS
                             </SelectItem>
                             <SelectItem value="aggressive">
                                 {t('printSettingsCard.smoothingAggressive')}
+                            </SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+
+                {/* Filament swaps */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                        <label
+                            htmlFor="filament-swaps"
+                            className="text-sm font-medium text-foreground"
+                        >
+                            {t('printSettingsCard.filamentSwaps')}
+                        </label>
+                        <InfoTip label={t('printSettingsCard.aboutFilamentSwaps')}>
+                            {t('printSettingsCard.filamentSwapsHelp')}
+                        </InfoTip>
+                    </div>
+                    <Select
+                        value={needsFilamentChanger ? 'automatic' : filamentSwaps}
+                        disabled={needsFilamentChanger}
+                        onValueChange={(value) => onFilamentSwapsChange(value as FilamentSwaps)}
+                    >
+                        <SelectTrigger
+                            id="filament-swaps"
+                            data-testid="print-filament-swaps"
+                            aria-label={t('printSettingsCard.filamentSwaps')}
+                            className="ml-auto w-36 shrink-0"
+                        >
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="automatic">
+                                {t('printSettingsCard.swapsAutomatic')}
+                            </SelectItem>
+                            <SelectItem value="by-hand">
+                                {t('printSettingsCard.swapsByHand')}
                             </SelectItem>
                         </SelectContent>
                     </Select>

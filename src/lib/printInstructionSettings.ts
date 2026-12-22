@@ -6,6 +6,7 @@
  */
 import type {
     Filament,
+    FilamentSwaps,
     FillerSummary,
     InstructionBaseLayer,
     InstructionFiller,
@@ -55,6 +56,8 @@ export interface PrintInstructionSettings {
     filler?: InstructionFiller;
     /** Fixed base layer under the model (#95). */
     baseLayer?: InstructionBaseLayer;
+    /** With `by-hand`, the 3MF pauses at each swap (#450). */
+    filamentSwaps?: FilamentSwaps;
 }
 
 /** The 3D panel's settings before anything is built. */
@@ -72,6 +75,7 @@ export interface WorkingInstructionSettings {
     regionStacks: boolean;
     multiHeadMode: boolean;
     smoothMeshingStrength: SmoothMeshingStrength;
+    filamentSwaps: FilamentSwaps;
 }
 
 /**
@@ -124,6 +128,7 @@ export function printInstructionSettingsFromState(
         baseLayer: autoPaint
             ? describeBaseLayer(state.autoPaintResult?.finalStack, state.filaments)
             : undefined,
+        filamentSwaps: state.filamentSwaps,
     };
 }
 
@@ -141,6 +146,8 @@ export function printInstructionSettings(
         return {
             ...settings,
             smoothMeshingStrength: settings.smoothMeshingStrength ?? working.smoothMeshingStrength,
+            // A 3MF is written with the current setting, not the build's.
+            filamentSwaps: working.filamentSwaps,
         };
     }
     const autoPaint = working.paintMode === 'autopaint';
@@ -165,6 +172,7 @@ export function printInstructionSettings(
         baseLayer: autoPaint
             ? describeBaseLayer(working.autoPaintResult?.finalStack, working.filaments)
             : undefined,
+        filamentSwaps: working.filamentSwaps,
     };
 }
 
@@ -231,6 +239,7 @@ export function instructionText(
             smoothMeshingStrength: settings.smoothMeshingStrength,
             filler: settings.filler,
             baseLayer: settings.baseLayer,
+            pausesInFile: settings.filamentSwaps === 'by-hand',
         },
         translator
     );

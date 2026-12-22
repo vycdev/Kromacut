@@ -35,6 +35,7 @@ import {
     type AutoPaintRepeatLimit,
     type AutoPaintTransitionOpacity,
     type CustomPalette,
+    type FilamentSwaps,
     type SmoothMeshingStrength,
     type Swatch,
 } from '../src/types/index.ts';
@@ -310,6 +311,14 @@ export const PRINT_OPTIONS: OptionSpec[] = [
         choices: ['none', 'minimal', 'medium', 'aggressive'],
         description: 'Smooth meshing strength for layer outlines',
     },
+    {
+        name: 'filament-swaps',
+        type: 'choice',
+        value: '<automatic|by-hand>',
+        choices: ['automatic', 'by-hand'],
+        description:
+            'How the printer changes filament: by-hand (one nozzle, no AMS or toolchanger) makes the 3MF pause at every swap in the print instructions',
+    },
 ];
 
 export const PROFILE_OPTIONS: OptionSpec[] = [
@@ -483,6 +492,8 @@ export function resolvePrintSettings(
         pixelSize: numberOption(options, 'pixel-size') ?? base.pixelSize,
         smoothMeshingStrength:
             (options.smoothing as SmoothMeshingStrength | undefined) ?? base.smoothMeshingStrength,
+        filamentSwaps:
+            (options['filament-swaps'] as FilamentSwaps | undefined) ?? base.filamentSwaps,
     };
     return settings;
 }

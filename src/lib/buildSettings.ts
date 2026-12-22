@@ -200,6 +200,7 @@ export const DEFAULT_BUILD_SETTINGS: Readonly<BuildSettings> = Object.freeze({
     slicerFirstLayerHeight: DEFAULT_PRINT_SETTINGS.slicerFirstLayerHeight,
     pixelSize: DEFAULT_PRINT_SETTINGS.pixelSize,
     smoothMeshingStrength: DEFAULT_PRINT_SETTINGS.smoothMeshingStrength,
+    filamentSwaps: DEFAULT_PRINT_SETTINGS.filamentSwaps,
     paintMode: 'autopaint',
     filaments: [],
     // Unset is Auto: the stack is as tall as it needs to be.
@@ -288,6 +289,7 @@ export function createBuildSettings(
             print?.smoothMeshingStrength ??
             saved?.smoothMeshingStrength ??
             defaults.smoothMeshingStrength,
+        filamentSwaps: print?.filamentSwaps ?? saved?.filamentSwaps ?? defaults.filamentSwaps,
         paintMode: saved?.paintMode ?? defaults.paintMode,
         filaments: saved?.filaments?.length ? saved.filaments : [],
         autoPaintMaxHeight: saved?.autoPaintMaxHeight,
@@ -403,6 +405,7 @@ export function buildSettingsReducer(
                 slicerFirstLayerHeight: DEFAULT_BUILD_SETTINGS.slicerFirstLayerHeight,
                 pixelSize: DEFAULT_BUILD_SETTINGS.pixelSize,
                 smoothMeshingStrength: DEFAULT_BUILD_SETTINGS.smoothMeshingStrength,
+                filamentSwaps: DEFAULT_BUILD_SETTINGS.filamentSwaps,
                 ditherLineWidth: DEFAULT_BUILD_SETTINGS.ditherLineWidth,
             });
         case 'replace':

@@ -3,6 +3,7 @@ import { KROMACUT_CONFIG } from './slicerDefaults.ts';
 import {
     applyMultiHeadProjectSettings,
     customGcodePerLayerXml,
+    layerPrintZ,
 } from './multiHeadSlicerSettings.ts';
 import {
     clampProgress,
@@ -13,6 +14,15 @@ import {
     progressInSpan,
 } from './progress.ts';
 import { normalizeHexColor } from './colorUtils.ts';
+import {
+    orcaPausesXml,
+    PRUSA_CONFIG,
+    PRUSA_MODEL_CONFIG,
+    PRUSA_SWAPS,
+    prusaColorChangesXml,
+    prusaModelConfigXml,
+    type SwapPauses,
+} from './swapPauses.ts';
 import { MessageError } from './messageError.ts';
 import { escapeXmlAttribute } from './xml.ts';
 import {
@@ -75,6 +85,11 @@ export interface Export3MFOptions {
      * the whole print and silently drops the mid-print swaps.
      */
     swapLayers?: { layer: number; color?: string }[];
+    /**
+     * For a printer with one nozzle and no filament changer (#450): the file has one filament and
+     * a stop at each swap. Not used with `extruderCount`.
+     */
+    swapPauses?: SwapPauses;
     onProgress?: (progress: number) => void;
     onZipProgress?: (progress: { percent: number; currentFile?: string | null }) => void;
     metadataFiles?: readonly {
@@ -113,6 +128,14 @@ function metadataName(path: string): string {
     return path.slice('Metadata/'.length);
 }
 
+const APPLICATION = 'Kromacut_Print';
+/**
+ * Bambu Studio reads a 3MF's settings, pauses included, only from a file its own application
+ * wrote. The Orca family accepts the name too. The version is an old one, so no slicer calls the
+ * file newer than itself.
+ */
+const BAMBU_APPLICATION = 'BambuStudio-02.00.00.00';
+
 /**
  * Metadata/ files the exporter writes itself, so `metadataFiles` can't use
  * their names (compared case-insensitively, as archive tools on Windows and
@@ -124,6 +147,9 @@ const RESERVED_METADATA_NAMES = new Set(
         'kromacut.config',
         'project_settings.config',
         'custom_gcode_per_layer.xml',
+        PRUSA_CONFIG,
+        PRUSA_MODEL_CONFIG,
+        PRUSA_SWAPS,
         ...[
             SOURCE_IMAGE_PATH,
             THUMBNAIL_PATH,
@@ -306,6 +332,18 @@ export async function exportModelTo3MFBlob(
         }
     });
 
+    const N = options?.extruderCount ?? 0;
+    const swapPauses = N >= 2 ? undefined : options?.swapPauses;
+    if (swapPauses) {
+        // One filament in the slicer, so its layers are one object. Separate parts would make
+        // PrusaSlicer ask whether they belong together.
+        groups.splice(0, groups.length, {
+            meshes: groups.flatMap((group) => group.meshes),
+            overrideHex: swapPauses.startHex,
+            partName: 'Kromacut Model',
+        });
+    }
+
     // Collect materials (colors)
     // We map hex string -> index in basematerials
     const colorMap = new Map<string, number>();
@@ -357,7 +395,6 @@ export async function exportModelTo3MFBlob(
     // Ensure we have at least one color if none found (fallback to white)
     const exportColors = colors.length > 0 ? colors : ['FFFFFF'];
 
-    const N = options?.extruderCount ?? 0;
     if (N >= 2) {
         applyMultiHeadProjectSettings(
             projectSettings,
@@ -370,6 +407,12 @@ export async function exportModelTo3MFBlob(
             projectSettings,
             exportColors.map((c) => '#' + c)
         );
+    }
+    if (swapPauses) {
+        // Runs until the user picks their printer, whose own pause G-code then takes over.
+        projectSettings.machine_pause_gcode = 'M600';
+        // Bambu Studio's command line stops working on its own project without a process name.
+        projectSettings.print_settings_id = 'Kromacut';
     }
 
     // Build object resources in chunks: each chunk is encoded and compressed
@@ -408,6 +451,10 @@ export async function exportModelTo3MFBlob(
     // Transformed attribute vertex
     const v = new Float64Array(3);
 
+    // The model's top, in coordinate units, and its triangles.
+    let modelTop = 0;
+    let modelTriangles = 0;
+
     // Store IDs of generated mesh objects to group them later
     const componentIds: number[] = [];
     // Store metadata for model_settings.config
@@ -417,7 +464,7 @@ export async function exportModelTo3MFBlob(
     let header = `<?xml version="1.0" encoding="UTF-8"?>
 ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
  <metadata name="BambuStudio:3mfVersion">1</metadata>
- <metadata name="Application">Kromacut_Print</metadata>
+ <metadata name="Application">${swapPauses ? BAMBU_APPLICATION : APPLICATION}</metadata>
 `;
     if (options?.smoothMeshingStrength !== undefined) {
         header += ` <metadata name="Kromacut:SmoothMeshingStrength">${options.smoothMeshingStrength}</metadata>
@@ -789,6 +836,7 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
             for (let j = 0; j < exportVertexLength; j += 3) {
                 const vertexIndex = j / 3;
                 addPlatePoint(plateBounds, exportVertexCoords[j], exportVertexCoords[j + 1]);
+                if (exportVertexCoords[j + 2] > modelTop) modelTop = exportVertexCoords[j + 2];
                 write(`   <vertex x="${formatCoord(exportVertexCoords[j])}" y="${formatCoord(exportVertexCoords[j + 1])}" z="${formatCoord(exportVertexCoords[j + 2])}" />
 `);
 
@@ -811,6 +859,7 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
 `);
             write(`  <triangles>
 `);
+            modelTriangles += exportTriangleCount;
 
             let trianglesWritten = 0;
             for (const chunk of triangleChunks) {
@@ -901,7 +950,8 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
                 .map((comp) =>
                     modelSettingsPartXml({ id: comp.id, name: comp.name, extruder: comp.colorIdx })
                 )
-                .join('')
+                .join(''),
+            swapPauses ? { layer_height: projectSettings.layer_height as string } : undefined
         ),
         plateXml([assemblyId], thumbnails ? PLATE_THUMBNAIL_PATH : undefined),
         ` <assemble>
@@ -925,6 +975,21 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
     const flVal = Number(projectSettings.initial_layer_print_height) || lhVal;
     const customGcodeXml = customGcodePerLayerXml(options?.swapLayers ?? [], lhVal, flVal);
     if (customGcodeXml) pkg.addMetadata('custom_gcode_per_layer.xml', customGcodeXml);
+    if (swapPauses) {
+        // A swap above the model has no layer to stop at; slicers would stop at the top one.
+        const swaps = swapPauses.swaps.filter(
+            ({ layer }) =>
+                layer >= 2 && layerPrintZ(layer - 1, lhVal, flVal) < modelTop / COORD_SCALE - 1e-4
+        );
+        const pausesXml = orcaPausesXml(swaps, lhVal, flVal);
+        if (pausesXml) pkg.addMetadata('custom_gcode_per_layer.xml', pausesXml);
+        pkg.addMetadata(PRUSA_CONFIG, '');
+        pkg.addMetadata(
+            PRUSA_MODEL_CONFIG,
+            prusaModelConfigXml(componentIds[0], 'Kromacut Model', modelTriangles, lhVal)
+        );
+        pkg.addMetadata(PRUSA_SWAPS, prusaColorChangesXml(swaps, lhVal, flVal));
+    }
 
     if (thumbnails && imageRows) {
         // PNG data is already deflated, so it is stored as is.

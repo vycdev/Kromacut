@@ -310,7 +310,12 @@
         "smoothingMinimal": "ন্যূনতম",
         "smoothingMedium": "মাঝারি",
         "smoothingAggressive": "তীব্র",
-        "smoothingHelp": "প্রিভিউ ও রপ্তানিতে মডেলের প্রান্ত মসৃণ করে। মাঝারি আগের মসৃণতা বজায় রাখে। প্রয়োগ করতে আবার তৈরি করুন।"
+        "smoothingHelp": "প্রিভিউ ও রপ্তানিতে মডেলের প্রান্ত মসৃণ করে। মাঝারি আগের মসৃণতা বজায় রাখে। প্রয়োগ করতে আবার তৈরি করুন।",
+        "filamentSwaps": "ফিলামেন্ট বদল",
+        "aboutFilamentSwaps": "ফিলামেন্ট বদল সম্পর্কে",
+        "filamentSwapsHelp": "একটি নোজলের এবং AMS বা টুলচেঞ্জার ছাড়া প্রিন্টারের জন্য ‘হাতে’ বেছে নিন: তখন 3MF প্রতিটি বদলে থামে। এক স্তরে একাধিক ফিলামেন্ট থাকলে ‘স্বয়ংক্রিয়’ লাগে।",
+        "swapsAutomatic": "স্বয়ংক্রিয়",
+        "swapsByHand": "হাতে"
     },
     "printInstructions": {
         "printInstructions": "প্রিন্টের নির্দেশনা",
@@ -337,6 +342,7 @@
         "afterPrintingFlipThePieceOverToViewThe": "প্রিন্টের পরে ছবি দেখতে টুকরোটি উল্টান।",
         "startWithColor": "এই রং দিয়ে শুরু",
         "colorSwapPlan": "রং বদলের পরিকল্পনা",
+        "pausesInFile": "3MF প্রতিটি বদলে থামে। স্লাইসারে ওপরের স্তরের উচ্চতাগুলো বদলাবেন না।",
         "onlyOneColorConfiguredNoSwapsNeeded": "একটিই রং নির্ধারিত — বদল দরকার নেই।",
         "swapTo": "এতে বদলান",
         "heightsAreApproximateAlwaysConfirmInYourSlicerBefore": "উচ্চতা আনুমানিক। প্রিন্টের আগে সবসময় স্লাইসারে যাচাই করুন।",

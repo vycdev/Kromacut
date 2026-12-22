@@ -148,6 +148,8 @@ export interface PrintInstructionsTextOptions {
     filler?: InstructionFiller;
     /** Fixed base layer under the model (#95). */
     baseLayer?: InstructionBaseLayer;
+    /** The 3MF pauses at each swap of the plan (#450). */
+    pausesInFile?: boolean;
 }
 
 export interface PrintInstructionsTranslator {
@@ -179,6 +181,7 @@ export function buildPrintInstructionsText(
         smoothMeshingStrength = 'none',
         filler,
         baseLayer,
+        pausesInFile = false,
     }: PrintInstructionsTextOptions,
     { t }: PrintInstructionsTranslator
 ): string {
@@ -322,6 +325,9 @@ export function buildPrintInstructionsText(
                     });
                 }
             });
+            if (pausesInFile) {
+                lines.push(t('printing:printInstructions.pausesInFile'));
+            }
         }
         appendBase();
     }
