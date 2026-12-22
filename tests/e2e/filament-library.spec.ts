@@ -268,6 +268,26 @@ test('@smoke slicer settings reach the 3MF without a rebuild, and only the ones 
     expect(reset).toEqual(plain);
 });
 
+test('@smoke a library edit in another tab reaches this tab’s filaments', async ({
+    page,
+    context,
+}) => {
+    await open3D(page, twoProfiles);
+    await expect(names(page)).toHaveText(['Red', 'White']);
+    await expect.poll(async () => (await storedLibrary(page)).length).toBe(2);
+    const other = await context.newPage();
+    await other.addInitScript(() => sessionStorage.setItem('filament-library-test', '1'));
+    await other.goto('/app');
+    await other.getByRole('button', { name: '3D model', exact: true }).click();
+    await names(other).first().click();
+    await field(other, 'Name').fill('Ruby');
+    await field(other, 'Name').press('Enter');
+
+    await expect(names(page)).toHaveText(['Ruby', 'White']);
+    await expect(page.getByText('Unsaved changes', { exact: true })).toHaveCount(0);
+    expect((await storedLibrary(page)).map(({ name }) => name)).toEqual(['Ruby', 'White']);
+});
+
 test('@smoke phones show the library list or one filament', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await open3D(page, twoProfiles);
