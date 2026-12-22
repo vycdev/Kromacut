@@ -145,6 +145,21 @@ test('@docs direct anchor and keyboard navigation work', async ({ page }) => {
     await expect(page.getByRole('article', { name: '3D mode', exact: true })).toBeVisible();
 });
 
+test('@docs a heading copies a link to its section', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/ro/docs/quick-start');
+    const heading = page.locator('#reduce-colors');
+    const link = heading.getByRole('link');
+    await expect(link).toHaveCSS('opacity', '0');
+    await heading.hover();
+    await expect(link).toHaveCSS('opacity', '1');
+    await link.click();
+    await expect(heading.getByRole('status')).toHaveText('Link copiat');
+    const address = new URL('/ro/docs/quick-start#reduce-colors', page.url()).href;
+    await expect(page).toHaveURL(address);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(address);
+});
+
 test('@docs mobile navigation leaves room to read and closes after selection', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/docs/3d-mode');

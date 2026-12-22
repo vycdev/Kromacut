@@ -218,6 +218,8 @@
     "image": "Immagine della documentazione",
     "fullSize": "Apri illustrazione a dimensione intera",
     "headingLink": "Link a {{title}}",
+    "copyLink": "Copia link",
+    "linkCopied": "Link copiato",
     "loading": "Caricamento della documentazione…",
     "loadFailed": "Impossibile caricare questa traduzione. Riprova.",
     "retry": "Riprova",

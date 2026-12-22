@@ -218,6 +218,8 @@
     "image": "Imagine din documentație",
     "fullSize": "Deschide ilustrația la dimensiune completă",
     "headingLink": "Link către {{title}}",
+    "copyLink": "Copiază linkul",
+    "linkCopied": "Link copiat",
     "loading": "Se încarcă documentația…",
     "loadFailed": "Această traducere nu a putut fi încărcată. Încearcă din nou.",
     "retry": "Încearcă din nou",
