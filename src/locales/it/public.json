@@ -150,6 +150,9 @@
     "heroTitle": "Trasforma i pixel in <accent>strati stampabili.</accent>",
     "creator": "Di <name>{{creator}}</name>",
     "openPhoto": "Apri {{title}} — {{kind}} {{index}} a dimensione intera",
+    "previousPhoto": "Foto precedente",
+    "nextPhoto": "Foto successiva",
+    "openOriginalPhoto": "Apri la foto in una nuova scheda",
     "originalArtwork": "Opera originale: <credit>{{title}}</credit>",
     "themeLabel": "Tema: {{theme}}"
   },

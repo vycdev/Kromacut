@@ -151,6 +151,9 @@
     "heroTitle": "Перетворіть пікселі на <accent>шари для друку.</accent>",
     "creator": "Автор: <name>{{creator}}</name>",
     "openPhoto": "Відкрити {{title}} — {{kind}} {{index}} у повному розмірі",
+    "previousPhoto": "Попереднє фото",
+    "nextPhoto": "Наступне фото",
+    "openOriginalPhoto": "Відкрити фото в новій вкладці",
     "originalArtwork": "Оригінальна робота: <credit>{{title}}</credit>",
     "themeLabel": "Тема: {{theme}}"
   },

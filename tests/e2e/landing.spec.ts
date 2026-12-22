@@ -121,6 +121,24 @@ test.describe('landing page smoke @smoke', () => {
         }
     });
 
+    test('community photos open on the page, one project at a time', async ({ page }) => {
+        await page.goto('/?landing=1');
+        const skelly = page.getByTestId('community-gallery').locator('article').first();
+        const last = skelly.getByRole('link', { name: /Finished print/ });
+        await last.click();
+        const viewer = page.getByRole('dialog', { name: 'Skelly' });
+        await expect(viewer.getByText('3 / 3')).toBeVisible();
+        await page.keyboard.press('ArrowRight');
+        await expect(viewer.getByText('1 / 3')).toBeVisible();
+        await viewer.getByRole('button', { name: 'Next photo' }).click();
+        await expect(viewer.getByRole('img')).toHaveAttribute('alt', /textured build plate/);
+        await expect(viewer.getByRole('link', { name: 'Open the photo in a new tab' })).toHaveAttribute('href', /skelly-on-plate/);
+        await page.keyboard.press('Escape');
+        await expect(viewer).toHaveCount(0);
+        await expect(last).toBeFocused();
+        expect(page.context().pages()).toHaveLength(1);
+    });
+
     test('landing CTA opens the tool and direct /app loading works', async ({ page }) => {
         await page.addInitScript(() => localStorage.clear());
 
