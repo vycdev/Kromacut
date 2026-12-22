@@ -100,6 +100,12 @@ const clashKey = (name: string) => name.normalize('NFC').toLowerCase();
 /** The same name; some drives list accents in another form than the one a file was saved with. */
 const sameName = (a: string, b: string) => a.normalize('NFC') === b.normalize('NFC');
 
+/** The entry with this name; one that only stores its accents another way stands in. */
+export const findEntry = (entries: readonly ShelfEntry[], wanted: string): ShelfEntry | null =>
+    entries.find(({ name }) => name === wanted) ??
+    entries.find(({ name }) => sameName(name, wanted)) ??
+    null;
+
 const sameEntry = (a: ShelfEntry | null, b: ShelfEntry | null) =>
     a === b ||
     (!!a && !!b && sameName(a.name, b.name) && a.modified === b.modified && a.size === b.size);
@@ -145,28 +151,21 @@ export interface ShelfSave {
     untitled: string;
     /** The file the project was opened from or last saved to; null for a new project. */
     file: ShelfFile | null;
-    /**
-     * What to do when something else changed that file: fail with `changed` (the default), replace
-     * it, or save beside it.
-     */
-    onChanged?: 'fail' | 'replace' | 'copy';
 }
 
 /**
  * Saves a project to its own file, or to a new one with a free name. A project renamed since its
- * last save renames its file. Never replaces a file that is not the project's.
+ * last save renames its file. Never replaces a file that is not the project's, and fails with
+ * `changed` when something else changed the project's own.
  */
 export async function saveToShelf(
     shelf: ProjectShelf,
-    { blob, projectName, untitled, file, onChanged = 'fail' }: ShelfSave
+    { blob, projectName, untitled, file }: ShelfSave
 ): Promise<ShelfFile> {
     const stem = safeFileStem(projectName).replace(/^\.+/, '') || untitled;
     const entries = await shelf.list();
-    let current = file && (entries.find(({ name }) => sameName(name, file.entry.name)) ?? null);
-    if (file && current && !sameEntry(current, file.entry)) {
-        if (onChanged === 'fail') throw new ShelfError('changed');
-        if (onChanged === 'copy') current = null;
-    }
+    const current = file && findEntry(entries, file.entry.name);
+    if (file && current && !sameEntry(current, file.entry)) throw new ShelfError('changed');
     const saved = (entry: ShelfEntry): ShelfFile => ({
         entry,
         // A numbered file names the project too, so both show the same name.
@@ -220,7 +219,8 @@ export async function shelfEntryFor(
     file: Pick<File, 'name' | 'lastModified' | 'size'>
 ): Promise<ShelfEntry | null> {
     const opened = { name: file.name, modified: file.lastModified, size: file.size };
-    return (await shelf.list()).find((entry) => sameEntry(entry, opened)) ?? null;
+    const entry = findEntry(await shelf.list(), file.name);
+    return sameEntry(entry, opened) ? entry : null;
 }
 
 /** The project name an opened shelf file shows: its own, unless the file was renamed since. */
@@ -311,6 +311,8 @@ export function folderHandleShelf(folder: FolderHandle): ProjectShelf {
                 }
                 const handle = await folder.getFileHandle(name, { create: true });
                 const before = entryOf(found ?? (await handle.getFile()));
+                // Another program made it since the check above.
+                if (!found && before.size) throw new ShelfError('exists');
                 const unchanged = async () => {
                     const now = await find(name);
                     return !!now && sameEntry(entryOf(now), before);

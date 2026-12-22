@@ -6,6 +6,7 @@ import { safeFileStem } from '../lib/fileName';
 import { messageCode } from '../lib/messageCode.ts';
 import { pickProjectFile, type ProjectFolder } from '../lib/projectFolder';
 import {
+    findEntry,
     openedProjectName,
     saveToShelf,
     shelfEntryFor,
@@ -76,6 +77,7 @@ export function useProjectWorkspace({
     // Counts the projects the workspace has held. A save can end after another project replaced
     // the one it wrote, which must not get that one's file: its next Save would overwrite it.
     const projectCount = useRef(0);
+    const running = useRef<Promise<unknown>>(null);
     const [changedFile, setChangedFile] = useState<{
         answer: (choice: ChangedFileChoice) => void;
     } | null>(null);
@@ -125,17 +127,25 @@ export function useProjectWorkspace({
         if (replaced()) return null;
         const blob = await encode();
         const own = ownFile.current?.folder === into ? ownFile.current.file : null;
-        const write = (onChanged: 'fail' | 'replace' | 'copy') =>
-            saveToShelf(into.shelf, { blob, projectName: name, untitled, file: own, onChanged });
-        let file: ShelfFile;
-        try {
-            file = await write('fail');
-        } catch (error) {
-            if (shelfError(error).problem !== 'changed') throw error;
-            const choice = await askAboutChangedFile();
-            if (!choice) return null;
-            file = await write(choice);
-        }
+        const write = async (target: ShelfFile | null): Promise<ShelfFile | null> => {
+            try {
+                return await saveToShelf(into.shelf, {
+                    blob,
+                    projectName: name,
+                    untitled,
+                    file: target,
+                });
+            } catch (error) {
+                if (!target || shelfError(error).problem !== 'changed') throw error;
+                // Replace covers the version the user is asked about, not a still newer one.
+                const seen = findEntry(await into.shelf.list(), target.entry.name);
+                const choice = await askAboutChangedFile();
+                if (!choice) return null;
+                return write(choice === 'copy' ? null : { ...target, entry: seen ?? target.entry });
+            }
+        };
+        const file = await write(own);
+        if (!file) return null;
         if (!replaced()) {
             ownFile.current = { folder: into, file };
             // A numbered file names the project too, unless it was renamed meanwhile.
@@ -173,11 +183,20 @@ export function useProjectWorkspace({
         const startedWith = onSaveStart?.();
         const started = projectCount.current;
         const replaced = () => projectCount.current !== started;
-        const saved = await (folder && !elsewhere
-            ? saveInFolder(folder, replaced)
-            : saveToFile(replaced));
-        if (saved && !replaced()) onSaved?.(startedWith);
-        return saved;
+        // One save at a time: a second one goes back to the file the first one makes.
+        if (running.current) {
+            await running.current.catch(() => undefined);
+            if (replaced()) return null;
+        }
+        const saving = folder && !elsewhere ? saveInFolder(folder, replaced) : saveToFile(replaced);
+        running.current = saving;
+        try {
+            const saved = await saving;
+            if (saved && !replaced()) onSaved?.(startedWith);
+            return saved;
+        } finally {
+            if (running.current === saving) running.current = null;
+        }
     };
 
     /** The folder's file `source` is, so Save goes back to it. */

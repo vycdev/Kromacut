@@ -166,11 +166,18 @@ test('a file something else changed is kept until the user chooses', async () =>
     const copy = await saveToShelf(shelf, {
         ...save,
         blob: blob('mine 2'),
-        file,
-        onChanged: 'copy',
+        file: null,
     });
     assert.equal(copy.entry.name, 'Fox (2).kproj');
-    await saveToShelf(shelf, { ...save, blob: blob('mine 3'), file, onChanged: 'replace' });
+    // Replacing covers only the version that was seen.
+    const theirs = { ...file, entry: (await shelf.list())[0] };
+    add('Fox.kproj', 'newer');
+    await assert.rejects(
+        saveToShelf(shelf, { ...save, blob: blob('mine 3'), file: theirs }),
+        rejectsWith('changed')
+    );
+    const newer = { ...file, entry: (await shelf.list())[0] };
+    await saveToShelf(shelf, { ...save, blob: blob('mine 3'), file: newer });
     assert.deepEqual(await texts(), { 'Fox.kproj': 'mine 3', 'Fox (2).kproj': 'mine 2' });
 });
 
