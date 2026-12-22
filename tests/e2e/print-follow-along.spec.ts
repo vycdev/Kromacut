@@ -71,6 +71,23 @@ test('@smoke a 3MF download says what to do next, and swaps can be ticked off', 
     await expect(page.getByRole('checkbox').first()).not.toBeChecked();
 });
 
+test('@smoke See instructions leaves full screen, and Results on phones', async ({ page }) => {
+    await buildStripes(page);
+    const seeInstructions = async () => {
+        await downloadModelFile(page, '3mf');
+        await note(page).getByRole('button', { name: 'See instructions' }).click();
+        await expect(instructions(page)).toBeInViewport();
+    };
+    await page.getByRole('button', { name: 'Full screen', exact: true }).click();
+    await expect(instructions(page)).toBeHidden();
+    await seeInstructions();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('tab', { name: 'Results', exact: true }).click();
+    await expect(instructions(page)).toBeHidden();
+    await seeInstructions();
+});
+
 test('@smoke swaps of a Manual model are unticked when a rebuild changes only a color height', async ({
     page,
 }) => {
