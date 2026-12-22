@@ -202,7 +202,7 @@ test('@smoke crop shapes keep whole pixels while dragging', async ({ page }) => 
     await expect(undoButton(page)).toHaveAttribute('title', 'Undo Crop');
 });
 
-test('@smoke jumping through the history keeps a stroke that is still being saved', async ({
+test('@smoke jumping through the history keeps strokes that are still being saved', async ({
     page,
 }) => {
     await resizeApply(page).click();
@@ -220,11 +220,15 @@ test('@smoke jumping through the history keeps a stroke that is still being save
     await page.getByTestId('history-menu').click();
     await expect(rows(page)).toHaveText(['Opened view.png', 'Resized to 30 × 20now']);
     await rows(page).first().click();
+    // Another stroke while the jump waits for the first.
+    await page.keyboard.press('Escape');
+    await page.mouse.click(canvas.x + canvas.width / 2 + 60, canvas.y + canvas.height / 2);
     await expect(canvasSize(page)).toHaveText('60 × 40 px');
+    await page.getByTestId('history-menu').click();
     await expect(rows(page)).toHaveText([
         'Opened view.pngnow',
         'Resized to 30 × 20',
-        '1 brush stroke',
+        '2 brush strokes',
     ]);
 });
 

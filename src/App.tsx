@@ -720,14 +720,19 @@ function App(): React.ReactElement | null {
         jumpTo: (src: string) => void;
     } | null>(null);
     /**
-     * Lets brush strokes still being saved land as steps first, and waits for the image they
-     * made; true when there were any, so the caller resumes from `settledRef`.
+     * Lets brush strokes still being saved land as steps first, also ones drawn meanwhile, and
+     * waits for the image they made; true when there were any, so the caller resumes from `settledRef`.
      */
     const settleTouchUps = async () => {
-        const preview = canvasPreviewRef.current;
-        if (!preview?.hasPendingTouchUps?.()) return false;
-        await settleTouchUpsBeforeCapture(preview);
-        for (let wait = 0; wait < 300 && !settledRef.current?.imageReady; wait++) {
+        const pendingPreview = () => {
+            const preview = canvasPreviewRef.current;
+            return preview?.hasPendingTouchUps?.() ? preview : null;
+        };
+        if (!pendingPreview()) return false;
+        for (let wait = 0; wait < 300; wait++) {
+            const preview = pendingPreview();
+            if (preview) await settleTouchUpsBeforeCapture(preview);
+            else if (settledRef.current?.imageReady) break;
             await delay(16);
         }
         return true;

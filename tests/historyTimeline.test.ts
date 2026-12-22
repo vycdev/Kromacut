@@ -79,7 +79,14 @@ test('the original lines up with the current image through crops and resizes', (
         ...original,
     });
     // A border that grew only to the right and below, then a crop and a resize of the result.
-    const grown = { kind: 'grown', x: 0, y: 2, width: 104, height: 90 } as const;
+    const grown = {
+        kind: 'grown',
+        from: original,
+        x: 0,
+        y: 2,
+        width: 104,
+        height: 90,
+    } as const;
     const inside = op({ type: 'crop', x: 4, y: 12, width: 80, height: 60 });
     const smaller = op({ type: 'resize', width: 40, height: 30, mode: 'sharp' });
     assert.deepEqual(originalPlacement(original, { width: 104, height: 90 }, [grown]), {
@@ -90,6 +97,21 @@ test('the original lines up with the current image through crops and resizes', (
     assert.deepEqual(
         originalPlacement(original, { width: 40, height: 30 }, [grown, inside, smaller]),
         { x: -2, y: -5, width: 50, height: 40 }
+    );
+    // A border from a reopened project, then one that says where it grew.
+    assert.deepEqual(
+        originalPlacement(original, { width: 118, height: 98 }, [
+            border,
+            {
+                kind: 'grown',
+                from: { width: 108, height: 88 },
+                x: 5,
+                y: 5,
+                width: 118,
+                height: 98,
+            },
+        ]),
+        { x: 9, y: 9, ...original }
     );
     // An unrecorded crop: centered over the current image instead.
     assert.deepEqual(originalPlacement(original, { width: 50, height: 80 }, [undefined]), {

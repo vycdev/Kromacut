@@ -12,7 +12,7 @@ export interface OriginalPlacement extends Size {
 }
 
 /**
- * Lines the opened image up with the current one for a before/after view, following the crops and
+ * Lines the opened image up with the current one for a before/after view, following the crops,
  * resizes and borders between them. `steps` lists how each later image was made, oldest first;
  * undefined when unknown. A border from a reopened project doesn't say where it grew. When the steps don't explain the current size, the original is centered over it.
  */
@@ -26,6 +26,11 @@ export function originalPlacement(
     let bordered = false;
     for (const step of steps) {
         if (step?.kind === 'grown') {
+            // An earlier border that doesn't say where it grew.
+            if (bordered) {
+                at.x += (step.from.width - width) / 2;
+                at.y += (step.from.height - height) / 2;
+            }
             at.x += step.x;
             at.y += step.y;
             ({ width, height } = step);

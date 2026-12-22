@@ -89,9 +89,10 @@ export interface TextTouchUp {
     y: number;
 }
 
-/** A border's result: its size, and where the image before it sits in it. */
+/** A border's result: its size, and where the image before it (`from`) sits in it. */
 export interface GrownCanvas {
     kind: 'grown';
+    from: { width: number; height: number };
     x: number;
     y: number;
     width: number;

@@ -245,6 +245,7 @@ export function useBorderTool({
                 color: hexToRgb(color),
             });
             recordGrownCanvas(url, {
+                from: { width: imageCanvas.width, height: imageCanvas.height },
                 x: result.offsetX,
                 y: result.offsetY,
                 width: result.canvas.width,
