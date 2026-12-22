@@ -334,7 +334,12 @@
     "smoothingMinimal": "Minimal",
     "smoothingMedium": "Moyen",
     "smoothingAggressive": "Intensif",
-    "smoothingHelp": "Adoucit les contours du modèle dans l’aperçu et les exports. Moyen reproduit le lissage d’origine. Reconstruisez pour appliquer."
+    "smoothingHelp": "Adoucit les contours du modèle dans l’aperçu et les exports. Moyen reproduit le lissage d’origine. Reconstruisez pour appliquer.",
+    "filamentSwaps": "Changements de filament",
+    "aboutFilamentSwaps": "À propos des changements de filament",
+    "filamentSwapsHelp": "Choisissez À la main pour une imprimante à une seule buse, sans AMS ni changeur d’outil : le 3MF fait alors une pause à chaque changement. Plusieurs filaments dans une même couche exigent Automatique.",
+    "swapsAutomatic": "Automatique",
+    "swapsByHand": "À la main"
   },
   "printProfile": {
     "choose": "Profil d’impression",
@@ -414,6 +419,7 @@
     "afterPrintingFlipThePieceOverToViewThe": "Après l’impression, retournez la pièce pour voir l’image.",
     "startWithColor": "Commencer avec la couleur",
     "colorSwapPlan": "Plan de changements de couleur",
+    "pausesInFile": "Le 3MF fait une pause à chaque changement. Gardez les hauteurs de couche ci-dessus dans le logiciel de tranchage.",
     "onlyOneColorConfiguredNoSwapsNeeded": "Une seule couleur configurée — aucun changement nécessaire.",
     "swapTo": "Passer à",
     "heightsAreApproximateAlwaysConfirmInYourSlicerBefore": "Les hauteurs sont approximatives. Vérifiez toujours dans votre logiciel de tranchage avant d’imprimer.",

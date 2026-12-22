@@ -17,7 +17,7 @@ Depois, use a roda do rato para ampliar e arraste a pré-visualização para a d
 
 ## Ajustar a imagem
 
-Em **2D**, use **Ajustes** antes de reduzir cores. Exposição, contraste, altas luzes, sombras, brancos, pretos, saturação, vivacidade, matiz, temperatura, tonalidade e claridade podem alterar as cores encontradas pelas ferramentas de paleta.
+Em **2D**, use **Ajustes** antes de reduzir cores. Exposição, contraste, altas luzes, sombras, brancos, pretos, saturação, vivacidade, matiz, temperatura, tonalidade e claridade podem alterar as cores encontradas pelas ferramentas de paleta. Um **Estilo** no topo, como **Sépia**, recolore toda a imagem com um clique.
 
 Clique em **Aplicar** no painel Ajustes para incorporar os ajustes atuais na imagem antes de reduzir cores, gerar geometria 3D ou transferir. Os ajustes em direto são apenas uma pré-visualização, não uma atualização da imagem de origem. Consulte [Ajustes de imagem](image-adjustments) para exemplos antes/depois e comportamento de reposição.
 

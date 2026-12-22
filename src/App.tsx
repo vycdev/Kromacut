@@ -101,6 +101,7 @@ import { kromacutDataFileKind } from './lib/imageFile';
 import type { DesktopFileRequest } from './lib/desktopFileInbox';
 import { exportBuiltModel3mf, exportBuiltModelStl } from './lib/modelExport';
 import { export3mfOptionsFromState, modelBuildSettingsFromState } from './lib/headlessBuild';
+import { effectiveFilamentSwaps } from './lib/swapPauses';
 import { currentProfileSettings } from './lib/printProfile';
 import {
     DEFAULT_EXPORT_STEP,
@@ -964,6 +965,7 @@ function App(): React.ReactElement | null {
                 slicerFirstLayerHeight: buildSettings.slicerFirstLayerHeight,
                 pixelSize: buildSettings.pixelSize,
                 smoothMeshingStrength: buildSettings.smoothMeshingStrength,
+                filamentSwaps: buildSettings.filamentSwaps,
                 printProfile: buildSettings.printProfile,
             },
             working3D: buildSettings,
@@ -1336,7 +1338,10 @@ function App(): React.ReactElement | null {
         exportObjectToStlBlob: exportBuiltModelStl,
         exportObjectTo3MFBlob: (obj, onProgress, onZipProgress) =>
             exportBuiltModel3mf(obj, {
-                ...export3mfOptionsFromState(builtModelState),
+                ...export3mfOptionsFromState(
+                    builtModelState,
+                    effectiveFilamentSwaps(buildSettings)
+                ),
                 printProfile:
                     buildSettings.printProfile &&
                     currentProfileSettings(buildSettings.printProfile.settings, buildSettings),
@@ -1576,7 +1581,9 @@ function App(): React.ReactElement | null {
                                             <div className={needsImage} inert={awaitingImage}>
                                                 <AdjustmentsPanel
                                                     disabled={imageEditBusy}
-                                                    key={adjustmentsEpoch}
+                                                    // The panels here count separately, so equal numbers must not
+                                                    // share a key: React would keep a stale copy.
+                                                    key={`adjustments-${adjustmentsEpoch}`}
                                                     defs={SLIDER_DEFS}
                                                     initial={adjustments}
                                                     onCommit={(vals) => {
@@ -1606,9 +1613,10 @@ function App(): React.ReactElement | null {
                                                             sampleCanvasPixels(imageCanvas, 512);
                                                         return pixels && autoLight(pixels);
                                                     }}
+                                                    image={imageCanvas}
                                                 />
                                                 <ImageResizePanel
-                                                    key={workspaceEpoch}
+                                                    key={`resize-${workspaceEpoch}`}
                                                     imageDimensions={imageDimensions}
                                                     disabled={imageToolDisabled}
                                                     onApply={resizeImage}

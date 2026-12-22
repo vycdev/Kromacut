@@ -107,10 +107,22 @@
         "resetSettingDefault": "{{setting}} को डिफ़ॉल्ट पर लौटाएँ",
         "resetSetting": "{{setting}} रीसेट करें",
         "group": {
+            "style": "शैली",
             "light": "प्रकाश",
             "color": "रंग",
             "detail": "विवरण"
         },
+        "style": {
+            "blackAndWhite": "श्वेत-श्याम",
+            "highContrast": "उच्च कंट्रास्ट",
+            "sepia": "सीपिया",
+            "warm": "गर्म",
+            "cool": "ठंडा",
+            "twoColors": "दो रंग"
+        },
+        "styleDark": "गहरा",
+        "styleLight": "हल्का",
+        "styleSwap": "रंग आपस में बदलें",
         "settingValue": "{{setting}} का मान",
         "autoLight": "ऑटो",
         "autoLightLabel": "ऑटो: एक्सपोज़र और कंट्रास्ट",
@@ -397,6 +409,7 @@
         "temperature": "रंग तापमान",
         "tint": "टिंट",
         "clarity": "स्पष्टता",
+        "styleStrength": "तीव्रता",
         "stops": "स्टॉप",
         "degrees": "डिग्री"
     },
