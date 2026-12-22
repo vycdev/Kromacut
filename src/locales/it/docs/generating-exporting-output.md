@@ -60,12 +60,12 @@ Il pannello fornisce:
 
 - Pareti, riempimento, altezza strato e primo strato consigliati.
 - **Inizia con il colore**.
-- **Piano cambi colore** con numeri di strato e altezze approssimative.
+- **Piano cambi colore** con numeri di strato e altezze approssimative. Dopo la generazione, spunta ogni cambio mentre stampi; le spunte si cancellano quando il piano cambia.
 - **Copia** per tutto il piano in testo semplice.
 - Un riquadro **Strato di base** che indica il filamento della base, quando la pittura automatica usa uno [strato di base](auto-paint#base-layer).
 - Un riquadro **Filamento nascosto** che indica il filamento nascosto, quando la pittura automatica usa un [filamento nascosto](auto-paint#filler-for-hidden-material). Nella pittura piatta e con le pile per regione il suo oggetto 3MF si chiama Filler, oppure condivide un oggetto con un filamento visibile dello stesso tipo. Con la sequenza di cambi condivisa non c’è nessun riquadro: il piano dei cambi include il filamento nascosto.
 
-Usa il piano accanto all’anteprima dello slicer. I numeri dipendono da **Altezza strato** e **Primo strato**: mantieni coerenza.
+Usa il piano accanto all’anteprima dello slicer. I numeri dipendono da **Altezza strato** e **Primo strato**: mantieni coerenza. Dopo il download di un 3MF, una breve nota elenca i primi passi e **Vedi istruzioni** apre questo pannello.
 
 ![Primo strato di 0,10 mm seguito da 0,04 mm. Un cambio prima dello strato 4 è al confine di 0,18 mm, mentre lo strato nuovo termina a 0,22 mm.](41_swap_layers.svg)
 

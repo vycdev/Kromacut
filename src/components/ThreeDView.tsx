@@ -1303,10 +1303,7 @@ export default function ThreeDView({
                 <div className="pointer-events-none absolute top-2 left-2 right-2 z-10 flex items-start gap-2">
                     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                         {modelDimensions && (
-                            <div
-                                className="rounded-full bg-background/70 px-2 py-1 text-xs font-medium text-muted-foreground tabular-nums"
-                                aria-hidden
-                            >
+                            <div className="rounded-full bg-background/70 px-2 py-1 text-xs font-medium text-muted-foreground tabular-nums">
                                 {t('threeDView.modelDimensions', {
                                     width: formatFixed(
                                         modelDimensions.width,

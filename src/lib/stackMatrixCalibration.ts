@@ -43,6 +43,8 @@ interface StackMatrixCompletionEvidence {
 
 export const STACK_MATRIX_PATCH_SIZE_MM = 5;
 export const STACK_MATRIX_GAP_MM = 0;
+/** Data cells of a new board unless the user picks another count. */
+export const STACK_MATRIX_DEFAULT_SAMPLES = 256;
 
 const MAX_MATRIX_FILAMENTS = 8;
 const MIN_HD_GAMUT_POOL_SIZE = 8_192;
@@ -84,7 +86,10 @@ function canonicalColor(rgb: RGB | Rgb): CanonicalSrgbColor {
     };
 }
 
-export function matrixFoundationLayerThicknesses(layerHeight: number, firstLayerHeight: number): number[] {
+export function matrixFoundationLayerThicknesses(
+    layerHeight: number,
+    firstLayerHeight: number
+): number[] {
     // A new board starts with exactly one printable first layer. Do not add
     // structural or HD-derived layers: stored boards retain their own frozen
     // foundation schedule, while opacity is handled when applying evidence.
@@ -639,7 +644,20 @@ export function sampleStackMatrixPhoto(
     );
 }
 
-export function stackMatrixPhysicalSize(record: StackMatrixCalibrationV1): {
+/** Size of a new board with `samples` data cells and its marker border, before it is planned. */
+export function plannedStackMatrixSize(samples: number): { width: number; height: number } {
+    const columns = Math.ceil(Math.sqrt(samples));
+    return stackMatrixPhysicalSize({
+        grid: {
+            rows: Math.ceil(samples / Math.max(1, columns)),
+            columns,
+            patchSize: STACK_MATRIX_PATCH_SIZE_MM,
+            gap: STACK_MATRIX_GAP_MM,
+        },
+    });
+}
+
+export function stackMatrixPhysicalSize(record: Pick<StackMatrixCalibrationV1, 'grid'>): {
     width: number;
     height: number;
 } {

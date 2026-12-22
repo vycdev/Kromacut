@@ -164,7 +164,7 @@ test('@smoke a first layer thinner than the layer height builds, plans and expor
     await expect(page.getByText(/at layer 2 \(~/)).toBeVisible();
     // The instructions name the first layer the model is built on.
     const firstLayerSetting = page.locator('dl > div').filter({ hasText: 'First layer height' });
-    await expect(firstLayerSetting.locator('dd')).toHaveText('0.300 mm');
+    await expect(firstLayerSetting.locator('dd')).toHaveText('0.3 mm');
 
     const { bytes } = await downloadModelFile(page, '3mf');
     const zip = await JSZip.loadAsync(bytes);

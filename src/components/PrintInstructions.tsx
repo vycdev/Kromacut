@@ -1,3 +1,4 @@
+import { useState, type ReactNode } from 'react';
 import { Check, Copy, Info } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
 import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
@@ -6,7 +7,8 @@ import type { MultiHeadScheduleEvent } from '../lib/multiHeadSchedule';
 import type { InstructionBaseLayer, InstructionFiller, SmoothMeshingStrength } from '../types';
 import { fillerEmptyKey, fillerLoadKey, fillerSharePercent } from '../lib/fillerFilament';
 import { baseLayerInstructionKey } from '../lib/baseLayer';
-import { formatFixed } from '../lib/numberFormat';
+import { formatTrimmed } from '../lib/numberFormat';
+import { INSTRUCTION_HEIGHT_DECIMALS } from '../lib/swapPlan';
 
 interface PrintInstructionsProps {
     swapPlan: SwapEntry[];
@@ -29,7 +31,14 @@ interface PrintInstructionsProps {
     filler?: InstructionFiller;
     /** Fixed base layer under the model (#95). */
     baseLayer?: InstructionBaseLayer;
+    /** Identifies the built plan. Its swaps can be ticked off; another plan starts unticked. */
+    builtPlanKey?: string;
+    /** Changes when something else asks to see the instructions: opens the card. */
+    openRequest?: number;
 }
+
+const heightText = (height: number, language?: string) =>
+    formatTrimmed(height, INSTRUCTION_HEIGHT_DECIMALS, language);
 
 const settingParts = { setting: <dt />, value: <dd className="shrink-0" /> };
 
@@ -49,8 +58,21 @@ export default function PrintInstructions({
     smoothMeshingStrength = 'none',
     filler,
     baseLayer,
+    builtPlanKey,
+    openRequest,
 }: PrintInstructionsProps) {
     const { t, i18n } = useTranslation('printing');
+    const [ticks, setTicks] = useState<{ planKey?: string; done: ReadonlySet<number> }>({
+        planKey: builtPlanKey,
+        done: new Set(),
+    });
+    if (ticks.planKey !== builtPlanKey) setTicks({ planKey: builtPlanKey, done: new Set() });
+    const toggleTick = (index: number) =>
+        setTicks(({ planKey, done }) => {
+            const next = new Set(done);
+            if (!next.delete(index)) next.add(index);
+            return { planKey, done: next };
+        });
     const strengthKeys = {
         none: 'printSettingsCard.smoothingNone',
         minimal: 'printSettingsCard.smoothingMinimal',
@@ -63,6 +85,7 @@ export default function PrintInstructions({
             title={t('printInstructions.printInstructions')}
             subtitle={t('printInstructions.generatedSwapPlanForYourPrinter')}
             headingLevel={4}
+            openRequest={openRequest}
             className="mt-6"
             collapsedSummary={
                 tooManyColors ? (
@@ -125,7 +148,7 @@ export default function PrintInstructions({
                                 ns="printing"
                                 i18nKey="printInstructions.layerHeight"
                                 values={{
-                                    height: formatFixed(layerHeight, 3, i18n.resolvedLanguage),
+                                    height: heightText(layerHeight, i18n.resolvedLanguage),
                                 }}
                                 components={settingParts}
                             />
@@ -135,9 +158,8 @@ export default function PrintInstructions({
                                 ns="printing"
                                 i18nKey="printInstructions.firstLayerHeight"
                                 values={{
-                                    height: formatFixed(
+                                    height: heightText(
                                         slicerFirstLayerHeight,
-                                        3,
                                         i18n.resolvedLanguage
                                     ),
                                 }}
@@ -275,55 +297,34 @@ export default function PrintInstructions({
                                 <ol className="divide-y divide-border">
                                     {swapPlan.map((entry, idx) => {
                                         if (entry.type === 'start') return null;
+                                        const step = (
+                                            <SwapStep
+                                                entry={entry}
+                                                marker={
+                                                    builtPlanKey === undefined ? (
+                                                        <span className="shrink-0 font-semibold tabular-nums text-primary">
+                                                            {idx}.
+                                                        </span>
+                                                    ) : (
+                                                        <TickBox
+                                                            checked={ticks.done.has(idx)}
+                                                            onChange={() => toggleTick(idx)}
+                                                        />
+                                                    )
+                                                }
+                                            />
+                                        );
                                         return (
-                                            <li
-                                                key={idx}
-                                                className="flex items-center gap-2.5 text-muted-foreground text-[13px] leading-[18px] py-2 px-1"
-                                            >
-                                                <span className="text-primary font-semibold shrink-0 tabular-nums">
-                                                    {idx}.
-                                                </span>
-                                                <span
-                                                    aria-hidden
-                                                    className="size-7 shrink-0 rounded-md border border-border"
-                                                    style={{ background: entry.swatch.hex }}
-                                                />
-                                                <div className="min-w-0 flex-1 space-y-0.5">
-                                                    <div>
-                                                        <Trans
-                                                            ns="printing"
-                                                            i18nKey="printInstructions.swapToColor"
-                                                            values={{ color: entry.swatch.hex }}
-                                                            components={{
-                                                                color: (
-                                                                    <span className="font-mono font-semibold text-foreground" />
-                                                                ),
-                                                            }}
-                                                        />
-                                                    </div>
-                                                    <div>
-                                                        <Trans
-                                                            ns="printing"
-                                                            i18nKey="printInstructions.atLayer"
-                                                            values={{
-                                                                layer: entry.layer,
-                                                                height: formatFixed(
-                                                                    entry.height,
-                                                                    3,
-                                                                    i18n.resolvedLanguage
-                                                                ),
-                                                            }}
-                                                            components={{
-                                                                layer: (
-                                                                    <span className="font-semibold text-foreground" />
-                                                                ),
-                                                                height: (
-                                                                    <span className="tabular-nums text-foreground" />
-                                                                ),
-                                                            }}
-                                                        />
-                                                    </div>
-                                                </div>
+                                            <li key={idx}>
+                                                {builtPlanKey === undefined ? (
+                                                    <div className={SWAP_ROW}>{step}</div>
+                                                ) : (
+                                                    <label
+                                                        className={`${SWAP_ROW} cursor-pointer select-none`}
+                                                    >
+                                                        {step}
+                                                    </label>
+                                                )}
                                             </li>
                                         );
                                     })}
@@ -350,6 +351,75 @@ export default function PrintInstructions({
                 </div>
             </div>
         </CollapsibleCard>
+    );
+}
+
+const SWAP_ROW =
+    'group flex items-center gap-2.5 px-1 py-2 text-[13px] leading-[18px] text-muted-foreground';
+
+/** Ticks one swap off while printing. */
+function TickBox({ checked, onChange }: { checked: boolean; onChange: () => void }) {
+    return (
+        <span className="relative size-[18px] shrink-0">
+            <input
+                type="checkbox"
+                checked={checked}
+                onChange={onChange}
+                className="peer size-full cursor-pointer appearance-none rounded border-[1.5px] border-muted-foreground/40 bg-background transition-colors checked:border-primary checked:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+            />
+            <Check
+                aria-hidden
+                className="pointer-events-none absolute inset-0 m-auto size-3 text-primary-foreground opacity-0 peer-checked:opacity-100"
+                strokeWidth={3}
+            />
+        </span>
+    );
+}
+
+/** One "Swap to … at layer …" line. It fades once its row is ticked off. */
+function SwapStep({
+    entry,
+    marker,
+}: {
+    entry: Extract<SwapEntry, { type: 'swap' }>;
+    marker: ReactNode;
+}) {
+    const { i18n } = useTranslation('printing');
+    return (
+        <>
+            {marker}
+            <span
+                aria-hidden
+                className="size-7 shrink-0 rounded-md border border-border"
+                style={{ background: entry.swatch.hex }}
+            />
+            <span className="block min-w-0 flex-1 space-y-0.5 group-has-checked:opacity-60">
+                <span className="block group-has-checked:line-through">
+                    <Trans
+                        ns="printing"
+                        i18nKey="printInstructions.swapToColor"
+                        values={{ color: entry.swatch.hex }}
+                        components={{
+                            color: <span className="font-mono font-semibold text-foreground" />,
+                        }}
+                    />
+                </span>{' '}
+                <span className="block">
+                    <Trans
+                        ns="printing"
+                        i18nKey="printInstructions.atLayer"
+                        values={{
+                            layer: entry.layer,
+                            height: heightText(entry.height, i18n.resolvedLanguage),
+                        }}
+                        components={{
+                            layer: <span className="font-semibold text-foreground" />,
+                            height: <span className="tabular-nums text-foreground" />,
+                        }}
+                    />
+                </span>
+            </span>
+        </>
     );
 }
 
@@ -472,7 +542,7 @@ function BaseLayerBox({
                         i18nKey={baseLayerInstructionKey(faceDown)}
                         values={{
                             name: baseLayer.name,
-                            thickness: formatFixed(baseLayer.thickness, 2, i18n.resolvedLanguage),
+                            thickness: heightText(baseLayer.thickness, i18n.resolvedLanguage),
                         }}
                         components={{
                             swatch: (

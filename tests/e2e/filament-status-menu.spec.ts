@@ -44,11 +44,11 @@ const savedTd = (page: Page, id: string) =>
 const chip = (page: Page, index = 0) => page.getByTestId('filament-status-chip').nth(index);
 const hdInput = (page: Page, index = 0) => page.getByTestId('filament-hd-input').nth(index);
 
-test('@smoke a narrow tablet sidebar uses the wand so hex names fit', async ({ page }) => {
+test('@smoke a narrow tablet sidebar uses the wand so names fit', async ({ page }) => {
     await page.setViewportSize({ width: 820, height: 1180 });
     await openWithFilaments(page);
     const name = page.getByTestId('filament-row').first().getByRole('textbox');
-    await expect(name).toHaveValue('#e02020');
+    await expect(name).toHaveValue('Red');
     await expect(chip(page).getByText('Estimate')).toBeHidden();
     expect(await name.evaluate((input) => input.scrollWidth <= input.clientWidth)).toBe(true);
     // A wide desktop sidebar keeps the label.
@@ -69,13 +69,15 @@ test('@smoke estimated and calibrated filaments stay on one row at 320px', async
     };
     await expect(chip(page)).toHaveAccessibleName('HD status: Estimate');
     await expect(chip(page).getByText('Estimate')).toBeHidden();
-    await expect(name).toHaveValue('#e02020');
-    await name.fill('Red');
-    await name.press('Enter');
     await expect(name).toHaveValue('Red');
+    // Unnamed filaments show a color name, and keep the hex code in a tooltip.
+    await expect(name).toHaveAttribute('title', '#e02020');
+    await name.fill('Cherry');
+    await name.press('Enter');
+    await expect(name).toHaveValue('Cherry');
     await name.clear();
     await name.press('Enter');
-    await expect(name).toHaveValue('#e02020');
+    await expect(name).toHaveValue('Red');
     await checkRow();
 
     await page

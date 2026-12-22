@@ -36,14 +36,14 @@ Uma linha descreve uma bobina real, não uma cor desejada da imagem.
 | Converter de TD… | No menu do chip de estado, converte TD convencional por cerca de TD × 0,1 | Introduza aqui, não em HD. É estimativa e substitui calibração de cunha. |
 | Adicionar filamento / Remover filamento | Adiciona ou retira bobina | Cores disponíveis e compatibilidade podem mudar. |
 
-Use a barra de perfis em **Filamentos** para manter um conjunto nomeado e inalterado antes de registar aparência:
+Use o menu de perfis, **Guardar** e o menu **⋯** em **Filamentos** para manter um conjunto nomeado e inalterado antes de registar aparência:
 
 - **Lista de perfis:** carrega um conjunto. Outro substitui a lista de trabalho, por isso guarde alterações desejadas primeiro.
-- **Guardar perfil selecionado:** substitui filamentos pelos valores atuais. Provas e matrizes mantêm-se, mas incompatíveis deixam de aplicar-se.
+- **Guardar:** substitui filamentos pelos valores atuais. Provas e matrizes mantêm-se, mas incompatíveis deixam de aplicar-se.
 - **Guardar como novo perfil:** cria conjunto separado. Copia linhas e medições de cunha, não histórico de provas/matrizes.
 - **Renomear:** altera nome sem mudar medições.
 - **Importar:** carrega ficheiros. **Exportar** faz cópia de perfil nomeado sem alterações pendentes, incluindo avaliações e matrizes, em `.kfil`. Ambiente de trabalho abre Guardar como; web segue o navegador.
-- **Eliminar perfil selecionado:** retira perfil e evidências. Exporte cópia antes se puder precisar dele.
+- **Eliminar perfil:** retira perfil e evidências. Exporte cópia antes se puder precisar dele.
 
 **Alterações por guardar** significa conjunto diferente do perfil. Guarde ou substitua antes de criar matriz ou registar prova. Exportar nesse estado cria «edições por guardar» sem histórico antigo; não é cópia completa desse histórico. Consulte [Formatos e importação](settings-and-controls#filament-profile-files).
 

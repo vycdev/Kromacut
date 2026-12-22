@@ -100,7 +100,7 @@ Usale per adattare l’immagine a filamenti noti o a un insieme fisso.
 
 I profili della pittura automatica sono insiemi nominati salvabili, caricabili, importabili ed esportabili. Usano `.kfil` e conservano colori, nomi, HD, calibrazione, prove di tavolozza e giudizi, nonché piani limitati della matrice di pile e misure se disponibili. I vecchi `.kapp` restano importabili. I profili antichi salvavano valori non calibrati in scala TD: vengono convertiti automaticamente (×0,1) al caricamento/importazione.
 
-Usa l’**icona di caricamento** nella barra profili e scegli **Da file…** per importare un file, oppure **Profili della community…** per [scaricare un profilo condiviso](community-profiles). Un vecchio file con stesso ID senza aspetto viene importato come copia rinominata, senza cancellare evidenze più recenti; un errore di memoria mantiene la lista e mostra un messaggio. L’**icona di download** esporta l’insieme corrente in `.kfil` predefinito. Se ci sono modifiche non salvate, crea un nuovo profilo «modifiche non salvate» senza evidenze legate alle vecchie identità.
+Apri il menu **⋯** accanto al profilo e scegli **Da file…** per importare un file, oppure **Profili della community…** per [scaricare un profilo condiviso](community-profiles). Un vecchio file con stesso ID senza aspetto viene importato come copia rinominata, senza cancellare evidenze più recenti; un errore di memoria mantiene la lista e mostra un messaggio. **Esporta come file .kfil**, nello stesso menu, esporta l’insieme corrente in `.kfil` predefinito. Se ci sono modifiche non salvate, crea un nuovo profilo «modifiche non salvate» senza evidenze legate alle vecchie identità.
 
 ### Formati d’importazione supportati
 
@@ -123,7 +123,7 @@ Alla fine appare un riepilogo di importati, sovrascritti, saltati e rinominati.
 
 ### Importazione da HueForge
 
-Le librerie bobine `.csv` o `.tsv` si importano direttamente. Usa **Export Spools** in HueForge, poi l’icona di caricamento della pittura automatica e **Da file…**. Il separatore, virgola o tabulazione, è rilevato dall’intestazione. Ogni bobina diventa `<Brand>-<Color Name>-<Hex>`, per esempio `Inland Basic-Light Brown-#BF9C81`. Gli UUID sono mantenuti come ID per evitare duplicati reimportando. TD HueForge viene trattata come convenzionale retroilluminata/da litofania e convertita in HD frontale.
+Le librerie bobine `.csv` o `.tsv` si importano direttamente. Usa **Export Spools** in HueForge, poi apri il menu **⋯** accanto al profilo della pittura automatica e scegli **Da file…**. Il separatore, virgola o tabulazione, è rilevato dall’intestazione. Ogni bobina diventa `<Brand>-<Color Name>-<Hex>`, per esempio `Inland Basic-Light Brown-#BF9C81`. Gli UUID sono mantenuti come ID per evitare duplicati reimportando. TD HueForge viene trattata come convenzionale retroilluminata/da litofania e convertita in HD frontale.
 
 ## Avvisi di aggiornamento desktop
 

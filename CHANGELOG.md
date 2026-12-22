@@ -11,6 +11,7 @@ All notable changes to Kromacut are documented in this file.
 - **2D image beside the model.** A small picture of the edited image sits next to the 3D model for comparison. It can be hidden, and starts hidden on phones.
 - **Zoom controls.** The 2D canvas has zoom buttons, a percentage and **Fit image in view**. Touch screens zoom by pinching.
 - **Search in the guides.** Search all guides in the current language and jump to the matching section.
+- **Follow the print.** After a 3MF download, a short note says what to do next. Once a model is built, filament swaps in Print instructions can be ticked off.
 
 ### Changed
 
@@ -19,8 +20,10 @@ All notable changes to Kromacut are documented in this file.
 - **Shorter Adjustments.** Each slider sits on one line with its name and value. Narrow sidebars keep two lines.
 - **Results.** The note about Enhanced color matching has a **Turn on** button. A source shared by every color is shown once instead of on every row.
 
-- **Palette and filament controls.** The palette menu opens at the checked palette. On phones, swatches move below long names. A full-width button opens Community palettes when a palette is missing. Unnamed filament rows show the hex code. **Max height** shows its unit inside the field, and **Base layer** and **Hidden material** sit together.
+- **Palette and filament controls.** The palette menu opens at the checked palette. On phones, swatches move below long names. A full-width button opens Community palettes when a palette is missing. **Max height** shows its unit inside the field, and **Base layer** and **Hidden material** sit together.
 - **Preview and calibration.** Nozzle size preview keeps its title and close button in view. Phones show each line width beside its preview number and larger color choices in Palette Proof. A check marks chosen colors. Model thickness now uses the same two decimal places as Layer preview.
+- **3D settings.** **Save** and a **⋯** menu replace the six filament profile icons. Unnamed filaments show a color name such as Olive, with the hex code in a tooltip; exports are unchanged. Options under a switch appear once it is on. Thin detail is described in plain words, and Print instructions drop trailing zeros.
+- **Calibration.** Each method says what it is for and how big its print is. Hiding distance shows its four steps, Palette Proof text is larger, and Stack Matrix help sits behind ⓘ.
 - **Landing page and guides.** Phones show the artwork and print side by side with an arrow and less space between sections. Numbered guide steps have blue badges.
 - **Empty and error states.** Before a build, the 3D pane shows a short hint. With no image loaded, the 3D button reads **Choose image** and opens the file picker. The empty filament list no longer repeats its message in an orange warning. On the start screen, an image error appears at the top so **Choose image** and **Try a sample** stay usable. A community list that can't load shows a centered offline message with **Try again**.
 - **Editing controls.** **Apply** in Adjustments stays disabled until a slider moves. The Resize image method descriptions moved behind an ⓘ next to **Scale**. Brush, eraser and text sizes read as plain text, and swap heights and the Layer preview value no longer use a monospace font. In a narrow sidebar, such as on tablets, filament rows use the wand for Estimate so the full hex code fits.

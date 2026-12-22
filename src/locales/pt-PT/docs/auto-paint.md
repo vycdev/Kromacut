@@ -40,17 +40,17 @@ O comportamento medido dos canais afeta cor e espessura de transição. Se mudar
 
 ## Perfis de filamentos
 
-Carregar um perfil substitui o conjunto de trabalho. **Alterações por guardar** significa que difere do selecionado.
+Carregar um perfil substitui o conjunto de trabalho. **Alterações por guardar** significa que difere do selecionado. **Guardar** fica ao lado do menu de perfis; o botão **⋯** contém as restantes ações.
 
 | Ação | Resultado |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Guardar alterações no perfil atual** | Substitui o perfil selecionado pelo conjunto atual. Desativado sem alterações ou sem seleção. |
+| **Guardar**                            | Substitui o perfil selecionado pelo conjunto atual. Desativado sem alterações. Sem perfil selecionado, pede um nome e guarda um novo. |
 | **Guardar como novo perfil** | Introduza nome não vazio para guardar o conjunto atual como perfil separado. |
-| **Renomear perfil selecionado** | Muda o nome, não filamentos. Indisponível sem seleção. |
+| **Mudar o nome do perfil**      | Muda o nome, não filamentos. Indisponível sem seleção. |
 | **Importar perfil → De um ficheiro…** | Lê `.kfil`, antigo `.kapp`, JSON ou CSV/TSV HueForge suportado. |
 | **Importar perfil → Perfis da comunidade…** | Transfere um perfil partilhado por outros utilizadores. Consulte [Perfis da comunidade](#community-profiles). |
-| **Exportar filamentos atuais como .kfil** | Exporta o conjunto. Ambiente de trabalho abre Guardar como; navegador segue transferência. Cancelar não muda calibração. |
-| **Eliminar perfil selecionado** | Remove o guardado. Exporte cópia antes se necessário. |
+| **Exportar como ficheiro .kfil**          | Exporta o conjunto. Ambiente de trabalho abre Guardar como; navegador segue transferência. Cancelar não muda calibração. |
+| **Eliminar perfil**             | Remove o guardado. Exporte cópia antes se necessário. |
 
 As evidências de aparência pertencem a uma configuração exata. Enquanto houver alterações por guardar, as evidências do perfil não passam à pintura automática. Exportar cria outro perfil sem evidências incompatíveis antigas. A calibração HD por filamento é separada das matrizes e provas do perfil. Consulte [Compatibilidade e importação](settings-and-controls#filament-profile-files).
 
@@ -103,7 +103,7 @@ Use **Pré-visualizar** para examinar:
 
 - **Em risco:** âmbar marca regiões finas junto a cores largas; rosa marca finas sem vizinho largo. Outros píxeis escurecem. São avisos, não previsão de impossibilidade.
 - **Resultado:** píxeis recebidos após limpeza opcional. Não é vista do laminador nem garantia.
-- **Assinalados / elegíveis / omitidos:** proporção de avisos, píxeis que cumprem regras e número realmente substituído. **Píxeis assinalados mantidos** conta avisos que não mudam a imagem.
+- **Demasiado finos / elegíveis / omitidos:** parte da imagem que continua em todo o lado mais estreita do que a largura de linha, píxeis que cumprem regras e número realmente substituído. **Píxeis assinalados mantidos** conta avisos que não mudam a imagem.
 
 Quando se omitem cores elegíveis, a imagem limpa é usada para contar alvos e planear. Retirar uma cor inteira pode mudar correspondências noutros locais; examine a regeneração. Avisos não nulos com **0 píxeis omitidos** significam que todo o detalhe foi mantido.
 

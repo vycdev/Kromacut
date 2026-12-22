@@ -100,7 +100,7 @@ test('print instructions: the app translator and the command line give the same 
     }
     const manual = buildPrintInstructionsText(cases.manual, ENGLISH_PRINTING);
     assert.match(manual, /Smooth meshing: Medium/);
-    assert.match(manual, /2\. Swap to #445566 at layer 3 \(~0\.440 mm\)/);
+    assert.match(manual, /2\. Swap to #445566 at layer 3 \(~0\.44 mm\)/);
     const multi = buildPrintInstructionsText(cases.multiHead, ENGLISH_PRINTING);
     assert.match(multi, /Head schedule/);
     assert.match(multi, /Head 2: White ← swap/);

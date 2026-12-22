@@ -226,12 +226,16 @@ test('@smoke @matrix adaptive thickness, swap budget, and completed history surv
     const create = dialog.getByRole('button', { name: 'Create and download 3MF', exact: true });
     await dialog.getByLabel('Max color thickness (mm)', { exact: true }).fill('0.01');
     await expect(create).toBeDisabled();
+    await expect(dialog.getByText('Enter 0.04 to 2.56 mm (1–64 print layers).')).toBeVisible();
     await dialog.getByLabel('Max color thickness (mm)', { exact: true }).fill('0.40');
     await expect(dialog.getByTestId('matrix-new-height-summary')).toHaveText(
         '0.10 mm foundation + 0.40 mm color region = 0.50 mm total / 11 print layers'
     );
     await dialog.getByLabel('Max color thickness (mm)', { exact: true }).fill('0.81');
-    await expect(dialog.getByText(/Up to 20 color layers \(0\.80 mm\)/)).toBeVisible();
+    await dialog.getByRole('button', { name: 'About Max color thickness (mm)' }).click();
+    await expect(page.getByText(/Up to 20 color layers \(0\.80 mm\)/)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByText(/Up to 20 color layers/)).toHaveCount(0);
     await dialog.getByLabel('Maximum cells', { exact: true }).click();
     await page.getByRole('option', { name: '64 (8 × 8)', exact: true }).click();
     await dialog.getByLabel('Planned material-change budget', { exact: true }).click();
