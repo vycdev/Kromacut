@@ -1,7 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openWithSample } from './helpers/sampleImage';
 import { makeRectsPngFile } from './helpers/testImages';
-import { currentSize, redoButton, resizeApply, undoButton } from './helpers/workspace';
+import {
+    currentSize,
+    redoButton,
+    undoButton,
+    resizeToHalf,
+    imageToolsApply,
+} from './helpers/workspace';
 
 interface ObjectUrls {
     imports: string[];
@@ -31,7 +37,7 @@ const image = (page: Page, size: number) =>
 /** Applies the resize and returns the URL it committed to history. */
 async function resize(page: Page, size: number) {
     const before = (await objectUrls(page)).edits.length;
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(currentSize(page)).toContainText(`${size} × ${size}`);
     // Only URLs created by this click count: resizing also decodes from a temporary
     // URL that it revokes itself, and other edits may keep URLs of their own.
@@ -70,7 +76,7 @@ test('@smoke a discarded redo image is released and kept images stay readable', 
     const redo = redoButton(page);
     await page.getByTestId('image-file-input').setInputFiles(await image(page, 64));
     await expect(currentSize(page)).toContainText('64 × 64');
-    await expect(resizeApply(page)).toBeEnabled();
+    await expect(imageToolsApply(page)).toBeEnabled();
     const [imported] = (await objectUrls(page)).imports;
     expect(imported).toMatch(/^blob:/);
 
@@ -123,7 +129,7 @@ test('@smoke removing an image releases it but keeps the images below it', async
     const undo = undoButton(page);
     await page.getByTestId('image-file-input').setInputFiles(await image(page, 64));
     await expect(currentSize(page)).toContainText('64 × 64');
-    await expect(resizeApply(page)).toBeEnabled();
+    await expect(imageToolsApply(page)).toBeEnabled();
     const [imported] = (await objectUrls(page)).imports;
     const resized = await resize(page, 32);
 

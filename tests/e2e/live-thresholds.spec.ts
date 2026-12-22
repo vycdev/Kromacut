@@ -31,8 +31,7 @@ const pixel = (canvas: Locator) =>
         return [...data];
     });
 
-const editButton = (page: Page) =>
-    page.getByRole('button', { name: 'Edit thresholds', exact: true });
+const editButton = (page: Page) => page.getByTestId('threshold-open');
 const thresholdDialog = (page: Page) => page.getByRole('dialog', { name: 'Color thresholds' });
 
 async function openEditor(page: Page) {

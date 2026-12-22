@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { waitForClicksAfterDrag } from './helpers/dragEnd';
 import { build3DModel, downloadModelFile } from './helpers/model3d';
 import { uploadRectsPng } from './helpers/testImages';
-import { currentSize, initAppStorage, resizeApply } from './helpers/workspace';
+import { currentSize, initAppStorage, resizeToHalf } from './helpers/workspace';
 import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 
 async function openTwoColorImage(page: Page, edge: number, e2eHook = false) {
@@ -58,7 +58,7 @@ async function moveWhiteFirst(page: Page) {
 }
 
 async function applyResize(page: Page) {
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(currentSize(page)).toContainText('8 × 8');
 }
 

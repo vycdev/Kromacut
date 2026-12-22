@@ -13,34 +13,34 @@ Usalo su retinature con colori ripetuti o immagini ridotte con puntini isolati. 
 
 ## Come viene scelto un pixel
 
-![Otto pixel vicini votano per colore esatto. Il peso determina quanti devono coincidere per conservare il centro; ogni passaggio usa il risultato precedente.](36_dedither_neighbors.svg)
+![Otto pixel vicini votano per colore esatto. L’intensità determina quanti devono coincidere per conservare il centro; ogni passaggio usa il risultato precedente.](36_dedither_neighbors.svg)
 
 Ogni pixel controlla gli otto vicini immediati, diagonali comprese. Se abbastanza coincidono in **RGB e alfa esatti**, rimane. Altrimenti adotta il colore diverso più frequente. I pareggi seguono uno schema fisso basato sulla posizione di ogni pixel, quindi la stessa immagine con le stesse impostazioni dà sempre lo stesso risultato.
 
 Si usano solo colori vicini esistenti, compresi pixel trasparenti. Non vengono mediati in una nuova sfumatura.
 
-## Peso
+## Intensità
 
-**Peso** indica quanti vicini uguali servono per mantenere il pixel. Intervallo **1–9**, predefinito **4**.
+**Intensità** indica quanti vicini uguali servono per mantenere il pixel. Intervallo **1–9**, predefinito **4**.
 
 | Esempio | Risultato |
 | ------------------------------------ | ------------------------------------------------------------ |
-| Nessun vicino uguale | Cambia se esiste un altro colore, anche con peso 1. |
-| Tre vicini uguali | Rimane a peso 3; può essere sostituito a peso 4. |
-| Centro e otto vicini uguali | Rimane anche a peso 9 perché non ci sono vicini diversi. |
+| Nessun vicino uguale | Cambia se esiste un altro colore, anche con intensità 1. |
+| Tre vicini uguali | Rimane a intensità 3; può essere sostituito a intensità 4. |
+| Centro e otto vicini uguali | Rimane anche a intensità 9 perché non ci sono vicini diversi. |
 
-Valori bassi tendono a preservare dettagli; alti rendono sostituibili più pixel. Con otto vicini, peso 9 non raggiunge mai la soglia. È un’impostazione aggressiva dei bordi, non un raggio maggiore. I pixel sul bordo hanno meno vicini.
+Valori bassi tendono a preservare dettagli; alti rendono sostituibili più pixel. Con otto vicini, l’intensità 9 non raggiunge mai la soglia. È un’impostazione aggressiva dei bordi, non un raggio maggiore. I pixel sul bordo hanno meno vicini.
 
 ## Passaggi
 
 **Passaggi** ripete la pulizia **1–10** volte, predefinito **1**. Ogni passaggio legge tutto il risultato precedente. Altri passaggi possono togliere puntini ostinati, ma anche spostare bordi, spezzare connessioni o cancellare testo piccolo.
 
-Le frecce individuali ripristinano peso 4 o passaggi 1. Il ripristino del pannello ripristina entrambi. Nessuno recupera l’immagine precedente: usa Annulla.
+Le frecce individuali ripristinano intensità 4 o passaggi 1. Il ripristino del pannello ripristina entrambi. Nessuno recupera l’immagine precedente: usa Annulla.
 
 ## Applicare e controllare
 
 1. **Applica** prima le regolazioni attive. La pulizia legge la vista regolata; incorporarle evita che restino attive sul risultato pulito.
-2. Parti da un passaggio. Il peso predefinito è 4; prova meno per conservare dettagli fini.
+2. Parti da un passaggio. L’intensità predefinita è 4; prova meno per conservare dettagli fini.
 3. **Applica** e controlla contorni, lettere e bordi trasparenti ad alto ingrandimento.
 4. Annulla prima di confrontare un’altra impostazione sulla stessa immagine iniziale.
 
@@ -48,7 +48,7 @@ Clic ripetuti continuano a pulire l’immagine già pulita, non confrontano indi
 
 ## Ripulire i colori
 
-La scheda **Colori dell'immagine** ha una riga **Ripulisci i colori** sotto i campioni. Entrambe le azioni lavorano sull’immagine ridotta attuale, quindi usale dopo **Impostazioni di quantizzazione** → **Applica**. Richiedono al massimo 256 colori e ognuna è un solo passo di **Annulla azione**. A differenza della rimozione del dithering, vengono eseguite dopo la quantizzazione.
+La scheda **Colori dell'immagine** ha una riga **Ripulisci i colori** sotto i campioni. Entrambe le azioni lavorano sull’immagine ridotta attuale, quindi usale dopo **Riduci i colori** → **Applica**. Richiedono al massimo 256 colori e ognuna è un solo passo di **Annulla azione**. A differenza della rimozione del dithering, vengono eseguite dopo la quantizzazione.
 
 - **Ripulisci i bordi** assegna i toni di sfocatura e anti-aliasing alla zona o alla linea a cui appartengono, così un contorno diventa un tono continuo invece di una sfumatura di colori intermedi. Usa solo colori già presenti nell’immagine e la stessa immagine dà sempre lo stesso risultato. La nota sotto i pulsanti indica quanti colori restano, divisi in colori di zona e colori di linea.
 - **Unisci i colori piccoli…** apre un aiuto che unisce ogni colore che copre meno della quota scelta dell’immagine (predefinita **0,5%**) al colore rimanente più vicino. Prima dell’unione mostra quanti colori resteranno, e il pulsante di unione quanti ne verranno uniti. La ⓘ accanto a «Mantieni le linee sottili» indica perché un colore piccolo resta: non esiste nulla di simile, è una linea sottile, oppure ha assorbito colori più piccoli e ha superato la soglia. Esc chiude l’aiuto. La quota conta solo i pixel opachi; le aree trasparenti non contano.
@@ -59,7 +59,7 @@ Controlla poi i contorni con un forte ingrandimento. Ripulisci i bordi sposta og
 
 ## Anteprima per dimensione dell'ugello
 
-La scheda **Anteprima per dimensione dell'ugello** in 2D ha il pulsante **Confronta larghezze di linea**. Mostra due anteprime affiancate dell'immagine alla sua dimensione di stampa, partendo da una larghezza di linea di **0,42 mm** e di **0,21 mm**. La dimensione iniziale è la larghezza visibile dell'immagine per la **Dimensione pixel** delle [Impostazioni di stampa 3D](3d-mode). L'anteprima non modifica mai l'immagine, la sua cronologia di annullamento o le impostazioni di stampa; solo **Unisci zone strette** (più sotto) modifica l'immagine.
+In 2D, apri **Anteprima per dimensione dell'ugello** nella scheda **Strumenti**. Mostra due anteprime affiancate dell'immagine alla sua dimensione di stampa, partendo da una larghezza di linea di **0,42 mm** e di **0,21 mm**. La dimensione iniziale è la larghezza visibile dell'immagine per la **Dimensione pixel** delle [Impostazioni di stampa 3D](3d-mode). L'anteprima non modifica mai l'immagine, la sua cronologia di annullamento o le impostazioni di stampa; solo **Unisci zone strette** (più sotto) modifica l'immagine.
 
 È una **stima geometrica**, non un percorso utensile generato dallo slicer. Considera solo le aree di colore dell'immagine, la dimensione di stampa e la larghezza di linea. Estrusione, pareti, riempimento e fusione dei colori non sono modellati, quindi controlla il risultato nel tuo slicer.
 

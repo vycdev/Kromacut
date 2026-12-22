@@ -1,11 +1,11 @@
 {
   "controlsPanel": {
-    "quantizationSettings": "Paramètres de quantification",
-    "configurePaletteAndReduceColors": "Configurer la palette et réduire les couleurs",
-    "applyingQuantization": "Application de la quantification",
-    "quantizationSettingsModified": "Paramètres de quantification modifiés",
-    "resetQuantizationSettingsToDefault": "Rétablir les paramètres de quantification par défaut",
-    "resetQuantizationSettings": "Réinitialiser les paramètres de quantification",
+    "quantizationSettings": "Réduire les couleurs",
+    "configurePaletteAndReduceColors": "Choisir une palette ou un nombre de couleurs",
+    "applyingQuantization": "Réduction des couleurs",
+    "quantizationSettingsModified": "Réglages de réduction des couleurs modifiés",
+    "resetQuantizationSettingsToDefault": "Rétablir la réduction des couleurs par défaut",
+    "resetQuantizationSettings": "Réinitialiser la réduction des couleurs",
     "palette": "Palette",
     "selectAPalette": "Choisir une palette",
     "auto": "Auto",
@@ -44,12 +44,39 @@
       "blue": "{{percent}} % de l'image n'a aucune couleur proche dans cette palette, surtout des tons bleus. Pensez à ajouter un filament bleu.",
       "purple": "{{percent}} % de l'image n'a aucune couleur proche dans cette palette, surtout des tons violets. Pensez à ajouter un filament violet.",
       "pink": "{{percent}} % de l'image n'a aucune couleur proche dans cette palette, surtout des tons roses. Pensez à ajouter un filament rose."
+    },
+    "algorithmHint": {
+      "nonePostprocessOnly": "Pour les images à peu de couleurs",
+      "posterize": "Paliers nets, décale les couleurs",
+      "medianCut": "Découpe selon le nombre de pixels",
+      "kMeans": "Convient à la plupart des images",
+      "wu": "Proche de K-means",
+      "octree": "Regroupe les teintes proches"
+    },
+    "paletteNames": {
+      "p4": "Primaires",
+      "p4_alt": "Pastel",
+      "p8": "Adoucies",
+      "p8_alt": "Rétro",
+      "material_8": "Crépuscule",
+      "brewer_set2": "Douces",
+      "brewer_set1": "Vives",
+      "pastel_9": "Pâles",
+      "flat_ui_10": "Froides",
+      "d3_category10": "Classique",
+      "paired_12": "Paires",
+      "p16": "Arcade",
+      "p16_alt": "Arc-en-ciel",
+      "p32": "Gamme complète",
+      "g4": "Gris",
+      "g8": "Gris",
+      "g16": "Gris",
+      "g32": "Gris"
     }
   },
   "threshold": {
     "title": "Seuils de couleur",
-    "summary": "Attribuez des plages de luminosité aux couleurs avec aperçu en direct.",
-    "open": "Modifier les seuils",
+    "summary": "Changer des plages de luminosité en couleurs",
     "help": "Faites glisser un triangle pour chaque transition.",
     "original": "Afficher l’original",
     "count": "Nombre de couleurs",
@@ -80,7 +107,16 @@
     "applyAdjustments": "Appliquer les réglages",
     "apply": "Appliquer",
     "resetSettingDefault": "Rétablir la valeur par défaut de {{setting}}",
-    "resetSetting": "Réinitialiser {{setting}}"
+    "resetSetting": "Réinitialiser {{setting}}",
+    "group": {
+      "light": "Lumière",
+      "color": "Couleur",
+      "detail": "Détail"
+    },
+    "settingValue": "Valeur : {{setting}}",
+    "autoLight": "Auto",
+    "autoLightLabel": "Auto : exposition et contraste",
+    "autoLightTitle": "Régler l’exposition et le contraste d’après l’image"
   },
   "deditherPanel": {
     "dedither": "Détramage",
@@ -110,7 +146,6 @@
     "resetResizePercentage": "Réinitialiser le pourcentage de redimensionnement",
     "scale": "Échelle",
     "resizePercentage": "Pourcentage de redimensionnement",
-    "current": "Actuel",
     "noImage": "Aucune image",
     "afterResize": "Après redimensionnement",
     "resizing": "Redimensionnement…",
@@ -119,18 +154,17 @@
     "smooth": "Lisse",
     "sharp": "Net",
     "smoothHint": "Mélange les pixels voisins. Idéal pour les photos avant de réduire les couleurs.",
-    "sharpHint": "Conserve les couleurs exactes : chaque pixel prend la couleur la plus fréquente de sa zone. Idéal après la réduction des couleurs."
+    "sharpHint": "Conserve les couleurs exactes : chaque pixel prend la couleur la plus fréquente de sa zone. Idéal après la réduction des couleurs.",
+    "width": "Largeur",
+    "height": "Hauteur"
   },
   "paletteManager": {
     "createNewPalette": "Créer une palette",
-    "editSelectedPalette": "Modifier la palette sélectionnée",
     "cloneSelectedPaletteIntoAnEditableCustomPalette": "Dupliquer la palette sélectionnée en une palette personnalisée modifiable",
     "importPalette": "Importer une palette",
     "importFromFile": "Depuis un fichier…",
     "importFromCommunity": "Palettes de la communauté…",
     "missingSuppliers": "Téléchargez les palettes manquantes ou décochez-les avant d’appliquer les modifications.",
-    "exportSelectedPaletteAsKpalFile": "Exporter la palette sélectionnée au format .kpal",
-    "deleteSelectedPalette": "Supprimer la palette sélectionnée",
     "editPalette": "Modifier la palette",
     "createNewPalette2": "Créer une palette",
     "modifyThePaletteNameAndColors": "Modifiez le nom et les couleurs de la palette.",
@@ -155,7 +189,12 @@
     "disableColorNumber": "Désactiver la couleur {{number}}",
     "enableColorNumber": "Activer la couleur {{number}}",
     "colorCount_many": "Couleurs ({{count}})",
-    "colorsWithDisabled_many": "Couleurs ({{count}}, {{disabled}} désactivée(s))"
+    "colorsWithDisabled_many": "Couleurs ({{count}}, {{disabled}} désactivée(s))",
+    "moreActions": "Autres actions sur la palette",
+    "exportKpal": "Exporter en .kpal",
+    "deletePalette": "Supprimer la palette",
+    "fromImage": "Depuis l’image",
+    "fromImageTooMany": "Réduisez l’image à {{max}} couleurs au plus pour utiliser ses couleurs ici."
   },
   "swatchesPanel": {
     "imageColors": "Couleurs de l’image",
@@ -409,7 +448,7 @@
     "cleanEdgesResult_one": "Nettoyer les bords : {{before}} → {{count}} couleur (couleurs de zone : {{regions}}, couleurs de ligne : {{lines}}).",
     "cleanEdgesResult_many": "Nettoyer les bords : {{before}} → {{count}} couleurs (couleurs de zone : {{regions}}, couleurs de ligne : {{lines}}).",
     "cleanEdgesResult_other": "Nettoyer les bords : {{before}} → {{count}} couleurs (couleurs de zone : {{regions}}, couleurs de ligne : {{lines}}).",
-    "tooManyColors": "Ces actions s’appliquent aux images réduites à {{max}} couleurs au plus. Réduisez d’abord les couleurs dans Paramètres de quantification.",
+    "tooManyColors": "Ces actions s’appliquent aux images réduites à {{max}} couleurs au plus. Utilisez d’abord « Réduire les couleurs ».",
     "tooFewColors": "Il faut au moins 2 couleurs.",
     "mergeCounting": "Comptage des couleurs…",
     "mergeUnder": "Sous",
@@ -472,9 +511,8 @@
   },
   "nozzlePreview": {
     "title": "Aperçu selon la taille de buse",
-    "subtitle": "Comparer les détails fins à deux largeurs de ligne",
+    "subtitle": "Voir quels détails subsistent",
     "cardHint": "Affiche l'image à votre taille d'impression avec une ligne de 0,42 mm et une de 0,21 mm, côte à côte, et fusionne les zones trop étroites pour la ligne avec une couleur voisine.",
-    "open": "Comparer les largeurs de ligne",
     "disclaimer": "Une estimation géométrique à partir des zones de couleur de l'image, de la taille d'impression et de la largeur de ligne. Ce n'est pas un parcours d'outil tranché : le résultat de votre trancheur peut différer.",
     "use3dSize": "Utiliser la taille d'impression 3D",
     "sourceInfo": "Zone visible : {{width}} × {{height}} px, marges transparentes exclues.",
@@ -486,9 +524,9 @@
     "close": "Fermer",
     "previewNumber": "Aperçu {{index}}",
     "previewTitle": "Aperçu {{index}} : ligne de {{lineWidth}} mm",
-    "lineWidth": "Largeur de ligne (mm)",
-    "printWidth": "Largeur (mm)",
-    "printHeight": "Hauteur (mm)",
+    "lineWidth": "Largeur de ligne",
+    "printWidth": "Largeur",
+    "printHeight": "Hauteur",
     "viewLabel": "Vue de l'aperçu",
     "viewEstimate": "Impression estimée",
     "viewOriginal": "Original",
@@ -564,5 +602,10 @@
     "sharedBy": "Partagé par {{name}}",
     "contribute": "Contribuer",
     "close": "Fermer"
+  },
+  "toolsCard": {
+    "title": "Outils",
+    "open": "Ouvrir",
+    "openTool": "Ouvrir {{tool}}"
   }
 }

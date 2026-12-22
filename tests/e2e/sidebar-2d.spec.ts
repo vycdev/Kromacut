@@ -1,0 +1,77 @@
+import { expect, test } from '@playwright/test';
+import { uploadRectsPng } from './helpers/testImages';
+import { currentSize, resizeApply, undoButton } from './helpers/workspace';
+
+test('@smoke adjustment values can be typed, and Auto sets exposure and contrast', async ({
+    page,
+}) => {
+    await page.goto('/app');
+    // Tones from #202020 to #606060 leave room at both ends.
+    await uploadRectsPng(page, 'dark.png', 40, 40, [
+        [0, 0, 20, 40, '#202020'],
+        [20, 0, 20, 40, '#606060'],
+    ]);
+    await expect(currentSize(page)).toContainText('40 × 40');
+    const slider = (name: string) => page.getByRole('slider', { name, exact: true });
+    const contrast = page.getByRole('spinbutton', { name: 'Contrast value', exact: true });
+    const apply = page.getByRole('button', { name: 'Apply adjustments', exact: true });
+
+    await contrast.fill('25');
+    await expect(slider('Contrast')).toHaveAttribute('aria-valuenow', '25');
+    await contrast.press('Escape');
+    await expect(slider('Contrast')).toHaveAttribute('aria-valuenow', '0');
+    await expect(apply).toBeDisabled();
+    // Past the limit, Enter keeps the nearest value.
+    await contrast.fill('250');
+    await expect(contrast).toHaveAttribute('aria-invalid', 'true');
+    await contrast.press('Enter');
+    await expect(contrast).toHaveValue('100');
+    await expect(apply).toBeEnabled();
+
+    await slider('Saturation').focus();
+    await slider('Saturation').press('ArrowRight');
+    await page.getByTestId('adjustments-auto-light').click();
+    await expect(slider('Saturation')).toHaveAttribute('aria-valuenow', '1');
+    await expect(slider('Contrast')).toHaveAttribute('aria-valuenow', '50');
+    expect(Number(await slider('Exposure').getAttribute('aria-valuenow'))).toBeGreaterThan(0.5);
+    await page.getByRole('button', { name: 'Reset all adjustments', exact: true }).click();
+    await expect(apply).toBeDisabled();
+});
+
+test('@smoke Resize image starts at 100% and shrinks to a typed width', async ({ page }) => {
+    await page.goto('/app');
+    await uploadRectsPng(page, 'wide.png', 100, 60, [[0, 0, 100, 60, '#2040C0']]);
+    await expect(currentSize(page)).toHaveText('100 × 60 px');
+    await expect(resizeApply(page)).toBeDisabled();
+
+    await page.getByTestId('image-resize-width').fill('33');
+    await expect(page.getByTestId('image-resize-height')).toHaveValue('20');
+    await expect(page.getByTestId('image-resize-summary')).toContainText('33 × 20 px');
+    await resizeApply(page).click();
+    await expect(currentSize(page)).toHaveText('33 × 20 px');
+    // The new size is the new 100%.
+    await expect(resizeApply(page)).toBeDisabled();
+    await undoButton(page).click();
+    await expect(currentSize(page)).toHaveText('100 × 60 px');
+});
+
+test('@smoke a new palette can take the colors of the image', async ({ page }) => {
+    await page.goto('/app');
+    await uploadRectsPng(page, 'three.png', 40, 40, [
+        [0, 0, 40, 40, '#2040C0'],
+        [0, 0, 10, 10, '#E01010'],
+        [20, 0, 20, 10, '#10C020'],
+    ]);
+    await expect(page.getByTestId('swatch-grid').getByRole('button')).toHaveCount(3);
+    await page.getByTitle('Create new palette', { exact: true }).click();
+    const dialog = page.getByRole('alertdialog', { name: 'Create new palette' });
+    await dialog.getByTestId('palette-from-image').click();
+    const hexes = dialog.getByPlaceholder('#RRGGBB');
+    await expect(hexes).toHaveCount(3);
+    expect(
+        await hexes.evaluateAll((inputs) => inputs.map((i) => (i as HTMLInputElement).value))
+    ).toEqual(['#2040c0', '#10c020', '#e01010']);
+    await dialog.getByLabel('Palette name').fill('From picture');
+    await dialog.getByRole('button', { name: 'Create palette', exact: true }).click();
+    await expect(page.locator('#palette-select')).toContainText('From picture (3)');
+});

@@ -1,11 +1,11 @@
 {
   "controlsPanel": {
-    "quantizationSettings": "Definições de quantização",
-    "configurePaletteAndReduceColors": "Configure a paleta e reduza as cores",
-    "applyingQuantization": "A aplicar quantização",
-    "quantizationSettingsModified": "Definições de quantização alteradas",
-    "resetQuantizationSettingsToDefault": "Repor as predefinições de quantização",
-    "resetQuantizationSettings": "Repor as definições de quantização",
+    "quantizationSettings": "Reduzir cores",
+    "configurePaletteAndReduceColors": "Escolha uma paleta ou um número de cores",
+    "applyingQuantization": "A reduzir as cores",
+    "quantizationSettingsModified": "Definições de redução de cores alteradas",
+    "resetQuantizationSettingsToDefault": "Repor a redução de cores predefinida",
+    "resetQuantizationSettings": "Repor a redução de cores",
     "palette": "Paleta",
     "selectAPalette": "Selecione uma paleta",
     "auto": "Automático",
@@ -44,12 +44,39 @@
       "blue": "{{percent}}% da imagem não tem nenhuma cor próxima nesta paleta, sobretudo tons azuis. Considere adicionar um filamento azul.",
       "purple": "{{percent}}% da imagem não tem nenhuma cor próxima nesta paleta, sobretudo tons roxos. Considere adicionar um filamento roxo.",
       "pink": "{{percent}}% da imagem não tem nenhuma cor próxima nesta paleta, sobretudo tons rosa. Considere adicionar um filamento rosa."
+    },
+    "algorithmHint": {
+      "nonePostprocessOnly": "Para imagens com poucas cores",
+      "posterize": "Degraus planos, altera as cores",
+      "medianCut": "Divide pelo número de píxeis",
+      "kMeans": "Bom para a maioria das imagens",
+      "wu": "Semelhante a K-means",
+      "octree": "Agrupa tons semelhantes"
+    },
+    "paletteNames": {
+      "p4": "Primárias",
+      "p4_alt": "Pastel",
+      "p8": "Suaves",
+      "p8_alt": "Retro",
+      "material_8": "Crepúsculo",
+      "brewer_set2": "Delicadas",
+      "brewer_set1": "Intensas",
+      "pastel_9": "Pálidas",
+      "flat_ui_10": "Frias",
+      "d3_category10": "Clássicas",
+      "paired_12": "Pares",
+      "p16": "Arcade",
+      "p16_alt": "Arco-íris",
+      "p32": "Gama completa",
+      "g4": "Cinzentos",
+      "g8": "Cinzentos",
+      "g16": "Cinzentos",
+      "g32": "Cinzentos"
     }
   },
   "threshold": {
     "title": "Limiares de cor",
-    "summary": "Atribua intervalos de luminosidade às cores com pré-visualização em direto.",
-    "open": "Editar limiares",
+    "summary": "Transforme faixas de luminosidade em cores",
     "help": "Arraste um triângulo por cada transição.",
     "original": "Mostrar original",
     "count": "Número de cores",
@@ -80,7 +107,16 @@
     "applyAdjustments": "Aplicar ajustes",
     "apply": "Aplicar",
     "resetSettingDefault": "Repor a predefinição de {{setting}}",
-    "resetSetting": "Repor {{setting}}"
+    "resetSetting": "Repor {{setting}}",
+    "group": {
+      "light": "Luz",
+      "color": "Cor",
+      "detail": "Detalhe"
+    },
+    "settingValue": "Valor de {{setting}}",
+    "autoLight": "Auto",
+    "autoLightLabel": "Auto: exposição e contraste",
+    "autoLightTitle": "Definir a exposição e o contraste a partir da imagem"
   },
   "deditherPanel": {
     "dedither": "Remover pontilhamento",
@@ -110,7 +146,6 @@
     "resetResizePercentage": "Repor a percentagem de redimensionamento",
     "scale": "Escala",
     "resizePercentage": "Percentagem de redimensionamento",
-    "current": "Atual",
     "noImage": "Sem imagem",
     "afterResize": "Após redimensionar",
     "resizing": "A redimensionar…",
@@ -119,18 +154,17 @@
     "smooth": "Suave",
     "sharp": "Nítido",
     "smoothHint": "Mistura os píxeis vizinhos. Ideal para fotografias antes de reduzir as cores.",
-    "sharpHint": "Mantém as cores exatas: cada píxel fica com a cor mais frequente da sua área. Ideal depois de reduzir as cores."
+    "sharpHint": "Mantém as cores exatas: cada píxel fica com a cor mais frequente da sua área. Ideal depois de reduzir as cores.",
+    "width": "Largura",
+    "height": "Altura"
   },
   "paletteManager": {
     "createNewPalette": "Criar nova paleta",
-    "editSelectedPalette": "Editar a paleta selecionada",
     "cloneSelectedPaletteIntoAnEditableCustomPalette": "Duplicar a paleta selecionada como uma paleta personalizada editável",
     "importPalette": "Importar paleta",
     "importFromFile": "De um ficheiro…",
     "importFromCommunity": "Paletas da comunidade…",
     "missingSuppliers": "Transfira as paletas em falta ou desmarque-as antes de aplicar as alterações.",
-    "exportSelectedPaletteAsKpalFile": "Exportar a paleta selecionada como ficheiro .kpal",
-    "deleteSelectedPalette": "Eliminar a paleta selecionada",
     "editPalette": "Editar paleta",
     "createNewPalette2": "Criar nova paleta",
     "modifyThePaletteNameAndColors": "Altere o nome e as cores da paleta.",
@@ -155,7 +189,12 @@
     "disableColorNumber": "Desativar a cor {{number}}",
     "enableColorNumber": "Ativar a cor {{number}}",
     "colorCount_many": "Cores ({{count}})",
-    "colorsWithDisabled_many": "Cores ({{count}}, {{disabled}} desativadas)"
+    "colorsWithDisabled_many": "Cores ({{count}}, {{disabled}} desativadas)",
+    "moreActions": "Mais ações da paleta",
+    "exportKpal": "Exportar .kpal",
+    "deletePalette": "Eliminar paleta",
+    "fromImage": "Da imagem",
+    "fromImageTooMany": "Reduza a imagem a {{max}} cores no máximo para usar aqui as suas cores."
   },
   "swatchesPanel": {
     "imageColors": "Cores da imagem",
@@ -409,7 +448,7 @@
     "cleanEdgesResult_one": "Limpar contornos: {{before}} → {{count}} cor (cores de zona: {{regions}}, cores de linha: {{lines}}).",
     "cleanEdgesResult_many": "Limpar contornos: {{before}} → {{count}} cores (cores de zona: {{regions}}, cores de linha: {{lines}}).",
     "cleanEdgesResult_other": "Limpar contornos: {{before}} → {{count}} cores (cores de zona: {{regions}}, cores de linha: {{lines}}).",
-    "tooManyColors": "Estas ações funcionam em imagens reduzidas com {{max}} cores no máximo. Reduza primeiro as cores em Definições de quantização.",
+    "tooManyColors": "Estas ações funcionam em imagens reduzidas com {{max}} cores no máximo. Use primeiro «Reduzir cores».",
     "tooFewColors": "São precisas pelo menos 2 cores.",
     "mergeCounting": "A contar as cores…",
     "mergeUnder": "Abaixo de",
@@ -472,9 +511,8 @@
   },
   "nozzlePreview": {
     "title": "Pré-visualização por tamanho do bico",
-    "subtitle": "Compare o detalhe fino com duas larguras de linha",
+    "subtitle": "Veja que detalhes se mantêm",
     "cardHint": "Mostra a imagem ao seu tamanho de impressão com uma linha de 0,42 mm e outra de 0,21 mm, lado a lado, e junta as zonas demasiado estreitas para a linha a uma cor vizinha.",
-    "open": "Comparar larguras de linha",
     "disclaimer": "Uma estimativa geométrica a partir das zonas de cor da imagem, do tamanho de impressão e da largura de linha. Não é um percurso fatiado, por isso o resultado do seu fatiador pode ser diferente.",
     "use3dSize": "Usar o tamanho de impressão 3D",
     "sourceInfo": "Área visível: {{width}} × {{height}} px, sem margens transparentes.",
@@ -486,9 +524,9 @@
     "close": "Fechar",
     "previewNumber": "Vista {{index}}",
     "previewTitle": "Pré-visualização {{index}}: linha de {{lineWidth}} mm",
-    "lineWidth": "Largura de linha (mm)",
-    "printWidth": "Largura (mm)",
-    "printHeight": "Altura (mm)",
+    "lineWidth": "Largura de linha",
+    "printWidth": "Largura",
+    "printHeight": "Altura",
     "viewLabel": "Vista da pré-visualização",
     "viewEstimate": "Impressão estimada",
     "viewOriginal": "Original",
@@ -564,5 +602,10 @@
     "sharedBy": "Partilhado por {{name}}",
     "contribute": "Contribuir",
     "close": "Fechar"
+  },
+  "toolsCard": {
+    "title": "Ferramentas",
+    "open": "Abrir",
+    "openTool": "Abrir {{tool}}"
   }
 }

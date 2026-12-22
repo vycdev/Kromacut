@@ -3,6 +3,7 @@ import React, { useId, useRef, useState } from 'react';
 import { Check, ChevronDown, CloudDownload } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
+import { paletteDisplayName } from '@/lib/paletteNames';
 import type { MergedPalette } from '../types/workspace';
 
 interface Props {
@@ -37,44 +38,71 @@ function ColorChips({ colors, names }: { colors: string[]; names?: string[] }) {
     );
 }
 
-/** A palette's name and chips, as the picker lists it and as the trigger shows one palette. */
-function PaletteLabel({ palette }: { palette: MergedPalette }) {
+/**
+ * A palette's name and chips, as the picker lists it and as the trigger shows one palette. The
+ * trigger beside the palette buttons is a single line: the name is cut short, and chips that
+ * don't fit are left out.
+ */
+function PaletteLabel({
+    palette,
+    inTrigger = false,
+}: {
+    palette: MergedPalette;
+    inTrigger?: boolean;
+}) {
     const { t } = useTranslation('workspace');
     if (palette.id === 'auto') return <span>{t('controlsPanel.auto')}</span>;
     if (palette.missing) {
         return (
             <span className="flex min-w-0 items-center gap-2 whitespace-normal text-left">
                 <CloudDownload className="size-4 shrink-0" aria-hidden />
-                <span className="wrap-anywhere">{palette.label}</span>
+                <span
+                    className={cn('min-w-0 wrap-anywhere', inTrigger && TRIGGER_LINE)}
+                    title={palette.label}
+                >
+                    {palette.label}
+                </span>
             </span>
         );
     }
-    const named = palette.custom || palette.group === 'supplier';
+    const name = paletteDisplayName(palette, t);
     const count =
         palette.custom && palette.totalColors !== undefined && palette.totalColors > palette.size
             ? `${palette.size}/${palette.totalColors}`
             : palette.size;
     return (
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-            {named ? (
-                <span className="flex min-w-0 grow basis-32 items-center max-sm:basis-auto">
-                    <span
-                        className="min-w-0 text-left whitespace-normal wrap-anywhere sm:truncate"
-                        title={palette.label}
-                    >
-                        {palette.label}
-                    </span>
-                    <span className="shrink-0 whitespace-pre"> ({count})</span>
-                </span>
-            ) : (
-                <span className="truncate">
-                    {t('controlsPanel.colorCount', { count: palette.size })}
-                </span>
+        <div
+            className={cn(
+                'flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1',
+                inTrigger && TRIGGER_CHIPS
             )}
+        >
+            <span
+                className={cn(
+                    'flex min-w-0 grow items-center',
+                    inTrigger ? '@min-[16.5rem]:max-w-full' : 'basis-32 max-sm:basis-auto'
+                )}
+            >
+                <span
+                    className={cn(
+                        'min-w-0 text-left whitespace-normal wrap-anywhere',
+                        inTrigger ? TRIGGER_LINE : 'sm:truncate'
+                    )}
+                    title={name}
+                >
+                    {name}
+                </span>
+                <span className="shrink-0 whitespace-pre"> ({count})</span>
+            </span>
             <ColorChips colors={palette.colors} names={palette.colorNames} />
         </div>
     );
 }
+
+/** Beside the palette buttons: one line of text. In a very narrow panel the field wraps instead. */
+const TRIGGER_LINE = '@min-[16.5rem]:truncate';
+/** One line high: chips that wrap to a second line are hidden rather than cut. */
+const TRIGGER_CHIPS = '@min-[16.5rem]:h-5 @min-[16.5rem]:overflow-hidden @min-[16.5rem]:gap-y-2';
 
 const groupHeading =
     'px-2 py-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider select-none border-t border-border/50 mt-1 pt-2';
@@ -187,13 +215,15 @@ export const PalettePicker: React.FC<Props> = ({
     if (checkedPalettes.length === 0 || isAuto) {
         triggerContent = <span>{t('controlsPanel.auto')}</span>;
     } else if (checkedPalettes.length === 1) {
-        triggerContent = <PaletteLabel palette={checkedPalettes[0]} />;
+        triggerContent = <PaletteLabel palette={checkedPalettes[0]} inTrigger />;
     } else if (checkedPalettes.some((palette) => palette.missing)) {
         triggerContent = t('controlsPanel.paletteCount', { count: checkedPalettes.length });
     } else {
         triggerContent = (
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="whitespace-normal text-left">
+            <div
+                className={cn('flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1', TRIGGER_CHIPS)}
+            >
+                <span className={cn('whitespace-normal text-left', TRIGGER_LINE)}>
                     {t('controlsPanel.paletteCount', { count: checkedPalettes.length })}
                     {' · '}
                     {t('controlsPanel.colorCount', { count: checkedPaletteColors.length })}
@@ -222,15 +252,17 @@ export const PalettePicker: React.FC<Props> = ({
                             setOpen(true);
                         }
                     }}
-                    className="flex min-h-9 w-full items-center justify-between gap-2 whitespace-nowrap rounded-md border border-input bg-transparent px-3 py-1.5 text-sm shadow-sm ring-offset-background focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex min-h-9 w-full min-w-0 items-center justify-between gap-2 whitespace-nowrap rounded-md border border-input bg-transparent px-3 py-1.5 text-sm shadow-sm ring-offset-background @min-[16.5rem]:h-9 focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                    <span className="min-w-0 overflow-hidden">{triggerContent}</span>
+                    <span className="min-w-0 flex-1 overflow-hidden text-left">
+                        {triggerContent}
+                    </span>
                     <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
                 </button>
             </PopoverTrigger>
             <PopoverContent
                 align="start"
-                className="relative max-h-[min(16rem,var(--radix-popover-content-available-height))] w-[var(--radix-popover-trigger-width)] min-w-[8rem] overflow-y-auto p-1"
+                className="relative max-h-[min(16rem,var(--radix-popover-content-available-height))] w-[max(var(--radix-popover-trigger-width),min(364px,calc(100vw-2rem)))] overflow-y-auto p-1"
                 onCloseAutoFocus={(e) => {
                     if (tabbingOut.current) e.preventDefault();
                     tabbingOut.current = false;

@@ -1,11 +1,11 @@
 {
     "controlsPanel": {
-        "quantizationSettings": "減色設定",
-        "configurePaletteAndReduceColors": "パレットと減色方法を設定",
-        "applyingQuantization": "減色を適用中",
-        "quantizationSettingsModified": "減色設定を変更済み",
-        "resetQuantizationSettingsToDefault": "減色設定を初期値に戻す",
-        "resetQuantizationSettings": "減色設定をリセット",
+        "quantizationSettings": "色数を減らす",
+        "configurePaletteAndReduceColors": "パレットか色数を選びます",
+        "applyingQuantization": "色数を減らしています",
+        "quantizationSettingsModified": "減色の設定を変更済み",
+        "resetQuantizationSettingsToDefault": "減色の設定を初期値に戻す",
+        "resetQuantizationSettings": "減色の設定をリセット",
         "palette": "パレット",
         "selectAPalette": "パレットを選択",
         "auto": "自動",
@@ -42,12 +42,39 @@
             "blue": "画像の{{percent}}%には、このパレットに近い色がありません。主に青系の色です。青のフィラメントの追加を検討してください。",
             "purple": "画像の{{percent}}%には、このパレットに近い色がありません。主に紫系の色です。紫のフィラメントの追加を検討してください。",
             "pink": "画像の{{percent}}%には、このパレットに近い色がありません。主にピンク系の色です。ピンクのフィラメントの追加を検討してください。"
+        },
+        "algorithmHint": {
+            "nonePostprocessOnly": "色数の少ない絵に",
+            "posterize": "段階的になり色味が変わる",
+            "medianCut": "ピクセル数で分割",
+            "kMeans": "ほとんどの画像に向く",
+            "wu": "K-means に近い",
+            "octree": "似た色をまとめる"
+        },
+        "paletteNames": {
+            "p4": "基本色",
+            "p4_alt": "パステル",
+            "p8": "落ち着いた色",
+            "p8_alt": "レトロ",
+            "material_8": "夕暮れ",
+            "brewer_set2": "やわらか",
+            "brewer_set1": "はっきり",
+            "pastel_9": "淡い色",
+            "flat_ui_10": "寒色",
+            "d3_category10": "定番",
+            "paired_12": "ペア",
+            "p16": "アーケード",
+            "p16_alt": "虹",
+            "p32": "幅広い色",
+            "g4": "グレー",
+            "g8": "グレー",
+            "g16": "グレー",
+            "g32": "グレー"
         }
     },
     "threshold": {
         "title": "色のしきい値",
-        "summary": "明るさの範囲に色を割り当て、リアルタイムで確認します。",
-        "open": "しきい値を編集",
+        "summary": "明るさの範囲を色に置き換え",
         "help": "色の境界ごとに三角形をドラッグします。",
         "original": "元の画像を表示",
         "count": "色数",
@@ -78,7 +105,16 @@
         "applyAdjustments": "画像調整を適用",
         "apply": "適用",
         "resetSettingDefault": "{{setting}}を初期値に戻す",
-        "resetSetting": "{{setting}}をリセット"
+        "resetSetting": "{{setting}}をリセット",
+        "group": {
+            "light": "明るさ",
+            "color": "カラー",
+            "detail": "ディテール"
+        },
+        "settingValue": "{{setting}}の値",
+        "autoLight": "自動",
+        "autoLightLabel": "自動（露出とコントラスト）",
+        "autoLightTitle": "画像に合わせて露出とコントラストを設定"
     },
     "deditherPanel": {
         "dedither": "ディザ除去",
@@ -87,10 +123,10 @@
         "deditherSettingsModified": "ディザ除去設定を変更済み",
         "resetAllDeditherSettingsToDefault": "ディザ除去の全設定を初期値に戻す",
         "resetAllDeditherSettings": "ディザ除去の全設定をリセット",
-        "weight": "重み",
-        "resetWeightToDefault": "重みを初期値に戻す",
-        "resetWeight": "重みをリセット",
-        "deditherWeight": "ディザ除去の重み",
+        "weight": "強さ",
+        "resetWeightToDefault": "強さを初期値に戻す",
+        "resetWeight": "強さをリセット",
+        "deditherWeight": "ディザ除去の強さ",
         "passes": "処理回数",
         "resetPassesToDefault": "処理回数を初期値に戻す",
         "resetPasses": "処理回数をリセット",
@@ -108,7 +144,6 @@
         "resetResizePercentage": "縮小率をリセット",
         "scale": "倍率",
         "resizePercentage": "縮小率",
-        "current": "現在",
         "noImage": "画像なし",
         "afterResize": "変更後",
         "resizing": "サイズ変更中…",
@@ -117,18 +152,17 @@
         "smooth": "なめらか",
         "sharp": "シャープ",
         "smoothHint": "隣接するピクセルを混ぜます。色を減らす前の写真に最適です。",
-        "sharpHint": "正確な色を保ちます。各ピクセルはその範囲で最も多い色になります。色を減らした後に最適です。"
+        "sharpHint": "正確な色を保ちます。各ピクセルはその範囲で最も多い色になります。色を減らした後に最適です。",
+        "width": "幅",
+        "height": "高さ"
     },
     "paletteManager": {
         "createNewPalette": "新しいパレットを作成",
-        "editSelectedPalette": "選択中のパレットを編集",
         "cloneSelectedPaletteIntoAnEditableCustomPalette": "選択中のパレットを編集可能なカスタムパレットとして複製",
         "importPalette": "パレットを読み込む",
         "importFromFile": "ファイルから…",
         "importFromCommunity": "コミュニティのパレット…",
         "missingSuppliers": "適用する前に、不足しているパレットをダウンロードするか、チェックを外してください。",
-        "exportSelectedPaletteAsKpalFile": "選択中のパレットを .kpal ファイルとして書き出す",
-        "deleteSelectedPalette": "選択中のパレットを削除",
         "editPalette": "パレットを編集",
         "createNewPalette2": "新しいパレットを作成",
         "modifyThePaletteNameAndColors": "パレット名と色を変更します。",
@@ -151,7 +185,12 @@
         "colorsWithDisabled_one": "色（{{count}}、無効：{{disabled}}）",
         "colorsWithDisabled_other": "色（{{count}}、無効：{{disabled}}）",
         "disableColorNumber": "色 {{number}} を無効にする",
-        "enableColorNumber": "色 {{number}} を有効にする"
+        "enableColorNumber": "色 {{number}} を有効にする",
+        "moreActions": "パレットのその他の操作",
+        "exportKpal": ".kpal を書き出す",
+        "deletePalette": "パレットを削除",
+        "fromImage": "画像から",
+        "fromImageTooMany": "画像を {{max}} 色以下に減らすと、その色をここで使えます。"
     },
     "swatchesPanel": {
         "imageColors": "画像の色",
@@ -403,7 +442,7 @@
         "mergeSmallColors": "小さな色を統合…",
         "hint": "どちらも現在の色に対して働き、それぞれ1回の「元に戻す」で戻せます。",
         "cleanEdgesResult_other": "輪郭を整える: {{before}} → {{count}} 色（領域の色: {{regions}}、線の色: {{lines}}）。",
-        "tooManyColors": "これらは {{max}} 色以下に減色した画像で使えます。先に減色設定で色を減らしてください。",
+        "tooManyColors": "これらは {{max}} 色以下に減色した画像で使えます。先に「色数を減らす」を使ってください。",
         "tooFewColors": "2 色以上が必要です。",
         "mergeCounting": "色を数えています…",
         "mergeUnder": "未満",
@@ -462,9 +501,8 @@
     },
     "nozzlePreview": {
         "title": "ノズルサイズのプレビュー",
-        "subtitle": "2 つの線幅で細部を比較",
+        "subtitle": "残る細部を確認",
         "cardHint": "印刷サイズの画像を 0.42 mm と 0.21 mm の線幅で並べて表示し、線幅より細い領域を隣の色に統合できます。",
-        "open": "線幅を比較",
         "disclaimer": "画像の色領域、印刷サイズ、線幅から求めた幾何学的な推定です。スライスしたツールパスではないため、スライサーの結果とは異なる場合があります。",
         "use3dSize": "3D の印刷サイズを使用",
         "sourceInfo": "表示領域: {{width}} × {{height}} px(透明な余白を除く)。",
@@ -476,9 +514,9 @@
         "close": "閉じる",
         "previewNumber": "プレビュー {{index}}",
         "previewTitle": "プレビュー {{index}}: {{lineWidth}} mm の線",
-        "lineWidth": "線幅 (mm)",
-        "printWidth": "幅 (mm)",
-        "printHeight": "高さ (mm)",
+        "lineWidth": "線幅",
+        "printWidth": "幅",
+        "printHeight": "高さ",
         "viewLabel": "プレビュー表示",
         "viewEstimate": "印刷の推定",
         "viewOriginal": "元画像",
@@ -554,5 +592,10 @@
         "sharedBy": "共有者：{{name}}",
         "contribute": "貢献する",
         "close": "閉じる"
+    },
+    "toolsCard": {
+        "title": "ツール",
+        "open": "開く",
+        "openTool": "{{tool}}を開く"
     }
 }

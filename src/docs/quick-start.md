@@ -27,7 +27,7 @@ If the image is much larger than the detail you want to print, use **Resize imag
 
 ## Reduce colors
 
-In **Quantization settings**:
+In **Reduce colors**:
 
 1. Leave **Palette** on **Auto** unless you already have a specific palette in mind.
 2. Start with **Number of colors** set to **16**. Lower it for fewer source color regions, or raise it if the preview needs more detail. In Auto-paint, this count is not the number of spools or swaps.
@@ -40,7 +40,7 @@ Use the **Image colors** panel to inspect the result. Hover over a swatch to see
 
 If color reduction leaves isolated speckles, use **Dedither** as a denoising pass. It is especially useful because individual stray pixels in the 2D image can become individual bits of geometry in the 3D model.
 
-Start with the default **Weight** and **Passes**, then click **Apply**. Increase passes only when the image still has too many isolated pixels after one pass.
+Start with the default **Strength** and **Passes**, then click **Apply**. Increase passes only when the image still has too many isolated pixels after one pass.
 
 To check whether thin lines and small regions are wide enough to print, open the **Nozzle size preview**. **Merge narrow regions** there gives regions too narrow for the line width a neighboring color. See [Nozzle size preview](dedithering-cleanup#nozzle-size-preview).
 

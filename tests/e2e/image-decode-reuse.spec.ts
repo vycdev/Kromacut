@@ -8,8 +8,8 @@ import {
     currentSize,
     nudgeAdjustment,
     redoButton,
-    resizeApply,
     undoButton,
+    resizeToHalf,
 } from './helpers/workspace';
 
 // A Display P3 PNG exported from a color-managed canvas. Its four pixels use
@@ -397,7 +397,9 @@ for (const fallback of [false, true]) {
             mimeType: 'image/png',
             buffer: profiledPixels,
         });
-        await expect(page.getByText('Current', { exact: true }).locator('..')).toContainText('4 × 1');
+        await expect(page.getByText('Current', { exact: true }).locator('..')).toContainText(
+            '4 × 1'
+        );
         await expect(page.getByTestId('quantize-apply')).toBeEnabled();
         await expectImage();
         await expect
@@ -503,7 +505,7 @@ for (const fallback of [false, true]) {
 
         // Resize still has its own exported-source decode; each temporary or
         // committed URL loads once, instead of once per consumer.
-        await resizeApply(page).click();
+        await resizeToHalf(page);
         await expect(currentSize(page)).toContainText('32 × 24');
         expect((await decodes(page)).loads).toEqual([firstLoads, 2, 2, 1, 1]);
         await undoButton(page).click();

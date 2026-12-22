@@ -55,7 +55,7 @@ The **Multi-plate mode** switch in Settings is an unfinished workflow. It rememb
 
 ## Experimental WebAssembly acceleration
 
-The **WebAssembly acceleration** switch in Settings runs **Dedither**, and the color reduction behind **Apply** in **Quantization settings**, with faster WebAssembly versions of the same steps. Color reduction gains the most on large photos. The switch is off by default. The result is identical pixel for pixel, so you can switch it on or off at any time. If the WebAssembly version cannot load or run, the standard version takes over and the step still finishes. Other tools are not affected yet.
+The **WebAssembly acceleration** switch in Settings runs **Dedither**, and the color reduction behind **Apply** in **Reduce colors**, with faster WebAssembly versions of the same steps. Color reduction gains the most on large photos. The switch is off by default. The result is identical pixel for pixel, so you can switch it on or off at any time. If the WebAssembly version cannot load or run, the standard version takes over and the step still finishes. Other tools are not affected yet.
 
 ## Saved print settings
 

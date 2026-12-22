@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { downloadedPalette, routeCommunityCatalog } from './helpers/community';
+import { choosePaletteAction } from './helpers/workspace';
 
 /**
  * Focused UI coverage for advanced palette management (issue #26):
@@ -57,7 +58,7 @@ test('@smoke supplier palettes, clone, and color toggles work end to end', async
     await expect(paletteTrigger).toContainText('Bambu Lab PLA Basic (copy)');
 
     // Disable one color in the editor; supplier names came along with the clone
-    await page.getByRole('button', { name: 'Edit selected palette' }).click();
+    await choosePaletteAction(page, 'Edit palette');
     await expect(page.getByPlaceholder('Name (optional)').first()).toHaveValue('Jade White');
     await page.getByRole('button', { name: 'Disable color 1', exact: true }).click();
     await page.getByRole('button', { name: 'Save changes' }).click();
@@ -110,7 +111,7 @@ test('@smoke several palettes can be checked at once and the saved single choice
     await trigger.click();
     const bambu = page.getByRole('option', { name: /Bambu Lab PLA Basic \(30\)/ });
     await expect(bambu).toHaveAttribute('aria-selected', 'true');
-    const grays = page.getByRole('option', { name: /^4 colors/ }).nth(2);
+    const grays = page.getByRole('option', { name: /^Grays \(4\)/ });
     await grays.click();
     await expect(grays).toHaveAttribute('aria-selected', 'true');
     await expect(bambu).toHaveAttribute('aria-selected', 'true');

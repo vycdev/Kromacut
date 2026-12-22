@@ -30,7 +30,7 @@
     "mergeSmallColors": "Se unesc culorile mici",
     "mergeNarrowRegions": "Se unesc zonele înguste",
     "addBorder": "Se adaugă conturul",
-    "quantize": "Se cuantizează culorile",
+    "quantize": "Se reduc culorile",
     "processing": "Procesare",
     "processImage": "Se procesează imaginea",
     "workspace": "Se pregătește spațiul de lucru 3D",

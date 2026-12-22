@@ -1,11 +1,11 @@
 {
   "controlsPanel": {
-    "quantizationSettings": "Setări de cuantizare",
-    "configurePaletteAndReduceColors": "Configurează paleta și redu numărul de culori",
-    "applyingQuantization": "Se aplică cuantizarea",
-    "quantizationSettingsModified": "Setările de cuantizare au fost modificate",
-    "resetQuantizationSettingsToDefault": "Restabilește setările implicite de cuantizare",
-    "resetQuantizationSettings": "Resetează setările de cuantizare",
+    "quantizationSettings": "Redu culorile",
+    "configurePaletteAndReduceColors": "Alege o paletă sau un număr de culori",
+    "applyingQuantization": "Se reduc culorile",
+    "quantizationSettingsModified": "Setările de reducere a culorilor au fost modificate",
+    "resetQuantizationSettingsToDefault": "Restabilește reducerea implicită a culorilor",
+    "resetQuantizationSettings": "Resetează reducerea culorilor",
     "palette": "Paletă",
     "selectAPalette": "Selectează o paletă",
     "auto": "Automat",
@@ -44,12 +44,39 @@
       "blue": "{{percent}}% din imagine nu are nicio culoare apropiată în această paletă, mai ales tonuri albastre. Ia în calcul adăugarea unui filament albastru.",
       "purple": "{{percent}}% din imagine nu are nicio culoare apropiată în această paletă, mai ales tonuri violet. Ia în calcul adăugarea unui filament violet.",
       "pink": "{{percent}}% din imagine nu are nicio culoare apropiată în această paletă, mai ales tonuri roz. Ia în calcul adăugarea unui filament roz."
+    },
+    "algorithmHint": {
+      "nonePostprocessOnly": "Pentru imagini cu puține culori",
+      "posterize": "Trepte plate, schimbă culorile",
+      "medianCut": "Împarte după numărul de pixeli",
+      "kMeans": "Bun pentru majoritatea imaginilor",
+      "wu": "Apropiat de K-means",
+      "octree": "Grupează nuanțele similare"
+    },
+    "paletteNames": {
+      "p4": "Primare",
+      "p4_alt": "Pastel",
+      "p8": "Estompate",
+      "p8_alt": "Retro",
+      "material_8": "Amurg",
+      "brewer_set2": "Delicate",
+      "brewer_set1": "Intense",
+      "pastel_9": "Palide",
+      "flat_ui_10": "Reci",
+      "d3_category10": "Clasice",
+      "paired_12": "Perechi",
+      "p16": "Arcade",
+      "p16_alt": "Curcubeu",
+      "p32": "Gamă completă",
+      "g4": "Griuri",
+      "g8": "Griuri",
+      "g16": "Griuri",
+      "g32": "Griuri"
     }
   },
   "threshold": {
     "title": "Praguri de culoare",
-    "summary": "Atribuie intervale de luminozitate culorilor cu previzualizare live.",
-    "open": "Editează pragurile",
+    "summary": "Transformă benzile de luminozitate în culori",
     "help": "Trage un triunghi pentru fiecare tranziție.",
     "original": "Arată originalul",
     "count": "Număr de culori",
@@ -80,7 +107,16 @@
     "applyAdjustments": "Aplică ajustările",
     "apply": "Aplică",
     "resetSettingDefault": "Restabilește valoarea implicită pentru {{setting}}",
-    "resetSetting": "Resetează {{setting}}"
+    "resetSetting": "Resetează {{setting}}",
+    "group": {
+      "light": "Lumină",
+      "color": "Culoare",
+      "detail": "Detalii"
+    },
+    "settingValue": "Valoare: {{setting}}",
+    "autoLight": "Auto",
+    "autoLightLabel": "Auto: expunere și contrast",
+    "autoLightTitle": "Setează expunerea și contrastul după imagine"
   },
   "deditherPanel": {
     "dedither": "Eliminare dithering",
@@ -110,7 +146,6 @@
     "resetResizePercentage": "Resetează procentul de redimensionare",
     "scale": "Scară",
     "resizePercentage": "Procent de redimensionare",
-    "current": "Curentă",
     "noImage": "Nicio imagine",
     "afterResize": "După redimensionare",
     "resizing": "Se redimensionează…",
@@ -119,18 +154,17 @@
     "smooth": "Fin",
     "sharp": "Clar",
     "smoothHint": "Amestecă pixelii vecini. Potrivit pentru fotografii, înainte de a reduce culorile.",
-    "sharpHint": "Păstrează culorile exacte: fiecare pixel ia culoarea cea mai frecventă din zona sa. Potrivit după reducerea culorilor."
+    "sharpHint": "Păstrează culorile exacte: fiecare pixel ia culoarea cea mai frecventă din zona sa. Potrivit după reducerea culorilor.",
+    "width": "Lățime",
+    "height": "Înălțime"
   },
   "paletteManager": {
     "createNewPalette": "Creează o paletă nouă",
-    "editSelectedPalette": "Editează paleta selectată",
     "cloneSelectedPaletteIntoAnEditableCustomPalette": "Clonează paleta selectată într-o paletă personalizată editabilă",
     "importPalette": "Importă paletă",
     "importFromFile": "Din fișier…",
     "importFromCommunity": "Palete ale comunității…",
     "missingSuppliers": "Descarcă paletele lipsă sau debifează-le înainte de aplicare.",
-    "exportSelectedPaletteAsKpalFile": "Exportă paleta selectată ca fișier .kpal",
-    "deleteSelectedPalette": "Șterge paleta selectată",
     "editPalette": "Editează paleta",
     "createNewPalette2": "Creează o paletă nouă",
     "modifyThePaletteNameAndColors": "Modifică numele și culorile paletei.",
@@ -155,7 +189,12 @@
     "disableColorNumber": "Dezactivează culoarea {{number}}",
     "enableColorNumber": "Activează culoarea {{number}}",
     "colorCount_few": "Culori ({{count}})",
-    "colorsWithDisabled_few": "Culori ({{count}}, {{disabled}} dezactivate)"
+    "colorsWithDisabled_few": "Culori ({{count}}, {{disabled}} dezactivate)",
+    "moreActions": "Mai multe acțiuni pentru paletă",
+    "exportKpal": "Exportă .kpal",
+    "deletePalette": "Șterge paleta",
+    "fromImage": "Din imagine",
+    "fromImageTooMany": "Redu imaginea la cel mult {{max}} de culori ca să-i folosești culorile aici."
   },
   "swatchesPanel": {
     "imageColors": "Culorile imaginii",
@@ -409,7 +448,7 @@
     "cleanEdgesResult_one": "Curăță marginile: {{before}} → {{count}} culoare (culori de zonă: {{regions}}, culori de linie: {{lines}}).",
     "cleanEdgesResult_few": "Curăță marginile: {{before}} → {{count}} culori (culori de zonă: {{regions}}, culori de linie: {{lines}}).",
     "cleanEdgesResult_other": "Curăță marginile: {{before}} → {{count}} de culori (culori de zonă: {{regions}}, culori de linie: {{lines}}).",
-    "tooManyColors": "Acestea funcționează pe imagini reduse cu cel mult {{max}} de culori. Redu mai întâi culorile în Setări de cuantizare.",
+    "tooManyColors": "Acestea funcționează pe imagini reduse cu cel mult {{max}} de culori. Folosește mai întâi „Redu culorile”.",
     "tooFewColors": "Sunt necesare cel puțin 2 culori.",
     "mergeCounting": "Se numără culorile…",
     "mergeUnder": "Sub",
@@ -472,9 +511,8 @@
   },
   "nozzlePreview": {
     "title": "Previzualizare după diametrul duzei",
-    "subtitle": "Compară detaliile fine la două lățimi de linie",
+    "subtitle": "Vezi ce detalii rămân",
     "cardHint": "Arată imaginea la dimensiunea de imprimare, cu o linie de 0,42 mm și una de 0,21 mm, alăturate, și unește zonele prea înguste pentru linie cu o culoare vecină.",
-    "open": "Compară lățimile de linie",
     "disclaimer": "O estimare geometrică pe baza zonelor de culoare ale imaginii, a dimensiunii de imprimare și a lățimii liniei. Nu este un traseu generat de slicer, așa că rezultatul din slicer poate fi diferit.",
     "use3dSize": "Folosește dimensiunea de imprimare 3D",
     "sourceInfo": "Zonă vizibilă: {{width}} × {{height}} px, fără marginile transparente.",
@@ -486,9 +524,9 @@
     "close": "Închide",
     "previewNumber": "Vederea {{index}}",
     "previewTitle": "Previzualizarea {{index}}: linie de {{lineWidth}} mm",
-    "lineWidth": "Lățimea liniei (mm)",
-    "printWidth": "Lățime (mm)",
-    "printHeight": "Înălțime (mm)",
+    "lineWidth": "Lățimea liniei",
+    "printWidth": "Lățime",
+    "printHeight": "Înălțime",
     "viewLabel": "Vizualizarea previzualizării",
     "viewEstimate": "Imprimare estimată",
     "viewOriginal": "Original",
@@ -564,5 +602,10 @@
     "sharedBy": "Distribuit de {{name}}",
     "contribute": "Contribuie",
     "close": "Închide"
+  },
+  "toolsCard": {
+    "title": "Instrumente",
+    "open": "Deschide",
+    "openTool": "Deschide {{tool}}"
   }
 }

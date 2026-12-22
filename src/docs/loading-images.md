@@ -41,7 +41,7 @@ Crop out unwanted margins before reducing colors so they do not compete with the
 
 ### Resize image
 
-**Scale** runs from **1% to 100%**, default **50%**. **Current** and **After resize** show dimensions before you commit. Click **Apply** to downscale. 100%, or a value that rounds to the same dimensions, does nothing. The reset arrow resets the percentage, not the image.
+**Scale** runs from **1% to 100%** and starts at **100%**, which changes nothing. You can also type a **Width** or **Height** in pixels; the other side follows. The line above **Apply** shows the size before and after. Click **Apply** to downscale. The reset arrow returns to 100%; it does not restore the image.
 
 Choose how pixels are combined. **Smooth**, the default, blends neighboring pixels. It suits photos, but it can introduce blended edge colors and partial transparency, so resize before quantization or reduce colors again afterward. **Sharp** gives each new pixel the most common exact color in the area it covers, so it never adds a color. Use it on images whose colors are already reduced; photos come out more jagged. Kromacut remembers the choice on this device, and both work the same way in every browser. Repeated applications resize the already-resized image: two 50% applications leave 25% of the original width and height. Use Undo to restore detail rather than trying to enlarge it here.
 

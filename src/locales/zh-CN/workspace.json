@@ -1,11 +1,11 @@
 {
     "controlsPanel": {
-        "quantizationSettings": "减色设置",
-        "configurePaletteAndReduceColors": "配置调色板并减少颜色数量",
-        "applyingQuantization": "正在应用减色",
-        "quantizationSettingsModified": "减色设置已修改",
-        "resetQuantizationSettingsToDefault": "将减色设置恢复默认值",
-        "resetQuantizationSettings": "重置减色设置",
+        "quantizationSettings": "减少颜色",
+        "configurePaletteAndReduceColors": "选择调色板或颜色数量",
+        "applyingQuantization": "正在减少颜色",
+        "quantizationSettingsModified": "减少颜色的设置已修改",
+        "resetQuantizationSettingsToDefault": "将减少颜色的设置恢复默认值",
+        "resetQuantizationSettings": "重置减少颜色的设置",
         "palette": "调色板",
         "selectAPalette": "选择调色板",
         "auto": "自动",
@@ -42,12 +42,39 @@
             "blue": "图像中有 {{percent}}% 的部分在此调色板中没有相近的颜色，主要是蓝色调。可考虑添加蓝色耗材。",
             "purple": "图像中有 {{percent}}% 的部分在此调色板中没有相近的颜色，主要是紫色调。可考虑添加紫色耗材。",
             "pink": "图像中有 {{percent}}% 的部分在此调色板中没有相近的颜色，主要是粉色调。可考虑添加粉色耗材。"
+        },
+        "algorithmHint": {
+            "nonePostprocessOnly": "适合颜色少的图像",
+            "posterize": "色阶分明，颜色会偏移",
+            "medianCut": "按像素数量划分",
+            "kMeans": "适合大多数图像",
+            "wu": "接近 K-means",
+            "octree": "合并相近的色调"
+        },
+        "paletteNames": {
+            "p4": "基本色",
+            "p4_alt": "粉彩",
+            "p8": "柔和",
+            "p8_alt": "复古",
+            "material_8": "暮光",
+            "brewer_set2": "淡雅",
+            "brewer_set1": "浓烈",
+            "pastel_9": "浅淡",
+            "flat_ui_10": "冷色",
+            "d3_category10": "经典",
+            "paired_12": "成对",
+            "p16": "街机",
+            "p16_alt": "彩虹",
+            "p32": "全色域",
+            "g4": "灰阶",
+            "g8": "灰阶",
+            "g16": "灰阶",
+            "g32": "灰阶"
         }
     },
     "threshold": {
         "title": "颜色阈值",
-        "summary": "将亮度区间映射到颜色，并实时预览。",
-        "open": "编辑阈值",
+        "summary": "将亮度区间转换为颜色",
         "help": "为每个颜色过渡拖动一个三角形。",
         "original": "显示原图",
         "count": "颜色数量",
@@ -78,7 +105,16 @@
         "applyAdjustments": "应用调整",
         "apply": "应用",
         "resetSettingDefault": "将{{setting}}恢复默认值",
-        "resetSetting": "重置{{setting}}"
+        "resetSetting": "重置{{setting}}",
+        "group": {
+            "light": "光线",
+            "color": "颜色",
+            "detail": "细节"
+        },
+        "settingValue": "{{setting}}的值",
+        "autoLight": "自动",
+        "autoLightLabel": "自动曝光和对比度",
+        "autoLightTitle": "根据图像设置曝光和对比度"
     },
     "deditherPanel": {
         "dedither": "去抖色",
@@ -87,10 +123,10 @@
         "deditherSettingsModified": "去抖色设置已修改",
         "resetAllDeditherSettingsToDefault": "将所有去抖色设置恢复默认值",
         "resetAllDeditherSettings": "重置所有去抖色设置",
-        "weight": "权重",
-        "resetWeightToDefault": "将权重恢复默认值",
-        "resetWeight": "重置权重",
-        "deditherWeight": "去抖色权重",
+        "weight": "强度",
+        "resetWeightToDefault": "将强度恢复默认值",
+        "resetWeight": "重置强度",
+        "deditherWeight": "去抖色强度",
         "passes": "处理次数",
         "resetPassesToDefault": "将处理次数恢复默认值",
         "resetPasses": "重置处理次数",
@@ -108,7 +144,6 @@
         "resetResizePercentage": "重置缩放比例",
         "scale": "缩放",
         "resizePercentage": "缩放比例",
-        "current": "当前",
         "noImage": "无图像",
         "afterResize": "调整后",
         "resizing": "正在调整…",
@@ -117,18 +152,17 @@
         "smooth": "平滑",
         "sharp": "锐利",
         "smoothHint": "混合相邻像素。最适合减少颜色前的照片。",
-        "sharpHint": "保留精确颜色：每个像素取其区域内最常见的颜色。最适合减少颜色之后使用。"
+        "sharpHint": "保留精确颜色：每个像素取其区域内最常见的颜色。最适合减少颜色之后使用。",
+        "width": "宽度",
+        "height": "高度"
     },
     "paletteManager": {
         "createNewPalette": "新建调色板",
-        "editSelectedPalette": "编辑所选调色板",
         "cloneSelectedPaletteIntoAnEditableCustomPalette": "将所选调色板复制为可编辑的自定义调色板",
         "importPalette": "导入调色板",
         "importFromFile": "从文件…",
         "importFromCommunity": "社区调色板…",
         "missingSuppliers": "请先下载缺少的调色板或取消勾选，再应用更改。",
-        "exportSelectedPaletteAsKpalFile": "将所选调色板导出为 .kpal 文件",
-        "deleteSelectedPalette": "删除所选调色板",
         "editPalette": "编辑调色板",
         "createNewPalette2": "新建调色板",
         "modifyThePaletteNameAndColors": "修改调色板名称和颜色。",
@@ -151,7 +185,12 @@
         "colorsWithDisabled_one": "颜色（{{count}}，已禁用 {{disabled}}）",
         "colorsWithDisabled_other": "颜色（{{count}}，已禁用 {{disabled}}）",
         "disableColorNumber": "禁用颜色 {{number}}",
-        "enableColorNumber": "启用颜色 {{number}}"
+        "enableColorNumber": "启用颜色 {{number}}",
+        "moreActions": "更多调色板操作",
+        "exportKpal": "导出 .kpal",
+        "deletePalette": "删除调色板",
+        "fromImage": "从图像提取",
+        "fromImageTooMany": "将图像减少到 {{max}} 种颜色以内，即可在此使用其颜色。"
     },
     "swatchesPanel": {
         "imageColors": "图像颜色",
@@ -403,7 +442,7 @@
         "mergeSmallColors": "合并小颜色…",
         "hint": "两者都作用于当前颜色，每次操作都可以一步撤销。",
         "cleanEdgesResult_other": "清理边缘：{{before}} → {{count}} 种颜色（区域颜色：{{regions}}，线条颜色：{{lines}}）。",
-        "tooManyColors": "这些操作适用于已减到 {{max}} 种颜色以内的图像。请先在减色设置中减少颜色。",
+        "tooManyColors": "这些操作适用于已减到 {{max}} 种颜色以内的图像。请先使用“减少颜色”。",
         "tooFewColors": "至少需要 2 种颜色。",
         "mergeCounting": "正在统计颜色…",
         "mergeUnder": "低于",
@@ -462,9 +501,8 @@
     },
     "nozzlePreview": {
         "title": "喷嘴尺寸预览",
-        "subtitle": "比较两种线宽下的细节",
+        "subtitle": "查看哪些细节能保留",
         "cardHint": "按打印尺寸并排显示图像在 0.42 mm 和 0.21 mm 线宽下的效果，并可将比线宽更窄的区域合并到相邻颜色。",
-        "open": "比较线宽",
         "disclaimer": "根据图像的颜色区域、打印尺寸和线宽得出的几何估算。它不是切片后的刀具路径,切片软件的结果可能不同。",
         "use3dSize": "使用 3D 打印尺寸",
         "sourceInfo": "可见区域:{{width}} × {{height}} px,不含透明边距。",
@@ -476,9 +514,9 @@
         "close": "关闭",
         "previewNumber": "预览 {{index}}",
         "previewTitle": "预览 {{index}}:{{lineWidth}} mm 线宽",
-        "lineWidth": "线宽 (mm)",
-        "printWidth": "宽度 (mm)",
-        "printHeight": "高度 (mm)",
+        "lineWidth": "线宽",
+        "printWidth": "宽度",
+        "printHeight": "高度",
         "viewLabel": "预览视图",
         "viewEstimate": "估算打印效果",
         "viewOriginal": "原图",
@@ -554,5 +592,10 @@
         "sharedBy": "分享者：{{name}}",
         "contribute": "参与贡献",
         "close": "关闭"
+    },
+    "toolsCard": {
+        "title": "工具",
+        "open": "打开",
+        "openTool": "打开{{tool}}"
     }
 }

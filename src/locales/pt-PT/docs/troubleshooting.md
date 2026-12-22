@@ -11,7 +11,7 @@ Comece aqui quando um resultado parecer errado ou um controlo estiver desativado
 
 ## A pintura automática é lenta numa fotografia pequena
 
-Uma fotografia pequena sem quantização pode conter milhares de cores distintas, avaliadas para muitas pilhas candidatas. Reduza as cores em **2D → Definições de quantização → Aplicar** (comece por 16–32), desative as repetições ou escolha **Rápido / Compacto**. A partir de 1024 cores de destino, a correspondência melhorada apresenta orientações e aguarda **Iniciar pintura automática**. Use **Cancelar pintura automática** para parar a pesquisa; reinicie ou altere as definições. A percentagem não estima o tempo restante. Consulte [Pintura automática](auto-paint).
+Uma fotografia pequena sem quantização pode conter milhares de cores distintas, avaliadas para muitas pilhas candidatas. Reduza as cores em **2D → Reduzir cores → Aplicar** (comece por 16–32), desative as repetições ou escolha **Rápido / Compacto**. A partir de 1024 cores de destino, a correspondência melhorada apresenta orientações e aguarda **Iniciar pintura automática**. Use **Cancelar pintura automática** para parar a pesquisa; reinicie ou altere as definições. A percentagem não estima o tempo restante. Consulte [Pintura automática](auto-paint).
 
 ## Uma Imagem Não Abre
 
@@ -31,7 +31,7 @@ As definições só são aplicadas ao clicar em **Gerar modelo 3D**. Altere-as e
 
 ## As instruções de troca estão desativadas
 
-Em Manual, imagens com mais de 64 cores desativam as instruções. Volte a **2D**, use **Definições de quantização** e reduza a 64 ou menos. A pintura plana não tem sequência manual de propósito, porque cada camada pode conter vários filamentos.
+Em Manual, imagens com mais de 64 cores desativam as instruções. Volte a **2D**, use **Reduzir cores** e reduza a 64 ou menos. A pintura plana não tem sequência manual de propósito, porque cada camada pode conter vários filamentos.
 
 ## O modelo é demasiado alto
 

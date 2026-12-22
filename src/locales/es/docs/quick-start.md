@@ -27,7 +27,7 @@ Si la imagen es mucho mayor que el detalle que quieres imprimir, usa **Redimensi
 
 ## Reducir colores
 
-En **Ajustes de cuantización**:
+En **Reducir colores**:
 
 1. Deja **Paleta** en **Auto**, salvo que ya tengas una paleta concreta en mente.
 2. Empieza con **Número de colores** en **16**. Bájalo para tener menos regiones de color originales o súbelo si falta detalle. En pintura automática, este número no es el de bobinas ni el de cambios.
@@ -40,7 +40,7 @@ Usa el panel **Colores de la imagen** para revisar el resultado. Pasa el puntero
 
 Si la reducción deja motas aisladas, usa **Eliminar tramado** como pasada de limpieza. Es especialmente útil porque los píxeles aislados de la imagen 2D pueden convertirse en pequeños elementos geométricos individuales del modelo 3D.
 
-Empieza con el **Peso** y las **Pasadas** predeterminados y haz clic en **Aplicar**. Aumenta las pasadas solo si una deja todavía demasiados píxeles aislados.
+Empieza con la **Intensidad** y las **Pasadas** predeterminadas y haz clic en **Aplicar**. Aumenta las pasadas solo si una deja todavía demasiados píxeles aislados.
 
 Para comprobar si las líneas finas y las zonas pequeñas son lo bastante anchas para imprimirse, abre la **Vista previa según el tamaño de boquilla**. Allí, **Fusionar zonas estrechas** asigna un color vecino a las zonas demasiado estrechas para el ancho de línea. Consulta [Vista previa según el tamaño de boquilla](dedithering-cleanup#nozzle-size-preview).
 

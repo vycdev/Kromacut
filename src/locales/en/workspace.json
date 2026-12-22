@@ -1,11 +1,11 @@
 {
     "controlsPanel": {
-        "quantizationSettings": "Quantization settings",
-        "configurePaletteAndReduceColors": "Configure palette and reduce colors",
-        "applyingQuantization": "Applying quantization",
-        "quantizationSettingsModified": "Quantization settings modified",
-        "resetQuantizationSettingsToDefault": "Reset quantization settings to default",
-        "resetQuantizationSettings": "Reset quantization settings",
+        "quantizationSettings": "Reduce colors",
+        "configurePaletteAndReduceColors": "Pick a palette or a number of colors",
+        "applyingQuantization": "Reducing colors",
+        "quantizationSettingsModified": "Color reduction settings modified",
+        "resetQuantizationSettingsToDefault": "Reset color reduction to default",
+        "resetQuantizationSettings": "Reset color reduction",
         "palette": "Palette",
         "selectAPalette": "Select a palette",
         "auto": "Auto",
@@ -42,12 +42,39 @@
             "blue": "{{percent}}% of the image has no close color in this palette, mostly blue tones. Consider adding a blue filament.",
             "purple": "{{percent}}% of the image has no close color in this palette, mostly purple tones. Consider adding a purple filament.",
             "pink": "{{percent}}% of the image has no close color in this palette, mostly pink tones. Consider adding a pink filament."
+        },
+        "algorithmHint": {
+            "nonePostprocessOnly": "For art with few colors",
+            "posterize": "Flat steps, shifts colors",
+            "medianCut": "Splits by pixel count",
+            "kMeans": "Good for most images",
+            "wu": "Close to K-means",
+            "octree": "Groups similar shades"
+        },
+        "paletteNames": {
+            "p4": "Primary",
+            "p4_alt": "Pastel",
+            "p8": "Muted",
+            "p8_alt": "Retro",
+            "material_8": "Twilight",
+            "brewer_set2": "Soft",
+            "brewer_set1": "Bold",
+            "pastel_9": "Pale",
+            "flat_ui_10": "Cool",
+            "d3_category10": "Classic",
+            "paired_12": "Pairs",
+            "p16": "Arcade",
+            "p16_alt": "Rainbow",
+            "p32": "Full range",
+            "g4": "Grays",
+            "g8": "Grays",
+            "g16": "Grays",
+            "g32": "Grays"
         }
     },
     "threshold": {
         "title": "Color thresholds",
-        "summary": "Assign image brightness bands to your colors, with live preview.",
-        "open": "Edit thresholds",
+        "summary": "Turn brightness bands into colors",
         "help": "Drag a triangle for each color transition.",
         "original": "Show original",
         "count": "Number of colors",
@@ -78,7 +105,16 @@
         "applyAdjustments": "Apply adjustments",
         "apply": "Apply",
         "resetSettingDefault": "Reset {{setting}} to default",
-        "resetSetting": "Reset {{setting}}"
+        "resetSetting": "Reset {{setting}}",
+        "group": {
+            "light": "Light",
+            "color": "Color",
+            "detail": "Detail"
+        },
+        "settingValue": "{{setting}} value",
+        "autoLight": "Auto",
+        "autoLightLabel": "Auto exposure and contrast",
+        "autoLightTitle": "Set exposure and contrast from the image"
     },
     "deditherPanel": {
         "dedither": "Dedither",
@@ -87,10 +123,10 @@
         "deditherSettingsModified": "Dedither settings modified",
         "resetAllDeditherSettingsToDefault": "Reset all dedither settings to default",
         "resetAllDeditherSettings": "Reset all dedither settings",
-        "weight": "Weight",
-        "resetWeightToDefault": "Reset weight to default",
-        "resetWeight": "Reset weight",
-        "deditherWeight": "Dedither weight",
+        "weight": "Strength",
+        "resetWeightToDefault": "Reset strength to default",
+        "resetWeight": "Reset strength",
+        "deditherWeight": "Dedither strength",
         "passes": "Passes",
         "resetPassesToDefault": "Reset passes to default",
         "resetPasses": "Reset passes",
@@ -108,7 +144,6 @@
         "resetResizePercentage": "Reset resize percentage",
         "scale": "Scale",
         "resizePercentage": "Resize percentage",
-        "current": "Current",
         "noImage": "No image",
         "afterResize": "After resize",
         "resizing": "Resizing...",
@@ -117,18 +152,17 @@
         "smooth": "Smooth",
         "sharp": "Sharp",
         "smoothHint": "Blends neighboring pixels. Best for photos before you reduce colors.",
-        "sharpHint": "Keeps exact colors: each pixel takes the most common color in its area. Best after reducing colors."
+        "sharpHint": "Keeps exact colors: each pixel takes the most common color in its area. Best after reducing colors.",
+        "width": "Width",
+        "height": "Height"
     },
     "paletteManager": {
         "createNewPalette": "Create new palette",
-        "editSelectedPalette": "Edit selected palette",
         "cloneSelectedPaletteIntoAnEditableCustomPalette": "Clone selected palette into an editable custom palette",
         "importPalette": "Import palette",
         "importFromFile": "From file…",
         "importFromCommunity": "Community palettes…",
         "missingSuppliers": "Download the missing palettes or uncheck them before applying.",
-        "exportSelectedPaletteAsKpalFile": "Export selected palette as .kpal file",
-        "deleteSelectedPalette": "Delete selected palette",
         "editPalette": "Edit palette",
         "createNewPalette2": "Create new palette",
         "modifyThePaletteNameAndColors": "Modify the palette name and colors.",
@@ -151,7 +185,12 @@
         "colorsWithDisabled_one": "Colors ({{count}}, {{disabled}} disabled)",
         "colorsWithDisabled_other": "Colors ({{count}}, {{disabled}} disabled)",
         "disableColorNumber": "Disable color {{number}}",
-        "enableColorNumber": "Enable color {{number}}"
+        "enableColorNumber": "Enable color {{number}}",
+        "moreActions": "More palette actions",
+        "exportKpal": "Export .kpal",
+        "deletePalette": "Delete palette",
+        "fromImage": "From image",
+        "fromImageTooMany": "Reduce the image to {{max}} colors or fewer to use its colors here."
     },
     "swatchesPanel": {
         "imageColors": "Image colors",
@@ -404,7 +443,7 @@
         "hint": "Both work on the current colors, and each one is a single Undo step.",
         "cleanEdgesResult_one": "Clean edges: {{before}} → {{count}} color (region colors: {{regions}}, line colors: {{lines}}).",
         "cleanEdgesResult_other": "Clean edges: {{before}} → {{count}} colors (region colors: {{regions}}, line colors: {{lines}}).",
-        "tooManyColors": "These work on reduced images with up to {{max}} colors. Reduce colors first in Quantization settings.",
+        "tooManyColors": "These work on reduced images with up to {{max}} colors. Use Reduce colors first.",
         "tooFewColors": "Needs at least 2 colors.",
         "mergeCounting": "Counting colors…",
         "mergeUnder": "Under",
@@ -465,9 +504,8 @@
     },
     "nozzlePreview": {
         "title": "Nozzle size preview",
-        "subtitle": "Compare fine detail at two line widths",
+        "subtitle": "See which details survive",
         "cardHint": "See the image at your print size with a 0.42 mm and a 0.21 mm line, side by side, and merge regions too narrow for the line into a neighboring color.",
-        "open": "Compare line widths",
         "disclaimer": "A geometric estimate from the image's color regions, the print size and the line width. It is not a sliced toolpath, so your slicer's result can differ.",
         "use3dSize": "Use 3D print size",
         "sourceInfo": "Visible area: {{width}} × {{height}} px, transparent margins excluded.",
@@ -479,9 +517,9 @@
         "close": "Close",
         "previewNumber": "Preview {{index}}",
         "previewTitle": "Preview {{index}}: {{lineWidth}} mm line",
-        "lineWidth": "Line width (mm)",
-        "printWidth": "Width (mm)",
-        "printHeight": "Height (mm)",
+        "lineWidth": "Line width",
+        "printWidth": "Width",
+        "printHeight": "Height",
         "viewLabel": "Preview view",
         "viewEstimate": "Estimated print",
         "viewOriginal": "Original",
@@ -557,5 +595,10 @@
         "sharedBy": "Shared by {{name}}",
         "contribute": "Contribute",
         "close": "Close"
+    },
+    "toolsCard": {
+        "title": "Tools",
+        "open": "Open",
+        "openTool": "Open {{tool}}"
     }
 }
