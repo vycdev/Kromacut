@@ -54,6 +54,7 @@ import {
 } from '../lib/threeDWorkLifecycle';
 import type { DesktopFileRequest } from '../lib/desktopFileInbox';
 import { printInstructionSettings } from '../lib/printInstructionSettings';
+import { effectiveFilamentSwaps } from '../lib/swapPauses';
 import { recommendedStrength } from '../lib/printProfile';
 import { DesktopProfileImport } from './DesktopProfileImport';
 
@@ -438,6 +439,7 @@ export default function ThreeDControls({
 
     // What Print Instructions describe: the built model, or the working settings before a
     // build. The command line derives them with the same helper.
+    const filamentSwaps = effectiveFilamentSwaps(settings);
     const instructionSettings = useMemo(
         () =>
             printInstructionSettings(
@@ -456,6 +458,7 @@ export default function ThreeDControls({
                     regionStacks,
                     multiHeadMode,
                     smoothMeshingStrength,
+                    filamentSwaps,
                     printProfile,
                 },
                 builtFillerSummary
@@ -477,6 +480,7 @@ export default function ThreeDControls({
             regionStacks,
             multiHeadMode,
             smoothMeshingStrength,
+            filamentSwaps,
         ]
     );
     const instructionPaintMode = instructionSettings.paintMode;
@@ -1182,6 +1186,7 @@ export default function ThreeDControls({
                     }
                     filler={instructionFiller}
                     baseLayer={instructionBaseLayer}
+                    pausesInFile={instructionSettings.filamentSwaps === 'by-hand'}
                     strength={recommendedStrength(printProfile?.settings)}
                     builtPlanKey={builtPlanKey}
                     openRequest={instructionsRequest}

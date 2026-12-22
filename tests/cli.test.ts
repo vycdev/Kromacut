@@ -989,6 +989,133 @@ describe('cli: export', () => {
         });
     }
 
+    /** A 3MF's parts as text, without the image files and the random object ids. */
+    const archiveText = (file: string) =>
+        Object.fromEntries(
+            Object.entries(unzipSync(readFileSync(join(dir, file))))
+                .filter(([name]) => !name.endsWith('.png'))
+                .map(([name, bytes]) => [
+                    name,
+                    new TextDecoder().decode(bytes).replace(/UUID="[^"]*"/g, ''),
+                ])
+        );
+
+    for (const [name, input, ...flags] of [
+        ['manual colors', 'stripes.png', '--heights', '0.44,0.24,0.24'],
+        ['Auto-paint', 'auto.kproj', '--first-layer-height', '0.3'],
+        ['repeated filaments', 'auto.kproj', '--enhanced-match', '--repeats', '4'],
+        ['a base layer and a filler', 'base.kproj'],
+    ]) {
+        test(`swaps by hand: the 3MF of ${name} pauses where the instructions swap (#450)`, async () => {
+            const automatic = await cliJson('export', input, ...flags, '-o', 'automatic.3mf');
+            assert.equal(automatic.code, 0, JSON.stringify(automatic.json.error));
+            assert.deepEqual(automatic.json.result.model.pauseHeights, []);
+            const usual = archiveText('automatic.3mf');
+            for (const part of Object.keys(usual)) assert.doesNotMatch(part, /slic3r|per_/i);
+            assert.match(usual['3D/3dmodel.model'], /"Application">Kromacut_Print</);
+
+            const byHand = ['--filament-swaps', 'by-hand'];
+            const { code, json } = await cliJson(
+                'export',
+                input,
+                ...flags,
+                ...byHand,
+                '-o',
+                'p.3mf'
+            );
+            assert.equal(code, 0, JSON.stringify(json.error));
+            const { model, instructions } = json.result;
+
+            // One stop per listed swap, at the top of the layer it names, and nowhere else.
+            const swaps = [...instructions.matchAll(/Swap to (#\w{6}) at layer (\d+)/g)];
+            assert.ok(swaps.length > 0);
+            const stops = swaps.map(([, hex, layer]) => ({
+                z: Number(
+                    (model.firstLayerHeight + (Number(layer) - 1) * model.layerHeight).toFixed(5)
+                ),
+                color: hex.toUpperCase(),
+            }));
+            const parts = archiveText('p.3mf');
+            const read = (xml: string, z: string) =>
+                [
+                    ...xml.matchAll(
+                        new RegExp(`${z}="([\\d.]+)" type="(\\d)".*color="(#\\w+)"`, 'g')
+                    ),
+                ].map(([, height, type, color]) => ({ z: Number(height), type, color }));
+            assert.deepEqual(
+                read(parts['Metadata/custom_gcode_per_layer.xml'], 'top_z'),
+                stops.map((stop) => ({ ...stop, type: '1' }))
+            );
+            assert.deepEqual(
+                read(parts['Metadata/Prusa_Slicer_custom_gcode_per_print_z.xml'], 'print_z'),
+                stops.map((stop) => ({ ...stop, type: '0' }))
+            );
+            assert.match(instructions, /The 3MF pauses at each swap\./);
+            assert.doesNotMatch(automatic.json.result.instructions, /pauses/);
+
+            // The same closed model as one object with the starting filament and its layer height.
+            const report = await inspect3mf(readFileSync(join(dir, 'p.3mf')), 'p.3mf');
+            assert.equal(report.objects.length, 1);
+            assertClosed(report.objects[0]);
+            assert.equal(report.totalTriangles, automatic.json.result.model.triangles);
+            const [, start] = instructions.match(/Start with color: (#\w{6})/);
+            assert.deepEqual(
+                report.materials.map((material) => material.color.slice(0, 7).toUpperCase()),
+                [start.toUpperCase()]
+            );
+            const height = new RegExp(`key="layer_height" value="${model.layerHeight}"`);
+            assert.match(parts['Metadata/model_settings.config'], height);
+            assert.match(parts['Metadata/Slic3r_PE_model.config'], height);
+            assert.match(
+                parts['Metadata/Slic3r_PE_model.config'],
+                new RegExp(`firstid="0" lastid="${report.totalTriangles - 1}"`)
+            );
+        });
+    }
+
+    for (const mode of ['flat-paint', 'per-region', 'per-region-flat', 'multi-head']) {
+        test(`swaps by hand change nothing in a ${mode} 3MF (#450)`, async () => {
+            const args = ['export', 'base.kproj', '--mode', mode];
+            if (mode === 'multi-head') args.push('--heads', '3');
+            const automatic = await cliJson(...args, '-o', 'automatic.3mf');
+            const byHand = await cliJson(...args, '--filament-swaps', 'by-hand', '-o', 'p.3mf');
+            assert.equal(byHand.code, 0, JSON.stringify(byHand.json.error));
+            assert.deepEqual(archiveText('p.3mf'), archiveText('automatic.3mf'));
+            assert.equal(byHand.json.result.instructions, automatic.json.result.instructions);
+        });
+    }
+
+    test('swaps stay automatic when per-region stacks fall back to one stack (#450)', async () => {
+        // More colors than per-region stacks can plan.
+        const [width, height] = [12, 12];
+        const data = new Uint8ClampedArray(width * height * 4);
+        for (let i = 0; i < width * height; i++) {
+            data.set([(i % width) * 20, Math.floor(i / width) * 20, 90, 255], i * 4);
+        }
+        writeFileSync(join(dir, 'many.png'), encodePng({ width, height, data }));
+        const args = ['export', 'many.png', '-p', profilePath, '--filament-swaps', 'by-hand'];
+        const shared = await cliJson(...args, '--mode', 'per-region', '-o', 'p.3mf');
+        assert.match(shared.json.warnings.join(), /uses the shared stack/);
+        assert.deepEqual(shared.json.result.model.pauseHeights, []);
+        assert.doesNotMatch(shared.json.result.instructions, /pauses at each swap/);
+    });
+
+    test('a project remembers that filament is swapped by hand (#450)', async () => {
+        const state = readProjectState({
+            name: 'By hand',
+            print: { filamentSwaps: 'by-hand' },
+            working3D: { paintMode: 'manual' },
+        });
+        const image = new Blob([encodePng(stripes())], { type: 'image/png' });
+        const blob = await encodeProject({ state, image });
+        writeFileSync(join(dir, 'by-hand.kproj'), new Uint8Array(await blob.arrayBuffer()));
+        const saved = await cliJson('export', 'by-hand.kproj', '-o', 'p.3mf');
+        assert.equal(saved.json.result.model.pauseHeights.length, 2);
+        const automatic = ['--filament-swaps', 'automatic'];
+        const changed = await cliJson('export', 'by-hand.kproj', ...automatic, '-o', 'p.3mf');
+        assert.deepEqual(changed.json.result.model.pauseHeights, []);
+    });
+
     test('3MF exports hold the processed image and its thumbnails, as the app does', async () => {
         await cliJson('export', 'stripes.png', '-o', 'image.3mf');
         const archive = unzipSync(readFileSync(join(dir, 'image.3mf')));

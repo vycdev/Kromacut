@@ -173,6 +173,16 @@ test('linked presets list every changed setting, so the slicer keeps the rest', 
     assert.match(application ?? '', /^BambuStudio-02\./);
 });
 
+test('pauses for swaps by hand keep the linked presets and their pause G-code (#450)', async () => {
+    const swapPauses = { startHex: '#ff0000', swaps: [] };
+    const byHand = await exported({ printProfile: linked, swapPauses });
+    assert.deepEqual(byHand, await exported({ printProfile: linked }));
+    const unlinked = await exported({ printProfile: { walls: 2 }, swapPauses });
+    assert.equal(unlinked.settings.machine_pause_gcode, 'M600');
+    assert.equal(unlinked.settings.wall_loops, '2');
+    assert.match(unlinked.application ?? '', /^BambuStudio-02\./);
+});
+
 test('another nozzle than the linked printer’s is written for each of its nozzles', () => {
     const settings: Record<string, unknown> = { nozzle_diameter: ['0.4'], filament_colour: ['#1'] };
     const same = applyPrintProfile(settings, { ...linked, nozzle: 0.4 });
@@ -480,6 +490,7 @@ test('a newer build’s stored profile is kept until the user picks another', ()
         slicerFirstLayerHeight: 0.2,
         pixelSize: 0.1,
         smoothMeshingStrength: 'none' as const,
+        filamentSwaps: 'automatic' as const,
     };
     const kept = printSettingsRecord({ ...settings, printProfile: profile }, stored);
     assert.deepEqual(kept.printProfile, newerProfile);
