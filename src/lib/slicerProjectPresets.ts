@@ -31,7 +31,7 @@ function strings(value: unknown): string[] {
 const isProjectPreset = (name: string) => /\(.*\.3mf\)$/i.test(name);
 
 /** The made-up presets a 3MF from Kromacut names without a print profile; no slicer has them. */
-const isKromacutPreset = (name: string) => /(^|@)Kromacut [\d.]+ nozzle$/.test(name);
+const isKromacutPreset = (name: string) => /^(Generic PLA @)?Kromacut [\d.]+ nozzle$/.test(name);
 
 function presetFrom(
     config: Record<string, unknown>,
