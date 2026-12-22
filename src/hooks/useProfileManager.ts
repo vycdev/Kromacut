@@ -62,6 +62,7 @@ export interface UseProfileManagerOptions {
     filaments: Filament[];
     /** Setter to replace the filament list when loading a profile. */
     setFilaments: (filaments: Filament[]) => void;
+    followLibrary: (filaments: Filament[]) => void;
     /** App-owned editor state also defers incoming desktop files. */
     showSaveNewPopover: boolean;
     setShowSaveNewPopover: (open: boolean) => void;
@@ -72,6 +73,7 @@ export interface UseProfileManagerOptions {
 export function useProfileManager({
     filaments,
     setFilaments,
+    followLibrary,
     showSaveNewPopover,
     setShowSaveNewPopover,
     showRenamePopover,
@@ -129,6 +131,7 @@ export function useProfileManager({
         activeProfile,
         filaments,
         setFilaments,
+        followLibrary,
     });
     const persistAndCommit = useCallback(
         (updated: AutoPaintProfile[], onCommitted?: () => void) => {

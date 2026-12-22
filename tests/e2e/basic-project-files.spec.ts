@@ -19,6 +19,7 @@ import {
     resizeToHalf,
 } from './helpers/workspace';
 import { build3DModel } from './helpers/model3d';
+import { storedAutoPaint } from './helpers/appStorage';
 import { downloadedPalette, routeCommunityCatalog } from './helpers/community';
 import { chooseManualPaint } from './helpers/paintMode';
 
@@ -973,4 +974,13 @@ test('@smoke an opened project keeps its filaments after library edits', async (
     await expect(page.getByText('Project opened. Rebuild 3D when needed.')).toBeVisible();
     await openAutoPaintTab(page);
     await expect(name).toHaveText('Red');
+
+    // The settings saved for the next start follow an edit made while a project is open.
+    await name.click();
+    await page.getByTestId('library-row').filter({ hasText: 'Black' }).getByRole('button').click();
+    await field.fill('Coal');
+    await field.press('Enter');
+    await expect
+        .poll(async () => (await storedAutoPaint(page)).filaments)
+        .toMatchObject([{ name: 'Coal', td: 0.42 }]);
 });
