@@ -18,6 +18,8 @@ Esta página reúne controles que afectan a toda la aplicación o que es fácil 
 | Guías | Abre estas guías. **Volver a la aplicación** te devuelve a tu trabajo. |
 | Ajustes | Abre el diálogo con controles de idioma, tema, recursos y actualizaciones. |
 
+En pantallas grandes, los ajustes muestran sus secciones a la izquierda: **General**, **Avanzado**, **Acerca de** y, en la aplicación de escritorio, **Actualizaciones**. En el móvil, todo aparece en una sola página.
+
 El selector de tema ofrece **Sistema**, **Oscuro** y **Claro**. **Sistema** sigue la preferencia de colores del sistema operativo o navegador y se actualiza si cambia. La elección se guarda para futuras sesiones.
 
 El selector **Idioma** cambia interfaz, documentación, diagramas y páginas públicas. Elige **Idioma del sistema** para seguir un idioma compatible del navegador o sistema, o selecciona inglés, francés, alemán, italiano, rumano, español, japonés, chino simplificado, hindi, portugués europeo, ucraniano o bengalí. La elección se guarda localmente y no cambia ilustraciones, perfiles de filamentos, ajustes de impresión ni geometría generada. Las traducciones y fuentes se incluyen en la aplicación de escritorio; ningún servicio de traducción en línea recibe tu trabajo.

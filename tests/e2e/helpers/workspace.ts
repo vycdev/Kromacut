@@ -163,6 +163,7 @@ export const encodedCanvasDigests = (page: Page) =>
 /** Turns on experimental WebAssembly in Settings and closes the dialog. */
 export async function enableExperimentalWasm(page: Page): Promise<void> {
     await page.getByRole('button', { name: 'Open settings' }).click();
+    await page.getByTestId('settings-section-advanced').click();
     const wasmSwitch = page.getByTestId('settings-wasm-switch');
     await expect(wasmSwitch).toHaveAttribute('aria-checked', 'false');
     await wasmSwitch.click();

@@ -18,6 +18,8 @@ Diese Seite sammelt Funktionen, die die gesamte App betreffen oder leicht übers
 | Anleitungen | Öffnet diese Anleitungen. **Zurück zur App** führt zu deiner Arbeit zurück. |
 | Einstellungen | Öffnet den Einstellungsdialog mit Sprache, Darstellung, Ressourcen und Update-Funktionen. |
 
+Auf größeren Bildschirmen zeigen die Einstellungen ihre Bereiche links: **Allgemein**, **Erweitert**, **Über** und in der Desktop-App **Updates**. Auf Smartphones steht alles auf einer Seite.
+
 Die Darstellungsauswahl bietet **System**, **Dunkel** und **Hell**. **System** folgt dem Farbschema des Betriebssystems oder Browsers und aktualisiert sich, wenn diese Vorgabe geändert wird. Die Auswahl wird für spätere Sitzungen gespeichert.
 
 Die Auswahl **Sprache** ändert Oberfläche, Dokumentation, Diagramme und öffentliche Seiten. Wähle **Systemsprache**, um einer unterstützten Browser- oder Betriebssystemsprache zu folgen, oder wähle Englisch, Französisch, Deutsch, Italienisch, Rumänisch, Spanisch, Japanisch, vereinfachtes Chinesisch, Hindi, europäisches Portugiesisch, Ukrainisch oder Bengalisch. Die Auswahl wird lokal gespeichert und verändert weder Motiv, Filamentprofile, Druckeinstellungen noch erzeugte Geometrie. Übersetzungen und Schriften sind in der Desktop-App enthalten; kein Online-Übersetzungsdienst erhält deine Arbeit.

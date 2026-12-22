@@ -18,6 +18,8 @@ Questa pagina raccoglie controlli globali o facili da trascurare.
 | Guide | Apre queste guide. **Torna all’app** ti riporta al tuo lavoro. |
 | Impostazioni | Apre il dialogo con lingua, tema, risorse e aggiornamenti. |
 
+Sugli schermi più grandi le impostazioni mostrano le sezioni a sinistra: **Generali**, **Avanzate**, **Informazioni** e, nell’app desktop, **Aggiornamenti**. Sui telefoni tutto è in un’unica pagina.
+
 Il tema offre **Sistema**, **Scuro** e **Chiaro**. Sistema segue le preferenze cromatiche del sistema operativo o browser e ne segue i cambi. La scelta viene salvata.
 
 **Lingua** cambia interfaccia, documentazione, diagrammi e pagine pubbliche. Scegli **Lingua di sistema** per seguire una lingua supportata o seleziona inglese, francese, tedesco, italiano, romeno, spagnolo, giapponese, cinese semplificato, hindi, portoghese europeo, ucraino o bengalese. La scelta è locale e non cambia immagini, profili, stampa o geometria. Traduzioni e font sono inclusi nell’app desktop; nessun servizio online riceve il lavoro.

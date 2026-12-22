@@ -18,6 +18,8 @@ This page collects controls that affect the whole app or are easy to miss.
 | Guides        | Opens these guides. **Back to app** returns to your work.                      |
 | Settings      | Opens the settings dialog, including language, theme, resource, and update controls. |
 
+On larger screens, Settings lists its sections on the left: **General**, **Advanced**, **About**, and in the desktop app **Updates**. Phones show everything on one page.
+
 The theme selector offers **System**, **Dark**, and **Light**. **System** follows the operating system or browser color-scheme preference and updates when that preference changes. The theme choice is saved for later sessions.
 
 The **Language** selector changes the interface, documentation, diagrams, and public pages. Choose **System language** to follow a supported browser or operating-system language, or select English, French, German, Italian, Romanian, Spanish, Japanese, Simplified Chinese, Hindi, European Portuguese, Ukrainian, or Bengali. Your choice is saved locally and does not change your artwork, filament profiles, print settings, or generated geometry. Translation resources and fonts are bundled with the desktop app; no online translation service receives your work.
