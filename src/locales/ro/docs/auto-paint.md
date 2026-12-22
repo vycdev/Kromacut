@@ -190,6 +190,8 @@ După ce colorarea automată termină calculul, panoul din dreapta afișează un
 
 Când modelul generat este mai vechi decât rezultatele curente, fila **Model 3D** afișează un punct, iar vizualizarea 3D afișează o mică etichetă **Învechit**. Modelul vechi rămâne vizibil și îl poți în continuare roti, mări și exporta. Apasă **Regenerează** în etichetă sau **Generează modelul 3D** când vrei ca modelul să corespundă rezultatelor.
 
+**Copiază**, de lângă titlul **Culori**, pune lista în clipboard ca tabel, gata de lipit într-o foaie de calcul.
+
 ## Zonele de tranziție și încrederea
 
 Acești indicatori se află în vizualizarea rezultatelor: zonele la **Zone de tranziție**, restul la **Detalii**.

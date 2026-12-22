@@ -547,6 +547,12 @@
     "targetPredicted": "Obiettivo {{target}}, previsto {{predicted}}",
     "colorShare": "{{percentage}}% dell’immagine",
     "deltaE": "ΔE {{value}}",
+    "copyColors": "Copia la tabella dei colori",
+    "table": {
+      "target": "Obiettivo",
+      "predicted": "Previsto",
+      "share": "% dell’immagine"
+    },
     "method": {
       "exact": "Misurato",
       "interpolated": "Interpolato",

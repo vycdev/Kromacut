@@ -190,6 +190,8 @@ Nach der Berechnung der Autofärbung zeigt der rechte Bereich einen Umschalter *
 
 Wenn das erstellte Modell älter als die aktuellen Ergebnisse ist, zeigt der Tab **3D-Modell** einen Punkt und die Ansicht einen kleinen **Veraltet**-Hinweis. Das alte Modell bleibt sichtbar und lässt sich weiterhin drehen, zoomen und exportieren. Klicke im Hinweis auf **Neu erstellen** oder auf **3D-Modell erstellen**, wenn das Modell den Ergebnissen entsprechen soll.
 
+**Kopieren** neben der Überschrift **Farben** legt die Liste als Tabelle in die Zwischenablage, die du in eine Tabellenkalkulation einfügen kannst.
+
 ## Übergangszonen und Zuverlässigkeit
 
 Diese Anzeigen befinden sich in der Ergebnisansicht: Zonen unter **Übergangszonen**, alles andere unter **Details**.

@@ -513,6 +513,12 @@
         "targetPredicted": "लक्ष्य {{target}}, पूर्वानुमानित {{predicted}}",
         "colorShare": "चित्र का {{percentage}}%",
         "deltaE": "ΔE {{value}}",
+        "copyColors": "रंग तालिका कॉपी करें",
+        "table": {
+            "target": "लक्ष्य",
+            "predicted": "पूर्वानुमानित",
+            "share": "चित्र का %"
+        },
         "method": {
             "exact": "मापा गया",
             "interpolated": "इंटरपोलेट किया",

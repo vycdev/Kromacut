@@ -581,6 +581,12 @@
     "targetPredicted": "Ціль {{target}}, прогноз {{predicted}}",
     "colorShare": "{{percentage}}% зображення",
     "deltaE": "ΔE {{value}}",
+    "copyColors": "Копіювати таблицю кольорів",
+    "table": {
+      "target": "Ціль",
+      "predicted": "Прогноз",
+      "share": "% зображення"
+    },
     "method": {
       "exact": "Виміряно",
       "interpolated": "Інтерпольовано",

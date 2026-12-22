@@ -509,6 +509,12 @@
         "targetPredicted": "目標{{target}}、予測{{predicted}}",
         "colorShare": "画像の{{percentage}}%",
         "deltaE": "ΔE {{value}}",
+        "copyColors": "色の表をコピー",
+        "table": {
+            "target": "目標",
+            "predicted": "予測",
+            "share": "画像の割合（%）"
+        },
         "method": {
             "exact": "実測",
             "interpolated": "補間",

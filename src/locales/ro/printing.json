@@ -547,6 +547,12 @@
     "targetPredicted": "Țintă {{target}}, prezis {{predicted}}",
     "colorShare": "{{percentage}}% din imagine",
     "deltaE": "ΔE {{value}}",
+    "copyColors": "Copiază tabelul de culori",
+    "table": {
+      "target": "Țintă",
+      "predicted": "Prezis",
+      "share": "% din imagine"
+    },
     "method": {
       "exact": "Măsurat",
       "interpolated": "Interpolat",

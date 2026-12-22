@@ -509,6 +509,12 @@
         "targetPredicted": "目标{{target}}，预测{{predicted}}",
         "colorShare": "占图像{{percentage}}%",
         "deltaE": "ΔE {{value}}",
+        "copyColors": "复制颜色表格",
+        "table": {
+            "target": "目标",
+            "predicted": "预测",
+            "share": "占图像百分比"
+        },
         "method": {
             "exact": "实测",
             "interpolated": "插值",

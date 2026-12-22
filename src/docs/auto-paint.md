@@ -190,6 +190,8 @@ After Auto-paint computes, the right pane shows a **3D model** / **Results** swi
 
 When the built model is older than the current results, the **3D model** tab shows a dot and the viewport shows a small **Outdated** chip. The old model stays visible and you can still rotate, zoom, and export it. Click **Rebuild** in the chip, or **Build 3D model**, when you want the model to match the results.
 
+**Copy** beside the **Colors** heading puts the list on the clipboard as a table, ready to paste into a spreadsheet.
+
 ## Transition zones and confidence
 
 These readouts are in the Results view: zones under **Transition zones**, the rest under **Details**.

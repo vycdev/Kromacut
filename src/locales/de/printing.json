@@ -513,6 +513,12 @@
     "targetPredicted": "Ziel {{target}}, Vorhersage {{predicted}}",
     "colorShare": "{{percentage}} % des Bildes",
     "deltaE": "ΔE {{value}}",
+    "copyColors": "Farbtabelle kopieren",
+    "table": {
+      "target": "Ziel",
+      "predicted": "Vorhersage",
+      "share": "Bildanteil %"
+    },
     "method": {
       "exact": "Gemessen",
       "interpolated": "Interpoliert",
