@@ -26,7 +26,7 @@ Kromacut parte senza immagine e gli strumenti per l’immagine compaiono dopo av
 | Trascinamento centrale | Sposta anche con strumento attivo. |
 | Scacchiera | Mostra un motivo dietro la trasparenza. Non appartiene all’immagine né alla stampa. Si attiva da sola per le immagini con parti trasparenti. |
 | Indicatore dimensioni | Mostra le dimensioni in pixel e la dimensione di stampa dell’area visibile con la **Dimensione pixel** attuale. |
-| Originale | Tieni premuto per vedere l’immagine aperta al posto delle modifiche. Compare dopo la prima modifica e non cambia nulla. |
+| Originale | Fai clic per un divisore da trascinare: a sinistra l’immagine aperta, a destra le tue modifiche. Fai di nuovo clic o premi Esc per chiuderlo. Tieni premuto per vedere l’immagine aperta al posto delle modifiche. Compare dopo la prima modifica e non cambia nulla. |
 | Percentuale di zoom | Apre un menu con valori da 50% a 400%, **Adatta** e **Griglia dei pixel**, che traccia linee tra i pixel dall’800% di zoom. |
 
 L’anteprima mantiene i bordi netti dei pixel, senza sfumarli. Ingrandisci per trovare pixel isolati e dettagli stretti.
