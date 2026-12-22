@@ -20,6 +20,7 @@ import {
     applyLibraryEdits,
     editLibraryFilament,
     filamentKey,
+    findLibraryFilament,
     sameFilament,
     withFilaments,
     withLibrarySlicerSettings,
@@ -137,6 +138,16 @@ export function useFilamentLibrary({
         // `library` is here for settings an import just gave it.
     }, [profiles, filaments, library, setLibrary, setFilaments]);
 
+    // An opened project replaces the working list, but the saved one follows library edits too. Its
+    // filaments need entries, so none is taken for a new filament. Mounting follows each opening.
+    useEffect(() => {
+        const stored = loadAutoPaintPersisted()?.filaments ?? [];
+        const next = withFilaments(libraryRef.current, [stored]);
+        if (next === libraryRef.current) return;
+        setLibrary(next);
+        saveFilamentLibrary(next);
+    }, [setLibrary]);
+
     /**
      * Another tab saved the library, together with the profiles just reloaded. Its edits reach
      * this tab's working filaments too, which would otherwise come back as entries of their own.
@@ -210,12 +221,10 @@ export function useFilamentLibrary({
             color: NEW_FILAMENT_COLOR,
             td: estimateHidingDistanceFromColor(NEW_FILAMENT_COLOR),
         };
-        // While a project is open, the saved working list can hold filaments the library lacks.
-        const known = [...libraryRef.current, ...(loadAutoPaintPersisted()?.filaments ?? [])];
-        if (known.some((filament) => sameFilament(filament, entry))) {
+        if (findLibraryFilament(libraryRef.current, entry)) {
             entry.name = deduplicateName(
                 filamentDisplayName(entry),
-                known.map(filamentDisplayName)
+                libraryRef.current.map(filamentDisplayName)
             );
         }
         if (!commit([...libraryRef.current, entry])) return null;
