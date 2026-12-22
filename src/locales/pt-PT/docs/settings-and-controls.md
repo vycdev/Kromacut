@@ -54,7 +54,7 @@ Em 2D também funcionam teclas simples: **B** para Pincel, **E** para Borracha, 
 
 ## Aceleração WebAssembly experimental
 
-O interruptor **Aceleração WebAssembly** nas Definições executa **Remover pontilhamento** e a redução de cores de **Aplicar** em **Reduzir cores** com versões WebAssembly mais rápidas dos mesmos passos. Também executa **Limpar contornos** e **Juntar cores pequenas** em imagens a partir de cerca de 512 × 512 píxeis. A redução de cores é a que mais ganha em fotografias grandes. Está desligado por predefinição. O resultado é idêntico píxel a píxel, por isso pode ligá-lo ou desligá-lo a qualquer momento. Se a versão WebAssembly não carregar ou não funcionar, a versão normal assume e o passo termina na mesma. As outras ferramentas ainda não são afetadas.
+O interruptor **Aceleração WebAssembly** nas Definições executa **Remover pontilhamento** e a redução de cores de **Aplicar** em **Reduzir cores** com versões WebAssembly mais rápidas dos mesmos passos. Também executa **Limpar contornos** e **Juntar cores pequenas** em imagens a partir de cerca de 512 × 512 píxeis. A redução de cores é a que mais ganha em fotografias grandes. Está ligado por predefinição. O resultado é idêntico píxel a píxel, por isso pode ligá-lo ou desligá-lo a qualquer momento. Se a versão WebAssembly não carregar ou não funcionar, a versão normal assume e o passo termina na mesma. As outras ferramentas ainda não são afetadas.
 
 ## Definições de impressão guardadas
 

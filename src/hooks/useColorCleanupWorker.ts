@@ -3,7 +3,7 @@
  *
  * `run()` transfers the pixel buffer to a fresh worker and resolves with the job's result, or
  * null if it was cancelled. Calling it again or `cancel()` stops the run in flight. With
- * experimental WebAssembly on, large images try the WebAssembly kernel first.
+ * WebAssembly on, large images try the WebAssembly kernel first.
  */
 
 import { useCallback } from 'react';
