@@ -9,6 +9,7 @@ import {
 import { readStoredBuildSettings, type StoredBuildSettings } from './buildSettings.ts';
 import {
     DEFAULT_PRINT_SETTINGS,
+    normalizeFilamentSwaps,
     normalizeSmoothMeshingStrength,
     type PrintSettings,
 } from './printSettingsStorage.ts';
@@ -225,6 +226,7 @@ export function readProjectState(value: unknown): ProjectState {
             ),
             pixelSize: bounded(print.pixelSize, 0.01, 10, DEFAULT_PRINT_SETTINGS.pixelSize),
             smoothMeshingStrength: normalizeSmoothMeshingStrength(print.smoothMeshingStrength),
+            filamentSwaps: normalizeFilamentSwaps(print.filamentSwaps),
             ...(printProfile ? { printProfile } : {}),
         },
         working3D,

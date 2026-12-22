@@ -9,6 +9,7 @@ import type {
     AutoPaintRepeatLimit,
     AutoPaintTransitionOpacity,
     Filament,
+    FilamentSwaps,
     FillerSummary,
     MultiHeadRoutingPlan,
     PrintProfile,
@@ -58,6 +59,7 @@ import {
     printInstructionSettingsFromState,
     stateInstructionFiller,
 } from './printInstructionSettings.ts';
+import { effectiveFilamentSwaps, swapPausesFromPlan, type SwapPauses } from './swapPauses.ts';
 import type { PrintInstructionsTranslator, SwapEntry } from './swapPlan.ts';
 import { DEFAULT_BUILD_SETTINGS } from './buildSettings.ts';
 
@@ -66,6 +68,7 @@ export interface HeadlessPrintSettings {
     slicerFirstLayerHeight: number;
     pixelSize: number;
     smoothMeshingStrength: SmoothMeshingStrength;
+    filamentSwaps: FilamentSwaps;
     /** Print profile (#330) for the 3MF and the instructions. */
     printProfile?: PrintProfile | null;
 }
@@ -329,6 +332,11 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
             slicerFirstLayerHeight: print.slicerFirstLayerHeight,
             pixelSize: print.pixelSize,
             smoothMeshingStrength: print.smoothMeshingStrength,
+            filamentSwaps: effectiveFilamentSwaps({
+                ...autoPaint,
+                paintMode: 'autopaint',
+                filamentSwaps: print.filamentSwaps,
+            }),
             printProfile: print.printProfile,
             multiHeadMode: autoPaint.multiHeadMode,
             multiHeadCount: autoPaint.multiHeadCount,
@@ -432,7 +440,9 @@ export function modelBuildSettingsFromState(state: ThreeDControlsStateShape): Mo
 
 /** The 3MF options the app's export passes for a built state. */
 export function export3mfOptionsFromState(
-    state: ThreeDControlsStateShape
+    state: ThreeDControlsStateShape,
+    /** The app passes the current setting, which a build does not depend on. */
+    filamentSwaps: FilamentSwaps = state.filamentSwaps ?? 'automatic'
 ): Omit<Export3MFOptions, 'onProgress' | 'onZipProgress' | 'metadataFiles'> {
     return {
         ...multiHeadExportOptions(getMultiHeadRoutingPlan(state)),
@@ -448,6 +458,7 @@ export function export3mfOptionsFromState(
             state.paintMode === 'autopaint'
                 ? state.autoPaintFilamentSwatches?.map((s) => s.hex)
                 : undefined,
+        ...(filamentSwaps === 'by-hand' ? { swapPauses: buildStateSwapPauses(state) } : {}),
     };
 }
 
@@ -456,6 +467,15 @@ export { stateInstructionFiller };
 /** The print instructions' swaps for a built state. */
 export function buildStateSwapPlan(state: ThreeDControlsStateShape): SwapEntry[] {
     return instructionSwapPlan(printInstructionSettingsFromState(state));
+}
+
+/**
+ * Where a printer without a filament changer stops: the swaps the print instructions list.
+ * Undefined for builds that have none, or that need several filaments on a layer or several heads.
+ */
+export function buildStateSwapPauses(state: ThreeDControlsStateShape): SwapPauses | undefined {
+    const settings = printInstructionSettingsFromState(state);
+    return settings.multiHeadMode ? undefined : swapPausesFromPlan(instructionSwapPlan(settings));
 }
 
 /** The multi-head Head Schedule for a built state, or null without one. */

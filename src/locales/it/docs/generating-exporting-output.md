@@ -79,6 +79,17 @@ Anche un rilievo con **Pile per regione** non ha un piano dei cambi: esporta in 
 
 Con la **Modalità multi-testa**, una creazione riuscita mostra il **Programma delle teste** al posto del colore iniziale e del piano dei cambi: prima di stampare carica i filamenti elencati nelle rispettive teste numerate, lascia inutilizzate le teste contrassegnate come **VUOTA** e a ogni punto di controllo di strato ricarica solo le teste indicate. Se la creazione ha ripiegato su un modello a testa singola, compaiono invece il normale colore iniziale e il piano dei cambi. Vedi [Stampa multitesta](multi-head-printing#head-schedule-and-export).
 
+## Pause per i cambi a mano
+
+Se la stampante ha un solo ugello e non ha AMS né cambio utensile, imposta **Cambi filamento** su **A mano** in **Impostazioni di stampa 3D**. Il 3MF fa allora una pausa a ogni cambio elencato nelle **Istruzioni di stampa**, senza aggiungere pause nello slicer. Vale per i modelli manuali e per la normale pittura automatica. Pittura piatta, pile per regione e modelli multi-testa restano su **Automatico**. I file STL non hanno pause.
+
+1. Scarica il 3MF e aprilo come progetto. Se PrusaSlicer lo chiede, lascia **Open as project**.
+2. Scegli la tua stampante e il tuo filamento. Bambu Studio e gli slicer basati su Orca usano il comando di pausa di quella stampante. PrusaSlicer usa il comando di cambio colore, di solito `M600`.
+3. Imposta l’altezza del primo strato indicata nelle **Istruzioni di stampa**. L’altezza normale degli strati è salvata con il modello.
+4. Esegui lo slicing e controlla le fermate sul cursore degli strati nell’anteprima.
+
+Carica il filamento iniziale prima di stampare e poi, a ogni fermata, il filamento indicato. Il file contiene un solo filamento, quindi lo slicer può mostrare tutto il modello in un colore. Se non compaiono fermate, il profilo della stampante non ha un comando di pausa: aggiungi quello supportato dalla tua stampante, per esempio `M600` o `M25`.
+
 ## Impostazioni consigliate dello slicer
 
 Kromacut consiglia:

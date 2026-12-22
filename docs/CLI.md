@@ -127,6 +127,9 @@ Plans filament stacks for an image or project, as the 3D panel's Apply does.
 - **Printable detail:** `--line-width`, `--omit-at-risk-pixels`, `--height-dithering` and
   `--weighting`.
 - **Print:** `--layer-height`, `--first-layer-height`, `--pixel-size` and `--smoothing`.
+    - `--filament-swaps by-hand` is for a printer with one nozzle and no AMS or toolchanger: the 3MF
+      has one filament and pauses at every swap in the print instructions. It changes nothing in
+      Flat Paint, per-region and multi-head files.
 - **Print profile:** `--print-profile <file.kprint|file.3mf|none>` writes a print profile into the 3MF. A
   3MF your slicer saved gives its printer and process presets, nozzle and layer heights, with 1 wall loop
   and 100% infill. `--print-profile-name` picks one profile in a file that holds several, and `none`

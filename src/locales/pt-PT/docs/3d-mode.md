@@ -22,7 +22,8 @@ O cartão mostra **Tamanho do píxel** e **Largura de linha** e, a seguir, **Alt
 | **Primeira camada** | Primeiro passo acima da placa. | Corresponda separadamente. A primeira cor deve ter pelo menos a maior das alturas normal e inicial. |
 | **Largura de linha** | Extrusão usada nas verificações de detalhe e pontilhamento de altura. | Corresponda à linha prevista no laminador, não ao bico nem ao píxel. Não muda o perfil da impressora. |
 | **Malha suavizada** | Transforma fronteiras em degraus em contornos ligados suaves. | Muda geometria exportada, não só luz. Não acrescenta detalhe nem passa a ferro a superfície. |
-| **Repor** | Repõe 0,1 mm/píxel, camadas de 0,12 mm, primeira de 0,2 mm, largura de 0,42 mm e suavização desligada. | Também repõe espessuras manuais mínimas, preservando a ordem. |
+| **Trocas de filamento** | Indica como a impressora troca de filamento. Com **À mão**, o 3MF faz uma pausa em cada troca. | Muda o 3MF, não o modelo, por isso não é preciso reconstruir. Consulte [Pausas para trocas à mão](generating-exporting-output#pauses-for-swaps-by-hand). |
+| **Repor** | Repõe 0,1 mm/píxel, camadas de 0,12 mm, primeira de 0,2 mm, largura de 0,42 mm e suavização desligada. | Também repõe espessuras manuais mínimas, preservando a ordem. As trocas de filamento voltam a **Automático**. |
 
 ### O tamanho do píxel não é o do bico
 
