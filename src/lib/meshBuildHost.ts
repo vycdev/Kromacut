@@ -86,7 +86,7 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
     const progressIntervalMs = options.progressIntervalMs ?? 33;
     const now = options.now ?? (() => performance.now());
     let currentBuild = 0;
-    /** What a slab build keeps for its 3MF export solids. */
+    /** What a slab build keeps for its 3MF export solids, until the page releases it. */
     let retained: { buildId: number; buildExportMeshes: ExportModel['buildExportMeshes'] } | null =
         null;
 
@@ -112,7 +112,6 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
     async function build(request: Extract<MeshWorkerRequest, { type: 'build' }>) {
         const { id } = request;
         currentBuild = id;
-        retained = null;
         const isCurrent = () => currentBuild === id;
         let step: ModelBuildStep | undefined;
         let progress: number | undefined;

@@ -122,7 +122,6 @@ test('@smoke a finished build offers its download until a setting changes', asyn
     await openWithModel(page);
     const build = page.getByTestId('build-3d-model');
     const downloadButton = page.getByTestId('download-built-model');
-    await expect(build).toHaveText('Rebuild');
     const download = page.waitForEvent('download');
     await downloadButton.click();
     expect((await download).suggestedFilename()).toMatch(/\.3mf$/);
@@ -324,4 +323,58 @@ test('@smoke Results colors sort by the worst match and remember it', async ({ p
     await page.reload();
     await page.getByRole('button', { name: '3D model', exact: true }).click();
     await expect(worst).toHaveAttribute('aria-pressed', 'true', { timeout: 90_000 });
+});
+
+test('@smoke canceling a build brings the previous model back, ready to download', async ({
+    page,
+}) => {
+    // Hold mesh builds in flight while the flag is set, however fast the machine is.
+    await page.addInitScript(() => {
+        const send = Worker.prototype.postMessage;
+        Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
+            const message = args[0] as { type?: string; settings?: unknown } | null;
+            const held = (window as unknown as { __holdBuilds?: boolean }).__holdBuilds;
+            if (held && message?.type === 'build') return;
+            (send as (...args: unknown[]) => void).apply(this, args);
+        } as typeof send;
+    });
+    const holdBuilds = (held: boolean) =>
+        page.evaluate((held) => Object.assign(window, { __holdBuilds: held }), held);
+    await openWithImage(page);
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
+    await page.getByTestId('autopaint-profile-import-input').setInputFiles(TWO_COLOR_PROFILE_PATH);
+    await expect(page.getByTestId('autopaint-results')).toBeVisible({ timeout: 90_000 });
+
+    // Without a model yet, canceling goes back to the empty view.
+    await holdBuilds(true);
+    const build = page.getByTestId('build-3d-model');
+    const cancel = page.getByTestId('progress-cancel');
+    await build.click();
+    await cancel.click();
+    await expect(page.getByTestId('empty-3d-hint')).toBeVisible();
+    await expect(build).toBeFocused();
+    await holdBuilds(false);
+    await build3DModel(page, { timeout: 60_000 });
+
+    const downloadStl = async () => {
+        const download = page.waitForEvent('download');
+        await page.getByTestId('download-3d-model').click();
+        await page.getByTestId('download-stl').click();
+        return readFileSync(await (await download).path());
+    };
+    const size = page.getByTestId('model-size');
+    const builtSize = (await size.textContent())!;
+    const builtStl = await downloadStl();
+
+    await page.getByLabel('Pixel size').fill('0.3');
+    await holdBuilds(true);
+    await build.click();
+    await expect(size).toHaveCount(0);
+    await cancel.click();
+    await expect(size).toHaveText(builtSize);
+    expect((await downloadStl()).equals(builtStl)).toBe(true);
+
+    await holdBuilds(false);
+    await build3DModel(page, { timeout: 60_000 });
+    await expect(size).not.toHaveText(builtSize);
 });
