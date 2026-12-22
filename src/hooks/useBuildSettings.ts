@@ -49,6 +49,8 @@ export interface BuildSettingsStore {
     hasWorkingStateRef: { current: boolean };
     /** What `loadStartupFilaments` loaded: like saved settings, not a change the user made. */
     startupFilaments: Filament[] | null;
+    /** Off while a project is open, whose settings leave the saved ones alone. */
+    persistAutoPaint: boolean;
 }
 
 export interface UseBuildSettingsStoreOptions {
@@ -165,8 +167,14 @@ export function useBuildSettingsStore({
         saveAutoPaintPersisted(saved);
     }, [persistAutoPaint, settings]);
 
-    const { layerHeight, slicerFirstLayerHeight, pixelSize, smoothMeshingStrength, printProfile } =
-        settings;
+    const {
+        layerHeight,
+        slicerFirstLayerHeight,
+        pixelSize,
+        smoothMeshingStrength,
+        filamentSwaps,
+        printProfile,
+    } = settings;
     useEffect(() => {
         if (!persistPrintSettings) return;
         savePrintSettingsToStorage({
@@ -174,6 +182,7 @@ export function useBuildSettingsStore({
             slicerFirstLayerHeight,
             pixelSize,
             smoothMeshingStrength,
+            filamentSwaps,
             printProfile,
         });
     }, [
@@ -182,12 +191,13 @@ export function useBuildSettingsStore({
         slicerFirstLayerHeight,
         pixelSize,
         smoothMeshingStrength,
+        filamentSwaps,
         printProfile,
     ]);
 
     return useMemo(
-        () => ({ settings, actions, hasWorkingStateRef, startupFilaments }),
-        [settings, actions, startupFilaments]
+        () => ({ settings, actions, hasWorkingStateRef, startupFilaments, persistAutoPaint }),
+        [settings, actions, startupFilaments, persistAutoPaint]
     );
 }
 

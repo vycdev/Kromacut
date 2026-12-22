@@ -9,7 +9,24 @@ description: Todos os controlos de tom e cor, o efeito nas cores-alvo e quando i
 
 Os ajustes mudam a imagem-alvo antes da redução de cores. Não calibram filamento, alteram HD nem garantem que uma cor mostrada seja fisicamente imprimível.
 
-Mova um controlo para pré-visualizar; a vista atualiza quando termina a interação. Todos começam a zero. Setas individuais repõem um controlo; a reposição do painel repõe todos. Clique num valor para o escrever; Enter confirma e Escape cancela. **Auto** define a exposição e o contraste a partir da imagem, para que os tons se distribuam mais entre o preto e o branco; os outros controlos mantêm-se. Se a imagem já usar toda a gama, ambos ficam a zero.
+Mova um controlo para pré-visualizar; a vista atualiza quando termina a interação. Todos começam a zero. Setas individuais repõem um controlo; a reposição do painel repõe todos e desativa o estilo. Clique num valor para o escrever; Enter confirma e Escape cancela. **Auto** define a exposição e o contraste a partir da imagem, para que os tons se distribuam mais entre o preto e o branco; os outros controlos mantêm-se. Se a imagem já usar toda a gama, ambos ficam a zero.
+
+## Estilos
+
+As miniaturas em **Estilo** mostram seis aspetos na sua própria imagem. Clique num para o pré-visualizar e clique de novo para o desativar. **Intensidade** mistura o aspeto com a imagem, de 1% a 100%.
+
+| Estilo | Resultado | Filamentos a experimentar |
+| --- | --- | --- |
+| Preto e branco | Tons de cinzento. | Preto, cinzento, branco |
+| Alto contraste | Sobretudo preto e branco, com poucos cinzentos entre ambos. | Preto, branco |
+| Sépia | De castanho-escuro a creme. | Preto, castanho, bege |
+| Quente | De castanho-escuro a amarelo-pálido, passando por laranja. | Preto, castanho, laranja, bege |
+| Frio | De azul-marinho a azul-pálido, passando por azul. | Azul, ciano, branco |
+| Duas cores | De uma cor escura a uma cor clara à sua escolha. | As duas cores escolhidas |
+
+Um estilo colore cada píxel apenas pelo seu brilho, por isso zonas que só diferem na cor podem fundir-se. É aplicado depois dos controlos: use **Exposição**, **Contraste** e os outros controlos de tom para decidir o que fica escuro ou claro. **Duas cores** acrescenta botões para escolher a cor **Escuro** e a cor **Claro** e para as trocar. O último par fica guardado neste dispositivo.
+
+Um estilo só muda a imagem. As zonas transparentes continuam transparentes, e os seus filamentos, paletas e definições de impressão não mudam. Também não reduz cores: clique em **Aplicar** e depois reduza as cores como habitualmente.
 
 ## Controlos de tom e cor
 
@@ -47,7 +64,7 @@ Exceto Exposição, que avança em passos de 0,01, os controlos usam passos inte
 
 ![A pré-visualização deriva da origem. Aplicar incorpora o aspeto e repõe os controlos; quantização, PNG e 3D usam depois esses píxeis.](33_adjustment_bake.svg)
 
-**Aplicar** incorpora o aspeto na imagem subjacente, repõe os controlos a zero e cria um passo no histórico. Não reduz cores, gera o modelo nem muda definições de impressão. Fica desativado até moveres um controlo.
+**Aplicar** incorpora o aspeto na imagem subjacente, repõe os controlos a zero, desativa o estilo e cria um passo no histórico. Não reduz cores, gera o modelo nem muda definições de impressão. Fica desativado até escolher um estilo ou mover um controlo.
 
 A pré-visualização e Aplicar são executadas em segundo plano quando possível. Enquanto Aplicar decorre, os controlos de ajuste aguardam. Se uma pré-visualização falhar, **Repetir pré-visualização** volta a calcular as definições atuais. Se Aplicar falhar, a imagem atual e os valores dos controlos mantêm-se para que possa tentar novamente.
 
