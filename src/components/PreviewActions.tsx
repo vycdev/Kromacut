@@ -9,7 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { cn } from '@/lib/utils';
 import { TOOL_KEYS } from '../hooks/useCanvasShortcuts';
 import { ariaCommandKey, ariaRedoKeys } from '../lib/shortcutKeys';
-import { BRUSH_SIZE, TEXT_SIZE } from '../lib/touchup';
+import { BRUSH_SIZE, FILL_TOLERANCE, TEXT_SIZE } from '../lib/touchup';
 import type { CropShape } from '../lib/cropBox';
 import type { HistoryRow } from '../lib/historyTimeline';
 import type { ImageTurn } from '../lib/turnImage';
@@ -128,6 +128,8 @@ interface PreviewActionsProps {
     onTouchUpColorChange?: (hex: string) => void;
     touchUpBrushSize?: number;
     onTouchUpBrushSizeChange?: (size: number) => void;
+    touchUpFillTolerance?: number;
+    onTouchUpFillToleranceChange?: (tolerance: number) => void;
     touchUpTextSize?: number;
     onTouchUpTextSizeChange?: (size: number) => void;
     /** Current image palette for palette-aware color selection */
@@ -424,12 +426,15 @@ function PixelSizeSlider({
     min,
     max,
     ariaLabel,
+    unit = PIXEL_UNIT,
     onChange,
 }: {
     value: number;
     min: number;
     max: number;
     ariaLabel: string;
+    /** Empty for a plain number. */
+    unit?: string;
     onChange: (value: number) => void;
 }) {
     return (
@@ -458,15 +463,18 @@ function PixelSizeSlider({
                         const typed = Math.round(Number(event.target.value));
                         if (typed >= 1 && typed < min) onChange(min);
                     }}
-                    aria-label={`${ariaLabel} (${PIXEL_UNIT})`}
-                    className="h-8 w-16 pl-2 pr-7 text-sm tabular-nums"
+                    aria-label={unit ? `${ariaLabel} (${unit})` : ariaLabel}
+                    className={cn(
+                        'h-8 pl-2 text-sm tabular-nums',
+                        unit ? 'w-16 pr-7' : 'w-12 pr-2'
+                    )}
                     data-testid="touchup-size"
                 />
                 <span
                     aria-hidden
                     className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground"
                 >
-                    {PIXEL_UNIT}
+                    {unit}
                 </span>
             </div>
         </>
@@ -529,6 +537,8 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     onTouchUpColorChange,
     touchUpBrushSize = 4,
     onTouchUpBrushSizeChange,
+    touchUpFillTolerance = 0,
+    onTouchUpFillToleranceChange,
     touchUpTextSize = 24,
     onTouchUpTextSizeChange,
     paletteColors = [],
@@ -1127,6 +1137,21 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                                     onChange={onTouchUpBrushSizeChange}
                                 />
                             )}
+                        {touchUpTool === 'fill' && onTouchUpFillToleranceChange && (
+                            <>
+                                <span className="text-xs text-muted-foreground" aria-hidden>
+                                    {t('previewActions.similarColors')}
+                                </span>
+                                <PixelSizeSlider
+                                    value={touchUpFillTolerance}
+                                    min={FILL_TOLERANCE.min}
+                                    max={FILL_TOLERANCE.max}
+                                    unit=""
+                                    ariaLabel={t('previewActions.similarColors')}
+                                    onChange={onTouchUpFillToleranceChange}
+                                />
+                            </>
+                        )}
                         {touchUpTool === 'text' && onTouchUpTextSizeChange && (
                             <PixelSizeSlider
                                 value={touchUpTextSize}

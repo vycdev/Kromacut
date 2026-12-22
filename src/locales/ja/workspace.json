@@ -302,6 +302,7 @@
         "dragOverTheImageToPaint": "画像上をドラッグして描画",
         "dragOverTheImageToErase": "画像上をドラッグして消去",
         "clickAColorRegionToFillIt": "色の領域をクリックして塗りつぶす",
+        "similarColors": "似た色",
         "clickTheImageAndStartTyping": "画像をクリックして文字を入力",
         "clickTheImageToPickAColor": "画像をクリックして色を取得",
         "3dPreviewView": "3D プレビュー表示",
