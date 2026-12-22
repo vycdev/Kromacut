@@ -385,7 +385,8 @@ describe('mesh worker builds', () => {
         for (const argv of [[], ['--mode', 'flat-paint']]) {
             const { worker, parts, done } = await workerBuild(
                 await prepare('auto.kproj', ...argv),
-                workerHost({ loadWasm })
+                // A little more than the Flat Paint preview has.
+                workerHost({ loadWasm, wasmMinTriangles: 20_000 })
             );
             assert.ok(done?.type === 'built' && done.summary.exportsSolids === argv.length > 0);
             const { fallbackReason } = await workerExport(worker, {
