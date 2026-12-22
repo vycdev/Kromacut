@@ -8,12 +8,15 @@ const Slider = React.forwardRef<
     React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root> & {
         /** For controlled sliders with a neutral value at the midpoint. */
         centered?: boolean;
+        /** Paints the whole track, for a centered slider whose values stand for colors. */
+        trackColors?: string[];
     }
 >(
     (
         {
             className,
             centered,
+            trackColors,
             'aria-label': ariaLabel,
             'aria-labelledby': ariaLabelledBy,
             ...props
@@ -36,16 +39,23 @@ const Slider = React.forwardRef<
                         'relative h-1.5 w-full grow overflow-hidden rounded-full',
                         centered ? 'bg-border' : 'bg-primary/20'
                     )}
+                    style={
+                        trackColors && {
+                            backgroundImage: `linear-gradient(to right, ${trackColors.join(', ')})`,
+                        }
+                    }
                 >
                     {centered ? (
                         <>
-                            <span
-                                className="absolute h-full bg-primary"
-                                style={{
-                                    left: Math.min(position, 50) + '%',
-                                    width: Math.abs(position - 50) + '%',
-                                }}
-                            />
+                            {!trackColors && (
+                                <span
+                                    className="absolute h-full bg-primary"
+                                    style={{
+                                        left: Math.min(position, 50) + '%',
+                                        width: Math.abs(position - 50) + '%',
+                                    }}
+                                />
+                            )}
                             <span className="absolute inset-y-0 left-1/2 w-px bg-muted-foreground" />
                         </>
                     ) : (

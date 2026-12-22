@@ -137,6 +137,7 @@ interface SliderRowProps {
     value: number;
     defaultValue: number;
     centered?: boolean;
+    trackColors?: string[];
     disabled?: boolean;
     sliderTestId?: string;
     valueTestId?: string;
@@ -161,6 +162,7 @@ export const SliderRow: React.FC<SliderRowProps> = ({
     value,
     defaultValue,
     centered,
+    trackColors,
     disabled,
     sliderTestId,
     valueTestId,
@@ -181,6 +183,7 @@ export const SliderRow: React.FC<SliderRowProps> = ({
             <span className="text-sm font-medium text-foreground">{label}</span>
             <Slider
                 centered={centered}
+                trackColors={trackColors}
                 className="col-span-2 row-start-2 @min-[20rem]:col-span-1 @min-[20rem]:row-start-auto"
                 aria-label={sliderLabel}
                 data-testid={sliderTestId}
