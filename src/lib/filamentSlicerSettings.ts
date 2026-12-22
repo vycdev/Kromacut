@@ -203,24 +203,28 @@ export function applyFilamentSlicerSettings(
                 slot[key] ?? (Array.isArray(current) ? (current as string[])[index] : DEFAULTS[key])
         );
     }
+    const changedKeys = values.map((slot) => [
+        ...(fallback?.changedKeys ?? []),
+        ...Object.keys(slot),
+    ]);
+    const firstChangesFallback = !slots[0]?.profile && changedKeys[0]?.length > 0;
     const links = slots.map((settings, index): SlicerPresetLink | undefined => {
         const name = settings?.profile;
-        if (name && name !== fallback?.preset) {
+        // A profile named here opens as installed, without the print profile's changes to it.
+        if (name && (name !== fallback?.preset || !firstChangesFallback)) {
             return { preset: name, parent: name, changedKeys: [] };
         }
-        return (
-            fallback && {
-                ...fallback,
-                changedKeys: [...fallback.changedKeys, ...Object.keys(values[index])],
-            }
-        );
+        // Next to a first slot that changes it, it needs a copy (`separateFirstSlot`), and slicers
+        // fill a copy from the parent: a user's own preset then needs its changes from there.
+        const installed = name && !fallback?.parent;
+        return fallback && { ...fallback, changedKeys: installed ? [] : changedKeys[index] };
     });
     return separateFirstSlot(projectSettings, links, values);
 }
 
 /**
  * Slicers apply the first slot's changes to the preset itself, so every other slot that uses the
- * preset would print with them too. Those slots get a change of their own, their color as the
+ * preset without them would print with them too. Those slots get a change of their own, their color as the
  * preset's default color, which makes the slicer give them their own copy of the preset.
  */
 function separateFirstSlot(
@@ -228,10 +232,13 @@ function separateFirstSlot(
     links: (SlicerPresetLink | undefined)[],
     values: readonly Record<string, string>[]
 ): (SlicerPresetLink | undefined)[] {
-    const isEmpty = (index: number) => Object.keys(values[index]).length === 0;
-    if (!links[0] || isEmpty(0)) return links;
+    const first = links[0];
+    if (!first?.changedKeys.length) return links;
     const shared = links.map(
-        (link, index) => index > 0 && link?.preset === links[0]?.preset && isEmpty(index)
+        (link, index) =>
+            link?.preset === first.preset &&
+            Object.keys(values[index]).length === 0 &&
+            link.changedKeys.length !== first.changedKeys.length
     );
     if (!shared.includes(true)) return links;
     projectSettings.default_filament_colour = projectSettings.filament_colour;

@@ -55,7 +55,7 @@ Um filamento pode ter definições opcionais do slicer, escritas no 3MF para ess
 - **Perfil do slicer** indica um perfil de filamento que o seu slicer já tem. O 3MF abre com esse perfil e todas as suas definições, por isso é o mais próximo da sua configuração habitual. Escreva o nome exatamente como aparece no slicer.
 - **Definir aqui** escreve apenas os valores que introduzir. Uma temperatura vazia da primeira camada segue as restantes camadas, e **Mesa** aplica-se a todos os tipos de placa.
 
-Se o slicer não tiver o perfil indicado, usa os seus valores genéricos. Numa impressora multi-cabeça, cada cabeça recebe as definições do filamento com que começa. O Bambu Studio só lê definições de filamento em conjunto com um [perfil de impressão](3d-mode#print-profiles) que indique a sua impressora. As impressões de calibração não incluem estas definições. Verifique sempre as temperaturas no slicer antes de imprimir. Os filamentos que partilham cor e posição precisam das mesmas definições; caso contrário, nenhuma é escrita.
+Se o slicer não tiver o perfil indicado, usa os seus valores genéricos. Numa impressora multi-cabeça, cada cabeça recebe as definições do filamento com que começa. Com **Trocas de filamento** em **À mão**, toda a impressão usa as definições do primeiro filamento. O Bambu Studio só lê definições de filamento em conjunto com um [perfil de impressão](3d-mode#print-profiles) que indique a sua impressora, ou com trocas **À mão**. As impressões de calibração não incluem estas definições. Verifique sempre as temperaturas no slicer antes de imprimir. Os filamentos que partilham cor e posição precisam das mesmas definições; caso contrário, nenhuma é escrita.
 
 ## Perfis de filamentos
 

@@ -55,7 +55,7 @@ A filament can carry optional slicer settings, written into the 3MF for that fil
 - **Slicer profile** names a filament profile your slicer already has. The 3MF opens with that profile and all its settings, so it is the closest to your usual setup. Type the name exactly as the slicer lists it.
 - **Set here** writes only the values you enter. An empty first-layer temperature follows the other layers, and **Bed** applies to every plate type.
 
-If the slicer doesn't have the named profile, it uses its generic defaults. On a multi-head printer, each head gets the settings of the filament it starts with. Bambu Studio reads filament settings only together with a [print profile](3d-mode#print-profiles) that names your printer. Calibration prints don't carry these settings. Always check the temperatures in the slicer before printing. Filaments that share a color and a slot need the same settings, or none are written.
+If the slicer doesn't have the named profile, it uses its generic defaults. On a multi-head printer, each head gets the settings of the filament it starts with. With **Filament swaps** set to **By hand**, the whole print uses the starting filament's settings. Bambu Studio reads filament settings only together with a [print profile](3d-mode#print-profiles) that names your printer, or with **By hand** swaps. Calibration prints don't carry these settings. Always check the temperatures in the slicer before printing. Filaments that share a color and a slot need the same settings, or none are written.
 
 ## Filament profiles
 

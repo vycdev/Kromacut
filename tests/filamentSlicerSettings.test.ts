@@ -214,6 +214,53 @@ test('a print profile’s filament preset is the base for filaments without thei
     assert.ok(!('default_filament_colour' in linked.projectSettings));
 });
 
+test('a filament that names the print profile’s own preset gets it as installed', async () => {
+    const colors = ['#ff0000', '#0000ff'];
+    const links = async (parent: string | undefined, filaments: Filament[]) => {
+        const preset = { name: 'Mine', values: {} };
+        const filament = { name: 'PLA', values: { filament_cost: '20' }, parent };
+        const { projectSettings } = await exportLayers(colors, {
+            printProfile: {
+                slicer: { printer: preset, process: preset, filament, nozzles: [0.4] },
+            },
+            filaments,
+        });
+        const slots = (key: string) => (projectSettings[key] as string[]).slice(1, 3);
+        assert.deepEqual(projectSettings.filament_settings_id, ['PLA', 'PLA']);
+        return [slots('inherits_group'), slots('different_settings_to_system')];
+    };
+    const named = (filament: Filament) => ({ ...filament, slicer: { profile: 'PLA' } });
+    for (const parent of [undefined, 'System PLA']) {
+        assert.deepEqual(await links(parent, [named(red), blue]), [
+            ['PLA', parent ?? ''],
+            ['', 'filament_cost'],
+        ]);
+    }
+    // The first slot changes the preset itself, so the second needs a copy.
+    assert.deepEqual(await links(undefined, [red, named(blue)]), [
+        ['', ''],
+        ['filament_cost', 'default_filament_colour'],
+    ]);
+    // A copy of a user's own preset is filled from its parent, so it lists the changes.
+    assert.deepEqual(await links('System PLA', [red, named(blue)]), [
+        ['System PLA', 'System PLA'],
+        ['filament_cost', 'filament_cost'],
+    ]);
+});
+
+test('with swaps by hand, the whole print uses its starting filament’s settings', async () => {
+    const { projectSettings: settings } = await exportLayers(['#ff0000', '#0000ff'], {
+        layerHeight: 0.2,
+        firstLayerHeight: 0.2,
+        swapPauses: { startHex: '#ff0000', swaps: [{ layer: 2, color: '#0000ff' }] },
+        filaments: [
+            { ...red, slicer: { nozzleTemp: 210 } },
+            { ...blue, slicer: { nozzleTemp: 245 } },
+        ],
+    });
+    assert.deepEqual(settings.nozzle_temperature, ['210']);
+});
+
 test('filaments of one color each keep their settings, or none where they share a slot', async () => {
     const pla = { ...red, id: 'pla', slicer: { nozzleTemp: 205 } };
     const petg = { ...red, id: 'petg', slicer: { nozzleTemp: 235 } };
