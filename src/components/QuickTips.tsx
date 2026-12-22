@@ -14,6 +14,18 @@ interface Tip {
     keys: string[];
 }
 
+/** Whether the element has an accessible name besides its title. */
+function hasOwnName(element: HTMLElement): boolean {
+    return (
+        ['aria-label', 'aria-labelledby', 'alt', 'placeholder'].some((name) =>
+            element.getAttribute(name)
+        ) ||
+        !!(element as Partial<HTMLInputElement>).labels?.length ||
+        !!element.textContent?.trim() ||
+        !!element.querySelector('[alt]:not([alt=""]), [aria-label]')
+    );
+}
+
 /**
  * Shows every `title` in the app as a styled tip, with the keys from `aria-keyshortcuts`. While
  * the pointer rests on an element its `title` is emptied, so the browser doesn't add its own.
@@ -64,15 +76,9 @@ export function QuickTips() {
         const take = () => {
             if (!target || !title) return;
             if (!standIn) {
-                const label = target.getAttribute('aria-label');
-                if (
-                    !label &&
-                    !target.hasAttribute('aria-labelledby') &&
-                    !target.textContent?.trim()
-                )
-                    standIn = 'aria-label';
+                if (!hasOwnName(target)) standIn = 'aria-label';
                 else if (
-                    label !== title &&
+                    target.getAttribute('aria-label') !== title &&
                     !target.hasAttribute('aria-describedby') &&
                     !target.hasAttribute('aria-description')
                 )
@@ -118,11 +124,23 @@ export function QuickTips() {
             }, ms);
         };
 
+        // Moving the mouse takes over from the keyboard. Scrolling also sends pointer events, at
+        // the same place.
+        let pointer = { x: NaN, y: NaN };
+        const onPointerMove = ({ clientX: x, clientY: y }: PointerEvent) => {
+            const still = x === pointer.x && y === pointer.y;
+            pointer = { x, y };
+            if (still || !focused) return;
+            focused = null;
+            hide();
+        };
         const onPointerOver = (event: PointerEvent) => {
+            onPointerMove(event);
             if (event.pointerType === 'touch' || !(event.target instanceof Element)) return;
             const next = event.target.closest<HTMLElement>('[title]');
             if (next === target) return;
             release();
+            showFocused();
             if (!next?.title || next.tagName === 'IFRAME') return;
             target = next;
             title = next.title;
@@ -130,11 +148,14 @@ export function QuickTips() {
             wait(performance.now() - hiddenAt < FOLLOW_ON_MS ? 0 : SHOW_DELAY_MS);
         };
         const onPointerOut = (event: PointerEvent) => {
+            onPointerMove(event);
             if (
                 target &&
                 !(event.relatedTarget instanceof Node && target.contains(event.relatedTarget))
-            )
+            ) {
                 release();
+                showFocused();
+            }
         };
         // After a click or a key, the tip stays away until the pointer comes back.
         const dismiss = () => {
@@ -167,6 +188,7 @@ export function QuickTips() {
             hide();
         };
         document.addEventListener('pointerover', onPointerOver);
+        document.addEventListener('pointermove', onPointerMove);
         document.addEventListener('pointerout', onPointerOut);
         document.addEventListener('pointerdown', dismiss, true);
         document.addEventListener('keydown', onKeyDown, true);
@@ -177,6 +199,7 @@ export function QuickTips() {
         return () => {
             release();
             document.removeEventListener('pointerover', onPointerOver);
+            document.removeEventListener('pointermove', onPointerMove);
             document.removeEventListener('pointerout', onPointerOut);
             document.removeEventListener('pointerdown', dismiss, true);
             document.removeEventListener('keydown', onKeyDown, true);

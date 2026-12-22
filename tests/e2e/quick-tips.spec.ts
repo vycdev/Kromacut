@@ -79,4 +79,36 @@ test('@smoke a tip follows a title that changes under the pointer, and shows for
     await page.keyboard.press('Tab');
     await page.waitForTimeout(600);
     await expect(tip(page)).toHaveText('TextT');
+    // Moving the mouse ends the keyboard's tip for good.
+    await page.getByTestId('touchup-tool-brush').hover();
+    await expect(tip(page)).toHaveText('BrushB');
+    await page.mouse.move(700, 600);
+    await expect(tip(page)).toHaveCount(0);
+    await page.waitForTimeout(600);
+    await expect(tip(page)).toHaveCount(0);
+});
+
+test('@smoke a tip keeps the name of a picture and names a control that only has a title', async ({
+    page,
+}) => {
+    await page.evaluate(() => {
+        const row = document.createElement('div');
+        row.style.cssText = 'position:fixed;left:400px;top:400px;z-index:999;background:#fff';
+        row.innerHTML =
+            '<img alt="Two layers" title="Open at full size" width="60" height="60" data-testid="picture">' +
+            '<button title="Only a title" data-testid="untitled" style="width:60px;height:60px"></button>';
+        document.body.append(row);
+    });
+    const picture = page.getByTestId('picture');
+    const button = page.getByTestId('untitled');
+    await picture.hover();
+    await expect(tip(page)).toHaveText('Open at full size');
+    await expect(picture).toHaveAccessibleName('Two layers');
+    await expect(picture).toHaveAccessibleDescription('Open at full size');
+    await button.hover();
+    await expect(tip(page)).toHaveText('Only a title');
+    await expect(button).toHaveAccessibleName('Only a title');
+    await page.mouse.move(700, 700);
+    await expect(button).not.toHaveAttribute('aria-label');
+    await expect(picture).not.toHaveAttribute('aria-description');
 });
