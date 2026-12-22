@@ -64,11 +64,15 @@ test('@smoke the Projects page opens and manages the projects in the folder', as
     await cardAction(page, 'Owl', 'Rename');
     await page.getByRole('textbox', { name: 'Project name' }).fill('Cancelled');
     await page.keyboard.press('Escape');
+    const menuOf = (name: string) =>
+        cards(page).filter({ hasText: name }).getByTestId('project-card-menu');
+    await expect(menuOf('Owl')).toBeFocused();
     // Renaming the open project renames it in the workspace too, so Save goes back to it.
     await cardAction(page, 'Owl', 'Rename');
     await page.getByRole('textbox', { name: 'Project name' }).fill('Den');
     await page.keyboard.press('Enter');
     await expect.poll(() => cardNames(page)).toContain('Den');
+    await expect(menuOf('Den')).toBeFocused();
     await cardAction(page, 'Fox (2)', 'Delete');
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
     await expect(cards(page)).toHaveCount(2);
@@ -229,6 +233,11 @@ test('@smoke projects without a picture get one, and damaged files say so', asyn
     await expect(page.getByTestId('projects-page').getByRole('alert')).toContainText(
         "This file isn't a Kromacut project"
     );
+    // The message goes with the next action.
+    await cardAction(page, 'Broken', 'Delete');
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+    await expect(cards(page)).toHaveCount(1);
+    await expect(page.getByTestId('projects-page').getByRole('alert')).toHaveCount(0);
     await page.getByRole('button', { name: 'Open Old' }).click();
     await expect(page.getByTestId('project-menu')).toContainText('Old');
 });

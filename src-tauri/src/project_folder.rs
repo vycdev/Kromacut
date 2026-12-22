@@ -80,9 +80,12 @@ fn describe(path: &Path) -> ProjectFolder {
     }
 }
 
-/// The saved folder, or `noFolder` / `missing` when there is none to use.
-fn usable_folder<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, String> {
-    let folder = saved_folder(app).ok_or("noFolder")?;
+/// The saved folder, or `noFolder` / `missing` when there is none to use. The webview names the
+/// folder it means, so a save still running after the user chose another never lands there.
+fn usable_folder<R: Runtime>(app: &AppHandle<R>, wanted: &str) -> Result<PathBuf, String> {
+    let folder = saved_folder(app)
+        .filter(|folder| folder.to_string_lossy() == wanted)
+        .ok_or("noFolder")?;
     if folder.is_dir() {
         Ok(folder)
     } else {
@@ -213,13 +216,20 @@ pub fn forget_project_folder<R: Runtime>(app: AppHandle<R>) -> Result<(), String
 }
 
 #[tauri::command(async)]
-pub fn list_projects<R: Runtime>(app: AppHandle<R>) -> Result<Vec<ProjectEntry>, String> {
-    list(&usable_folder(&app)?).map_err(|error| log_code("list the projects", error))
+pub fn list_projects<R: Runtime>(
+    app: AppHandle<R>,
+    folder: String,
+) -> Result<Vec<ProjectEntry>, String> {
+    list(&usable_folder(&app, &folder)?).map_err(|error| log_code("list the projects", error))
 }
 
 #[tauri::command(async)]
-pub fn project_entry<R: Runtime>(app: AppHandle<R>, name: String) -> Result<ProjectEntry, String> {
-    let path = project_path(&usable_folder(&app)?, &name)?;
+pub fn project_entry<R: Runtime>(
+    app: AppHandle<R>,
+    folder: String,
+    name: String,
+) -> Result<ProjectEntry, String> {
+    let path = project_path(&usable_folder(&app, &folder)?, &name)?;
     let file = metadata(path).map_err(|error| code(&error))?;
     Ok(ProjectEntry {
         name,
@@ -231,10 +241,11 @@ pub fn project_entry<R: Runtime>(app: AppHandle<R>, name: String) -> Result<Proj
 #[tauri::command(async)]
 pub fn read_project<R: Runtime>(
     app: AppHandle<R>,
+    folder: String,
     name: String,
     limit: Option<u64>,
 ) -> Result<tauri::ipc::Response, String> {
-    let path = project_path(&usable_folder(&app)?, &name)?;
+    let path = project_path(&usable_folder(&app, &folder)?, &name)?;
     let read = || {
         let file = File::open(&path)?;
         let size = file.metadata()?.len();
@@ -256,12 +267,13 @@ pub fn read_project<R: Runtime>(
 /// `finish_safe_file_save` puts it in place, so a failed save leaves the old project as it was.
 #[tauri::command(async)]
 pub fn begin_project_save<R: Runtime>(
+    folder: String,
     name: String,
     expected: Option<FileStamp>,
     app: AppHandle<R>,
     state: State<'_, SafeSaves>,
 ) -> Result<String, String> {
-    let folder = usable_folder(&app)?;
+    let folder = usable_folder(&app, &folder)?;
     let path = project_path(&folder, &name)?;
     check_destination(&path, expected)?;
     // Replace the file a link points to, not the link, as Save As does.
@@ -280,12 +292,15 @@ pub fn begin_project_save<R: Runtime>(
 #[tauri::command(async)]
 pub fn rename_project<R: Runtime>(
     app: AppHandle<R>,
+    folder: String,
     from: String,
+    expected: FileStamp,
     to: String,
 ) -> Result<ProjectEntry, String> {
-    let folder = usable_folder(&app)?;
-    rename(&folder, &from, &to)?;
-    project_entry(app, to)
+    let directory = usable_folder(&app, &folder)?;
+    check_destination(&project_path(&directory, &from)?, Some(expected))?;
+    rename(&directory, &from, &to)?;
+    project_entry(app, folder, to)
 }
 
 fn rename(folder: &Path, from: &str, to: &str) -> Result<(), String> {
@@ -303,10 +318,11 @@ fn rename(folder: &Path, from: &str, to: &str) -> Result<(), String> {
 #[tauri::command(async)]
 pub fn delete_project<R: Runtime>(
     app: AppHandle<R>,
+    folder: String,
     name: String,
     expected: FileStamp,
 ) -> Result<(), String> {
-    let path = project_path(&usable_folder(&app)?, &name)?;
+    let path = project_path(&usable_folder(&app, &folder)?, &name)?;
     check_destination(&path, Some(expected))?;
     move_to_trash(&path).map_err(|error| {
         log::warn!("Failed to move a project to the trash: {error}");
@@ -328,8 +344,12 @@ fn move_to_trash(path: &Path) -> Result<(), trash::Error> {
 
 /// Shows a project in the system's file manager.
 #[tauri::command(async)]
-pub fn reveal_project<R: Runtime>(app: AppHandle<R>, name: String) -> Result<(), String> {
-    let folder = usable_folder(&app)?;
+pub fn reveal_project<R: Runtime>(
+    app: AppHandle<R>,
+    folder: String,
+    name: String,
+) -> Result<(), String> {
+    let folder = usable_folder(&app, &folder)?;
     let path = project_path(&folder, &name)?;
     path.symlink_metadata().map_err(|error| code(&error))?;
     #[cfg(target_os = "macos")]

@@ -56,10 +56,11 @@ const SETTING_KEY = /^[a-z][a-z0-9_]{0,79}$/;
 /**
  * Settings a profile never keeps: preset names and compatibility the links write themselves, and
  * printer addresses, accounts and passwords, which must not travel in a shared file, nor scripts
- * the slicer runs, which could be anything in a file from someone else.
+ * the slicer runs, which could be anything in a file from someone else. The model brings its own
+ * filament colors.
  */
 const SKIPPED_KEY =
-    /^(name|from|version|inherits.*|.*_settings_id|setting_id|.*compatible_.*|print_?host.*|post_process|.*(password|passwd|api_?key|access_code|token|serial|webui|bbl_use_print_?host).*)$/;
+    /^(name|from|version|inherits.*|.*_settings_id|setting_id|.*compatible_.*|print_?host.*|post_process|filament_colou?r.*|.*(password|passwd|api_?key|access_code|token|serial|webui|bbl_use_print_?host).*)$/;
 
 function asRecord(value: unknown): Record<string, unknown> {
     return value && typeof value === 'object' && !Array.isArray(value)
@@ -114,6 +115,12 @@ function readSlicerPresets(value: unknown): SlicerPresets | undefined {
     const printer = readSlicerPreset(input.printer);
     const process = readSlicerPreset(input.process);
     const filament = readSlicerPreset(input.filament);
+    if (filament) {
+        // One value, which the export repeats for each filament.
+        filament.values = Object.fromEntries(
+            Object.entries(filament.values).filter(([, setting]) => typeof setting === 'string')
+        );
+    }
     if (!printer || !process || !Array.isArray(input.nozzles)) return undefined;
     const nozzles = input.nozzles.slice(0, MAX_NOZZLES);
     if (!nozzles.length || !nozzles.every((n) => inRange(n, PRINT_PROFILE_BOUNDS.nozzle))) {

@@ -805,11 +805,12 @@ function App(): React.ReactElement | null {
     // Back in the workspace, edits could follow, so leaving the page drops the project it was
     // still reading.
     const openRequest = useRef(0);
+    const projectsShown = projectsOpen && !docsOpen;
     useEffect(() => {
-        if (workspaceCovered) return;
+        if (projectsShown) return;
         openRequest.current++;
         setOpeningProject(null);
-    }, [workspaceCovered]);
+    }, [projectsShown]);
     const openShelfProject = async ({ folder, entry }: ShelfSource) => {
         const request = ++openRequest.current;
         setOpenProblem(null);
@@ -1479,12 +1480,13 @@ function App(): React.ReactElement | null {
                             : undefined
                     }
                 />
-                {projectsOpen && !docsOpen && (
+                {projectsShown && (
                     <ProjectsPage
                         projectFolder={projectFolder}
                         blocked={projectBlocked}
                         opening={openingProject}
                         openProblem={openProblem}
+                        onDismissProblem={() => setOpenProblem(null)}
                         isOwnFile={project.isOwnFile}
                         onOpen={(source) => void requestNewImage({ kind: 'project', source })}
                         onOpenFile={() => {

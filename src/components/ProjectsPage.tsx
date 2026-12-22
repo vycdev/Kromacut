@@ -49,6 +49,8 @@ interface ProjectsPageProps {
     /** The project being opened. */
     opening: string | null;
     openProblem: ProjectProblem | 'openError' | null;
+    /** Something else was started, so that problem no longer matters. */
+    onDismissProblem: () => void;
     isOwnFile: (source: ShelfSource) => boolean;
     onOpen: (source: ShelfSource) => void;
     onOpenFile: () => void;
@@ -63,6 +65,7 @@ export function ProjectsPage({
     blocked,
     opening,
     openProblem,
+    onDismissProblem,
     isOwnFile,
     onOpen,
     onOpenFile,
@@ -70,7 +73,7 @@ export function ProjectsPage({
     onFileChanged,
 }: ProjectsPageProps) {
     const { t, i18n } = useTranslation('workspace');
-    const list = useProjectList(projectFolder.folder);
+    const list = useProjectList(projectFolder.folder, onDismissProblem);
     const { folder, entries, problem } = list;
     const [search, setSearch] = useState('');
     const [sort, setSort] = useState<ProjectSort>(projectSortPreference.load);
@@ -92,7 +95,19 @@ export function ProjectsPage({
     }, [entries, search, sort, i18n.resolvedLanguage]);
 
     const failure = openProblem ?? problem;
+    const grid = useRef<HTMLUListElement>(null);
+    /** Gives the focus back to a card whose name field had it. */
+    const focusCard = (fileName: string) =>
+        requestAnimationFrame(() => {
+            if (document.activeElement !== document.body) return;
+            grid.current
+                ?.querySelector<HTMLElement>(
+                    `[data-file="${CSS.escape(fileName)}"] [aria-haspopup]`
+                )
+                ?.focus();
+        });
     const chooseFolder = async () => {
+        onDismissProblem();
         // The same folder chosen again may only now be readable.
         if (await projectFolder.choose()) await list.refresh();
     };
@@ -217,6 +232,7 @@ export function ProjectsPage({
                     <Empty text={t('projects.noMatch')} />
                 ) : (
                     <ul
+                        ref={grid}
                         className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] sm:gap-4"
                         aria-label={t('projects.title')}
                     >
@@ -234,7 +250,9 @@ export function ProjectsPage({
                                 onRename={async (name) => {
                                     const renamed = await list.rename(entry, name);
                                     if (renamed) onFileChanged({ folder, entry }, renamed);
+                                    focusCard((renamed ?? entry).name);
                                 }}
+                                onNameLeft={() => focusCard(entry.name)}
                                 onDuplicate={() => void list.duplicate(entry)}
                                 onReveal={() => void list.reveal(entry)}
                                 onDownload={() => void list.download(entry)}
@@ -304,6 +322,7 @@ function ProjectCard({
     canDownload,
     onOpen,
     onRename,
+    onNameLeft,
     onDuplicate,
     onReveal,
     onDownload,
@@ -319,6 +338,8 @@ function ProjectCard({
     canDownload: boolean;
     onOpen: () => void;
     onRename: (name: string) => Promise<void>;
+    /** The name field closed from the keyboard. */
+    onNameLeft: () => void;
     onDuplicate: () => void;
     onReveal: () => void;
     onDownload: () => void;
@@ -366,6 +387,7 @@ function ProjectCard({
         <li
             ref={card}
             data-testid="project-card"
+            data-file={entry.name}
             className={cn(
                 'group relative overflow-hidden rounded-xl border bg-card shadow-sm transition-colors focus-within:border-ring hover:border-primary/50',
                 current && 'border-primary'
@@ -417,8 +439,9 @@ function ProjectCard({
                             onBlur={() => finish(draft)}
                             onKeyDown={(event) => {
                                 if (event.nativeEvent.isComposing) return;
-                                if (event.key === 'Enter') finish(draft);
-                                else if (event.key === 'Escape') finish(null);
+                                if (event.key !== 'Enter' && event.key !== 'Escape') return;
+                                finish(event.key === 'Enter' ? draft : null);
+                                onNameLeft();
                             }}
                         />
                     )}

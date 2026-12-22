@@ -288,13 +288,14 @@ test('a printer with different nozzles keeps them', () => {
     const nozzle_diameter = ['0.4', '0.6', '0.4', '0.6'];
     const { settings } = slicerProjectPresets({ ...savedConfig, nozzle_diameter });
     assert.equal(settings.nozzle, undefined);
+    // Not listed as changed, so the slicer takes them from the printer's preset.
     const written: Record<string, unknown> = {
         filament_colour: ['#1'],
         nozzle_diameter: ['0.4'],
     };
     const { printer } = applyPrintProfile(written, settings);
     assert.equal(printer?.changedKeys.includes('nozzle_diameter'), false);
-    assert.deepEqual(written.nozzle_diameter, nozzle_diameter);
+    assert.deepEqual(written.nozzle_diameter, ['0.4']);
 });
 
 test('the filament preset keeps its changes only when there is one value per filament', () => {
@@ -355,11 +356,16 @@ test('unusable saved settings are left out one by one', () => {
                 },
             },
             process: { name: 'Q', values: { huge: 'x'.repeat(300_000), z_small: '1' } },
+            filament: {
+                name: 'F',
+                values: { filament_colour: '#123456', fan: ['1', '2'], nozzle_temperature: '213' },
+            },
             nozzles: [0.4],
         },
     }).slicer;
     assert.deepEqual(values?.printer.values, { machine_start_gcode: 'G28' });
     assert.deepEqual(values?.process.values, {});
+    assert.deepEqual(values?.filament?.values, { nozzle_temperature: '213' });
     assert.equal(readPrintProfile({ id: 'a', name: '  ' }), null);
     assert.equal(readPrintProfile(null), null);
 });

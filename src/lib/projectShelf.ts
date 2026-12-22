@@ -72,8 +72,8 @@ export interface ProjectShelf {
         expected: ShelfEntry | null,
         keep?: string
     ): Promise<ShelfEntry>;
-    /** Renames without replacing another file. */
-    rename(from: string, to: string): Promise<ShelfEntry>;
+    /** Renames the file while it is still `from`, without replacing another. */
+    rename(from: ShelfEntry, to: string): Promise<ShelfEntry>;
     /** Removes the file while it is still `entry`, the one the user saw. */
     remove(entry: ShelfEntry): Promise<void>;
     /** Where removed projects go. */
@@ -144,7 +144,7 @@ export async function renameOnShelf(
     if (!sameEntry(current, seen)) throw new ShelfError('changed');
     const stem = fileStem(projectName);
     const renamed = stem ? freeFileName(stem, entries, name) : name;
-    return renamed === name ? current : shelf.rename(name, renamed);
+    return renamed === name ? current : shelf.rename(seen, renamed);
 }
 
 /** A project name as a file name, or '' when nothing usable is left of it. */
@@ -221,7 +221,7 @@ export async function saveToShelf(
             // Write first: a failed save leaves the old file under its old name.
             const written = await shelf.write(current.name, blob, current);
             try {
-                return saved(await shelf.rename(written.name, renamed));
+                return saved(await shelf.rename(written, renamed));
             } catch (error) {
                 console.warn('The project was saved but its file could not be renamed', error);
                 return { entry: written, projectName };
@@ -389,8 +389,12 @@ export function folderHandleShelf(folder: FolderHandle): ProjectShelf {
                 }
                 return entryOf(await handle.getFile());
             }),
-        rename: (from, to) =>
+        rename: (seen, to) =>
             guarded(async () => {
+                const from = seen.name;
+                const found = await find(from);
+                if (!found) throw new ShelfError('notFound');
+                if (!sameEntry(entryOf(found), seen)) throw new ShelfError('changed');
                 const handle = (await folder.getFileHandle(from)) as FileSystemFileHandle & {
                     move?: (name: string) => Promise<void>;
                 };

@@ -218,10 +218,12 @@ test('writes and renames check the file they replace', async () => {
     assert.deepEqual(entries.map(({ name }) => name).sort(), ['Fox.kproj', 'Owl.kproj']);
     await assert.rejects(shelf.write('Fox.kproj', blob('x'), null), rejectsWith('exists'));
     await assert.rejects(shelf.write('Gone.kproj', blob('x'), entries[0]), rejectsWith('notFound'));
-    await assert.rejects(shelf.rename('Fox.kproj', 'Owl.kproj'), rejectsWith('exists'));
+    const fox = entries.find(({ name }) => name === 'Fox.kproj')!;
+    await assert.rejects(shelf.rename({ ...fox, size: 1 }, 'Den.kproj'), rejectsWith('changed'));
+    await assert.rejects(shelf.rename(fox, 'Owl.kproj'), rejectsWith('exists'));
     assert.equal(await (await shelf.read('Owl.kproj')).text(), 'owl');
     // Changing only the case is the same file.
-    assert.equal((await shelf.rename('Fox.kproj', 'fox.kproj')).name, 'fox.kproj');
+    assert.equal((await shelf.rename(fox, 'fox.kproj')).name, 'fox.kproj');
 });
 
 test('a file another program writes during a save is not replaced', async () => {

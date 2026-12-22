@@ -29,9 +29,10 @@ function freePictures(
 
 /**
  * The projects in the chosen folder, or without one the copies the browser keeps, for the
- * Projects page (#329). Re-reads them when the window gets the focus back.
+ * Projects page (#329). Re-reads them when the window gets the focus back. `onAction` runs as the
+ * user starts to change something.
  */
-export function useProjectList(chosen: ProjectFolder | null) {
+export function useProjectList(chosen: ProjectFolder | null, onAction: () => void) {
     const folder = chosen ?? browserProjects;
     const [entries, setEntries] = useState<ShelfEntry[]>([]);
     const [loading, setLoading] = useState(true);
@@ -81,6 +82,7 @@ export function useProjectList(chosen: ProjectFolder | null) {
 
     /** Runs a change, then shows the folder as it is now; null when it failed. */
     const act = async <T>(action: () => Promise<T>): Promise<T | null> => {
+        onAction();
         try {
             await folder.ensureAccess();
             const result = await action();
@@ -140,6 +142,7 @@ export function useProjectList(chosen: ProjectFolder | null) {
         thumbnail,
         /** Asks the browser for access; call it from a click. */
         allow: async () => {
+            onAction();
             try {
                 await folder.ensureAccess();
             } catch (error) {

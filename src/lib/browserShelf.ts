@@ -148,10 +148,12 @@ const shelf: ProjectShelf = {
         return new Blob([bytes]);
     },
     write,
-    rename: (from, to) =>
+    rename: (seen, to) =>
         update(async (stores) => {
+            const from = seen.name;
             const entry = await find(stores, from);
             if (!entry) throw new ShelfError('notFound');
+            if (!sameEntry(entry, seen)) throw new ShelfError('changed');
             if (await find(stores, to)) throw new ShelfError('exists');
             const bytes: unknown = await requestResult(stores.files.get(from));
             await drop(stores, from);

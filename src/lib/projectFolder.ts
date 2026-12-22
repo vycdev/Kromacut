@@ -51,22 +51,26 @@ async function native<T>(command: string, args?: Record<string, unknown>): Promi
     try {
         return await invoke<T>(command, args);
     } catch (error) {
+        if (error === 'tooLarge') throw new Error(error);
         throw shelfError(error);
     }
 }
 
 function nativeFolder({ name, path }: NativeFolder): ProjectFolder {
     const stamp = ({ modified, size }: ShelfEntry) => ({ modified, size });
+    // Each call names the folder it means: the user can choose another while a save runs.
+    const inFolder = <T>(command: string, args?: Record<string, unknown>) =>
+        native<T>(command, { folder: path, ...args });
     return {
         ensureAccess: () => Promise.resolve(),
         shelf: {
             label: name,
             location: path,
-            list: () => native<ShelfEntry[]>('list_projects'),
+            list: () => inFolder<ShelfEntry[]>('list_projects'),
             read: async (file, limit) =>
-                new Blob([await native<ArrayBuffer>('read_project', { name: file, limit })]),
+                new Blob([await inFolder<ArrayBuffer>('read_project', { name: file, limit })]),
             write: async (file, blob, expected) => {
-                const temp = await native<string>('begin_project_save', {
+                const temp = await inFolder<string>('begin_project_save', {
                     name: file,
                     expected: expected && stamp(expected),
                 });
@@ -75,13 +79,18 @@ function nativeFolder({ name, path }: NativeFolder): ProjectFolder {
                 } catch (error) {
                     throw shelfError(error);
                 }
-                return native<ShelfEntry>('project_entry', { name: file });
+                return inFolder<ShelfEntry>('project_entry', { name: file });
             },
-            rename: (from, to) => native<ShelfEntry>('rename_project', { from, to }),
+            rename: (from, to) =>
+                inFolder<ShelfEntry>('rename_project', {
+                    from: from.name,
+                    expected: stamp(from),
+                    to,
+                }),
             removesTo: 'trash',
             remove: (entry) =>
-                native('delete_project', { name: entry.name, expected: stamp(entry) }),
-            reveal: (file) => native('reveal_project', { name: file }),
+                inFolder('delete_project', { name: entry.name, expected: stamp(entry) }),
+            reveal: (file) => inFolder('reveal_project', { name: file }),
         },
     };
 }
