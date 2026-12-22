@@ -984,15 +984,18 @@ test('@smoke an opened project keeps its filaments after library edits', async (
     await page.keyboard.press('Escape');
     await expect(name).toHaveText('Black');
 
-    await openProjectArchive(
-        page,
-        'red.kproj',
-        { name: 'Red', working3D: { paintMode: 'autopaint', filaments } },
-        (await image(page, 12, 9)).buffer
-    );
-    await expect(page.getByText('Project opened. Rebuild 3D when needed.')).toBeVisible();
-    await openAutoPaintTab(page);
-    await expect(name).toHaveText('Red');
+    const openRedProject = async () => {
+        await openProjectArchive(
+            page,
+            'red.kproj',
+            { name: 'Red', working3D: { paintMode: 'autopaint', filaments } },
+            (await image(page, 12, 9)).buffer
+        );
+        await expect(page.getByText('Project opened. Rebuild 3D when needed.')).toBeVisible();
+        await openAutoPaintTab(page);
+        await expect(name).toHaveText('Red');
+    };
+    await openRedProject();
 
     // The settings saved for the next start follow an edit made while a project is open.
     await name.click();
@@ -1003,7 +1006,8 @@ test('@smoke an opened project keeps its filaments after library edits', async (
         .poll(async () => (await storedAutoPaint(page)).filaments)
         .toMatchObject([{ name: 'Coal', td: 0.42 }]);
 
-    // A new filament is never one that only the saved settings have, which would then follow it.
+    // Filaments that only the saved settings have are in the library too, so none is taken for a
+    // new one.
     await page.evaluate(
         ([key, value]) => localStorage.setItem(key, value),
         [
@@ -1014,6 +1018,11 @@ test('@smoke an opened project keeps its filaments after library edits', async (
             }),
         ]
     );
+    await page.keyboard.press('Escape');
+    await openRedProject();
+    await name.click();
     await page.getByRole('button', { name: 'New filament', exact: true }).click();
     await expect(field).toHaveValue('Gray (2)');
+    await page.getByRole('button', { name: 'Duplicate', exact: true }).click();
+    await expect(field).toHaveValue('Gray (2) (copy)');
 });
