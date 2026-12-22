@@ -62,7 +62,7 @@ Tras crear el modelo correctamente, la vista previa muestra el color simulado as
 
 ![Tres cabezales mantienen los filamentos sin cambios entre fases; solo las cargas modificadas requieren recargas manuales.](02_nozzle_swap_schedule.svg)
 
-Usa una impresora multicabezal compatible. El 3MF solo incluye un perfil de impresora genérico, así que selecciona tu impresora en el laminador antes de laminar, por ejemplo **Snapmaker U1** en Snapmaker Orca. Antes de imprimir, comprueba en el laminador la asignación de cabezales, las alturas de la primera capa y las capas normales y la gestión de pausas. Un punto de control puede requerir recargar varios cabezales.
+Usa una impresora multicabezal compatible. El 3MF solo incluye un perfil de impresora genérico, así que selecciona tu impresora en el laminador antes de laminar, por ejemplo **Snapmaker U1** en Snapmaker Orca. Antes de imprimir, comprueba en el laminador la asignación de cabezales, las alturas de la primera capa y las capas normales y la gestión de pausas. Un punto de control puede requerir recargar varios cabezales. Un [perfil de impresión](3d-mode#print-profiles) puede seleccionarla por ti.
 
 Las impresiones de calibración usan el mismo número de cabezales. Consulta [Flujos de calibración](calibration-workflows) para los lotes de distancia de ocultación, el programa de cabezales de la prueba de paleta y el límite de filamentos de la matriz de apilamientos.
 

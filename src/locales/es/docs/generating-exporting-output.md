@@ -88,6 +88,8 @@ Kromacut recomienda:
 - Altura de capa: el valor de **Instrucciones de impresión**
 - Altura de primera capa: el valor de **Instrucciones de impresión**
 
+Un [perfil de impresión](3d-mode#print-profiles) escribe tus propios valores y los perfiles de tu laminador en el 3MF.
+
 Inspecciona siempre la vista del laminador antes de imprimir. Las alturas son aproximadas y los cambios pueden mostrarse de forma distinta según la primera capa.
 
 Mantén la exportación al **100 % de escala Z** y una altura constante igual a la del modelo. Cambiar la escala Z o activar capas variables desplaza las transiciones físicas e invalida el plan. Si necesitas otra altura, defínela en Kromacut y regenera. Cambiar la escala XY también altera los detalles respecto a la boquilla; define el tamaño previsto en Kromacut para que su comprobación use ese tamaño.

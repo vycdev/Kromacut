@@ -62,6 +62,7 @@
         "stl": "STL 模型",
         "threeMf": "3MF 模型",
         "profile": "耗材配置",
+        "printProfile": "打印配置",
         "palette": "调色板",
         "project": "Kromacut 项目",
         "noImage": "没有可下载的图像",
@@ -81,6 +82,12 @@
         "groupColorMissing": "导出组“{{name}}”缺少 kromacutFilamentHex",
         "groupColorsMixed": "导出组“{{name}}”包含多种耗材颜色",
         "stlTooDetailed": "模型细节过多，无法导出 STL。请缩小图像尺寸或减少颜色数量。"
+    },
+    "printProfiles": {
+        "saveFailed": "打印配置未保存。浏览器存储空间已满或被阻止。",
+        "invalidFile": "这不是打印配置文件。",
+        "newerFile": "此打印配置由更新版本的 Kromacut 保存。",
+        "exportFailed": "打印配置导出失败。请重试。"
     },
     "workers": {
         "autoPaintFailed": "自动配色后台任务失败",
@@ -261,7 +268,7 @@
         "title": "3D 打印说明",
         "layerHeight": "层高：{{height}} mm",
         "firstLayerHeight": "首层高度：{{height}} mm",
-        "recommended": "建议：墙圈数 1；填充 100%",
+        "recommended": "建议：墙圈数 {{walls}}；填充 {{infill}}%",
         "flatFaceUp": "平面打印模式（正面朝上，无透明层）：",
         "flatFaceDown": "平面打印模式（正面朝下，带透明承载层）：",
         "export3mf": "- 导出为 3MF：模型中每种耗材对应一个对象。",

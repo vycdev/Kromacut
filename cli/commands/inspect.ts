@@ -1,4 +1,5 @@
 /** `inspect`: describe an image, project, filament profile, palette, or exported model. */
+import { describePrintProfile } from '../../src/lib/printProfile.ts';
 import { extname } from 'node:path';
 import { isAllDefault } from '../../src/lib/applyAdjustments.ts';
 import { appearanceHasEvidence } from '../../src/lib/profileManager.ts';
@@ -178,7 +179,12 @@ export async function runInspect(
                 keepDetail: state.quantize.keepDetail,
                 paletteIds: state.quantize.paletteIds,
             },
-            print: state.print,
+            print: {
+                ...state.print,
+                ...(state.print.printProfile
+                    ? { printProfile: describePrintProfile(state.print.printProfile) }
+                    : {}),
+            },
             working3D: working,
             filaments: filaments.map((f) => ({
                 id: f.id,
