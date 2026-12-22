@@ -295,6 +295,7 @@
     "fitView": "Ajuster le modèle à la vue",
     "playLayers": "Lire les couches",
     "pauseLayers": "Pause",
+    "playSpeed": "Vitesse de lecture",
     "layerOf": "Couche {{layer}} sur {{total}}",
     "layerRange": "Couches {{from}}–{{to}} sur {{total}}",
     "imageInset": "Image 2D",

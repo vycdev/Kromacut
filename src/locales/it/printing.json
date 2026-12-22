@@ -295,6 +295,7 @@
     "fitView": "Adatta il modello alla vista",
     "playLayers": "Riproduci gli strati",
     "pauseLayers": "Pausa",
+    "playSpeed": "Velocità di riproduzione",
     "layerOf": "Strato {{layer}} di {{total}}",
     "layerRange": "Strati {{from}}–{{to}} di {{total}}",
     "imageInset": "Immagine 2D",

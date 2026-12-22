@@ -269,6 +269,7 @@
         "fitView": "モデルを画面に合わせる",
         "playLayers": "レイヤーを再生",
         "pauseLayers": "一時停止",
+        "playSpeed": "再生速度",
         "layerOf": "レイヤー{{layer}}/{{total}}",
         "layerRange": "レイヤー{{from}}–{{to}}/{{total}}",
         "imageInset": "2D画像",

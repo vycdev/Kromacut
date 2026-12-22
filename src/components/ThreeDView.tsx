@@ -84,6 +84,7 @@ import {
     Pause,
     Play,
 } from 'lucide-react';
+import { layerPlayTick, loadPlaySpeed, nextPlaySpeed, savePlaySpeed } from '../lib/layerPlayback';
 import { useEscapeKey } from '../hooks/canvasTools';
 import { FIT_MODEL_KEY, useModelShortcuts, VIEW_KEYS } from '../hooks/useModelShortcuts';
 import { cn } from '../lib/utils';
@@ -174,9 +175,6 @@ const VIEW_BTN = 'h-8 w-8 border-border bg-card shadow-sm hover:border-border ho
 const STEP_BTN =
     'h-8 w-7 bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground';
 const LAYER_PREVIEW_THUMB_SIZE_PX = 16;
-/** Play runs about this long, whatever the layer count, within the step limits. */
-const LAYER_PLAY_MS = 5000;
-const LAYER_PLAY_STEP_MS = { min: 40, max: 350 };
 
 function heightToPercent(height: number, maxHeight: number) {
     if (maxHeight <= 0) return 0;
@@ -746,20 +744,18 @@ export default function ThreeDView({
 
     // Play raises the top cutoff one printed layer at a time, as the printer would.
     const [playingLayers, setPlayingLayers] = useState(false);
+    const [playSpeed, setPlaySpeed] = useState(loadPlaySpeed);
     const canPlayLayers = active && modelReady && layerCount > 0;
     if (playingLayers && !canPlayLayers) setPlayingLayers(false);
     useEffect(() => {
         if (!playingLayers) return;
-        const step = Math.max(
-            LAYER_PLAY_STEP_MS.min,
-            Math.min(LAYER_PLAY_STEP_MS.max, LAYER_PLAY_MS / layerCount)
-        );
+        const { ms, layers } = layerPlayTick(layerCount, playSpeed);
         const timer = window.setTimeout(() => {
             if (topLayer >= layerCount) setPlayingLayers(false);
-            else setPreviewHeight(flatPreviewHeights[topLayer + 1]);
-        }, step);
+            else setPreviewHeight(flatPreviewHeights[Math.min(layerCount, topLayer + layers)]);
+        }, ms);
         return () => window.clearTimeout(timer);
-    }, [playingLayers, topLayer, layerCount, flatPreviewHeights]);
+    }, [playingLayers, playSpeed, topLayer, layerCount, flatPreviewHeights]);
     const toggleLayerPlayback = () => {
         // At the top, start over from the lowest layer shown.
         if (!playingLayers && topLayer >= layerCount) {
@@ -1572,6 +1568,22 @@ export default function ThreeDView({
                                 className={STEP_BTN}
                             >
                                 <ChevronRight aria-hidden />
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => {
+                                    const next = nextPlaySpeed(playSpeed);
+                                    setPlaySpeed(next);
+                                    savePlaySpeed(next);
+                                }}
+                                disabled={!canPlayLayers}
+                                title={t('threeDView.playSpeed')}
+                                aria-label={`${t('threeDView.playSpeed')}: ${playSpeed}×`}
+                                data-testid="layer-preview-speed"
+                                className="ml-1 h-8 w-9 border-border bg-transparent px-0 text-xs font-semibold tabular-nums shadow-none hover:border-border hover:bg-muted"
+                            >
+                                {`${playSpeed}×`}
                             </Button>
                         </div>
                         <div className="min-w-0 flex-1 space-y-1">

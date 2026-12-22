@@ -48,6 +48,8 @@ export const STORAGE_KEYS = {
     resultsColorSort: 'kromacut.ui.resultsColorSort.v1',
     /** Whether the 2D image shows beside the 3D model. */
     modelImage: 'kromacut.ui.modelImage.v1',
+    /** How fast Play layers runs. */
+    playSpeed: 'kromacut.ui.playSpeed.v1',
     theme: 'theme',
 } as const;
 

@@ -269,6 +269,7 @@
         "fitView": "使模型适合视图",
         "playLayers": "播放各层",
         "pauseLayers": "暂停",
+        "playSpeed": "播放速度",
         "layerOf": "第{{layer}}层，共{{total}}层",
         "layerRange": "第{{from}}–{{to}}层，共{{total}}层",
         "imageInset": "2D图像",

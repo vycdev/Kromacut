@@ -271,6 +271,7 @@
         "fitView": "Fit model in view",
         "playLayers": "Play layers",
         "pauseLayers": "Pause",
+        "playSpeed": "Play speed",
         "layerOf": "Layer {{layer}} of {{total}}",
         "layerRange": "Layers {{from}}–{{to}} of {{total}}",
         "imageInset": "2D image",
