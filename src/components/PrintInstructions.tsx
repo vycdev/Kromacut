@@ -93,6 +93,11 @@ export default function PrintInstructions({
             if (!next.delete(index)) next.add(index);
             return { planKey, done: next };
         });
+    // Once one swap is ticked off, the first one left stands out.
+    const nextSwap =
+        ticks.done.size > 0
+            ? swapPlan.findIndex(({ type }, index) => type === 'swap' && !ticks.done.has(index))
+            : -1;
     const strengthKeys = {
         none: 'printSettingsCard.smoothingNone',
         minimal: 'printSettingsCard.smoothingMinimal',
@@ -304,8 +309,20 @@ export default function PrintInstructions({
                             )}
                         </div>
                         <div>
-                            <div className="font-semibold text-foreground mb-2">
-                                {t('printInstructions.colorSwapPlan')}
+                            <div className="mb-2 flex items-baseline justify-between gap-3">
+                                <div className="font-semibold text-foreground">
+                                    {t('printInstructions.colorSwapPlan')}
+                                </div>
+                                <span
+                                    role="status"
+                                    className="shrink-0 text-xs tabular-nums text-muted-foreground"
+                                >
+                                    {ticks.done.size > 0 &&
+                                        t('printInstructions.swapsDone', {
+                                            done: ticks.done.size,
+                                            total: swapPlan.length - 1,
+                                        })}
+                                </span>
                             </div>
                             {tooManyColors ? (
                                 <div className="text-amber-600 text-sm p-3 rounded-lg bg-amber-500/10 border border-amber-500/20">
@@ -316,7 +333,7 @@ export default function PrintInstructions({
                                     {t('printInstructions.onlyOneColorConfiguredNoSwapsNeeded')}
                                 </div>
                             ) : (
-                                <ol className="divide-y divide-border">
+                                <ol className="divide-y divide-border [&>li:has([aria-current])]:bg-primary/10">
                                     {swapPlan.map((entry, idx) => {
                                         if (entry.type === 'start') return null;
                                         const step = (
@@ -335,6 +352,7 @@ export default function PrintInstructions({
                                                         <TickBox
                                                             checked={ticks.done.has(idx)}
                                                             onChange={() => toggleTick(idx)}
+                                                            next={idx === nextSwap}
                                                         />
                                                     )
                                                 }
@@ -396,14 +414,23 @@ export default function PrintInstructions({
 const SWAP_ROW =
     'group flex items-center gap-2.5 px-1 py-2 text-[13px] leading-[18px] text-muted-foreground';
 
-/** Ticks one swap off while printing. */
-function TickBox({ checked, onChange }: { checked: boolean; onChange: () => void }) {
+/** Ticks one swap off while printing. `next` marks the swap to do next. */
+function TickBox({
+    checked,
+    onChange,
+    next,
+}: {
+    checked: boolean;
+    onChange: () => void;
+    next: boolean;
+}) {
     return (
         <span className="relative size-[18px] shrink-0">
             <input
                 type="checkbox"
                 checked={checked}
                 onChange={onChange}
+                aria-current={next ? 'step' : undefined}
                 className="peer size-full cursor-pointer appearance-none rounded border-[1.5px] border-muted-foreground/40 bg-background transition-colors checked:border-primary checked:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
             />
             <Check

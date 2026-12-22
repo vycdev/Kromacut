@@ -106,6 +106,8 @@ test('@smoke swaps of a Manual model are unticked when a rebuild changes only a 
     const swaps = page.getByRole('checkbox', { name: /^Swap to / });
     await swaps.first().click();
     await expect(swaps.first()).toBeChecked();
+    await expect(page.getByText(`1 of ${await swaps.count()} done`)).toBeVisible();
+    await expect(swaps.nth(1)).toHaveAttribute('aria-current', 'step');
     // The last color ends the print, so its height changes no swap.
     const plan = page.getByText(/^at layer \d+/);
     const before = await plan.allTextContents();

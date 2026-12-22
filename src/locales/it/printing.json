@@ -377,6 +377,7 @@
     "afterPrintingFlipThePieceOverToViewThe": "Dopo la stampa, capovolgi il pezzo per vedere l'immagine.",
     "startWithColor": "Inizia con il colore",
     "colorSwapPlan": "Piano dei cambi colore",
+    "swapsDone": "{{done}} di {{total}} fatti",
     "onlyOneColorConfiguredNoSwapsNeeded": "È configurato un solo colore: non servono cambi.",
     "swapTo": "Passa a",
     "heightsAreApproximateAlwaysConfirmInYourSlicerBefore": "Le altezze sono approssimative. Verifica sempre nello slicer prima di stampare.",

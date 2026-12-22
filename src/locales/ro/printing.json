@@ -377,6 +377,7 @@
     "afterPrintingFlipThePieceOverToViewThe": "După imprimare, întoarce piesa pentru a vedea imaginea.",
     "startWithColor": "Începe cu această culoare",
     "colorSwapPlan": "Plan de schimbare a culorilor",
+    "swapsDone": "{{done}} din {{total}} gata",
     "onlyOneColorConfiguredNoSwapsNeeded": "Este configurată o singură culoare — nu sunt necesare schimbări.",
     "swapTo": "Schimbă la",
     "heightsAreApproximateAlwaysConfirmInYourSlicerBefore": "Înălțimile sunt aproximative. Verifică întotdeauna în slicer înainte de imprimare.",

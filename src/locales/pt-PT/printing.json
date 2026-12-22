@@ -377,6 +377,7 @@
     "afterPrintingFlipThePieceOverToViewThe": "Após a impressão, vire a peça para ver a imagem.",
     "startWithColor": "Começar com a cor",
     "colorSwapPlan": "Plano de trocas de cor",
+    "swapsDone": "{{done}} de {{total}} feitas",
     "onlyOneColorConfiguredNoSwapsNeeded": "Só está configurada uma cor — não são necessárias trocas.",
     "swapTo": "Trocar para",
     "heightsAreApproximateAlwaysConfirmInYourSlicerBefore": "As alturas são aproximadas. Confirme sempre no laminador antes de imprimir.",

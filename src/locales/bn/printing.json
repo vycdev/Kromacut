@@ -353,6 +353,7 @@
         "afterPrintingFlipThePieceOverToViewThe": "প্রিন্টের পরে ছবি দেখতে টুকরোটি উল্টান।",
         "startWithColor": "এই রং দিয়ে শুরু",
         "colorSwapPlan": "রং বদলের পরিকল্পনা",
+        "swapsDone": "{{total}}টির মধ্যে {{done}}টি শেষ",
         "onlyOneColorConfiguredNoSwapsNeeded": "একটিই রং নির্ধারিত — বদল দরকার নেই।",
         "swapTo": "এতে বদলান",
         "heightsAreApproximateAlwaysConfirmInYourSlicerBefore": "উচ্চতা আনুমানিক। প্রিন্টের আগে সবসময় স্লাইসারে যাচাই করুন।",

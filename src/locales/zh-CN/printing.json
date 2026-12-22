@@ -351,6 +351,7 @@
         "afterPrintingFlipThePieceOverToViewThe": "打印后将作品翻过来查看图案。",
         "startWithColor": "起始颜色",
         "colorSwapPlan": "颜色更换计划",
+        "swapsDone": "已完成 {{done}}/{{total}}",
         "onlyOneColorConfiguredNoSwapsNeeded": "只配置了一种颜色，无需换料。",
         "swapTo": "更换为",
         "heightsAreApproximateAlwaysConfirmInYourSlicerBefore": "高度为近似值。打印前请务必在切片软件中确认。",
