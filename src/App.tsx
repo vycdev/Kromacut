@@ -79,6 +79,11 @@ import {
 import { useImageHistoryShortcuts } from './hooks/useImageHistoryShortcuts';
 import { useCanvasShortcuts, ZOOM_STEP } from './hooks/useCanvasShortcuts';
 import { historyStepName, historyTimeline, type HistoryStepName } from './lib/historyTimeline';
+import {
+    loadPhonePreviewHeight,
+    phonePreviewCss,
+    savePhonePreviewHeight,
+} from './lib/phonePreviewHeight';
 import { pixelGridPreference } from './lib/pixelGridPreference';
 import {
     automaticBackground,
@@ -114,6 +119,7 @@ import {
     scheduleAfterTwoAnimationFrames,
     type CancelDeferredWork,
 } from './lib/threeDWorkLifecycle';
+import PhonePreviewHandle from './components/PhonePreviewHandle';
 import { ResizableSplitter } from './components/ResizableSplitter';
 import { ControlsPanel } from './components/ControlsPanel';
 import { usePaletteManager } from './hooks/usePaletteManager';
@@ -524,6 +530,11 @@ function App(): React.ReactElement | null {
     // Right pane in 3D: the model or the Auto-paint Results report (#122).
     // The header is full on phones, so the project title sits above the controls there.
     const phone = useMediaQuery('(max-width: 639.98px)');
+    const [phonePreviewHeight, setPhonePreviewHeight] = useState(loadPhonePreviewHeight);
+    const changePhonePreviewHeight = (percent: number | null) => {
+        setPhonePreviewHeight(percent);
+        savePhonePreviewHeight(percent);
+    };
     // On phones Results take the whole screen, so they open only when asked for.
     const [previewView, setPreviewView] = useState<PreviewPaneView>(phone ? 'model' : 'results');
     const [autoPaintPaneStatus, setAutoPaintPaneStatus] = useState<AutoPaintPaneStatus>({
@@ -1433,7 +1444,13 @@ function App(): React.ReactElement | null {
                         minSize={20}
                         maxSize={50}
                         // On phones the start card needs the room the hidden controls would keep.
-                        className={showStartScreen ? 'max-sm:[&>:first-child]:min-h-0' : ''}
+                        className={
+                            showStartScreen
+                                ? 'max-sm:[&>:first-child]:min-h-0'
+                                : phonePreviewHeight !== null
+                                  ? 'max-sm:[&>:first-child]:min-h-40'
+                                  : ''
+                        }
                         secondOnly={previewOnly}
                     >
                         <aside className="h-full w-full bg-sidebar border-r border-border flex flex-col min-h-0">
@@ -1699,9 +1716,14 @@ function App(): React.ReactElement | null {
                                     !previewOnly && 'max-sm:flex-none',
                                     showStartScreen
                                         ? 'max-sm:[&>[data-testid=canvas-preview]]:hidden'
-                                        : !previewOnly && 'max-sm:h-[45dvh]',
+                                        : !previewOnly && 'max-sm:h-[var(--phone-preview)]',
                                     mode === '2d' && !awaitingImage && 'max-sm:pt-[49px]'
                                 )}
+                                style={
+                                    {
+                                        '--phone-preview': phonePreviewCss(phonePreviewHeight),
+                                    } as React.CSSProperties
+                                }
                             >
                                 {mode === '3d' && !hasMountedThreeDControls && (
                                     <ProgressOverlay
@@ -2005,6 +2027,12 @@ function App(): React.ReactElement | null {
                                     </div>
                                 )}
                             </div>
+                            {phone && !showStartScreen && !previewOnly && (
+                                <PhonePreviewHandle
+                                    value={phonePreviewHeight}
+                                    onChange={changePhonePreviewHeight}
+                                />
+                            )}
                             {!previewSwitchShown && previewActions}
                         </main>
                     </ResizableSplitter>

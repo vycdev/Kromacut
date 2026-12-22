@@ -275,6 +275,7 @@
         "resizeTextBox": "লেখার বাক্সের আকার বদলান",
         "imageDimensions": "{{width}} × {{height}} px",
         "zoom": "জুম",
+        "previewHeight": "প্রিভিউর উচ্চতা",
         "zoomIn": "বড় করুন",
         "zoomOut": "ছোট করুন",
         "fit": "ছবিটি ভিউতে মানানসই করুন",

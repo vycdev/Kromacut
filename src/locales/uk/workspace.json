@@ -283,6 +283,7 @@
     "resizeTextBox": "Змінити розмір текстового поля",
     "imageDimensions": "{{width}} × {{height}} px",
     "zoom": "Масштаб",
+    "previewHeight": "Висота перегляду",
     "zoomIn": "Збільшити",
     "zoomOut": "Зменшити",
     "fit": "Вмістити зображення",

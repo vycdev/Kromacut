@@ -36,7 +36,7 @@ Les annonces peuvent contenir du texte mis en forme, des liens et des images. Au
 
 ## Modes de l’espace de travail
 
-Utilisez **Image 2D** et **Modèle 3D** pour passer de la préparation d’image à la génération du modèle. Sur téléphone, ils sont abrégés en **2D** et **3D**.
+Utilisez **Image 2D** et **Modèle 3D** pour passer de la préparation d’image à la génération du modèle. Sur téléphone, ils sont abrégés en **2D** et **3D**. Sur téléphone, faites glisser la poignée sous l’image pour l’agrandir ou la réduire en hauteur. Touchez-la deux fois pour revenir à la hauteur de départ.
 
 La séparation verticale entre le panneau de commandes et l’aperçu peut être déplacée. Élargissez le panneau de gauche pour travailler sur des réglages détaillés, ou l’aperçu pour examiner l’image ou le modèle.
 

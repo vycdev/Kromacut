@@ -36,7 +36,7 @@ Os avisos podem incluir texto formatado, ligações e imagens. Ao carregar uma i
 
 ## Modos da área de trabalho
 
-Use **Imagem 2D** e **Modelo 3D** para alternar entre a preparação da imagem e a geração do modelo. Nos telemóveis são abreviados para **2D** e **3D**.
+Use **Imagem 2D** e **Modelo 3D** para alternar entre a preparação da imagem e a geração do modelo. Nos telemóveis são abreviados para **2D** e **3D**. Nos telemóveis, arraste a pega por baixo da imagem para a tornar mais alta ou mais baixa. Toque duas vezes para voltar à altura inicial.
 
 Pode arrastar o separador vertical entre controlos e vista. Alargue o painel esquerdo para definições detalhadas ou a vista para examinar imagem/modelo.
 

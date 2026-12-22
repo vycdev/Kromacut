@@ -275,6 +275,7 @@
     "resizeTextBox": "Größe des Textfelds ändern",
     "imageDimensions": "{{width}} × {{height}} px",
     "zoom": "Zoom",
+    "previewHeight": "Höhe der Vorschau",
     "zoomIn": "Vergrößern",
     "zoomOut": "Verkleinern",
     "fit": "Bild einpassen",

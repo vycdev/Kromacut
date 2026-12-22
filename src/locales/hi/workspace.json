@@ -275,6 +275,7 @@
         "resizeTextBox": "टेक्स्ट बॉक्स का आकार बदलें",
         "imageDimensions": "{{width}} × {{height}} px",
         "zoom": "ज़ूम",
+        "previewHeight": "पूर्वावलोकन की ऊँचाई",
         "zoomIn": "ज़ूम इन करें",
         "zoomOut": "ज़ूम आउट करें",
         "fit": "छवि को दृश्य में फ़िट करें",

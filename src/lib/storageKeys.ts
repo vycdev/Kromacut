@@ -46,6 +46,8 @@ export const STORAGE_KEYS = {
     pixelGrid: 'kromacut.ui.pixelGrid.v1',
     /** What shows behind the 2D image, once chosen (`canvasBackground.ts`). */
     canvasBackground: 'kromacut.ui.canvasBackground.v1',
+    /** How tall the picture is on phones, once set by hand (`phonePreviewHeight.ts`). */
+    phonePreviewHeight: 'kromacut.ui.phonePreviewHeight.v1',
     /** Order of the Colors list in Results. */
     resultsColorSort: 'kromacut.ui.resultsColorSort.v1',
     /** Whether the 2D image shows beside the 3D model. */

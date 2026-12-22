@@ -275,6 +275,7 @@
         "resizeTextBox": "Resize text box",
         "imageDimensions": "{{width}} × {{height}} px",
         "zoom": "Zoom",
+        "previewHeight": "Preview height",
         "zoomIn": "Zoom in",
         "zoomOut": "Zoom out",
         "fit": "Fit image in view",

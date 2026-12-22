@@ -36,7 +36,7 @@ Anunțurile pot include text formatat, linkuri și imagini. La încărcarea unei
 
 ## Modurile spațiului de lucru
 
-Folosește **Imagine 2D** și **Model 3D** pentru a comuta între pregătirea imaginii și generarea modelului. Pe telefoane apar prescurtat ca **2D** și **3D**.
+Folosește **Imagine 2D** și **Model 3D** pentru a comuta între pregătirea imaginii și generarea modelului. Pe telefoane apar prescurtat ca **2D** și **3D**. Pe telefoane, trage mânerul de sub imagine pentru a o face mai înaltă sau mai scundă. Atinge-l de două ori pentru a reveni la înălțimea inițială.
 
 Separatorul vertical dintre panoul de comenzi și previzualizare poate fi tras. Lărgește panoul din stânga când lucrezi cu setări detaliate sau previzualizarea când inspectezi imaginea ori modelul.
 

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { storedImageSession } from './helpers/appStorage';
 import { build3DModel } from './helpers/model3d';
 import { uploadRectsPng } from './helpers/testImages';
 import {
@@ -292,6 +293,35 @@ test('@smoke the 2D image fills the screen, and Escape closes an open tool first
     await page.keyboard.press('Escape');
     await expect(sidebar).toBeVisible();
     await expect(button).toBeFocused();
+});
+
+test('@smoke on phones the picture can be dragged taller, and stays so', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openWithImage(page);
+    const handle = page.getByRole('separator', { name: 'Preview height' });
+    const top = async () => (await handle.boundingBox())!.y;
+    const usual = await top();
+    const drag = async (by: number) => {
+        const { x, y, width, height } = (await handle.boundingBox())!;
+        await page.mouse.move(x + width / 2, y + height / 2);
+        await page.mouse.down();
+        await page.mouse.move(x + width / 2, y + height / 2 + by, { steps: 5 });
+        await page.mouse.up();
+    };
+    await drag(100);
+    await expect.poll(top).toBeCloseTo(usual + 100, 0);
+    // The controls keep some room however far it goes.
+    await drag(600);
+    await expect(page.getByTestId('workspace-sidebar')).toBeInViewport({ ratio: 1 });
+    await handle.press('ArrowUp');
+    const set = await top();
+    // The image comes back with the session, once that is saved.
+    await expect.poll(async () => (await storedImageSession(page))?.record ?? null).not.toBeNull();
+    await page.reload();
+    await expect(page.getByTestId('canvas-zoom')).toBeVisible();
+    await expect.poll(top).toBeCloseTo(set, 0);
+    await handle.dblclick();
+    await expect.poll(top).toBeCloseTo(usual, 0);
 });
 
 test('@smoke phones open Results on request, with the whole screen for them', async ({ page }) => {

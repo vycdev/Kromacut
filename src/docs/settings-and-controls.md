@@ -36,7 +36,7 @@ Announcements can include formatted text, links and images. Loading an image sha
 
 ## Workspace modes
 
-Use **2D image** and **3D model** to switch between image preparation and model generation. Phones shorten them to **2D** and **3D**.
+Use **2D image** and **3D model** to switch between image preparation and model generation. Phones shorten them to **2D** and **3D**. On phones, drag the handle under the picture to make it taller or shorter. Double-tap it to go back.
 
 The vertical splitter between the controls panel and preview can be dragged. Make the left panel wider when working with detailed settings, or make the preview wider when inspecting the image or model.
 
