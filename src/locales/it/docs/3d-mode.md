@@ -151,7 +151,7 @@ Fotografa una tavola di ricette salvata, verifica l’allineamento e salva i col
 
 ## Controlli dell’anteprima
 
-Trascina con il pulsante principale del mouse per orbitare, usa la rotellina per lo zoom e trascina con il pulsante secondario per spostare la vista. Muovere la camera non cambia mai le dimensioni fisiche. La griglia sotto il modello ha quadretti di 10 mm per stampe fino a 400 mm. Accanto al modello c’è una piccola copia dell’immagine 2D; chiudila con la **✕** e riaprila dallo stesso angolo.
+Trascina con il pulsante principale del mouse per orbitare, usa la rotellina per lo zoom e trascina con il pulsante secondario per spostare la vista. Muovere la camera non cambia mai le dimensioni fisiche. La griglia sotto il modello ha quadretti di 10 mm per stampe fino a 400 mm. Accanto al modello c’è una piccola copia dell’immagine 2D; chiudila con la **✕** e riaprila dallo stesso angolo. Tieni il mouse fermo sulla stampa per vedere strato, altezza e filamento in quel punto.
 
 **Inclinata**, **Dall'alto**, **Frontale** e **Dal basso** passano a una vista. **Dal basso** mostra il disegno di una stampa di pittura piatta con la faccia in giù. Trascinando di lato, la stampa ruota sul suo piatto. **Adatta il modello alla vista** adatta l’ultima vista scelta. Larghezza e profondità sono scritte lungo i bordi della stampa. **Schermo intero** nasconde le impostazioni; premi Esc per farle tornare. Fai clic sulla piccola immagine per vedere l’immagine 2D in grande sopra il modello.
 

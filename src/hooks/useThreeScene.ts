@@ -14,6 +14,7 @@ import {
 } from '../lib/cameraProjection.ts';
 import { CAMERA_GLIDE_MS, createCameraGlide, readCameraPose } from '../lib/cameraGlide.ts';
 import { createPrintBed } from '../lib/printBed.ts';
+import { createModelPicker, type ModelSpot } from '../lib/previewPick.ts';
 import { renderStretched, stretchBounds } from '../lib/reliefScale.ts';
 
 /** The app's `--canvas` colour behind the model. */
@@ -93,6 +94,29 @@ export function useThreeScene(
         context.drawImage(renderer.domElement, 0, 0);
         return picture;
     }, []);
+
+    const pickerRef = useRef<ReturnType<typeof createModelPicker> | null>(null);
+    /** The spot of the model at a point of the window, or null beside it. */
+    const pickSpot = useCallback(
+        async (clientX: number, clientY: number): Promise<ModelSpot | null> => {
+            const renderer = rendererRef.current;
+            const camera = cameraRef.current;
+            const top = modelBoundsRef.current?.max.z;
+            if (!renderer || !camera || !top || !pickerRef.current) return null;
+            const pane = renderer.domElement.getBoundingClientRect();
+            const [x, y] = [clientX - pane.left, clientY - pane.top];
+            return pickerRef.current.pick(
+                camera,
+                top,
+                reliefScaleRef.current,
+                x,
+                y,
+                pane.width,
+                pane.height
+            );
+        },
+        []
+    );
 
     useEffect(() => {
         const el = mountRef.current;
@@ -190,6 +214,8 @@ export function useThreeScene(
                 const modelGroup = new THREE.Group();
                 scene.add(modelGroup);
                 modelGroupRef.current = modelGroup;
+                const picker = createModelPicker(renderer, scene, modelGroup);
+                pickerRef.current = picker;
 
                 const material = new THREE.MeshStandardMaterial({
                     color: 0xffffff,
@@ -396,6 +422,8 @@ export function useThreeScene(
                     controls.dispose();
                     material.dispose();
                     bed.dispose();
+                    picker.dispose();
+                    pickerRef.current = null;
                     renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
                     renderer.domElement.removeEventListener(
                         'webglcontextrestored',
@@ -445,6 +473,7 @@ export function useThreeScene(
         showView,
         setReliefScale,
         capturePicture,
+        pickSpot,
         cameraBoundsRef,
         onViewChangeRef,
         sceneReady,

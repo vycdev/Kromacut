@@ -92,6 +92,7 @@ import { FIT_MODEL_KEY, useModelShortcuts, VIEW_KEYS } from '../hooks/useModelSh
 import { cn } from '../lib/utils';
 import LayerSwapNumbers from './LayerSwapNumbers';
 import ModelSizeLabels from './ModelSizeLabels';
+import ModelSpotTip from './ModelSpotTip';
 import type { FillerModel } from '../lib/fillerFilament';
 import type { FillerSummary } from '../types';
 import ProgressOverlay from './ProgressOverlay';
@@ -558,6 +559,7 @@ export default function ThreeDView({
         showView,
         setReliefScale,
         capturePicture,
+        pickSpot,
         cameraBoundsRef,
         onViewChangeRef,
         sceneReady,
@@ -1371,6 +1373,16 @@ export default function ThreeDView({
                         cameraRef={cameraRef}
                         boundsRef={cameraBoundsRef}
                         onViewChangeRef={onViewChangeRef}
+                    />
+                )}
+                {modelReady && (
+                    <ModelSpotTip
+                        // What was under the pointer is gone once other layers show.
+                        key={`${previewMinHeight} ${previewHeight}`}
+                        paneRef={mountRef}
+                        pickSpot={pickSpot}
+                        layerHeights={flatPreviewHeights}
+                        filaments={filaments}
                     />
                 )}
             </div>
