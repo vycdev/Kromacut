@@ -59,6 +59,7 @@ import { APP_PATH, docsPath, publicPath } from '@/lib/routes';
 import HeroPreview from './HeroPreview';
 import LanguageSetting from './LanguageSetting';
 import PhotoViewer from './PhotoViewer';
+import PrintComparison from './PrintComparison';
 import { useStickyMobileCta } from '@/hooks/useStickyMobileCta';
 import './landing-mobile-cta.css';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -1026,27 +1027,7 @@ export default function LandingPage() {
             </section>
 
             <section className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-12 sm:px-8 sm:py-20 md:py-28 lg:grid-cols-[1.05fr_0.95fr] lg:px-10">
-                <div className="relative grid grid-cols-2 items-center gap-3">
-                    <div className="aspect-[4/3] overflow-hidden rounded-xl border border-border shadow-xl">
-                        <img
-                            src={photo}
-                            alt={t('landing.original2DArtwork')}
-                            loading="lazy"
-                            className="h-full w-full object-cover"
-                        />
-                    </div>
-                    <div className="aspect-[4/3] overflow-hidden rounded-xl border border-primary/40 bg-muted shadow-xl shadow-primary/10">
-                        <img
-                            src={printed}
-                            alt={t('landing.finishedKromacutPrint')}
-                            loading="lazy"
-                            className="h-full w-full object-cover"
-                        />
-                    </div>
-                    <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-border bg-background p-1.5 text-primary shadow-lg sm:p-3">
-                        <ArrowRight aria-hidden="true" className="size-4 sm:size-5" />
-                    </div>
-                </div>
+                <PrintComparison />
                 <div className="max-w-xl">
                     <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-700 dark:text-blue-300">
                         {t('landing.builtForRealPrints')}

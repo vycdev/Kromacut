@@ -96,6 +96,7 @@
     "goFromAFlatImageToALayeredPrintWithout": "Go from a flat image to a layered print without leaving your browser. Keep the creative decisions yours, while Kromacut handles the geometry and print planning.",
     "original2DArtwork": "Original 2D artwork",
     "finishedKromacutPrint": "Finished Kromacut print",
+    "comparePrint": "Drag to compare the artwork with the print",
     "builtForRealPrints": "Built for real prints",
     "yourFilamentYourPaletteYourModel": "Your filament. Your palette. Your model.",
     "useManualSlicingWhenYouWantPixelLevelControlOr": "Use manual slicing when you want pixel-level control, or let Auto-paint search for a color stack from your calibrated filament profile. Either way, inspect every layer before you export.",
