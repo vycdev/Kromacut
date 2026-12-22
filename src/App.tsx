@@ -27,6 +27,7 @@ import {
     type TouchUpTool,
 } from './types';
 import { messageCode, type MessageTranslator } from './lib/messageCode.ts';
+import type { PictureOptions } from './lib/pictureOptions';
 import { failureText } from './lib/failureMessage.ts';
 import ThreeDView, { type ThreeDViewHandle } from './components/ThreeDView';
 import ImageStartScreen from './components/ImageStartScreen';
@@ -1214,7 +1215,10 @@ function App(): React.ReactElement | null {
     });
     useImagePaste({ enabled: filesEnabled, onFile: openImageFile });
     usePreventFileNavigation();
-    const capturePicture = useCallback(() => threeDViewRef.current?.capturePicture() ?? null, []);
+    const capturePicture = useCallback(
+        (options: PictureOptions) => threeDViewRef.current?.capturePicture(options) ?? null,
+        []
+    );
     const {
         onExportImage,
         onSavePicture,

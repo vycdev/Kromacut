@@ -166,7 +166,7 @@ La fotocamera rimane appena fuori dal modello in entrambe le proiezioni. Lo zoom
 | **Colori anteprima** | Scegliere tra i **Colori fusi** simulati dalla pittura automatica e i **Colori dei filamenti** reali. | Solo anteprima. Le esportazioni mantengono le assegnazioni reali dei materiali. |
 | **Cambio camera** | Passare dalla profondità prospettica all’allineamento ortografico senza scorcio. | Solo anteprima. Angolo di vista e zoom vengono mantenuti tra le modalità. |
 | **Annulla / Ripeti** | Percorrere la cronologia condivisa delle modifiche all’immagine. | Non annulla i campi 3D o le modifiche ai filamenti. Rigenera dopo una modifica all’immagine. |
-| **Salva un’immagine** | Scaricare la vista 3D come PNG, senza i comandi. | Nessuno. |
+| **Salva un’immagine** | Scaricare il modello così come lo vedi in un PNG con sfondo trasparente, ritagliato alle sue dimensioni. Puoi tenere lo sfondo, aggiungere il piano e le misure o raddoppiare la risoluzione. | Nessuno. |
 | **Scarica** | Esportare lo STL o il 3MF generato. | Usa l’ultimo modello generato, non le impostazioni della barra laterale non applicate. |
 
 La modalità di visualizzazione e la scelta tra colori simulati e fisici vengono ricordate. **Colori anteprima** appare solo per un modello della pittura automatica già generato.

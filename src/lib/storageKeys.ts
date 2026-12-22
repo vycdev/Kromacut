@@ -48,6 +48,8 @@ export const STORAGE_KEYS = {
     resultsColorSort: 'kromacut.ui.resultsColorSort.v1',
     /** Whether the 2D image shows beside the 3D model. */
     modelImage: 'kromacut.ui.modelImage.v1',
+    /** What a saved picture of the 3D view shows. */
+    pictureOptions: 'kromacut.ui.pictureOptions.v1',
     theme: 'theme',
 } as const;
 

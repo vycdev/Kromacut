@@ -85,9 +85,11 @@ import {
 import { useEscapeKey } from '../hooks/canvasTools';
 import { cn } from '../lib/utils';
 import LayerSwapNumbers from './LayerSwapNumbers';
-import ModelSizeLabels from './ModelSizeLabels';
+import ModelSizeLabels, { type ModelSizeLabelsHandle } from './ModelSizeLabels';
 import type { FillerModel } from '../lib/fillerFilament';
 import type { FillerSummary } from '../types';
+import type { PictureOptions } from '../lib/pictureOptions';
+import { trimPicture } from '../lib/trimPicture';
 import ProgressOverlay from './ProgressOverlay';
 import { printableFirstLayerHeight, printLayerStartingAt } from '../lib/colorSliceHeight';
 import { nextAnimationFrame } from '@/lib/yield';
@@ -97,7 +99,7 @@ import { segmentClass } from '@/components/ui/segmented';
 /** What the parent's toolbar can ask of the 3D view. */
 export interface ThreeDViewHandle {
     /** The model as it is on screen, without the controls; null when nothing can be drawn. */
-    capturePicture: () => HTMLCanvasElement | null;
+    capturePicture: (options: PictureOptions) => HTMLCanvasElement | null;
 }
 
 interface ThreeDViewProps {
@@ -546,7 +548,18 @@ export default function ThreeDView({
         previewFailure,
     } = useThreeScene(mountRef, setIsBuilding, discardModel, active);
 
-    useImperativeHandle(handleRef, () => ({ capturePicture }), [capturePicture]);
+    const sizeLabelsRef = useRef<ModelSizeLabelsHandle>(null);
+    useImperativeHandle(
+        handleRef,
+        () => ({
+            capturePicture: (options) => {
+                const picture = capturePicture(options);
+                if (picture && options.sizes) sizeLabelsRef.current?.draw(picture);
+                return picture && options.transparent ? trimPicture(picture) : picture;
+            },
+        }),
+        [capturePicture]
+    );
 
     const fullScreenButtonRef = useRef<HTMLButtonElement>(null);
     const leaveFullScreen = useCallback(() => {
@@ -1317,6 +1330,7 @@ export default function ThreeDView({
                         cameraRef={cameraRef}
                         boundsRef={cameraBoundsRef}
                         onViewChangeRef={onViewChangeRef}
+                        handleRef={sizeLabelsRef}
                     />
                 )}
             </div>
