@@ -145,6 +145,8 @@ The result contains:
 - `colors`: target and predicted color, ΔE00, share and height for each image color.
 - `deltaE00`: average, median, p95 and the worst color.
 - `quality`, `optimizer`, `colorSeparation` and `printableDetail`.
+- `importantArea`: ΔE in the marked area and in the rest, before and after the marks, when an area is
+  used.
 - `swapPlan`, plus `multiHead.headSchedule` or `regionStacks` for those layouts.
 - `notices`: requested modes that fell back.
 - `instructions`: the print instructions text.

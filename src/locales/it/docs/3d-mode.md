@@ -135,7 +135,7 @@ Crea una lastra multimateriale anziché un rilievo a gradini, con la faccia in g
 
 ## Impostazioni ottimizzatore
 
-**Algoritmo**, **Priorità delle regioni**, **Dettaglio delle transizioni** e **Seme** regolano la corrispondenza, non la velocità della stampante. Vedi [Impostazioni ottimizzatore](auto-paint#optimizer-settings).
+**Algoritmo**, **Priorità delle regioni**, **Area importante**, **Dettaglio delle transizioni** e **Seme** regolano la corrispondenza, non la velocità della stampante. Vedi [Impostazioni ottimizzatore](auto-paint#optimizer-settings).
 
 ## Zone di transizione e affidabilità
 

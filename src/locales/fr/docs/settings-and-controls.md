@@ -50,7 +50,7 @@ La plupart des sections latérales peuvent être repliées par leur titre. Le re
 
 En 2D, **Ctrl+Z** (**Cmd+Z** sous macOS) annule une modification de l’image et **Ctrl+Maj+Z** (**Cmd+Maj+Z**) la rétablit. Sous Windows et Linux, **Ctrl+Y** la rétablit aussi. Ces raccourcis sont ignorés dans les champs modifiables, les boîtes de dialogue, les fenêtres contextuelles, les menus et les listes ouvertes, pendant le recadrage ou le traitement, ainsi qu’en 3D. Consultez [Raccourcis de l’historique 2D](image-adjustments#2d-history-shortcuts).
 
-Des touches seules fonctionnent aussi en 2D : **B** pour Pinceau, **E** pour Gomme, **G** pour Remplissage, **T** pour Texte, **I** pour prélever une couleur, **C** pour Recadrer, **[** et **]** pour la taille de l’outil et **0** pour ajuster l’image à la vue. Appuyez sur **?**, ou sur le bouton point d’interrogation de l’en-tête, pour la liste de tous les raccourcis.
+Des touches seules fonctionnent aussi en 2D : **B** pour Pinceau, **E** pour Gomme, **G** pour Remplissage, **T** pour Texte, **I** pour prélever une couleur, **C** pour Recadrer, **M** pour marquer la zone importante, **[** et **]** pour la taille de l’outil et **0** pour ajuster l’image à la vue. Appuyez sur **?**, ou sur le bouton point d’interrogation de l’en-tête, pour la liste de tous les raccourcis.
 
 ## Accélération WebAssembly expérimentale
 
@@ -84,6 +84,7 @@ Les paramètres de peinture automatique sont conservés entre sessions, notammen
 - La couche de base et le filament caché. Un filament de base supprimé revient à Aucune, et un filament caché supprimé revient à Auto.
 - L’algorithme d’optimisation et sa graine.
 - La priorité régionale.
+- Intensité de la zone importante. Les marques elles-mêmes appartiennent à l’image et à son projet.
 
 Les profils sont distincts de cet état mémorisé. Utilisez-les pour disposer de jeux de filaments nommés que vous pouvez charger, importer ou exporter.
 

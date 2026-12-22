@@ -135,7 +135,7 @@ Erzeuge eine Mehrmaterialplatte statt eines Stufenreliefs, entweder mit Bildseit
 
 ## Optimierungseinstellungen
 
-**Algorithmus**, **Bereichspriorität**, **Übergangsdetail** und **Startwert** steuern die Farbabstimmung, nicht die Druckgeschwindigkeit. Siehe [Optimierungseinstellungen](auto-paint#optimizer-settings).
+**Algorithmus**, **Bereichspriorität**, **Wichtiger Bereich**, **Übergangsdetail** und **Startwert** steuern die Farbabstimmung, nicht die Druckgeschwindigkeit. Siehe [Optimierungseinstellungen](auto-paint#optimizer-settings).
 
 ## Übergangszonen und Zuverlässigkeit
 

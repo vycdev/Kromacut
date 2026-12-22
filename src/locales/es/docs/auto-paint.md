@@ -167,12 +167,22 @@ _Pesos y opciones esquemáticos, no colores medidos ni cantidades exactas de cap
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Algoritmo** | **Rápido:** búsqueda menor y más rápida. **Equilibrado:** predeterminado general. **Exhaustivo:** refinamiento más profundo con varios inicios. **Profundo:** búsqueda más amplia y costosa. **Orden base exacto:** enumera órdenes aplicables sin repetición. |
 | **Prioridad regional** | **Uniforme:** igual peso por píxel. **Centro:** favorece colores centrales. **Bordes:** favorece colores periféricos. Cambia prioridades, no recorte ni extrusión. |
+| **Zona importante** | **Marcar en 2D** abre la herramienta para marcar lo que debe coincidir mejor. El control deslizante fija cuánto cuentan las marcas, un 50 % de forma predeterminada. Consulta [Zona importante](#important-area). |
 | **Detalle de transición** | **Compacto (80 %)**, **Detallado (90 %, defecto)** y **Máximo (95 %)** fijan opacidades finales. Valores mayores permiten transiciones más altas y más colores intermedios, sujetos a convergencia anticipada y límite de altura. |
 | **Semilla (opcional)** | **Automática** usa una semilla estable derivada de las entradas. Introduce un entero para comparar otra búsqueda determinista; vacía para recuperar automática. No es un deslizador de calidad. |
 
 El detalle afecta a las transiciones superiores, no a la exigencia de fundación opaca. No aumenta resolución ni reduce ancho de línea. Los colores añadidos pueden no ayudar a esta imagen.
 
 Con la misma semilla, los niveles heurísticos superiores conservan el mejor resultado del inferior. Sigue siendo optimización de predicciones. El orden base exacto comprueba 109 600 órdenes no vacíos con ocho filamentos y 986 409 con nueve. Las repeticiones usan refinamiento separado, no una demostración exhaustiva de todos los apilamientos repetidos.
+
+## Zona importante
+
+Marca una cara o un texto [en 2D](loading-images#mark-the-important-area) y la pintura automática dará preferencia a los colores de esa zona. Los píxeles marcados se reparten el porcentaje del control deslizante y toda la imagen se reparte el resto, así que una marca pequeña cuenta tanto como una grande. Con más filamentos las marcas consiguen más; con solo dos rara vez cambian algo.
+
+Con **Correspondencia de colores mejorada** activada, la pintura automática planifica una vez sin las marcas y otra con ellas. Solo usa el segundo plan si la zona marcada se acerca más. **Resultados** muestra ambos valores para la zona marcada y para el resto de la imagen, y así ves lo que pierde el resto. Las marcas cuentan por color: una pared del mismo color que una cara cambia con ella.
+
+- Los modelos normales y **Pintura plana** necesitan **Correspondencia de colores mejorada**. Sin ella, el brillo decide las capas y las marcas no cambian nada.
+- **Pilas por región** y **Modo multicabezal** usan las marcas con ella o sin ella. Ahí **Resultados** sigue comparando la secuencia compartida y, en raras ocasiones, la zona marcada puede quedar algo peor.
 
 ## Vista de resultados
 
@@ -181,6 +191,7 @@ Cuando la Pintura automática termina el cálculo, el panel derecho muestra un s
 | Sección | Qué muestra |
 | ------- | ----------- |
 | **Resumen** | Lo bien que coinciden los colores y si están calibrados, además del ΔE medio, la certeza y la altura de la pila. |
+| **Zona importante** | Aparece cuando hay una parte de la imagen marcada: ΔE medio en la zona marcada y en el resto de la imagen, sin las marcas y con ellas. |
 | **Siguiente paso** | Qué hacer a continuación: imprimir una Prueba de paleta para los colores simulados más grandes, completar una prueba de validación o probar otro filamento. **Sugerir el siguiente filamento** también está aquí. |
 | **Colores** | Cada color de la imagen junto a su color de impresión previsto, su ΔE, el origen de la predicción y su proporción de la imagen. El peor color va marcado. Ordena la lista por **Mayor área** o **Peor coincidencia**. |
 | **Típico** / **Percentil 95** / **Peor** | **Típico** es la mediana de ΔE por área de imagen. Como mucho, el 5 % del área de la imagen con predicción está peor que el **Percentil 95**. **Peor** es el peor color individual. |

@@ -135,7 +135,7 @@ Crie placa multimaterial em vez de relevo, de face para baixo com suporte ou par
 
 ## Definições do otimizador
 
-**Algoritmo**, **Prioridade regional**, **Detalhe de transição** e **Semente** ajustam correspondência, não velocidade de impressão. Consulte [Definições do otimizador](auto-paint#optimizer-settings).
+**Algoritmo**, **Prioridade regional**, **Zona importante**, **Detalhe de transição** e **Semente** ajustam correspondência, não velocidade de impressão. Consulte [Definições do otimizador](auto-paint#optimizer-settings).
 
 ## Zonas de transição e confiança
 

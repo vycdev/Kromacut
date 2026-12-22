@@ -167,12 +167,22 @@ _Pesi e scelte schematici, non colori misurati o conteggi esatti degli strati. L
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Algoritmo** | **Veloce:** ricerca più limitata e veloce. **Bilanciato:** predefinito per uso generale. **Accurato:** affinamento più profondo con più punti di partenza. **Approfondito:** ricerca più ampia e costosa. **Ordine base esatto:** enumera gli ordini applicabili senza ripetizioni. |
 | **Priorità delle regioni** | **Uniforme:** uguale peso per tutti i pixel. **Ponderata al centro:** favorisce i colori vicino al centro. **Ponderata ai bordi:** favorisce i colori vicino ai bordi dell’immagine. Modifica le priorità della corrispondenza, non il ritaglio o l’estrusione. |
+| **Area importante** | **Segna in 2D** apre lo strumento che segna ciò che deve corrispondere meglio. Il cursore imposta quanto contano i segni, 50% come impostazione predefinita. Vedi [Area importante](#important-area). |
 | **Dettaglio delle transizioni** | **Compatto (80%)**, **Dettagliato (90%, predefinito)**, **Massimo (95%)** impostano i punti finali di opacità delle transizioni. Valori superiori consentono transizioni più alte e più colori intermedi stampabili, salvo convergenza anticipata e limite di altezza. |
 | **Seme (facoltativo)** | **Automatico** usa un seme stabile ricavato dai dati in ingresso. Inserisci un intero per confrontare una ricerca deterministica diversa; svuota il campo per ripristinare Automatico. Non è un cursore della qualità. |
 
 Il dettaglio delle transizioni influenza le transizioni superiori dei materiali, non il requisito della base opaca. Non aumenta la risoluzione dell’immagine e non restringe la larghezza della linea. I colori di transizione aggiunti potrebbero non aiutare l’immagine attuale.
 
 A parità di seme, i livelli euristici superiori conservano il risultato migliore del livello inferiore. Resta comunque un’ottimizzazione di previsioni. Ordine base esatto controlla 109.600 ordini non vuoti con otto filamenti e 986.409 con nove. Le ripetizioni usano un affinamento separato, non una verifica esaustiva di ogni pila con ripetizioni.
+
+## Area importante
+
+Segna un volto o una scritta [in 2D](loading-images#mark-the-important-area) e la pittura automatica favorisce i colori in quel punto. I pixel segnati si dividono la percentuale del cursore e tutta l’immagine si divide il resto, quindi un segno piccolo conta quanto uno grande. Con più filamenti i segni ottengono di più; con soli due cambiano raramente qualcosa.
+
+Con **Corrispondenza colori avanzata** attiva, la pittura automatica pianifica una volta senza i segni e una volta con i segni. Usa il secondo piano solo se l’area segnata si avvicina di più. **Risultati** mostra entrambi i valori per l’area segnata e per il resto dell’immagine, così vedi quanto perde il resto. I segni contano per colore: una parete dello stesso colore di un volto cambia insieme a esso.
+
+- I modelli normali e **Pittura piatta** richiedono **Corrispondenza colori avanzata**. Senza, è la luminosità a decidere gli strati e i segni non cambiano nulla.
+- **Pile per regione** e **Modalità multi-testa** usano i segni con o senza di essa. Lì **Risultati** confronta comunque la sequenza condivisa e, in rari casi, l’area segnata può risultare un po’ peggiore.
 
 ## Vista dei risultati
 
@@ -181,6 +191,7 @@ Dopo il calcolo della pittura automatica, il riquadro destro mostra un selettore
 | Sezione | Contenuto |
 | ------- | --------- |
 | **Riepilogo** | Quanto corrispondono i colori e se sono calibrati, oltre a ΔE medio, certezza e altezza della pila. |
+| **Area importante** | Compare quando una parte dell’immagine è segnata: ΔE medio nell’area segnata e nel resto dell’immagine, senza e con i segni. |
 | **Passo successivo** | Cosa fare dopo: stampare una prova di tavolozza per i colori simulati più estesi, completare una prova di convalida o provare un altro filamento. Qui si trova anche **Suggerisci il prossimo filamento**. |
 | **Colori** | Ogni colore dell’immagine accanto al colore di stampa previsto, con il suo ΔE, l’origine della previsione e la sua quota dell’immagine. Il colore peggiore è contrassegnato. Ordina l’elenco per **Area maggiore** o **Scarto maggiore**. |
 | **Tipico** / **95° percentile** / **Peggiore** | **Tipico** è il ΔE mediano ponderato per area dell’immagine. Al massimo il 5% dell’area dell’immagine con una previsione è peggiore del **95° percentile**. **Peggiore** è il singolo colore peggiore. |

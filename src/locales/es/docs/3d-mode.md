@@ -135,7 +135,7 @@ Crea una placa multimaterial en lugar de relieve, boca abajo con soporte transpa
 
 ## Ajustes del optimizador
 
-**Algoritmo**, **Prioridad regional**, **Detalle de transición** y **Semilla** ajustan la correspondencia, no la velocidad de impresión. Consulta [Ajustes del optimizador](auto-paint#optimizer-settings).
+**Algoritmo**, **Prioridad regional**, **Zona importante**, **Detalle de transición** y **Semilla** ajustan la correspondencia, no la velocidad de impresión. Consulta [Ajustes del optimizador](auto-paint#optimizer-settings).
 
 ## Zonas de transición y confianza
 

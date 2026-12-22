@@ -135,7 +135,7 @@ Créez une plaque multimatériau plutôt qu’un relief en paliers, soit face ve
 
 ## Paramètres d’optimisation
 
-**Algorithme**, **Priorité régionale**, **Détail des transitions** et **Graine** règlent la correspondance, pas la vitesse de l’imprimante. Consultez [Paramètres d’optimisation](auto-paint#optimizer-settings).
+**Algorithme**, **Priorité régionale**, **Zone importante**, **Détail des transitions** et **Graine** règlent la correspondance, pas la vitesse de l’imprimante. Consultez [Paramètres d’optimisation](auto-paint#optimizer-settings).
 
 ## Zones de transition et confiance
 

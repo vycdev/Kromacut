@@ -14,7 +14,7 @@ import {
 } from '../lib/multiHeadBuild';
 import { autoPaintResultMatchesSliceGrid, autoPaintToSliceHeights } from '../lib/autoPaint';
 import { DEFAULT_BUILD_SETTINGS } from '../lib/buildSettings';
-import { sameBuildRequest, sameNumbers } from '../lib/buildFreshness';
+import { sameBuildRequest, sameRoutedArea, sameNumbers } from '../lib/buildFreshness';
 import { useBuildSettings } from '../hooks/useBuildSettings';
 import { useProfileManager } from '../hooks/useProfileManager';
 import { useColorSlicing } from '../hooks/useColorSlicing';
@@ -763,6 +763,11 @@ export default function ThreeDControls({
             ? builtState.autoPaintResult?.finalStack?.fingerprint
             : undefined;
     const currentResultFingerprint = autoPaintResult?.finalStack?.fingerprint;
+    const sameArea = sameRoutedArea(
+        settings,
+        builtState?.autoPaintResult?.importantArea,
+        autoPaintResult?.importantArea
+    );
     // Nothing changed since the build, so downloading it is the next step instead of building.
     const downloadsModel =
         !!onDownload3mf &&
@@ -774,6 +779,7 @@ export default function ThreeDControls({
             ? !isAwaitingStart &&
               builtResultFingerprint !== undefined &&
               builtResultFingerprint === currentResultFingerprint &&
+              sameArea &&
               builtFillerId === resolvedFillerId
             : sameNumbers(builtState.colorSliceHeights, colorSliceHeights) &&
               sameNumbers(builtState.colorOrder, colorOrder));
@@ -788,6 +794,7 @@ export default function ThreeDControls({
             !!builtState &&
             (builtResultFingerprint === undefined ||
                 builtResultFingerprint !== currentResultFingerprint ||
+                !sameArea ||
                 builtFillerId !== resolvedFillerId),
         canRebuild: !buildDisabled && !(paintMode === 'autopaint' && isAwaitingStart),
     };

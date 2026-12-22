@@ -6,6 +6,7 @@ All notable changes to Kromacut are documented in this file.
 
 ### Added
 
+- **Important area.** Mark a face or lettering on the 2D image with the new marker tool (**M**), and Auto-paint favors the colors there. A slider sets how much the marks count, and Results shows the match in the marked area and in the rest of the picture. Marks never change the picture, can be undone, follow crops, borders and resizing, and are saved in projects. The command line has `--important-area` and `--important-strength`. Standard builds and Flat Paint need Enhanced color matching for it. (#451)
 - **Print bed.** The 3D model now lies on a 10 mm grid, seen from the front and filling the pane. **Fit model in view** returns to that view after rotating or zooming. Exports are unchanged.
 - **Play layers.** Layer preview can build the print up one layer at a time. It also shows the layer number and the filament printing it.
 - **2D image beside the model.** A small picture of the edited image sits next to the 3D model for comparison. It can be hidden, and starts hidden on phones.

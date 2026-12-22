@@ -50,7 +50,7 @@ Most sidebar sections can be collapsed by their headings. Collapsing hides contr
 
 In 2D, **Ctrl+Z** (**Cmd+Z** on macOS) undoes and **Ctrl+Shift+Z** (**Cmd+Shift+Z**) redoes an image edit. On Windows and Linux, **Ctrl+Y** also redoes. The shortcuts are ignored in editable fields, dialogs, popovers, menus and open lists, while cropping, during processing, and in 3D. See [2D history shortcuts](image-adjustments#2d-history-shortcuts).
 
-Single keys work in 2D too: **B** for Brush, **E** for Eraser, **G** for Fill, **T** for Text, **I** to pick a color, **C** for Crop, **[** and **]** for the tool size, and **0** to fit the image. Press **?**, or the question mark button in the header, for a list of all shortcuts.
+Single keys work in 2D too: **B** for Brush, **E** for Eraser, **G** for Fill, **T** for Text, **I** to pick a color, **C** for Crop, **M** to mark the important area, **[** and **]** for the tool size, and **0** to fit the image. Press **?**, or the question mark button in the header, for a list of all shortcuts.
 
 ## Experimental WebAssembly acceleration
 
@@ -84,6 +84,7 @@ Auto-paint settings are preserved across sessions, including:
 - Base layer and Filler. A deleted base filament falls back to None, and a deleted filler to Auto.
 - Optimizer algorithm and seed.
 - Region priority.
+- Important area strength. The marks themselves belong to the image and its project.
 
 Profiles are separate from this remembered state. Use profiles when you want named filament sets that can be loaded, imported, or exported.
 

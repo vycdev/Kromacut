@@ -167,12 +167,22 @@ _Schematische Gewichte und Optionen, keine gemessenen Farben oder exakten Schich
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Algorithmus** | **Schnell:** engere, schnellere Suche. **Ausgewogen:** allgemeiner Standard. **Gründlich:** tiefere Verfeinerung von mehreren Startpunkten. **Tief:** breitere, aufwendigere Suche. **Exakte Grundreihenfolge:** zutreffende Reihenfolgen ohne Wiederholung vollständig durchgehen. |
 | **Bereichspriorität** | **Gleichmäßig:** gleiches Pixelgewicht. **Mitte stärker gewichten:** Farben nahe der Mitte bevorzugen. **Ränder stärker gewichten:** Farben nahe den Bildrändern bevorzugen. Ändert Zuordnungsprioritäten, nicht Zuschnitt oder Extrusion. |
+| **Wichtiger Bereich** | **In 2D markieren** öffnet das Werkzeug, mit dem du markierst, was am besten passen soll. Der Regler legt fest, wie stark die Markierung zählt, standardmäßig 50 %. Siehe [Wichtiger Bereich](#important-area). |
 | **Übergangsdetail** | **Kompakt (80 %)**, **Detailliert (90 %, Standard)** und **Maximum (95 %)** legen Deckkraft-Endpunkte der Übergänge fest. Höhere Werte erlauben höhere Übergänge und mehr druckbare Zwischenfarben, begrenzt durch frühe Konvergenz und Höhenlimit. |
 | **Startwert (optional)** | **Automatisch** verwendet einen stabilen, aus den Eingaben abgeleiteten Startwert. Gib eine Ganzzahl ein, um eine andere deterministische Suche zu vergleichen; leere das Feld für Automatisch. Kein Qualitätsregler. |
 
 Übergangsdetail beeinflusst obere Materialübergänge, nicht die erforderliche deckende Grundlage. Es erhöht weder die Bildauflösung noch verringert es die Linienbreite. Zusätzliche Übergangsfarben müssen dem aktuellen Bild nicht helfen.
 
 Bei gleichem Startwert behalten höhere heuristische Stufen das beste Ergebnis der niedrigeren Stufe bei. Es bleibt dennoch eine Optimierung von Vorhersagen. Exakte Grundreihenfolge prüft bei acht Filamenten 109.600 nichtleere Reihenfolgen, bei neun 986.409. Wiederholungen verwenden eine separate Verfeinerung, keinen vollständigen Beweis über jeden wiederholten Stapel.
+
+## Wichtiger Bereich
+
+Markiere ein Gesicht oder eine Beschriftung [in 2D](loading-images#mark-the-important-area), und die Autofärbung bevorzugt die Farben dort. Die markierten Pixel teilen sich den Prozentsatz am Regler und das ganze Bild den Rest, sodass eine kleine Markierung so viel zählt wie eine große. Mit mehr Filamenten bewirken Markierungen mehr; mit nur zwei ändern sie selten etwas.
+
+Ist **Verbesserte Farbabstimmung** eingeschaltet, plant die Autofärbung einmal ohne und einmal mit den Markierungen. Der zweite Plan gilt nur, wenn der markierte Bereich näher herankommt. Unter **Ergebnisse** stehen beide Werte für den markierten Bereich und für den Rest des Bildes, damit du siehst, was der Rest dafür einbüßt. Markierungen zählen pro Farbe: Eine Wand in derselben Farbe wie ein Gesicht ändert sich mit.
+
+- Normale Modelle und **Flachdruck** brauchen **Verbesserte Farbabstimmung**. Ohne sie bestimmt die Helligkeit die Schichten, und Markierungen ändern nichts.
+- **Stapel pro Region** und **Mehrkopfmodus** nutzen die Markierungen mit und ohne sie. Unter **Ergebnisse** wird dann weiterhin die gemeinsame Abfolge verglichen, und in seltenen Fällen kann der markierte Bereich etwas schlechter ausfallen.
 
 ## Ergebnisansicht
 
@@ -181,6 +191,7 @@ Nach der Berechnung der Autofärbung zeigt der rechte Bereich einen Umschalter *
 | Abschnitt | Inhalt |
 | --------- | ------ |
 | **Zusammenfassung** | Wie gut die Farben übereinstimmen und ob sie kalibriert sind, außerdem durchschnittlicher ΔE, Sicherheit und Stapelhöhe. |
+| **Wichtiger Bereich** | Erscheint, sobald ein Teil des Bildes markiert ist: durchschnittliches ΔE im markierten Bereich und im Rest des Bildes, ohne und mit Markierung. |
 | **Nächster Schritt** | Was als Nächstes zu tun ist: eine Palettenprobe für die größten simulierten Farben drucken, eine Validierungsprobe abschließen oder ein anderes Filament ausprobieren. Auch **Nächstes Filament empfehlen** befindet sich hier. |
 | **Farben** | Jede Bildfarbe neben ihrer vorhergesagten Druckfarbe, mit ΔE, Herkunft der Vorhersage und Bildanteil. Die schlechteste Farbe ist markiert. Sortiere die Liste nach **Größte Fläche** oder **Größte Abweichung**. |
 | **Typisch** / **95. Perzentil** / **Schlechtester Wert** | **Typisch** ist der flächengewichtete Median-ΔE des Bildes. Höchstens 5 % der Bildfläche mit Vorhersage sind schlechter als das **95. Perzentil**. **Schlechtester Wert** ist die einzelne schlechteste Farbe. |

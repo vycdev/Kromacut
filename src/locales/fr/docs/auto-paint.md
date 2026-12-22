@@ -167,12 +167,22 @@ _Poids et choix schématiques, pas des couleurs mesurées ni des nombres de couc
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Algorithme** | **Rapide :** recherche plus étroite et rapide. **Équilibré :** défaut polyvalent. **Approfondi :** raffinement plus profond à départs multiples. **Intensif :** recherche plus large et coûteuse. **Ordre de base exact :** énumère les ordres applicables sans répétition. |
 | **Priorité régionale** | **Uniforme :** poids égal des pixels. **Centre prioritaire :** favorise les couleurs près du centre. **Bords prioritaires :** favorise les couleurs près des bords. Change les priorités de correspondance, pas le recadrage ou l’extrusion. |
+| **Zone importante** | **Marquer en 2D** ouvre l’outil qui marque ce qui doit être le plus fidèle. Le curseur règle le poids des marques, 50 % par défaut. Voir [Zone importante](#important-area). |
 | **Détail des transitions** | **Compact (80 %)**, **Détaillé (90 %, par défaut)** et **Maximum (95 %)** définissent les opacités finales des transitions. Les valeurs élevées permettent des transitions plus hautes et davantage de couleurs intermédiaires imprimables, selon la convergence anticipée et la limite de hauteur. |
 | **Graine (facultative)** | **Automatique** utilise une graine stable dérivée des entrées. Saisissez un entier pour comparer une autre recherche déterministe ; videz pour revenir à l’automatique. Ce n’est pas un curseur de qualité. |
 
 Le détail des transitions affecte les transitions des matériaux supérieurs, pas l’exigence de fondation opaque. Il n’augmente pas la résolution et ne réduit pas la largeur de ligne. Les couleurs de transition ajoutées peuvent ne pas aider l’image actuelle.
 
 À graine identique, les niveaux heuristiques supérieurs conservent le meilleur résultat du niveau inférieur. Cela reste une optimisation de prédictions. L’ordre de base exact vérifie 109 600 ordres non vides à huit filaments et 986 409 à neuf. Les répétitions utilisent un raffinement séparé, pas une preuve exhaustive de chaque empilement répété.
+
+## Zone importante
+
+Marquez un visage ou un texte [en 2D](loading-images#mark-the-important-area) et la peinture automatique privilégie les couleurs de cette zone. Les pixels marqués se partagent le pourcentage du curseur et toute l’image se partage le reste : une petite marque compte donc autant qu’une grande. Avec plus de filaments, les marques ont plus d’effet ; avec deux seulement, elles changent rarement quelque chose.
+
+Lorsque **Correspondance des couleurs améliorée** est activée, la peinture automatique planifie une fois sans les marques et une fois avec. Elle n’utilise le second plan que si la zone marquée devient plus fidèle. **Résultats** affiche les deux valeurs pour la zone marquée et pour le reste de l’image, ce qui montre ce que le reste y perd. Les marques comptent par couleur : un mur de la même couleur qu’un visage change avec lui.
+
+- Les modèles standard et **Peinture à plat** ont besoin de **Correspondance des couleurs améliorée**. Sans elle, la luminosité fixe les couches et les marques ne changent rien.
+- **Empilements par région** et **Mode multi-têtes** utilisent les marques avec ou sans elle. **Résultats** y compare toujours la séquence partagée et, dans de rares cas, la zone marquée peut être un peu moins fidèle.
 
 ## Vue des résultats
 
@@ -181,6 +191,7 @@ Une fois la peinture automatique calculée, le volet de droite affiche un sélec
 | Section | Contenu |
 | ------- | ------- |
 | **Résumé** | La qualité de la correspondance des couleurs et leur étalonnage, plus le ΔE moyen, la certitude et la hauteur de l’empilement. |
+| **Zone importante** | Affichée dès qu’une partie de l’image est marquée : ΔE moyen dans la zone marquée et dans le reste de l’image, sans et avec les marques. |
 | **Étape suivante** | Que faire ensuite : imprimer une épreuve de palette pour les plus grandes couleurs simulées, terminer une épreuve de validation ou essayer un autre filament. **Suggérer le prochain filament** se trouve aussi ici. |
 | **Couleurs** | Chaque couleur de l’image à côté de la couleur d’impression prédite, avec son ΔE, l’origine de la prédiction et sa part de l’image. La couleur la moins fidèle est signalée. Triez la liste par **Plus grande surface** ou **Plus grand écart**. |
 | **Typique** / **95e centile** / **Pire** | **Typique** est le ΔE médian pondéré par la surface de l’image. Au plus 5 % de la surface de l’image ayant une prédiction sont moins bons que le **95e centile**. **Pire** est la couleur la moins fidèle. |

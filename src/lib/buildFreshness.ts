@@ -1,4 +1,4 @@
-import type { BuildSettings } from '../types/index.ts';
+import type { BuildSettings, ImportantAreaMatch } from '../types/index.ts';
 
 /**
  * Settings that shape a build beside the Auto-paint result. The result's fingerprint covers the
@@ -39,6 +39,22 @@ export function sameBuildRequest(built: BuildSettings, current: BuildSettings): 
                 // These route by the marked area's weight even when the shared stack is unchanged.
                 (!(current.regionStacks || current.multiHeadMode) ||
                     same('importantAreaStrength'))))
+    );
+}
+
+/**
+ * Whether a build routed for the same important area. The shared stack can stay the same while
+ * Per-region stacks and Multi-head route colors by the marks, which its fingerprint doesn't show;
+ * another area gives another match.
+ */
+export function sameRoutedArea(
+    settings: Pick<BuildSettings, 'regionStacks' | 'multiHeadMode'>,
+    built: ImportantAreaMatch | undefined,
+    current: ImportantAreaMatch | undefined
+): boolean {
+    return (
+        !(settings.regionStacks || settings.multiHeadMode) ||
+        JSON.stringify(built) === JSON.stringify(current)
     );
 }
 

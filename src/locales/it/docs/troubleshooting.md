@@ -60,6 +60,7 @@ Cause comuni:
 - **Altezza massima** comprime troppo.
 - Serve **Corrispondenza colori avanzata**.
 - Il soggetto importante è al centro o ai bordi, ma **Priorità regione** è **Uniforme**.
+- Il soggetto importante occupa poco spazio nell’immagine. [Segnalo](loading-images#mark-the-important-area) perché i suoi colori contino di più.
 
 Calibra e apri **Risultati** per trovare indizi: l’elenco **Colori** mostra quali colori non corrispondono e **Passo successivo** indica cosa stampare o aggiungere.
 
