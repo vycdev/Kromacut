@@ -66,6 +66,8 @@ Gespeicherte Einstellungen gehören lokal zum aktuellen Browser und zur Website 
 
 Filamentprofile mit ihren Kalibrierungs- und Erscheinungsdaten liegen im größeren IndexedDB-Speicher des Browsers statt in den wenigen Megabyte des gewöhnlichen Website-Speichers. Profile aus früheren Versionen werden beim ersten Öffnen dieser Version automatisch und unverändert dorthin verschoben. Ist IndexedDB nicht verfügbar, etwa in manchen privaten Fenstern, bleiben Profile im gewöhnlichen Website-Speicher, wo sehr große Kalibrierungssätze möglicherweise nicht gespeichert werden können. Auch die Wiederherstellungskopie des Arbeitsbilds liegt in IndexedDB; siehe [Rückgängig, Herunterladen und Leeren](loading-images#undo-download-and-clear).
 
+**Deine Daten** in den Einstellungen zeigt, wie viel Kromacut ungefähr in diesem Browser oder der Desktop-App speichert. **Löschen…** entfernt alles: das geöffnete Bild mit seinen Rückgängig-Schritten, Filamentprofile samt Kalibrierung, eigene Paletten, die aktuellen Filamente und alle Einstellungen. Vorher kannst du Projekt, Profile und Paletten als Dateien speichern und später wieder importieren. Schließe vor dem Löschen andere Kromacut-Tabs, denn ein offener Tab kann seine Arbeit erneut speichern. Gespeicherte und exportierte Dateien bleiben erhalten, ebenso die Slicer-Auswahl und die Diagnosedateien der Desktop-App.
+
 ## Gespeicherter Zustand der Autofärbung
 
 Die Einstellungen der Autofärbung bleiben sitzungsübergreifend erhalten, darunter:

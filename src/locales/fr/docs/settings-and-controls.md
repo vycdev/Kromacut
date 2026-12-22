@@ -66,6 +66,8 @@ Les paramètres mémorisés sont locaux au navigateur/site actuel ou à l’appl
 
 Les profils de filament, avec leurs données de calibration et d’apparence, sont conservés dans le stockage IndexedDB du navigateur, bien plus grand que les quelques mégaoctets du stockage ordinaire du site. Les profils enregistrés par les versions précédentes y sont déplacés automatiquement, sans modification, à la première ouverture de cette version. Si IndexedDB n’est pas disponible, comme dans certaines fenêtres privées, les profils restent dans le stockage ordinaire du site, où de très grands jeux de calibration peuvent ne pas s’enregistrer. La copie de récupération de l’image de travail est aussi conservée dans IndexedDB ; voir [Annuler, télécharger et vider](loading-images#undo-download-and-clear).
 
+**Vos données**, dans les paramètres, indique environ combien Kromacut enregistre dans ce navigateur ou l’application de bureau. **Supprimer…** efface tout : l’image ouverte et ses étapes d’annulation, les profils de filaments avec leur étalonnage, les palettes personnalisées, les filaments actuels et tous les paramètres. Vous pouvez d’abord enregistrer le projet, les profils et les palettes dans des fichiers, puis les importer plus tard. Fermez les autres onglets Kromacut avant de supprimer, car un onglet ouvert peut réenregistrer son travail. Les fichiers enregistrés ou exportés sont conservés, tout comme le choix du slicer et les fichiers de diagnostic de l’application de bureau.
+
 ## État de peinture automatique enregistré
 
 Les paramètres de peinture automatique sont conservés entre sessions, notamment :

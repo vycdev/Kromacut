@@ -66,6 +66,8 @@ Setările memorate sunt locale browserului/site-ului sau aplicației desktop cur
 
 Profilurile de filament, cu datele lor de calibrare și de aspect, sunt păstrate în spațiul IndexedDB al browserului, mult mai mare decât cei câțiva megaocteți ai spațiului obișnuit al site-ului. Profilurile salvate de versiunile anterioare sunt mutate acolo automat, nemodificate, la prima deschidere a acestei versiuni. Dacă IndexedDB nu este disponibil, ca în unele ferestre private, profilurile rămân în spațiul obișnuit al site-ului, unde seturile de calibrare foarte mari pot să nu se salveze. Copia de recuperare a imaginii de lucru este păstrată tot în IndexedDB; vezi [Anulare, descărcare și golire](loading-images#undo-download-and-clear).
 
+**Datele tale**, în setări, arată aproximativ cât stochează Kromacut în acest browser sau în aplicația desktop. **Șterge…** elimină totul: imaginea deschisă cu pașii ei de anulare, profilurile de filamente cu calibrarea lor, paletele personalizate, filamentele curente și toate setările. Înainte poți salva proiectul, profilurile și paletele în fișiere și le poți importa mai târziu. Închide celelalte file Kromacut înainte de ștergere, deoarece o filă deschisă își poate salva din nou munca. Fișierele salvate sau exportate rămân, la fel și alegerea slicerului și fișierele de diagnosticare ale aplicației desktop.
+
 ## Starea salvată a colorării automate
 
 Setările colorării automate sunt păstrate între sesiuni, inclusiv:

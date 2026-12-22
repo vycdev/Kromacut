@@ -55,6 +55,21 @@
         "wasmDescription": "使用更快的 WebAssembly 内核运行去抖色和减色（“减少颜色”中的“应用”）。结果完全相同；无法加载时改用标准版本。",
         "wasmEnable": "启用实验性 WebAssembly 加速"
     },
+    "yourData": {
+        "title": "本地数据",
+        "size": "此设备上 {{size}}",
+        "delete": "删除…",
+        "confirmTitle": "删除 Kromacut 的所有数据？",
+        "confirmDescription": "之后 Kromacut 会像首次使用一样启动。此操作无法撤销。请先关闭其他 Kromacut 标签页。",
+        "image": "打开的图像及其撤销步骤",
+        "profiles": "耗材配置（{{number}}）",
+        "palettes": "自定义调色板（{{number}}）",
+        "settings": "所有设置和当前耗材",
+        "save": "保存…",
+        "filesStay": "已保存或导出的文件会保留。",
+        "confirm": "全部删除",
+        "deleteFailed": "无法删除数据。请关闭其他 Kromacut 标签页后重试。"
+    },
     "diagnostics": {
         "title": "诊断",
         "description": "记录可重现的自动配色决策，以便排查问题。",

@@ -1376,6 +1376,7 @@ function App(): React.ReactElement | null {
             <div className="box-border text-inherit font-sans flex flex-col flex-1 min-w-0 max-w-full min-h-0 h-screen w-full">
                 <Header
                     modeTabs={modeTabs}
+                    saveProject={imageCanvas && !projectBlocked ? saveProject : undefined}
                     project={phone ? undefined : projectMenu}
                     notifications={notifications}
                     docsOpen={docsOpen}

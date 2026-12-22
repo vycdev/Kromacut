@@ -55,6 +55,21 @@
     "wasmDescription": "Exécute le détramage et la réduction des couleurs (Appliquer dans « Réduire les couleurs ») avec des noyaux WebAssembly plus rapides. Les résultats sont identiques ; s’ils ne peuvent pas être chargés, la version standard s’exécute.",
     "wasmEnable": "Activer l’accélération WebAssembly expérimentale"
   },
+  "yourData": {
+    "title": "Vos données",
+    "size": "{{size}} sur cet appareil",
+    "delete": "Supprimer…",
+    "confirmTitle": "Supprimer toutes les données de Kromacut ?",
+    "confirmDescription": "Kromacut redémarre ensuite comme neuf. Cette action est irréversible. Fermez d’abord les autres onglets Kromacut.",
+    "image": "Image ouverte et ses étapes d’annulation",
+    "profiles": "Profils de filaments ({{number}})",
+    "palettes": "Palettes personnalisées ({{number}})",
+    "settings": "Tous les paramètres et les filaments actuels",
+    "save": "Enregistrer…",
+    "filesStay": "Les fichiers enregistrés ou exportés sont conservés.",
+    "confirm": "Tout supprimer",
+    "deleteFailed": "Impossible de supprimer les données. Fermez les autres onglets Kromacut et réessayez."
+  },
   "diagnostics": {
     "title": "Diagnostic",
     "description": "Enregistrez les décisions reproductibles de la peinture automatique pour les analyser.",
