@@ -288,6 +288,7 @@
         "exitFullScreen": "পূর্ণ স্ক্রিন থেকে বেরোন",
         "previousLayer": "এক স্তর পিছনে",
         "nextLayer": "এক স্তর সামনে",
+        "singleLayer": "একবারে একটি স্তর দেখান",
         "enlargeImage": "2D ছবি বড় করুন",
         "closeImage": "2D ছবি বন্ধ করুন"
     },

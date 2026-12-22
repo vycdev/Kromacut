@@ -312,6 +312,7 @@
     "exitFullScreen": "Salir de pantalla completa",
     "previousLayer": "Una capa atrás",
     "nextLayer": "Una capa adelante",
+    "singleLayer": "Mostrar una sola capa",
     "enlargeImage": "Ampliar la imagen 2D",
     "closeImage": "Cerrar la imagen 2D"
   },

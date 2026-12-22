@@ -312,6 +312,7 @@
     "exitFullScreen": "Quitter le plein écran",
     "previousLayer": "Une couche en arrière",
     "nextLayer": "Une couche en avant",
+    "singleLayer": "Afficher une seule couche",
     "enlargeImage": "Agrandir l’image 2D",
     "closeImage": "Fermer l’image 2D"
   },

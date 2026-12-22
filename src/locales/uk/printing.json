@@ -336,6 +336,7 @@
     "exitFullScreen": "Вийти з повного екрана",
     "previousLayer": "На шар назад",
     "nextLayer": "На шар уперед",
+    "singleLayer": "Показувати лише один шар",
     "enlargeImage": "Збільшити 2D-зображення",
     "closeImage": "Закрити 2D-зображення"
   },

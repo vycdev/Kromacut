@@ -288,6 +288,7 @@
         "exitFullScreen": "पूर्ण स्क्रीन से बाहर निकलें",
         "previousLayer": "एक परत पीछे",
         "nextLayer": "एक परत आगे",
+        "singleLayer": "एक बार में एक परत दिखाएँ",
         "enlargeImage": "2D छवि बड़ी करें",
         "closeImage": "2D छवि बंद करें"
     },

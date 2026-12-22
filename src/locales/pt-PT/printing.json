@@ -312,6 +312,7 @@
     "exitFullScreen": "Sair do ecrã inteiro",
     "previousLayer": "Uma camada para trás",
     "nextLayer": "Uma camada para a frente",
+    "singleLayer": "Mostrar só uma camada",
     "enlargeImage": "Ampliar a imagem 2D",
     "closeImage": "Fechar a imagem 2D"
   },

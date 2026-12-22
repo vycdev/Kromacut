@@ -171,7 +171,7 @@ View mode and simulated/physical choices are remembered. **Preview colors** appe
 
 ## Layer preview
 
-Drag the bottom bar's lower and upper handles to isolate a height range. Positions snap to the layer grid. Hover over material segments for start or swap information. **Play layers** stacks the print one layer at a time, and the bar names the current layer and its filament. The numbers under the bar are the layers where the filament changes. The arrows beside Play move one layer.
+Drag the bottom bar's lower and upper handles to isolate a height range. Positions snap to the layer grid. Hover over material segments for start or swap information. **Play layers** stacks the print one layer at a time, and the bar names the current layer and its filament. The numbers under the bar are the layers where the filament changes. The arrows beside Play move one layer. **Show one layer at a time**, at the end of the bar, hides every other layer; Play, the arrows and the handles then move through them.
 
 Focus either handle and use the arrow keys to move one printed layer at a time. Shift+arrow or Page Up/Down moves ten layers; Home/End moves to a range limit. The handles cannot cross.
 

@@ -312,6 +312,7 @@
     "exitFullScreen": "Ieși din ecranul complet",
     "previousLayer": "Un strat înapoi",
     "nextLayer": "Un strat înainte",
+    "singleLayer": "Arată un singur strat",
     "enlargeImage": "Mărește imaginea 2D",
     "closeImage": "Închide imaginea 2D"
   },

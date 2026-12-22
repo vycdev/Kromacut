@@ -312,6 +312,7 @@
     "exitFullScreen": "Esci da schermo intero",
     "previousLayer": "Uno strato indietro",
     "nextLayer": "Uno strato avanti",
+    "singleLayer": "Mostra un solo strato",
     "enlargeImage": "Ingrandisci l’immagine 2D",
     "closeImage": "Chiudi l’immagine 2D"
   },

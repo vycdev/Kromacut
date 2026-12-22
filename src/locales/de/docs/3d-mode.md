@@ -173,7 +173,7 @@ Ansichtsmodus und Auswahl simuliert/physisch werden gespeichert. **Vorschaufarbe
 
 ## Schichtvorschau
 
-Ziehe die unteren und oberen Griffe der unteren Leiste, um einen Höhenbereich einzeln zu betrachten. Positionen rasten am Schichtraster ein. Fahre über Materialsegmente, um Start- oder Wechselinformationen zu sehen. **Schichten abspielen** baut den Druck Schicht für Schicht auf, und die Leiste nennt die aktuelle Schicht und ihr Filament. Die Zahlen unter der Leiste sind die Schichten, in denen das Filament wechselt. Die Pfeile neben der Wiedergabe gehen eine Schicht weiter.
+Ziehe die unteren und oberen Griffe der unteren Leiste, um einen Höhenbereich einzeln zu betrachten. Positionen rasten am Schichtraster ein. Fahre über Materialsegmente, um Start- oder Wechselinformationen zu sehen. **Schichten abspielen** baut den Druck Schicht für Schicht auf, und die Leiste nennt die aktuelle Schicht und ihr Filament. Die Zahlen unter der Leiste sind die Schichten, in denen das Filament wechselt. Die Pfeile neben der Wiedergabe gehen eine Schicht weiter. **Nur eine Schicht zeigen** am Ende der Leiste blendet alle anderen Schichten aus; Wiedergabe, Pfeile und Griffe gehen sie dann durch.
 
 Fokussiere einen Griff und bewege ihn mit den Pfeiltasten um jeweils eine gedruckte Schicht. Umschalt+Pfeil oder Bild auf/ab bewegt ihn um zehn Schichten; Pos1/Ende springt zur Bereichsgrenze. Die Griffe können sich nicht kreuzen.
 
