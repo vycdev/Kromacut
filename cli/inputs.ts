@@ -27,6 +27,12 @@ import {
     type HeadlessAutoPaintSettings,
     type HeadlessPrintSettings,
 } from '../src/lib/headlessBuild.ts';
+import {
+    areaForSize,
+    areaFromMask,
+    IMPORTANT_AREA_STRENGTH,
+    type ImportantArea,
+} from '../src/lib/importantArea.ts';
 import { normalizeMaxFilamentsPerLayer } from '../src/lib/regionStacks.ts';
 import { scanImageSwatches } from '../src/lib/imageSwatches.ts';
 import {
@@ -51,6 +57,8 @@ export interface LoadedSource {
     image: RgbaImage;
     /** Present for `.kproj` inputs. */
     project?: ProjectState;
+    /** The important area marked in a `.kproj` input. */
+    importantArea?: ImportantArea;
 }
 
 export function isProjectPath(path: string): boolean {
@@ -60,7 +68,7 @@ export function isProjectPath(path: string): boolean {
 export async function loadProject(
     context: CommandContext,
     path: string
-): Promise<{ state: ProjectState; image: RgbaImage }> {
+): Promise<{ state: ProjectState; image: RgbaImage; importantArea?: ImportantArea }> {
     const bytes = await context.readBytes(path);
     let project;
     try {
@@ -77,14 +85,40 @@ export async function loadProject(
         );
     }
     const image = decodeImageBytes(new Uint8Array(await project.image.arrayBuffer()), path);
-    return { state: project.state, image };
+    return {
+        state: project.state,
+        image,
+        importantArea: areaForSize(project.area, image) ?? undefined,
+    };
+}
+
+/** An important area drawn as an image: every opaque pixel that isn't black is marked. */
+export async function loadImportantArea(
+    context: CommandContext,
+    path: string,
+    image: { width: number; height: number }
+): Promise<ImportantArea> {
+    const { data, width, height } = decodeImageBytes(await context.readBytes(path), path);
+    if (width !== image.width || height !== image.height) {
+        throw usage(
+            `--important-area: ${path} is ${width} × ${height} px, but the image is ${image.width} × ${image.height} px`
+        );
+    }
+    const mask = new Uint8Array(width * height);
+    for (let i = 0; i < mask.length; i++) {
+        const at = i * 4;
+        if (data[at + 3] && (data[at] || data[at + 1] || data[at + 2])) mask[i] = 1;
+    }
+    const area = areaFromMask(mask, width, height);
+    if (!area) throw usage(`--important-area: ${path} marks nothing; paint the area white`);
+    return area;
 }
 
 /** An image file (PNG/JPEG) or a `.kproj` project's current image. */
 export async function loadSource(context: CommandContext, path: string): Promise<LoadedSource> {
     if (isProjectPath(path)) {
-        const { state, image } = await loadProject(context, path);
-        return { kind: 'project', path, image, project: state };
+        const { state, image, importantArea } = await loadProject(context, path);
+        return { kind: 'project', path, image, project: state, importantArea };
     }
     const bytes = await context.readBytes(path);
     if (sniffImageFormat(bytes) === 'unknown' && bytes[0] === 0x50 && bytes[1] === 0x4b) {
@@ -434,6 +468,21 @@ export const AUTO_PAINT_OPTIONS: OptionSpec[] = [
         description: 'Region weighting of image colors',
     },
     {
+        name: 'important-area',
+        type: 'string',
+        value: '<image>',
+        description:
+            "Match the colors here better: an image of the same size, white where it matters (default: a project's marks)",
+    },
+    {
+        name: 'important-strength',
+        type: 'integer',
+        value: `<${IMPORTANT_AREA_STRENGTH.min}-${IMPORTANT_AREA_STRENGTH.max}>`,
+        min: IMPORTANT_AREA_STRENGTH.min,
+        max: IMPORTANT_AREA_STRENGTH.max,
+        description: `How much the important area counts, in percent (default: ${IMPORTANT_AREA_STRENGTH.default})`,
+    },
+    {
         name: 'heads',
         type: 'integer',
         value: '<2-8>',
@@ -527,6 +576,7 @@ export function resolveAutoPaintSettings(
                 optimizerAlgorithm: working.optimizerAlgorithm,
                 optimizerSeed: working.optimizerSeed,
                 regionWeightingMode: working.regionWeightingMode,
+                importantAreaStrength: working.importantAreaStrength,
                 multiHeadCount: working.multiHeadCount,
                 multiHeadSearchDepth: working.multiHeadSearchDepth,
                 multiHeadColorMode: working.multiHeadColorMode,
@@ -578,6 +628,8 @@ export function resolveAutoPaintSettings(
         regionWeightingMode:
             (options.weighting as HeadlessAutoPaintSettings['regionWeightingMode']) ??
             base.regionWeightingMode,
+        importantAreaStrength:
+            numberOption(options, 'important-strength') ?? base.importantAreaStrength,
         multiHeadMode: mode === 'multi-head',
         multiHeadCount: numberOption(options, 'heads') ?? base.multiHeadCount,
         multiHeadSearchDepth:

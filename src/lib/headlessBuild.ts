@@ -268,12 +268,12 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
     const ditherActive = autoPaint.heightDithering && !autoPaint.preserveSeparation;
     const multiHeadRequested = autoPaint.multiHeadMode && !autoPaint.flatPaint;
     let activeResult: ColorFirstResult | null = null;
-    if (multiHeadRequested) {
+    const analyzeHeads = (swatches: typeof imageSwatches) => {
         try {
-            activeResult = runMultiHeadLayerAnalysisColorFirst(
+            return runMultiHeadLayerAnalysisColorFirst(
                 filaments,
                 result,
-                imageSwatches,
+                swatches,
                 print.layerHeight,
                 print.slicerFirstLayerHeight,
                 autoPaint.multiHeadCount,
@@ -289,7 +289,14 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
                     : undefined
             );
         } catch {
-            activeResult = null;
+            return null;
+        }
+    };
+    if (multiHeadRequested) {
+        activeResult = analyzeHeads(imageSwatches);
+        // Marks must not cost the multi-head layout the picture has without them.
+        if (importantArea && !activeResult?.windows.length) {
+            activeResult = analyzeHeads(importantArea.plainSwatches);
         }
     }
 

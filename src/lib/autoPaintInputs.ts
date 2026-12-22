@@ -244,7 +244,7 @@ export function generateAutoPaintLayers(
     if (!importantArea) return { result: planLayers(request, appearanceModel, imageSwatches) };
     const { colors, plainSwatches } = importantArea;
     if (!request.enhancedColorMatch) {
-        const result = planLayers(request, appearanceModel, imageSwatches);
+        const result = planLayers(request, appearanceModel, plainSwatches);
         return { result: { ...result, importantArea: { after: stackAreaError(result, colors) } } };
     }
 

@@ -30,6 +30,7 @@ import type { OptionSpec, ParsedOptions } from './args.ts';
 import type { CommandContext } from './context.ts';
 import { CliError, usage } from './errors.ts';
 import {
+    loadImportantArea,
     loadProfile,
     loadSource,
     opaqueSwatches,
@@ -249,6 +250,13 @@ export async function prepareBuild(
     context.log(
         `Auto-paint: ${filtered.length} image colors, ${filaments.length} filaments, ${mode} layout`
     );
+    const importantArea =
+        typeof options['important-area'] === 'string'
+            ? await loadImportantArea(context, options['important-area'], source.image)
+            : source.importantArea;
+    if (importantArea && !settings.enhancedColorMatch && ['relief', 'flat-paint'].includes(mode)) {
+        context.warn('The important area changes nothing without --enhanced-match');
+    }
     let plan: AutoPaintPlan;
     try {
         plan = planAutoPaintBuild({
@@ -258,6 +266,7 @@ export async function prepareBuild(
             appearance: profile.appearance,
             print,
             autoPaint: settings,
+            importantArea,
             onOptimizerProgress: (iteration, total) =>
                 context.progress('Optimizing filament stack', total > 0 ? iteration / total : 0),
         });
@@ -404,13 +413,16 @@ export function describeBuild(build: PreparedBuild) {
         color: hex(color),
     });
     const diagnostics = plan.simulation.diagnostics;
+    // Without a marked area, its strength and match say nothing.
+    const { importantAreaStrength, ...settings } = auto.settings;
     return {
         ...base,
         paintMode: 'autopaint' as const,
         mode: auto.mode,
         profile: { ...auto.profile, filamentCount: state.filaments.length },
         autoPaint: {
-            ...auto.settings,
+            ...settings,
+            ...(result.importantArea && { importantAreaStrength }),
             maxHeight: auto.settings.maxHeight ?? null,
             optimizerSeed: auto.settings.optimizerSeed ?? null,
         },
@@ -455,6 +467,7 @@ export function describeBuild(build: PreparedBuild) {
                   }
                 : null,
         },
+        ...(result.importantArea && { importantArea: result.importantArea }),
         quality: {
             confidence: result.confidence,
             label: summary.qualityLabel,

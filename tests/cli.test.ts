@@ -14,6 +14,7 @@ import { EXIT_CODES } from '../cli/errors.ts';
 import { decodeImageBytes, encodePng, type RgbaImage } from '../cli/image.ts';
 import { inspect3mf, inspectStl, inspectTopology } from '../cli/meshReport.ts';
 import { encodeProject, readProjectState } from '../src/lib/projectFile.ts';
+import { areaFromMask } from '../src/lib/importantArea.ts';
 import { exportCustomPaletteBlob } from '../src/lib/paletteManager.ts';
 import { hexLuminance } from '../src/lib/colorUtils.ts';
 import { resampleImage } from '../src/lib/resample.ts';
@@ -434,7 +435,9 @@ describe('cli: profiles and palettes', () => {
         const list = await cliJson('profiles');
         assert.equal(list.code, 0);
         const profiles = list.json.result.profiles;
-        assert.ok(profiles.some((p: { id: string }) => p.id === 'snapmaker/snapspeed-pla/u1-four-color'));
+        assert.ok(
+            profiles.some((p: { id: string }) => p.id === 'snapmaker/snapspeed-pla/u1-four-color')
+        );
         const [first] = profiles;
         const show = await cliJson('profiles', first.id);
         assert.equal(show.json.result.profiles[0].filaments.length, first.filamentCount);
@@ -673,6 +676,63 @@ describe('cli: autopaint', () => {
         assert.equal(json.result.print.pixelSize, 0.2);
         const overridden = await cliJson('autopaint', 'auto.kproj', '--layer-height', '0.1');
         assert.equal(overridden.json.result.print.layerHeight, 0.1);
+    });
+
+    test('an important area comes from a mask image or the project', async () => {
+        const image = stripes();
+        const mask = { ...image, data: new Uint8ClampedArray(image.data.length) };
+        for (let i = 0; i < image.width * image.height; i++) {
+            const white = i % image.width < 20 ? 255 : 0;
+            mask.data.set([white, white, white, 255], i * 4);
+        }
+        writeFileSync(join(dir, 'mask.png'), encodePng(mask));
+        const area = areaFromMask(
+            Uint8Array.from({ length: image.width * image.height }, (_, i) =>
+                i % image.width < 20 ? 1 : 0
+            ),
+            image.width,
+            image.height
+        )!;
+        const marked = await encodeProject({
+            state: readProjectState({
+                name: 'Marked',
+                working3D: { paintMode: 'autopaint', importantAreaStrength: 80 },
+            }),
+            image: new Blob([encodePng(image)], { type: 'image/png' }),
+            area,
+        });
+        writeFileSync(join(dir, 'marked.kproj'), new Uint8Array(await marked.arrayBuffer()));
+
+        const run = (input: string, ...flags: string[]) =>
+            cliJson('autopaint', input, '--profile', profilePath, '--enhanced-match', ...flags);
+        const plain = (await run('stripes.png')).json.result;
+        assert.equal('importantArea' in plain, false);
+        assert.equal('importantAreaStrength' in plain.autoPaint, false);
+        const strength = ['--important-strength', '80'];
+        const fromMask = await run('stripes.png', '--important-area', 'mask.png', ...strength);
+        assert.deepEqual(fromMask.json.warnings, []);
+        assert.equal(fromMask.json.result.autoPaint.importantAreaStrength, 80);
+        const { before, after } = fromMask.json.result.importantArea;
+        assert.ok(after.marked <= before.marked);
+        const fromProject = (await run('marked.kproj')).json.result;
+        assert.deepEqual(fromProject.importantArea, fromMask.json.result.importantArea);
+
+        const text = await cli(
+            ...['autopaint', 'stripes.png', '--profile', profilePath],
+            ...['--important-area', 'mask.png']
+        );
+        assert.match(text.stdout, /Important area \(50%\): ΔE00 [\d.]+, rest of the picture/);
+        assert.match(text.stderr, /changes nothing without --enhanced-match/);
+
+        writeFileSync(join(dir, 'black.png'), encodePng({ ...mask, data: mask.data.fill(0) }));
+        for (const [file, message] of [
+            ['black.png', /marks nothing/],
+            ['gradient.png', /is 64 × 48 px, but the image is 60 × 40 px/],
+        ] as const) {
+            const refused = await run('stripes.png', '--important-area', file);
+            assert.equal(refused.code, EXIT_CODES.USAGE ?? 2);
+            assert.match(refused.json.error.message, message);
+        }
     });
 });
 

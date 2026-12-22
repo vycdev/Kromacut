@@ -79,6 +79,8 @@ export interface UseAutoPaintWorkerResult {
     autoPaintResult: AutoPaintResult | undefined;
     /** The weighted printable targets used by this analysis and downstream multi-head search. */
     imageSwatches: AutoPaintWorkerRequest['imageSwatches'];
+    /** With an important area marked, the targets as they are without it. */
+    unmarkedSwatches?: AutoPaintWorkerRequest['imageSwatches'];
     isComputing: boolean;
     progress: number;
     error?: RuntimeMessage;
@@ -670,6 +672,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
     return {
         autoPaintResult,
         imageSwatches: stableImageSwatches,
+        unmarkedSwatches: stableImportantArea?.plainSwatches,
         isComputing,
         progress,
         error,

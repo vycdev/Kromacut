@@ -34,7 +34,7 @@ test('a first start uses the defaults, with the calibration layer height at the 
         0.12
     );
     // The build snapshot lists exactly these settings.
-    assert.equal(BUILD_SETTING_KEYS.length, 30);
+    assert.equal(BUILD_SETTING_KEYS.length, 31);
 });
 
 test('saved settings load with their values, print settings first, and exclusions applied', () => {
@@ -86,6 +86,7 @@ test('settings stored by the app load into the store unchanged', () => {
         optimizerAlgorithm: 'deep',
         optimizerSeed: 99,
         regionWeightingMode: 'edge',
+        importantAreaStrength: 30,
         multiHeadCount: 5,
         multiHeadSearchDepth: 'thorough',
         multiHeadColorMode: 'color',

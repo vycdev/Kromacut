@@ -310,6 +310,7 @@ export default function ThreeDControls({
     const {
         autoPaintResult,
         imageSwatches: autoPaintImageSwatches,
+        unmarkedSwatches,
         isComputing: isOptimizerComputing,
         progress: optimizerProgress,
         error: optimizerError,
@@ -601,26 +602,33 @@ export default function ThreeDControls({
             } else {
                 // Retain Auto-paint's regional priorities, including zero-weight
                 // colors whose physical regions still need filament assignments.
-                activeResult = await runMultiHead({
-                    filaments,
-                    autoPaintResult,
-                    imageSwatches: autoPaintImageSwatches,
-                    layerHeight,
-                    firstLayerHeight: slicerFirstLayerHeight,
-                    n: multiHeadCount,
-                    searchDepth: multiHeadSearchDepth,
-                    colorMode: multiHeadColorMode,
-                    heightDithering: dithered,
-                    ditherContext:
-                        dithered && printableFeatureSimulation
-                            ? {
-                                  pixels: printableFeatureSimulation,
-                                  pixelSize,
-                                  ditherLineWidth,
-                              }
-                            : undefined,
-                });
+                const analyzeHeads = (imageSwatches: typeof autoPaintImageSwatches) =>
+                    runMultiHead({
+                        filaments,
+                        autoPaintResult,
+                        imageSwatches,
+                        layerHeight,
+                        firstLayerHeight: slicerFirstLayerHeight,
+                        n: multiHeadCount,
+                        searchDepth: multiHeadSearchDepth,
+                        colorMode: multiHeadColorMode,
+                        heightDithering: dithered,
+                        ditherContext:
+                            dithered && printableFeatureSimulation
+                                ? {
+                                      pixels: printableFeatureSimulation,
+                                      pixelSize,
+                                      ditherLineWidth,
+                                  }
+                                : undefined,
+                    });
+                activeResult = await analyzeHeads(autoPaintImageSwatches);
                 if (!isCurrentBuild()) return;
+                // Marks must not cost the multi-head layout the picture has without them.
+                if (unmarkedSwatches && !activeResult?.windows.length) {
+                    activeResult = await analyzeHeads(unmarkedSwatches);
+                    if (!isCurrentBuild()) return;
+                }
                 multiHeadAnalysisCache.store(analysisKey, resolvedFillerId, activeResult);
             }
         }
@@ -714,6 +722,7 @@ export default function ThreeDControls({
         colorOrder,
         filtered,
         autoPaintImageSwatches,
+        unmarkedSwatches,
         autoPaintResult,
         autoPaintSliceData,
         printableFeatureSimulation,
