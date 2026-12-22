@@ -73,6 +73,7 @@ export const DEFAULT_HEADLESS_PRINT_SETTINGS: HeadlessPrintSettings = { ...DEFAU
 export interface HeadlessAutoPaintSettings {
     maxHeight?: number;
     enhancedColorMatch: boolean;
+    keepShading: boolean;
     preserveSeparation: boolean;
     separationMaxDeltaE: number;
     failOnSeparationError: boolean;
@@ -107,6 +108,7 @@ export interface HeadlessAutoPaintSettings {
 /** The app's build defaults (`DEFAULT_BUILD_SETTINGS`), so the CLI starts where the panel does. */
 export const DEFAULT_HEADLESS_AUTO_PAINT: HeadlessAutoPaintSettings = {
     enhancedColorMatch: DEFAULT_BUILD_SETTINGS.enhancedColorMatch,
+    keepShading: DEFAULT_BUILD_SETTINGS.keepShading,
     preserveSeparation: DEFAULT_BUILD_SETTINGS.preserveSeparation,
     separationMaxDeltaE: DEFAULT_BUILD_SETTINGS.separationMaxDeltaE,
     failOnSeparationError: DEFAULT_BUILD_SETTINGS.failOnSeparationError,
@@ -219,6 +221,7 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
         pixelSizeMm: print.pixelSize,
         lineWidthMm: autoPaint.ditherLineWidth,
         omitAtRiskPixels: autoPaint.omitAtRiskPixels,
+        measureShading: autoPaint.enhancedColorMatch && autoPaint.keepShading,
     });
     const printableSwatches = printableSwatchesFromSimulation(simulation, filtered);
     const imageSwatches = weightAutoPaintImageSwatches(
@@ -245,6 +248,7 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
         },
         appearance,
         baseFilamentId: effectiveBaseFilamentId(autoPaint.baseFilamentId, filaments),
+        shadingBorders: simulation.shadingBorders,
     });
     if (!autoPaintResultMatchesSliceGrid(result, print.layerHeight, print.slicerFirstLayerHeight)) {
         throw new Error('Auto-paint result does not match the print layer grid');
@@ -307,6 +311,7 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
             filaments,
             autoPaintMaxHeight: autoPaint.maxHeight,
             enhancedColorMatch: autoPaint.enhancedColorMatch,
+            keepShading: autoPaint.keepShading,
             preserveSeparation: autoPaint.preserveSeparation,
             separationMaxDeltaE: autoPaint.separationMaxDeltaE,
             failOnSeparationError: autoPaint.failOnSeparationError,

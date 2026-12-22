@@ -6,7 +6,9 @@ export const HIGH_AUTO_PAINT_TARGET_COUNT = 1024;
 
 export function needsAutoPaintSearchGuidance(
     targetCount: number,
-    enhancedColorMatch: boolean
+    enhancedColorMatch: boolean,
+    /** Keep shading searches at most `MAX_SHADING_GROUPS` grouped colors, so it stays quick. */
+    keepShading: boolean
 ): boolean {
-    return enhancedColorMatch && targetCount >= HIGH_AUTO_PAINT_TARGET_COUNT;
+    return enhancedColorMatch && !keepShading && targetCount >= HIGH_AUTO_PAINT_TARGET_COUNT;
 }

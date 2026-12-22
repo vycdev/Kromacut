@@ -7,7 +7,10 @@ import {
     type AutoPaintResult,
     type Lab,
 } from './autoPaint.ts';
-import { resolveAppearanceRankModel, type ResolvedAppearancePrediction } from './appearanceModel.ts';
+import {
+    resolveAppearanceRankModel,
+    type ResolvedAppearancePrediction,
+} from './appearanceModel.ts';
 import type { AppearanceProfileV1 } from './appearanceProfile';
 import type { OptimizerDiagnosticEvent } from './optimizer';
 import type { FrontlitCalibrationDiagnostics } from './calibration';
@@ -38,6 +41,8 @@ export interface AutoPaintDiagnosticRunInputV1 {
         firstLayerHeight: number;
         maxHeight: number | null;
         enhancedColorMatch: boolean;
+        /** Keep shading (#449). Absent in older recordings. */
+        keepShading?: boolean;
         maxRepeatedSwaps: number;
         optimizerAlgorithm: string;
         optimizerSeed: number | null;

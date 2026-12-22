@@ -127,7 +127,7 @@ Imposta **Larghezza linea** nelle **Impostazioni di stampa 3D**, quindi usa **An
 
 ## Corrispondenza colori avanzata
 
-Cerca ordini dei materiali con ripetizioni, requisiti di colori distinti o dithering spaziale dell’altezza. Queste opzioni bilanciano copertura cromatica, spessore, cambi e calcolo. Vedi [Corrispondenza colori avanzata](auto-paint#enhanced-color-matching).
+Cerca ordini dei materiali con ripetizioni e scegli in **Dettaglio** come trattare le sfumature: **Mantieni sfumature**, **Colori più vicini**, **Dithering** o **Separazione dei colori**. Vedi [Corrispondenza colori avanzata](auto-paint#enhanced-color-matching).
 
 ## Pittura piatta
 

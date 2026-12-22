@@ -15,7 +15,7 @@ Cât timp nu ai încă filamente, alege **Răsfoiește profilurile comunității
 
 ## Palete mari și anulare
 
-Timpul de căutare depinde de numărul culorilor țintă distincte, nu doar de dimensiuni. De la 1.024 de culori țintă, potrivirea avansată afișează îndrumări și așteaptă **Pornește colorarea automată**. Pentru fotografii, încearcă mai întâi **2D → Redu culorile → Aplică** cu 16–32 de culori. Dezactivarea **Limitei totale de repetări** sau alegerea **Rapid** și **Compactă** reduce efortul de căutare; aceste opțiuni pot schimba rezultatul. Scurtătura setează toate cele trei opțiuni, apoi așteaptă pornirea. Culorile nu sunt reduse automat. Pragul este o avertizare bazată pe căutări Echilibrat cu repetări măsurate, nu o limită de timp; și paletele mai mici pot fi lente cu o căutare mai aprofundată sau mai multe filamente.
+Timpul de căutare depinde de numărul culorilor țintă distincte, nu doar de dimensiuni. De la 1.024 de culori țintă, potrivirea avansată afișează îndrumări și așteaptă **Pornește colorarea automată**. Pentru fotografii, încearcă mai întâi **2D → Redu culorile → Aplică** cu 16–32 de culori. Dezactivarea **Limitei totale de repetări** sau alegerea **Rapid** și **Compactă** reduce efortul de căutare; aceste opțiuni pot schimba rezultatul. Scurtătura setează toate cele trei opțiuni, apoi așteaptă pornirea. Culorile nu sunt reduse automat. Pragul este o avertizare bazată pe căutări Echilibrat cu repetări măsurate, nu o limită de timp; și paletele mai mici pot fi lente cu o căutare mai aprofundată sau mai multe filamente. Cu **Păstrează umbrele** la **Detalii**, opțiunea implicită pentru configurațiile noi, culorile asemănătoare sunt grupate pentru căutare, așa că aceasta pornește singură.
 
 În timpul căutării filamentelor, **Anulează colorarea automată** oprește procesul din fundal. Căutarea rămâne oprită până alegi **Pornește colorarea automată** sau schimbi setările. Schimbarea setărilor sau trecerea la 2D anulează și ele lucrul activ. Progresul este aproximativ, nu o estimare de timp. Anularea nu creează un model nou; previzualizarea anterioară poate rămâne vizibilă. După calcul, alege **Construiește modelul 3D**.
 
@@ -111,7 +111,7 @@ După schimbarea comutatorului, lasă colorarea automată să termine calculul �
 
 ## Potrivire îmbunătățită a culorilor
 
-Potrivirea îmbunătățită caută secvențe de materiale pentru paleta 2D curentă. Poate omite filamente care nu adaugă acoperire utilă. Opt role disponibile nu trebuie să producă opt secvențe.
+Potrivirea îmbunătățită caută secvențe de materiale pentru paleta 2D curentă. Poate omite filamente care nu adaugă acoperire utilă. Opt role disponibile nu trebuie să producă opt secvențe. În configurațiile noi este activată. Setările și proiectele salvate anterior își păstrează alegerea.
 
 Optimizatorul nu reduce din nou paleta pregătită pe ascuns. Mai multe culori sursă necesită mai multă muncă. Pregătește imaginea în [Reducerea culorilor](reducing-colors), apoi evaluează aspectul realizabil în 3D.
 
@@ -127,9 +127,22 @@ _Secvențe și atribuiri conceptuale, nu predicții de materiale._
 
 Mai multe repetări permit o căutare mai largă și, posibil, mai multe schimbări de material în timpul imprimării. Bugetul este un plafon. Secvențele inutile pot fi omise.
 
+### Detalii
+
+**Detalii** stabilește ce se întâmplă când mai multe culori ale imaginii s-ar tipări la fel.
+
+| Opțiune | Ce face |
+| --- | --- |
+| **Păstrează umbrele** | Opțiunea implicită pentru configurațiile noi. Menține distincte culorile imaginii care se ating, astfel încât fețele și cerul își păstrează forma. Unele culori se potrivesc puțin mai slab. |
+| **Cele mai apropiate culori** | Dă fiecărei culori a imaginii cea mai apropiată culoare imprimabilă. Nuanțele asemănătoare se pot tipări ca o singură zonă uniformă. |
+| **Dithering** | La fel ca **Cele mai apropiate culori**, plus blocuri mici la înălțimi vecine. Vezi [Dithering de înălțime](#height-dithering). |
+| **Separarea culorilor** | Dă fiecărei culori a imaginii o culoare imprimabilă proprie, într-o limită de eroare. Potrivită pentru logouri și litere. |
+
+Filamentele și numărul de straturi limitează în continuare câte nuanțe se pot tipări. Cu două filamente, **Păstrează umbrele** tipărește întotdeauna întâi pe cel mai închis. Când o culoare exactă contează mai mult decât umbrele, compară cu **Cele mai apropiate culori**.
+
 ### Păstrează separarea culorilor
 
-Potrivirea obișnuită poate mapa culori diferite ale imaginii la același rezultat. Activează **Păstrează separarea culorilor** când contează aceste distincții, de exemplu pentru litere față de fundal sau tonuri vecine ale feței.
+Potrivirea obișnuită poate mapa culori diferite ale imaginii la același rezultat. Alege **Separarea culorilor** la **Detalii** când contează aceste distincții, de exemplu pentru litere față de fundal sau tonuri vecine ale feței.
 
 **Limita potrivirii unice (ΔE)** este diferența maximă strictă de culoare pentru ca o culoare a imaginii să aibă un rezultat imprimabil distinct. Interval: 1–100; implicit: 6. Valorile mai mici cer potriviri mai apropiate și sunt mai greu de satisfăcut. Valorile mai mari permit mai multă eroare, nu filamente fizice mai bune.
 
@@ -141,11 +154,11 @@ Optimizatorul maximizează mai întâi culorile păstrate și acoperirea imagini
 
 La eșecul modului strict, ia în considerare mai puține culori 2D, mai multă înălțime sau repetări, alt filament potrivit, o limită ΔE mai mare ori unirea parțială. Alege compromisul pe care îl dorești cu adevărat, nu mări o limită doar ca să închizi eroarea.
 
-Separarea și **Ditheringul de înălțime** se exclud reciproc. Activarea uneia o dezactivează pe cealaltă.
+**Detalii** permite o singură opțiune odată, deci separarea culorilor nu se combină cu **Păstrează umbrele** sau cu **Dithering**.
 
 ## Dithering de înălțime
 
-Ditheringul de înălțime poate distribui eroarea de rotunjire între blocuri mici la înălțimi imprimabile vecine când intrarea conține înălțimi între limitele de strat disponibile. Aceste diferențe de înălțime pot sugera tonuri intermediare de la distanță. Necesită potrivire îmbunătățită și acționează asupra hărții de înălțime exportate, nu asupra imaginii sursă 2D.
+Ditheringul de înălțime poate distribui eroarea de rotunjire între blocuri mici la înălțimi imprimabile vecine când intrarea conține înălțimi între limitele de strat disponibile. Aceste diferențe de înălțime pot sugera tonuri intermediare de la distanță. Necesită potrivire îmbunătățită și acționează asupra hărții de înălțime exportate, nu asupra imaginii sursă 2D. Pentru a-l folosi, alege **Dithering** la **Detalii**.
 
 ![Mecanismul ditheringului de înălțime când există înălțimi fracționare: aliniere directă comparată cu distribuirea erorii de rotunjire între înălțimi imprimabile vecine.](16_height_dithering.svg)
 
@@ -234,7 +247,7 @@ Activează **Stive pe regiune** ca fiecare culoare din imagine să primească pr
 - Mai multe filamente împart același strat tipărit, deci este nevoie de o imprimantă multimaterial (AMS, CFS sau schimbător de scule). Exportă ca 3MF și atribuie fiecare obiect de filament în slicer.
 - **Număr maxim de filamente pe strat** (2–16, implicit 4) limitează câte filamente poate conține un strat. În colorarea plană toate culorile se termină pe același strat de față, așa că limita nu coboară niciodată sub ce are deja nevoie colorarea plană obișnuită.
 - Tipăririle în relief au nevoie de mai multe schimbări de sculă decât secvența comună. Plăcile colorării plane sunt de obicei mai subțiri, cu aproximativ același număr de schimbări de sculă.
-- Dithering-ul de înălțime nu se aplică, iar stivele pe regiune nu pot fi combinate cu modul cu mai multe capete. Cu păstrarea separării culorilor activă, culorile pe care le ține separate rămân separate și pe propriile stive, în limita setată. Sunt planificate cel mult 128 de culori din imagine, mai puține pentru imaginile foarte mari; peste această limită modelul folosește secvența comună, așa că reduce mai întâi paletele mari în 2D.
+- Dithering-ul de înălțime nu se aplică, iar stivele pe regiune nu pot fi combinate cu modul cu mai multe capete. Cu păstrarea separării culorilor activă, culorile pe care le ține separate rămân separate și pe propriile stive, în limita setată. Sunt planificate cel mult 128 de culori din imagine, mai puține pentru imaginile foarte mari; peste această limită modelul folosește secvența comună, așa că reduce mai întâi paletele mari în 2D. **Păstrează umbrele** influențează doar secvența comună; stiva proprie a unei regiuni caută cea mai apropiată culoare.
 
 ## Strat de bază
 

@@ -95,6 +95,18 @@ export function expectValidBinaryStl(bytes: Buffer): number {
 }
 
 /** Toggles a Radix switch (`data-state="checked"|"unchecked"`) to `enabled`. */
+export type DetailChoice = 'Keep shading' | 'Closest colors' | 'Dithering' | 'Color separation';
+
+/** The Detail list under Enhanced color matching. */
+export function detailPicker(page: Page) {
+    return page.getByRole('combobox', { name: 'Detail', exact: true });
+}
+
+export async function chooseDetail(page: Page, choice: DetailChoice) {
+    await detailPicker(page).click();
+    await page.getByRole('option', { name: choice, exact: true }).click();
+}
+
 export async function setSwitchState(page: Page, testId: string, enabled: boolean): Promise<void> {
     const control = page.getByTestId(testId);
     await expect(control).toBeEnabled();

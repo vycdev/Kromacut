@@ -28,6 +28,8 @@ interface UsePrintableFeatureSimulationOptions {
     pixelSizeMm: number;
     lineWidthMm: number;
     omitAtRiskPixels: boolean;
+    /** Also measure where colors touch, for Keep shading. */
+    measureShading?: boolean;
 }
 
 interface UsePrintableFeatureSimulationResult {
@@ -69,6 +71,7 @@ export function usePrintableFeatureSimulation(
         pixelSizeMm,
         lineWidthMm,
         omitAtRiskPixels,
+        measureShading = false,
     } = options;
     const [simulation, setSimulation] = useState<PrintableFeatureSimulation | undefined>();
     const [isComputing, setIsComputing] = useState(false);
@@ -96,7 +99,10 @@ export function usePrintableFeatureSimulation(
         if (!imageSrc || !imageCanvas) return;
 
         const cacheKey = simulationKey(imageSrc, pixelSizeMm, lineWidthMm, omitAtRiskPixels);
-        if (lastCompletedSimulation?.key === cacheKey) {
+        if (
+            lastCompletedSimulation?.key === cacheKey &&
+            (!measureShading || lastCompletedSimulation.simulation.shadingBorders)
+        ) {
             completedKeyRef.current = cacheKey;
             setSimulation(lastCompletedSimulation.simulation);
             setIsComputing(false);
@@ -138,6 +144,7 @@ export function usePrintableFeatureSimulation(
                             pixelSizeMm,
                             lineWidthMm,
                             omitAtRiskPixels,
+                            measureShading,
                         }),
                         {
                             signal,
@@ -190,7 +197,16 @@ export function usePrintableFeatureSimulation(
             );
 
         return () => controller.abort();
-    }, [active, enabled, imageSrc, imageCanvas, lineWidthMm, omitAtRiskPixels, pixelSizeMm]);
+    }, [
+        active,
+        enabled,
+        imageSrc,
+        imageCanvas,
+        lineWidthMm,
+        measureShading,
+        omitAtRiskPixels,
+        pixelSizeMm,
+    ]);
 
     const printableSwatches = useMemo(
         () => (simulation ? printableSwatchesFromSimulation(simulation, sourceSwatches) : []),

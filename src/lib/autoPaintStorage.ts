@@ -8,6 +8,7 @@ import { normalizeSeparationMaxDeltaE } from './autoPaint.ts';
 import {
     DEFAULT_AUTO_PAINT_SETTINGS,
     readStoredBuildSettings,
+    SAVED_BUILD_SETTING_FALLBACKS,
     STORED_BUILD_SETTING_KEYS,
     type StoredBuildSettingKey,
 } from './buildSettings.ts';
@@ -28,7 +29,8 @@ export type AutoPaintPersisted = Pick<ThreeDControlsStateShape, StoredBuildSetti
 
 /**
  * Reads a stored record, or null when there is none or it cannot be used. Each field is read on
- * its own: a missing or invalid one takes its default and the rest still load.
+ * its own: a missing or invalid one takes its default, or its older one
+ * (`SAVED_BUILD_SETTING_FALLBACKS`), and the rest still load.
  */
 export function parseAutoPaintPersisted(raw: string | null): AutoPaintPersisted | null {
     if (!raw) return null;
@@ -44,7 +46,7 @@ export function parseAutoPaintPersisted(raw: string | null): AutoPaintPersisted 
     if (!Array.isArray(record.filaments)) return null;
     const schemaVersion = typeof record.schemaVersion === 'number' ? record.schemaVersion : 1;
     const stored = readStoredBuildSettings(record, { schemaVersion });
-    const defaults = DEFAULT_AUTO_PAINT_SETTINGS;
+    const defaults = { ...DEFAULT_AUTO_PAINT_SETTINGS, ...SAVED_BUILD_SETTING_FALLBACKS };
     return {
         filaments: stored.filaments ?? [],
         // A saved choice wins, including the legacy `autoPaintEnabled` boolean; Auto-paint is
@@ -56,6 +58,7 @@ export function parseAutoPaintPersisted(raw: string | null): AutoPaintPersisted 
         optimizerSeed: stored.optimizerSeed,
         regionWeightingMode: stored.regionWeightingMode,
         enhancedColorMatch: stored.enhancedColorMatch ?? defaults.enhancedColorMatch,
+        keepShading: stored.keepShading ?? defaults.keepShading,
         preserveSeparation: stored.preserveSeparation ?? defaults.preserveSeparation,
         separationMaxDeltaE: normalizeSeparationMaxDeltaE(stored.separationMaxDeltaE),
         failOnSeparationError: stored.failOnSeparationError ?? defaults.failOnSeparationError,

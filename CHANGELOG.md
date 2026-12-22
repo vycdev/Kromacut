@@ -6,6 +6,7 @@ All notable changes to Kromacut are documented in this file.
 
 ### Added
 
+- **Keep shading.** Auto-paint can keep image colors that touch apart, so faces and skies keep their shading instead of printing as one flat area. Choose it in the new **Detail** list under Enhanced color matching. It groups similar colors for the search, so photos start building without a prompt.
 - **Print bed.** The 3D model now lies on a 10 mm grid, seen from the front and filling the pane. **Fit model in view** returns to that view after rotating or zooming. Exports are unchanged.
 - **Play layers.** Layer preview can build the print up one layer at a time. It also shows the layer number and the filament printing it.
 - **2D image beside the model.** A small picture of the edited image sits next to the 3D model for comparison. It can be hidden, and starts hidden on phones.
@@ -20,6 +21,8 @@ All notable changes to Kromacut are documented in this file.
 
 ### Changed
 
+- **Better first build.** New setups start with **Enhanced color matching** and **Keep shading** on, in the app and on the command line (`--no-enhanced-match` and `--no-keep-shading` turn them off). Saved settings and projects build as before.
+- **One Detail list.** The **Preserve color separation** and **Height dithering** switches are now choices in **Detail**, beside **Keep shading** and **Closest colors**.
 - **Project title.** The project's name now sits in the header, or above the controls on phones, with a menu to save, open and rename it. A blue dot marks unsaved image edits. Ctrl+S and Ctrl+O (⌘S and ⌘O on a Mac) save and open projects. New projects are called Untitled.
 - **Unsaved 3D settings.** Changed filaments and print settings now mark the project unsaved too, and Kromacut asks about saving them before a new project starts.
 - **Clearer surfaces.** The light theme has a grey canvas behind images and models, and the dark theme has brighter cards with visible edges. On phones, dialogs slide up from the bottom. The mode switch reads **2D image** and **3D model**, with icons.

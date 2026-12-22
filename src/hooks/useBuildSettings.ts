@@ -4,6 +4,9 @@ import {
     BUILD_SETTING_KEYS,
     buildSettingsReducer,
     createBuildSettings,
+    detailModeOf,
+    detailModeSettings,
+    type DetailMode,
 } from '../lib/buildSettings';
 import {
     loadAutoPaintPersisted,
@@ -87,9 +90,9 @@ export function useBuildSettingsStore({
     const [startupFilaments, setStartupFilaments] = useState<Filament[] | null>(null);
     const settingsRef = useRef(settings);
     settingsRef.current = settings;
-    // Turning enhanced matching off clears these two, and the panel then hides them. Turning it
-    // back on in the same session brings them back.
-    const clearedWithEnhancedRef = useRef<Partial<BuildSettings>>({});
+    // Turning enhanced matching off clears the Detail choice, and the panel then hides it. Turning
+    // it back on in the same session brings it back; otherwise it starts with Keep shading.
+    const detailBeforeOffRef = useRef<DetailMode>('shading');
 
     const actions = useMemo<BuildSettingsActions>(() => {
         const change = (changes: Partial<BuildSettings>) => dispatch({ type: 'change', changes });
@@ -105,16 +108,13 @@ export function useBuildSettingsStore({
             setEnhancedColorMatch: (enhancedColorMatch) => {
                 if (enhancedColorMatch === settingsRef.current.enhancedColorMatch) return;
                 if (enhancedColorMatch) {
-                    change({ enhancedColorMatch, ...clearedWithEnhancedRef.current });
+                    change({
+                        enhancedColorMatch,
+                        ...detailModeSettings(detailBeforeOffRef.current),
+                    });
                     return;
                 }
-                const { preserveSeparation, heightDithering } = settingsRef.current;
-                // They exclude each other, so at most one was on.
-                clearedWithEnhancedRef.current = preserveSeparation
-                    ? { preserveSeparation }
-                    : heightDithering
-                      ? { heightDithering }
-                      : {};
+                detailBeforeOffRef.current = detailModeOf(settingsRef.current);
                 change({ enhancedColorMatch });
             },
             setFilaments: (filaments) => dispatch({ type: 'setFilaments', filaments }),
@@ -140,7 +140,7 @@ export function useBuildSettingsStore({
             resetPrintSettings: () => dispatch({ type: 'resetPrintSettings' }),
             replace: (next) => {
                 hasWorkingStateRef.current = true;
-                clearedWithEnhancedRef.current = {};
+                detailBeforeOffRef.current = 'shading';
                 dispatch({ type: 'replace', settings: next });
             },
         };

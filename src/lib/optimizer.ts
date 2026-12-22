@@ -700,7 +700,9 @@ function isValidSequence(sequence: Filament[], maxExtraRepeats: number): boolean
     );
 }
 
-function resolveMaxExtraRepeats(options: OptimizerOptions): number {
+export function resolveMaxExtraRepeats(
+    options: Pick<OptimizerOptions, 'maxExtraRepeats' | 'allowRepeatedSwaps'>
+): number {
     if (Number.isFinite(options.maxExtraRepeats)) {
         return Math.max(0, Math.min(MAX_EXTRA_REPEATS, Math.floor(options.maxExtraRepeats!)));
     }

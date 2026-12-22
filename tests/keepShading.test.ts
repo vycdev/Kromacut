@@ -1,0 +1,201 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { opaqueSwatches, resolveAutoPaintSettings } from '../cli/inputs.ts';
+import { deltaE2000Lab } from '../src/lib/colorDifference.ts';
+import {
+    DEFAULT_HEADLESS_AUTO_PAINT,
+    DEFAULT_HEADLESS_PRINT_SETTINGS,
+    planAutoPaintBuild,
+    type HeadlessAutoPaintSettings,
+} from '../src/lib/headlessBuild.ts';
+import type { ProjectState } from '../src/lib/projectFile.ts';
+import {
+    groupSimilarColors,
+    MAX_SHADING_GROUPS,
+    measureShadingBorders,
+} from '../src/lib/shadingBorders.ts';
+import type { Filament } from '../src/types/index.ts';
+
+type Rgb = readonly [number, number, number];
+interface TestImage {
+    width: number;
+    height: number;
+    data: Uint8ClampedArray;
+}
+
+const BLACK: Filament = { id: 'black', color: '#151515', td: 0.06 };
+const WHITE: Filament = { id: 'white', color: '#f4f4f4', td: 0.4 };
+const RED: Filament = { id: 'red', color: '#c12e1f', td: 0.2 };
+const BLUE: Filament = { id: 'blue', color: '#0a2989', td: 0.12 };
+
+function image(width: number, height: number, colorAt: (x: number, y: number) => Rgb | null) {
+    const data = new Uint8ClampedArray(width * height * 4);
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            const color = colorAt(x, y);
+            if (color) data.set([...color, 255], (y * width + x) * 4);
+        }
+    }
+    return { width, height, data };
+}
+
+/** A skin-toned ball on a dark ground: nearby shades that color matching alone prints the same. */
+const SHADES: Rgb[] = [
+    [70, 38, 30],
+    [112, 62, 48],
+    [150, 88, 68],
+    [186, 116, 90],
+    [214, 148, 118],
+    [236, 184, 154],
+];
+const ball = image(48, 48, (x, y) => {
+    const distance = Math.hypot(x - 18, y - 18);
+    return distance > 30 ? [24, 26, 34] : SHADES[SHADES.length - 1 - Math.floor(distance / 5.1)];
+});
+
+function plan(
+    source: TestImage,
+    filaments: Filament[],
+    autoPaint: Partial<HeadlessAutoPaintSettings> = {}
+) {
+    const { state } = planAutoPaintBuild({
+        image: source,
+        filtered: opaqueSwatches(source),
+        filaments,
+        print: DEFAULT_HEADLESS_PRINT_SETTINGS,
+        autoPaint: { ...DEFAULT_HEADLESS_AUTO_PAINT, optimizerSeed: 1, ...autoPaint },
+    });
+    return state.autoPaintResult!;
+}
+
+/** Each shade's printed color, darkest first. */
+function printedShades(result: ReturnType<typeof plan>) {
+    return SHADES.map((shade) => {
+        const mapping = result.finalStack.targetMappings.find(({ targetColor }) =>
+            targetColor.rgb.every((channel, index) => channel === shade[index])
+        );
+        assert.ok(mapping, String(shade));
+        return mapping.predictedLab;
+    });
+}
+
+test('borders count where colors touch, not across transparency', () => {
+    // Two red columns, a transparent one, then blue: red and blue never touch.
+    const apart = image(4, 3, (x) => (x === 2 ? null : x < 2 ? [200, 0, 0] : [0, 0, 200]));
+    const colors = [
+        { hex: '#C80000', count: 6 },
+        { hex: '#0000c8', count: 3 },
+    ];
+    const separate = measureShadingBorders(apart, colors);
+    assert.equal(separate.groupCount, 2);
+    assert.deepEqual([...separate.lengths], [0, 0, 0, 0]);
+
+    const touching = measureShadingBorders(
+        image(4, 3, (x) => (x < 2 ? [200, 0, 0] : [0, 0, 200])),
+        colors
+    );
+    const red = touching.groupByHex.get('#c80000')!;
+    const blue = touching.groupByHex.get('#0000c8')!;
+    assert.equal(touching.lengths[red * 2 + blue], 3);
+    assert.equal(touching.lengths[blue * 2 + red], 3);
+    assert.notEqual(touching.fingerprint, separate.fingerprint);
+});
+
+test('thousands of colors are grouped, and similar ones share a group', () => {
+    const colors = Array.from({ length: 5000 }, (_, index) => ({
+        lab: [index / 50, 0, 0],
+        count: 1,
+    }));
+    const groups = groupSimilarColors(colors, MAX_SHADING_GROUPS);
+    assert.equal(new Set(groups).size, MAX_SHADING_GROUPS);
+    // Every group is one unbroken range of lightness.
+    const changes = groups.filter((group, index) => index > 0 && group !== groups[index - 1]);
+    assert.equal(changes.length, MAX_SHADING_GROUPS - 1);
+    assert.deepEqual(groupSimilarColors(colors.slice(0, 3), MAX_SHADING_GROUPS), [0, 1, 2]);
+});
+
+test('Keep shading prints touching shades apart where color matching alone merges them', () => {
+    const filaments = [BLACK, WHITE, RED, BLUE];
+    const kept = printedShades(plan(ball, filaments));
+    const closest = printedShades(plan(ball, filaments, { keepShading: false }));
+    const steps = (shades: ReturnType<typeof printedShades>) =>
+        shades.slice(1).map((shade, index) => shade[0] - shades[index][0]);
+    const visible = (values: number[]) => values.filter((value) => value > 1.5).length;
+
+    assert.ok(visible(steps(kept)) > visible(steps(closest)), `${steps(kept)} | ${steps(closest)}`);
+    // A lighter shade never prints darker than the one it touches.
+    assert.ok(
+        steps(kept).every((step) => step > -1.5),
+        `${steps(kept)}`
+    );
+});
+
+test('Keep shading leaves colors near their closest match', () => {
+    const { finalStack } = plan(ball, [BLACK, WHITE, RED, BLUE]);
+    const surfaces = finalStack.palette.filter((entry) => entry.surfaceEligible !== false);
+    for (const mapping of finalStack.targetMappings) {
+        const [targetL, targetA, targetB] = mapping.targetLab;
+        const error = ([L, a, b]: readonly number[]) =>
+            deltaE2000Lab({ L, a, b }, { L: targetL, a: targetA, b: targetB });
+        const closest = Math.min(...surfaces.map((entry) => error(entry.predictedLab)));
+        // 18 units plus at most 5 for an uncertain prediction.
+        assert.ok(error(mapping.predictedLab) <= closest + 23);
+    }
+});
+
+test('two filaments always print the darker one below', () => {
+    for (const filaments of [
+        [BLACK, WHITE],
+        [WHITE, BLACK],
+        [WHITE, BLUE],
+    ]) {
+        const { layers } = plan(ball, filaments);
+        assert.notEqual(layers[0].filamentId, 'white');
+        assert.equal(layers.at(-1)!.filamentId, 'white');
+    }
+});
+
+test('the same image and settings give the same build', () => {
+    const filaments = [BLACK, WHITE, RED, BLUE];
+    const first = plan(ball, filaments, { optimizerSeed: undefined });
+    const second = plan(ball, filaments, { optimizerSeed: undefined });
+    assert.deepEqual(second.layers, first.layers);
+    assert.deepEqual(second.finalStack.targetMappings, first.finalStack.targetMappings);
+});
+
+test('a photo with thousands of colors keeps a printed color for every one', () => {
+    const photo = image(96, 96, (x, y) => [60 + x * 2, 40 + y * 2, 30 + ((x + y) >> 1)]);
+    const result = plan(photo, [BLACK, WHITE, RED, BLUE]);
+    assert.equal(result.finalStack.targetMappings.length, 96 * 96);
+    assert.ok(result.finalStack.targetMappings.every(({ projectedHeight }) => projectedHeight > 0));
+});
+
+test('the command line picks one Detail option, and a project keeps its own', () => {
+    const detail = (options: Record<string, boolean>, working3D?: object) => {
+        const { settings } = resolveAutoPaintSettings(
+            options,
+            working3D && ({ working3D } as unknown as ProjectState)
+        );
+        return [
+            settings.enhancedColorMatch && 'enhanced',
+            settings.keepShading && 'shading',
+            settings.preserveSeparation && 'separation',
+            settings.heightDithering && 'dithering',
+        ].filter(Boolean);
+    };
+    assert.deepEqual(detail({}), ['enhanced', 'shading']);
+    assert.deepEqual(detail({ 'keep-shading': false }), ['enhanced']);
+    assert.deepEqual(detail({ 'enhanced-match': false }), []);
+    assert.deepEqual(detail({ 'preserve-separation': true }), ['enhanced', 'separation']);
+    assert.deepEqual(detail({ 'height-dithering': true }), ['enhanced', 'dithering']);
+    // A project saved before Keep shading builds as it did.
+    assert.deepEqual(detail({}, {}), []);
+    assert.deepEqual(detail({}, { enhancedColorMatch: true }), ['enhanced']);
+    const separated = { enhancedColorMatch: true, preserveSeparation: true };
+    assert.deepEqual(detail({}, separated), ['enhanced', 'separation']);
+    assert.deepEqual(detail({ 'keep-shading': true }, separated), ['enhanced', 'shading']);
+    assert.deepEqual(detail({}, { enhancedColorMatch: true, keepShading: true }), [
+        'enhanced',
+        'shading',
+    ]);
+});

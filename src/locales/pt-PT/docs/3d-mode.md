@@ -127,7 +127,7 @@ Defina **Largura de linha** nas **Definições de impressão 3D** e use **Pré-v
 
 ## Correspondência de cor melhorada
 
-Procura ordens com repetições, distinção de cores ou pontilhamento espacial. São compromissos entre cobertura, espessura, trocas e cálculo. Consulte [Correspondência de cor melhorada](auto-paint#enhanced-color-matching).
+Procure ordens de materiais com repetições e escolha em **Detalhe** como o sombreado é tratado: **Manter sombreado**, **Cores mais próximas**, **Pontilhamento** ou **Separação de cores**. Consulte [Correspondência de cor melhorada](auto-paint#enhanced-color-matching).
 
 ## Pintura plana
 

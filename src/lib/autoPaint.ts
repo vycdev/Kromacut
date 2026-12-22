@@ -30,7 +30,9 @@ import {
 import { printableFirstLayerHeight } from './colorSliceHeight.ts';
 import { srgbLuma } from './colorSpace.ts';
 import {
+    countExtraFilamentOccurrences,
     optimizeFilamentOrder,
+    resolveMaxExtraRepeats,
     type OptimizerOptions,
     type OptimizerResult,
     type ScoringContext,
@@ -63,6 +65,7 @@ import {
     ceilAutoPaintHeightToPrintableStack,
     floorAutoPaintHeightToPrintableStack,
     buildPrintableAutoPaintStack,
+    buildAchievableColorPalette,
     type AchievableColor,
     type SequenceScoringWorkspace,
     normalizeSeparationMaxDeltaE,
@@ -73,6 +76,13 @@ import {
     weightedErrorPercentileFromOrdered,
     evaluateSequenceAgainstImage,
 } from './autoPaintModel.ts';
+import {
+    createShadingMatcher,
+    refineOrderForShading,
+    type ShadingMatcher,
+    type ShadingTarget,
+} from './keepShading.ts';
+import type { ShadingBorders } from './shadingBorders.ts';
 import { MessageError } from './messageError.ts';
 import { messageCode } from './messageCode.ts';
 
@@ -244,6 +254,8 @@ function buildFinalPrintableStackSnapshot(
         appearanceModel?: AppearanceRankModelV1;
         baseFilamentId?: string;
         baseZoneAdded?: boolean;
+        /** Maps colors for Keep shading instead of to their closest printable color. */
+        shading?: ShadingMatcher;
     }
 ): FinalPrintableStackSnapshot {
     const appearanceModel = settings.appearanceModel ?? createIdentityAppearanceRankModel();
@@ -470,39 +482,41 @@ function buildFinalPrintableStackSnapshot(
             },
         }))
         .filter((target) => target.weight > 0);
+    const printablePalette: AchievableColor[] = palette.map((entry) => ({
+        surfaceEligible: entry.surfaceEligible,
+        height: entry.height,
+        lab: {
+            L: entry.predictedLab[0],
+            a: entry.predictedLab[1],
+            b: entry.predictedLab[2],
+        },
+        rgb: {
+            r: entry.predictedColor.rgb[0],
+            g: entry.predictedColor.rgb[1],
+            b: entry.predictedColor.rgb[2],
+        },
+        exactAnchorId: entry.exactAnchorId,
+        exactAnchorTargetLab: entry.exactAnchorTargetLab
+            ? {
+                  L: entry.exactAnchorTargetLab[0],
+                  a: entry.exactAnchorTargetLab[1],
+                  b: entry.exactAnchorTargetLab[2],
+              }
+            : undefined,
+        predictionConfidence: entry.predictionConfidence,
+    }));
     const mappedTargets =
-        palette.length > 0
+        settings.shading?.map(printablePalette) ??
+        (palette.length > 0
             ? mapTargetsToPrintablePalette(
-                  palette.map((entry) => ({
-                      surfaceEligible: entry.surfaceEligible,
-                      height: entry.height,
-                      lab: {
-                          L: entry.predictedLab[0],
-                          a: entry.predictedLab[1],
-                          b: entry.predictedLab[2],
-                      },
-                      rgb: {
-                          r: entry.predictedColor.rgb[0],
-                          g: entry.predictedColor.rgb[1],
-                          b: entry.predictedColor.rgb[2],
-                      },
-                      exactAnchorId: entry.exactAnchorId,
-                      exactAnchorTargetLab: entry.exactAnchorTargetLab
-                          ? {
-                                L: entry.exactAnchorTargetLab[0],
-                                a: entry.exactAnchorTargetLab[1],
-                                b: entry.exactAnchorTargetLab[2],
-                            }
-                          : undefined,
-                      predictionConfidence: entry.predictionConfidence,
-                  })),
+                  printablePalette,
                   sourceTargets.map((target) => ({ ...target.lab, weight: target.weight })),
                   {
                       preserveSeparation: settings.preserveSeparation,
                       separationMaxDeltaE: settings.separationMaxDeltaE,
                   }
               )
-            : [];
+            : []);
     const targetMappings: FinalStackTargetMappingSnapshot[] = mappedTargets.map((mapped, index) => {
         const source = sourceTargets[index];
         const paletteEntry = palette[mapped.paletteIndex];
@@ -888,6 +902,46 @@ export function buildOptimizerImageTargets(imageSwatches: AutoPaintImageSwatch[]
         .filter((target) => target.weight > 0);
 }
 
+/** The image colors Keep shading maps: the same ones, in the same order, as the final stack's. */
+function shadingTargets(imageSwatches: AutoPaintImageSwatch[]): ShadingTarget[] {
+    const totalWeight = imageSwatches.reduce(
+        (sum, swatch) => sum + Math.max(0, swatch.count ?? 1),
+        0
+    );
+    return imageSwatches
+        .map((swatch) => ({
+            hex: swatch.hex,
+            ...rgbToLab(hexToRgb(swatch.hex)),
+            weight: Math.max(0, swatch.count ?? 1) / Math.max(1, totalWeight),
+        }))
+        .filter((target) => target.weight > 0);
+}
+
+/** Keep shading's color groups as swatches for the filament-order search. */
+function shadingGroupSwatches({ groups }: ShadingMatcher): AutoPaintImageSwatch[] {
+    return groups.map(({ L, a, b, weight }) => {
+        const [red, green, blue] = appearanceLabToRgb({ L, a, b });
+        return { hex: rgbToHex({ r: red, g: green, b: blue }), count: weight * 1e6 };
+    });
+}
+
+/** Filaments from dark to light, by the color the appearance model expects them to print. */
+function sortFilamentsByLuminance(
+    filaments: readonly Filament[],
+    appearanceModel: AppearanceRankModelV1
+): Filament[] {
+    const luminance = new Map(
+        filaments.map((filament) => {
+            const [r, g, b] = resolveEffectiveFilamentOptics(
+                appearanceModel.effectiveOptics,
+                filament
+            ).color;
+            return [filament, getLuminance({ r, g, b })];
+        })
+    );
+    return [...filaments].sort((a, b) => luminance.get(a)! - luminance.get(b)!);
+}
+
 function findBestFilamentOrderWithOptimizer(
     filaments: Filament[],
     imageSwatches: AutoPaintImageSwatch[],
@@ -948,6 +1002,9 @@ function findBestFilamentOrderWithOptimizer(
  * @param optimizerOptions - Advanced optimizer settings (algorithm and seeding)
  * @param baseFilamentId - Optional fixed base layer filament (#95). The stack is
  *   planned over it; an ID missing from `filaments` means no base.
+ * @param shadingBorders - Where the image's colors touch, for Keep shading (#449): the order and
+ *   the color matches then trade color for shading. Used only with enhancedColorMatch and
+ *   without preserveSeparation.
  * @returns Generated layer segments with zone information
  */
 export function generateAutoLayers(
@@ -960,7 +1017,8 @@ export function generateAutoLayers(
     allowRepeatedSwaps?: boolean,
     optimizerOptions?: Partial<OptimizerOptions>,
     appearanceModel: AppearanceRankModelV1 = createIdentityAppearanceRankModel(),
-    baseFilamentId?: string | null
+    baseFilamentId?: string | null,
+    shadingBorders?: ShadingBorders
 ): AutoPaintResult {
     const baseFilament = baseFilamentId
         ? filaments.find((filament) => filament.id === baseFilamentId)
@@ -1004,12 +1062,17 @@ export function generateAutoLayers(
     // --- STEP 2: DETERMINE FILAMENT ORDERING ---
     let sortedFilaments: Filament[];
     let optimizerResult: OptimizerResult | undefined;
+    const shading =
+        enhancedColorMatch && shadingBorders && !optimizerOptions?.preserveSeparation
+            ? createShadingMatcher(shadingTargets(imageSwatches), shadingBorders, filaments.length)
+            : undefined;
 
     if (enhancedColorMatch) {
-        // Enhanced: find the ordering that best covers the image's color palette
+        // Enhanced: find the ordering that best covers the image's color palette. Keep shading
+        // searches grouped colors, so photos with thousands of them stay quick.
         const orderingResult = findBestFilamentOrder(
             filaments,
-            imageSwatches,
+            shading ? shadingGroupSwatches(shading) : imageSwatches,
             layerHeight,
             firstLayerHeight,
             optimizerOptions,
@@ -1021,23 +1084,45 @@ export function generateAutoLayers(
 
         sortedFilaments = orderingResult.sortedFilaments;
         optimizerResult = orderingResult.result;
+
+        if (shading && optimizerResult) {
+            const darkToLight = sortFilamentsByLuminance(filaments, appearanceModel);
+            const transitionThicknesses = new Map<string, number>();
+            const refined = refineOrderForShading(
+                filaments.length <= 2 ? [darkToLight] : [sortedFilaments, darkToLight],
+                filaments,
+                resolveMaxExtraRepeats({ ...optimizerOptions, allowRepeatedSwaps }),
+                (order) =>
+                    shading.score(
+                        buildAchievableColorPalette(
+                            [...order],
+                            layerHeight,
+                            firstLayerHeight,
+                            maxHeight,
+                            optimizerOptions?.transitionOpacity,
+                            transitionThicknesses,
+                            appearanceModel,
+                            undefined,
+                            baseFilament
+                        ),
+                        order.length - 1
+                    )
+            );
+            sortedFilaments = refined.order;
+            optimizerResult = {
+                order: refined.order,
+                score: refined.score,
+                iterations: optimizerResult.iterations + refined.candidates,
+                converged: optimizerResult.converged,
+                cacheHit: optimizerResult.cacheHit,
+                resolvedAlgorithm: optimizerResult.resolvedAlgorithm,
+                extraRepeatCount: countExtraFilamentOccurrences(refined.order),
+                optimality: 'best-found',
+            };
+        }
     } else {
         // Standard: sort by luminance (dark to light)
-        sortedFilaments = [...filaments].sort((a, b) => {
-            const effectiveA = resolveEffectiveFilamentOptics(appearanceModel.effectiveOptics, a);
-            const effectiveB = resolveEffectiveFilamentOptics(appearanceModel.effectiveOptics, b);
-            const lumA = getLuminance({
-                r: effectiveA.color[0],
-                g: effectiveA.color[1],
-                b: effectiveA.color[2],
-            });
-            const lumB = getLuminance({
-                r: effectiveB.color[0],
-                g: effectiveB.color[1],
-                b: effectiveB.color[2],
-            });
-            return lumA - lumB;
-        });
+        sortedFilaments = sortFilamentsByLuminance(filaments, appearanceModel);
     }
 
     // --- STEP 3: CALCULATE IDEAL HEIGHT WITH TRANSITION ZONES ---
@@ -1097,6 +1182,7 @@ export function generateAutoLayers(
         separationMaxDeltaE: optimizerOptions?.separationMaxDeltaE,
         failOnSeparationError: optimizerOptions?.failOnSeparationError,
         appearanceModel,
+        shading,
         ...(baseFilament
             ? {
                   baseFilamentId: baseFilament.id,

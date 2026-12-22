@@ -73,10 +73,10 @@ Die Einstellungen der Autofärbung bleiben sitzungsübergreifend erhalten, darun
 - Filamente.
 - Farbmodus.
 - Maximale Höhe und Schichthöhe des Kalibrierkeils.
-- Verbesserte Farbabstimmung.
-- Farbtrennung erhalten, deren ΔE-Grenze für eindeutige Zuordnung und die Vorgabe, ob jede Farbe eindeutig zugeordnet werden muss.
+- Verbesserte Farbabstimmung und die Auswahl unter **Details**.
+- Die ΔE-Grenze für eindeutige Zuordnung bei der Farbtrennung und die Vorgabe, ob jede Farbe eindeutig zugeordnet werden muss.
 - Gesamtlimit für Wiederholungen, also die gemeinsam genutzten zusätzlichen Filamentvorkommen im Stapel.
-- Übergangsdetail und Höhen-Dithering.
+- Übergangsdetail.
 - Linienbreite, bearbeitet unter **3D-Druckeinstellungen**, für Breitenwarnungen, die Bereinigung isolierter Punkte und Höhen-Dithering sowie die gespeicherte Auswahl **Isolierte Farbpunkte auslassen**. Diese Bereinigungsoption entfernt nicht jede Breitenwarnung und steuert nicht das Höhen-Dithering.
 - Flachdruck und dessen Auswahl für Bildseite oben ohne transparente Schicht.
 - Mehrkopfmodus, Druckkopfzahl, Suchtiefe und Farbgruppierung.

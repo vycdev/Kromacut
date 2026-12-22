@@ -1,7 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { STORAGE_KEYS } from './helpers/appStorage';
 import { installDesktopSaveMock } from './helpers/fakeDesktop';
-import { build3DModel, downloadModelFile, read3mfModelXml } from './helpers/model3d';
+import {
+    build3DModel,
+    chooseDetail,
+    detailPicker,
+    downloadModelFile,
+    read3mfModelXml,
+} from './helpers/model3d';
 import { uploadStripesPng } from './helpers/testImages';
 import {
     chooseProfileAction,
@@ -127,11 +133,11 @@ test('@smoke options that apply while Enhanced color matching is off stay visibl
     await page.goto('/app');
     await uploadStripesPng(page, 'dithered.png', 32, 16, ['#000000', '#ffffff']);
     await openAutoPaintTab(page);
-    const dithering = page.getByTestId('autopaint-height-dithering');
+    const detail = detailPicker(page);
     await expect(page.getByTestId('autopaint-enhanced-color-match')).not.toBeChecked();
-    await expect(dithering).toBeChecked();
-    await dithering.click();
-    await expect(dithering).toHaveCount(0);
+    await expect(detail).toHaveText('Dithering');
+    await chooseDetail(page, 'Closest colors');
+    await expect(detail).toHaveCount(0);
 });
 
 test('@smoke a cancelled desktop save shows no next steps', async ({ page }) => {
@@ -198,13 +204,14 @@ test('@smoke the profile menu works by keyboard and switched-off options keep th
     await page.keyboard.press('Escape');
 
     const enhanced = page.getByTestId('autopaint-enhanced-color-match');
-    const dithering = page.getByTestId('autopaint-height-dithering');
+    const detail = detailPicker(page);
     if (await enhanced.isChecked()) await enhanced.click();
-    await expect(dithering).toHaveCount(0);
+    await expect(detail).toHaveCount(0);
     await enhanced.click();
-    await dithering.click();
+    await expect(detail).toHaveText('Keep shading');
+    await chooseDetail(page, 'Dithering');
     await enhanced.click();
-    await expect(dithering).toHaveCount(0);
+    await expect(detail).toHaveCount(0);
     await enhanced.click();
-    await expect(dithering).toBeChecked();
+    await expect(detail).toHaveText('Dithering');
 });

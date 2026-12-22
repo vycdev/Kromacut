@@ -11,7 +11,7 @@ description: Probleme frecvente și ce să încerci mai întâi.
 
 ## Colorarea automată este lentă pentru o fotografie mică
 
-O fotografie mică necuantizată poate conține mii de culori distincte, evaluate pentru multe stive candidate. Redu culorile în **2D → Redu culorile → Aplică** (începe cu 16–32), dezactivează repetările sau alege **Rapid / Compactă**. De la 1.024 de culori țintă, potrivirea avansată afișează îndrumări și așteaptă **Pornește colorarea automată**. Folosește **Anulează colorarea automată** pentru a opri căutarea; repornește-o sau schimbă setările. Procentul nu estimează timpul rămas. Vezi [Colorare automată](auto-paint).
+O fotografie mică necuantizată poate conține mii de culori distincte, evaluate pentru multe stive candidate. Redu culorile în **2D → Redu culorile → Aplică** (începe cu 16–32), dezactivează repetările sau alege **Rapid / Compactă**. De la 1.024 de culori țintă, potrivirea avansată afișează îndrumări și așteaptă **Pornește colorarea automată**. Folosește **Anulează colorarea automată** pentru a opri căutarea; repornește-o sau schimbă setările. Procentul nu estimează timpul rămas. **Păstrează umbrele** grupează culorile asemănătoare și pornește fără să aștepte. Vezi [Colorare automată](auto-paint).
 
 ## O Imagine Nu Se Deschide
 
@@ -67,7 +67,7 @@ Verifică separat rândul **Model de aspect**. Un scor general ridicat nu garant
 
 ## Un comutator l-a dezactivat pe altul
 
-**Păstrează separarea culorilor** și **Dithering de înălțime** se exclud în continuare, deoarece atribuie diferit culorile sursă înălțimilor imprimabile. **Colorare plană** și **Mod cu mai multe capete** se dezactivează reciproc, la fel ca **Mod cu mai multe capete** și **Stive pe regiune**. Dezactivarea opțiunii **Potrivire îmbunătățită a culorilor** dezactivează și **Păstrează separarea culorilor** și **Dithering de înălțime**. **Geometrie netezită** și **Colorare plană** pot fi folosite împreună; reconstruiește după schimbarea oricărei setări. Consultă [Colorare plană](flat-paint) și [Colorare automată](auto-paint).
+**Colorare plană** și **Mod cu mai multe capete** se dezactivează reciproc, la fel ca **Mod cu mai multe capete** și **Stive pe regiune**. Dezactivarea opțiunii **Potrivire îmbunătățită a culorilor** ascunde și **Detalii**; la reactivare, alegerea ta revine. **Geometrie netezită** și **Colorare plană** pot fi folosite împreună; reconstruiește după schimbarea oricărei setări. Consultă [Colorare plană](flat-paint) și [Colorare automată](auto-paint).
 
 ## Separarea culorilor nu găsește un rezultat
 

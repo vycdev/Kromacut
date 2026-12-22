@@ -20,6 +20,7 @@ import {
     parseCustomPaletteFile,
 } from '../src/lib/paletteManager.ts';
 import { normalizeSeparationMaxDeltaE } from '../src/lib/autoPaint.ts';
+import { SAVED_BUILD_SETTING_FALLBACKS } from '../src/lib/buildSettings.ts';
 import { SUPPLIER_PALETTE_PREFIX } from '../src/lib/reservedIds.ts';
 import {
     DEFAULT_HEADLESS_AUTO_PAINT,
@@ -374,7 +375,14 @@ export const AUTO_PAINT_OPTIONS: OptionSpec[] = [
     {
         name: 'enhanced-match',
         type: 'boolean',
-        description: 'Enhanced color matching: optimize filament order for the image colors',
+        description:
+            'Enhanced color matching: optimize filament order for the image colors (default: on)',
+    },
+    {
+        name: 'keep-shading',
+        type: 'boolean',
+        description:
+            'With --enhanced-match, keep image colors that touch apart so shading stays visible (default: on)',
     },
     {
         name: 'repeats',
@@ -510,10 +518,13 @@ export function resolveAutoPaintSettings(
     const working = project?.working3D ?? {};
     const base: HeadlessAutoPaintSettings = {
         ...DEFAULT_HEADLESS_AUTO_PAINT,
+        // As in the app, a project saved without these settings was built with them off.
+        ...(project ? SAVED_BUILD_SETTING_FALLBACKS : {}),
         ...Object.fromEntries(
             Object.entries({
                 maxHeight: working.autoPaintMaxHeight,
                 enhancedColorMatch: working.enhancedColorMatch,
+                keepShading: working.keepShading,
                 preserveSeparation: working.preserveSeparation,
                 separationMaxDeltaE: working.separationMaxDeltaE,
                 failOnSeparationError: working.failOnSeparationError,
@@ -538,11 +549,25 @@ export function resolveAutoPaintSettings(
     const mode = (options.mode as AutoPaintMode | undefined) ?? projectMode(project);
     const flag = (name: string, fallback: boolean) =>
         typeof options[name] === 'boolean' ? (options[name] as boolean) : fallback;
-    const preserveSeparation = flag('preserve-separation', base.preserveSeparation);
+    const enhancedColorMatch = flag('enhanced-match', base.enhancedColorMatch);
+    // The panel's Detail picker: Keep shading, separation and dithering exclude each other. One
+    // asked for here replaces the one a project or the defaults chose.
+    const shadingAsked = options['keep-shading'] === true;
+    const preserveSeparation = flag(
+        'preserve-separation',
+        base.preserveSeparation && !shadingAsked
+    );
+    const heightDithering =
+        !preserveSeparation && flag('height-dithering', base.heightDithering && !shadingAsked);
     const settings: HeadlessAutoPaintSettings = {
         ...base,
         maxHeight: numberOption(options, 'max-height') ?? base.maxHeight,
-        enhancedColorMatch: flag('enhanced-match', base.enhancedColorMatch),
+        enhancedColorMatch,
+        keepShading:
+            enhancedColorMatch &&
+            !preserveSeparation &&
+            !heightDithering &&
+            flag('keep-shading', base.keepShading),
         preserveSeparation,
         separationMaxDeltaE: normalizeSeparationMaxDeltaE(
             numberOption(options, 'separation-max-de') ?? base.separationMaxDeltaE
@@ -559,10 +584,7 @@ export function resolveAutoPaintSettings(
             options['transition-opacity'] !== undefined
                 ? (Number(options['transition-opacity']) as AutoPaintTransitionOpacity)
                 : base.transitionOpacity,
-        // The panel turns dithering off while separation is preserved.
-        heightDithering: preserveSeparation
-            ? false
-            : flag('height-dithering', base.heightDithering),
+        heightDithering,
         ditherLineWidth: numberOption(options, 'line-width') ?? base.ditherLineWidth,
         omitAtRiskPixels: flag('omit-at-risk-pixels', base.omitAtRiskPixels),
         flatPaint: mode === 'flat-paint' || mode === 'per-region-flat',

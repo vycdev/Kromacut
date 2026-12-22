@@ -73,10 +73,10 @@ Auto-paint settings are preserved across sessions, including:
 - Filaments.
 - Paint mode.
 - Max height and the calibration wedge's layer height.
-- Enhanced color matching.
-- Preserve color separation, its unique-match ΔE limit, and whether every color requires a unique match.
+- Enhanced color matching and its **Detail** choice.
+- The unique-match ΔE limit for color separation, and whether every color requires a unique match.
 - Total repeat limit (shared extra filament appearances across the stack).
-- Transition detail and height dithering.
+- Transition detail.
 - Line width (edited in **3D print settings**) for width warnings, isolated-speck cleanup, and height dithering, plus the saved **Omit isolated color specks** preference. The cleanup preference does not remove every width warning or control height dithering.
 - Flat Paint and its face-up, no-clear-layer preference.
 - Multi-head mode, head count, search depth, and color grouping.

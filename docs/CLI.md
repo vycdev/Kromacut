@@ -116,19 +116,23 @@ Plans filament stacks for an image or project, as the 3D panel's Apply does.
     - `--heads`, `--head-search` and `--head-color-mode` for multi-head.
     - `--max-filaments-per-layer` for per-region stacks.
 - **Optimizer:**
-    - `--enhanced-match` turns on the optimizer, and `--optimizer fast|balanced|thorough|deep|exact`
-      sets how hard it searches.
+    - Enhanced color matching, which runs the optimizer, is on by default. `--no-enhanced-match` turns
+      it off. `--optimizer fast|balanced|thorough|deep|exact` sets how hard it searches.
     - `--seed` sets the optimizer seed.
     - `--repeats` lets the optimizer add repeated filament occurrences.
     - `--max-height` caps the stack height.
     - `--transition-opacity` sets the target opacity for each color transition.
-- **Color separation:** `--preserve-separation`, `--separation-max-de` and
-  `--allow-separation-merge`.
-- **Printable detail:** `--line-width`, `--omit-at-risk-pixels`, `--height-dithering` and
-  `--weighting`.
+- **Detail:** one of the four choices in the panel:
+    - `--keep-shading`, the default, keeps image colors that touch apart. `--no-keep-shading` gives
+      every color its closest match instead.
+    - `--height-dithering`.
+    - `--preserve-separation`, with `--separation-max-de` and `--allow-separation-merge`.
+- **Printable detail:** `--line-width`, `--omit-at-risk-pixels` and `--weighting`.
 - **Print:** `--layer-height`, `--first-layer-height`, `--pixel-size` and `--smoothing`.
 
 Settings are applied in this order: the app defaults, then the project's saved settings, then flags.
+A project saved before `--keep-shading` existed builds without it, and one saved without enhanced
+matching builds without that too.
 A project saved with a Filler filament prints hidden material in it, as the app does. A project
 saved with a Base layer filament plans the stack over that base and prints it as the first band of
 `stack`, as the app does. There are no flags for them; save a project in the app to use a Filler or
