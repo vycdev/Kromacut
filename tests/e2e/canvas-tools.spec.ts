@@ -108,6 +108,31 @@ test('@smoke the history list names every step and jumps back and forward', asyn
     ]);
 });
 
+test('@smoke Fill takes similar colors only when asked to', async ({ page }) => {
+    await uploadRectsPng(page, 'shades.png', 30, 10, [
+        [0, 0, 10, 10, '#3060a0'],
+        [10, 0, 10, 10, '#3868a8'],
+        [20, 0, 10, 10, '#e0c040'],
+    ]);
+    await expect(canvasSize(page)).toHaveText('30 × 10 px');
+    await page.keyboard.press('g');
+    const { scale, left, top } = await fittedImage(page, 30, 10);
+    const box = (await page.getByTestId('canvas-preview').boundingBox())!;
+    const fill = async () => {
+        await page.mouse.click(box.x + left + 5 * scale, box.y + top + 5 * scale);
+        await expect(undoButton(page)).toHaveAttribute('title', 'Undo Fill');
+    };
+    await fill();
+    expect(await shownPixel(page, [30, 10], 5, 5)).toEqual([0, 0, 0, 255]);
+    expect(await shownPixel(page, [30, 10], 15, 5)).toEqual([0x38, 0x68, 0xa8, 255]);
+    await undoButton(page).click();
+    await page.getByTestId('touchup-size').fill('10');
+    await expect.poll(() => shownPixel(page, [30, 10], 5, 5)).toEqual([0x30, 0x60, 0xa0, 255]);
+    await fill();
+    expect(await shownPixel(page, [30, 10], 15, 5)).toEqual([0, 0, 0, 255]);
+    expect(await shownPixel(page, [30, 10], 25, 5)).toEqual([0xe0, 0xc0, 0x40, 255]);
+});
+
 test('@smoke the history list jumps over steps an opened project has not rebuilt', async ({
     page,
 }) => {
@@ -285,31 +310,6 @@ test('@smoke single-key shortcuts pick tools, and stay quiet while typing and in
     await page.getByRole('button', { name: '2D image', exact: true }).click();
     await expect(page.getByTestId('crop-options')).toHaveCount(0);
     await expect(brush).toHaveAttribute('aria-pressed', 'false');
-});
-
-test('@smoke Fill takes similar colors only when asked to', async ({ page }) => {
-    await uploadRectsPng(page, 'shades.png', 30, 10, [
-        [0, 0, 10, 10, '#3060a0'],
-        [10, 0, 10, 10, '#3868a8'],
-        [20, 0, 10, 10, '#e0c040'],
-    ]);
-    await expect(canvasSize(page)).toHaveText('30 × 10 px');
-    await page.keyboard.press('g');
-    const { scale, left, top } = await fittedImage(page, 30, 10);
-    const box = (await page.getByTestId('canvas-preview').boundingBox())!;
-    const fill = async () => {
-        await page.mouse.click(box.x + left + 5 * scale, box.y + top + 5 * scale);
-        await expect(undoButton(page)).toHaveAttribute('title', 'Undo Fill');
-    };
-    await fill();
-    expect(await shownPixel(page, [30, 10], 5, 5)).toEqual([0, 0, 0, 255]);
-    expect(await shownPixel(page, [30, 10], 15, 5)).toEqual([0x38, 0x68, 0xa8, 255]);
-    await undoButton(page).click();
-    await page.getByTestId('touchup-size').fill('10');
-    await expect.poll(() => shownPixel(page, [30, 10], 5, 5)).toEqual([0x30, 0x60, 0xa0, 255]);
-    await fill();
-    expect(await shownPixel(page, [30, 10], 15, 5)).toEqual([0, 0, 0, 255]);
-    expect(await shownPixel(page, [30, 10], 25, 5)).toEqual([0xe0, 0xc0, 0x40, 255]);
 });
 
 test('@smoke the checker pattern follows transparency and the pixel grid is remembered', async ({
