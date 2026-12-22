@@ -109,10 +109,22 @@
     "resetSettingDefault": "Restablecer {{setting}} al valor predeterminado",
     "resetSetting": "Restablecer {{setting}}",
     "group": {
+      "style": "Estilo",
       "light": "Luz",
       "color": "Color",
       "detail": "Detalle"
     },
+    "style": {
+      "blackAndWhite": "Blanco y negro",
+      "highContrast": "Alto contraste",
+      "sepia": "Sepia",
+      "warm": "Cálido",
+      "cool": "Frío",
+      "twoColors": "Dos colores"
+    },
+    "styleDark": "Oscuro",
+    "styleLight": "Claro",
+    "styleSwap": "Intercambiar colores",
     "settingValue": "Valor de {{setting}}",
     "autoLight": "Auto",
     "autoLightLabel": "Auto: exposición y contraste",
@@ -401,6 +413,7 @@
     "temperature": "Temperatura",
     "tint": "Matiz",
     "clarity": "Claridad",
+    "styleStrength": "Intensidad",
     "stops": "pasos",
     "degrees": "grados"
   },

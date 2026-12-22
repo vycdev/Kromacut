@@ -107,10 +107,22 @@
     "resetSettingDefault": "{{setting}} auf Standard zurücksetzen",
     "resetSetting": "{{setting}} zurücksetzen",
     "group": {
+      "style": "Stil",
       "light": "Licht",
       "color": "Farbe",
       "detail": "Details"
     },
+    "style": {
+      "blackAndWhite": "Schwarzweiß",
+      "highContrast": "Hoher Kontrast",
+      "sepia": "Sepia",
+      "warm": "Warm",
+      "cool": "Kühl",
+      "twoColors": "Zwei Farben"
+    },
+    "styleDark": "Dunkel",
+    "styleLight": "Hell",
+    "styleSwap": "Farben tauschen",
     "settingValue": "Wert für {{setting}}",
     "autoLight": "Auto",
     "autoLightLabel": "Auto: Belichtung und Kontrast",
@@ -397,6 +409,7 @@
     "temperature": "Temperatur",
     "tint": "Farbverschiebung",
     "clarity": "Klarheit",
+    "styleStrength": "Stärke",
     "stops": "EV",
     "degrees": "Grad"
   },

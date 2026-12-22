@@ -57,7 +57,7 @@ class Raster {
     }
 }
 
-test('tile seams, clipped halos and alpha match the full-frame adjustment', async () => {
+test('tile seams, clipped halos and alpha match the full-frame adjustment and style', async () => {
     const original = globalThis.ImageData;
     globalThis.ImageData = class {
         readonly data: Uint8ClampedArray;
@@ -76,7 +76,13 @@ test('tile seams, clipped halos and alpha match the full-frame adjustment', asyn
         }
         source.pixels.set([40, 81, 15, 200], (128 * source.width + 128) * 4);
         const edit = {
-            adjustments: { clarity: 53, exposure: -0.23, hue: 30, saturation: -20 },
+            adjustments: {
+                clarity: 53,
+                exposure: -0.23,
+                hue: 30,
+                saturation: -20,
+                'style.warm': 60,
+            },
             replacements: { '#28510F': '#9A0F26' },
         };
         const fullFrame = source.getContext().getImageData(0, 0, source.width, source.height);

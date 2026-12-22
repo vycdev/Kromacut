@@ -11,6 +11,7 @@ import { isResizeMode, type ResizeMode } from './resample.ts';
 import { ROUND_EDGES_MAX_RADIUS, ROUND_EDGES_MIN_RADIUS } from './roundEdges.ts';
 import { sha256 } from './sha256.ts';
 import { BORDER_WIDTH_MAX, BORDER_WIDTH_MIN } from './shapeBorder.ts';
+import { isStyleKey, readImageStyle, styleEntries } from './imageStyles.ts';
 import { SLIDER_DEFS } from './sliderDefs.ts';
 import type { TouchUpTool } from '../types/index.ts';
 
@@ -157,13 +158,16 @@ function paletteColorList(value: unknown, min: number, max: number): string[] | 
         : null;
 }
 
-/** Adjustments by known slider; an unknown slider or a value out of range rejects them. */
+/** Adjustments by known slider or style; an unknown one or a value out of range rejects them. */
 function adjustments(value: unknown): Record<string, number> | null {
     const input = record(value ?? {});
     if (!input) return null;
     const known = new Map(SLIDER_DEFS.map((def) => [def.key, def]));
-    const out: Record<string, number> = {};
+    const style = readImageStyle(input);
+    if (style === null) return null;
+    const out: Record<string, number> = styleEntries(style);
     for (const [key, raw] of Object.entries(input)) {
+        if (isStyleKey(key)) continue;
         const def = known.get(key);
         const valueInRange = def ? num(raw, def.min, def.max) : null;
         if (valueInRange === null) return null;

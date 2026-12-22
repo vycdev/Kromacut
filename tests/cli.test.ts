@@ -16,6 +16,7 @@ import { inspect3mf, inspectStl, inspectTopology } from '../cli/meshReport.ts';
 import { encodeProject, readProjectState } from '../src/lib/projectFile.ts';
 import { exportCustomPaletteBlob } from '../src/lib/paletteManager.ts';
 import { hexLuminance } from '../src/lib/colorUtils.ts';
+import { applyImageStyle, type ImageStyle } from '../src/lib/imageStyles.ts';
 import { resampleImage } from '../src/lib/resample.ts';
 import {
     PLATE_SMALL_THUMBNAIL_PATH,
@@ -540,6 +541,60 @@ describe('cli: process', () => {
             const app = await resampleImage(source, 32, 24, mode);
             assert.deepEqual(written.data, app, mode);
             assert.equal(json.result.steps[0].mode, mode);
+        }
+    });
+
+    test('a style gives the same pixels as the app and runs before color reduction', async () => {
+        const style: ImageStyle = {
+            id: 'twoColors',
+            strength: 60,
+            colors: { dark: '#9d2235', light: '#f7e6de' },
+        };
+        const { code, json } = await cliJson(
+            'process',
+            'gradient.png',
+            '--style',
+            'two-colors',
+            '--style-colors',
+            '#9D2235,F7E6DE',
+            '--style-strength',
+            '60',
+            '-o',
+            'styled.png'
+        );
+        assert.equal(code, 0, JSON.stringify(json.error));
+        assert.deepEqual(json.result.steps, [
+            { step: 'style', style: 'two-colors', strength: 60, colors: style.colors },
+        ]);
+        const expected = new Uint8ClampedArray(gradient().data);
+        applyImageStyle(expected, style);
+        assert.deepEqual(decodeImageBytes(readFileSync(join(dir, 'styled.png'))).data, expected);
+
+        const reduced = await cliJson(
+            'process',
+            'gradient.png',
+            '--colors',
+            '4',
+            '--style',
+            'black-and-white',
+            '-o',
+            'gray.png'
+        );
+        assert.deepEqual(
+            reduced.json.result.steps.map((s: { step: string }) => s.step),
+            ['style', 'quantize']
+        );
+        for (const { color } of reduced.json.result.image.swatches)
+            assert.match(color, /^#(..)\1\1$/i);
+
+        for (const wrong of [
+            ['--style-strength', '50'],
+            ['--style', 'sepia', '--style-colors', '#000000,#ffffff'],
+            ['--style', 'two-colors', '--style-colors', '#000000'],
+            ['--style', 'vivid'],
+        ]) {
+            const refused = await cliJson('process', 'gradient.png', ...wrong, '-o', 'x.png');
+            assert.equal(refused.code, EXIT_CODES.USAGE, wrong.join(' '));
         }
     });
 
