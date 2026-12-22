@@ -151,7 +151,7 @@ export default function CanvasZoomBar({
                 className={BUTTON}
                 onClick={onFit}
                 disabled={fitted}
-                title={`${t('canvasPreview.fit')} (0)`}
+                title={t('canvasPreview.fit')}
                 aria-label={t('canvasPreview.fit')}
                 aria-keyshortcuts="0"
                 data-testid="canvas-zoom-fit"

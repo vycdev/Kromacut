@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { isApplePlatform, isOverlayOpen, isTyping } from './shortcutContext';
+import { isApplePlatform } from '../lib/utils';
+import { isOverlayOpen, isTyping } from './shortcutContext';
 
 export function useImageHistoryShortcuts(options: {
     undo: () => void;

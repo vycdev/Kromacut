@@ -1,0 +1,19 @@
+import { isApplePlatform } from './utils.ts';
+
+/** The key of Ctrl shortcuts, written for `aria-keyshortcuts`: Command on Apple platforms. */
+export const ariaCommandKey = () => (isApplePlatform() ? 'Meta' : 'Control');
+
+/** Redo, as the shortcuts list shows it. */
+export const ariaRedoKeys = () => (isApplePlatform() ? 'Meta+Shift+Z' : 'Control+Y');
+
+/** The keys an element answers to, as its keyboard shows them: "Meta+Shift+Z" is ⇧ ⌘ Z. */
+export function shortcutKeys(element: Element): string[] {
+    const shortcut = element.getAttribute('aria-keyshortcuts');
+    if (!shortcut) return [];
+    const apple = isApplePlatform();
+    const keys = shortcut.split('+');
+    const symbols: Record<string, string> = apple ? { Meta: '⌘', Shift: '⇧' } : { Control: 'Ctrl' };
+    // Apple writes Shift before Command.
+    if (apple) keys.sort((a, b) => Number(b === 'Shift') - Number(a === 'Shift'));
+    return keys.map((key) => symbols[key] ?? key);
+}

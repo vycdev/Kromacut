@@ -7,6 +7,7 @@ import { isTauri } from '@tauri-apps/api/core';
 import './index.css';
 import './styles/language-layout.css';
 import LandingPage from './components/LandingPage.tsx';
+import { QuickTips } from './components/QuickTips.tsx';
 import NotFoundPage from './components/NotFoundPage.tsx';
 import { AppErrorBoundary } from './components/AppErrorBoundary.tsx';
 import { applyThemeMode, getStoredThemeMode } from './lib/theme';
@@ -52,6 +53,7 @@ void initializeAppLanguage().then(() => {
     createRoot(document.getElementById('root')!).render(
         <StrictMode>
             <I18nextProvider i18n={i18n}>
+                <QuickTips />
                 <AppErrorBoundary>
                     {route === 'landing' ? (
                         <LandingPage />
