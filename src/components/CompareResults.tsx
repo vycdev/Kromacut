@@ -28,8 +28,9 @@ interface CompareResultsProps {
     fromOtherImage: (result: KeptResult) => boolean;
     /** The settings in the panel, which can differ from the current build's. */
     settings: BuildSettings;
-    /** The current model is older than the settings: builds again, once Auto-paint is done. */
-    outdated: { canRebuild: boolean; onRebuild: () => void } | null;
+    /** Auto-paint is done, so the settings can be built. */
+    canRebuild: boolean;
+    onRebuild: () => void;
     /** A build is on its way. */
     building: boolean;
     keeping: boolean;
@@ -297,7 +298,8 @@ export default function CompareResults({
     currentKept,
     fromOtherImage,
     settings,
-    outdated,
+    canRebuild,
+    onRebuild,
     building,
     keeping,
     full,
@@ -371,6 +373,8 @@ export default function CompareResults({
         ];
     };
 
+    // Any changed setting counts, also one Auto-paint does not depend on, such as pixel size.
+    const outdated = !!now && differentBuildSettings(settings, now.settings).length > 0;
     const inUse =
         currentKept === selected && !differentBuildSettings(settings, selected.settings).length;
     return (
@@ -470,10 +474,7 @@ export default function CompareResults({
                                     className="flex items-center justify-between gap-2 text-xs"
                                     data-testid="compare-outdated"
                                 >
-                                    <span
-                                        className="flex items-center gap-1.5 text-muted-foreground"
-                                        title={t('autoPaintResults.outdatedTabHint')}
-                                    >
+                                    <span className="flex items-center gap-1.5 text-muted-foreground">
                                         <span
                                             className="h-1.5 w-1.5 rounded-full bg-primary"
                                             aria-hidden
@@ -482,8 +483,8 @@ export default function CompareResults({
                                     </span>
                                     <button
                                         type="button"
-                                        onClick={outdated.onRebuild}
-                                        disabled={!outdated.canRebuild}
+                                        onClick={onRebuild}
+                                        disabled={!canRebuild}
                                         className="inline-flex items-center gap-1 rounded font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
                                     >
                                         <RotateCw className="h-3 w-3" aria-hidden />

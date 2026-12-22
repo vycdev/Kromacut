@@ -147,6 +147,11 @@ test('@smoke Compare says when the settings changed after the build', async ({ p
     await waitForBuildAfter(page, before, TIMEOUT);
     await expect(page.getByTestId('compare-settings')).toBeVisible(TIMEOUT);
     await expect(outdated).toHaveCount(0);
+
+    // Auto-paint's plan does not depend on the pixel size, but the model does.
+    await page.getByTestId('print-pixel-size').fill('0.2');
+    await page.getByTestId('print-pixel-size').press('Enter');
+    await expect(outdated).toBeVisible(TIMEOUT);
 });
 
 test('@smoke a project saves its kept results, and another image version is marked', async ({

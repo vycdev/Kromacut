@@ -2027,15 +2027,8 @@ function App(): React.ReactElement | null {
                                                         currentKept={keptResults.currentKept}
                                                         fromOtherImage={keptResults.fromOtherImage}
                                                         settings={buildSettings}
-                                                        outdated={
-                                                            modelOutdated
-                                                                ? {
-                                                                      canRebuild:
-                                                                          autoPaintPaneStatus.canRebuild,
-                                                                      onRebuild: requestRebuild,
-                                                                  }
-                                                                : null
-                                                        }
+                                                        canRebuild={autoPaintPaneStatus.canRebuild}
+                                                        onRebuild={requestRebuild}
                                                         building={threeDBuildBusy || buildAnalyzing}
                                                         keeping={keptResults.keeping}
                                                         full={keptResults.full}
