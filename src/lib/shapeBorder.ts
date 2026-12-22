@@ -18,6 +18,7 @@
  *
  * Deterministic and React-free; the border tool runs it in a worker.
  */
+import { squaredDistance } from './distanceTransform.ts';
 import { STORAGE_KEYS } from './storageKeys.ts';
 import { readStorage, writeJsonStorage } from './storedPreference.ts';
 
@@ -145,100 +146,6 @@ function dilate(
     const dist = squaredDistance(sources, width, height, limit + 1, onProgress, grid);
     for (let i = 0; i < n; i++) out[i] = dist[i] <= limit ? 1 : 0;
     return out;
-}
-
-/**
- * Squared Euclidean distance from every cell to the nearest source cell, capped at `cap`
- * (Felzenszwalb & Huttenlocher, linear in the cell count). Cells beyond the grid are never
- * sources. The cap keeps the grid in 16 bits: up to 255² for the widest distance asked for.
- */
-function squaredDistance(
-    sources: Uint8Array,
-    width: number,
-    height: number,
-    cap: number,
-    onProgress?: (fraction: number) => void,
-    into?: Uint16Array
-): Uint16Array {
-    if (cap > 0xffff) throw new Error('border width too large');
-    const n = width * height;
-    // Column pass, row by row: vertical distance to the nearest source, capped at `far` (whose
-    // square reaches the cap).
-    const far = Math.ceil(Math.sqrt(cap));
-    const grid = into ?? new Uint16Array(n);
-    for (let x = 0; x < width; x++) grid[x] = sources[x] ? 0 : far;
-    for (let i = width; i < n; i++) {
-        const above = grid[i - width] + 1;
-        grid[i] = sources[i] ? 0 : above < far ? above : far;
-    }
-    for (let i = n - width - 1; i >= 0; i--) {
-        const below = grid[i + width] + 1;
-        if (below < grid[i]) grid[i] = below;
-    }
-    onProgress?.(0.3);
-    const f = new Int32Array(width);
-    const v = new Int32Array(width);
-    const z = new Float64Array(width + 1);
-    // Row pass: the lower envelope of the squared column distances (one 1D transform), run only
-    // over spans within `far` of a column distance below it, since nothing else drops below the
-    // cap.
-    let row = 0;
-    const transform = (a: number, b: number) => {
-        let j = 0;
-        v[0] = a;
-        z[0] = -Infinity;
-        z[1] = Infinity;
-        for (let q = a + 1; q < b; q++) {
-            // Inside a run of sources only the run's ends shape the envelope.
-            if (f[q] === 0 && f[q - 1] === 0 && q + 1 < b && f[q + 1] === 0) continue;
-            const fq = f[q] + q * q;
-            let s = (fq - (f[v[j]] + v[j] * v[j])) / (2 * q - 2 * v[j]);
-            while (s <= z[j]) {
-                j--;
-                s = (fq - (f[v[j]] + v[j] * v[j])) / (2 * q - 2 * v[j]);
-            }
-            j++;
-            v[j] = q;
-            z[j] = s;
-            z[j + 1] = Infinity;
-        }
-        j = 0;
-        for (let q = a; q < b; q++) {
-            while (z[j + 1] < q) j++;
-            if (f[q] === 0) {
-                grid[row + q] = 0;
-                continue;
-            }
-            const dq = q - v[j];
-            const value = dq * dq + f[v[j]];
-            grid[row + q] = value < cap ? value : cap;
-        }
-    };
-    for (let y = 0; y < height; y++) {
-        if (onProgress && (y & 63) === 0) onProgress(0.3 + (0.7 * y) / height);
-        row = y * width;
-        let start = -1;
-        let end = -1;
-        for (let x = 0; x < width; x++) {
-            const c = grid[row + x];
-            if (c >= far) {
-                f[x] = cap;
-                grid[row + x] = cap;
-                continue;
-            }
-            const square = c * c;
-            f[x] = square < cap ? square : cap;
-            const a = x > far ? x - far : 0;
-            if (a > end) {
-                if (end > start) transform(start, end);
-                start = a;
-            }
-            end = x + far + 1 < width ? x + far + 1 : width;
-        }
-        if (end > start) transform(start, end);
-    }
-    onProgress?.(1);
-    return grid;
 }
 
 /** Rows and columns the outward part of the border needs beyond each side of the image. */
