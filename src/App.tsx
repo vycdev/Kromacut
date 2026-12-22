@@ -1367,6 +1367,7 @@ function App(): React.ReactElement | null {
             touchUpTextSize={touchUpTextSize}
             onTouchUpTextSizeChange={setTouchUpTextSize}
             paletteColors={touchUpPaletteColors}
+            mostUsedColors={borderTool.chipColors}
             shapeEdgeTool={shapeEdgeTool}
             onShapeEdgeToolChange={handleShapeEdgeToolChange}
             shapeEdgeOptions={

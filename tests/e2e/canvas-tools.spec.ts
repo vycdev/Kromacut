@@ -283,6 +283,26 @@ test('@smoke jumping through the history keeps strokes that are still being save
     ]);
 });
 
+test('@smoke image colors next to the tools are one-click picks', async ({ page }) => {
+    const chips = page.getByTestId('touchup-image-color');
+    await page.keyboard.press('b');
+    // Most used first.
+    await expect(chips).toHaveCount(2);
+    await expect(chips.nth(0)).toHaveAttribute('title', '#202020');
+    await chips.nth(1).click();
+    await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true');
+    const canvas = (await page.getByTestId('canvas-preview').boundingBox())!;
+    await page.mouse.click(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
+    await expect(undoButton(page)).toHaveAttribute('title', 'Undo Brush stroke');
+    expect(await shownPixel(page, [60, 40], 30, 20)).toEqual([216, 216, 216, 255]);
+    for (const key of ['g', 't']) {
+        await page.keyboard.press(key);
+        await expect(chips).toHaveCount(2);
+    }
+    await page.keyboard.press('e');
+    await expect(chips).toHaveCount(0);
+});
+
 test('@smoke single-key shortcuts pick tools, and stay quiet while typing and in 3D', async ({
     page,
 }) => {

@@ -69,7 +69,7 @@ Reducir dimensiones en píxeles disminuye el procesamiento y la geometría. Camb
 | Goma | Usa el mismo tamaño, pero escribe píxeles completamente transparentes. | Quita material de la forma y puede crear agujeros o separar piezas. |
 | Relleno | Sustituye la región pulsada que coincida exactamente en RGB y alfa. Las conexiones son por bordes, no diagonales. | Recolorea una región conectada, no todas las apariciones del color. No hay tolerancia fotográfica de color. |
 | Tomar color de la imagen | Muestrea un píxel original no transparente y cambia al pincel. | Reutiliza un color de la imagen subyacente, no el efecto de un ajuste sin aplicar. |
-| Color de herramienta | Elige de Colores de la imagen, usa el cuentagotas o escribe seis dígitos hexadecimales. Cerrar el cuadro confirma la selección. | Define el color opaco del pincel, relleno o texto. |
+| Color de herramienta | Elige de Colores de la imagen, usa el cuentagotas o escribe seis dígitos hexadecimales. Cerrar el cuadro confirma la selección. Los colores más usados de la imagen están al lado para elegirlos con un clic. | Define el color opaco del pincel, relleno o texto. |
 | Tamaño de texto | Tamaño de fuente de 6 a 128 píxeles, con 24 por defecto. | Un texto mayor deja detalles mayores a una escala física fija; no es un valor en milímetros. |
 
 ### Colocar texto

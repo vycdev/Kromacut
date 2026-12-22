@@ -8,11 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { BORDER_WIDTH_MAX, BORDER_WIDTH_MIN } from '../lib/shapeBorder';
-import {
-    BORDER_CHIP_COUNT,
-    normalizeBorderHex,
-    type BorderToolState,
-} from '../hooks/useBorderTool';
+import { normalizeBorderHex, type BorderToolState } from '../hooks/useBorderTool';
 import { ShapeEdgeOptionsShell } from './RoundEdgesToolOptions';
 
 interface Props {
@@ -71,7 +67,7 @@ export const BorderToolOptions: React.FC<Props> = ({ border, disabled, onCancel 
     const [popoverOpen, setPopoverOpen] = useState(false);
     const [draft, setDraft] = useState(border.color ?? '#000000');
     const { prefs } = border;
-    const chips = border.imageColors.slice(0, BORDER_CHIP_COUNT);
+    const chips = border.chipColors;
     const colorInChips = !!border.color && chips.includes(border.color);
     const number = new Intl.NumberFormat(i18n.resolvedLanguage);
 
