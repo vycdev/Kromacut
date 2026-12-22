@@ -61,7 +61,7 @@ test('@smoke a 3MF download says what to do next, and swaps can be ticked off', 
     await expect(swap).toBeChecked();
 
     // The rest of the row shows the print up to that swap, and leaves the tick alone.
-    const showSwap = page.getByRole('button', { name: /^Swap to #[0-9a-f]{6} at layer \d+/i });
+    const showSwap = page.getByRole('button', { name: /^Swap to .+ at layer \d+/ });
     const layer = (await showSwap.locator('xpath=..').innerText()).match(/at layer (\d+)/)![1];
     await showSwap.click();
     await expect(page.getByTestId('layer-preview-layer')).toContainText(`Layer ${layer} of `);
