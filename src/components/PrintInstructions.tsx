@@ -31,6 +31,8 @@ interface PrintInstructionsProps {
     filler?: InstructionFiller;
     /** Fixed base layer under the model (#95). */
     baseLayer?: InstructionBaseLayer;
+    /** The filament estimate, once a model is built. */
+    filamentUse?: ReactNode;
     /** Identifies the built plan. Its swaps can be ticked off; another plan starts unticked. */
     builtPlanKey?: string;
     /** Changes when something else asks to see the instructions: opens the card. */
@@ -58,6 +60,7 @@ export default function PrintInstructions({
     smoothMeshingStrength = 'none',
     filler,
     baseLayer,
+    filamentUse,
     builtPlanKey,
     openRequest,
 }: PrintInstructionsProps) {
@@ -340,6 +343,8 @@ export default function PrintInstructions({
 
                 {/* The shared swap sequence shows the filler as its first swap step. */}
                 {filler && filler.sharedLayers === undefined && <FillerBox filler={filler} />}
+
+                {filamentUse}
 
                 <div className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground p-3 rounded-lg bg-accent/5 border border-border/50">
                     <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
