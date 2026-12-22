@@ -10,7 +10,8 @@ import { seededRandom } from './helpers/randomShapes.ts';
 
 /** An outline as grid units: a rectangle with every grid vertex, some moved off the grid. */
 function outline(random: ReturnType<typeof seededRandom>): [number, number][] {
-    const w = 1 + random.below(6);
+    // Some are long enough for Earcut's spatial index, from 80 points up.
+    const w = 1 + random.below(random.next() < 0.1 ? 60 : 6);
     const h = 1 + random.below(6);
     const points: [number, number][] = [];
     for (let x = 0; x < w; x++) points.push([x, 0]);
