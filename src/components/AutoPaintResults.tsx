@@ -941,14 +941,14 @@ function ColorRow({
                 )}
             </span>
             {showMethod && (
-                <span className="col-start-3 row-start-2 flex items-center gap-1.5 text-xs text-muted-foreground @xl:min-w-28 @xl:shrink-0 @xl:whitespace-nowrap">
+                <span className="col-start-3 row-start-2 flex items-center gap-1.5 text-xs text-muted-foreground @xl:min-w-29 @xl:shrink-0 @xl:whitespace-nowrap">
                     <MethodIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
                     {color.method
                         ? t(`autoPaintResults.method.${color.method}`)
                         : t('autoPaintResults.method.unknown')}
                 </span>
             )}
-            <span className="col-start-4 row-start-2 ml-auto text-right text-xs tabular-nums text-muted-foreground">
+            <span className="col-start-4 row-start-2 ml-auto text-right text-xs tabular-nums @xl:min-w-29 text-muted-foreground">
                 {t('autoPaintResults.colorShare', {
                     percentage: fixed(color.share * 100, 1),
                 })}
