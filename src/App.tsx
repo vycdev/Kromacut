@@ -849,16 +849,18 @@ function App(): React.ReactElement | null {
         swatches.length > 0 &&
         swatches.every((swatch) => swatch.a === 0);
     const imageToolDisabled = !imageSrc || isCropMode || imageEditBusy || imageCanvasLoading;
+    const projectFolder = useProjectFolder();
     const projectBlocked =
         imageEditBusy ||
         recoveringImage ||
+        // Until then Save would download instead.
+        projectFolder.loading ||
         threeDBuildBusy ||
         // Opening a project replaces the model an export is still writing.
         exportingSTL ||
         isImporting ||
         isCropMode ||
         editorModalOpen;
-    const projectFolder = useProjectFolder();
     const project = useProjectWorkspace({
         blocked: projectBlocked,
         untitled: t('workspace:project.untitled'),

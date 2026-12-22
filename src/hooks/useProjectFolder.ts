@@ -14,6 +14,8 @@ export interface ProjectFolderSetting {
     /** False where the browser cannot save to a folder: Firefox and Safari. */
     supported: boolean;
     folder: ProjectFolder | null;
+    /** The saved folder is still being looked up, so null does not mean there is none. */
+    loading: boolean;
     /** Why the last choice failed. */
     problem: ShelfProblem | null;
     /** False when the user cancels or the folder cannot be used. */
@@ -24,12 +26,15 @@ export interface ProjectFolderSetting {
 export function useProjectFolder(): ProjectFolderSetting {
     const [supported] = useState(supportsProjectFolder);
     const [folder, setFolder] = useState<ProjectFolder | null>(null);
+    const [loading, setLoading] = useState(supported);
     const [problem, setProblem] = useState<ShelfProblem | null>(null);
     useEffect(() => {
         let current = true;
         void loadProjectFolder().then((saved) => {
+            if (!current) return;
             // A folder chosen meanwhile wins.
-            if (current && saved) setFolder((chosen) => chosen ?? saved);
+            if (saved) setFolder((chosen) => chosen ?? saved);
+            setLoading(false);
         });
         return () => {
             current = false;
@@ -38,6 +43,7 @@ export function useProjectFolder(): ProjectFolderSetting {
     return {
         supported,
         folder,
+        loading,
         problem,
         choose: async () => {
             setProblem(null);
