@@ -10,6 +10,7 @@ import {
     FileText,
     Github,
     Heart,
+    Layers,
     Menu,
     MessageCircle,
     Minus,
@@ -18,6 +19,7 @@ import {
     Plus,
     Ruler,
     ShieldCheck,
+    Spool,
     Sun,
 } from 'lucide-react';
 import React from 'react';
@@ -101,6 +103,29 @@ const workflow = [
         image: printed,
         alt: 'landing.aFinishedColorfulLayeredPrintMadeFromAKromacutWorkflow',
     },
+];
+
+/** A filament printer; Lucide's printer is one for paper. */
+function FilamentPrinter(props: React.SVGProps<SVGSVGElement>) {
+    return (
+        <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            {...props}
+        >
+            <path d="M4 21V4a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v17M2 21h20M4 7h5m6 0h5M9 5h6v5l-3 3-3-3zM8 17h8" />
+        </svg>
+    );
+}
+
+const needs = [
+    { icon: FilamentPrinter, title: 'landing.needPrinter', text: 'landing.needPrinterText' },
+    { icon: Spool, title: 'landing.needFilaments', text: 'landing.needFilamentsText' },
+    { icon: Layers, title: 'landing.needSlicer', text: 'landing.needSlicerText' },
 ];
 
 /** What Multi-head mode plans for the Mount Fuji model in the hero, from its exported 3MF. */
@@ -952,6 +977,32 @@ export default function LandingPage() {
                     </div>
                 </section>
             </div>
+
+            <section
+                data-testid="landing-needs"
+                aria-labelledby="landing-needs-title"
+                className="border-t border-slate-200/90 dark:border-border/70"
+            >
+                <div className="mx-auto grid max-w-7xl gap-x-5 gap-y-6 px-5 py-8 sm:grid-cols-3 sm:px-8 sm:py-10 lg:grid-cols-4 lg:items-center lg:px-10">
+                    <h2
+                        id="landing-needs-title"
+                        className="text-2xl font-extrabold tracking-tight sm:col-span-full lg:col-span-1"
+                    >
+                        {t('landing.needTitle')}
+                    </h2>
+                    {needs.map(({ icon: Icon, title, text }) => (
+                        <div key={title} className="flex items-start gap-3">
+                            <span className="grid size-11 shrink-0 place-items-center rounded-lg border border-border bg-card text-blue-700 dark:text-blue-300">
+                                <Icon aria-hidden="true" className="size-5" />
+                            </span>
+                            <div>
+                                <p className="font-bold">{t(title)}</p>
+                                <p className="text-sm text-muted-foreground">{t(text)}</p>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </section>
 
             <section
                 id="workflow"
