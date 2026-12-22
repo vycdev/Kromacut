@@ -510,8 +510,12 @@ export default function ThreeDControls({
             builtState
                 ? JSON.stringify([
                       swapPlan,
+                      { ...builtState.requestedSettings, filaments: undefined },
                       builtState.layerHeight,
                       builtState.pixelSize,
+                      builtState.colorOrder,
+                      builtState.colorSliceHeights,
+                      builtState.filteredSwatches.map(({ hex, count }) => [hex, count]),
                       builtState.printableFeaturePixels?.fingerprint,
                       builtState.autoPaintResult?.finalStack?.fingerprint,
                   ])

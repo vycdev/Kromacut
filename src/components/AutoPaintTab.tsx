@@ -1045,7 +1045,9 @@ export default function AutoPaintTab({
                                     checked={enhancedColorMatch}
                                     onCheckedChange={setEnhancedColorMatch}
                                 />
-                                {enhancedColorMatch && (
+                                {/* A project can have one of these on by itself, and it still
+                                    applies. */}
+                                {(enhancedColorMatch || preserveSeparation || heightDithering) && (
                                     <div className={SUBLIST}>
                                         <SelectRow
                                             id="repeated-swaps"

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { STORAGE_KEYS } from './helpers/appStorage';
 import { installDesktopSaveMock } from './helpers/fakeDesktop';
 import { build3DModel, downloadModelFile, read3mfModelXml } from './helpers/model3d';
 import { uploadStripesPng } from './helpers/testImages';
@@ -68,6 +69,52 @@ test('@smoke a 3MF download says what to do next, and swaps can be ticked off', 
     await expect(swap).toBeChecked();
     await build3DModel(page);
     await expect(page.getByRole('checkbox').first()).not.toBeChecked();
+});
+
+test('@smoke swaps of a Manual model are unticked when a rebuild changes only a color height', async ({
+    page,
+}) => {
+    await buildStripes(page);
+    await page.getByRole('tab', { name: 'Manual', exact: true }).click();
+    await build3DModel(page);
+    const swaps = page.getByRole('checkbox', { name: /^Swap to / });
+    await swaps.first().click();
+    await expect(swaps.first()).toBeChecked();
+    // The last color ends the print, so its height changes no swap.
+    const plan = await swaps.evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')));
+    const slider = page.getByRole('slider', { name: /^Layer height for #/ }).last();
+    await slider.focus();
+    await slider.press('ArrowRight');
+    await build3DModel(page);
+    expect(
+        await swaps.evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')))
+    ).toEqual(plan);
+    await expect(swaps.first()).not.toBeChecked();
+});
+
+test('@smoke options that apply while Enhanced color matching is off stay visible', async ({
+    page,
+}) => {
+    await initAppStorage(page, {
+        onceKey: 'hidden-options-test',
+        storage: {
+            'kromacut.language.v1': 'en',
+            [STORAGE_KEYS.autoPaint]: JSON.stringify({
+                schemaVersion: 2,
+                filaments: [{ id: 'a', color: '#000000', td: 0.2 }],
+                enhancedColorMatch: false,
+                heightDithering: true,
+            }),
+        },
+    });
+    await page.goto('/app');
+    await uploadStripesPng(page, 'dithered.png', 32, 16, ['#000000', '#ffffff']);
+    await openAutoPaintTab(page);
+    const dithering = page.getByTestId('autopaint-height-dithering');
+    await expect(page.getByTestId('autopaint-enhanced-color-match')).not.toBeChecked();
+    await expect(dithering).toBeChecked();
+    await dithering.click();
+    await expect(dithering).toHaveCount(0);
 });
 
 test('@smoke a cancelled desktop save shows no next steps', async ({ page }) => {

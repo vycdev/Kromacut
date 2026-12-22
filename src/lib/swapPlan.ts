@@ -158,8 +158,8 @@ export interface PrintInstructionsTranslator {
     t: MessageTranslator;
 }
 
-/** Print heights keep the four decimals a setting can have (0.125, 0.0625), without zeros after. */
-export const INSTRUCTION_HEIGHT_DECIMALS = 4;
+/** Print heights as set (0.2, 0.125, 0.03125); the limit only drops floating-point noise. */
+export const INSTRUCTION_HEIGHT_DECIMALS = 6;
 const heightText = (height: number) => trimDecimals(height, INSTRUCTION_HEIGHT_DECIMALS);
 
 const INSTRUCTIONS_RULE = '---------------------';

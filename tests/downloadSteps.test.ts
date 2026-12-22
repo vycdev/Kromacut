@@ -68,6 +68,7 @@ test('print heights lose trailing zeros but keep real precision', () => {
     assert.equal(trimDecimals(0.2, 4), '0.2');
     assert.equal(trimDecimals(0.125, 4), '0.125');
     assert.equal(trimDecimals(0.0625, 4), '0.0625');
-    assert.equal(trimDecimals(0.1 + 0.2, 4), '0.3');
+    assert.equal(trimDecimals(0.03125, 6), '0.03125');
+    assert.equal(trimDecimals(0.1 + 0.2, 6), '0.3');
     assert.equal(trimDecimals(10, 4), '10');
 });
