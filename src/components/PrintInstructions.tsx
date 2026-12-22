@@ -2,16 +2,25 @@ import { useState, type ReactNode } from 'react';
 import { Check, Copy, Info } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
 import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
+import { NamedColor } from '@/components/NamedColor';
 import type { SwapEntry } from '../lib/swapPlan';
 import type { MultiHeadScheduleEvent } from '../lib/multiHeadSchedule';
-import type { InstructionBaseLayer, InstructionFiller, SmoothMeshingStrength } from '../types';
+import type {
+    Filament,
+    InstructionBaseLayer,
+    InstructionFiller,
+    SmoothMeshingStrength,
+} from '../types';
 import { fillerEmptyKey, fillerLoadKey, fillerSharePercent } from '../lib/fillerFilament';
 import { baseLayerInstructionKey } from '../lib/baseLayer';
+import { filamentNameForColor, suggestedFilamentName } from '../lib/filamentNames';
 import { formatTrimmed } from '../lib/numberFormat';
 import { INSTRUCTION_HEIGHT_DECIMALS } from '../lib/swapPlan';
 
 interface PrintInstructionsProps {
     swapPlan: SwapEntry[];
+    /** The Auto-paint filaments, whose names the plan uses. Manual colors get a plain color name. */
+    filaments?: readonly Filament[];
     multiHeadPlan?: MultiHeadScheduleEvent[] | null;
     multiHeadMode?: boolean;
     layerHeight: number;
@@ -40,10 +49,14 @@ interface PrintInstructionsProps {
 const heightText = (height: number, language?: string) =>
     formatTrimmed(height, INSTRUCTION_HEIGHT_DECIMALS, language);
 
+/** A filament's own name, or a plain color name when it only has its hex code. */
+const shownName = (name: string, hex: string) => (name === hex ? suggestedFilamentName(hex) : name);
+
 const settingParts = { setting: <dt />, value: <dd className="shrink-0" /> };
 
 export default function PrintInstructions({
     swapPlan,
+    filaments,
     multiHeadPlan,
     multiHeadMode = false,
     layerHeight,
@@ -269,8 +282,10 @@ export default function PrintInstructions({
                                                 style={{ background: sw.hex }}
                                                 title={sw.hex}
                                             />
-                                            <span className="font-mono text-sm font-semibold text-foreground">
-                                                {sw.hex}
+                                            <span className="min-w-0 text-sm">
+                                                <NamedColor hex={sw.hex}>
+                                                    {filamentNameForColor(sw.hex, filaments)}
+                                                </NamedColor>
                                             </span>
                                         </div>
                                     );
@@ -300,6 +315,10 @@ export default function PrintInstructions({
                                         const step = (
                                             <SwapStep
                                                 entry={entry}
+                                                name={filamentNameForColor(
+                                                    entry.swatch.hex,
+                                                    filaments
+                                                )}
                                                 marker={
                                                     builtPlanKey === undefined ? (
                                                         <span className="shrink-0 font-semibold tabular-nums text-primary">
@@ -379,9 +398,11 @@ function TickBox({ checked, onChange }: { checked: boolean; onChange: () => void
 /** One "Swap to … at layer …" line. It fades once its row is ticked off. */
 function SwapStep({
     entry,
+    name,
     marker,
 }: {
     entry: Extract<SwapEntry, { type: 'swap' }>;
+    name: string;
     marker: ReactNode;
 }) {
     const { i18n } = useTranslation('printing');
@@ -398,10 +419,8 @@ function SwapStep({
                     <Trans
                         ns="printing"
                         i18nKey="printInstructions.swapToColor"
-                        values={{ color: entry.swatch.hex }}
-                        components={{
-                            color: <span className="font-mono font-semibold text-foreground" />,
-                        }}
+                        values={{ color: name }}
+                        components={{ color: <NamedColor hex={entry.swatch.hex} /> }}
                     />
                 </span>{' '}
                 <span className="block">
@@ -508,7 +527,9 @@ function HeadSchedule({ events }: { events: MultiHeadScheduleEvent[] }) {
                                                     n.empty ? 'italic opacity-70' : undefined
                                                 }
                                             >
-                                                {n.empty ? t('multiHead.empty') : n.filamentName}
+                                                {n.empty
+                                                    ? t('multiHead.empty')
+                                                    : shownName(n.filamentName, n.filamentHex)}
                                             </span>
                                         </div>
                                     ))}
@@ -541,7 +562,7 @@ function BaseLayerBox({
                         ns="printing"
                         i18nKey={baseLayerInstructionKey(faceDown)}
                         values={{
-                            name: baseLayer.name,
+                            name: `${shownName(baseLayer.name, baseLayer.hex)} ${baseLayer.hex}`,
                             thickness: heightText(baseLayer.thickness, i18n.resolvedLanguage),
                         }}
                         components={{
@@ -579,7 +600,7 @@ function FillerBox({ filler }: { filler: InstructionFiller }) {
                         <Trans
                             ns="printing"
                             i18nKey={loadKey}
-                            values={{ name: filler.name }}
+                            values={{ name: `${shownName(filler.name, filler.hex)} ${filler.hex}` }}
                             components={{
                                 swatch: (
                                     <span

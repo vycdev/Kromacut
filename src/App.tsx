@@ -634,9 +634,10 @@ function App(): React.ReactElement | null {
                 // The desktop save dialog gives a full path.
                 fileName: downloaded3mf.split(/[\\/]/).pop() || downloaded3mf,
                 steps: downloadSteps(builtModelState, builtFillerSummary),
+                filaments: builtModelAutoPaint ? builtModelState.filaments : undefined,
             });
         },
-        [builtModelState, builtFillerSummary]
+        [builtModelState, builtModelAutoPaint, builtFillerSummary]
     );
     const [instructionsRequest, setInstructionsRequest] = useState(0);
     const showInstructions = useCallback(() => {
