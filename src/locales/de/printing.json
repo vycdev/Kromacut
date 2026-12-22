@@ -261,6 +261,8 @@
     "startLayer1": "Startschicht 1",
     "start": "Start",
     "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
+    "reliefScale": "Höhe {{scale}}×",
+    "reliefScaleReset": "Wahre Höhe zeigen",
     "swapLayer": "Wechselschicht {{layer}}",
     "height": "Höhe: {{height}} mm",
     "topHeight": "Oberkante ({{height}})",

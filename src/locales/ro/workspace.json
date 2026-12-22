@@ -309,6 +309,8 @@
     "clickTheImageAndStartTyping": "Apasă pe imagine și începe să scrii",
     "clickTheImageToPickAColor": "Apasă pe imagine pentru a prelua o culoare",
     "3dPreviewView": "Modul previzualizării 3D",
+    "reliefHeight": "Înălțime",
+    "reliefHeightTip": "Întinde doar previzualizarea. Exporturile nu se schimbă niciodată.",
     "switchToPerspectiveCamera": "Treci la camera în perspectivă",
     "switchToOrthographicCamera": "Treci la camera ortografică",
     "undo": "Anulează acțiunea",

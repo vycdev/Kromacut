@@ -309,6 +309,8 @@
     "clickTheImageAndStartTyping": "Fai clic sull'immagine e inizia a scrivere",
     "clickTheImageToPickAColor": "Fai clic sull'immagine per prelevare un colore",
     "3dPreviewView": "Visualizzazione dell'anteprima 3D",
+    "reliefHeight": "Altezza",
+    "reliefHeightTip": "Allunga solo l’anteprima. Le esportazioni non cambiano mai.",
     "switchToPerspectiveCamera": "Passa alla vista prospettica",
     "switchToOrthographicCamera": "Passa alla vista ortografica",
     "undo": "Annulla azione",

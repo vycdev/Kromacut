@@ -285,6 +285,8 @@
     "startLayer1": "Strato iniziale 1",
     "start": "Inizio",
     "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
+    "reliefScale": "Altezza {{scale}}×",
+    "reliefScaleReset": "Mostra l’altezza reale",
     "swapLayer": "Strato di cambio {{layer}}",
     "height": "Altezza: {{height}} mm",
     "topHeight": "Sommità ({{height}})",

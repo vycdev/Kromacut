@@ -305,6 +305,8 @@
         "clickTheImageAndStartTyping": "चित्र पर क्लिक करके लिखना शुरू करें",
         "clickTheImageToPickAColor": "रंग चुनने के लिए चित्र पर क्लिक करें",
         "3dPreviewView": "3D पूर्वावलोकन दृश्य",
+        "reliefHeight": "ऊँचाई",
+        "reliefHeightTip": "केवल पूर्वावलोकन खिंचता है। निर्यात कभी नहीं बदलता।",
         "switchToPerspectiveCamera": "परिप्रेक्ष्य कैमरे पर जाएँ",
         "switchToOrthographicCamera": "ऑर्थोग्राफ़िक कैमरे पर जाएँ",
         "undo": "पूर्ववत करें",

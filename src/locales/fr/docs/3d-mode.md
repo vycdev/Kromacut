@@ -163,6 +163,7 @@ La caméra reste juste à l’extérieur du modèle dans les deux projections. L
 | **Ombré** | Examiner le relief éclairé et la forme. | Aperçu uniquement ; l’éclairage change la couleur apparente. |
 | **Transparent** | Voir les couches superposées. | Aperçu uniquement ; ne rend pas le filament transparent. |
 | **Fil de fer** | Examiner les arêtes colorées par couche. | Aperçu uniquement ; ce ne sont pas des trajectoires d’extrusion. |
+| **Hauteur** | Mieux voir un relief bas, dans le menu de vue. | Aperçu seulement. Les exports gardent la hauteur réelle. |
 | **Couleurs de l’aperçu** | Choisir entre les **Couleurs mélangées** simulées de la peinture automatique et les **Couleurs des filaments** réelles. | Aperçu uniquement. Les exports conservent les affectations réelles de matériaux. |
 | **Basculer la caméra** | Alterner profondeur en perspective et alignement orthographique sans raccourcissement. | Aperçu uniquement. L’angle de vue et le zoom sont conservés d’un mode à l’autre. |
 | **Annuler / Rétablir** | Parcourir l’historique partagé de retouche d’image. | Pas un historique des champs 3D ou des filaments. Régénérez après une modification de l’image. |

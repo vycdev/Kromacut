@@ -285,6 +285,8 @@
     "startLayer1": "Début : couche 1",
     "start": "Début",
     "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
+    "reliefScale": "Hauteur {{scale}}×",
+    "reliefScaleReset": "Afficher la hauteur réelle",
     "swapLayer": "Changement à la couche {{layer}}",
     "height": "Hauteur : {{height}} mm",
     "topHeight": "Sommet ({{height}})",

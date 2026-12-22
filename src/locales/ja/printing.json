@@ -259,6 +259,8 @@
         "startLayer1": "開始レイヤー1",
         "start": "開始",
         "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
+        "reliefScale": "高さ{{scale}}×",
+        "reliefScaleReset": "実際の高さで表示",
         "swapLayer": "交換レイヤー{{layer}}",
         "height": "高さ：{{height}} mm",
         "topHeight": "上端（{{height}}）",

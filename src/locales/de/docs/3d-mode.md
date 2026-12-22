@@ -163,6 +163,7 @@ Die Kamera bleibt in beiden Projektionen knapp außerhalb des Modells. Der ortho
 | **Schattiert** | Beleuchtetes Relief und Form prüfen. | Nur Vorschau; Beleuchtung verändert den Farbeindruck. |
 | **Transparent** | Überlappende Schichten sehen. | Nur Vorschau; macht kein Filament transparent. |
 | **Drahtmodell** | Nach Schichten gefärbte Detailkanten prüfen. | Nur Vorschau, keine Extrusionsbahnen. |
+| **Höhe** | Ein flaches Relief besser erkennen, im Ansichtsmenü. | Nur Vorschau. Exporte behalten die wahre Höhe. |
 | **Vorschaufarben** | Zwischen den simulierten **Mischfarben** der Autofärbung und den physischen **Filamentfarben** wechseln. | Nur Vorschau. Exporte behalten echte Materialzuweisungen. |
 | **Kamera umschalten** | Perspektivische Tiefe oder orthografische Ausrichtung ohne perspektivische Verkürzung. | Nur Vorschau. Blickwinkel und Zoom bleiben beim Wechsel erhalten. |
 | **Rückgängig / Wiederholen** | Den gemeinsamen Bildbearbeitungsverlauf durchlaufen. | Kein Rückgängig-Verlauf für 3D-Felder oder Filamentänderungen. Nach Bildänderungen neu erstellen. |

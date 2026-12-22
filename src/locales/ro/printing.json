@@ -285,6 +285,8 @@
     "startLayer1": "Stratul de început 1",
     "start": "Început",
     "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
+    "reliefScale": "Înălțime {{scale}}×",
+    "reliefScaleReset": "Arată înălțimea reală",
     "swapLayer": "Stratul de schimbare {{layer}}",
     "height": "Înălțime: {{height}} mm",
     "topHeight": "Vârf ({{height}})",

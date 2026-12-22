@@ -163,6 +163,7 @@ La fotocamera rimane appena fuori dal modello in entrambe le proiezioni. Lo zoom
 | **Ombreggiato** | Esaminare rilievo e forma illuminati. | Solo anteprima; l’illuminazione cambia il colore apparente. |
 | **Trasparente** | Vedere gli strati sovrapposti. | Solo anteprima; non rende trasparente il filamento. |
 | **Reticolo** | Esaminare i bordi dei dettagli colorati per strato. | Solo anteprima; non sono percorsi di estrusione. |
+| **Altezza** | Vedere meglio un rilievo basso, nel menu della vista. | Solo anteprima. Le esportazioni mantengono l’altezza reale. |
 | **Colori anteprima** | Scegliere tra i **Colori fusi** simulati dalla pittura automatica e i **Colori dei filamenti** reali. | Solo anteprima. Le esportazioni mantengono le assegnazioni reali dei materiali. |
 | **Cambio camera** | Passare dalla profondità prospettica all’allineamento ortografico senza scorcio. | Solo anteprima. Angolo di vista e zoom vengono mantenuti tra le modalità. |
 | **Annulla / Ripeti** | Percorrere la cronologia condivisa delle modifiche all’immagine. | Non annulla i campi 3D o le modifiche ai filamenti. Rigenera dopo una modifica all’immagine. |

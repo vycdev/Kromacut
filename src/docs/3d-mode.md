@@ -161,6 +161,7 @@ The camera stays just outside the model in both projections. Orthographic zoom i
 | **Shaded**         | Inspect lit relief and shape.                                            | Preview only; lighting changes apparent color.                                    |
 | **Transparent**    | See overlapping layers.                                                  | Preview only; does not make filament transparent.                                 |
 | **Wireframe**      | Inspect layer-colored feature edges.                                     | Preview only; not extrusion toolpaths.                                            |
+| **Height**         | See a low relief more clearly, in the view menu.                         | Preview only. Exports keep the true height.                                       |
 | **Preview colors** | Switch between Auto-paint’s simulated **Blended colors** and the physical **Filament colors**. | Preview only. Exports keep real material assignments.                             |
 | **Camera toggle**  | Perspective depth versus orthographic alignment without foreshortening.  | Preview only. Viewing angle and zoom carry over between modes.                    |
 | **Undo / Redo**    | Step through shared image-edit history.                                  | Not an undo stack for 3D fields or filament edits. Rebuild after an image change. |

@@ -305,6 +305,8 @@
         "clickTheImageAndStartTyping": "Click the image and start typing",
         "clickTheImageToPickAColor": "Click the image to pick a color",
         "3dPreviewView": "3D preview view",
+        "reliefHeight": "Height",
+        "reliefHeightTip": "Stretches only the preview. Exports never change.",
         "switchToPerspectiveCamera": "Switch to perspective camera",
         "switchToOrthographicCamera": "Switch to orthographic camera",
         "undo": "Undo",

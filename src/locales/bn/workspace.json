@@ -305,6 +305,8 @@
         "clickTheImageAndStartTyping": "ছবিতে ক্লিক করে লিখতে শুরু করুন",
         "clickTheImageToPickAColor": "রঙ নিতে ছবিতে ক্লিক করুন",
         "3dPreviewView": "3D প্রিভিউ দৃশ্য",
+        "reliefHeight": "উচ্চতা",
+        "reliefHeightTip": "শুধু প্রিভিউ লম্বা হয়। এক্সপোর্ট কখনো বদলায় না।",
         "switchToPerspectiveCamera": "পার্সপেক্টিভ ক্যামেরায় যান",
         "switchToOrthographicCamera": "অর্থোগ্রাফিক ক্যামেরায় যান",
         "undo": "পূর্বাবস্থায় ফেরান",

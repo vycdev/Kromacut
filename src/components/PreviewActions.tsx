@@ -6,10 +6,12 @@ import { InfoTip } from '@/components/ui/info-tip';
 import { NumberInput } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { SEGMENT_GROUP, segmentClass } from '@/components/ui/segmented';
 import { cn } from '@/lib/utils';
 import { TOOL_KEYS } from '../hooks/useCanvasShortcuts';
 import { ariaCommandKey, ariaRedoKeys } from '../lib/shortcutKeys';
 import { BRUSH_SIZE, TEXT_SIZE } from '../lib/touchup';
+import { RELIEF_SCALES, type ReliefScale } from '../lib/reliefScale';
 import type { CropShape } from '../lib/cropBox';
 import type { HistoryRow } from '../lib/historyTimeline';
 import { CropToolOptions } from './CropToolOptions';
@@ -110,6 +112,9 @@ interface PreviewActionsProps {
     onToggleCamera?: () => void;
     previewRenderMode?: PreviewRenderMode;
     onPreviewRenderModeChange?: (mode: PreviewRenderMode) => void;
+    /** How many times as tall the 3D preview shows the print. */
+    reliefScale?: ReliefScale;
+    onReliefScaleChange?: (scale: ReliefScale) => void;
     /** The currently built model is an auto-paint result (has physical filament colors to show) */
     autoPaintEnabled?: boolean;
     previewColorMode?: PreviewColorMode;
@@ -341,6 +346,7 @@ function ViewMenu<T extends string>({
     ariaLabel,
     testId,
     wordsClass,
+    footer,
 }: {
     options: ReadonlyArray<ViewMenuOption<T>>;
     value: T;
@@ -351,6 +357,8 @@ function ViewMenu<T extends string>({
     testId: string;
     /** Hides the words on panes too narrow for them. */
     wordsClass: string;
+    /** More settings of the view, below the choices. */
+    footer?: React.ReactNode;
 }) {
     const [open, setOpen] = React.useState(false);
     const current = options.find((option) => option.value === value) ?? options[0];
@@ -405,8 +413,52 @@ function ViewMenu<T extends string>({
                         );
                     })}
                 </div>
+                {footer}
             </PopoverContent>
         </Popover>
+    );
+}
+
+/** Shows the print taller than it is, to see a low relief. */
+function ReliefScaleControl({
+    value,
+    onChange,
+}: {
+    value: ReliefScale;
+    onChange: (value: ReliefScale) => void;
+}) {
+    const { t } = useTranslation('workspace');
+    const labelId = React.useId();
+    return (
+        <div className="mt-1.5 flex items-center gap-1 border-t border-border pt-1.5 pl-2">
+            <span id={labelId} className="text-sm">
+                {t('previewActions.reliefHeight')}
+            </span>
+            <InfoTip label={t('previewActions.reliefHeightTip')}>
+                {t('previewActions.reliefHeightTip')}
+            </InfoTip>
+            <div
+                role="group"
+                aria-labelledby={labelId}
+                className={cn(SEGMENT_GROUP, 'ml-auto flex h-9 gap-0.5')}
+            >
+                {RELIEF_SCALES.map((scale) => (
+                    <button
+                        key={scale}
+                        type="button"
+                        aria-pressed={value === scale}
+                        onClick={() => onChange(scale)}
+                        data-testid={`relief-scale-${scale}`}
+                        className={segmentClass(
+                            value === scale,
+                            'cursor-pointer px-2.5 text-xs tabular-nums focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring'
+                        )}
+                    >
+                        {`${scale}×`}
+                    </button>
+                ))}
+            </div>
+        </div>
     );
 }
 
@@ -509,6 +561,8 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     onToggleCamera,
     previewRenderMode = 'shaded',
     onPreviewRenderModeChange,
+    reliefScale = 1,
+    onReliefScaleChange,
     autoPaintEnabled = false,
     previewColorMode = 'simulated',
     onPreviewColorModeChange,
@@ -661,6 +715,14 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                         })}
                         testId="preview-render-mode"
                         wordsClass={viewWordsClass}
+                        footer={
+                            onReliefScaleChange && (
+                                <ReliefScaleControl
+                                    value={reliefScale}
+                                    onChange={onReliefScaleChange}
+                                />
+                            )
+                        }
                     />
                 ),
             ],

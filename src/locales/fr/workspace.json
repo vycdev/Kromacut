@@ -309,6 +309,8 @@
     "clickTheImageAndStartTyping": "Cliquez sur l’image et commencez à saisir",
     "clickTheImageToPickAColor": "Cliquez sur l’image pour prélever une couleur",
     "3dPreviewView": "Mode d’aperçu 3D",
+    "reliefHeight": "Hauteur",
+    "reliefHeightTip": "Étire seulement l’aperçu. Les exports ne changent jamais.",
     "switchToPerspectiveCamera": "Passer à la caméra en perspective",
     "switchToOrthographicCamera": "Passer à la caméra orthographique",
     "undo": "Annuler",
