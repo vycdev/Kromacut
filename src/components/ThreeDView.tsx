@@ -1038,15 +1038,21 @@ export default function ThreeDView({
                     // shown as it arrives.
                     const parts: ModelMeshPart[] = [];
                     try {
-                        const workerBuild = await meshWorker.build(image, bbox, settings, {
-                            onStep: pushBuildOverlayStep,
-                            onProgress: pushProgress,
-                            onPart: (part) => {
-                                if (!isCurrent()) return;
-                                parts.push(part);
-                                modelGroup.add(modelPartMesh(part));
+                        const workerBuild = await meshWorker.build(
+                            image,
+                            bbox,
+                            settings,
+                            {
+                                onStep: pushBuildOverlayStep,
+                                onProgress: pushProgress,
+                                onPart: (part) => {
+                                    if (!isCurrent()) return;
+                                    parts.push(part);
+                                    modelGroup.add(modelPartMesh(part));
+                                },
                             },
-                        });
+                            getWasmEnabled()
+                        );
                         if (!workerBuild || !isCurrent()) return;
                         built = workerBuild;
                         modelGroup.userData[KROMACUT_MODEL_EXPORTER] = workerModelExporter(

@@ -65,7 +65,9 @@ export interface MeshBuildClient {
         image: ModelBuildImage,
         bounds: ModelBuildBounds,
         settings: ModelBuildSettings,
-        callbacks?: MeshWorkerBuildCallbacks
+        callbacks?: MeshWorkerBuildCallbacks,
+        /** A 3MF export of this build will ask for WebAssembly. */
+        wasm?: boolean
     ): Promise<MeshWorkerBuild | null>;
     /** Stops the build in flight, if any. */
     cancel(): void;
@@ -131,7 +133,7 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
     };
 
     return {
-        async build(image, bounds, settings, callbacks = {}) {
+        async build(image, bounds, settings, callbacks = {}, wasm = false) {
             const workerSettings = meshWorkerSettings(settings);
             if (!workerSettings) {
                 throw new MeshWorkerUnavailableError(
@@ -151,7 +153,14 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
                 return await client.request<MeshWorkerBuild | null>(
                     (id) => {
                         buildId = id;
-                        return { type: 'build', id, image: sent, bounds, settings: workerSettings };
+                        return {
+                            type: 'build',
+                            id,
+                            image: sent,
+                            bounds,
+                            settings: workerSettings,
+                            wasm,
+                        };
                     },
                     {
                         transfer: [sent.data.buffer],
@@ -194,11 +203,13 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
         },
         cancel,
         async export(job) {
-            // Callbacks stay here. Only the worker knows when the PNG encoder needs more rows.
+            // Callbacks stay here, and the worker loads its own kernels. Only the worker knows when
+            // the PNG encoder needs more rows.
             const options = job.options
                 ? (Object.fromEntries(
                       Object.entries(job.options).filter(
-                          ([key, value]) => typeof value !== 'function' && key !== 'sourceImage'
+                          ([key, value]) =>
+                              typeof value !== 'function' && key !== 'sourceImage' && key !== 'wasm'
                       )
                   ) as MeshWorker3mfOptions)
                 : undefined;

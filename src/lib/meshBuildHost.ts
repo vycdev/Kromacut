@@ -51,6 +51,8 @@ export interface MeshBuildHostOptions {
     retireWasm?: (reason: string) => void;
     /** Models with fewer triangles than this are written in JavaScript. */
     wasmMinTriangles?: number;
+    /** How long an export waits for kernels that are still loading. */
+    wasmWaitMs?: number;
 }
 
 /**
@@ -58,6 +60,12 @@ export interface MeshBuildHostOptions {
  * writes in a few milliseconds.
  */
 const WASM_MIN_TRIANGLES = 10_000;
+
+/**
+ * The kernels start loading when a build finishes, so they are nearly always there by the time it
+ * is downloaded. On a stalled connection the export starts in JavaScript instead of waiting.
+ */
+const WASM_WAIT_MS = 100;
 
 /**
  * A part with buffers of its own to transfer. Meshers may share index arrays between parts,
@@ -106,6 +114,21 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
         /** In the preview parts, about as many as the export solids will have. */
         triangles: number;
     } | null = null;
+
+    const largeEnoughForWasm = (triangles: number) =>
+        triangles >= (options.wasmMinTriangles ?? WASM_MIN_TRIANGLES);
+
+    /** The kernels, null when this build has none, or undefined while they are still loading. */
+    async function promptWasm(loadWasm: () => Promise<ZipEntryWasm | null>) {
+        let giveUp = () => {};
+        const late = new Promise<undefined>((resolve) => (giveUp = () => resolve(undefined)));
+        const timer = setTimeout(giveUp, options.wasmWaitMs ?? WASM_WAIT_MS);
+        try {
+            return await Promise.race([loadWasm(), late]);
+        } finally {
+            clearTimeout(timer);
+        }
+    }
 
     const throttled = <T>(send: (value: T) => void) => {
         let last = -Infinity;
@@ -182,6 +205,10 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
                     exportsSolids: !!result.buildExportMeshes,
                 },
             });
+            if (request.wasm && largeEnoughForWasm(triangles)) {
+                // An export reports a failure; until then nothing needs the kernels.
+                options.loadWasm?.().catch(() => {});
+            }
         } catch (error) {
             post({ type: 'error', id, ...workerErrorFields(error) });
         } finally {
@@ -223,11 +250,13 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
                 const triangles = model.buildExportMeshes
                     ? retained!.triangles
                     : request.parts.reduce((sum, part) => sum + part.indices.length / 3, 0);
-                const large = triangles >= (options.wasmMinTriangles ?? WASM_MIN_TRIANGLES);
-                if (request.wasm && large && options.loadWasm) {
+                if (request.wasm && largeEnoughForWasm(triangles) && options.loadWasm) {
                     try {
-                        wasm = await options.loadWasm();
-                        if (!wasm) fallbackReason = 'this build has no WebAssembly kernels';
+                        const loaded = await promptWasm(options.loadWasm);
+                        if (loaded === null) {
+                            fallbackReason = 'this build has no WebAssembly kernels';
+                        }
+                        wasm = loaded ?? null;
                     } catch (error) {
                         fallbackReason = error instanceof Error ? error.message : String(error);
                     }

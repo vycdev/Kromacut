@@ -56,6 +56,8 @@ export type MeshWorkerRequest =
           image: ModelBuildImage;
           bounds: ModelBuildBounds;
           settings: MeshWorkerSettings;
+          /** Get the WebAssembly kernel ready for a 3MF export of this build. */
+          wasm?: boolean;
       }
     /** Stop a build; a newer build also stops the one before it. */
     | { type: 'cancel'; id: number }
