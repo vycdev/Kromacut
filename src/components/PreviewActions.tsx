@@ -861,12 +861,14 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                                     testId: 'download-stl',
                                     icon: <FileBox className="w-4 h-4 text-muted-foreground" />,
                                     label: t('previewActions.downloadStl'),
+                                    hint: t('previewActions.downloadStlHint'),
                                 },
                                 {
                                     onClick: onExport3MF,
                                     testId: 'download-3mf',
                                     icon: <FileType className="w-4 h-4 text-muted-foreground" />,
                                     label: t('previewActions.download3mf'),
+                                    hint: t('previewActions.download3mfHint'),
                                 },
                                 onOpenInSlicer && {
                                     onClick: onOpenInSlicer,
@@ -903,10 +905,17 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                                         data-testid={item.testId}
                                         title={item.title}
                                         disabled={exportingSTL || modelExportDisabled}
-                                        className={MENU_ITEM_CLS}
+                                        className={cn(MENU_ITEM_CLS, item.hint && 'h-auto py-2')}
                                     >
                                         {item.icon}
-                                        <span>{item.label}</span>
+                                        <span className="text-left">
+                                            {item.label}
+                                            {item.hint && (
+                                                <span className="block text-xs text-muted-foreground">
+                                                    {item.hint}
+                                                </span>
+                                            )}
+                                        </span>
                                     </Button>
                                 ))}
                         </PopoverContent>
