@@ -14,6 +14,7 @@
     "hue": "Відтінок",
     "color": "Колір",
     "alpha": "Непрозорість",
+    "recent": "Нещодавні",
     "saturationBrightness": "Насиченість {{saturation}}%, яскравість {{brightness}}%"
   },
   "language": {

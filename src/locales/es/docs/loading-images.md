@@ -70,6 +70,8 @@ Reducir dimensiones en píxeles disminuye el procesamiento y la geometría. Camb
 | Color de herramienta | Elige de Colores de la imagen, usa el cuentagotas o escribe seis dígitos hexadecimales. Cerrar el cuadro confirma la selección. | Define el color opaco del pincel, relleno o texto. |
 | Tamaño de texto | Tamaño de fuente de 6 a 128 píxeles, con 24 por defecto. | Un texto mayor deja detalles mayores a una escala física fija; no es un valor en milímetros. |
 
+Cada selector de color muestra también, en **Recientes**, los últimos ocho colores que has usado.
+
 ### Colocar texto
 
 Selecciona Texto, haz clic en la imagen y escribe. Intro añade una línea. Arrastra el control superior del cuadro para moverlo o el del borde derecho para ajustar el salto de línea. El tamaño y color actualizan el borrador.

@@ -70,6 +70,8 @@ Weniger Pixel verringern Verarbeitungs- und Geometrieaufwand. Eine Änderung der
 | Werkzeugfarbe | Aus Bildfarben wählen, Farbwähler verwenden oder einen sechsstelligen Hex-Wert eingeben. Das Schließen des Popovers übernimmt die Auswahl. | Legt die undurchsichtige Farbe für Pinsel, Füllen oder Text fest. |
 | Textgröße | Schriftgröße von 6 bis 128 Bildpixeln, Standard 24. | Größerer Text erzeugt bei gleichem physischem Maßstab größere Details; dies ist keine Millimeterangabe. |
 
+Jede Farbauswahl zeigt unter **Zuletzt verwendet** auch die letzten acht Farben, die du benutzt hast.
+
 ### Text platzieren
 
 Wähle Text, klicke ins Bild und schreibe. Enter fügt eine Zeile ein. Ziehe den Verschiebegriff über dem Textfeld zum Umpositionieren oder den Griff am rechten Rand zum Anpassen des Zeilenumbruchs. Größe und Farbe aktualisieren den Entwurf.

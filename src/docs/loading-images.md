@@ -70,6 +70,8 @@ Reducing pixel dimensions reduces processing and geometry workload. Changing Pix
 | Tool color            | Choose from Image colors, use the picker, or enter six-digit hex. Closing the popover commits the selection. | Sets the opaque Brush, Fill, or Text color.                                                                         |
 | Text size             | Font size from 6 to 128 image pixels, default 24.                                                            | Larger text leaves larger features at a fixed physical scale; this is not a millimeter value.                       |
 
+Every color picker also lists the last eight colors you used, under **Recent**.
+
 ### Place text
 
 Select Text, click the image, and type. Enter adds a line. Drag the move handle above the box to reposition it, or its right-edge handle to adjust word wrapping. Size and color update the draft.

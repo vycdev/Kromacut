@@ -14,6 +14,7 @@
     "hue": "Matiz",
     "color": "Cor",
     "alpha": "Opacidade",
+    "recent": "Recentes",
     "saturationBrightness": "Saturação {{saturation}}%, brilho {{brightness}}%"
   },
   "language": {

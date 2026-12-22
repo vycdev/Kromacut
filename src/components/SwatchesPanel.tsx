@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { RgbaColorPicker } from '@/components/ui/localized-color-picker';
+import { RecentColors } from '@/components/ui/recent-colors';
+import { rememberColor } from '@/lib/recentColors';
 import { formatHexByte, formatHexRgb, parseHexRgb } from '@/lib/colorSpace';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -456,6 +458,15 @@ export const SwatchesPanel: React.FC<Props> = ({
                                 />
                             </div>
 
+                            <RecentColors
+                                className="mx-auto w-[200px]"
+                                onPick={(hex) => {
+                                    const rgb = readRgb(hex.slice(1));
+                                    setRgba((p) => ({ ...p, ...rgb }));
+                                    setPickerColor(formatRgbaHex(rgb.r, rgb.g, rgb.b, rgba.a));
+                                }}
+                            />
+
                             {/* Hex input and Preview in a row */}
                             <div className="space-y-2">
                                 <label className="text-xs font-medium text-foreground">
@@ -515,6 +526,7 @@ export const SwatchesPanel: React.FC<Props> = ({
                                         // Not started yet (another edit is being saved): stay open.
                                         if (onSwatchApply && !onSwatchApply(openSwatch, hex))
                                             return;
+                                        if (hex.slice(7) !== '00') rememberColor(hex.slice(0, 7));
                                         // The recolored swatch is recounted away; keep focus in
                                         // the card (Cancel and Escape go back to the swatch).
                                         panelRef.current?.focus();

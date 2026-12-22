@@ -14,6 +14,7 @@
     "hue": "Teinte",
     "color": "Couleur",
     "alpha": "Opacité",
+    "recent": "Récentes",
     "saturationBrightness": "Saturation {{saturation}} %, luminosité {{brightness}} %"
   },
   "language": {
