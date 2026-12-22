@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use std::fs::{metadata, read_dir, File, Metadata, OpenOptions};
 use std::io::{ErrorKind, Read};
 use std::path::{Path, PathBuf};
-use std::time::UNIX_EPOCH;
+use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager, Runtime, State};
 use tauri_plugin_dialog::DialogExt;
 
@@ -181,11 +181,14 @@ pub async fn choose_project_folder<R: Runtime>(
 
 /// Creates and removes an empty file, the only check that also covers network and synced folders.
 fn check_writable(folder: &Path) -> Result<(), String> {
-    let probe = folder.join(format!(".kromacut-check-{}.tmp", std::process::id()));
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_nanos())
+        .unwrap_or_default();
+    let probe = folder.join(format!(".kromacut-check-{stamp}.tmp"));
     OpenOptions::new()
         .write(true)
-        .create(true)
-        .truncate(true)
+        .create_new(true)
         .open(&probe)
         .map_err(|error| log_code("write to the project folder", error))?;
     let _ = std::fs::remove_file(probe);

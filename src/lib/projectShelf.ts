@@ -418,14 +418,15 @@ export function folderHandleShelf(folder: FolderHandle): ProjectShelf {
                     }
                 }
                 const entry = await shelf.write(to, await handle.getFile(), null);
+                // Another program may have written either file since.
+                const copy = await find(to);
+                const copied = !!copy && sameEntry(entryOf(copy), entry);
                 const left = await find(from);
-                if (left && !sameEntry(entryOf(left), seen)) {
-                    // Another program wrote it during the copy, which goes unless it changed too.
-                    const copy = await find(to);
-                    if (copy && sameEntry(entryOf(copy), entry)) await folder.removeEntry(to);
+                if (!copied || (left && !sameEntry(entryOf(left), seen))) {
+                    if (copied) await folder.removeEntry(to);
                     throw new ShelfError('changed');
                 }
-                await folder.removeEntry(from);
+                if (left) await folder.removeEntry(from);
                 return entry;
             }),
     };
