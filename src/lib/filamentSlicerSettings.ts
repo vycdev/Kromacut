@@ -191,7 +191,9 @@ export function applyFilamentSlicerSettings(
         );
     }
     return slots.map((settings, index) => ({
-        ...(settings?.profile ? { link: { preset: settings.profile, changedKeys: [] } } : {}),
+        ...(settings?.profile
+            ? { link: { preset: settings.profile, parent: settings.profile, changedKeys: [] } }
+            : {}),
         changedKeys: Object.keys(values[index]),
     }));
 }

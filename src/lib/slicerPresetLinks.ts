@@ -10,8 +10,8 @@ export interface SlicerPresetLink {
     /** The preset's exact name in the slicer. */
     preset: string;
     /**
-     * The system preset a user's own preset is based on. Leave it out for a system preset, and
-     * for a preset linked by name alone.
+     * The system preset a user's own preset is based on; leave it out for a system preset. A
+     * link that changes nothing names the preset itself, which works for either kind.
      */
     parent?: string;
     /** Settings whose values the 3MF brings; the slicer takes every other one from the preset. */
@@ -26,14 +26,13 @@ export interface SlicerPresetLinks {
 }
 
 /**
- * Slicers fill a user preset's missing settings only from its named parent. A link that changes
- * nothing names the preset itself: the filled settings then match the installed preset, so the
+ * Slicers fill a user preset's missing settings only from its named parent. Naming the preset
+ * itself is safe while nothing is changed: the filled settings match the installed preset, so the
  * slicer selects that one and applies nothing. With changed settings it would save the preset as
  * based on itself, and such a preset no longer loads.
  */
-function parentOf({ preset, parent, changedKeys }: SlicerPresetLink): string {
-    if (parent && parent !== preset) return parent;
-    return changedKeys.length === 0 ? preset : '';
+function parentOf({ preset, parent = '', changedKeys }: SlicerPresetLink): string {
+    return parent === preset && changedKeys.length > 0 ? '' : parent;
 }
 
 /**
