@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
     chooseProjectFolder,
     forgetProjectFolder,
@@ -35,6 +35,7 @@ export function useProjectFolder(): ProjectFolderSetting {
     const [folder, setFolder] = useState<ProjectFolder | null>(null);
     const [loading, setLoading] = useState(supported);
     const [problem, setProblem] = useState<ShelfProblem | null>(null);
+    const dismissProblem = useCallback(() => setProblem(null), []);
     useEffect(() => {
         let current = true;
         void loadProjectFolder().then((saved) => {
@@ -52,7 +53,7 @@ export function useProjectFolder(): ProjectFolderSetting {
         folder,
         loading,
         problem,
-        dismissProblem: () => setProblem(null),
+        dismissProblem,
         choose: async () => {
             setProblem(null);
             try {

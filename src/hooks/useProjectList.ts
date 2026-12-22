@@ -41,12 +41,17 @@ export function useProjectList(chosen: ProjectFolder | null, saves: number, onAc
     const [needsAccess, setNeedsAccess] = useState(false);
     const current = useRef(folder);
     current.current = folder;
+    /** Only the newest listing counts, also when an older one ends later. */
+    const newest = useRef(0);
 
     const refresh = useCallback(async () => {
+        // Called for the folder the page showed before another one was chosen.
+        if (current.current !== folder) return;
+        const request = ++newest.current;
         setLoading(true);
         try {
             const listed = await folder.shelf.list();
-            if (current.current !== folder) return;
+            if (request !== newest.current) return;
             setEntries((before) => {
                 // Unchanged entries keep their identity, and so their pictures.
                 const known = new Map(before.map((entry) => [entry.name, entry]));
@@ -60,14 +65,14 @@ export function useProjectList(chosen: ProjectFolder | null, saves: number, onAc
             setNeedsAccess(false);
             setProblem(null);
         } catch (error) {
-            if (current.current !== folder) return;
+            if (request !== newest.current) return;
             setEntries([]);
             const denied = shelfError(error).problem === 'denied';
             setNeedsAccess(denied);
             setProblem(denied ? null : (projectProblem(error) ?? 'actionFailed'));
             if (!denied) console.warn('The projects could not be listed', error);
         } finally {
-            if (current.current === folder) setLoading(false);
+            if (request === newest.current) setLoading(false);
         }
     }, [folder]);
 

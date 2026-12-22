@@ -705,8 +705,6 @@ function App(): React.ReactElement | null {
 
     const openProjects = () => {
         setProjectsOpen(true);
-        setOpenProblem(null);
-        projectFolder.dismissProblem();
         if (window.location.hash !== PROJECTS_HASH) {
             window.history.pushState(null, '', `${toolPath}${PROJECTS_HASH}`);
         }
@@ -815,7 +813,7 @@ function App(): React.ReactElement | null {
     const openShelfProject = async ({ folder, entry }: ShelfSource) => {
         const request = ++openRequest.current;
         setOpenProblem(null);
-        projectFolder.dismissProblem();
+        dismissFolderProblem();
         setOpeningProject(entry.name);
         try {
             // The list can be older than the file.
@@ -920,6 +918,12 @@ function App(): React.ReactElement | null {
         swatches.every((swatch) => swatch.a === 0);
     const imageToolDisabled = !imageSrc || isCropMode || imageEditBusy || imageCanvasLoading;
     const projectFolder = useProjectFolder();
+    const { dismissProblem: dismissFolderProblem } = projectFolder;
+    // Problems of an earlier visit do not come back with the page, also by the Back button.
+    useEffect(() => {
+        setOpenProblem(null);
+        dismissFolderProblem();
+    }, [projectsShown, dismissFolderProblem]);
     const projectBlocked =
         imageEditBusy ||
         recoveringImage ||

@@ -36,7 +36,10 @@ function openDb(): Promise<IDBDatabase> {
         request.onsuccess = () => {
             globalThis.clearTimeout(timer);
             const db = request.result;
-            db.onversionchange = () => db.close();
+            db.onversionchange = () => {
+                db.close();
+                opening = null;
+            };
             db.onclose = () => {
                 opening = null;
             };
