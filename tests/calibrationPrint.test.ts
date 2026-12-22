@@ -82,12 +82,28 @@ test('generateCalibration3mf builds slots in profile order and colors the parts'
     ];
     // Calibrate red + green over a black base (white is uncalibrated but still a slot).
     const tiles = [
-        { filamentId: 'a', color: '#ff0000', baseFilamentId: 'k', baseColor: '#000000', name: 'Red' },
-        { filamentId: 'b', color: '#00aa55', baseFilamentId: 'k', baseColor: '#000000', name: 'Green' },
+        {
+            filamentId: 'a',
+            color: '#ff0000',
+            baseFilamentId: 'k',
+            baseColor: '#000000',
+            name: 'Red',
+        },
+        {
+            filamentId: 'b',
+            color: '#00aa55',
+            baseFilamentId: 'k',
+            baseColor: '#000000',
+            name: 'Green',
+        },
     ];
     const blob = await generateCalibration3mf(tiles, baseOptions, profileFilaments);
-    const { zip, modelXml: model, modelSettingsXml: modelSettings, projectSettings: project } =
-        await read3mfArchive(blob);
+    const {
+        zip,
+        modelXml: model,
+        modelSettingsXml: modelSettings,
+        projectSettings: project,
+    } = await read3mfArchive(blob);
 
     assert.ok(zip.file('[Content_Types].xml'), 'content types present');
     assert.ok(zip.file('_rels/.rels'), 'relationships present');

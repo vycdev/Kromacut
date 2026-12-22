@@ -168,7 +168,7 @@ test('@smoke a failed canvas read leaves a printable worker 3MF without dangling
 }) => {
     await prepare(page);
     await importFixture(page, 8);
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     await page.getByRole('tab', { name: 'Manual', exact: true }).click();
     await expectLayers(page);
     // Fail only after the build, when the mesh worker requests the optional artwork.
@@ -208,7 +208,7 @@ for (const bits of [8, 16]) {
                 ? { bitmaps: 0, closes: 0, images: 1 }
                 : { bitmaps: 1, closes: 1, images: 0 };
             expect(await reads(page)).toEqual(initialReads);
-            await page.getByRole('button', { name: '3D', exact: true }).click();
+            await page.getByRole('button', { name: '3D model', exact: true }).click();
             await page.getByRole('tab', { name: 'Manual', exact: true }).click();
             await expectLayers(page);
             await expectExportedLayers(page);
@@ -216,32 +216,32 @@ for (const bits of [8, 16]) {
 
             // Baking makes an ordinary sRGB history entry. Restoring the tagged
             // import must preserve the same palette and physical pixel regions.
-            await page.getByRole('button', { name: '2D', exact: true }).click();
+            await page.getByRole('button', { name: '2D image', exact: true }).click();
             await nudgeAdjustment(page);
             await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
             await expect(page.getByTestId('quantize-apply')).toBeEnabled();
             await expect
                 .poll(() => reads(page))
                 .toEqual({ ...initialReads, images: initialReads.images + 1 });
-            await page.getByRole('button', { name: '3D', exact: true }).click();
+            await page.getByRole('button', { name: '3D model', exact: true }).click();
             await expectLayers(page);
-            await page.getByRole('button', { name: '2D', exact: true }).click();
+            await page.getByRole('button', { name: '2D image', exact: true }).click();
             await page.getByRole('button', { name: 'Undo', exact: true }).click();
             const undoReads = fallback
                 ? { bitmaps: 0, closes: 0, images: 3 }
                 : { bitmaps: 2, closes: 2, images: 1 };
             await expect.poll(() => reads(page)).toEqual(undoReads);
             await expect(page.getByTestId('quantize-apply')).toBeEnabled();
-            await page.getByRole('button', { name: '3D', exact: true }).click();
+            await page.getByRole('button', { name: '3D model', exact: true }).click();
             await expectLayers(page);
             await expectExportedLayers(page);
             expect(await reads(page)).toEqual(undoReads);
-            await page.getByRole('button', { name: '2D', exact: true }).click();
+            await page.getByRole('button', { name: '2D image', exact: true }).click();
             await page.getByRole('button', { name: 'Redo', exact: true }).click();
             const redoReads = { ...undoReads, images: undoReads.images + 1 };
             await expect.poll(() => reads(page)).toEqual(redoReads);
             await expect(page.getByTestId('quantize-apply')).toBeEnabled();
-            await page.getByRole('button', { name: '3D', exact: true }).click();
+            await page.getByRole('button', { name: '3D model', exact: true }).click();
             await expectLayers(page);
             expect(await reads(page)).toEqual(redoReads);
         });
@@ -253,7 +253,7 @@ test('@smoke Auto-paint analysis and Palette Proof read the shared profiled pixe
 }) => {
     await prepare(page);
     await importFixture(page, 8);
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     await page.getByRole('tab', { name: 'Manual', exact: true }).click();
     const colors = await page
         .locator('[aria-label^="Color swatch: "]')

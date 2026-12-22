@@ -15,11 +15,11 @@ Nutze Kromacut für Drucke im Stil von HueForge, farbige lithophanieähnliche Re
 
 Die meisten Projekte folgen demselben Ablauf:
 
-1. [Ein Bild laden oder importieren](loading-images).
-2. [Farben reduzieren](reducing-colors), bis die Vorschau eine druckbare Palette hat.
-3. [Raster glätten oder bereinigen](dedithering-cleanup), wenn einzelne Pixel das Bild unruhig wirken lassen.
-4. Zum [3D-Modus](3d-mode) wechseln und Manuell oder Autofärbung wählen.
-5. [Eine STL- oder 3MF-Datei erstellen und exportieren](generating-exporting-output) und die Druckanweisungen befolgen.
+1. ![Foto des Fuji über einem See](workflow-load.webp) [Bild laden](loading-images)
+2. ![Das Foto, auf acht flächige Farben reduziert](workflow-reduce.webp) [Farben reduzieren](reducing-colors)
+3. ![Bäume mit verstreuten Pixeln links und glatten Flächen rechts](workflow-clean.webp) [Bereinigen](dedithering-cleanup)
+4. ![Das 3D-Modell bis Schicht 9 von 14 auf dem Druckbett](workflow-preview.webp) [In 3D ansehen](3d-mode)
+5. ![Fertiger Fuji-Druck in Schwarz, Grautönen und Weiß](workflow-export.webp) [Exportieren](generating-exporting-output)
 
 ## Zwei Möglichkeiten der Farbzuweisung
 
@@ -57,9 +57,8 @@ Beginne mit der gewünschten Aufgabe. Jede Anleitung erklärt die Steuerelemente
 
 Der Arbeitsbereich besteht aus drei Hauptbereichen:
 
-- Die Kopfzeile enthält das Kromacut-Logo und eine Schaltfläche **Einstellungen**. Die Einstellungen enthalten Darstellung, Sprache, Dokumentations- und Community-Links, die Slicer-Auswahl und experimentelle Optionen. Siehe [Steuerelemente der Kopfzeile](settings-and-controls#header-controls).
+- Die Kopfzeile enthält das Kromacut-Logo, den Projektnamen mit Menü und die Schaltflächen **Anleitungen** und **Einstellungen**. Die Einstellungen enthalten Darstellung, Sprache, Community-Links, die Slicer-Auswahl und experimentelle Optionen. Siehe [Steuerelemente der Kopfzeile](settings-and-controls#header-controls).
 - Links befinden sich die Steuerelemente des aktuellen Modus.
-    - Der Bereich **Projekt** ganz oben speichert und öffnet `.kproj`-Projekte in beiden Modi.
     - In **2D** sind das Bildanpassungen, Skalieren, Rasterglättung, Farbquantisierung mit eigenen Paletten, Bildfarben, Farbschwellen und die Düsengrößen-Vorschau.
     - In **3D** sind das Druckeinstellungen, manuelle Steuerung, Steuerung der Autofärbung und Druckanweisungen.
 - Die Hauptvorschau zeigt die 2D-Bildfläche oder das 3D-Modell.

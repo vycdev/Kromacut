@@ -46,7 +46,7 @@ Para comprobar si las líneas finas y las zonas pequeñas son lo bastante anchas
 
 ## Activar el modo 3D
 
-Haz clic en **3D**. Ajusta primero los parámetros básicos:
+Haz clic en **Modelo 3D**. Ajusta primero los parámetros básicos:
 
 - **Tamaño de píxel** controla la anchura y profundidad físicas de cada píxel.
 - **Altura de capa** debe coincidir con la que vayas a usar en el laminador.

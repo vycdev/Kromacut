@@ -15,6 +15,7 @@ Această pagină reunește comenzile care afectează întreaga aplicație sau su
 | ------------- | ------------------------------------------------------------------------------ |
 | Sigla Kromacut | Revine la aplicație când documentația este deschisă; altfel deschide pagina principală. |
 | Înapoi la aplicație | Apare când documentația este deschisă; revine la aplicație. |
+| Ghiduri | Deschide aceste ghiduri. **Înapoi la aplicație** te readuce la lucru. |
 | Setări | Deschide dialogul de setări, inclusiv comenzile pentru limbă, temă, resurse și actualizări. |
 
 Selectorul de temă oferă **Sistem**, **Întunecată** și **Luminoasă**. **Sistem** urmează preferința de schemă cromatică a sistemului de operare sau browserului și se actualizează când aceasta se schimbă. Alegerea temei se salvează pentru sesiunile viitoare.
@@ -35,7 +36,7 @@ Anunțurile pot include text formatat, linkuri și imagini. La încărcarea unei
 
 ## Modurile spațiului de lucru
 
-Folosește butoanele **2D** și **3D** pentru a comuta între pregătirea imaginii și generarea modelului.
+Folosește **Imagine 2D** și **Model 3D** pentru a comuta între pregătirea imaginii și generarea modelului. Pe telefoane apar prescurtat ca **2D** și **3D**.
 
 Separatorul vertical dintre panoul de comenzi și previzualizare poate fi tras. Lărgește panoul din stânga când lucrezi cu setări detaliate sau previzualizarea când inspectezi imaginea ori modelul.
 
@@ -50,10 +51,6 @@ Majoritatea secțiunilor laterale pot fi restrânse apăsând titlul. Restrânge
 În 2D, **Ctrl+Z** (**Cmd+Z** pe macOS) anulează o editare a imaginii, iar **Ctrl+Shift+Z** (**Cmd+Shift+Z**) o reface. Pe Windows și Linux, o reface și **Ctrl+Y**. Comenzile rapide sunt ignorate în câmpurile editabile, în dialoguri, ferestre pop-up, meniuri și liste deschise, în timpul decupării sau al procesării și în 3D. Consultă [Comenzi rapide pentru istoricul 2D](image-adjustments#2d-history-shortcuts).
 
 În 2D funcționează și taste simple: **B** pentru Pensulă, **E** pentru Radieră, **G** pentru Umplere, **T** pentru Text, **I** pentru a prelua o culoare, **C** pentru Decupează, **[** și **]** pentru dimensiunea instrumentului și **0** pentru a încadra imaginea. Apasă **?** sau butonul cu semnul întrebării din antet pentru lista tuturor comenzilor rapide.
-
-## Modul experimental multiplacă
-
-Comutatorul **Mod multiplacă** din Setări este un flux neterminat. Memorează preferința și poate reda o animație de previzualizare, dar momentan nu împarte imaginea, nu creează dale, nu distribuie obiecte pe plăci și nu schimbă geometria exportată. Lasă-l dezactivat pentru imprimarea obișnuită. Nu îl folosi pentru a încadra un model prea mare pe patul imprimantei.
 
 ## Accelerare WebAssembly experimentală
 

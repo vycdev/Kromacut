@@ -484,11 +484,9 @@ export default function ThresholdPanel({
                             {t(errorKey)}
                         </p>
                     )}
-                    <AlertDialogFooter className="gap-2 sm:space-x-0">
+                    <AlertDialogFooter>
                         {/* Radix focuses Cancel on open; closing routes through session.cancel. */}
-                        <AlertDialogCancel type="button" className="mt-0">
-                            {t('threshold.cancel')}
-                        </AlertDialogCancel>
+                        <AlertDialogCancel type="button">{t('threshold.cancel')}</AlertDialogCancel>
                         <Button
                             type="button"
                             disabled={!session.source || session.busy || blocked}

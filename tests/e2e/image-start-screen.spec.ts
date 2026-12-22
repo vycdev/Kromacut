@@ -100,7 +100,9 @@ test('@smoke canvas arrows reveal hidden tools and disappear when they fit', asy
     await expect(crop).toBeInViewport({ ratio: 1 });
 });
 
-test('@smoke the Text color picker and hint stay reachable on narrow canvases', async ({ page }) => {
+test('@smoke the Text color picker and hint stay reachable on narrow canvases', async ({
+    page,
+}) => {
     await page.setViewportSize({ width: 320, height: 768 });
     await openFresh(page);
     await page.getByTestId('start-try-sample').click();
@@ -220,15 +222,15 @@ test('@smoke focus moves on when Remove image or Try a sample disappears', async
     await expect(page.getByTestId('start-choose-image')).toBeFocused();
 
     // Switching modes and back does not move focus again.
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    const twoD = page.getByRole('button', { name: '2D', exact: true });
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
+    const twoD = page.getByRole('button', { name: '2D image', exact: true });
     await twoD.focus();
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('image-start-screen')).toBeVisible();
     await expect(twoD).toBeFocused();
 });
 
-test('@smoke only file drags light up the drop zone, and a drop on the card loads', async ({
+test('@smoke only file drags show the drop message, and a drop on the card loads', async ({
     page,
 }) => {
     await openFresh(page);
@@ -239,7 +241,7 @@ test('@smoke only file drags light up the drop zone, and a drop on the card load
         return data;
     });
     await card.dispatchEvent('dragover', { dataTransfer: text });
-    await expect(card).not.toHaveClass(/bg-primary\/10/);
+    await expect(page.getByTestId('drop-overlay')).toHaveCount(0);
 
     const png = await smallPng(page);
     const files = await page.evaluateHandle(
@@ -251,9 +253,70 @@ test('@smoke only file drags light up the drop zone, and a drop on the card load
         { bytes: [...png] }
     );
     await card.dispatchEvent('dragover', { dataTransfer: files });
-    await expect(card).toHaveClass(/bg-primary\/10/);
+    await expect(page.getByTestId('drop-overlay')).toBeVisible();
     await card.dispatchEvent('drop', { dataTransfer: files });
     await expect(canvasSize(page)).toHaveText('12 × 6 px');
+    await expect(page.getByTestId('drop-overlay')).toHaveCount(0);
+});
+
+/** Pastes an image file with nothing else focused, or into the focused element. */
+async function pasteImage(page: Page, png: Buffer) {
+    await page.evaluate(
+        (bytes) => {
+            const data = new DataTransfer();
+            data.items.add(new File([new Uint8Array(bytes)], 'image.png', { type: 'image/png' }));
+            (document.activeElement ?? document.body).dispatchEvent(
+                new ClipboardEvent('paste', {
+                    clipboardData: data,
+                    bubbles: true,
+                    cancelable: true,
+                })
+            );
+        },
+        [...png]
+    );
+}
+
+test('@smoke a pasted image starts a project from 2D and 3D, but not from text fields or dialogs', async ({
+    page,
+}) => {
+    await openFresh(page);
+    const png = await smallPng(page);
+    await expect(startScreen(page).getByText(/or paste one with/)).toBeVisible();
+    await pasteImage(page, png);
+    await expect(canvasSize(page)).toHaveText('12 × 6 px');
+
+    const other = await renderRectsPng(page, 9, 5, [[0, 0, 9, 5, '#20a040']]);
+    await page.locator('#final-colors').focus();
+    await pasteImage(page, other);
+    await page.getByRole('button', { name: 'Open settings' }).click();
+    await pasteImage(page, other);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+    await expect(canvasSize(page)).toHaveText('12 × 6 px');
+
+    const mode3d = page.getByRole('button', { name: '3D model', exact: true });
+    await mode3d.click();
+    await pasteImage(page, other);
+    await expect(canvasSize(page)).toHaveText('9 × 5 px');
+    await expect(mode3d).toHaveAttribute('aria-pressed', 'false');
+
+    // A paste ends crop, as other dropped files do.
+    await page.getByRole('button', { name: 'Crop', exact: true }).click();
+    await expect(page.getByTestId('crop-options')).toBeVisible();
+    await pasteImage(page, png);
+    await expect(canvasSize(page)).toHaveText('12 × 6 px');
+    await expect(page.getByTestId('crop-options')).toHaveCount(0);
+});
+
+test('@smoke phones show only the start card until an image is loaded', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openFresh(page);
+    await expect(page.getByTestId('start-open-project')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('#final-colors')).toBeHidden();
+    await expect(page.getByTestId('project-menu')).toBeVisible();
+    await page.getByTestId('start-try-sample').click();
+    await expect(page.locator('#final-colors')).toBeVisible();
 });
 
 test('@smoke Try a sample works right after Remove image cancels a slow import', async ({

@@ -57,7 +57,7 @@ test('language changes live, persists, and leaves workspace print settings untou
 }) => {
     const errors = collectPageErrors(page);
     await page.goto('/app');
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     const width = page.getByTestId('print-effective-line-width');
     await width.fill('0.27');
     await width.press('Enter');
@@ -347,7 +347,7 @@ test('switching language keeps the built mesh and exported STL unchanged', async
         [0, 0, 24, 24, '#ffffff'],
         [8, 0, 8, 24, '#000000'],
     ]);
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     await build3DModel(page);
     const before = await buildHistoryCount(page);
     const exportStl = async () => (await downloadModelFile(page, 'stl')).bytes.subarray(80);

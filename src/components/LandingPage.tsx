@@ -12,19 +12,20 @@ import {
     Heart,
     Menu,
     MessageCircle,
+    Minus,
     Monitor,
     Moon,
-    Play,
+    Plus,
     Ruler,
     ShieldCheck,
     Sun,
 } from 'lucide-react';
 import React from 'react';
 import logo from '../assets/logo.png';
-import fuji2d from '../../assets/workflow/fuji2d_new.png';
-import fuji3d from '../../assets/workflow/fuji3d_new.png';
-import sliced from '../../assets/workflow/fuji3dsliced.png';
-import printed from '../../assets/workflow/printed.jpg';
+import photo from '../assets/workflow/fuji-photo.webp';
+import reduced from '../assets/workflow/fuji-reduced.webp';
+import layers from '../assets/workflow/fuji-layers.webp';
+import printed from '../assets/workflow/fuji-printed.webp';
 import hobbitsAndDragonsOne from '../../assets/community/hobbits-and-dragons-1.jpg';
 import hobbitsAndDragonsTwo from '../../assets/community/hobbits-and-dragons-2.jpg';
 import kingOfHearts from '../../assets/community/king-of-hearts.jpg';
@@ -54,6 +55,7 @@ import narutoU1Finished from '../../assets/community/naruto-u1-finished.jpg';
 import innovationFundMedal from '../../assets/brand/badges/innovation-fund-medal.png';
 import redditIcon from '../assets/reddit.svg';
 import { APP_PATH, docsPath, publicPath } from '@/lib/routes';
+import HeroPreview from './HeroPreview';
 import LanguageSetting from './LanguageSetting';
 import { useStickyMobileCta } from '@/hooks/useStickyMobileCta';
 import './landing-mobile-cta.css';
@@ -75,31 +77,22 @@ const workflow = [
         number: '01',
         title: 'landing.importAnImage',
         description: 'landing.dropInArtworkAPhotoOrAPixelDesignAnd',
-        image: fuji2d,
+        image: photo,
         alt: 'landing.aColorful2DImageReadyToBeImportedIntoKromacut',
-        imagePosition: '95% 50%',
-        imageScale: 1.65,
-        imageFit: 'cover',
     },
     {
         number: '02',
         title: 'landing.reducePaintColors',
         description: 'landing.tuneACompactPaletteManuallyOrLetAutoPaintMatch',
-        image: sliced,
-        alt: 'landing.aColorLayeredImagePreviewShowingSeparatePrintableColors',
-        imagePosition: '50% 48%',
-        imageScale: 1.08,
-        imageFit: 'cover',
+        image: reduced,
+        alt: 'landing.reducedImageAlt',
     },
     {
         number: '03',
         title: 'landing.previewEveryLayer',
         description: 'landing.inspectTheStackIn3DCheckTransitionsAndSeeExactly',
-        image: fuji3d,
+        image: layers,
         alt: 'landing.kromacut3DPreviewOfAStackedColorLayerPrint',
-        imagePosition: '95% 50%',
-        imageScale: 1.65,
-        imageFit: 'cover',
     },
     {
         number: '04',
@@ -107,11 +100,25 @@ const workflow = [
         description: 'landing.downloadASlicerReadySTLOr3MFWithThePrint',
         image: printed,
         alt: 'landing.aFinishedColorfulLayeredPrintMadeFromAKromacutWorkflow',
-        imagePosition: '55% 50%',
-        imageScale: 1,
-        imageFit: 'contain',
     },
 ];
+
+/** What Multi-head mode plans for the Mount Fuji model in the hero, from its exported 3MF. */
+const headPlan = [
+    { head: 1, name: 'landing.filamentGreen', color: '#8ba53f', from: 1, to: 4 },
+    { head: 2, name: 'landing.filamentNavy', color: '#142836', from: 5, to: 6 },
+    { head: 3, name: 'landing.filamentBlue', color: '#0278b5', from: 5, to: 9 },
+    { head: 4, name: 'landing.filamentWhite', color: '#dce5ed', from: 5, to: 14 },
+];
+
+// Kept in step with the guides, Terms and the Privacy page.
+const questions = [
+    ['landing.faqFree', 'landing.faqFreeAnswer'],
+    ['landing.faqPrivacy', 'landing.faqPrivacyAnswer'],
+    ['landing.faqPrinters', 'landing.faqPrintersAnswer'],
+    ['landing.faqCalibrate', 'landing.faqCalibrateAnswer'],
+    ['landing.faqFormat', 'landing.faqFormatAnswer'],
+] as const;
 
 interface ShowcasePhoto {
     image: string;
@@ -669,8 +676,15 @@ export default function LandingPage() {
     const scrollRootRef = React.useRef<HTMLElement>(null);
     const [showcaseExpanded, setShowcaseExpanded] = React.useState(false);
     const firstMoreRef = React.useRef<HTMLHeadingElement>(null);
-    const originalActionRef = React.useRef<HTMLAnchorElement>(null);
-    const showStickyCta = useStickyMobileCta(scrollRootRef, originalActionRef);
+    const headerActionRef = React.useRef<HTMLAnchorElement>(null);
+    const heroActionRef = React.useRef<HTMLAnchorElement>(null);
+    const finalActionRef = React.useRef<HTMLAnchorElement>(null);
+    const showStickyCta = useStickyMobileCta(
+        scrollRootRef,
+        headerActionRef,
+        heroActionRef,
+        finalActionRef
+    );
     const primaryNavItems = [
         { href: '#workflow', label: t('landing.howItWorks') },
         { href: docsPath('overview'), label: t('landing.docs') },
@@ -792,7 +806,7 @@ export default function LandingPage() {
                     <a
                         href={APP_PATH}
                         data-testid="landing-open-app"
-                        ref={originalActionRef}
+                        ref={headerActionRef}
                         className="group inline-flex min-h-11 items-center gap-2 rounded-lg bg-foreground px-3 py-2 text-sm font-bold text-background shadow-lg shadow-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background motion-safe:transition-transform motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 sm:px-4"
                     >
                         {t('landing.openKromacut')}
@@ -867,6 +881,7 @@ export default function LandingPage() {
                         </p>
                         <div className="mt-6 flex flex-col gap-3 sm:mt-9 sm:flex-row sm:items-center">
                             <a
+                                ref={heroActionRef}
                                 href={APP_PATH}
                                 className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-blue-700 px-5 py-3 font-bold text-white shadow-xl shadow-blue-700/20 hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background motion-safe:transition motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-reduce:transition-none"
                             >
@@ -912,16 +927,10 @@ export default function LandingPage() {
                                 </span>
                             </div>
                             <div className="relative aspect-[1.22] overflow-hidden rounded-xl bg-black/20">
-                                <img
-                                    src={fuji3d}
-                                    alt={t('landing.colorLayered3DPrintPreview')}
-                                    // Zoomed in on the model, past the older app toolbar in the capture.
-                                    className="h-full w-full origin-[50%_56%] scale-[1.6] object-cover object-[95%_center]"
-                                    fetchPriority="high"
-                                />
+                                <HeroPreview alt={t('landing.colorLayered3DPrintPreview')} />
                             </div>
                         </div>
-                        <div className="absolute -bottom-5 -left-4 hidden items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xl shadow-slate-300/50 sm:flex dark:border-border dark:bg-card dark:shadow-black/30">
+                        <div className="absolute -bottom-12 -left-4 hidden items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xl shadow-slate-300/50 sm:flex dark:border-border dark:bg-card dark:shadow-black/30">
                             <div className="flex -space-x-1.5">
                                 {['#142836', '#0278b5', '#8ba53f', '#dce5ed'].map((color) => (
                                     <span
@@ -967,18 +976,12 @@ export default function LandingPage() {
                                 key={step.number}
                                 className="group overflow-hidden rounded-xl border border-slate-200/90 bg-white/90 shadow-md shadow-slate-200/60 transition-transform motion-safe:hover:-translate-y-1 motion-reduce:transition-none dark:border-border dark:bg-background/70 dark:shadow-sm dark:shadow-black/20"
                             >
-                                <div className="flex aspect-video items-center overflow-hidden border-b border-border bg-muted sm:aspect-[4/3]">
-                                    <img
-                                        src={step.image}
-                                        alt={t(step.alt)}
-                                        loading="lazy"
-                                        className={`aspect-[4/3] w-full shrink-0 ${step.imageFit === 'contain' ? 'object-contain' : 'object-cover'}`}
-                                        style={{
-                                            objectPosition: step.imagePosition,
-                                            transform: `scale(${step.imageScale})`,
-                                        }}
-                                    />
-                                </div>
+                                <img
+                                    src={step.image}
+                                    alt={t(step.alt)}
+                                    loading="lazy"
+                                    className="aspect-[4/3] w-full border-b border-border bg-muted object-cover"
+                                />
                                 <div className="p-4 max-sm:grid max-sm:grid-cols-[auto_1fr] max-sm:items-center max-sm:gap-x-2.5 sm:p-5">
                                     <div className="font-mono text-xs font-bold text-blue-700 max-sm:rounded-md max-sm:bg-accent max-sm:px-1.5 max-sm:py-1 dark:text-blue-300">
                                         {step.number}
@@ -998,10 +1001,10 @@ export default function LandingPage() {
                 <div className="relative grid grid-cols-2 items-center gap-3">
                     <div className="aspect-[4/3] overflow-hidden rounded-xl border border-border shadow-xl">
                         <img
-                            src={fuji2d}
+                            src={photo}
                             alt={t('landing.original2DArtwork')}
                             loading="lazy"
-                            className="h-full w-full origin-[57%_50%] object-cover object-[95%_50%] [transform:translateY(-6%)_scale(2.45)] sm:origin-center sm:[transform:translateY(-2%)_scale(1.55)]"
+                            className="h-full w-full object-cover"
                         />
                     </div>
                     <div className="aspect-[4/3] overflow-hidden rounded-xl border border-primary/40 bg-muted shadow-xl shadow-primary/10">
@@ -1009,7 +1012,7 @@ export default function LandingPage() {
                             src={printed}
                             alt={t('landing.finishedKromacutPrint')}
                             loading="lazy"
-                            className="h-full w-full object-cover object-center sm:object-contain"
+                            className="h-full w-full object-cover"
                         />
                     </div>
                     <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-border bg-background p-1.5 text-primary shadow-lg sm:p-3">
@@ -1049,6 +1052,77 @@ export default function LandingPage() {
                         {t('landing.openTheTool')}
                         <ExternalArrow />
                     </a>
+                </div>
+            </section>
+
+            <section
+                data-testid="landing-multi-head"
+                aria-labelledby="landing-multi-head-heading"
+                className="border-t border-slate-200/90 dark:border-border/70"
+            >
+                <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-12 sm:px-8 sm:py-20 lg:grid-cols-2 lg:gap-16 lg:px-10">
+                    <div className="max-w-xl">
+                        <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-700 dark:text-blue-300">
+                            {t('landing.multiHeadEyebrow')}
+                        </p>
+                        <h2
+                            id="landing-multi-head-heading"
+                            className="mt-4 text-3xl font-extrabold tracking-tight text-balance sm:text-5xl"
+                        >
+                            {t('landing.multiHeadTitle')}
+                        </h2>
+                        <p className="mt-5 text-lg leading-8 text-muted-foreground">
+                            {t('landing.multiHeadText')}
+                        </p>
+                        <ul className="mt-7 space-y-3 text-sm text-foreground">
+                            {[
+                                t('landing.multiHeadCount'),
+                                t('landing.multiHeadSchedule'),
+                                t('landing.multiHeadFilaments'),
+                            ].map((item) => (
+                                <li key={item} className="flex items-start gap-3">
+                                    <Check
+                                        aria-hidden="true"
+                                        className="mt-0.5 h-4 w-4 flex-shrink-0 text-emerald-700 dark:text-emerald-400"
+                                    />
+                                    {item}
+                                </li>
+                            ))}
+                        </ul>
+                        <a
+                            href={docsPath('multi-head-printing')}
+                            className="mt-9 inline-flex items-center gap-2 font-bold text-blue-700 underline decoration-blue-700/30 underline-offset-4 transition-colors motion-reduce:transition-none hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-blue-300 dark:decoration-blue-300/30"
+                        >
+                            {t('landing.multiHeadGuide')}
+                            <ExternalArrow />
+                        </a>
+                    </div>
+                    <figure className="rounded-xl border border-slate-200/90 bg-white/90 px-5 pb-4 pt-2 shadow-md shadow-slate-200/60 sm:px-7 dark:border-border dark:bg-card dark:shadow-none">
+                        <ul>
+                            {headPlan.map(({ head, name, color, from, to }) => (
+                                <li
+                                    key={head}
+                                    className="flex items-center gap-3 border-b border-border py-4 text-sm sm:gap-4 sm:text-base"
+                                >
+                                    <span className="w-24 shrink-0 font-bold">
+                                        {t('landing.multiHeadHead', { head })}
+                                    </span>
+                                    <span
+                                        aria-hidden="true"
+                                        className="h-6 w-6 shrink-0 rounded-full border border-black/15 dark:border-white/25"
+                                        style={{ backgroundColor: color }}
+                                    />
+                                    <span className="min-w-0 flex-1">{t(name)}</span>
+                                    <span className="text-right text-muted-foreground">
+                                        {t('landing.multiHeadLayers', { from, to })}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                        <figcaption className="pt-4 text-sm text-muted-foreground">
+                            {t('landing.multiHeadExample')}
+                        </figcaption>
+                    </figure>
                 </div>
             </section>
 
@@ -1104,23 +1178,54 @@ export default function LandingPage() {
                     )}
                     <div className="mt-8 flex flex-col gap-4 rounded-xl border border-blue-500/20 bg-blue-500/5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
                         <div>
-                            <p className="font-bold">
-                                {t('landing.wantToShowcaseYourWorkOrContributeToKromacut')}
-                            </p>
+                            <p className="font-bold">{t('landing.shareTitle')}</p>
                             <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                                {t('landing.shareWhatYouMadeImproveTheProjectOrHelpThe')}
+                                {t('landing.shareText')}
                             </p>
                         </div>
-                        <a
-                            href={`${links.github}/pulls`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 self-start rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-bold transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:self-auto"
+                        <div
+                            data-testid="landing-share-links"
+                            className="grid shrink-0 grid-cols-3 gap-2.5"
                         >
-                            <Github aria-hidden="true" className="h-4 w-4" />
-                            {t('landing.openAPullRequest')}
-                            <ExternalArrow />
-                        </a>
+                            {[
+                                {
+                                    href: links.discord,
+                                    label: 'Discord',
+                                    icon: <MessageCircle aria-hidden="true" className="h-4 w-4" />,
+                                },
+                                {
+                                    href: links.reddit,
+                                    label: 'Reddit',
+                                    icon: (
+                                        <img
+                                            src={redditIcon}
+                                            alt=""
+                                            className="h-4 w-4 dark:invert"
+                                        />
+                                    ),
+                                },
+                                {
+                                    href: `${links.github}/pulls`,
+                                    label: 'GitHub',
+                                    icon: <Github aria-hidden="true" className="h-4 w-4" />,
+                                },
+                            ].map((item, index) => (
+                                <a
+                                    key={item.label}
+                                    href={item.href}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-2 py-2.5 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-4 ${
+                                        index === 0
+                                            ? 'border-blue-700 bg-blue-700 text-white hover:border-blue-800 hover:bg-blue-800'
+                                            : 'border-border bg-background hover:bg-muted'
+                                    }`}
+                                >
+                                    {item.icon}
+                                    {item.label}
+                                </a>
+                            ))}
+                        </div>
                     </div>
                 </div>
             </section>
@@ -1163,6 +1268,48 @@ export default function LandingPage() {
                 </div>
             </section>
 
+            <section
+                data-testid="landing-questions"
+                aria-labelledby="landing-questions-heading"
+                className="border-t border-slate-200/90 dark:border-border/70"
+            >
+                <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-20 lg:px-10">
+                    <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-700 dark:text-blue-300">
+                        {t('landing.faqEyebrow')}
+                    </p>
+                    <h2
+                        id="landing-questions-heading"
+                        className="mt-4 text-3xl font-extrabold tracking-tight sm:text-5xl"
+                    >
+                        {t('landing.faqTitle')}
+                    </h2>
+                    <div className="mt-8 sm:mt-10">
+                        {questions.map(([question, answer], index) => (
+                            <details
+                                key={question}
+                                open={index === 0}
+                                className="group border-b border-border"
+                            >
+                                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-md py-4 text-lg font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                                    {t(question)}
+                                    <Plus
+                                        aria-hidden="true"
+                                        className="h-5 w-5 shrink-0 text-muted-foreground group-open:hidden"
+                                    />
+                                    <Minus
+                                        aria-hidden="true"
+                                        className="hidden h-5 w-5 shrink-0 text-muted-foreground group-open:block"
+                                    />
+                                </summary>
+                                <p className="max-w-3xl pb-5 leading-7 text-muted-foreground">
+                                    {t(answer)}
+                                </p>
+                            </details>
+                        ))}
+                    </div>
+                </div>
+            </section>
+
             <section className="border-t border-slate-200/90 bg-slate-100/80 dark:border-border/70 dark:bg-muted/20">
                 <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 px-5 py-14 max-sm:pt-12 sm:px-8 md:flex-row md:items-center lg:px-10">
                     <div>
@@ -1175,6 +1322,8 @@ export default function LandingPage() {
                     </div>
                     <div className="flex flex-wrap gap-3 max-sm:w-full max-sm:flex-col max-sm:text-center max-sm:[&>a]:justify-center">
                         <a
+                            ref={finalActionRef}
+                            data-testid="landing-final-cta"
                             href={APP_PATH}
                             className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-blue-700 px-5 py-2.5 font-bold text-white shadow-lg shadow-blue-700/20 hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none"
                         >
@@ -1260,10 +1409,6 @@ export default function LandingPage() {
                     </a>
                 </div>
             )}
-            <div className="sr-only">
-                <ChevronDown aria-hidden="true" />
-                <Play aria-hidden="true" />
-            </div>
         </main>
     );
 }

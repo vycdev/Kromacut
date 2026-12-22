@@ -15,6 +15,7 @@ Esta página reúne controlos que afetam toda a aplicação ou passam despercebi
 | ------------- | ------------------------------------------------------------------------------ |
 | Logótipo Kromacut | Volta à aplicação com documentação aberta; caso contrário abre a página inicial. |
 | Voltar à aplicação | Aparece com documentação aberta; volta à aplicação. |
+| Guias | Abre estes guias. **Voltar à aplicação** regressa ao seu trabalho. |
 | Definições | Abre o diálogo com idioma, tema, recursos e atualizações. |
 
 O tema oferece **Sistema**, **Escuro** e **Claro**. **Sistema** segue a preferência do sistema operativo ou navegador e atualiza quando muda. A escolha fica guardada para outras sessões.
@@ -35,7 +36,7 @@ Os avisos podem incluir texto formatado, ligações e imagens. Ao carregar uma i
 
 ## Modos da área de trabalho
 
-Use **2D** e **3D** para alternar preparação da imagem e geração do modelo.
+Use **Imagem 2D** e **Modelo 3D** para alternar entre a preparação da imagem e a geração do modelo. Nos telemóveis são abreviados para **2D** e **3D**.
 
 Pode arrastar o separador vertical entre controlos e vista. Alargue o painel esquerdo para definições detalhadas ou a vista para examinar imagem/modelo.
 
@@ -50,10 +51,6 @@ A maioria das secções laterais pode recolher-se pelo título. Recolher esconde
 Em 2D, **Ctrl+Z** (**Cmd+Z** no macOS) anula e **Ctrl+Shift+Z** (**Cmd+Shift+Z**) refaz uma edição da imagem. No Windows e no Linux, **Ctrl+Y** também refaz. Os atalhos são ignorados em campos editáveis, caixas de diálogo, painéis emergentes, menus e listas abertas, durante o recorte ou o processamento e em 3D. Consulte [Atalhos do histórico 2D](image-adjustments#2d-history-shortcuts).
 
 Em 2D também funcionam teclas simples: **B** para Pincel, **E** para Borracha, **G** para Preenchimento, **T** para Texto, **I** para recolher uma cor, **C** para Recortar, **[** e **]** para o tamanho da ferramenta e **0** para ajustar a imagem. Prima **?**, ou o botão com o ponto de interrogação no cabeçalho, para a lista de todos os atalhos.
-
-## Modo multiplaca experimental
-
-**Modo multiplaca** nas Definições é um fluxo inacabado. Guarda a preferência e pode mostrar uma animação, mas ainda não divide imagem, cria mosaicos, distribui objetos nem muda geometria exportada. Deixe desligado para imprimir normalmente. Não serve para caber um modelo demasiado grande na base.
 
 ## Aceleração WebAssembly experimental
 

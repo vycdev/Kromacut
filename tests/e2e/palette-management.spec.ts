@@ -75,7 +75,9 @@ test('@smoke supplier palettes, clone, and color toggles work end to end', async
     await page.reload();
     await expect(paletteTrigger).toContainText('(29/30)');
 
-    // At 320 px even a full row can be too short for the name and enabled count.
+    // At 320 px even a full row can be too short for the name and enabled count. Phones show
+    // the palette controls once there is an image.
+    await page.getByTestId('start-try-sample').click();
     await page.setViewportSize({ width: 320, height: 844 });
     await page.evaluate(() => document.fonts.ready);
     await paletteTrigger.click();

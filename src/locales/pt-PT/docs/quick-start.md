@@ -46,7 +46,7 @@ Para verificar se as linhas finas e as zonas pequenas são suficientemente larga
 
 ## Ativar o modo 3D
 
-Clique em **3D**. Defina primeiro os parâmetros básicos:
+Clique em **Modelo 3D**. Defina primeiro os parâmetros básicos:
 
 - **Tamanho do píxel** controla a largura e profundidade físicas de cada píxel.
 - **Altura de camada** deve corresponder à que pretende usar no laminador.

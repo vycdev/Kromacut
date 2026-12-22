@@ -374,7 +374,9 @@
   },
   "modeTabs": {
     "2d": "2D",
-    "3d": "3D"
+    "3d": "3D",
+    "image": "Imagine 2D",
+    "model": "Model 3D"
   },
   "progressOverlay": {
     "elapsed": "Timp scurs",
@@ -385,10 +387,6 @@
     "stepProgress": "{{title}}: {{step}}",
     "estimating": "se estimează",
     "finishing": "se finalizează"
-  },
-  "printUnlockEffect": {
-    "multiPlateOnline": "MOD CU MAI MULTE PLĂCI ACTIV",
-    "experimentalFeature": "funcție experimentală"
   },
   "adjustments": {
     "exposure": "Expunere",
@@ -418,11 +416,23 @@
     "cancelled": "Reordonarea a fost anulată. Elementul reordonabil „{{item}}” a revenit la poziția {{position}} din {{total}}.",
     "instructionsVertical": "Pentru a prelua un element reordonabil, apasă Spațiu sau Enter. În timpul tragerii, folosește săgețile Sus și Jos pentru a-l muta. Apasă din nou Spațiu sau Enter pentru a-l plasa în noua poziție, ori Escape pentru a anula."
   },
+  "dropOverlay": {
+    "title": "Plasează pentru a deschide",
+    "description": "O imagine, un proiect sau un profil de filamente"
+  },
   "startScreen": {
     "title": "Plasează o imagine pentru a începe",
     "description": "PNG, JPG, WebP sau orice imagine pe care o deschide browserul. Rămâne pe acest dispozitiv.",
     "chooseImage": "Alege imaginea",
-    "trySample": "Încearcă un exemplu"
+    "trySample": "Încearcă un exemplu",
+    "paste": "sau lipește una cu <kbd>{{keys}}</kbd>",
+    "steps": "Ce urmează",
+    "reduce": "Redu culorile",
+    "reduceHint": "Alege câte",
+    "filaments": "Alege filamentele",
+    "filamentsHint": "Cele pe care le ai",
+    "download": "Descarcă",
+    "downloadHint": "Printează din slicer"
   },
   "borderTool": {
     "title": "Contur",
@@ -496,6 +506,7 @@
   "project": {
     "title": "Proiect",
     "name": "Numele proiectului",
+    "new": "Proiect nou",
     "save": "Salvează proiectul",
     "open": "Deschide proiectul",
     "busy": "Se procesează…",
@@ -508,7 +519,7 @@
     "replace": "Deschiderea înlocuiește sesiunea. Salveaz-o mai întâi dacă vrei s-o păstrezi.",
     "cancel": "Anulează",
     "unsavedTitle": "Salvezi mai întâi acest proiect?",
-    "unsavedDescription": "O imagine nouă pornește un proiect nou, cu propriul istoric de anulare. Salvează proiectul curent pentru a-i păstra imaginea, setările și pașii de anulare.",
+    "unsavedDescription": "Astfel începi un proiect nou. Salvează-l pe cel curent pentru a-i păstra imaginea, setările și pașii de anulare.",
     "unsavedSave": "Salvează proiectul…",
     "unsavedDiscard": "Nu salva",
     "unsavedCannotSave": "Proiectul nu poate fi salvat acum, de exemplu în timpul decupării, al construirii modelului 3D sau cât timp se verifică altă imagine. Anulează ca să termini întâi, sau continuă fără salvare.",

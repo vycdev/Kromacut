@@ -67,9 +67,9 @@ test('@smoke experimental WebAssembly quantizes to the same pinned result', asyn
         if (message.type() === 'warning') warnings.push(message.text());
     });
     const swatchTitles = () =>
-        page.locator('button[title^="#"]').evaluateAll((buttons) =>
-            buttons.map((button) => button.getAttribute('title'))
-        );
+        page
+            .locator('button[title^="#"]')
+            .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('title')));
     // JavaScript first, for the swatches to compare with.
     expect(await applyOnce(page)).toBe(ROCCO_KMEANS_16);
     await expect.poll(async () => (await swatchTitles()).length).toBe(16);

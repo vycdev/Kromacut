@@ -1,14 +1,11 @@
 import { useEffect, useRef } from 'react';
+import { isApplePlatform } from '../lib/utils';
 
 interface Options {
     enabled: boolean;
     onSave: () => void;
     onOpen: () => void;
 }
-
-/** Apple platforms use Command; the others use Ctrl. */
-const isApple = () =>
-    typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/.test(navigator.platform);
 
 /**
  * Ctrl/Cmd+S saves the project and Ctrl/Cmd+O opens one, instead of the browser's own page
@@ -17,7 +14,7 @@ const isApple = () =>
 export function useProjectShortcuts(options: Options) {
     const latest = useRef(options);
     latest.current = options;
-    const apple = isApple();
+    const apple = isApplePlatform();
     useEffect(() => {
         const onKey = (event: KeyboardEvent) => {
             const { enabled, onSave, onOpen } = latest.current;

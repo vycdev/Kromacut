@@ -103,6 +103,10 @@ interface ThreeDControlsProps {
     exporting?: boolean;
     /** Changes when Print Instructions should open and scroll into view. */
     instructionsRequest?: number;
+    /** Whether a requested build is still being analyzed, before the model builds. */
+    onAnalyzingChange?: (analyzing: boolean) => void;
+    /** Each new value makes the next image start with default color heights and order. */
+    forgetColorHeights?: number;
 }
 
 /** Auto-paint state the right pane needs for its 3D model / Results switch. */
@@ -145,6 +149,8 @@ export default function ThreeDControls({
     onDownload3mf,
     exporting = false,
     instructionsRequest = 0,
+    onAnalyzingChange,
+    forgetColorHeights = 0,
 }: ThreeDControlsProps) {
     const { t } = useTranslation('printing');
     // --- Build settings, owned by the store App provides ---
@@ -218,7 +224,7 @@ export default function ThreeDControls({
         // From now on the working filaments are this session's, whatever a profile holds.
         hasWorkingStateRef.current = true;
         if (appliedProfileInit) {
-            setFilaments(appliedProfileInit);
+            actions.loadStartupFilaments(appliedProfileInit);
         }
         setProfileReady(true);
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -262,6 +268,7 @@ export default function ThreeDControls({
         layerHeight,
         slicerFirstLayerHeight,
         persisted,
+        forget: forgetColorHeights,
     });
 
     const { resetPrintSettings } = actions;
@@ -339,6 +346,11 @@ export default function ThreeDControls({
         run: runRegionStacks,
         cancel: cancelRegionStacks,
     } = useRegionStacksWorker();
+    const isBuildAnalyzing = isMultiHeadComputing || isRegionStacksComputing;
+    useEffect(() => {
+        onAnalyzingChange?.(isBuildAnalyzing);
+        return () => onAnalyzingChange?.(false);
+    }, [isBuildAnalyzing, onAnalyzingChange]);
     const [buildRevision] = useState(createBuildRevision);
     const [multiHeadAnalysisCache] = useState(() =>
         createMultiHeadAnalysisCache<NonNullable<Awaited<ReturnType<typeof runMultiHead>>>>()
@@ -896,7 +908,7 @@ export default function ThreeDControls({
             )}
             {/* Apply button. It stays in view while the settings scroll, except on a short screen,
             where it would cover most of the room left for them. */}
-            <div className="sticky [@media(max-height:560px)]:static -top-4 z-20 -mx-4 -mt-4 px-4 pt-4 pb-2 bg-card border-b border-border flex flex-col gap-2">
+            <div className="sticky [@media(max-height:560px)]:static -top-4 z-20 -mx-4 -mt-4 px-4 pt-4 pb-2 bg-sidebar border-b border-border flex flex-col gap-2">
                 <div className="flex gap-2">
                     <Button
                         variant={downloadsModel ? 'outline' : 'default'}

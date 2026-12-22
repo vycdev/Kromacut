@@ -100,7 +100,7 @@ export const swatchTitles = (page: Page) =>
 
 /** Switches the workspace to 3D and selects the Auto-paint tab. */
 export async function openAutoPaintTab(page: Page): Promise<void> {
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
 }
 

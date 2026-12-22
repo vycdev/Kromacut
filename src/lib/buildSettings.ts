@@ -319,6 +319,16 @@ export function createBuildSettings(
     };
 }
 
+/** Whether two sets of build settings hold the same values. */
+export function sameBuildSettings(a: BuildSettings, b: BuildSettings): boolean {
+    return BUILD_SETTING_KEYS.every(
+        (key) =>
+            Object.is(a[key], b[key]) ||
+            // Only the filament list is an object, and it can carry large measurement sets.
+            (key === 'filaments' && JSON.stringify(a.filaments) === JSON.stringify(b.filaments))
+    );
+}
+
 /**
  * Applies a change the way the panel's controls do. Some options exclude others: turning off
  * enhanced color matching turns off Preserve separation and height dithering; Preserve separation

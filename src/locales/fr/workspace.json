@@ -374,7 +374,9 @@
   },
   "modeTabs": {
     "2d": "2D",
-    "3d": "3D"
+    "3d": "3D",
+    "image": "Image 2D",
+    "model": "Modèle 3D"
   },
   "progressOverlay": {
     "elapsed": "Temps écoulé",
@@ -385,10 +387,6 @@
     "stepProgress": "{{title}} : {{step}}",
     "estimating": "estimation en cours",
     "finishing": "finalisation"
-  },
-  "printUnlockEffect": {
-    "multiPlateOnline": "MULTI-PLATEAUX ACTIVÉ",
-    "experimentalFeature": "fonction expérimentale"
   },
   "adjustments": {
     "exposure": "Exposition",
@@ -418,11 +416,23 @@
     "cancelled": "Tri annulé. L’élément « {{item}} » est revenu à la position {{position}} sur {{total}}.",
     "instructionsVertical": "Pour saisir un élément à trier, appuyez sur Espace ou Entrée. Pendant le déplacement, utilisez les flèches haut et bas. Appuyez à nouveau sur Espace ou Entrée pour déposer l’élément à sa nouvelle position, ou sur Échap pour annuler."
   },
+  "dropOverlay": {
+    "title": "Déposez pour ouvrir",
+    "description": "Une image, un projet ou un profil de filaments"
+  },
   "startScreen": {
     "title": "Déposez une image pour commencer",
     "description": "PNG, JPG, WebP ou toute image que votre navigateur sait ouvrir. Elle reste sur cet appareil.",
     "chooseImage": "Choisir une image",
-    "trySample": "Essayer un exemple"
+    "trySample": "Essayer un exemple",
+    "paste": "ou collez-en une avec <kbd>{{keys}}</kbd>",
+    "steps": "Les étapes suivantes",
+    "reduce": "Réduire les couleurs",
+    "reduceHint": "Choisissez combien",
+    "filaments": "Choisir les filaments",
+    "filamentsHint": "Ceux que vous avez",
+    "download": "Télécharger",
+    "downloadHint": "Dans votre logiciel de découpe"
   },
   "borderTool": {
     "title": "Bordure",
@@ -496,6 +506,7 @@
   "project": {
     "title": "Projet",
     "name": "Nom du projet",
+    "new": "Nouveau projet",
     "save": "Enregistrer le projet",
     "open": "Ouvrir un projet",
     "busy": "Traitement…",
@@ -508,7 +519,7 @@
     "replace": "L’ouverture remplace cette session. Enregistrez-la d’abord pour la conserver.",
     "cancel": "Annuler",
     "unsavedTitle": "Enregistrer d'abord ce projet ?",
-    "unsavedDescription": "Une nouvelle image démarre un nouveau projet avec son propre historique d'annulation. Enregistrez le projet actuel pour conserver son image, ses réglages et ses étapes d'annulation.",
+    "unsavedDescription": "Cela démarre un nouveau projet. Enregistrez le projet actuel pour conserver son image, ses réglages et ses étapes d’annulation.",
     "unsavedSave": "Enregistrer le projet…",
     "unsavedDiscard": "Ne pas enregistrer",
     "unsavedCannotSave": "Le projet ne peut pas être enregistré pour le moment, par exemple pendant un recadrage, la création du modèle 3D ou la vérification d'une autre image. Annulez pour terminer d'abord, ou continuez sans enregistrer.",

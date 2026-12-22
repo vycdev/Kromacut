@@ -370,7 +370,9 @@
   },
   "modeTabs": {
     "2d": "2D",
-    "3d": "3D"
+    "3d": "3D",
+    "image": "2D-Bild",
+    "model": "3D-Modell"
   },
   "progressOverlay": {
     "elapsed": "Vergangen",
@@ -381,10 +383,6 @@
     "stepProgress": "{{title}}: {{step}}",
     "estimating": "wird geschätzt",
     "finishing": "wird abgeschlossen"
-  },
-  "printUnlockEffect": {
-    "multiPlateOnline": "MEHRPLATTENMODUS AKTIV",
-    "experimentalFeature": "experimentelle Funktion"
   },
   "adjustments": {
     "exposure": "Belichtung",
@@ -414,11 +412,23 @@
     "cancelled": "Sortieren abgebrochen. Sortierbares Element „{{item}}“ auf Position {{position}} von {{total}} zurückgesetzt.",
     "instructionsVertical": "Drücke die Leertaste oder Eingabetaste, um ein sortierbares Element aufzunehmen. Verschiebe es beim Ziehen mit den Pfeiltasten nach oben und unten. Drücke erneut die Leertaste oder Eingabetaste, um es an der neuen Position abzulegen, oder Esc, um abzubrechen."
   },
+  "dropOverlay": {
+    "title": "Zum Öffnen ablegen",
+    "description": "Ein Bild, ein Projekt oder ein Filamentprofil"
+  },
   "startScreen": {
     "title": "Bild hier ablegen, um zu beginnen",
     "description": "PNG, JPG, WebP oder jedes Bild, das dein Browser öffnen kann. Es bleibt auf diesem Gerät.",
     "chooseImage": "Bild auswählen",
-    "trySample": "Beispiel ausprobieren"
+    "trySample": "Beispiel ausprobieren",
+    "paste": "oder mit <kbd>{{keys}}</kbd> einfügen",
+    "steps": "So geht es weiter",
+    "reduce": "Farben reduzieren",
+    "reduceHint": "Anzahl wählen",
+    "filaments": "Filamente wählen",
+    "filamentsHint": "Die du besitzt",
+    "download": "Herunterladen",
+    "downloadHint": "Im Slicer drucken"
   },
   "borderTool": {
     "title": "Umrandung",
@@ -489,6 +499,7 @@
   "project": {
     "title": "Projekt",
     "name": "Projektname",
+    "new": "Neues Projekt",
     "save": "Projekt speichern",
     "open": "Projekt öffnen",
     "busy": "Wird verarbeitet…",
@@ -501,7 +512,7 @@
     "replace": "Öffnen ersetzt diese Sitzung. Zum Behalten zuerst speichern.",
     "cancel": "Abbrechen",
     "unsavedTitle": "Dieses Projekt zuerst speichern?",
-    "unsavedDescription": "Ein neues Bild startet ein neues Projekt mit eigenem Rückgängig-Verlauf. Speichere das aktuelle Projekt, um Bild, Einstellungen und Rückgängig-Schritte zu behalten.",
+    "unsavedDescription": "Damit startest du ein neues Projekt. Speichere das aktuelle, um Bild, Einstellungen und Rückgängig-Schritte zu behalten.",
     "unsavedSave": "Projekt speichern…",
     "unsavedDiscard": "Nicht speichern",
     "unsavedCannotSave": "Das Projekt kann gerade nicht gespeichert werden, etwa beim Zuschneiden, beim Erstellen des 3D-Modells oder während ein anderes Bild geprüft wird. Brich ab, um das zuerst abzuschließen, oder fahre ohne Speichern fort.",

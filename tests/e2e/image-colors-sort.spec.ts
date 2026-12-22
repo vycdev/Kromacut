@@ -88,8 +88,8 @@ test('@smoke sorting the panel leaves 3D color order and heights alone', async (
     await page.getByRole('button', { name: 'Hue', exact: true }).click();
     await page.getByRole('button', { name: 'List view', exact: true }).click();
 
-    const mode3d = page.getByRole('button', { name: '3D', exact: true });
-    const mode2d = page.getByRole('button', { name: '2D', exact: true });
+    const mode3d = page.getByRole('button', { name: '3D model', exact: true });
+    const mode2d = page.getByRole('button', { name: '2D image', exact: true });
     const rows = () =>
         page.locator('[aria-label^="Color swatch"]').evaluateAll((swatches) =>
             swatches.map((swatch) => {

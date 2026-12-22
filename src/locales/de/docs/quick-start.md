@@ -46,7 +46,7 @@ Um zu prüfen, ob dünne Linien und kleine Bereiche breit genug für den Druck s
 
 ## Den 3D-Modus aktivieren
 
-Klicke auf **3D**. Lege zuerst die grundlegenden Druckeinstellungen fest:
+Klicke auf **3D-Modell**. Lege zuerst die grundlegenden Druckeinstellungen fest:
 
 - **Pixelgröße** bestimmt die physische Breite und Tiefe jedes Bildpixels.
 - **Schichthöhe** sollte der geplanten Schichthöhe im Slicer entsprechen.

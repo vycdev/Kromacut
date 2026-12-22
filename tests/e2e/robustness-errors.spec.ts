@@ -143,7 +143,7 @@ test('@smoke a fully transparent image says there is nothing to print', async ({
     await page.goto('/app');
     await uploadRectsPng(page, 'empty.png', 32, 32, []);
     await expect(canvasSize(page, '32 × 32 px')).toBeVisible();
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     const notice = page.getByTestId('no-visible-pixels');
     await expect(notice).toContainText('Nothing to print');
     await expect(notice).toContainText(
@@ -162,7 +162,7 @@ test('@smoke a 3D build that runs out of memory says so instead of crashing on t
         [0, 0, 12, 16, '#ff0000'],
         [12, 0, 12, 16, '#0000ff'],
     ]);
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     await chooseManualPaint(page);
     await page.getByTestId('build-3d-model').click();
     const failure = page.getByTestId('model-build-error');
@@ -205,7 +205,7 @@ test('@smoke a browser without WebGL explains why the 3D preview is missing', as
         } as typeof getContext;
     });
     await openWithSample(page);
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     const failure = page.getByTestId('preview-failure');
     await expect(failure).toContainText('3D preview unavailable');
     await expect(failure).toContainText(

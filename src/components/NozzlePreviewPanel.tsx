@@ -635,8 +635,8 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                         else rowRef.current?.focus();
                     }}
                 >
-                    <DialogHeader className="sticky -top-4 z-10 -mx-4 -mt-4 shrink-0 space-y-0 border-b bg-background px-12 py-3.5 sm:pl-4">
-                        <div className="flex items-center gap-1.5 max-sm:justify-center">
+                    <DialogHeader className="sticky -top-4 z-10 -mx-4 -mt-4 shrink-0 space-y-0 border-b bg-background py-3.5 pl-4 pr-12">
+                        <div className="flex items-center gap-1.5">
                             <DialogTitle>{t('nozzlePreview.title')}</DialogTitle>
                             <InfoTip
                                 label={t('printing:autoPaintTab.aboutSetting', {
@@ -792,7 +792,7 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                         </div>
                     )}
 
-                    <DialogFooter className="flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+                    <DialogFooter className="flex-col sm:items-center">
                         {tooLarge && imageSize && (
                             <p
                                 className="text-[11px] text-amber-700 dark:text-amber-400 sm:mr-auto"

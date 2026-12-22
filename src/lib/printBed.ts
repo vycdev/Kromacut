@@ -8,7 +8,7 @@ const CELL_SIZES = [
 ] as const;
 /** Empty cells left around the model on every side. */
 const MARGIN_CELLS = 3;
-const LINE_COLORS = { dark: 0x3a3f47, light: 0xd3d8df };
+const LINE_COLORS = { dark: 0x3a3f47, light: 0xc5ccd6 };
 
 /** Grid spacing in mm for a model whose longer side is `size` mm. */
 export function printBedCellSize(size: number): number {

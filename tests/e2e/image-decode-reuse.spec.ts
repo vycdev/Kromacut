@@ -279,7 +279,7 @@ for (const bits of [8, 16]) {
             await importFile(1);
             const before = await pixel();
             const blueHex = '#' + Buffer.from(before.slice(0, 3)).toString('hex');
-            await page.getByRole('button', { name: '3D', exact: true }).click();
+            await page.getByRole('button', { name: '3D model', exact: true }).click();
             await page.getByRole('tab', { name: 'Manual', exact: true }).click();
             const handle = page
                 .getByLabel(`Color swatch: ${blueHex}`, { exact: true })
@@ -304,7 +304,7 @@ for (const bits of [8, 16]) {
             await page.mouse.up();
             await expect.poll(rows).toEqual([blueHex, '#000000']);
             await waitForClicksAfterDrag(page);
-            await page.getByRole('button', { name: '2D', exact: true }).click();
+            await page.getByRole('button', { name: '2D image', exact: true }).click();
             // A new image starts a fresh history, so a bake gives Undo an
             // imported file to return to. The baked PNG is the second URL, drawn once.
             await nudgeAdjustment(page);
@@ -590,11 +590,11 @@ test('@smoke baking during a pending undo cannot commit the previous image pixel
     await nudgeAdjustment(page);
     await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
     expect(await encodes()).toBe(before);
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     // Manual has no filament requirement, so only the pending image keeps Build disabled.
     await chooseManualPaint(page);
     await expect(page.getByTestId('build-3d-model')).toBeDisabled();
-    await page.getByRole('button', { name: '2D', exact: true }).click();
+    await page.getByRole('button', { name: '2D image', exact: true }).click();
     await releaseHeldDecodes(page);
     await expect(currentSize(page)).toContainText('64 × 48');
     // The refused bake leaves Exposure live; without it the undone pixels show unchanged.

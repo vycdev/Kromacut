@@ -15,6 +15,7 @@ Esta página reúne controles que afectan a toda la aplicación o que es fácil 
 | ------------- | ------------------------------------------------------------------------------ |
 | Logotipo de Kromacut | Vuelve a la aplicación si la documentación está abierta; si no, abre la página principal. |
 | Volver a la aplicación | Aparece con la documentación abierta; vuelve a la aplicación. |
+| Guías | Abre estas guías. **Volver a la aplicación** te devuelve a tu trabajo. |
 | Ajustes | Abre el diálogo con controles de idioma, tema, recursos y actualizaciones. |
 
 El selector de tema ofrece **Sistema**, **Oscuro** y **Claro**. **Sistema** sigue la preferencia de colores del sistema operativo o navegador y se actualiza si cambia. La elección se guarda para futuras sesiones.
@@ -35,7 +36,7 @@ Los avisos pueden incluir texto con formato, enlaces e imágenes. Al cargar una 
 
 ## Modos del espacio de trabajo
 
-Usa **2D** y **3D** para alternar entre preparación de imagen y generación del modelo.
+Usa **Imagen 2D** y **Modelo 3D** para alternar entre preparación de imagen y generación del modelo. En los teléfonos se abrevian como **2D** y **3D**.
 
 Puedes arrastrar el separador vertical entre controles y vista previa. Amplía el panel izquierdo para trabajar con ajustes detallados o la vista para inspeccionar imagen o modelo.
 
@@ -50,10 +51,6 @@ La mayoría de las secciones laterales se pliegan desde sus títulos. Plegar ocu
 En 2D, **Ctrl+Z** (**Cmd+Z** en macOS) deshace y **Ctrl+Mayús+Z** (**Cmd+Mayús+Z**) rehace una edición de imagen. En Windows y Linux, **Ctrl+Y** también rehace. Los atajos se ignoran en campos editables, cuadros de diálogo, paneles emergentes, menús y listas abiertas, al recortar, durante el procesamiento y en 3D. Consulta [Atajos del historial 2D](image-adjustments#2d-history-shortcuts).
 
 En 2D también funcionan teclas sueltas: **B** para Pincel, **E** para Borrador, **G** para Relleno, **T** para Texto, **I** para tomar un color, **C** para Recortar, **[** y **]** para el tamaño de la herramienta y **0** para ajustar la imagen. Pulsa **?**, o el botón con el signo de interrogación del encabezado, para ver la lista de todos los atajos.
-
-## Modo multiplaca experimental
-
-La opción **Modo multiplaca** de Ajustes es un flujo sin terminar. Recuerda la preferencia y puede reproducir una animación, pero aún no divide la imagen, crea mosaicos, distribuye objetos entre placas ni cambia la geometría exportada. Déjala desactivada para impresión normal. No sirve para encajar un modelo demasiado grande en la cama.
 
 ## Aceleración WebAssembly experimental
 

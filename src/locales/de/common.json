@@ -26,6 +26,7 @@
     "backToApp": "Zurück zur App",
     "home": "Kromacut-Startseite",
     "backHome": "Zurück zur Kromacut-Startseite",
+    "guides": "Anleitungen",
     "loading": "Kromacut wird geladen"
   },
   "settings": {
@@ -50,9 +51,6 @@
     "slicerChange": "Ändern…",
     "slicerForget": "Vergessen",
     "experimental": "Experimentell",
-    "multiPlate": "Mehrplattenmodus",
-    "multiPlateDescription": "Unfertiger Arbeitsablauf für mehrere Druckplatten. Noch ohne Wirkung; kann sich ändern oder fehlerhaft sein.",
-    "multiPlateEnable": "Experimentellen Mehrplattenmodus aktivieren",
     "wasm": "WebAssembly-Beschleunigung",
     "wasmDescription": "Führt „Raster glätten“ und die Farbreduktion („Anwenden“ unter „Farben reduzieren“) mit schnelleren WebAssembly-Kernen aus. Die Ergebnisse sind identisch; lassen sie sich nicht laden, läuft die Standardversion.",
     "wasmEnable": "Experimentelle WebAssembly-Beschleunigung aktivieren"

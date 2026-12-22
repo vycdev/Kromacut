@@ -18,8 +18,8 @@ async function openTwoColorImage(page: Page, edge: number, e2eHook = false) {
         [0, 0, edge, 16, '#000000'],
         [edge, 0, 16 - edge, 16, '#ffffff'],
     ]);
-    const mode3d = page.getByRole('button', { name: '3D', exact: true });
-    const mode2d = page.getByRole('button', { name: '2D', exact: true });
+    const mode3d = page.getByRole('button', { name: '3D model', exact: true });
+    const mode2d = page.getByRole('button', { name: '2D image', exact: true });
     await mode3d.click();
     await page.getByTestId('print-layer-height').fill('0.08');
     await page.getByTestId('print-layer-height').press('Tab');

@@ -9,6 +9,10 @@ async function scrollPastHeaderCta(page: Page, clearance = 16) {
     }, clearance);
 }
 
+/** Below the header and hero actions, and above the final one, where only the shortcut is left. */
+const scrollToMiddle = (page: Page) =>
+    page.locator('#workflow').evaluate((section) => section.scrollIntoView({ block: 'start' }));
+
 async function scrollToFooter(page: Page) {
     const landing = page.getByTestId('landing-page');
     await expect(landing).toBeVisible();
@@ -39,8 +43,13 @@ test.describe('sticky mobile landing CTA @smoke', () => {
         await expect(headerAction).toBeInViewport();
         await expect(sticky).toBeHidden();
 
+        // Start creating is still on screen and does the same.
         await scrollPastHeaderCta(page);
         await expect(headerAction).not.toBeInViewport();
+        await expect(page.getByRole('link', { name: 'Start creating' })).toBeInViewport();
+        await expect(sticky).toBeHidden();
+
+        await scrollToMiddle(page);
         await expect(sticky).toBeVisible();
         await expect(sticky).toHaveCSS('position', 'fixed');
         await expect(sticky.getByRole('link')).toHaveCount(1);
@@ -48,6 +57,12 @@ test.describe('sticky mobile landing CTA @smoke', () => {
             .toHaveAttribute('href', '/app');
         expect(await landing.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
         expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+        // The last Open Kromacut button replaces the shortcut while it is on screen.
+        await page.getByTestId('landing-final-cta').scrollIntoViewIfNeeded();
+        await expect(sticky).toBeHidden();
+        await scrollToMiddle(page);
+        await expect(sticky).toBeVisible();
 
         await landing.evaluate(element => { element.scrollTop = 0; });
         await expect(headerAction).toBeInViewport({ ratio: 1 });
@@ -58,12 +73,13 @@ test.describe('sticky mobile landing CTA @smoke', () => {
     test('tracks the mobile breakpoint when resizing a scrolled landing page', async ({ page }) => {
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.goto('/?landing=1');
-        await scrollPastHeaderCta(page, 400);
+        await scrollToMiddle(page);
         const sticky = page.getByTestId('landing-sticky-cta');
         await expect(sticky).toBeHidden();
 
         for (const width of [390, 768, 767, 1024, 320]) {
             await page.setViewportSize({ width, height: 900 });
+            await scrollToMiddle(page);
             await expect(page.getByTestId('landing-open-app')).not.toBeInViewport();
             if (width < 768) {
                 await expect(sticky).toBeVisible();
@@ -88,13 +104,13 @@ test.describe('sticky mobile landing CTA @smoke', () => {
         await expect(menu).toHaveAttribute('aria-expanded', 'false');
         await expect(sticky.getByRole('link')).toHaveCount(0);
 
-        await scrollToFooter(page);
+        await scrollToMiddle(page);
         await expect(sticky).toBeVisible();
-        const footerNavigation = page.getByRole('navigation', { name: 'Footer navigation' });
-        await footerNavigation.getByRole('link', { name: 'Terms', exact: true }).focus();
-        // The footer language selector is the last control before the sticky action.
-        await page.keyboard.press('Tab');
-        await expect(footerNavigation.getByTestId('app-language')).toBeFocused();
+        // The shortcut comes last in the page, after the footer.
+        await page
+            .getByRole('navigation', { name: 'Footer navigation' })
+            .getByTestId('app-language')
+            .evaluate((element: HTMLElement) => element.focus({ preventScroll: true }));
         await page.keyboard.press('Tab');
         const stickyAction = sticky.getByRole('link', { name: 'Open Kromacut', exact: true });
         await expect(stickyAction).toBeFocused();
@@ -129,13 +145,13 @@ test.describe('sticky mobile landing CTA @smoke', () => {
 
     for (const width of [320, 390]) {
         for (const theme of ['light', 'dark'] as const) {
-            test(`fits ${width}px ${theme} screens and leaves footer links uncovered`, async ({ page }, testInfo) => {
+            test(`fits ${width}px ${theme} screens and leaves the footer to the final action`, async ({ page }, testInfo) => {
                 await page.setViewportSize({ width, height: 844 });
                 await page.addInitScript(value => localStorage.setItem('theme', value), theme);
                 await page.goto('/?landing=1');
                 await expect.poll(() => page.locator('html').evaluate(element => element.classList.contains('dark')))
                     .toBe(theme === 'dark');
-                await scrollToFooter(page);
+                await scrollToMiddle(page);
                 const sticky = page.getByTestId('landing-sticky-cta');
                 const stickyAction = sticky.getByRole('link', { name: 'Open Kromacut', exact: true });
                 await expect(stickyAction).toBeInViewport({ ratio: 1 });
@@ -151,13 +167,13 @@ test.describe('sticky mobile landing CTA @smoke', () => {
                 expect(await page.getByTestId('landing-page').evaluate(element => element.scrollWidth))
                     .toBeLessThanOrEqual(width);
 
+                await scrollToFooter(page);
+                await expect(page.getByTestId('landing-final-cta')).toBeInViewport();
+                await expect(sticky).toBeHidden();
                 const footerLinks = page.getByRole('navigation', { name: 'Footer navigation' }).getByRole('link');
                 await expect(footerLinks).toHaveCount(8);
                 for (const link of await footerLinks.all()) {
                     await expect(link).toBeInViewport({ ratio: 1 });
-                    const bounds = await link.boundingBox();
-                    expect(bounds).not.toBeNull();
-                    expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(stickyBounds!.y);
                     expect(await link.evaluate(element => {
                         const box = element.getBoundingClientRect();
                         return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
@@ -165,7 +181,6 @@ test.describe('sticky mobile landing CTA @smoke', () => {
                 }
                 await page.screenshot({ path: testInfo.outputPath(`sticky-footer-${width}-${theme}.png`) });
 
-                // Verify an actual footer link can be clicked without interception from the fixed bar.
                 await page.getByRole('navigation', { name: 'Footer navigation' })
                     .getByRole('link', { name: 'Docs', exact: true }).click();
                 await expect(page).toHaveURL(/\/docs\/overview$/);

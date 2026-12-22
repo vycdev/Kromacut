@@ -10,7 +10,7 @@ async function openPrintSettings(page: Page) {
     });
     await page.goto('/app');
     await trySample(page);
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     return page.getByTestId('print-settings-grid');
 }
 

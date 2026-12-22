@@ -109,7 +109,7 @@ export const CollapsibleCard: React.FC<CollapsibleCardProps> = ({
             ref={cardRef}
             tabIndex={openRequest === undefined ? undefined : -1}
             className={cn(
-                'p-4 border border-border/50',
+                'p-4 border-border/50 dark:border-border',
                 // Clears the build button that stays above the scrolled settings.
                 openRequest !== undefined &&
                     'scroll-mt-20 outline-none [@media(max-height:560px)]:scroll-mt-4',

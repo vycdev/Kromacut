@@ -23,7 +23,7 @@ async function openApp(page: Page) {
 /** Imports a small image into the open app and builds its 3D model. */
 async function buildModel(page: Page) {
     await uploadStripesPng(page, 'star-prompt.png', 16, 8, ['#000000', '#ffffff']);
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     await chooseManualPaint(page);
     await build3DModel(page);
     await expect(page.getByTestId('download-3d-model')).toBeEnabled();

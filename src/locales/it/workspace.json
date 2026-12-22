@@ -374,7 +374,9 @@
   },
   "modeTabs": {
     "2d": "2D",
-    "3d": "3D"
+    "3d": "3D",
+    "image": "Immagine 2D",
+    "model": "Modello 3D"
   },
   "progressOverlay": {
     "elapsed": "Trascorso",
@@ -385,10 +387,6 @@
     "stepProgress": "{{title}}: {{step}}",
     "estimating": "stima in corso",
     "finishing": "completamento"
-  },
-  "printUnlockEffect": {
-    "multiPlateOnline": "MODALITÀ MULTIPIATTO ATTIVA",
-    "experimentalFeature": "funzione sperimentale"
   },
   "adjustments": {
     "exposure": "Esposizione",
@@ -418,11 +416,23 @@
     "cancelled": "Riordinamento annullato. L’elemento \"{{item}}\" è tornato alla posizione {{position}} di {{total}}.",
     "instructionsVertical": "Per prendere un elemento riordinabile, premi Spazio o Invio. Durante il trascinamento, usa le frecce Su e Giù per spostarlo. Premi di nuovo Spazio o Invio per rilasciarlo nella nuova posizione, oppure Esc per annullare."
   },
+  "dropOverlay": {
+    "title": "Rilascia per aprire",
+    "description": "Un’immagine, un progetto o un profilo di filamenti"
+  },
   "startScreen": {
     "title": "Rilascia un’immagine per iniziare",
     "description": "PNG, JPG, WebP o qualsiasi immagine che il browser sa aprire. Resta su questo dispositivo.",
     "chooseImage": "Scegli immagine",
-    "trySample": "Prova un esempio"
+    "trySample": "Prova un esempio",
+    "paste": "oppure incollala con <kbd>{{keys}}</kbd>",
+    "steps": "I passi successivi",
+    "reduce": "Riduci i colori",
+    "reduceHint": "Scegli quanti",
+    "filaments": "Scegli i filamenti",
+    "filamentsHint": "Quelli che hai",
+    "download": "Scarica",
+    "downloadHint": "Stampa dal tuo slicer"
   },
   "borderTool": {
     "title": "Contorno",
@@ -496,6 +506,7 @@
   "project": {
     "title": "Progetto",
     "name": "Nome del progetto",
+    "new": "Nuovo progetto",
     "save": "Salva progetto",
     "open": "Apri progetto",
     "busy": "Elaborazione…",
@@ -508,7 +519,7 @@
     "replace": "L’apertura sostituisce questa sessione. Salvala prima per conservarla.",
     "cancel": "Annulla",
     "unsavedTitle": "Salvare prima questo progetto?",
-    "unsavedDescription": "Una nuova immagine avvia un nuovo progetto con la propria cronologia di annullamento. Salva il progetto attuale per conservarne immagine, impostazioni e passaggi di annullamento.",
+    "unsavedDescription": "Così inizi un nuovo progetto. Salva quello attuale per conservarne immagine, impostazioni e passaggi di annullamento.",
     "unsavedSave": "Salva progetto…",
     "unsavedDiscard": "Non salvare",
     "unsavedCannotSave": "Al momento il progetto non può essere salvato, ad esempio durante un ritaglio, la creazione del modello 3D o mentre un'altra immagine viene controllata. Annulla per completare prima l'operazione, oppure continua senza salvare.",

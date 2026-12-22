@@ -1,6 +1,11 @@
 import logoImage from '@/assets/logo.png';
 import tdTestImage from '@/assets/tdTest.png';
 import hdWedgesPhoto from '@/assets/hd-wedges-eight-colors-2026-09-13.jpg';
+import workflowLoad from '@/assets/workflow/fuji-photo.webp';
+import workflowReduce from '@/assets/workflow/fuji-reduced.webp';
+import workflowClean from '@/assets/workflow/fuji-clean.webp';
+import workflowPreview from '@/assets/workflow/fuji-layers.webp';
+import workflowExport from '@/assets/workflow/fuji-printed.webp';
 import { i18n } from '@/lib/i18n';
 import { localizeDiagramSvg } from '@/lib/docs/diagramLocalization';
 import { selectDiagramFontFaces } from '@/lib/docs/diagramFonts';
@@ -113,6 +118,11 @@ const DOC_ASSETS: Record<string, string> = {
     'kromacut-logo.png': logoImage,
     'td-test.png': tdTestImage,
     'hd-wedges-eight-colors-2026-09-13.jpg': hdWedgesPhoto,
+    'workflow-load.webp': workflowLoad,
+    'workflow-reduce.webp': workflowReduce,
+    'workflow-clean.webp': workflowClean,
+    'workflow-preview.webp': workflowPreview,
+    'workflow-export.webp': workflowExport,
     ...Object.fromEntries(
         Object.entries(diagrams).map(([path, url]) => [path.split('/').pop()!, String(url)])
     ),

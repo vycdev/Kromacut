@@ -15,6 +15,7 @@ Cette page rassemble les commandes qui affectent toute l’application ou passen
 | ------------- | ------------------------------------------------------------------------------ |
 | Logo Kromacut | Revient à l’application lorsque la documentation est ouverte ; sinon, ouvre la page d’accueil. |
 | Retour à l’application | Visible lorsque la documentation est ouverte ; revient à l’application. |
+| Guides | Ouvre ces guides. **Retour à l’application** vous ramène à votre travail. |
 | Paramètres | Ouvre la boîte des paramètres, avec les commandes de langue, thème, ressources et mises à jour. |
 
 Le sélecteur de thème propose **Système**, **Sombre** et **Clair**. **Système** suit la préférence de couleurs du système d’exploitation ou du navigateur et se met à jour lorsqu’elle change. Le thème choisi est conservé pour les sessions suivantes.
@@ -35,7 +36,7 @@ Les annonces peuvent contenir du texte mis en forme, des liens et des images. Au
 
 ## Modes de l’espace de travail
 
-Utilisez les boutons **2D** et **3D** pour passer de la préparation d’image à la génération du modèle.
+Utilisez **Image 2D** et **Modèle 3D** pour passer de la préparation d’image à la génération du modèle. Sur téléphone, ils sont abrégés en **2D** et **3D**.
 
 La séparation verticale entre le panneau de commandes et l’aperçu peut être déplacée. Élargissez le panneau de gauche pour travailler sur des réglages détaillés, ou l’aperçu pour examiner l’image ou le modèle.
 
@@ -50,10 +51,6 @@ La plupart des sections latérales peuvent être repliées par leur titre. Le re
 En 2D, **Ctrl+Z** (**Cmd+Z** sous macOS) annule une modification de l’image et **Ctrl+Maj+Z** (**Cmd+Maj+Z**) la rétablit. Sous Windows et Linux, **Ctrl+Y** la rétablit aussi. Ces raccourcis sont ignorés dans les champs modifiables, les boîtes de dialogue, les fenêtres contextuelles, les menus et les listes ouvertes, pendant le recadrage ou le traitement, ainsi qu’en 3D. Consultez [Raccourcis de l’historique 2D](image-adjustments#2d-history-shortcuts).
 
 Des touches seules fonctionnent aussi en 2D : **B** pour Pinceau, **E** pour Gomme, **G** pour Remplissage, **T** pour Texte, **I** pour prélever une couleur, **C** pour Recadrer, **[** et **]** pour la taille de l’outil et **0** pour ajuster l’image à la vue. Appuyez sur **?**, ou sur le bouton point d’interrogation de l’en-tête, pour la liste de tous les raccourcis.
-
-## Mode multiplateau expérimental
-
-L’option **Mode multiplateau** des paramètres est une fonctionnalité inachevée. Elle mémorise la préférence et peut jouer une animation d’aperçu, mais ne découpe pas encore l’image, ne crée pas de tuiles, ne répartit pas les objets sur des plateaux et ne change pas la géométrie exportée. Laissez-la désactivée pour l’impression normale. Ne l’utilisez pas pour faire tenir un modèle trop grand sur votre plateau.
 
 ## Accélération WebAssembly expérimentale
 

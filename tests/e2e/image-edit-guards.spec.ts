@@ -142,10 +142,10 @@ for (const modifier of ['Control', 'Meta']) {
         await page.keyboard.press(`${modifier}+z`);
         await expect(currentSize(page)).toContainText('32 × 32');
         await page.getByRole('button', { name: 'Cancel crop', exact: true }).click();
-        await page.getByRole('button', { name: '3D', exact: true }).click();
+        await page.getByRole('button', { name: '3D model', exact: true }).click();
         await blur(page);
         await page.keyboard.press(`${modifier}+z`);
-        await page.getByRole('button', { name: '2D', exact: true }).click();
+        await page.getByRole('button', { name: '2D image', exact: true }).click();
         await expect(currentSize(page)).toContainText('32 × 32');
         await blur(page);
         await page.keyboard.press(`${modifier}+z`);

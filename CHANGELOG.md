@@ -14,10 +14,16 @@ All notable changes to Kromacut are documented in this file.
 - **Search in the guides.** Search all guides in the current language and jump to the matching section.
 - **2D canvas.** The image keeps clear of the edges and the toolbar, with its print size in millimeters. A **History** list names every edit and jumps to any of them. Hold **Original** to compare your edits with the opened image. Crop keeps common shapes and works by touch. The zoom percentage opens a menu with an optional pixel grid, tool sizes can be typed, and the **?** button lists the new tool shortcuts. Transparent images start with the checker pattern on.
 - **Follow the print.** After a 3MF download, a short note says what to do next. Once a model is built, filament swaps in Print instructions can be ticked off.
+- **More ways to start.** Paste an image with Ctrl+V (⌘V on a Mac), open a project from the start screen, or drop an image, project or filament profile anywhere in the window, in 2D and 3D. The start screen shows the three steps that follow, and phones show only the start card until there is an image. **New project** in the project menu starts over without an image. The header has a **Guides** button.
+- **Landing page.** The hero shows today's 3D preview building up layer by layer, once, and stays still with reduced motion. The four steps have new pictures. New sections cover multi-head printers and common questions, and **Made something with Kromacut?** links to Discord, Reddit and GitHub.
 
 ### Changed
 
 - **Project title.** The project's name now sits in the header, or above the controls on phones, with a menu to save, open and rename it. A blue dot marks unsaved image edits. Ctrl+S and Ctrl+O (⌘S and ⌘O on a Mac) save and open projects. New projects are called Untitled.
+- **Unsaved 3D settings.** Changed filaments and print settings now mark the project unsaved too, and Kromacut asks about saving them before a new project starts.
+- **Clearer surfaces.** The light theme has a grey canvas behind images and models, and the dark theme has brighter cards with visible edges. On phones, dialogs slide up from the bottom. The mode switch reads **2D image** and **3D model**, with icons.
+- **Settings order.** Options come first and links last. The unfinished **Multi-plate mode** switch is gone.
+- **Overview guide.** The main workflow is shown as five picture cards that open their guides. On phones, the landing page shows one **Open Kromacut** button at a time.
 - **Download after a build.** Once a model is built, **Download 3MF** becomes the main button, with **Rebuild** beside it. Changing a setting brings **Build 3D model** back.
 - **Shorter Adjustments.** Each slider sits on one line with its name and value. Narrow sidebars keep two lines.
 - **2D sidebar.** Adjustments are grouped, their values can be typed, and **Auto** sets exposure and contrast from the image. Resize image starts at 100% and takes a width or height in pixels. **Quantization settings** is now **Reduce colors**, with named built-in palettes, a short note on each algorithm and the palette buttons beside the menu. A new palette can take the image's colors. Dedither's **Weight** is now **Strength**. Color thresholds and Nozzle size preview share one **Tools** card.

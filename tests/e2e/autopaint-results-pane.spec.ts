@@ -47,7 +47,7 @@ test('@smoke Auto-paint results live in the right pane and an outdated model sta
 }) => {
     await openApp(page);
     await loadTwoColorImage(page);
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
 
     // A Manual build becomes the model that Auto-paint later makes outdated.
     await chooseManualPaint(page);
@@ -163,7 +163,7 @@ test('@smoke Auto-paint results live in the right pane and an outdated model sta
 test('@smoke the Results next step opens the Palette Proof calibration tab', async ({ page }) => {
     await openApp(page);
     await loadTwoColorImage(page);
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     await page.getByRole('tab', { name: 'Auto-paint' }).click();
     await page.getByTestId('autopaint-profile-import-input').setInputFiles(TWO_COLOR_PROFILE_PATH);
 
@@ -205,7 +205,7 @@ test('@smoke the view switch and toolbar stay clickable in a narrow pane', async
     await page.setViewportSize({ width: 650, height: 900 });
     await openApp(page);
     await loadTwoColorImage(page);
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     await page.getByRole('tab', { name: 'Auto-paint' }).click();
     await page.getByTestId('autopaint-profile-import-input').setInputFiles(TWO_COLOR_PROFILE_PATH);
     await expect(page.getByTestId('autopaint-results')).toBeVisible({ timeout: 90_000 });
@@ -233,7 +233,7 @@ test('@smoke the view switch and toolbar stay clickable in a narrow pane', async
         await page.setViewportSize({ width, height: 900 });
         if (width < 640) {
             await expect(
-                page.getByRole('banner').getByRole('button', { name: '3D', exact: true })
+                page.getByRole('banner').getByRole('button', { name: '3D model', exact: true })
             ).toHaveAttribute('aria-pressed', 'true');
             // One row, once the toolbar has dropped the scroll arrows it needed at 650 px.
             await expect

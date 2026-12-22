@@ -22,7 +22,7 @@ async function openWithFilaments(page: Page) {
         },
     });
     await page.goto('/app');
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     await expect(page.getByRole('tab', { name: 'Auto-paint', exact: true })).toHaveAttribute(
         'aria-selected',
         'true'

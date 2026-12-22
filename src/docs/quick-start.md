@@ -46,7 +46,7 @@ To check whether thin lines and small regions are wide enough to print, open the
 
 ## Enable 3D mode
 
-Click **3D**. Set the print basics first:
+Click **3D model**. Set the print basics first:
 
 - **Pixel size** controls the physical width and depth of each image pixel.
 - **Layer height** should match the slicer layer height you plan to use.

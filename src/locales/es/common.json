@@ -26,6 +26,7 @@
     "backToApp": "Volver a la aplicación",
     "home": "Inicio de Kromacut",
     "backHome": "Volver al inicio de Kromacut",
+    "guides": "Guías",
     "loading": "Cargando Kromacut"
   },
   "settings": {
@@ -50,9 +51,6 @@
     "slicerChange": "Cambiar…",
     "slicerForget": "Olvidar",
     "experimental": "Experimental",
-    "multiPlate": "Modo multiplaca",
-    "multiPlateDescription": "Flujo de trabajo multiplaca sin terminar. Aún no tiene efecto; puede cambiar o dejar de funcionar.",
-    "multiPlateEnable": "Activar el modo multiplaca experimental",
     "wasm": "Aceleración WebAssembly",
     "wasmDescription": "Ejecuta «Eliminar tramado» y la reducción de colores (Aplicar en «Reducir colores») con núcleos WebAssembly más rápidos. Los resultados son idénticos; si no se pueden cargar, se usa la versión estándar.",
     "wasmEnable": "Activar la aceleración WebAssembly experimental"

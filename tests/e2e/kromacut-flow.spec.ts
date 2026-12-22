@@ -268,7 +268,7 @@ async function runFlow(
         memory,
         'configure-autopaint-3d',
         async () => {
-            await page.getByRole('button', { name: '3D', exact: true }).click();
+            await page.getByRole('button', { name: '3D model', exact: true }).click();
             await setNumberInput(page.getByTestId('print-pixel-size'), '0.1');
             await setNumberInput(page.getByTestId('print-layer-height'), '0.08');
             await setNumberInput(page.getByTestId('print-first-layer-height'), '0.16');

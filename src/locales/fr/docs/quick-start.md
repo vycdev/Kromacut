@@ -46,7 +46,7 @@ Pour vérifier si les traits fins et les petites zones sont assez larges pour ê
 
 ## Activer le mode 3D
 
-Cliquez sur **3D**. Définissez d’abord les paramètres d’impression essentiels :
+Cliquez sur **Modèle 3D**. Définissez d’abord les paramètres d’impression essentiels :
 
 - **Taille des pixels** contrôle la largeur et la profondeur physiques de chaque pixel de l’image.
 - **Hauteur de couche** doit correspondre à la hauteur prévue dans le logiciel de découpe.

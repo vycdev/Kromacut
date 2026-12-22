@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import type { Group, Mesh } from 'three';
 import JSZip from 'jszip';
 import { decodeProject } from '../../src/lib/projectFile';
-import { makeRectsPngFile } from './helpers/testImages';
+import { dropFile, makeRectsPngFile } from './helpers/testImages';
 import {
     canvasSize,
     initAppStorage,
@@ -130,7 +130,7 @@ test('@smoke projects save the working image and settings and restore without ch
     await expect(canvasSize(page, '23 × 17 px')).toBeVisible();
     await expect(page.locator('#final-colors')).toHaveValue('9');
     await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     await expect(page.getByTestId('print-pixel-size')).toHaveValue('0.13');
     expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe(otherDefaults);
 });
@@ -139,7 +139,7 @@ test('@smoke opening another project releases the previous 3D preview', async ({
     await initAppStorage(page, { e2eHook: true });
     await page.goto('/app');
     await page.getByTestId('image-file-input').setInputFiles(await image(page, 23, 17));
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     await chooseManualPaint(page);
     expect((await build3DModel(page)).status).toBe('complete');
     const previous = await page.evaluateHandle(() => {
@@ -406,7 +406,7 @@ test('@smoke an opened project keeps its adjustments and 3D options, and default
     expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe(defaults);
 
     // Loading another image leaves the project; the settings in use save as defaults again.
-    await page.getByRole('button', { name: '2D', exact: true }).click();
+    await page.getByRole('button', { name: '2D image', exact: true }).click();
     await page.getByTestId('image-file-input').setInputFiles(await image(page, 9, 7));
     await expect(canvasSize(page, '9 × 7 px')).toBeVisible();
     await expect
@@ -617,14 +617,13 @@ test('@smoke a new image asks before replacing unsaved changes', async ({ page }
 
     await resizeToHalf(page);
     await expect(size('7×4')).toBeVisible();
-    // While cropping the project can't be saved: the dialog says so and offers only the others.
+    // A new image ends cropping, so the project can still be saved first.
     await page.getByRole('button', { name: 'Crop', exact: true }).click();
     await input.setInputFiles(await image(page, 9, 9));
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Save project…', exact: true })).toBeDisabled();
-    await expect(dialog).toContainText("The project can't be saved right now");
+    await expect(dialog.getByRole('button', { name: 'Save project…', exact: true })).toBeEnabled();
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
-    await page.getByRole('button', { name: 'Cancel crop', exact: true }).click();
+    await expect(page.getByTestId('crop-options')).toHaveCount(0);
     await expect(size('7×4')).toBeVisible();
 
     // Remove image keeps the undo steps, so they still count as unsaved.
@@ -822,4 +821,141 @@ test('@smoke removing the image of a project opened at its first step leaves not
     await input.setInputFiles(await image(page, 9, 9));
     await expect(size('9×9')).toBeVisible();
     await expect(page.getByTestId('unsaved-project-dialog')).toHaveCount(0);
+});
+
+test('@smoke 3D settings mark the project unsaved, and New project asks before starting over', async ({
+    page,
+}) => {
+    await initAppStorage(page, {
+        // The last profile loads its filaments when 3D first opens; that is not a change.
+        storage: {
+            'kromacut.autopaint.lastProfileId': 'saved',
+            'kromacut.autopaint.profiles': [
+                {
+                    id: 'saved',
+                    name: 'Saved',
+                    version: 3,
+                    filaments: [{ id: 'w', color: '#ffffff', td: 0.4 }],
+                    createdAt: 1,
+                    updatedAt: 1,
+                },
+            ],
+        },
+    });
+    await page.goto('/app');
+    const input = page.getByTestId('image-file-input');
+    const dot = page.getByTestId('project-unsaved');
+    const dialog = page.getByTestId('unsaved-project-dialog');
+    await input.setInputFiles(await image(page, 24, 16));
+    await expect(canvasSize(page, '24 × 16 px')).toBeVisible();
+    await renameProject(page, 'Kept');
+    await openAutoPaintTab(page);
+    await expect(page.getByTestId('autopaint-empty-state')).toHaveCount(0);
+    const pixelSize = page.getByTestId('print-pixel-size');
+    await expect(pixelSize).toHaveValue('0.1');
+    await expect(dot).toHaveCount(0);
+
+    await pixelSize.fill('0.2');
+    await pixelSize.press('Enter');
+    await expect(dot).toBeVisible();
+    await pixelSize.fill('0.1');
+    await pixelSize.press('Enter');
+    await expect(dot).toHaveCount(0);
+    await pixelSize.fill('0.2');
+    await pixelSize.press('Enter');
+
+    await chooseProjectAction(page, 'New project');
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(pixelSize).toBeVisible();
+    await chooseProjectAction(page, 'New project');
+    const download = page.waitForEvent('download');
+    await dialog.getByRole('button', { name: 'Save project…', exact: true }).click();
+    expect((await download).suggestedFilename()).toBe('Kept.kproj');
+
+    // Nothing is left of the image, and the saved settings stay in use.
+    await expect(page.getByTestId('image-start-screen')).toBeVisible();
+    await expect(page.getByTestId('start-choose-image')).toBeFocused();
+    await expect(page.getByTestId('project-menu')).toContainText('Untitled');
+    await expect(dot).toHaveCount(0);
+    await input.setInputFiles(await image(page, 9, 9));
+    await expect(canvasSize(page, '9 × 9 px')).toBeVisible();
+    await openAutoPaintTab(page);
+    await expect(pixelSize).toHaveValue('0.2');
+});
+
+test("@smoke New project forgets the last image's Manual color heights", async ({ page }) => {
+    await page.goto('/app');
+    const input = page.getByTestId('image-file-input');
+    const openManual = async () => {
+        await openAutoPaintTab(page);
+        await page.getByRole('tab', { name: 'Manual', exact: true }).click();
+    };
+    const height = page.getByRole('slider', { name: /^Height of #/ }).last();
+    await input.setInputFiles(await image(page, 24, 16));
+    await expect(canvasSize(page, '24 × 16 px')).toBeVisible();
+    await openManual();
+    const before = (await height.getAttribute('aria-valuenow'))!;
+    await height.focus();
+    for (let i = 0; i < 3; i++) await height.press('ArrowRight');
+    await expect(height).not.toHaveAttribute('aria-valuenow', before);
+
+    await chooseProjectAction(page, 'New project');
+    const question = page.getByTestId('unsaved-project-dialog');
+    if (await question.isVisible())
+        await question.getByRole('button', { name: "Don't save", exact: true }).click();
+    await expect(page.getByTestId('image-start-screen')).toBeVisible();
+    await input.setInputFiles(await image(page, 24, 16));
+    await expect(canvasSize(page, '24 × 16 px')).toBeVisible();
+    await openManual();
+    await expect(height).toHaveAttribute('aria-valuenow', before);
+});
+
+test('@smoke projects and filament profiles open when dropped anywhere, in 2D and 3D', async ({
+    page,
+}) => {
+    await page.goto('/app');
+    await page.getByTestId('image-file-input').setInputFiles(await image(page, 24, 16));
+    await expect(canvasSize(page, '24 × 16 px')).toBeVisible();
+    await dropFile(page, page.getByRole('banner'), {
+        name: 'Two.kfil',
+        mimeType: '',
+        buffer: Buffer.from(
+            JSON.stringify({
+                id: 'two',
+                name: 'Two',
+                version: 3,
+                filaments: [{ id: 'k', color: '#101010', td: 0.1, name: 'Coal' }],
+                createdAt: 1,
+                updatedAt: 1,
+            })
+        ),
+    });
+    await expect(page.getByText(/1 imported/)).toBeVisible();
+    await expect(page.getByRole('textbox', { name: /name/i }).first()).toHaveValue('Coal');
+
+    const archive = new JSZip();
+    archive.file(
+        'project.json',
+        JSON.stringify({ format: 'kromacut-project', version: 1, state: { name: 'Dropped' } })
+    );
+    archive.file('image.png', (await image(page, 13, 7)).buffer);
+    const project = {
+        name: 'dropped.kproj',
+        mimeType: '',
+        buffer: await archive.generateAsync({ type: 'nodebuffer' }),
+    };
+    const dialog = page.getByRole('dialog', { name: 'Open project' });
+    await dropFile(page, page.getByRole('banner'), project);
+    // A second file is refused while the dialog waits for an answer.
+    await dropFile(page, page.getByRole('banner'), await image(page, 9, 9));
+    await dialog.getByRole('button', { name: 'Open project', exact: true }).click();
+    await expect(canvasSize(page, '13 × 7 px')).toBeVisible();
+    await expect(page.getByTestId('project-menu')).toContainText('Dropped');
+    await expect(page.getByTestId('project-unsaved')).toHaveCount(0);
+
+    // Dropping a project while cropping leaves the crop first.
+    await page.getByRole('button', { name: 'Crop', exact: true }).click();
+    await dropFile(page, page.getByRole('banner'), project);
+    await expect(dialog).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Cancel crop', exact: true })).toHaveCount(0);
 });
