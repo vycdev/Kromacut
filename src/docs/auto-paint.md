@@ -176,7 +176,7 @@ For the same seed, higher heuristic tiers retain the best result from the lower 
 
 ## Results view
 
-After Auto-paint computes, the right pane shows a **3D model** / **Results** switch. **Results** opens the first time results appear, and each **Build 3D model** switches back to **3D model**. Recomputing keeps the view you chose. On phones, **Results** fill the screen and open only when you choose them.
+After Auto-paint computes, the right pane shows a **3D model** / **Results** switch. **Results** opens the first time results appear, and each **Build 3D model** switches back to **3D model**. Recomputing keeps the view you chose. On phones, **Results** fill the screen and open only when you choose them. They start with your image and the predicted print; drag the divider to compare the two.
 
 | Section                                       | What it shows                                                                                                                                                          |
 | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -184,11 +184,15 @@ After Auto-paint computes, the right pane shows a **3D model** / **Results** swi
 | **Next step**                                 | What to do next: print a Palette Proof for the largest simulated colors, complete a validation proof, or try another filament. **Suggest next filament** is here too.  |
 | **Colors**                                    | Each image color beside its predicted print color, its ΔE, where the prediction comes from, and its share of the image. The worst color is tagged. Sort the list by **Largest area** or **Worst match**. |
 | **Typical** / **95th percentile** / **Worst** | **Typical** is the median ΔE by image area. At most 5% of the image area with a prediction is worse than the **95th percentile**. **Worst** is the single worst color. |
-| **Transition zones** and **Details**          | Collapsed by default. Details holds the color separation breakdown, Result confidence factors, the appearance model, and optimizer statistics described below.         |
+| **Transition zones** and **Details**          | Collapsed by default, but the colored bar of the filament stack always shows. Details holds the color separation breakdown, Result confidence factors, the appearance model, and optimizer statistics described below.         |
+
+Click a color in the **Colors** list to see where it is in the image.
 
 ΔE compares a target color with Kromacut's prediction for it. A small ΔE only means the prediction is close; a simulated prediction can still differ from the real print. With **Enhanced color matching** off, a standard build sets heights by brightness instead of by these matches, so the report says the listed colors are only the closest printable matches. With **Multi-head mode** or **Per-region stacks**, the print can use other stacks than the shared sequence, so the report marks the listed colors and ΔE as estimates.
 
 When the built model is older than the current results, the **3D model** tab shows a dot and the viewport shows a small **Outdated** chip. The old model stays visible and you can still rotate, zoom, and export it. Click **Rebuild** in the chip, or **Build 3D model**, when you want the model to match the results.
+
+**Copy** beside the **Colors** heading puts the list on the clipboard as a table, ready to paste into a spreadsheet.
 
 ## Transition zones and confidence
 

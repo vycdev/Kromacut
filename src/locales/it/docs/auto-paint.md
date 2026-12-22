@@ -176,7 +176,7 @@ A parità di seme, i livelli euristici superiori conservano il risultato miglior
 
 ## Vista dei risultati
 
-Dopo il calcolo della pittura automatica, il riquadro destro mostra un selettore **Modello 3D** / **Risultati**. **Risultati** si apre la prima volta che compaiono dei risultati e ogni **Crea modello 3D** torna a **Modello 3D**. Un nuovo calcolo mantiene la vista scelta. Sui telefoni i **Risultati** occupano tutto lo schermo e si aprono solo quando li scegli.
+Dopo il calcolo della pittura automatica, il riquadro destro mostra un selettore **Modello 3D** / **Risultati**. **Risultati** si apre la prima volta che compaiono dei risultati e ogni **Crea modello 3D** torna a **Modello 3D**. Un nuovo calcolo mantiene la vista scelta. Sui telefoni i **Risultati** occupano tutto lo schermo e si aprono solo quando li scegli. Iniziano con la tua immagine e la stampa prevista; trascina il divisore per confrontarle.
 
 | Sezione | Contenuto |
 | ------- | --------- |
@@ -184,11 +184,15 @@ Dopo il calcolo della pittura automatica, il riquadro destro mostra un selettore
 | **Passo successivo** | Cosa fare dopo: stampare una prova di tavolozza per i colori simulati più estesi, completare una prova di convalida o provare un altro filamento. Qui si trova anche **Suggerisci il prossimo filamento**. |
 | **Colori** | Ogni colore dell’immagine accanto al colore di stampa previsto, con il suo ΔE, l’origine della previsione e la sua quota dell’immagine. Il colore peggiore è contrassegnato. Ordina l’elenco per **Area maggiore** o **Scarto maggiore**. |
 | **Tipico** / **95° percentile** / **Peggiore** | **Tipico** è il ΔE mediano ponderato per area dell’immagine. Al massimo il 5% dell’area dell’immagine con una previsione è peggiore del **95° percentile**. **Peggiore** è il singolo colore peggiore. |
-| **Zone di transizione** e **Dettagli** | Comprimate per impostazione predefinita. Dettagli contiene il dettaglio della separazione dei colori, i fattori dell’affidabilità del risultato, il modello di aspetto e le statistiche dell’ottimizzatore descritti sotto. |
+| **Zone di transizione** e **Dettagli** | Comprimate per impostazione predefinita, ma la barra colorata della pila di filamenti resta sempre visibile. Dettagli contiene il dettaglio della separazione dei colori, i fattori dell’affidabilità del risultato, il modello di aspetto e le statistiche dell’ottimizzatore descritti sotto. |
+
+Fai clic su un colore nell’elenco **Colori** per vedere dove si trova nell’immagine.
 
 Il ΔE confronta un colore obiettivo con la previsione di Kromacut per quel colore. Un ΔE basso significa solo che la previsione è vicina; una previsione simulata può comunque differire dalla stampa reale. Con **Corrispondenza colori avanzata** disattivata, un modello standard imposta le altezze in base alla luminanza anziché a queste corrispondenze, quindi il report indica che i colori elencati sono solo le corrispondenze stampabili più vicine. Con **Modalità multi-testa** o **Pile per regione**, la stampa può usare pile diverse dalla sequenza condivisa, quindi il report contrassegna i colori elencati e i ΔE come stime.
 
 Quando il modello creato è più vecchio dei risultati attuali, la scheda **Modello 3D** mostra un punto e la vista mostra una piccola etichetta **Obsoleto**. Il vecchio modello resta visibile e puoi ancora ruotarlo, ingrandirlo ed esportarlo. Fai clic su **Ricrea** nell’etichetta, o su **Crea modello 3D**, quando vuoi che il modello corrisponda ai risultati.
+
+**Copia**, accanto al titolo **Colori**, copia l’elenco negli appunti come tabella, pronta da incollare in un foglio di calcolo.
 
 ## Zone di transizione e affidabilità
 

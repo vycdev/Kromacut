@@ -176,7 +176,7 @@ Bei gleichem Startwert behalten höhere heuristische Stufen das beste Ergebnis d
 
 ## Ergebnisansicht
 
-Nach der Berechnung der Autofärbung zeigt der rechte Bereich einen Umschalter **3D-Modell** / **Ergebnisse**. **Ergebnisse** öffnet sich, sobald zum ersten Mal Ergebnisse vorliegen, und jedes **3D-Modell erstellen** wechselt zurück zu **3D-Modell**. Eine Neuberechnung behält die gewählte Ansicht bei. Auf Smartphones füllen die **Ergebnisse** den Bildschirm und öffnen sich nur, wenn du sie auswählst.
+Nach der Berechnung der Autofärbung zeigt der rechte Bereich einen Umschalter **3D-Modell** / **Ergebnisse**. **Ergebnisse** öffnet sich, sobald zum ersten Mal Ergebnisse vorliegen, und jedes **3D-Modell erstellen** wechselt zurück zu **3D-Modell**. Eine Neuberechnung behält die gewählte Ansicht bei. Auf Smartphones füllen die **Ergebnisse** den Bildschirm und öffnen sich nur, wenn du sie auswählst. Oben stehen dein Bild und der vorhergesagte Druck; ziehe den Trenner, um beide zu vergleichen.
 
 | Abschnitt | Inhalt |
 | --------- | ------ |
@@ -184,11 +184,15 @@ Nach der Berechnung der Autofärbung zeigt der rechte Bereich einen Umschalter *
 | **Nächster Schritt** | Was als Nächstes zu tun ist: eine Palettenprobe für die größten simulierten Farben drucken, eine Validierungsprobe abschließen oder ein anderes Filament ausprobieren. Auch **Nächstes Filament empfehlen** befindet sich hier. |
 | **Farben** | Jede Bildfarbe neben ihrer vorhergesagten Druckfarbe, mit ΔE, Herkunft der Vorhersage und Bildanteil. Die schlechteste Farbe ist markiert. Sortiere die Liste nach **Größte Fläche** oder **Größte Abweichung**. |
 | **Typisch** / **95. Perzentil** / **Schlechtester Wert** | **Typisch** ist der flächengewichtete Median-ΔE des Bildes. Höchstens 5 % der Bildfläche mit Vorhersage sind schlechter als das **95. Perzentil**. **Schlechtester Wert** ist die einzelne schlechteste Farbe. |
-| **Übergangszonen** und **Details** | Standardmäßig eingeklappt. Details enthält die Aufschlüsselung der Farbtrennung sowie die unten beschriebenen Faktoren der Ergebniszuverlässigkeit, das Erscheinungsmodell und Optimierungsstatistiken. |
+| **Übergangszonen** und **Details** | Standardmäßig eingeklappt, der farbige Balken des Filamentstapels ist aber immer sichtbar. Details enthält die Aufschlüsselung der Farbtrennung sowie die unten beschriebenen Faktoren der Ergebniszuverlässigkeit, das Erscheinungsmodell und Optimierungsstatistiken. |
+
+Klicke in der Liste **Farben** auf eine Farbe, um zu sehen, wo sie im Bild vorkommt.
 
 ΔE vergleicht eine Zielfarbe mit der Vorhersage von Kromacut für diese Farbe. Ein kleiner ΔE bedeutet nur, dass die Vorhersage nah dran ist; eine simulierte Vorhersage kann trotzdem vom echten Druck abweichen. Ist **Verbesserte Farbabstimmung** aus, legt ein Standardmodell die Höhen nach Helligkeit statt nach diesen Treffern fest; der Bericht weist die aufgeführten Farben daher nur als nächste druckbare Treffer aus. Mit **Mehrkopfmodus** oder **Stapel pro Region** kann der Druck andere Stapel als die gemeinsame Abfolge verwenden; der Bericht kennzeichnet die aufgeführten Farben und ΔE-Werte daher als Schätzungen.
 
 Wenn das erstellte Modell älter als die aktuellen Ergebnisse ist, zeigt der Tab **3D-Modell** einen Punkt und die Ansicht einen kleinen **Veraltet**-Hinweis. Das alte Modell bleibt sichtbar und lässt sich weiterhin drehen, zoomen und exportieren. Klicke im Hinweis auf **Neu erstellen** oder auf **3D-Modell erstellen**, wenn das Modell den Ergebnissen entsprechen soll.
+
+**Kopieren** neben der Überschrift **Farben** legt die Liste als Tabelle in die Zwischenablage, die du in eine Tabellenkalkulation einfügen kannst.
 
 ## Übergangszonen und Zuverlässigkeit
 
