@@ -232,6 +232,10 @@
         "colorHeightsOrOrderModified": "色の高さまたは順序を変更済み",
         "resetAllHeightsAndSortByLuminance": "すべての高さをリセットし、輝度順に並べる",
         "resetAllHeightsAndSorting": "高さと並び順をすべてリセット",
+        "layersPerColor": "色ごとのレイヤー数",
+        "fewerLayers": "すべての色を1レイヤー減らす",
+        "moreLayers": "すべての色を1レイヤー増やす",
+        "mixedLayers": "混在",
         "sortColors": "色を並べ替え",
         "sort": {
             "darkFirst": "暗い順",

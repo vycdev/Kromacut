@@ -6,6 +6,7 @@
 import type { Swatch } from '../types';
 import { reconcileColorOrder } from './colorOrder.ts';
 import {
+    MAX_COLOR_SLICE_HEIGHT,
     printableFirstLayerHeight,
     printLayerStartingAt,
     reconcileColorSliceHeight,
@@ -29,6 +30,52 @@ export function resetSliceHeights(
                 ? printableFirstLayerHeight(layerHeight, firstLayerHeight)
                 : layerHeight
             ).toFixed(8)
+        );
+    });
+    return next;
+}
+
+/** Printed layers of each color in `order`. The first color's first layer counts as one. */
+export function sliceLayerCounts(
+    heights: readonly number[],
+    order: readonly number[],
+    layerHeight: number,
+    firstLayerHeight: number
+): number[] {
+    return order.map((fi, idx) => {
+        const height = heights[fi] ?? layerHeight;
+        return (
+            printLayerStartingAt(height, layerHeight, idx === 0 ? firstLayerHeight : layerHeight) -
+            1
+        );
+    });
+}
+
+/** The most layers every color can have within the height limit. */
+export function maxSliceLayers(layerHeight: number, firstLayerHeight: number): number {
+    if (!(layerHeight > 0)) return 1;
+    // The epsilon keeps an exact limit, such as 125 × 0.08 mm, as snapColorSliceHeight does.
+    const above = MAX_COLOR_SLICE_HEIGHT - printableFirstLayerHeight(layerHeight, firstLayerHeight);
+    return Math.max(1, 1 + Math.floor(above / layerHeight + 1e-9));
+}
+
+/** Give every color in `order` the same number of printed layers. */
+export function uniformSliceHeights(
+    heights: number[],
+    order: readonly number[],
+    layers: number,
+    layerHeight: number,
+    firstLayerHeight: number
+): number[] {
+    const next = heights.slice();
+    order.forEach((fi, idx) => {
+        const base =
+            idx === 0 ? printableFirstLayerHeight(layerHeight, firstLayerHeight) : layerHeight;
+        next[fi] = snapColorSliceHeight(
+            base + (layers - 1) * layerHeight,
+            layerHeight,
+            firstLayerHeight,
+            idx === 0
         );
     });
     return next;

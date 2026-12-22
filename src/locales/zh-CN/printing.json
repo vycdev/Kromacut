@@ -232,6 +232,10 @@
         "colorHeightsOrOrderModified": "颜色高度或顺序已修改",
         "resetAllHeightsAndSortByLuminance": "重置所有高度并按亮度排序",
         "resetAllHeightsAndSorting": "重置所有高度与排序",
+        "layersPerColor": "每种颜色的层数",
+        "fewerLayers": "每种颜色减少一层",
+        "moreLayers": "每种颜色增加一层",
+        "mixedLayers": "不一",
         "sortColors": "排序颜色",
         "sort": {
             "darkFirst": "从暗到亮",

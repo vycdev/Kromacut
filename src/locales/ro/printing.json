@@ -256,6 +256,10 @@
     "colorHeightsOrOrderModified": "Înălțimile sau ordinea culorilor au fost modificate",
     "resetAllHeightsAndSortByLuminance": "Resetează toate înălțimile și sortează după luminanță",
     "resetAllHeightsAndSorting": "Resetează toate înălțimile și sortarea",
+    "layersPerColor": "Straturi per culoare",
+    "fewerLayers": "Un strat mai puțin pentru fiecare culoare",
+    "moreLayers": "Un strat în plus pentru fiecare culoare",
+    "mixedLayers": "Mixt",
     "sortColors": "Sortează culorile",
     "sort": {
       "darkFirst": "De la închis la deschis",

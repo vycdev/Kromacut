@@ -278,6 +278,10 @@
     "colorHeightsOrOrderModified": "Висоти або порядок кольорів змінено",
     "resetAllHeightsAndSortByLuminance": "Скинути всі висоти та впорядкувати за яскравістю",
     "resetAllHeightsAndSorting": "Скинути всі висоти та порядок",
+    "layersPerColor": "Шарів на колір",
+    "fewerLayers": "На один шар менше для кожного кольору",
+    "moreLayers": "На один шар більше для кожного кольору",
+    "mixedLayers": "Різні",
     "sortColors": "Сортувати кольори",
     "sort": {
       "darkFirst": "Від темного до світлого",

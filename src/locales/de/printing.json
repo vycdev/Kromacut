@@ -234,6 +234,10 @@
     "colorHeightsOrOrderModified": "Farbhöhen oder Reihenfolge geändert",
     "resetAllHeightsAndSortByLuminance": "Alle Höhen zurücksetzen und nach Helligkeit sortieren",
     "resetAllHeightsAndSorting": "Alle Höhen und die Sortierung zurücksetzen",
+    "layersPerColor": "Schichten je Farbe",
+    "fewerLayers": "Eine Schicht weniger für jede Farbe",
+    "moreLayers": "Eine Schicht mehr für jede Farbe",
+    "mixedLayers": "Gemischt",
     "sortColors": "Farben sortieren",
     "sort": {
       "darkFirst": "Dunkel nach hell",

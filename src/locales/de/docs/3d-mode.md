@@ -70,7 +70,7 @@ Manuelle Vorschau und Export verwenden Bildfarben, nicht das HD-Modell der Autof
 
 ### Dicken anpassen und zurücksetzen
 
-Ziehe einen Regler und lasse ihn zum Übernehmen los. Oder klicke auf die Höhe und gib sie ein: Sie rastet auf ganze Schichten ein. Spätere Abschnitte werden in Schritten der **Schichthöhe** verändert. Der erste beginnt bei seinem Mindestwert und addiert reguläre Schritte. Ein dickerer unterer Abschnitt hebt alle späteren Oberflächen an und verschiebt ihre Wechsel, nicht nur Bereiche, in denen die untere Farbe sichtbar bleibt.
+Ziehe einen Regler und lasse ihn zum Übernehmen los. Oder klicke auf die Höhe und gib sie ein: Sie rastet auf ganze Schichten ein. Spätere Abschnitte werden in Schritten der **Schichthöhe** verändert. Der erste beginnt bei seinem Mindestwert und addiert reguläre Schritte. Ein dickerer unterer Abschnitt hebt alle späteren Oberflächen an und verschiebt ihre Wechsel, nicht nur Bereiche, in denen die untere Farbe sichtbar bleibt. **Schichten je Farbe** ganz oben gibt jeder Farbe dieselbe Anzahl Schichten.
 
 Das Zurücksetzen von **Farbschichthöhen** sortiert nach Helligkeit von dunkel nach hell und weist Mindestdicken zu. Das unterscheidet sich vom Zurücksetzen der **3D-Druckeinstellungen**, das auch physische Druckparameter ändert, aber die Reihenfolge erhält.
 

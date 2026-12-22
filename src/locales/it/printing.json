@@ -256,6 +256,10 @@
     "colorHeightsOrOrderModified": "Altezze o ordine dei colori modificati",
     "resetAllHeightsAndSortByLuminance": "Ripristina tutte le altezze e ordina per luminanza",
     "resetAllHeightsAndSorting": "Ripristina tutte le altezze e l'ordinamento",
+    "layersPerColor": "Strati per colore",
+    "fewerLayers": "Uno strato in meno per ogni colore",
+    "moreLayers": "Uno strato in più per ogni colore",
+    "mixedLayers": "Misto",
     "sortColors": "Ordina i colori",
     "sort": {
       "darkFirst": "Dal più scuro al più chiaro",

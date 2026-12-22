@@ -234,6 +234,10 @@
         "colorHeightsOrOrderModified": "রঙের উচ্চতা বা ক্রম বদলানো হয়েছে",
         "resetAllHeightsAndSortByLuminance": "সব উচ্চতা রিসেট করে উজ্জ্বলতা অনুযায়ী সাজান",
         "resetAllHeightsAndSorting": "সব উচ্চতা ও সাজানো রিসেট করুন",
+        "layersPerColor": "প্রতি রঙে স্তর",
+        "fewerLayers": "প্রতিটি রঙে এক স্তর কম",
+        "moreLayers": "প্রতিটি রঙে এক স্তর বেশি",
+        "mixedLayers": "মিশ্র",
         "sortColors": "রং সাজান",
         "sort": {
             "darkFirst": "গাঢ় থেকে হালকা",

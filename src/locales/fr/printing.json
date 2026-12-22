@@ -256,6 +256,10 @@
     "colorHeightsOrOrderModified": "Hauteurs ou ordre des couleurs modifiés",
     "resetAllHeightsAndSortByLuminance": "Réinitialiser toutes les hauteurs et trier par luminance",
     "resetAllHeightsAndSorting": "Réinitialiser toutes les hauteurs et le tri",
+    "layersPerColor": "Couches par couleur",
+    "fewerLayers": "Une couche de moins pour chaque couleur",
+    "moreLayers": "Une couche de plus pour chaque couleur",
+    "mixedLayers": "Mixte",
     "sortColors": "Trier les couleurs",
     "sort": {
       "darkFirst": "Du sombre au clair",

@@ -256,6 +256,10 @@
     "colorHeightsOrOrderModified": "Alturas u orden de colores modificados",
     "resetAllHeightsAndSortByLuminance": "Restablecer todas las alturas y ordenar por luminancia",
     "resetAllHeightsAndSorting": "Restablecer todas las alturas y el orden",
+    "layersPerColor": "Capas por color",
+    "fewerLayers": "Una capa menos en cada color",
+    "moreLayers": "Una capa más en cada color",
+    "mixedLayers": "Mixto",
     "sortColors": "Ordenar colores",
     "sort": {
       "darkFirst": "De oscuro a claro",
