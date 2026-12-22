@@ -376,7 +376,9 @@
     "2d": "2D",
     "3d": "3D",
     "image": "Imagine 2D",
-    "model": "Model 3D"
+    "model": "Model 3D",
+    "cards": "Mergi la un card",
+    "goToCard": "Mergi la: {{card}}"
   },
   "progressOverlay": {
     "elapsed": "Timp scurs",

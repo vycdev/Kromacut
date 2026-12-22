@@ -45,6 +45,7 @@ import { useRoundEdgesTool } from './hooks/useRoundEdgesTool';
 import { sampleCanvasPixels, useEscapeKey } from './hooks/canvasTools';
 import { autoLight } from './lib/autoLight';
 import { AdjustmentsPanel } from './components/AdjustmentsPanel';
+import { SidebarCardNav } from './components/SidebarCardNav';
 import { DeditherPanel } from './components/DeditherPanel';
 import { ToolsCard } from './components/ToolsCard';
 import { NozzlePreviewPanel } from './components/NozzlePreviewPanel';
@@ -331,6 +332,7 @@ function App(): React.ReactElement | null {
     );
     // adjustments managed locally inside AdjustmentsPanel now
     const inputRef = useRef<HTMLInputElement | null>(null);
+    const sidebarRef = useRef<HTMLDivElement | null>(null);
     const canvasPreviewRef = useRef<CanvasPreviewHandle | null>(null);
     const renderThreshold: CanvasPreviewHandle['renderThresholdImage'] = useCallback(
         (source, bands, output, signal) => {
@@ -1417,15 +1419,27 @@ function App(): React.ReactElement | null {
                         secondOnly={previewOnly}
                     >
                         <aside className="h-full w-full bg-sidebar border-r border-border flex flex-col min-h-0">
-                            <div className="hidden border-b border-border p-4 pr-[25px] sm:block">
-                                {modeTabs}
-                            </div>
                             {phone && projectMenu}
+                            <div
+                                className={cn(
+                                    'space-y-2 border-b border-border px-4 py-1 sm:p-4 sm:pr-[25px] sm:pb-2',
+                                    showStartScreen || previewOnly ? 'max-sm:hidden' : ''
+                                )}
+                            >
+                                <div className="max-sm:hidden">{modeTabs}</div>
+                                <SidebarCardNav
+                                    scrollerRef={sidebarRef}
+                                    mode={mode}
+                                    paintMode={buildSettings.paintMode}
+                                    disabled={showStartScreen}
+                                />
+                            </div>
                             {/* Anchor absolute screen-reader labels inside the scroller so they
                                 cannot extend the document below the workspace. */}
                             <div
                                 className={`relative flex-1 overflow-auto p-4 ${previewOnly ? 'hidden' : ''}`}
                                 data-testid="workspace-sidebar"
+                                ref={sidebarRef}
                             >
                                 {/* Always mounted, so 3D's Choose image can open it too. */}
                                 <input

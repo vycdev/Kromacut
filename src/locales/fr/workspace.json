@@ -376,7 +376,9 @@
     "2d": "2D",
     "3d": "3D",
     "image": "Image 2D",
-    "model": "Modèle 3D"
+    "model": "Modèle 3D",
+    "cards": "Aller à une carte",
+    "goToCard": "Aller à : {{card}}"
   },
   "progressOverlay": {
     "elapsed": "Temps écoulé",

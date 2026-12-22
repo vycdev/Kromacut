@@ -380,7 +380,9 @@
     "2d": "2D",
     "3d": "3D",
     "image": "2D-зображення",
-    "model": "3D-модель"
+    "model": "3D-модель",
+    "cards": "Перейти до картки",
+    "goToCard": "Перейти: {{card}}"
   },
   "progressOverlay": {
     "elapsed": "Минуло",

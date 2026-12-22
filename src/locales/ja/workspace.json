@@ -372,7 +372,9 @@
         "2d": "2D",
         "3d": "3D",
         "image": "2D画像",
-        "model": "3Dモデル"
+        "model": "3Dモデル",
+        "cards": "カードへ移動",
+        "goToCard": "移動: {{card}}"
     },
     "progressOverlay": {
         "elapsed": "経過時間",

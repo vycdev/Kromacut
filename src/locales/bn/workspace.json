@@ -372,7 +372,9 @@
         "2d": "2D",
         "3d": "3D",
         "image": "2D ছবি",
-        "model": "3D মডেল"
+        "model": "3D মডেল",
+        "cards": "কার্ডে যান",
+        "goToCard": "যান: {{card}}"
     },
     "progressOverlay": {
         "elapsed": "কেটে যাওয়া সময়",

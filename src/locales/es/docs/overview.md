@@ -58,7 +58,7 @@ Empieza por la tarea que quieras realizar. Cada guía explica los controles, sus
 El espacio de trabajo tiene tres zonas principales:
 
 - La cabecera tiene el logotipo de Kromacut, el nombre del proyecto con su menú y los botones **Guías** y **Ajustes**. Ajustes contiene el tema, el idioma, los enlaces a la comunidad, la elección de laminador y las opciones experimentales. Consulta [Controles de la cabecera](settings-and-controls#header-controls).
-- El panel izquierdo contiene los controles del modo actual.
+- El panel izquierdo contiene los controles del modo actual. Los iconos de arriba llevan a cada tarjeta.
     - En **2D**, muestra ajustes, cambio de tamaño, eliminación de tramado, cuantización con paletas personalizadas, colores de la imagen, umbrales de color y la vista previa según el tamaño de boquilla.
     - En **3D**, muestra ajustes de impresión, controles manuales, controles de pintura automática e instrucciones de impresión.
 - La vista principal muestra el lienzo de imagen 2D o el modelo 3D.

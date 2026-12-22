@@ -372,7 +372,9 @@
         "2d": "2D",
         "3d": "3D",
         "image": "2D छवि",
-        "model": "3D मॉडल"
+        "model": "3D मॉडल",
+        "cards": "कार्ड पर जाएँ",
+        "goToCard": "यहाँ जाएँ: {{card}}"
     },
     "progressOverlay": {
         "elapsed": "बीता समय",
