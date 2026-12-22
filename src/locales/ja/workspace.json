@@ -787,6 +787,9 @@
         "title": "操作を検索",
         "empty": "一致なし",
         "needsImage": "画像が必要です",
+        "needsModel": "3Dモデルが必要です",
+        "needsEdit": "編集が必要です",
+        "compareOriginal": "元画像と比較",
         "view": "表示",
         "goTo": "移動先"
     },

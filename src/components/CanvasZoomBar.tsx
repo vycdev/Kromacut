@@ -98,6 +98,7 @@ export default function CanvasZoomBar({
                                 aria-current={current || undefined}
                                 className={cn(ITEM, current && 'bg-accent')}
                                 onClick={() => choose(() => onZoomTo(level))}
+                                data-testid={`canvas-zoom-${level * 100}`}
                             >
                                 {`${formatFixed(level * 100, 0, i18n.resolvedLanguage)}%`}
                                 {level === 1 ? (
@@ -117,6 +118,7 @@ export default function CanvasZoomBar({
                         aria-current={fitted || undefined}
                         className={cn(ITEM, fitted && 'bg-accent')}
                         onClick={() => choose(onFit)}
+                        data-testid="canvas-zoom-fit-item"
                     >
                         {t('canvasPreview.fitShort')}
                         <kbd className="font-sans text-xs text-muted-foreground" aria-hidden>

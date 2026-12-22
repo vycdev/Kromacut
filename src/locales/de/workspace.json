@@ -794,7 +794,10 @@
         "empty": "Keine Treffer",
         "needsImage": "Braucht ein Bild",
         "view": "Ansicht",
-        "goTo": "Gehe zu"
+        "goTo": "Gehe zu",
+        "needsModel": "Braucht ein 3D-Modell",
+        "needsEdit": "Braucht eine Bearbeitung",
+        "compareOriginal": "Mit dem Original vergleichen"
     },
     "toolsCard": {
         "title": "Werkzeuge",

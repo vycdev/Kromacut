@@ -44,7 +44,7 @@ The vertical splitter between the controls panel and preview can be dragged. Mak
 
 Documentation pages use shareable `/docs/...` links. Opening one of those links takes you directly to the matching guide.
 
-Press **Ctrl+K** (**Cmd+K** on macOS), or the magnifying glass in the header, to search for any tool, view, card, setting or guide by name. The arrow keys choose a result and **Enter** opens it. A setting is shown, never changed.
+Press **Ctrl+K** (**Cmd+K** on macOS), or the magnifying glass in the header, to search for any tool, view, card, setting or guide by name. The arrow keys choose a result and **Enter** opens it. A setting is shown, never changed. A tool or view that is already on turns off again.
 
 On smaller screens, expand **Contents** to choose a guide or **On this page** to jump to a section. Both close after selection to leave room for reading. Illustrations can be opened at full size by clicking them or focusing their link and pressing Enter.
 

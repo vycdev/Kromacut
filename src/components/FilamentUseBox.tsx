@@ -37,7 +37,7 @@ export function FilamentUseBox({
         >
             <div className="flex items-center gap-1.5 font-semibold text-foreground">
                 {title}
-                <InfoTip label={title}>
+                <InfoTip label={title} guide="generating-exporting-output#print-instructions">
                     {t('printInstructions.filamentEstimateTip', {
                         diameter: formatFixed(ESTIMATE_DIAMETER, 2, language),
                         density: formatFixed(ESTIMATE_DENSITY, 2, language),

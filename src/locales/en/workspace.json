@@ -793,6 +793,9 @@
         "title": "Search actions",
         "empty": "No matches",
         "needsImage": "Needs an image",
+        "needsModel": "Needs a 3D model",
+        "needsEdit": "Needs an edit",
+        "compareOriginal": "Compare with the original",
         "view": "View",
         "goTo": "Go to"
     },

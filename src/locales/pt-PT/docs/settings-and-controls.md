@@ -44,7 +44,7 @@ Pode arrastar o separador vertical entre controlos e vista. Alargue o painel esq
 
 A documentação usa ligações partilháveis `/docs/...`. Abri-las leva diretamente ao guia correspondente.
 
-Prima **Ctrl+K** (**Cmd+K** no macOS), ou a lupa no cabeçalho, para procurar pelo nome qualquer ferramenta, vista, cartão, definição ou guia. As setas escolhem um resultado e **Enter** abre-o. Uma definição é mostrada, nunca alterada.
+Prima **Ctrl+K** (**Cmd+K** no macOS), ou a lupa no cabeçalho, para procurar pelo nome qualquer ferramenta, vista, cartão, definição ou guia. As setas escolhem um resultado e **Enter** abre-o. Uma definição é mostrada, nunca alterada. Uma ferramenta ou vista já ativa volta a desligar-se.
 
 Em ecrãs pequenos, expanda **Conteúdo** para escolher guia ou **Nesta página** para uma secção. Ambos fecham após seleção para deixar espaço de leitura. Abra ilustrações em tamanho completo clicando ou focando a ligação e premindo Enter.
 

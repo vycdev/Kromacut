@@ -804,7 +804,10 @@
         "empty": "Sem resultados",
         "needsImage": "Precisa de uma imagem",
         "view": "Vista",
-        "goTo": "Ir para"
+        "goTo": "Ir para",
+        "needsModel": "Precisa de um modelo 3D",
+        "needsEdit": "Precisa de uma edição",
+        "compareOriginal": "Comparar com o original"
     },
     "toolsCard": {
         "title": "Ferramentas",

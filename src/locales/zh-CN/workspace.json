@@ -787,6 +787,9 @@
         "title": "搜索操作",
         "empty": "无匹配结果",
         "needsImage": "需要图像",
+        "needsModel": "需要3D模型",
+        "needsEdit": "需要先编辑图像",
+        "compareOriginal": "与原图对比",
         "view": "视图",
         "goTo": "前往"
     },

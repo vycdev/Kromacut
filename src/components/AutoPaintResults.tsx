@@ -1312,11 +1312,12 @@ export default function AutoPaintResults({
     ];
 
     // One tip per number above, in the same order.
+    const readouts = 'auto-paint#transition-zones-and-confidence';
     const kpiTips = [
-        t('autoPaintResults.tipConfidence'),
-        t('autoPaintResults.tipAverageDeltaE'),
-        t('autoPaintResults.tipCertainty'),
-        t('autoPaintResults.tipHeight'),
+        { text: t('autoPaintResults.tipConfidence'), guide: readouts },
+        { text: t('autoPaintResults.tipAverageDeltaE'), guide: 'auto-paint#results-view' },
+        { text: t('autoPaintResults.tipCertainty'), guide: readouts },
+        { text: t('autoPaintResults.tipHeight'), guide: readouts },
     ];
     const numbers = (columns?: keyof typeof NUMBER_COLUMNS) => (
         <dl
@@ -1333,7 +1334,9 @@ export default function AutoPaintResults({
                     <dt className="mt-0.5 text-xs text-muted-foreground">{kpi.label}</dt>
                     <dd className="flex items-center justify-between gap-2 text-xl font-bold tabular-nums">
                         {kpi.value}
-                        <InfoTip label={kpi.label}>{kpiTips[index]}</InfoTip>
+                        <InfoTip label={kpi.label} guide={kpiTips[index].guide}>
+                            {kpiTips[index].text}
+                        </InfoTip>
                     </dd>
                 </div>
             ))}

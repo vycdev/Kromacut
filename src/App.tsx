@@ -52,7 +52,7 @@ import { DeditherPanel } from './components/DeditherPanel';
 import { ToolsCard } from './components/ToolsCard';
 import { NozzlePreviewPanel } from './components/NozzlePreviewPanel';
 import { ImageResizePanel } from './components/ImageResizePanel';
-import { ADJUSTMENT_DEFAULTS } from './lib/applyAdjustments';
+import { ADJUSTMENT_DEFAULTS, isAllDefault } from './lib/applyAdjustments';
 import { SLIDER_DEFS } from './lib/sliderDefs';
 import ProjectMenu, { type ProjectMenuHandle } from './components/ProjectMenu';
 import DropOverlay from './components/DropOverlay';
@@ -1633,10 +1633,15 @@ function App(): React.ReactElement | null {
                     onBackToApp={backToApp}
                     actionSearch={
                         <ActionSearch
-                            hasImage={!!imageSrc}
+                            has={{
+                                image: !!imageSrc,
+                                model: modelReady && builtModelValid && !threeDBuildBusy,
+                                edit: originalImage !== null || !isAllDefault(adjustments),
+                            }}
                             onShowWorkspace={(next = mode) => {
                                 backToApp();
-                                handleModeChange(next);
+                                // The same mode keeps its full screen.
+                                if (next !== mode) handleModeChange(next);
                             }}
                         />
                     }

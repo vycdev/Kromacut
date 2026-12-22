@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import type { AppAction } from '../lib/appActions';
+import type { ActionNeed, AppAction } from '../lib/appActions';
 import { openDocsAt } from '../lib/docs/navigation';
 import { runAppAction } from '../lib/runAppAction';
 import { ariaCommandKey } from '../lib/shortcutKeys';
@@ -13,13 +13,14 @@ import type { DocLinkTarget } from '../types/docs';
 const ActionSearchDialog = lazy(() => import('./ActionSearchDialog'));
 
 interface Props {
-    hasImage: boolean;
+    /** What the workspace has now, for the actions that need it. */
+    has: Record<ActionNeed, boolean>;
     /** Leaves the guides and shows this workspace, or the one last used. */
     onShowWorkspace: (mode?: '2d' | '3d') => void;
 }
 
 /** The search button and Ctrl/Cmd+K: finds any tool, view, card, setting or guide by name. */
-export function ActionSearch({ hasImage, onShowWorkspace }: Props) {
+export function ActionSearch({ has, onShowWorkspace }: Props) {
     const { t } = useTranslation('workspace');
     const [open, setOpen] = useState(false);
     const run = useRef(0);
@@ -86,11 +87,7 @@ export function ActionSearch({ hasImage, onShowWorkspace }: Props) {
             </Button>
             <Suspense fallback={null}>
                 {open && (
-                    <ActionSearchDialog
-                        hasImage={hasImage}
-                        onClose={() => setOpen(false)}
-                        onRun={start}
-                    />
+                    <ActionSearchDialog has={has} onClose={() => setOpen(false)} onRun={start} />
                 )}
             </Suspense>
         </>

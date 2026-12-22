@@ -4,7 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { useDocSearch } from '../hooks/useDocSearch';
-import { APP_ACTIONS, searchActions, type ActionGroup, type AppAction } from '../lib/appActions';
+import {
+    APP_ACTIONS,
+    searchActions,
+    type ActionGroup,
+    type ActionNeed,
+    type AppAction,
+} from '../lib/appActions';
 import { searchTerms } from '../lib/docs/search';
 import { matchLanguage } from '../lib/languagePreferences';
 import { isApplePlatform } from '../lib/utils';
@@ -18,6 +24,11 @@ const GROUP_LABELS: Record<ActionGroup, string> = {
     autoPaint: 'printing:autoPaintTab.autoPaint',
     help: 'common:settings.title',
 };
+const NEED_LABELS: Record<ActionNeed, string> = {
+    image: 'actionSearch.needsImage',
+    model: 'actionSearch.needsModel',
+    edit: 'actionSearch.needsEdit',
+};
 const GUIDE_LIMIT = 6;
 
 interface Item {
@@ -25,18 +36,20 @@ interface Item {
     name: string;
     detail?: string;
     keys?: string;
-    disabled: boolean;
+    /** What it still needs, as a `workspace` key; it cannot be chosen before. */
+    missing?: string;
     chosen: AppAction | DocLinkTarget;
 }
 
 interface Props {
-    hasImage: boolean;
+    /** What the workspace has now. */
+    has: Record<ActionNeed, boolean>;
     onClose: () => void;
     /** Called once the dialog is gone, so the action can move the focus. */
     onRun: (chosen: AppAction | DocLinkTarget) => void;
 }
 
-export default function ActionSearchDialog({ hasImage, onClose, onRun }: Props) {
+export default function ActionSearchDialog({ has, onClose, onRun }: Props) {
     const { t, i18n } = useTranslation('workspace');
     const [query, setQuery] = useState('');
     const [active, setActive] = useState(0);
@@ -51,7 +64,7 @@ export default function ActionSearchDialog({ hasImage, onClose, onRun }: Props) 
         () =>
             APP_ACTIONS.map((action) => ({
                 action,
-                name: t(action.label),
+                name: action.of ? `${t(action.of)}: ${t(action.label)}` : t(action.label),
                 also: [GROUP_LABELS[action.group], ...(action.keywords ?? [])]
                     .map((key) => t(key))
                     .join(' '),
@@ -64,11 +77,12 @@ export default function ActionSearchDialog({ hasImage, onClose, onRun }: Props) 
         for (const { action, name } of searchActions(actions, terms)) {
             const items = byGroup.get(action.group) ?? [];
             byGroup.set(action.group, items);
+            const need = has.image ? action.needs : action.needs && 'image';
             items.push({
                 id: action.label,
                 name,
                 keys: action.keys && `${action.command ? command : ''}${action.keys}`,
-                disabled: !!action.needsImage && !hasImage,
+                missing: need && !has[need] ? NEED_LABELS[need] : undefined,
                 chosen: action,
             });
         }
@@ -81,19 +95,18 @@ export default function ActionSearchDialog({ hasImage, onClose, onRun }: Props) 
             id: `${section.docSlug}#${section.headingSlug ?? ''}`,
             name: section.title,
             detail: section.docTitle === section.title ? undefined : section.docTitle,
-            disabled: false,
             chosen: { docSlug: section.docSlug, headingSlug: section.headingSlug },
         }));
         if (sections.length > 0)
             found.push({ id: 'guides', title: t('common:navigation.guides'), items: sections });
         return found;
-    }, [actions, command, guides.results, hasImage, query, t]);
+    }, [actions, command, guides.results, has, query, t]);
     const items = groups.flatMap((group) => group.items);
     const current = items[Math.min(active, items.length - 1)];
     const optionId = (item: Item) => `${listId}-${item.id}`;
 
     const run = (item: Item | undefined) => {
-        if (!item || item.disabled) return;
+        if (!item || item.missing) return;
         chosen.current = item.chosen;
         onClose();
     };
@@ -176,7 +189,7 @@ export default function ActionSearchDialog({ hasImage, onClose, onRun }: Props) 
                                     id={optionId(item)}
                                     role="option"
                                     aria-selected={item === current}
-                                    aria-disabled={item.disabled || undefined}
+                                    aria-disabled={!!item.missing || undefined}
                                     onPointerMove={() => {
                                         if (item !== current) setActive(items.indexOf(item));
                                     }}
@@ -186,15 +199,15 @@ export default function ActionSearchDialog({ hasImage, onClose, onRun }: Props) 
                                     className={cn(
                                         'flex min-h-9 items-center justify-between gap-4 rounded-md px-2.5 py-1.5 text-sm',
                                         item === current && 'bg-accent text-accent-foreground',
-                                        item.disabled
+                                        item.missing
                                             ? 'cursor-default text-muted-foreground'
                                             : 'cursor-pointer'
                                     )}
                                 >
                                     <span className="min-w-0">{item.name}</span>
                                     <span className="flex max-w-[50%] shrink-0 items-center text-right text-xs text-muted-foreground">
-                                        {item.disabled ? (
-                                            t('actionSearch.needsImage')
+                                        {item.missing ? (
+                                            t(item.missing)
                                         ) : item.keys ? (
                                             <kbd className="font-sans" aria-hidden>
                                                 {item.keys}

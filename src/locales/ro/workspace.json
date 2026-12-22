@@ -804,7 +804,10 @@
         "empty": "Niciun rezultat",
         "needsImage": "Necesită o imagine",
         "view": "Vizualizare",
-        "goTo": "Mergi la"
+        "goTo": "Mergi la",
+        "needsModel": "Necesită un model 3D",
+        "needsEdit": "Necesită o editare",
+        "compareOriginal": "Compară cu originalul"
     },
     "toolsCard": {
         "title": "Instrumente",

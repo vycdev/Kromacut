@@ -804,7 +804,10 @@
         "empty": "Aucun résultat",
         "needsImage": "Nécessite une image",
         "view": "Affichage",
-        "goTo": "Aller à"
+        "goTo": "Aller à",
+        "needsModel": "Nécessite un modèle 3D",
+        "needsEdit": "Nécessite une modification",
+        "compareOriginal": "Comparer avec l’original"
     },
     "toolsCard": {
         "title": "Outils",

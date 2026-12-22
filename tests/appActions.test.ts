@@ -18,7 +18,12 @@ test('every action is named and points to a control and card that exist', () => 
     for (const action of APP_ACTIONS) {
         const selectors = [action.target ?? '', ...(action.via ?? [])].join(' ');
         const named = [...selectors.matchAll(/\{([^}]+)\}/g)].map((match) => match[1]);
-        for (const key of [action.label, ...(action.keywords ?? []), ...named]) {
+        for (const key of [
+            action.label,
+            ...(action.of ? [action.of] : []),
+            ...(action.keywords ?? []),
+            ...named,
+        ]) {
             assert.ok(i18n.exists(key), `${action.label}: missing text ${key}`);
         }
         for (const [, id] of selectors.matchAll(/data-testid="([^"]+)"/g)) {

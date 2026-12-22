@@ -92,18 +92,37 @@ test('documentation links resolve to existing pages and headings', () => {
     }
 });
 
+const headingDepths = (raw: string) =>
+    [...raw.matchAll(/^(#{1,6}) .+$/gm)].map((match) => match[1].length);
+
 test('Learn more links in help tips resolve to existing guide sections', () => {
     const components = join(root, 'src/components');
     let links = 0;
     for (const file of readdirSync(components, { recursive: true, encoding: 'utf8' })) {
         if (!file.endsWith('.tsx')) continue;
-        for (const [, href] of readFileSync(join(components, file), 'utf8').matchAll(
-            /\bguide="([^"]+)"/g
-        )) {
+        const source = readFileSync(join(components, file), 'utf8');
+        // As the attribute, or as `page#heading` where the code chooses one.
+        const hrefs = [
+            ...source.matchAll(/\bguide="([^"]+)"/g),
+            ...source.matchAll(/'([a-z0-9-]+#[a-z0-9-]+)'/g),
+        ].map((match) => match[1]);
+        for (const href of hrefs) {
             const [slug, heading] = href.split('#');
             const target = docs.find((entry) => entry.slug === slug);
             assert.ok(target, `${file}: unknown guide ${href}`);
-            if (heading) assert.ok(target.headings.includes(heading), `${file}: missing ${href}`);
+            if (heading) {
+                const index = target.headings.indexOf(heading);
+                assert.ok(index >= 0, `${file}: missing ${href}`);
+                // Translated guides keep the English anchors, heading by heading.
+                const depth = headingDepths(target.raw)[index];
+                for (const { code } of SUPPORTED_LANGUAGES) {
+                    if (code === 'en') continue;
+                    const guide = join(root, 'src/locales', code, 'docs', target.file);
+                    const depths = headingDepths(readFileSync(guide, 'utf8'));
+                    assert.equal(depths.length, target.headings.length, `${code}: ${href}`);
+                    assert.equal(depths[index], depth, `${code}: ${href}`);
+                }
+            }
             links++;
         }
     }

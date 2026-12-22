@@ -260,7 +260,10 @@ function MatrixFact({ label, value, tip }: { label: string; value: string; tip?:
             <dt className="flex min-h-5 items-center gap-0.5 text-xs text-muted-foreground">
                 {label}
                 {tip && (
-                    <InfoTip label={t('printing:autoPaintTab.aboutSetting', { setting: label })}>
+                    <InfoTip
+                        label={t('printing:autoPaintTab.aboutSetting', { setting: label })}
+                        guide="calibration-workflows#plan-the-board"
+                    >
                         {tip}
                     </InfoTip>
                 )}
