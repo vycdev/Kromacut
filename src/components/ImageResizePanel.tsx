@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { InfoTip } from '@/components/ui/info-tip';
 import { Slider } from '@/components/ui/slider';
 import { UnitInput } from '@/components/ui/unit-input';
-import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
+import { CardSummary, CollapsibleCard, ResetButton } from '@/components/CollapsibleCard';
 import { Check, Loader } from 'lucide-react';
 import type { ImageDimensions } from '../types/workspace';
 import {
@@ -158,8 +158,15 @@ export const ImageResizePanel: React.FC<Props> = ({
                         className="w-4 h-4 animate-spin text-muted-foreground"
                         aria-label={t('imageResizePanel.resizingImage')}
                     />
-                ) : !allDefault ? (
-                    <DirtyDot title={t('imageResizePanel.resizePercentageModified')} />
+                ) : size ? (
+                    <CardSummary
+                        modified={!allDefault && t('imageResizePanel.resizePercentageModified')}
+                    >
+                        {t('canvasPreview.imageDimensions', {
+                            width: size.width,
+                            height: size.height,
+                        })}
+                    </CardSummary>
                 ) : undefined
             }
             actions={

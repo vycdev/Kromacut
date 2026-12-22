@@ -44,7 +44,7 @@ A documentação usa ligações partilháveis `/docs/...`. Abri-las leva diretam
 
 Em ecrãs pequenos, expanda **Conteúdo** para escolher guia ou **Nesta página** para uma secção. Ambos fecham após seleção para deixar espaço de leitura. Abra ilustrações em tamanho completo clicando ou focando a ligação e premindo Enter.
 
-A maioria das secções laterais pode recolher-se pelo título. Recolher esconde controlos, não efeitos: ajustes, impressão e otimizador continuam ativos. Resumos e pontos de estado ajudam a detetar alterações. O estado aberto/fechado é recordado. Expandir não repõe definições.
+A maioria das secções laterais pode recolher-se pelo título. Recolher esconde controlos, não efeitos: ajustes, impressão e otimizador continuam ativos. Resumos e pontos de estado ajudam a detetar alterações. Por exemplo, a secção **Reduzir cores** recolhida indica 16 cores e K-means, a azul quando os altera. O estado aberto/fechado é recordado. Expandir não repõe definições.
 
 **Anular / Refazer** partilha o histórico da imagem entre 2D e 3D. Não é histórico de filamentos, calibração, alturas nem otimizador. Use reposições de cada painel quando existirem e regenere após restaurar a imagem.
 

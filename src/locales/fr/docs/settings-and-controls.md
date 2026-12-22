@@ -44,7 +44,7 @@ Les pages de documentation utilisent des liens `/docs/...` partageables. Ouvrir 
 
 Sur les petits écrans, développez **Sommaire** pour choisir un guide ou **Sur cette page** pour atteindre une section. Les deux se referment après sélection pour laisser de la place à la lecture. Les illustrations s’ouvrent en taille réelle en cliquant dessus ou en ciblant leur lien puis en appuyant sur Entrée.
 
-La plupart des sections latérales peuvent être repliées par leur titre. Le repli masque les commandes, pas leurs effets : les réglages actifs, les paramètres d’impression et les options d’optimisation restent appliqués. Les résumés repliés et les indicateurs d’état aident à repérer les changements actifs. L’état ouvert/fermé est mémorisé. Développer une section ne la réinitialise pas.
+La plupart des sections latérales peuvent être repliées par leur titre. Le repli masque les commandes, pas leurs effets : les réglages actifs, les paramètres d’impression et les options d’optimisation restent appliqués. Les résumés repliés et les indicateurs d’état aident à repérer les changements actifs. Par exemple, la section **Réduire les couleurs** repliée indique 16 couleurs et K-means, en bleu dès que vous les modifiez. L’état ouvert/fermé est mémorisé. Développer une section ne la réinitialise pas.
 
 **Annuler / Rétablir** partage l’historique de retouche d’image entre la 2D et la 3D. Ce n’est pas un historique des modifications de filaments, de l’étalonnage, des hauteurs de couche ou des paramètres d’optimisation. Utilisez le bouton de réinitialisation propre à chaque panneau lorsqu’il existe, et régénérez après avoir restauré un état de l’image.
 

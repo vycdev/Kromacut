@@ -99,6 +99,8 @@
         "adjustments": "图像调整",
         "fineTuneImageProperties": "微调图像属性",
         "adjustmentsModified": "调整已修改",
+        "changedCount_one": "{{count}} 项已更改",
+        "changedCount_other": "{{count}} 项已更改",
         "resetAllAdjustmentsToDefault": "将所有调整恢复默认值",
         "resetAllAdjustments": "重置所有调整",
         "applyBakeAdjustmentsToTheImage": "将调整应用并固化到图像中",

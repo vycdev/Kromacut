@@ -99,6 +99,8 @@
         "adjustments": "画像調整",
         "fineTuneImageProperties": "画像の各要素を微調整",
         "adjustmentsModified": "画像調整を変更済み",
+        "changedCount_one": "{{count}}件変更",
+        "changedCount_other": "{{count}}件変更",
         "resetAllAdjustmentsToDefault": "すべての画像調整を初期値に戻す",
         "resetAllAdjustments": "すべての画像調整をリセット",
         "applyBakeAdjustmentsToTheImage": "調整を画像に適用して確定する",

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import React, { useCallback, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
+import { CardSummary, CollapsibleCard, ResetButton } from '@/components/CollapsibleCard';
 import { SliderRow, SliderRows } from '@/components/SliderRow';
 import { Check, Loader } from 'lucide-react';
 import type { CanvasPreviewHandle } from './CanvasPreview';
@@ -149,6 +149,8 @@ export const DeditherPanel: React.FC<Props> = ({
 
     const allDefault = weight === DEFAULT_WEIGHT && passes === DEFAULT_PASSES;
 
+    const summary = `${t('deditherPanel.weight')} ${weight} · ${t('deditherPanel.passes')} ${passes}`;
+
     const handleResetAll = useCallback(() => {
         setWeight(DEFAULT_WEIGHT);
         setPasses(DEFAULT_PASSES);
@@ -165,9 +167,14 @@ export const DeditherPanel: React.FC<Props> = ({
                         className="w-4 h-4 animate-spin text-muted-foreground"
                         aria-label={t('deditherPanel.applyingDedither')}
                     />
-                ) : !allDefault ? (
-                    <DirtyDot title={t('deditherPanel.deditherSettingsModified')} />
-                ) : undefined
+                ) : (
+                    <CardSummary
+                        modified={!allDefault && t('deditherPanel.deditherSettingsModified')}
+                        title={summary}
+                    >
+                        {summary}
+                    </CardSummary>
+                )
             }
             actions={
                 <ResetButton

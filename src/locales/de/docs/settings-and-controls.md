@@ -44,7 +44,7 @@ Dokumentationsseiten verwenden teilbare `/docs/...`-Links. Ein solcher Link öff
 
 Klappe auf kleineren Bildschirmen **Inhalt** auf, um eine Anleitung zu wählen, oder **Auf dieser Seite**, um zu einem Abschnitt zu springen. Beide schließen sich nach der Auswahl, damit mehr Platz zum Lesen bleibt. Abbildungen lassen sich durch Anklicken oder durch Fokussieren ihres Links und Drücken von Enter in voller Größe öffnen.
 
-Die meisten Seitenleistenbereiche lassen sich über ihre Überschrift einklappen. Das versteckt die Steuerelemente, nicht deren Wirkung: Aktive Bildanpassungen, Druckeinstellungen und Optimierungsoptionen gelten weiterhin. Zusammenfassungen und Statuspunkte eingeklappter Bereiche helfen, aktive Änderungen zu erkennen. Der aufgeklappte oder eingeklappte Zustand wird gespeichert. Aufklappen setzt einen Bereich nicht zurück.
+Die meisten Seitenleistenbereiche lassen sich über ihre Überschrift einklappen. Das versteckt die Steuerelemente, nicht deren Wirkung: Aktive Bildanpassungen, Druckeinstellungen und Optimierungsoptionen gelten weiterhin. Zusammenfassungen und Statuspunkte eingeklappter Bereiche helfen, aktive Änderungen zu erkennen. Zum Beispiel zeigt **Farben reduzieren** eingeklappt 16 Farben und K-Means, in Blau, sobald du sie änderst. Der aufgeklappte oder eingeklappte Zustand wird gespeichert. Aufklappen setzt einen Bereich nicht zurück.
 
 **Rückgängig / Wiederholen** teilt den Bildbearbeitungsverlauf zwischen 2D und 3D. Es ist kein Rückgängig-Verlauf für Filamentänderungen, Kalibrierung, Schichthöhen oder Optimierungseinstellungen. Verwende dafür, sofern vorhanden, die Rücksetzfunktion des jeweiligen Bereichs und erstelle nach dem Wiederherstellen eines Bildstands das Modell neu.
 

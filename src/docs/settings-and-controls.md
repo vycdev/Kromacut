@@ -44,7 +44,7 @@ Documentation pages use shareable `/docs/...` links. Opening one of those links 
 
 On smaller screens, expand **Contents** to choose a guide or **On this page** to jump to a section. Both close after selection to leave room for reading. Illustrations can be opened at full size by clicking them or focusing their link and pressing Enter.
 
-Most sidebar sections can be collapsed by their headings. Collapsing hides controls, not their effects: active adjustments, print settings and optimizer options still apply. Collapsed summaries and status dots help you spot active changes. Section open/closed state is remembered. Expanding a section does not reset it.
+Most sidebar sections can be collapsed by their headings. Collapsing hides controls, not their effects: active adjustments, print settings and optimizer options still apply. Collapsed summaries and status dots help you spot active changes. For example, a collapsed **Reduce colors** says 16 colors and K-means, in blue once you change them. Section open/closed state is remembered. Expanding a section does not reset it.
 
 **Undo / Redo** shares the image-editing history between 2D and 3D. It is not an undo stack for filament edits, calibration, layer heights or optimizer settings. Use each panel's own reset control where available, and rebuild after restoring an image state.
 

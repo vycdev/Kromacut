@@ -39,6 +39,26 @@ export const DirtyDot: React.FC<{ title: string }> = ({ title }) => (
     />
 );
 
+/** What a closed card is set to, in blue once it differs from the defaults. */
+export const CardSummary: React.FC<{
+    /** Set when the card differs from its defaults; read out after the summary. */
+    modified?: string | false;
+    title?: string;
+    children: React.ReactNode;
+}> = ({ modified, title, children }) => (
+    <span
+        title={title}
+        data-testid="card-summary"
+        className={cn(
+            'max-w-36 truncate text-xs tabular-nums sm:max-w-44',
+            modified ? 'font-medium text-primary' : 'text-muted-foreground'
+        )}
+    >
+        {children}
+        {modified && <span className="sr-only"> {modified}</span>}
+    </span>
+);
+
 /** Standard amber-hover reset icon button used in collapsible card headers and slider rows. */
 export const ResetButton: React.FC<{
     onClick: (e: React.MouseEvent<HTMLButtonElement>) => void;
@@ -120,11 +140,12 @@ export const CollapsibleCard: React.FC<CollapsibleCardProps> = ({
             <Collapsible open={open} onOpenChange={handleOpenChange}>
                 <div
                     className={cn(
-                        'flex justify-between gap-2',
+                        '@container/card-header flex justify-between gap-2',
                         open ? 'items-start' : 'items-center'
                     )}
                 >
-                    <Heading className="flex-1 min-w-0">
+                    {/* Beside a closed card's title, the summary is cut short first. */}
+                    <Heading className={cn('flex-1', open ? 'min-w-0' : 'min-w-min')}>
                         <CollapsibleTrigger asChild>
                             <button
                                 type="button"
@@ -145,7 +166,12 @@ export const CollapsibleCard: React.FC<CollapsibleCardProps> = ({
                         </CollapsibleTrigger>
                     </Heading>
                     {(actions || collapsedSummary) && (
-                        <div className="flex items-center gap-2 flex-shrink-0">
+                        <div
+                            className={cn(
+                                'flex items-center gap-2',
+                                open ? 'flex-shrink-0' : 'min-w-0'
+                            )}
+                        >
                             {!open && collapsedSummary}
                             {actions}
                         </div>

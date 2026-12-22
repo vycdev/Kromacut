@@ -99,6 +99,8 @@
     "adjustments": "Bildanpassungen",
     "fineTuneImageProperties": "Bildeigenschaften fein abstimmen",
     "adjustmentsModified": "Bildanpassungen geändert",
+    "changedCount_one": "{{count}} geändert",
+    "changedCount_other": "{{count}} geändert",
     "resetAllAdjustmentsToDefault": "Alle Bildanpassungen auf Standard zurücksetzen",
     "resetAllAdjustments": "Alle Bildanpassungen zurücksetzen",
     "applyBakeAdjustmentsToTheImage": "Anpassungen fest in das Bild übernehmen",

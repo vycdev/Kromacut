@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { NumberInput } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
+import { CardSummary, CollapsibleCard, ResetButton } from '@/components/CollapsibleCard';
 import { Check, Info, Loader } from 'lucide-react';
 import {
     Select,
@@ -16,6 +16,7 @@ import {
 import type { PaletteManagerState } from '../hooks/usePaletteManager';
 import { PaletteManager } from './PaletteManager';
 import { PalettePicker } from './PalettePicker';
+import { paletteDisplayName } from '../lib/paletteNames';
 import { isNotablePaletteGap, type PaletteGap } from '../lib/paletteMapping';
 
 interface Props {
@@ -75,6 +76,19 @@ export const ControlsPanel: React.FC<Props> = ({
     const missingPalettes = paletteManager.missingSuppliers.length > 0;
     const fixedPalette = missingPalettes || checkedPaletteColors.length > 0;
     const allDefault = finalColors === 16 && algorithm === 'kmeans' && !fixedPalette;
+    const algorithmKey = ALGORITHM_OPTIONS.find(([value]) => value === algorithm)?.[1];
+    // Checked palettes replace the number of colors; without an algorithm the number says it all.
+    const summary = fixedPalette
+        ? paletteManager.allPalettes
+              .filter((palette) => paletteManager.selectedPaletteIds.includes(palette.id))
+              .map((palette) => paletteDisplayName(palette, t))
+              .join(', ')
+        : [
+              t('controlsPanel.colorCount', { count: finalColors }),
+              algorithmKey && algorithm !== 'none' ? t(`controlsPanel.${algorithmKey}`) : '',
+          ]
+              .filter(Boolean)
+              .join(' · ');
     const gapPercent = paletteGap ? Math.round(paletteGap.share * 100) : 0;
 
     return (
@@ -88,9 +102,14 @@ export const ControlsPanel: React.FC<Props> = ({
                         className="w-4 h-4 animate-spin text-muted-foreground"
                         aria-label={t('controlsPanel.applyingQuantization')}
                     />
-                ) : !allDefault ? (
-                    <DirtyDot title={t('controlsPanel.quantizationSettingsModified')} />
-                ) : undefined
+                ) : (
+                    <CardSummary
+                        modified={!allDefault && t('controlsPanel.quantizationSettingsModified')}
+                        title={summary}
+                    >
+                        {summary}
+                    </CardSummary>
+                )
             }
             actions={
                 onReset && (

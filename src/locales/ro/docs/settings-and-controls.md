@@ -44,7 +44,7 @@ Paginile documentației folosesc linkuri partajabile `/docs/...`. Deschiderea un
 
 Pe ecrane mici, extinde **Cuprins** pentru a alege un ghid sau **Pe această pagină** pentru a sări la o secțiune. Ambele se închid după selecție, lăsând spațiu de citit. Ilustrațiile pot fi deschise la dimensiune completă prin clic sau prin focalizarea linkului lor și apăsarea tastei Enter.
 
-Majoritatea secțiunilor laterale pot fi restrânse apăsând titlul. Restrângerea ascunde comenzile, nu efectele lor: ajustările active, setările de imprimare și opțiunile optimizatorului se aplică în continuare. Rezumatele restrânse și punctele de stare te ajută să observi modificările active. Starea deschis/închis a secțiunilor este memorată. Extinderea unei secțiuni nu o resetează.
+Majoritatea secțiunilor laterale pot fi restrânse apăsând titlul. Restrângerea ascunde comenzile, nu efectele lor: ajustările active, setările de imprimare și opțiunile optimizatorului se aplică în continuare. Rezumatele restrânse și punctele de stare te ajută să observi modificările active. De exemplu, secțiunea **Redu culorile** restrânsă arată 16 culori și K-means, cu albastru după ce le modifici. Starea deschis/închis a secțiunilor este memorată. Extinderea unei secțiuni nu o resetează.
 
 **Anulează / Refă** folosește același istoric al editării imaginii în 2D și 3D. Nu este un istoric de anulare pentru editările filamentelor, calibrare, înălțimi de strat sau setările optimizatorului. Folosește resetarea proprie fiecărui panou, unde există, și regenerează după restaurarea unei stări a imaginii.
 

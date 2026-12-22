@@ -99,6 +99,8 @@
         "adjustments": "সমন্বয়",
         "fineTuneImageProperties": "ছবির বৈশিষ্ট্য সূক্ষ্মভাবে ঠিক করুন",
         "adjustmentsModified": "সমন্বয় বদলানো হয়েছে",
+        "changedCount_one": "{{count}}টি বদলানো",
+        "changedCount_other": "{{count}}টি বদলানো",
         "resetAllAdjustmentsToDefault": "সব সমন্বয় ডিফল্টে ফেরান",
         "resetAllAdjustments": "সব সমন্বয় রিসেট করুন",
         "applyBakeAdjustmentsToTheImage": "সমন্বয় ছবিতে স্থায়ীভাবে প্রয়োগ করুন",

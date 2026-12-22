@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
+import { CardSummary, CollapsibleCard, ResetButton } from '@/components/CollapsibleCard';
 import { SliderRow, SliderRowHeading, SliderRows } from '@/components/SliderRow';
 import { Check, WandSparkles } from 'lucide-react';
 import type { AutoLight } from '@/lib/autoLight';
@@ -139,7 +139,8 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
             onCommit?.(valuesRef.current);
         };
 
-        const allDefault = defs.every((d) => values[d.key] === d.default);
+        const changed = defs.filter((d) => values[d.key] !== d.default);
+        const allDefault = changed.length === 0;
 
         const handleBake = useCallback(() => {
             // Ensure any in-progress drag is flushed before bake
@@ -157,7 +158,18 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
                 subtitle={t('adjustmentsPanel.fineTuneImageProperties')}
                 collapsedSummary={
                     !allDefault ? (
-                        <DirtyDot title={t('adjustmentsPanel.adjustmentsModified')} />
+                        <CardSummary
+                            modified={t('adjustmentsPanel.adjustmentsModified')}
+                            title={changed.map((d) => t(d.labelKey)).join(', ')}
+                        >
+                            {/* A narrow header has room for the number only. */}
+                            <span className="@max-[19rem]/card-header:hidden">
+                                {t('adjustmentsPanel.changedCount', { count: changed.length })}
+                            </span>
+                            <span className="@min-[19rem]/card-header:hidden">
+                                {changed.length}
+                            </span>
+                        </CardSummary>
                     ) : undefined
                 }
                 actions={

@@ -99,6 +99,8 @@
         "adjustments": "Adjustments",
         "fineTuneImageProperties": "Fine-tune image properties",
         "adjustmentsModified": "Adjustments modified",
+        "changedCount_one": "{{count}} changed",
+        "changedCount_other": "{{count}} changed",
         "resetAllAdjustmentsToDefault": "Reset all adjustments to default",
         "resetAllAdjustments": "Reset all adjustments",
         "applyBakeAdjustmentsToTheImage": "Apply (bake) adjustments to the image",

@@ -99,6 +99,8 @@
         "adjustments": "समायोजन",
         "fineTuneImageProperties": "चित्र के गुणों में सूक्ष्म बदलाव करें",
         "adjustmentsModified": "समायोजन बदले गए हैं",
+        "changedCount_one": "{{count}} बदला",
+        "changedCount_other": "{{count}} बदले",
         "resetAllAdjustmentsToDefault": "सभी समायोजन डिफ़ॉल्ट पर लौटाएँ",
         "resetAllAdjustments": "सभी समायोजन रीसेट करें",
         "applyBakeAdjustmentsToTheImage": "समायोजन चित्र पर स्थायी रूप से लागू करें",
