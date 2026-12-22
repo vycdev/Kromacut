@@ -356,7 +356,9 @@
     "cancel": "Annulla",
     "apply": "Applica",
     "cropShape": "Forma del ritaglio",
-    "cropFree": "Libero"
+    "cropFree": "Libero",
+    "trim": "Rifila",
+    "trimHint": "Adatta il ritaglio ai pixel visibili"
   },
   "slicerChooser": {
     "title": "Apri nello slicer",

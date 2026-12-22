@@ -356,7 +356,9 @@
     "cancel": "Anulează",
     "apply": "Aplică",
     "cropShape": "Forma decupajului",
-    "cropFree": "Liber"
+    "cropFree": "Liber",
+    "trim": "Ajustează",
+    "trimHint": "Potrivește decupajul la pixelii vizibili"
   },
   "slicerChooser": {
     "title": "Deschide în slicer",

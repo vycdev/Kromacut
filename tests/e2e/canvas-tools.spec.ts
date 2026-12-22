@@ -234,6 +234,25 @@ test('@smoke crop shapes keep whole pixels while dragging', async ({ page }) => 
     await expect(undoButton(page)).toHaveAttribute('title', 'Undo Crop');
 });
 
+test('@smoke Trim fits the crop to the visible pixels of a cutout', async ({ page }) => {
+    await crop(page).click();
+    await expect(page.getByTestId('crop-options')).toBeVisible();
+    await expect(page.getByTestId('crop-trim')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await uploadRectsPng(page, 'cutout.png', 60, 40, [[10, 5, 30, 20, '#202020']]);
+    await expect(undoButton(page)).toBeDisabled();
+    await crop(page).click();
+    // A fixed shape gives way, as it could cut into the visible pixels.
+    await page.getByTestId('crop-shape-1:1').click();
+    await page.getByTestId('crop-trim').click();
+    await expect(page.getByTestId('crop-size')).toHaveText('30 × 20 px');
+    await expect(page.getByTestId('crop-shape-free')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Apply crop', exact: true }).click();
+    await expect(canvasSize(page)).toHaveText('30 × 20 px');
+    await expect.poll(() => shownPixel(page, [30, 20], 0, 0)).toEqual([32, 32, 32, 255]);
+    await expect.poll(() => shownPixel(page, [30, 20], 29, 19)).toEqual([32, 32, 32, 255]);
+});
+
 test('@smoke jumping through the history keeps strokes that are still being saved', async ({
     page,
 }) => {

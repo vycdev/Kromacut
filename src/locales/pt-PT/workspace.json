@@ -356,7 +356,9 @@
     "cancel": "Cancelar",
     "apply": "Aplicar",
     "cropShape": "Forma do recorte",
-    "cropFree": "Livre"
+    "cropFree": "Livre",
+    "trim": "Aparar",
+    "trimHint": "Ajustar o recorte aos píxeis visíveis"
   },
   "slicerChooser": {
     "title": "Abrir no laminador",

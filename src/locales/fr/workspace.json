@@ -356,7 +356,9 @@
     "cancel": "Annuler",
     "apply": "Appliquer",
     "cropShape": "Forme du recadrage",
-    "cropFree": "Libre"
+    "cropFree": "Libre",
+    "trim": "Rogner",
+    "trimHint": "Ajuster le recadrage aux pixels visibles"
   },
   "slicerChooser": {
     "title": "Ouvrir dans le logiciel de découpe",

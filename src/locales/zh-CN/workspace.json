@@ -352,7 +352,9 @@
         "cancel": "取消",
         "apply": "应用",
         "cropShape": "裁剪形状",
-        "cropFree": "自由"
+        "cropFree": "自由",
+        "trim": "修边",
+        "trimHint": "使裁剪框贴合可见像素"
     },
     "slicerChooser": {
         "title": "在切片软件中打开",

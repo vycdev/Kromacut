@@ -39,7 +39,7 @@ _Schematic dimensions illustrate the relationship, not a recommended print size.
 
 ### Crop
 
-Click **Crop**, choose a shape (**Free**, **1:1**, **4:3**, **16:9** or **3:4**), and drag the selection or its corner and edge handles. The size next to the selection is what you will get. Then choose **Apply crop**. **Cancel** or **Escape** leaves the image unchanged. The crop keeps the selected rectangle at image-pixel resolution.
+Click **Crop**, choose a shape (**Free**, **1:1**, **4:3**, **16:9** or **3:4**), and drag the selection or its corner and edge handles. The size next to the selection is what you will get. Then choose **Apply crop**. **Cancel** or **Escape** leaves the image unchanged. The crop keeps the selected rectangle at image-pixel resolution. **Trim** appears when the image has transparent edges. It fits the selection to the visible pixels.
 
 Crop out unwanted margins before reducing colors so they do not compete with the subject for the palette. Crop is rectangular; use transparency for an irregular background.
 

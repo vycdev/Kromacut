@@ -352,7 +352,9 @@
     "cancel": "Abbrechen",
     "apply": "Anwenden",
     "cropShape": "Form des Zuschnitts",
-    "cropFree": "Frei"
+    "cropFree": "Frei",
+    "trim": "Anpassen",
+    "trimHint": "Zuschnitt an die sichtbaren Pixel anpassen"
   },
   "slicerChooser": {
     "title": "Im Slicer öffnen",
