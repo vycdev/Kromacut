@@ -386,12 +386,23 @@ test('@smoke a library edit in another tab reaches this tab’s filaments', asyn
     expect((await storedLibrary(page)).map(({ name }) => name)).toEqual(['Ruby', 'White']);
 });
 
-test('@smoke phones show the library list or one filament', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 800 });
+test('@smoke phones show the library list or one filament', async ({ browser }) => {
+    const page = await browser.newPage({
+        viewport: { width: 390, height: 800 },
+        hasTouch: true,
+    });
     await open3D(page, twoProfiles);
     await names(page).first().click();
     await expect(field(page, 'Name')).toBeVisible();
     await expect(library(page).getByTestId('library-row').first()).toBeHidden();
+    // Touch closes the color picker after the tapped button acts; saving its color keeps the tap.
+    await library(page).getByRole('button', { name: 'Change filament color' }).tap();
+    const hex = page.getByText('Hex', { exact: true }).locator('..').getByRole('textbox');
+    await hex.fill('#00aa00');
+    await library(page).getByRole('button', { name: 'All filaments', exact: true }).tap();
+    await expect(row(page, 'White')).toBeVisible();
+    await expect.poll(async () => (await storedLibrary(page))[0].color).toBe('#00aa00');
+    await row(page, 'Red').getByRole('button').tap();
     // The swap between list and details keeps the keyboard focus on what is shown.
     await library(page).getByRole('button', { name: 'All filaments', exact: true }).click();
     await expect(row(page, 'Red').getByRole('button')).toBeFocused();
@@ -407,4 +418,5 @@ test('@smoke phones show the library list or one filament', async ({ page }) => 
         .getByRole('button')
         .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().top));
     expect(new Set(tops).size).toBe(1);
+    await page.close();
 });
