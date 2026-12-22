@@ -681,6 +681,8 @@
         "paste": "Paste image",
         "fit": "Fit in view",
         "pickColor": "Pick a color",
+        "straightLine": "Straight line",
+        "click": "Click",
         "toolSize": "Tool size"
     }
 }

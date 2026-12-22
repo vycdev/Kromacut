@@ -675,6 +675,8 @@
         "paste": "粘贴图像",
         "fit": "适合视图",
         "pickColor": "拾取颜色",
+        "straightLine": "直线",
+        "click": "单击",
         "toolSize": "工具大小"
     }
 }

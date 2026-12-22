@@ -681,6 +681,8 @@
     "paste": "Bild einfügen",
     "fit": "Bild einpassen",
     "pickColor": "Farbe aufnehmen",
+    "straightLine": "Gerade Linie",
+    "click": "Klick",
     "toolSize": "Werkzeuggröße"
   }
 }

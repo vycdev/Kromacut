@@ -63,7 +63,7 @@ Réduire les dimensions en pixels allège les calculs et la géométrie. Modifie
 
 | Outil ou champ | Fonctionnement | Effet sur l’impression |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Pinceau | Faites glisser pour peindre des pixels opaques. Le diamètre va de 1 à 64 pixels de l’image, avec 4 par défaut. Saisissez la taille, ou appuyez sur **[** et **]** pour la modifier. | Répare les contours, relie des zones ou épaissit les détails. Le curseur montre son emprise. |
+| Pinceau | Faites glisser pour peindre des pixels opaques. Le diamètre va de 1 à 64 pixels de l’image, avec 4 par défaut. Saisissez la taille, ou appuyez sur **[** et **]** pour la modifier. Maintenez **Maj** et cliquez pour tracer une ligne droite depuis la fin du dernier trait, avec la Gomme aussi. | Répare les contours, relie des zones ou épaissit les détails. Le curseur montre son emprise. |
 | Gomme | Utilise le même réglage de taille, mais écrit des pixels entièrement transparents. | Retire de la matière de la forme et peut créer des trous ou séparer des morceaux. |
 | Remplissage | Remplace la zone cliquée correspondant exactement à ses valeurs RVB et alpha. Les connexions se font par les bords, pas les diagonales. | Recolore une seule zone connectée, pas toutes les occurrences de la couleur. Aucun réglage de tolérance photographique. |
 | Prélever une couleur dans l’image | Prélève un pixel source non transparent et active le pinceau. | Réutilise une couleur de l’image sous-jacente, pas l’effet d’un réglage non appliqué. |

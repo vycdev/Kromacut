@@ -37,6 +37,7 @@ export function ShortcutsMenu() {
         [
             [t('previewActions.brush'), [TOOL_KEYS.brush]],
             [t('previewActions.eraser'), [TOOL_KEYS.eraser]],
+            [t('shortcuts.straightLine'), [apple ? '⇧' : 'Shift', t('shortcuts.click')]],
             [t('previewActions.fill'), [TOOL_KEYS.fill]],
             [t('previewActions.text'), [TOOL_KEYS.text]],
             [t('shortcuts.pickColor'), [TOOL_KEYS.picker]],

@@ -691,6 +691,8 @@
     "paste": "Incolla immagine",
     "fit": "Adatta alla vista",
     "pickColor": "Preleva un colore",
+    "straightLine": "Linea retta",
+    "click": "Clic",
     "toolSize": "Dimensione dello strumento"
   }
 }

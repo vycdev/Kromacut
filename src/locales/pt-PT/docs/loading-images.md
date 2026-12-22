@@ -63,7 +63,7 @@ Reduzir dimensões em píxeis diminui processamento e geometria. Alterar apenas 
 
 | Ferramenta ou campo | Funcionamento | Efeito na impressão |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Pincel | Arraste para pintar píxeis opacos. Diâmetro de 1 a 64 píxeis, predefinição 4. Escreva o tamanho ou prima **[** e **]** para o alterar. | Repara contornos, liga zonas ou engrossa detalhes. O cursor mostra a área. |
+| Pincel | Arraste para pintar píxeis opacos. Diâmetro de 1 a 64 píxeis, predefinição 4. Escreva o tamanho ou prima **[** e **]** para o alterar. Mantenha **Shift** premido e clique para traçar uma linha reta a partir do fim do último traço, também com a Borracha. | Repara contornos, liga zonas ou engrossa detalhes. O cursor mostra a área. |
 | Borracha | Usa o mesmo tamanho, mas escreve píxeis totalmente transparentes. | Remove material, podendo criar buracos ou separar peças. |
 | Preencher | Substitui a região clicada com RGB e alfa exatos. Ligações por bordos, não diagonais. | Recolore uma região ligada, não todas as ocorrências. Não existe tolerância fotográfica de cor. |
 | Escolher cor da imagem | Recolhe um píxel de origem não transparente e muda para Pincel. | Reutiliza a cor subjacente, não o efeito de um ajuste por aplicar. |

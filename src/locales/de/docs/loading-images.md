@@ -63,7 +63,7 @@ Weniger Pixel verringern Verarbeitungs- und Geometrieaufwand. Eine Änderung der
 
 | Werkzeug oder Feld | Funktionsweise | Auswirkung auf den Druck |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Pinsel | Durch Ziehen undurchsichtige Pixel malen. Größe ist ein Durchmesser von 1 bis 64 Bildpixeln, Standard 4. Gib die Größe ein oder ändere sie mit **[** und **]**. | Repariert Konturen, verbindet Bereiche oder verbreitert Details. Der Cursor zeigt die Werkzeugfläche. |
+| Pinsel | Durch Ziehen undurchsichtige Pixel malen. Größe ist ein Durchmesser von 1 bis 64 Bildpixeln, Standard 4. Gib die Größe ein oder ändere sie mit **[** und **]**. Halte **Umschalt** gedrückt und klicke, um eine gerade Linie vom Ende des letzten Strichs zu ziehen, auch mit dem Radierer. | Repariert Konturen, verbindet Bereiche oder verbreitert Details. Der Cursor zeigt die Werkzeugfläche. |
 | Radierer | Verwendet dieselbe Größensteuerung, schreibt aber vollständig transparente Pixel. | Entfernt Material aus der Form und kann Löcher erzeugen oder Teile voneinander trennen. |
 | Füllen | Ersetzt den angeklickten Bereich mit exakt übereinstimmendem RGB und Alpha. Verbindungen zählen über Kanten, nicht diagonal. | Färbt einen zusammenhängenden Bereich um, nicht jedes Vorkommen der Farbe. Es gibt keine fotografische Farbtoleranz. |
 | Farbe aus Bild aufnehmen | Nimmt einen nichttransparenten Quellpixel auf und wechselt zum Pinsel. | Verwendet eine Farbe des zugrunde liegenden Bildes, keinen noch nicht übernommenen Anpassungseffekt. |

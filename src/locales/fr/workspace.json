@@ -691,6 +691,8 @@
     "paste": "Coller une image",
     "fit": "Ajuster à la vue",
     "pickColor": "Prélever une couleur",
+    "straightLine": "Ligne droite",
+    "click": "Clic",
     "toolSize": "Taille de l’outil"
   }
 }

@@ -675,6 +675,8 @@
         "paste": "画像を貼り付け",
         "fit": "画面に合わせる",
         "pickColor": "色を取得",
+        "straightLine": "直線",
+        "click": "クリック",
         "toolSize": "ツールのサイズ"
     }
 }

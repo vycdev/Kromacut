@@ -691,6 +691,8 @@
     "paste": "Pegar imagen",
     "fit": "Ajustar a la vista",
     "pickColor": "Tomar un color",
+    "straightLine": "Línea recta",
+    "click": "Clic",
     "toolSize": "Tamaño de la herramienta"
   }
 }
