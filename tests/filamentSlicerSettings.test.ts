@@ -167,7 +167,9 @@ test('filaments of one color each keep their settings, or none where they share 
     const flat = [{ color: 'FF0000', materialKey: 'flat-paint:color:#FF0000' }];
     const trap = { ...blue, id: '#FF0000', slicer: { nozzleTemp: 260 } };
     assert.deepEqual(slicerSettingsForSlots(flat, [trap, pla]), [pla.slicer]);
-    assert.deepEqual(slicerSettingsForSlots(flat, [{ ...petg, id: '#FF0000' }, pla]), [undefined]);
+    for (const id of ['#FF0000', 'flat-paint:color:#FF0000']) {
+        assert.deepEqual(slicerSettingsForSlots(flat, [{ ...petg, id }, pla]), [undefined], id);
+    }
     const shared = [{ color: 'FF0000' }, { color: '0000FF' }, { color: undefined }];
     assert.deepEqual(slicerSettingsForSlots(shared, [pla, petg, blue]), Array(3).fill(undefined));
     assert.deepEqual(slicerSettingsForSlots(shared, [pla, { ...pla, id: 'same' }])[0], pla.slicer);
@@ -187,6 +189,9 @@ test('a built model follows its filaments’ library entries, not the working li
     const built = { ...red, slicer };
     assert.deepEqual(followLibrary([built], [entry])([entry]), [red]);
     assert.deepEqual(followLibrary([built], [entry])([other]), [built]);
+    // Not even another Red takes the place of a deleted entry.
+    assert.deepEqual(followLibrary([built], [entry])([{ ...entry, id: 'new' }]), [built]);
+    assert.deepEqual(followLibrary([built], [])([entry]), [red]);
 });
 
 test('profiles, projects and the library carry the settings', () => {

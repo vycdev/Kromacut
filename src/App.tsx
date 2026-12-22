@@ -621,8 +621,8 @@ function App(): React.ReactElement | null {
         [builtModelState]
     );
     const builtFilaments = useMemo(
-        () => followLibrary(builtModelState.filaments, loadFilamentLibrary()),
-        [builtModelState.filaments]
+        () => builtThreeDState && followLibrary(builtThreeDState.filaments, loadFilamentLibrary()),
+        [builtThreeDState]
     );
     const builtMultiHeadPlan = builtModelSettings.multiHeadPlan;
     const builtRegionStackPlan = builtModelSettings.regionStackPlan;
@@ -1248,7 +1248,7 @@ function App(): React.ReactElement | null {
             exportBuiltModel3mf(obj, {
                 ...export3mfOptionsFromState(
                     builtModelState,
-                    builtFilaments(loadFilamentLibrary())
+                    builtFilaments?.(loadFilamentLibrary())
                 ),
                 onProgress,
                 onZipProgress,

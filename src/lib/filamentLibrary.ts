@@ -169,13 +169,17 @@ export function followLibrary(
     built: readonly Filament[],
     library: readonly LibraryFilament[]
 ): (now: readonly LibraryFilament[]) => Filament[] {
-    const ids = built.map((filament) => findLibraryFilament(library, filament)?.id);
-    return (now) =>
-        built.map((filament, index) => {
-            const entry =
-                now.find(({ id }) => id === ids[index]) ?? findLibraryFilament(now, filament);
+    const byKey = new Map(library.map((entry) => [filamentKey(entry), entry.id]));
+    const ids = built.map((filament) => byKey.get(filamentKey(filament)));
+    return (now) => {
+        const byId = new Map(now.map((entry) => [entry.id, entry]));
+        return built.map((filament, index) => {
+            const id = ids[index];
+            // Without an entry back then, such as in a project opened just now, its identity tells.
+            const entry = id === undefined ? findLibraryFilament(now, filament) : byId.get(id);
             return entry ? withSlicer(filament, entry.slicer) : filament;
         });
+    };
 }
 
 function withSlicer(filament: Filament, slicer: Filament['slicer']): Filament {

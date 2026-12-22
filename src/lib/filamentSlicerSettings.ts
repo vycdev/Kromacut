@@ -208,7 +208,7 @@ export function slicerSettingsForSlots(
     filaments: readonly { id: string; color: string; slicer?: FilamentSlicerSettings }[]
 ): (FilamentSlicerSettings | undefined)[] {
     return slots.map(({ color, materialKey }) => {
-        const keyId = materialKey?.replace(/^(?:region-stacks|flat-paint):filament:/, '');
+        const keyId = materialKey?.match(/^(?:region-stacks|flat-paint):filament:(.*)$/s)?.[1];
         const own = filaments.find(({ id }) => id === keyId);
         if (own) return own.slicer;
         const hex = color && toHex6(color);
