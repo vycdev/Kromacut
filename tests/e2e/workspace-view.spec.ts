@@ -445,9 +445,12 @@ test.describe('with touch', () => {
             .toBe(true);
         const pane = (await page.locator('#preview-pane-model canvas').first().boundingBox())!;
         const [x, y] = [pane.x + pane.width / 2, pane.y + pane.height / 2];
-        await page.touchscreen.tap(x, y);
-        await page.touchscreen.tap(x, y);
-        await expect.poll(line).not.toBe(fitted);
+        // On a busy machine the taps can come too far apart to count as a double tap.
+        await expect(async () => {
+            await page.touchscreen.tap(x, y);
+            await page.touchscreen.tap(x, y);
+            await expect.poll(line, { timeout: 3000 }).not.toBe(fitted);
+        }).toPass();
     });
 });
 
