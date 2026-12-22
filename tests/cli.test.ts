@@ -1030,6 +1030,21 @@ describe('cli: export', () => {
         });
     }
 
+    test('swaps stay automatic when per-region stacks fall back to one stack (#450)', async () => {
+        // More colors than per-region stacks can plan.
+        const [width, height] = [12, 12];
+        const data = new Uint8ClampedArray(width * height * 4);
+        for (let i = 0; i < width * height; i++) {
+            data.set([(i % width) * 20, Math.floor(i / width) * 20, 90, 255], i * 4);
+        }
+        writeFileSync(join(dir, 'many.png'), encodePng({ width, height, data }));
+        const args = ['export', 'many.png', '-p', profilePath, '--filament-swaps', 'by-hand'];
+        const shared = await cliJson(...args, '--mode', 'per-region', '-o', 'p.3mf');
+        assert.match(shared.json.warnings.join(), /uses the shared stack/);
+        assert.deepEqual(shared.json.result.model.pauseHeights, []);
+        assert.doesNotMatch(shared.json.result.instructions, /pauses at each swap/);
+    });
+
     test('a project remembers that filament is swapped by hand (#450)', async () => {
         const state = readProjectState({
             name: 'By hand',

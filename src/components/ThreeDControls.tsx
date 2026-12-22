@@ -54,6 +54,7 @@ import {
 } from '../lib/threeDWorkLifecycle';
 import type { DesktopFileRequest } from '../lib/desktopFileInbox';
 import { printInstructionSettings } from '../lib/printInstructionSettings';
+import { effectiveFilamentSwaps } from '../lib/swapPauses';
 import { DesktopProfileImport } from './DesktopProfileImport';
 
 // Re-export types for backward compatibility
@@ -163,7 +164,6 @@ export default function ThreeDControls({
         slicerFirstLayerHeight,
         pixelSize,
         smoothMeshingStrength,
-        filamentSwaps,
         paintMode,
         autoPaintMaxHeight,
         enhancedColorMatch,
@@ -437,6 +437,7 @@ export default function ThreeDControls({
 
     // What Print Instructions describe: the built model, or the working settings before a
     // build. The command line derives them with the same helper.
+    const filamentSwaps = effectiveFilamentSwaps(settings);
     const instructionSettings = useMemo(
         () =>
             printInstructionSettings(

@@ -13,6 +13,7 @@ import {
 import type { FilamentSwaps, SmoothMeshingStrength } from '../types';
 import { useBuildSettings } from '../hooks/useBuildSettings';
 import { arePrintSettingsDefault, DEFAULT_EFFECTIVE_LINE_WIDTH } from '../lib/printSettingsStorage';
+import { effectiveFilamentSwaps, needsFilamentChanger } from '../lib/swapPauses';
 import { InfoTip } from '@/components/ui/info-tip';
 import { cn } from '@/lib/utils';
 
@@ -202,10 +203,6 @@ export default function PrintSettingsCard({ modelSizeEstimate, onReset }: PrintS
         setSmoothMeshingStrength: onSmoothMeshingStrengthChange,
         setFilamentSwaps: onFilamentSwapsChange,
     } = actions;
-    // These print several filaments on a layer, or have a head for each.
-    const needsFilamentChanger =
-        settings.paintMode === 'autopaint' &&
-        (settings.flatPaint || settings.regionStacks || settings.multiHeadMode);
     const allDefault =
         effectiveLineWidth === DEFAULT_EFFECTIVE_LINE_WIDTH &&
         arePrintSettingsDefault({
@@ -419,8 +416,8 @@ export default function PrintSettingsCard({ modelSizeEstimate, onReset }: PrintS
                         </InfoTip>
                     </div>
                     <Select
-                        value={needsFilamentChanger ? 'automatic' : filamentSwaps}
-                        disabled={needsFilamentChanger}
+                        value={effectiveFilamentSwaps(settings)}
+                        disabled={needsFilamentChanger(settings)}
                         onValueChange={(value) => onFilamentSwapsChange(value as FilamentSwaps)}
                     >
                         <SelectTrigger

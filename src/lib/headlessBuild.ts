@@ -58,7 +58,7 @@ import {
     printInstructionSettingsFromState,
     stateInstructionFiller,
 } from './printInstructionSettings.ts';
-import { swapPausesFromPlan, type SwapPauses } from './swapPauses.ts';
+import { effectiveFilamentSwaps, swapPausesFromPlan, type SwapPauses } from './swapPauses.ts';
 import type { PrintInstructionsTranslator, SwapEntry } from './swapPlan.ts';
 import { DEFAULT_BUILD_SETTINGS } from './buildSettings.ts';
 
@@ -329,7 +329,11 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
             slicerFirstLayerHeight: print.slicerFirstLayerHeight,
             pixelSize: print.pixelSize,
             smoothMeshingStrength: print.smoothMeshingStrength,
-            filamentSwaps: print.filamentSwaps,
+            filamentSwaps: effectiveFilamentSwaps({
+                ...autoPaint,
+                paintMode: 'autopaint',
+                filamentSwaps: print.filamentSwaps,
+            }),
             multiHeadMode: autoPaint.multiHeadMode,
             multiHeadCount: autoPaint.multiHeadCount,
             multiHeadSearchDepth: autoPaint.multiHeadSearchDepth,

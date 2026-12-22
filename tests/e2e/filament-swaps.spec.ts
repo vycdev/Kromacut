@@ -68,6 +68,7 @@ test('@smoke swapping filament by hand puts the planned pauses in the 3MF withou
     await flatPaint.click();
     await expect(swapsSelect(page)).toBeDisabled();
     await expect(swapsSelect(page)).toHaveText('Automatic');
+    await expect(pausesLine(page)).toHaveCount(0);
     await flatPaint.click();
     await expect(swapsSelect(page)).toHaveText('By hand');
 

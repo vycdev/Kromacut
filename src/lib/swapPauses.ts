@@ -9,8 +9,21 @@ import {
     layerPrintZ,
     type HeadSwapLayer,
 } from './multiHeadSlicerSettings.ts';
+import type { BuildSettings, FilamentSwaps } from '../types/index.ts';
 import type { SwapEntry } from './swapPlan.ts';
 import { escapeXmlAttribute } from './xml.ts';
+
+/** Auto-paint modes that print several filaments on a layer, or have a head for each. */
+export const needsFilamentChanger = (
+    settings: Pick<BuildSettings, 'paintMode' | 'flatPaint' | 'regionStacks' | 'multiHeadMode'>
+): boolean =>
+    settings.paintMode === 'autopaint' &&
+    (settings.flatPaint || settings.regionStacks || settings.multiHeadMode);
+
+/** The setting in use: those modes stay automatic, also when a build falls back to one stack. */
+export const effectiveFilamentSwaps = (
+    settings: Parameters<typeof needsFilamentChanger>[0] & Pick<BuildSettings, 'filamentSwaps'>
+): FilamentSwaps => (needsFilamentChanger(settings) ? 'automatic' : settings.filamentSwaps);
 
 export interface SwapPauses {
     /** The filament the print starts with. */

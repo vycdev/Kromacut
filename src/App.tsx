@@ -96,6 +96,7 @@ import { kromacutDataFileKind } from './lib/imageFile';
 import type { DesktopFileRequest } from './lib/desktopFileInbox';
 import { exportBuiltModel3mf, exportBuiltModelStl } from './lib/modelExport';
 import { export3mfOptionsFromState, modelBuildSettingsFromState } from './lib/headlessBuild';
+import { effectiveFilamentSwaps } from './lib/swapPauses';
 import {
     DEFAULT_EXPORT_STEP,
     useAppHandlers,
@@ -1242,7 +1243,10 @@ function App(): React.ReactElement | null {
         exportObjectToStlBlob: exportBuiltModelStl,
         exportObjectTo3MFBlob: (obj, onProgress, onZipProgress) =>
             exportBuiltModel3mf(obj, {
-                ...export3mfOptionsFromState(builtModelState, buildSettings.filamentSwaps),
+                ...export3mfOptionsFromState(
+                    builtModelState,
+                    effectiveFilamentSwaps(buildSettings)
+                ),
                 onProgress,
                 onZipProgress,
             }),
