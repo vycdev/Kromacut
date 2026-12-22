@@ -383,7 +383,9 @@
         "2d": "2D",
         "3d": "3D",
         "image": "2D图像",
-        "model": "3D模型"
+        "model": "3D模型",
+        "cards": "跳转到卡片",
+        "goToCard": "前往：{{card}}"
     },
     "progressOverlay": {
         "elapsed": "已用时间",

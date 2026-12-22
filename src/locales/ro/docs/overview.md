@@ -58,7 +58,7 @@ Folosește 2D pentru a pregăti imaginea și 3D pentru a planifica straturile fi
 Spațiul de lucru are trei zone principale:
 
 - Antetul are sigla Kromacut, numele proiectului cu meniul lui și butoanele **Ghiduri** și **Setări**. Setările conțin tema, limba, legăturile spre comunitate, alegerea slicerului și opțiunile experimentale. Consultă [Comenzile din antet](settings-and-controls#header-controls).
-- Panoul din stânga conține comenzile modului curent.
+- Panoul din stânga conține comenzile modului curent. Pictogramele de sus duc la fiecare card.
     - În **2D**, afișează ajustările, redimensionarea, eliminarea ditheringului, cuantizarea cu palete personalizate, culorile imaginii, pragurile de culoare și previzualizarea după diametrul duzei.
     - În **3D**, afișează setările de imprimare, comenzile Manual și Colorare automată și instrucțiunile de imprimare.
 - Previzualizarea principală afișează pânza imaginii 2D sau modelul 3D.
