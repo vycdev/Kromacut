@@ -70,7 +70,7 @@ Vista e exportação manuais usam cores da imagem, não o modelo HD. Vermelho fi
 
 ### Ajustar e repor espessuras
 
-Arraste e solte para confirmar. Sequências posteriores avançam por **Altura de camada**. A primeira parte do mínimo e acrescenta passos normais. Aumentar uma inferior eleva todas as superfícies e trocas seguintes, não apenas zonas onde a cor continua visível.
+Arraste e solte para confirmar. Ou clique na altura e escreva-a: ajusta-se a camadas inteiras. Sequências posteriores avançam por **Altura de camada**. A primeira parte do mínimo e acrescenta passos normais. Aumentar uma inferior eleva todas as superfícies e trocas seguintes, não apenas zonas onde a cor continua visível.
 
 Repor **Espessuras de cor** ordena do escuro ao claro por luminância e atribui mínimos. Difere de repor **Definições de impressão 3D**, que também altera parâmetros físicos mas preserva a ordem.
 

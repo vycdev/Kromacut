@@ -70,7 +70,7 @@ L’aperçu et l’export manuels utilisent les couleurs de l’image, pas le mo
 
 ### Régler et réinitialiser les épaisseurs
 
-Déplacez un curseur puis relâchez-le pour valider. Les séquences suivantes avancent par pas de **Hauteur de couche**. La première part de son minimum et ajoute des pas normaux. Augmenter une séquence inférieure relève toutes les surfaces suivantes et déplace leurs changements, pas seulement les zones où la couleur inférieure reste visible.
+Déplacez un curseur puis relâchez-le pour valider. Ou cliquez sur la hauteur et saisissez-la : elle s’aligne sur des couches entières. Les séquences suivantes avancent par pas de **Hauteur de couche**. La première part de son minimum et ajoute des pas normaux. Augmenter une séquence inférieure relève toutes les surfaces suivantes et déplace leurs changements, pas seulement les zones où la couleur inférieure reste visible.
 
 La réinitialisation des **Épaisseurs des couleurs** trie du sombre au clair selon la luminance et attribue les épaisseurs minimales. Elle diffère de celle des **Paramètres d’impression 3D**, qui modifie aussi les paramètres physiques mais conserve l’ordre.
 

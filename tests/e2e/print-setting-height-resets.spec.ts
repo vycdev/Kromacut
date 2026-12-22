@@ -186,3 +186,20 @@ test('@smoke StrictMode replay keeps saved color heights on their colors (#182)'
         await server.close();
     }
 });
+
+test('@smoke a typed color height snaps to whole layers', async ({ page }) => {
+    const { firstHeight, secondHeight } = await openTwoColorImage(page);
+    const fields = page.getByRole('spinbutton', { name: /^Height of #/ });
+    // The first color counts from the 0.20 mm first layer, the others from zero.
+    await fields.nth(0).fill('0,46');
+    await fields.nth(0).press('Enter');
+    await expect(fields.nth(0)).toHaveValue('0.44');
+    await expect(firstHeight).toHaveAttribute('aria-valuenow', '0.44');
+    await fields.nth(1).fill('0.46');
+    await fields.nth(1).press('Tab');
+    await expect(fields.nth(1)).toHaveValue('0.48');
+    await expect(secondHeight).toHaveAttribute('aria-valuenow', '0.48');
+    await fields.nth(1).fill('9');
+    await fields.nth(1).press('Escape');
+    await expect(fields.nth(1)).toHaveValue('0.48');
+});

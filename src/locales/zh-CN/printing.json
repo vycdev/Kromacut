@@ -405,7 +405,8 @@
         "reorderColorDragHandle": "颜色排序拖动手柄",
         "dragToReorder": "拖动以调整顺序",
         "colorSwatch": "色块：{{hex}}",
-        "heightSlider": "{{hex}} 的高度"
+        "heightSlider": "{{hex}} 的高度",
+        "typeHeight": "{{hex}} 的高度（mm）"
     },
     "runtime": {
         "preparingMeshInputs": "正在准备网格输入",

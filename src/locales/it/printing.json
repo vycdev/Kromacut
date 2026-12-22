@@ -439,7 +439,8 @@
     "reorderColorDragHandle": "Riordina colore — maniglia di trascinamento",
     "dragToReorder": "Trascina per riordinare",
     "colorSwatch": "Campione colore: {{hex}}",
-    "heightSlider": "Altezza di {{hex}}"
+    "heightSlider": "Altezza di {{hex}}",
+    "typeHeight": "Altezza di {{hex}} in mm"
   },
   "runtime": {
     "preparingMeshInputs": "Preparazione dei dati per la mesh",

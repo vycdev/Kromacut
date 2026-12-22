@@ -439,7 +439,8 @@
     "reorderColorDragHandle": "Reordonează culoarea — mâner de tragere",
     "dragToReorder": "Trage pentru reordonare",
     "colorSwatch": "Mostră de culoare: {{hex}}",
-    "heightSlider": "Înălțimea pentru {{hex}}"
+    "heightSlider": "Înălțimea pentru {{hex}}",
+    "typeHeight": "Înălțimea pentru {{hex}} în mm"
   },
   "runtime": {
     "preparingMeshInputs": "Se pregătesc datele geometriei",
