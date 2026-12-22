@@ -864,6 +864,8 @@ export default function ThreeDControls({
                   autoPaintResult ? (
                       <AutoPaintResults
                           result={autoPaintResult}
+                          imageCanvas={imageCanvas}
+                          printableImage={printableFeatureSimulation}
                           physicalLayerCount={autoPaintSliceData?.virtualSwatches.length}
                           autoPaintMaxHeight={autoPaintMaxHeight}
                           filaments={filaments}

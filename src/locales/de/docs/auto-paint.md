@@ -176,7 +176,7 @@ Bei gleichem Startwert behalten höhere heuristische Stufen das beste Ergebnis d
 
 ## Ergebnisansicht
 
-Nach der Berechnung der Autofärbung zeigt der rechte Bereich einen Umschalter **3D-Modell** / **Ergebnisse**. **Ergebnisse** öffnet sich, sobald zum ersten Mal Ergebnisse vorliegen, und jedes **3D-Modell erstellen** wechselt zurück zu **3D-Modell**. Eine Neuberechnung behält die gewählte Ansicht bei. Auf Smartphones füllen die **Ergebnisse** den Bildschirm und öffnen sich nur, wenn du sie auswählst.
+Nach der Berechnung der Autofärbung zeigt der rechte Bereich einen Umschalter **3D-Modell** / **Ergebnisse**. **Ergebnisse** öffnet sich, sobald zum ersten Mal Ergebnisse vorliegen, und jedes **3D-Modell erstellen** wechselt zurück zu **3D-Modell**. Eine Neuberechnung behält die gewählte Ansicht bei. Auf Smartphones füllen die **Ergebnisse** den Bildschirm und öffnen sich nur, wenn du sie auswählst. Oben stehen dein Bild und der vorhergesagte Druck; ziehe den Trenner, um beide zu vergleichen.
 
 | Abschnitt | Inhalt |
 | --------- | ------ |

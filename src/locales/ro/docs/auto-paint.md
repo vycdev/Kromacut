@@ -176,7 +176,7 @@ Pentru aceeași sămânță, nivelurile euristice mai înalte păstrează cel ma
 
 ## Vizualizarea rezultatelor
 
-După ce colorarea automată termină calculul, panoul din dreapta afișează un comutator **Model 3D** / **Rezultate**. **Rezultate** se deschide prima dată când apar rezultatele, iar fiecare **Generează modelul 3D** revine la **Model 3D**. Recalcularea păstrează vizualizarea aleasă. Pe telefoane, **Rezultate** ocupă tot ecranul și se deschid doar când le alegi.
+După ce colorarea automată termină calculul, panoul din dreapta afișează un comutator **Model 3D** / **Rezultate**. **Rezultate** se deschide prima dată când apar rezultatele, iar fiecare **Generează modelul 3D** revine la **Model 3D**. Recalcularea păstrează vizualizarea aleasă. Pe telefoane, **Rezultate** ocupă tot ecranul și se deschid doar când le alegi. Încep cu imaginea ta și imprimarea prezisă; trage de separator ca să le compari.
 
 | Secțiune | Ce afișează |
 | -------- | ----------- |
