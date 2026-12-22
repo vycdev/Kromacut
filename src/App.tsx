@@ -757,10 +757,12 @@ function App(): React.ReactElement | null {
             return preview?.hasPendingTouchUps?.() ? preview : null;
         };
         if (!pendingPreview()) return false;
-        for (let wait = 0; wait < 300; wait++) {
+        // A stroke still being drawn is waited for as long as it takes; the image is not.
+        for (let wait = 0; wait < 300; ) {
             const preview = pendingPreview();
             if (preview) await settleTouchUpsBeforeCapture(preview);
             else if (settledRef.current?.imageReady) break;
+            else wait++;
             await delay(16);
         }
         return true;
