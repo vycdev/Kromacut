@@ -579,10 +579,10 @@ function generateLegalPage(
         .join('');
     // Without JavaScript the list stays open; the app adds the phone toggle.
     const contents = `<nav class="privacy-contents" aria-label="On this page" data-open>
-        <p>On this page</p><ul>
+        <div class="privacy-contents-list"><p>On this page</p><ul>
             ${notice.sections.map((section) => `<li><a href="#${escapeHtml(section.id)}">${escapeHtml(section.title)}</a></li>`).join('')}
             <li><a href="#${kind}-contact-heading">${escapeHtml(notice.contactTitle)}</a></li>
-        </ul>
+        </ul></div>
     </nav>`;
 
     let html = template
