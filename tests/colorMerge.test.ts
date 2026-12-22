@@ -138,6 +138,13 @@ test('a touching limit keeps the same leaders as the full ranking', () => {
     assert.ok(all.length > 4);
     assert.deepEqual(touchingColors(data, width, height, pixels, BLUR, 4), all.slice(0, 4));
     assert.deepEqual(touchingColors(data, width, height, pixels, BLUR, 0), []);
+    // Colors asked for are added when they touch, and never twice.
+    const last = all[all.length - 1];
+    const also = [all[0].color, last.color, RED];
+    assert.deepEqual(touchingColors(data, width, height, pixels, BLUR, 4, also), [
+        ...all.slice(0, 4),
+        last,
+    ]);
 });
 
 test('touching ties sort like hex text: opaque first, then alpha variants', () => {

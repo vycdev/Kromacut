@@ -340,8 +340,7 @@ export const SwatchesPanel: React.FC<Props> = ({
                                 <SwatchMergePopover
                                     swatch={inspector.selected}
                                     share={inspector.selectedShare}
-                                    touching={inspector.touching}
-                                    closest={inspector.closest}
+                                    suggestions={inspector.suggestions}
                                     target={inspector.target}
                                     onTarget={inspector.setTarget}
                                     onRecolor={() => {
