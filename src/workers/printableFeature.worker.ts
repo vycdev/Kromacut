@@ -4,6 +4,7 @@ import {
 } from '../lib/printableFeatures.ts';
 import { workerErrorFields } from '../lib/messageError.ts';
 import type { MessageCode } from '../types';
+import type { ImportantArea } from '../lib/importantArea.ts';
 
 export interface PrintableFeatureWorkerRequest {
     id: number;
@@ -13,6 +14,7 @@ export interface PrintableFeatureWorkerRequest {
     pixelSizeMm: number;
     lineWidthMm: number;
     omitAtRiskPixels: boolean;
+    importantArea?: ImportantArea | null;
 }
 
 export interface PrintableFeatureWorkerResponse {

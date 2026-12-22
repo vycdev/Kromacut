@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/select';
 import { TabsContent } from '@/components/ui/tabs';
 import { InfoTip } from '@/components/ui/info-tip';
+import { Slider } from '@/components/ui/slider';
 import {
     MAX_SEPARATION_MAX_DELTA_E,
     MIN_SEPARATION_MAX_DELTA_E,
@@ -40,6 +41,8 @@ import {
     fillerSharePercent,
     formatFillerDelta,
 } from '../lib/fillerFilament';
+import { IMPORTANT_AREA_STRENGTH } from '../lib/importantArea';
+import { resultPredictionBasis } from '../lib/autoPaintResultSummary';
 import { effectiveBaseFilamentId } from '../lib/baseLayer';
 import { filamentDisplayName } from '../lib/filamentNames';
 import { useBuildSettings } from '../hooks/useBuildSettings';
@@ -208,6 +211,88 @@ function SelectRow({
                     ))}
                 </SelectContent>
             </Select>
+        </div>
+    );
+}
+
+/** The marked part of the 2D image: how strongly it counts, and the way to its 2D tool. */
+function ImportantAreaRow({
+    marked,
+    strength,
+    onStrengthChange,
+    onMark,
+    ignored,
+    onEnableEnhanced,
+}: {
+    marked: boolean;
+    strength: number;
+    onStrengthChange: (strength: number) => void;
+    onMark?: () => void;
+    /** The stack goes by brightness only, so marks would change nothing. */
+    ignored: boolean;
+    onEnableEnhanced: () => void;
+}) {
+    const { t } = useTranslation('printing');
+    // Every change plans again, so a drag counts once it ends.
+    const [draft, setDraft] = React.useState<number | null>(null);
+    const shown = draft ?? strength;
+    const action = marked ? t('autoPaintTab.editMarks') : t('autoPaintTab.markIn2d');
+    return (
+        <div className="space-y-1" data-testid="autopaint-important-area">
+            <div className="flex min-h-7 items-center gap-2">
+                <span className="w-28 shrink-0 text-xs text-muted-foreground">
+                    {t('autoPaintTab.importantArea')}
+                </span>
+                {marked && (
+                    <>
+                        <Slider
+                            value={[shown]}
+                            min={IMPORTANT_AREA_STRENGTH.min}
+                            max={IMPORTANT_AREA_STRENGTH.max}
+                            step={IMPORTANT_AREA_STRENGTH.step}
+                            onValueChange={([value]) => setDraft(value)}
+                            onValueCommit={([value]) => {
+                                setDraft(null);
+                                onStrengthChange(value);
+                            }}
+                            disabled={ignored}
+                            aria-label={t('autoPaintTab.importantAreaStrength')}
+                            className="min-w-8 flex-1 cursor-pointer"
+                        />
+                        <span className="w-8 shrink-0 text-right text-xs tabular-nums">
+                            {shown}%
+                        </span>
+                    </>
+                )}
+                <Button
+                    type="button"
+                    variant="outline"
+                    className={`h-7 px-2 text-xs ${marked ? 'shrink-0' : 'flex-1'}`}
+                    aria-label={`${action}: ${t('autoPaintTab.importantArea')}`}
+                    disabled={!onMark}
+                    onClick={onMark}
+                    data-testid="autopaint-mark-area"
+                >
+                    {action}
+                </Button>
+            </div>
+            {marked && ignored && (
+                <div
+                    className="flex items-center gap-2 text-[11px] text-muted-foreground"
+                    data-testid="autopaint-important-area-ignored"
+                >
+                    <span className="min-w-0 flex-1">{t('autoPaintTab.importantAreaIgnored')}</span>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="h-7 shrink-0 px-2 text-xs"
+                        aria-label={t('autoPaintResults.turnOnEnhanced')}
+                        onClick={onEnableEnhanced}
+                    >
+                        {t('autoPaintResults.turnOn')}
+                    </Button>
+                </div>
+            )}
         </div>
     );
 }
@@ -526,6 +611,10 @@ interface AutoPaintTabProps {
     printableFeatureSimulation?: PrintableFeatureSimulation;
     printableFeatureIsComputing?: boolean;
     filteredCount: number;
+    /** Part of the 2D image is marked as important. */
+    hasImportantArea?: boolean;
+    /** Opens the 2D tool that marks it. */
+    onMarkImportantArea?: () => void;
     paletteProofImageCanvas: HTMLCanvasElement | null;
     regionStacksNotice?: string;
     multiHeadNotice?: string;
@@ -553,6 +642,8 @@ export default function AutoPaintTab({
     printableFeatureSimulation,
     printableFeatureIsComputing = false,
     filteredCount,
+    hasImportantArea = false,
+    onMarkImportantArea,
     paletteProofImageCanvas,
     regionStacksNotice,
     multiHeadNotice,
@@ -583,6 +674,7 @@ export default function AutoPaintTab({
         optimizerAlgorithm,
         optimizerSeed,
         regionWeightingMode,
+        importantAreaStrength,
         multiHeadMode,
         multiHeadCount,
         multiHeadSearchDepth,
@@ -608,6 +700,7 @@ export default function AutoPaintTab({
         setOptimizerAlgorithm,
         setOptimizerSeed,
         setRegionWeightingMode,
+        setImportantAreaStrength,
         setMultiHeadMode,
         setMultiHeadCount,
         setMultiHeadSearchDepth,
@@ -626,6 +719,13 @@ export default function AutoPaintTab({
         handleLoadProfile,
         importCommunityProfile,
     } = profileManager;
+    const marksIgnored =
+        resultPredictionBasis({
+            enhancedColorMatch,
+            multiHeadActive: multiHeadMode && !flatPaint,
+            regionStacks,
+        }) === 'brightness';
+    const optimizerGroup = `space-y-2 transition-opacity ${enhancedColorMatch ? 'opacity-100' : DIMMED}`;
     const { t, i18n } = useTranslation('printing');
     const about = (setting: string) => t('autoPaintTab.aboutSetting', { setting });
 
@@ -1348,11 +1448,11 @@ export default function AutoPaintTab({
                             </div>
 
                             {/* Optimizer Settings */}
-                            <div
-                                className={`space-y-2 transition-opacity ${enhancedColorMatch ? 'opacity-100' : DIMMED}`}
-                            >
-                                <SectionLabel>{t('autoPaintTab.sectionOptimizer')}</SectionLabel>
-                                <div className="space-y-2">
+                            <div className="space-y-2">
+                                <div className={optimizerGroup}>
+                                    <SectionLabel>
+                                        {t('autoPaintTab.sectionOptimizer')}
+                                    </SectionLabel>
                                     <SelectRow
                                         compact
                                         id="optimizer-algorithm"
@@ -1397,6 +1497,18 @@ export default function AutoPaintTab({
                                             ['edge', t('autoPaintTab.edgeWeighted')],
                                         ]}
                                     />
+                                </div>
+                                <ImportantAreaRow
+                                    marked={hasImportantArea}
+                                    strength={importantAreaStrength}
+                                    onStrengthChange={setImportantAreaStrength}
+                                    onMark={
+                                        paletteProofImageCanvas ? onMarkImportantArea : undefined
+                                    }
+                                    ignored={marksIgnored}
+                                    onEnableEnhanced={() => setEnhancedColorMatch(true)}
+                                />
+                                <div className={optimizerGroup}>
                                     <SelectRow
                                         compact
                                         id="transition-opacity"

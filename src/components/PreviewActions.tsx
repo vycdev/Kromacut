@@ -4,12 +4,13 @@ import { HexColorPickerBody } from '@/components/ui/localized-color-picker';
 import { Button } from '@/components/ui/button';
 import { InfoTip } from '@/components/ui/info-tip';
 import { NumberInput } from '@/components/ui/input';
+import { SEGMENT_GROUP, segmentClass } from '@/components/ui/segmented';
 import { Slider } from '@/components/ui/slider';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import { TOOL_KEYS } from '../hooks/useCanvasShortcuts';
 import { ariaCommandKey, ariaRedoKeys } from '../lib/shortcutKeys';
-import { BRUSH_SIZE, TEXT_SIZE } from '../lib/touchup';
+import { BRUSH_SIZE, MARK_SIZE, TEXT_SIZE } from '../lib/touchup';
 import type { CropShape } from '../lib/cropBox';
 import type { HistoryRow } from '../lib/historyTimeline';
 import { CropToolOptions } from './CropToolOptions';
@@ -28,6 +29,7 @@ import {
     SlidersHorizontal,
     Grid2x2,
     Grid3x3,
+    Highlighter,
     Image as ImageIcon,
     Trash2,
     FileBox,
@@ -123,6 +125,14 @@ interface PreviewActionsProps {
     onTouchUpBrushSizeChange?: (size: number) => void;
     touchUpTextSize?: number;
     onTouchUpTextSizeChange?: (size: number) => void;
+    /** The mark tool's size, and whether it adds or removes marks. */
+    markSize?: number;
+    onMarkSizeChange?: (size: number) => void;
+    markErase?: boolean;
+    onMarkEraseChange?: (erase: boolean) => void;
+    /** Something is marked, so Clear has work to do. */
+    hasMarks?: boolean;
+    onClearMarks?: () => void;
     /** Current image palette for palette-aware color selection */
     paletteColors?: string[];
     /** 2D shape-edge tool shown after crop; one at a time, like the touch-up tools. */
@@ -432,7 +442,7 @@ function PixelSizeSlider({
                 step={1}
                 onValueChange={([v]) => onChange(v)}
                 aria-label={ariaLabel}
-                className="w-28 cursor-pointer"
+                className="w-28 min-w-8 cursor-pointer"
             />
             <div className="relative shrink-0">
                 <NumberInput
@@ -520,6 +530,12 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     onTouchUpBrushSizeChange,
     touchUpTextSize = 24,
     onTouchUpTextSizeChange,
+    markSize = MARK_SIZE.default,
+    onMarkSizeChange,
+    markErase = false,
+    onMarkEraseChange,
+    hasMarks = false,
+    onClearMarks,
     paletteColors = [],
     shapeEdgeTool = null,
     onShapeEdgeToolChange,
@@ -641,7 +657,14 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
         fill: t('previewActions.clickAColorRegionToFillIt'),
         text: t('previewActions.clickTheImageAndStartTyping'),
         picker: t('previewActions.clickTheImageToPickAColor'),
+        mark: t('previewActions.markHint'),
     };
+
+    // Marking has more controls in its row, so its hint needs more room.
+    const hintClasses =
+        touchUpTool === 'mark'
+            ? ['@min-[42rem]:inline', '@min-[42rem]:hidden']
+            : ['@min-[28rem]:inline', '@min-[28rem]:hidden'];
 
     // The buttons sit in one bar, split into groups by thin separators.
     const extras2d = mode === '2d' && hasImage;
@@ -794,6 +817,26 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                         'shape-edge-tool',
                         !imageAvailable,
                         onShapeEdgeToolChange
+                    ),
+            ],
+        ],
+        [
+            [
+                'mark',
+                showTouchUpTools &&
+                    renderToolButtons(
+                        [
+                            {
+                                value: 'mark',
+                                label: t('previewActions.markImportantArea'),
+                                icon: <Highlighter className="w-4 h-4" />,
+                                shortcut: TOOL_KEYS.mark,
+                            },
+                        ],
+                        touchUpTool,
+                        'touchup-tool',
+                        !imageAvailable,
+                        onTouchUpToolChange
                     ),
             ],
         ],
@@ -1102,14 +1145,82 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                                 onChange={onTouchUpTextSizeChange}
                             />
                         )}
-                        <span className="hidden text-xs text-muted-foreground @min-[28rem]:inline">
+                        {touchUpTool === 'mark' && (
+                            <>
+                                <div
+                                    role="group"
+                                    aria-label={t('previewActions.markImportantArea')}
+                                    className={cn('flex h-8 shrink-0 gap-0.5', SEGMENT_GROUP)}
+                                >
+                                    {[
+                                        {
+                                            erase: false,
+                                            label: t('previewActions.markPaint'),
+                                            Icon: Highlighter,
+                                        },
+                                        {
+                                            erase: true,
+                                            label: t('previewActions.markErase'),
+                                            Icon: Eraser,
+                                        },
+                                    ].map(({ erase, label, Icon }) => (
+                                        <button
+                                            key={label}
+                                            type="button"
+                                            aria-pressed={markErase === erase}
+                                            aria-label={label}
+                                            title={label}
+                                            data-testid={erase ? 'mark-erase' : 'mark-paint'}
+                                            onClick={() => onMarkEraseChange?.(erase)}
+                                            className={segmentClass(
+                                                markErase === erase,
+                                                'flex h-6 items-center gap-1.5 px-2 text-xs'
+                                            )}
+                                        >
+                                            <Icon className="h-3.5 w-3.5" aria-hidden />
+                                            <span className="hidden @min-[28rem]:inline">
+                                                {label}
+                                            </span>
+                                        </button>
+                                    ))}
+                                </div>
+                                {onMarkSizeChange && (
+                                    <PixelSizeSlider
+                                        value={markSize}
+                                        min={MARK_SIZE.min}
+                                        max={MARK_SIZE.max}
+                                        ariaLabel={t('previewActions.brushSize')}
+                                        onChange={onMarkSizeChange}
+                                    />
+                                )}
+                            </>
+                        )}
+                        <span
+                            className={cn('hidden text-xs text-muted-foreground', hintClasses[0])}
+                        >
                             {touchUpHints[touchUpTool]}
                         </span>
-                        <span className="flex @min-[28rem]:hidden">
+                        <span className={cn('flex', hintClasses[1])}>
                             <InfoTip key={touchUpTool} label={touchUpHints[touchUpTool]}>
                                 {touchUpHints[touchUpTool]}
                             </InfoTip>
                         </span>
+                        {touchUpTool === 'mark' && (
+                            <Button
+                                variant="outline"
+                                className="h-8 shrink-0 px-2 text-xs"
+                                title={t('previewActions.clearMarks')}
+                                aria-label={t('previewActions.clearMarks')}
+                                disabled={!hasMarks}
+                                onClick={onClearMarks}
+                                data-testid="mark-clear"
+                            >
+                                <Trash2 className="h-4 w-4 @min-[28rem]:hidden" aria-hidden />
+                                <span className="hidden @min-[28rem]:inline">
+                                    {t('previewActions.clearMarksShort')}
+                                </span>
+                            </Button>
+                        )}
                     </div>
                 </div>
             )}

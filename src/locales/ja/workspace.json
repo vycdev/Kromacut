@@ -304,6 +304,12 @@
         "clickAColorRegionToFillIt": "色の領域をクリックして塗りつぶす",
         "clickTheImageAndStartTyping": "画像をクリックして文字を入力",
         "clickTheImageToPickAColor": "画像をクリックして色を取得",
+        "markImportantArea": "重要な部分をマーク",
+        "markHint": "最も色を合わせたい部分をドラッグ",
+        "markPaint": "塗る",
+        "markErase": "消す",
+        "clearMarks": "すべてのマークを消去",
+        "clearMarksShort": "消去",
         "3dPreviewView": "3D プレビュー表示",
         "switchToPerspectiveCamera": "透視投影カメラに切り替え",
         "switchToOrthographicCamera": "平行投影カメラに切り替え",
@@ -607,6 +613,7 @@
             "eraser_other": "消しゴム {{count}} 回",
             "fill": "領域を塗りつぶし",
             "text": "文字を追加",
+            "mark": "重要な部分を変更",
             "touchUp": "ピクセルを修正",
             "edit": "画像を編集"
         },
@@ -629,6 +636,7 @@
             "eraser": "消しゴム",
             "fill": "塗りつぶし",
             "text": "文字",
+            "mark": "重要な部分",
             "touchUp": "修正"
         }
     },

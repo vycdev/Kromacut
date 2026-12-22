@@ -7,7 +7,10 @@ import {
     type AutoPaintResult,
     type Lab,
 } from './autoPaint.ts';
-import { resolveAppearanceRankModel, type ResolvedAppearancePrediction } from './appearanceModel.ts';
+import {
+    resolveAppearanceRankModel,
+    type ResolvedAppearancePrediction,
+} from './appearanceModel.ts';
 import type { AppearanceProfileV1 } from './appearanceProfile';
 import type { OptimizerDiagnosticEvent } from './optimizer';
 import type { FrontlitCalibrationDiagnostics } from './calibration';
@@ -47,6 +50,8 @@ export interface AutoPaintDiagnosticRunInputV1 {
         failOnSeparationError: boolean;
         /** Fixed base layer filament (#95); null is none. Absent in older recordings. */
         baseFilamentId?: string | null;
+        /** Present only when part of the image was marked as important. */
+        importantAreaStrength?: number;
     };
     appearanceProfile: AppearanceProfileV1 | null;
 }

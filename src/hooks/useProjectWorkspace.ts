@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { canvasToPngBlob } from './canvasTools';
 import { saveBlobToFile } from './saveBlobToFile';
 import { createImageCanvas, validateCanvasImageFile } from '../lib/imageCanvas';
+import { areaForSize, type ImportantArea } from '../lib/importantArea';
 import { messageCode } from '../lib/messageCode.ts';
 import {
     encodeProject,
@@ -17,6 +18,8 @@ interface Options {
     /** File name for a project without a name. */
     untitled: string;
     imageCanvas: HTMLCanvasElement | null;
+    /** The important area over the current image. */
+    importantArea: ImportantArea | null;
     captureSettings: () => ProjectState;
     /** The undo history to save, or undefined for none. */
     captureHistory: (imageBytes: number) => Promise<ProjectHistory | undefined>;
@@ -28,7 +31,8 @@ interface Options {
         src: string,
         canvas: HTMLCanvasElement,
         file: File,
-        history: ProjectHistory | undefined
+        history: ProjectHistory | undefined,
+        importantArea: ImportantArea | null
     ) => void;
     /** A save finished; `startedWith` is what `onSaveStart` returned. */
     onSaved?: (startedWith: unknown) => void;
@@ -50,6 +54,7 @@ export function useProjectWorkspace({
     blocked,
     untitled,
     imageCanvas,
+    importantArea,
     captureSettings,
     captureHistory,
     cancelImport,
@@ -72,7 +77,8 @@ export function useProjectWorkspace({
         if (!image) throw new Error('image');
         await inspectProjectImage(image);
         const history = await captureHistory(image.size);
-        return { state, image, ...(history ? { history } : {}) };
+        const area = areaForSize(importantArea, imageCanvas);
+        return { state, image, ...(area ? { area } : {}), ...(history ? { history } : {}) };
     };
 
     /** Saves the project to a file the user picks. False when they cancel. */
@@ -99,7 +105,7 @@ export function useProjectWorkspace({
         return !!saved;
     };
 
-    const restore = async ({ state, image, history }: ProjectFile) => {
+    const restore = async ({ state, image, history, area }: ProjectFile) => {
         if (blocked || inFlight.current) throw new Error('busy');
         inFlight.current = true;
         onRestoringChange(true);
@@ -111,7 +117,14 @@ export function useProjectWorkspace({
             let canvas: HTMLCanvasElement | undefined;
             try {
                 canvas = createImageCanvas(decoded.image);
-                commit(state, decoded.url, canvas, decoded.sourceFile, history);
+                commit(
+                    state,
+                    decoded.url,
+                    canvas,
+                    decoded.sourceFile,
+                    history,
+                    areaForSize(area, canvas)
+                );
                 setName(state.name);
             } catch (error) {
                 URL.revokeObjectURL(decoded.url);

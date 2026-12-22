@@ -10,12 +10,16 @@ import {
     cropPixels,
     discardPendingStep,
     historyStepFor,
+    importantAreaAt,
+    importantAreaOf,
+    isMarkStep,
     isPendingStep,
     knownChecksum,
     moveHistoryStepSource,
     pendingStep,
     pixelChecksum,
     recordHistoryStep,
+    recordImportantArea,
     rememberChecksum,
     textTouchUpFor,
     type StepDescriptor,
@@ -73,6 +77,7 @@ function toProjectStep(step: StepDescriptor, checksum: string): ProjectStep {
         image: step.image,
         checksum,
         ...(step.text ? { text: step.text } : {}),
+        ...(step.mark ? { mark: true } : {}),
     };
 }
 
@@ -84,6 +89,7 @@ function toDescriptor(step: Exclude<ProjectStep, { kind: 'image' }>): StepDescri
         y: step.y,
         image: step.image,
         ...(step.text ? { text: step.text } : {}),
+        ...(step.mark ? { mark: true } : {}),
     };
 }
 
@@ -190,6 +196,7 @@ export function useProjectHistory({
                             throw error;
                         }
                         recordHistoryStep(url, previous, entry.step);
+                        recordImportantArea(url, importantAreaOf(id));
                         if (actual !== entry.checksum) mismatch = true;
                         rebuilt.set(id, url);
                     } catch (error) {
@@ -319,7 +326,7 @@ export function useProjectHistory({
     );
 
     /** How `src` is saved, given the step before it (null: it starts the undo side). */
-    const describe = useCallback(
+    const describePixels = useCallback(
         async (src: string, previous: string | null): Promise<ProjectStep> => {
             if (previous === null) return { kind: 'image', image: await pngOf(src) };
             const waiting = pendingStep(src);
@@ -366,6 +373,7 @@ export function useProjectHistory({
                     y: bounds.y,
                     image,
                     ...(text ? { text } : {}),
+                    ...(isMarkStep(src) ? { mark: true } : {}),
                 };
                 recordHistoryStep(src, previous, step);
                 return toProjectStep(step, checksum);
@@ -377,6 +385,16 @@ export function useProjectHistory({
         [checksumOf, loadCanvas, pngOf]
     );
 
+    /** How `src` is saved, with the important area over it. */
+    const describe = useCallback(
+        async (src: string, previous: string | null): Promise<ProjectStep> => {
+            const step = await describePixels(src, previous);
+            const area = importantAreaOf(src);
+            return area ? { ...step, area } : step;
+        },
+        [describePixels]
+    );
+
     /**
      * The history to save with a project whose current image takes `imageBytes`, or undefined
      * when there is none. When the steps don't fit the file, the farthest are left out,
@@ -386,6 +404,8 @@ export function useProjectHistory({
         async (imageBytes: number): Promise<ProjectHistory | undefined> => {
             const { imageSrc: current, future: redoSteps } = latest.current;
             if (!current) return undefined;
+            // Strokes that landed together leave steps whose area was not worked out yet.
+            const currentArea = importantAreaAt([...latest.current.past, current]);
             let kept = latest.current.past.slice(-MAX_PROJECT_HISTORY);
             /**
              * The undo side as saved. Its oldest step is saved whole, so it needs pixels (a
@@ -443,7 +463,7 @@ export function useProjectHistory({
             let trimPast = pastSteps.length >= futureSteps.length;
             while (
                 (pastSteps.length || futureSteps.length) &&
-                !projectHistoryFits(history(), imageBytes)
+                !projectHistoryFits(history(), imageBytes, currentArea)
             ) {
                 if ((trimPast && pastSteps.length) || !futureSteps.length) {
                     kept = kept.slice(1);
@@ -465,15 +485,18 @@ export function useProjectHistory({
     const adoptHistory = useCallback((history: ProjectHistory | undefined, currentSrc: string) => {
         const created: string[] = [];
         const entry = (step: ProjectStep) => {
+            const id = entryFor(step);
+            recordImportantArea(id, step.area ?? null);
+            created.push(id);
+            return id;
+        };
+        const entryFor = (step: ProjectStep) => {
             if (step.kind === 'image') {
                 const url = createHistoryImageUrl(step.image);
                 if (step.checksum) rememberChecksum(url, step.checksum);
-                created.push(url);
                 return url;
             }
-            const id = createPendingStep(toDescriptor(step), step.checksum);
-            created.push(id);
-            return id;
+            return createPendingStep(toDescriptor(step), step.checksum);
         };
         const pastEntries = history?.past.map(entry) ?? [];
         const futureEntries = (history?.future.map(entry) ?? []).reverse();

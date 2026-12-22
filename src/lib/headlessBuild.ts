@@ -26,7 +26,7 @@ import type { AppearanceProfileV1 } from './appearanceProfile.ts';
 import {
     printableSwatchesFromSimulation,
     runAutoPaint,
-    weightAutoPaintImageSwatches,
+    importantAreaImageSwatches,
     type RegionWeightingMode,
 } from './autoPaintInputs.ts';
 import { reconcileColorOrder } from './colorOrder.ts';
@@ -59,6 +59,7 @@ import {
 } from './printInstructionSettings.ts';
 import type { PrintInstructionsTranslator, SwapEntry } from './swapPlan.ts';
 import { DEFAULT_BUILD_SETTINGS } from './buildSettings.ts';
+import type { ImportantArea } from './importantArea.ts';
 
 export interface HeadlessPrintSettings {
     layerHeight: number;
@@ -88,6 +89,8 @@ export interface HeadlessAutoPaintSettings {
     optimizerAlgorithm: 'fast' | 'balanced' | 'thorough' | 'deep' | 'exact';
     optimizerSeed?: number;
     regionWeightingMode: RegionWeightingMode;
+    /** Share of the whole weight a marked important area gets, in percent. */
+    importantAreaStrength: number;
     multiHeadMode: boolean;
     multiHeadCount: number;
     multiHeadSearchDepth: 'fast' | 'balanced' | 'thorough';
@@ -121,6 +124,7 @@ export const DEFAULT_HEADLESS_AUTO_PAINT: HeadlessAutoPaintSettings = {
     regionStacksMaxFilaments: DEFAULT_BUILD_SETTINGS.regionStacksMaxFilaments,
     optimizerAlgorithm: DEFAULT_BUILD_SETTINGS.optimizerAlgorithm,
     regionWeightingMode: DEFAULT_BUILD_SETTINGS.regionWeightingMode,
+    importantAreaStrength: DEFAULT_BUILD_SETTINGS.importantAreaStrength,
     multiHeadMode: DEFAULT_BUILD_SETTINGS.multiHeadMode,
     multiHeadCount: DEFAULT_BUILD_SETTINGS.multiHeadCount,
     multiHeadSearchDepth: DEFAULT_BUILD_SETTINGS.multiHeadSearchDepth,
@@ -188,6 +192,8 @@ export interface AutoPaintPlanRequest {
     appearance?: AppearanceProfileV1;
     print: HeadlessPrintSettings;
     autoPaint: HeadlessAutoPaintSettings;
+    /** The marked part of the image, if any. */
+    importantArea?: ImportantArea | null;
     onOptimizerProgress?: (iteration: number, total: number, bestScore: number) => void;
 }
 
@@ -219,15 +225,18 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
         pixelSizeMm: print.pixelSize,
         lineWidthMm: autoPaint.ditherLineWidth,
         omitAtRiskPixels: autoPaint.omitAtRiskPixels,
+        importantArea: request.importantArea,
     });
     const printableSwatches = printableSwatchesFromSimulation(simulation, filtered);
-    const imageSwatches = weightAutoPaintImageSwatches(
+    const { imageSwatches, importantArea } = importantAreaImageSwatches(
         printableSwatches,
-        autoPaint.regionWeightingMode
+        autoPaint.regionWeightingMode,
+        autoPaint.importantAreaStrength
     );
     const { result } = runAutoPaint({
         filaments,
         imageSwatches,
+        ...(importantArea && { importantArea }),
         layerHeight: print.layerHeight,
         firstLayerHeight: print.slicerFirstLayerHeight,
         maxHeight: autoPaint.maxHeight,
@@ -292,6 +301,7 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
             alignment: autoPaint.flatPaint ? 'top' : 'bottom',
             maxFilamentsPerLayer: autoPaint.regionStacksMaxFilaments,
             imageSwatches,
+            ...(importantArea && { weighBySwatches: true }),
             pixelCount: simulation.width * simulation.height,
         });
         if (!regionStackPlan) {
@@ -322,6 +332,7 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
             optimizerAlgorithm: autoPaint.optimizerAlgorithm,
             optimizerSeed: autoPaint.optimizerSeed,
             regionWeightingMode: autoPaint.regionWeightingMode,
+            importantAreaStrength: autoPaint.importantAreaStrength,
             layerHeight: print.layerHeight,
             slicerFirstLayerHeight: print.slicerFirstLayerHeight,
             pixelSize: print.pixelSize,

@@ -308,6 +308,12 @@
     "clickAColorRegionToFillIt": "Haz clic en una zona de color para rellenarla",
     "clickTheImageAndStartTyping": "Haz clic en la imagen y empieza a escribir",
     "clickTheImageToPickAColor": "Haz clic en la imagen para tomar un color",
+    "markImportantArea": "Marcar zona importante",
+    "markHint": "Arrastra sobre lo que deba coincidir mejor",
+    "markPaint": "Pintar",
+    "markErase": "Borrar",
+    "clearMarks": "Quitar todas las marcas",
+    "clearMarksShort": "Quitar",
     "3dPreviewView": "Modo de vista previa 3D",
     "switchToPerspectiveCamera": "Cambiar a cámara en perspectiva",
     "switchToOrthographicCamera": "Cambiar a cámara ortográfica",
@@ -623,6 +629,7 @@
       "eraser_other": "{{count}} trazos de borrador",
       "fill": "Área rellenada",
       "text": "Texto añadido",
+      "mark": "Zona importante modificada",
       "touchUp": "Píxeles retocados",
       "edit": "Imagen editada"
     },
@@ -645,6 +652,7 @@
       "eraser": "Trazo de borrador",
       "fill": "Relleno",
       "text": "Texto",
+      "mark": "Zona importante",
       "touchUp": "Retoque"
     }
   },

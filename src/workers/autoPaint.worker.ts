@@ -10,7 +10,11 @@ import type { AutoPaintImageSwatch, AutoPaintResult } from '../lib/autoPaint';
 import type { AutoPaintRepeatLimit, Filament } from '../types';
 import type { OptimizerOptions } from '../lib/optimizer';
 import { type AppearanceProfileV1 } from '../lib/appearanceProfile';
-import { fitAutoPaintAppearanceModel, generateAutoPaintLayers } from '../lib/autoPaintInputs';
+import {
+    fitAutoPaintAppearanceModel,
+    generateAutoPaintLayers,
+    type ImportantAreaTargets,
+} from '../lib/autoPaintInputs';
 import {
     buildAutoPaintDiagnosticRunResult,
     type AutoPaintDiagnosticRunResultV1,
@@ -26,6 +30,10 @@ export interface AutoPaintWorkerRequest {
     id: number;
     filaments: Filament[];
     imageSwatches: AutoPaintImageSwatch[];
+    /** Set when part of the image is marked as important. */
+    importantArea?: ImportantAreaTargets;
+    /** The plan without the marks, when an earlier request already made it. */
+    plainResult?: AutoPaintResult;
     layerHeight: number;
     firstLayerHeight: number;
     maxHeight?: number;
@@ -45,6 +53,8 @@ export interface AutoPaintWorkerRequest {
 interface AutoPaintWorkerResult {
     id: number;
     result?: AutoPaintResult;
+    /** The plan without the important area's marks, for the next request to reuse. */
+    plainResult?: AutoPaintResult;
     /** Shares the result object in the same structured clone to avoid a second large message. */
     diagnosticResult?: AutoPaintDiagnosticRunResultV1;
     error?: string;
@@ -134,7 +144,7 @@ self.onmessage = (e: MessageEvent<AutoPaintWorkerRequest>) => {
         }
         const optimizerEvents: OptimizerDiagnosticEvent[] = [];
         const generationStartedAt = performance.now();
-        const result = generateAutoPaintLayers(
+        const { result, plainResult } = generateAutoPaintLayers(
             {
                 ...req,
                 appearance,
@@ -169,7 +179,12 @@ self.onmessage = (e: MessageEvent<AutoPaintWorkerRequest>) => {
         }
 
         reportProgress(1, 1, result.optimizerMetadata?.score ?? Infinity);
-        const response: AutoPaintWorkerResult = { id: req.id, result, diagnosticResult };
+        const response: AutoPaintWorkerResult = {
+            id: req.id,
+            result,
+            plainResult: req.plainResult ? undefined : plainResult,
+            diagnosticResult,
+        };
         self.postMessage(response);
     } catch (err) {
         const response: AutoPaintWorkerResult = {

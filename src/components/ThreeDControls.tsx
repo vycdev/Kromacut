@@ -47,6 +47,7 @@ import { scrollToTopWithin } from '../lib/scrollWithin';
 import { resultPredictionBasis } from '../lib/autoPaintResultSummary';
 import type { CalibrationSurface } from './FilamentCalibrationDialog';
 import type { ImageDimensions } from '../types/workspace';
+import type { ImportantArea } from '../lib/importantArea';
 import { concealPrintableFeatureBuffers } from '../lib/printableFeatures.ts';
 import {
     createBuildRevision,
@@ -66,6 +67,10 @@ interface ThreeDControlsProps {
     imageSrc: string | null;
     imageCanvas: HTMLCanvasElement | null;
     imageDimensions: ImageDimensions | null;
+    /** The part of the image marked as important. */
+    importantArea?: ImportantArea | null;
+    /** Opens the 2D tool that marks the important area. */
+    onMarkImportantArea?: () => void;
     /** Snapshot of the settings used for the model currently built in the preview/export pane. */
     builtState?: ThreeDControlsStateShape | null;
     /** What the built model's filler does, as the preview reported it. */
@@ -127,6 +132,8 @@ export default function ThreeDControls({
     imageSrc,
     imageCanvas,
     imageDimensions,
+    importantArea = null,
+    onMarkImportantArea,
     builtState = null,
     builtFillerSummary = null,
     onChange,
@@ -179,6 +186,7 @@ export default function ThreeDControls({
         optimizerAlgorithm,
         optimizerSeed,
         regionWeightingMode,
+        importantAreaStrength,
         multiHeadMode,
     } = settings;
     const { setFilaments, addFilamentWithProps } = actions;
@@ -295,6 +303,7 @@ export default function ThreeDControls({
         pixelSizeMm: pixelSize,
         lineWidthMm: ditherLineWidth,
         omitAtRiskPixels,
+        importantArea,
     });
 
     // --- Auto-paint (runs in Web Worker to avoid blocking the UI) ---
@@ -327,6 +336,7 @@ export default function ThreeDControls({
         optimizerAlgorithm,
         optimizerSeed,
         regionWeightingMode,
+        importantAreaStrength,
         baseFilamentId: effectiveBaseId,
         appearance: profileManager.appearance,
     });
@@ -625,6 +635,7 @@ export default function ThreeDControls({
                 alignment: flatPaint ? 'top' : 'bottom',
                 maxFilamentsPerLayer: regionStacksMaxFilaments,
                 imageSwatches: autoPaintImageSwatches,
+                ...(autoPaintResult.importantArea && { weighBySwatches: true }),
                 pixelCount: printableFeatureSimulation
                     ? printableFeatureSimulation.width * printableFeatureSimulation.height
                     : undefined,
@@ -1064,6 +1075,8 @@ export default function ThreeDControls({
                     printableFeatureSimulation={printableFeatureSimulation}
                     printableFeatureIsComputing={isPrintableFeatureComputing}
                     filteredCount={printableSwatches.length}
+                    hasImportantArea={!!importantArea}
+                    onMarkImportantArea={onMarkImportantArea}
                     paletteProofImageCanvas={imageCanvas}
                     regionStacksNotice={
                         regionStacksNotice ? t('autoPaintTab.regionStacksFallback') : undefined

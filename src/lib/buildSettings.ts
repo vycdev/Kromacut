@@ -21,6 +21,7 @@ import {
 } from './printSettingsStorage.ts';
 import { normalizeFillerFilamentId } from './fillerFilament.ts';
 import { normalizeBaseFilamentId } from './baseLayer.ts';
+import { IMPORTANT_AREA_STRENGTH } from './importantArea.ts';
 import {
     migrateLegacyFilamentsTd,
     repairDuplicateFilamentIds,
@@ -38,8 +39,14 @@ export const BUILD_SETTING_NUMBER_BOUNDS = {
     multiHeadCount: [2, 8],
     // MIN/MAX_MAX_FILAMENTS_PER_LAYER in regionStacks.ts; a unit test keeps them in step.
     regionStacksMaxFilaments: [2, 16],
+    importantAreaStrength: [IMPORTANT_AREA_STRENGTH.min, IMPORTANT_AREA_STRENGTH.max],
 } as const;
-const INTEGER_SETTINGS = new Set(['optimizerSeed', 'multiHeadCount', 'regionStacksMaxFilaments']);
+const INTEGER_SETTINGS = new Set([
+    'optimizerSeed',
+    'multiHeadCount',
+    'regionStacksMaxFilaments',
+    'importantAreaStrength',
+]);
 
 export const BUILD_SETTING_TOGGLES = [
     'enhancedColorMatch',
@@ -72,6 +79,7 @@ export const STORED_BUILD_SETTING_KEYS = [
     'optimizerAlgorithm',
     'optimizerSeed',
     'regionWeightingMode',
+    'importantAreaStrength',
     'enhancedColorMatch',
     'preserveSeparation',
     'separationMaxDeltaE',
@@ -223,6 +231,7 @@ export const DEFAULT_BUILD_SETTINGS: Readonly<BuildSettings> = Object.freeze({
     // Unset picks a fresh seed for each run.
     optimizerSeed: undefined,
     regionWeightingMode: 'uniform',
+    importantAreaStrength: IMPORTANT_AREA_STRENGTH.default,
     multiHeadMode: false,
     multiHeadCount: 4,
     multiHeadSearchDepth: 'balanced',
@@ -254,6 +263,7 @@ export const DEFAULT_AUTO_PAINT_SETTINGS = {
     regionStacks: DEFAULT_BUILD_SETTINGS.regionStacks,
     regionStacksMaxFilaments: DEFAULT_BUILD_SETTINGS.regionStacksMaxFilaments,
     optimizerAlgorithm: DEFAULT_BUILD_SETTINGS.optimizerAlgorithm,
+    importantAreaStrength: DEFAULT_BUILD_SETTINGS.importantAreaStrength,
     multiHeadMode: DEFAULT_BUILD_SETTINGS.multiHeadMode,
     multiHeadCount: DEFAULT_BUILD_SETTINGS.multiHeadCount,
     multiHeadSearchDepth: DEFAULT_BUILD_SETTINGS.multiHeadSearchDepth,
@@ -310,6 +320,7 @@ export function createBuildSettings(
         optimizerAlgorithm: saved?.optimizerAlgorithm ?? defaults.optimizerAlgorithm,
         optimizerSeed: saved?.optimizerSeed,
         regionWeightingMode: saved?.regionWeightingMode ?? defaults.regionWeightingMode,
+        importantAreaStrength: saved?.importantAreaStrength ?? defaults.importantAreaStrength,
         multiHeadMode,
         multiHeadCount: saved?.multiHeadCount ?? defaults.multiHeadCount,
         multiHeadSearchDepth: saved?.multiHeadSearchDepth ?? defaults.multiHeadSearchDepth,

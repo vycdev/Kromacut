@@ -308,6 +308,12 @@
     "clickAColorRegionToFillIt": "Apasă pe o regiune de culoare pentru a o umple",
     "clickTheImageAndStartTyping": "Apasă pe imagine și începe să scrii",
     "clickTheImageToPickAColor": "Apasă pe imagine pentru a prelua o culoare",
+    "markImportantArea": "Marchează zona importantă",
+    "markHint": "Trage peste ce trebuie să se potrivească cel mai bine",
+    "markPaint": "Pictează",
+    "markErase": "Șterge",
+    "clearMarks": "Elimină toate marcajele",
+    "clearMarksShort": "Elimină",
     "3dPreviewView": "Modul previzualizării 3D",
     "switchToPerspectiveCamera": "Treci la camera în perspectivă",
     "switchToOrthographicCamera": "Treci la camera ortografică",
@@ -623,6 +629,7 @@
       "eraser_other": "{{count}} de treceri cu radiera",
       "fill": "Zonă umplută",
       "text": "Text adăugat",
+      "mark": "Zona importantă a fost modificată",
       "touchUp": "Pixeli retușați",
       "edit": "Imagine editată"
     },
@@ -645,6 +652,7 @@
       "eraser": "Trecere cu radiera",
       "fill": "Umplere",
       "text": "Text",
+      "mark": "Zonă importantă",
       "touchUp": "Retuș"
     }
   },

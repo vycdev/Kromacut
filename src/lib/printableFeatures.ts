@@ -1,5 +1,6 @@
 import { createCenterEdgeWeight } from './regionWeighting.ts';
 import { MessageError } from './messageError.ts';
+import { areaForSize, countMarkedColors, type ImportantArea } from './importantArea.ts';
 
 /** Image-space detail warnings; neither value means the pixel must be removed. */
 export const PRINTABLE_FEATURE_NEIGHBOR_TAKEOVER = 1;
@@ -10,6 +11,8 @@ export interface PrintableFeatureColorStat {
     count: number;
     centerWeight: number;
     edgeWeight: number;
+    /** Pixels inside the important area; set only when one is marked. */
+    markedCount?: number;
 }
 
 export interface PrintableFeatureDiagnostics {
@@ -71,6 +74,8 @@ interface PrintableFeatureOptions {
      * that also needs the mask computes it once.
      */
     coreMask?: Uint8Array;
+    /** The marked part of this image, to count each color inside it. */
+    importantArea?: ImportantArea | null;
 }
 
 function sameRgb(data: Uint8ClampedArray, firstPixel: number, secondPixel: number): boolean {
@@ -480,9 +485,15 @@ export function simulatePrintableFeatures(
         }
     }
 
+    const marked = areaForSize(options.importantArea, options);
+    const markedCounts = marked && countMarkedColors(output, marked);
     const colorStats = [...stats.entries()]
         .sort(([left], [right]) => left - right)
-        .map(([key, stat]) => ({ hex: keyToHex(key), ...stat }));
+        .map(([key, stat]) => ({
+            hex: keyToHex(key),
+            ...stat,
+            ...(markedCounts ? { markedCount: markedCounts.get(key) ?? 0 } : {}),
+        }));
     const printableColors = new Set(stats.keys());
     let lostColorCount = 0;
     for (const color of sourceColors) {

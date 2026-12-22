@@ -34,7 +34,11 @@ export function sameBuildRequest(built: BuildSettings, current: BuildSettings): 
     const same = (key: keyof BuildSettings) => built[key] === current[key];
     return (
         SHARED_KEYS.every(same) &&
-        (current.paintMode !== 'autopaint' || AUTO_PAINT_KEYS.every(same))
+        (current.paintMode !== 'autopaint' ||
+            (AUTO_PAINT_KEYS.every(same) &&
+                // These route by the marked area's weight even when the shared stack is unchanged.
+                (!(current.regionStacks || current.multiHeadMode) ||
+                    same('importantAreaStrength'))))
     );
 }
 

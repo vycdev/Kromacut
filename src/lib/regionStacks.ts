@@ -115,7 +115,12 @@ export interface RegionStackPlanOptions {
      * (zero regional weight) still get their own stack instead of borrowing
      * the nearest planned color's.
      */
-    imageSwatches?: readonly { hex: string }[];
+    imageSwatches?: readonly { hex: string; count?: number }[];
+    /**
+     * Weigh the targets by `imageSwatches` counts instead of the result's own, for an important
+     * area whose marks the shared stack was kept without.
+     */
+    weighBySwatches?: boolean;
     /** Pixels in the image; with large images fewer colors fit the mask budget. */
     pixelCount?: number;
 }
@@ -416,10 +421,16 @@ export function planRegionStacks(options: RegionStackPlanOptions): RegionStackPl
     const separationLimit = stack.settings.separationMaxDeltaE;
     const sharedLayerCount = (height: number) =>
         Math.min(stack.layers.length, Math.max(1, layersAtHeight(height)));
+    const swatchWeights = options.weighBySwatches
+        ? new Map(options.imageSwatches?.map((swatch) => [rgbKey(swatch.hex), swatch.count ?? 1]))
+        : undefined;
     const targets: Target[] = stack.targetMappings.map((mapping) => ({
         hex: mapping.targetColor.hex,
         lab: { L: mapping.targetLab[0], a: mapping.targetLab[1], b: mapping.targetLab[2] },
-        weight: Math.max(0, mapping.usageWeight),
+        weight: Math.max(
+            0,
+            swatchWeights?.get(rgbKey(mapping.targetColor.hex)) ?? mapping.usageWeight
+        ),
         sharedLayerCount: sharedLayerCount(
             stack.palette[mapping.paletteIndex]?.height ?? mapping.projectedHeight
         ),

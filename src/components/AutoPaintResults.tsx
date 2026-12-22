@@ -976,6 +976,57 @@ function ResultsNavigation({ onNavigate }: { onNavigate: (id: string) => void })
     );
 }
 
+/** How close the marked part of the picture comes, and what the rest pays for it. */
+function ImportantAreaStat({ match }: { match: NonNullable<AutoPaintResult['importantArea']> }) {
+    const { t } = useTranslation('printing');
+    const show = (value: number | null | undefined) =>
+        value === null || value === undefined ? null : fixed(value, 1);
+    const cells = [
+        ['marked', t('autoPaintResults.areaMarked')],
+        ['rest', t('autoPaintResults.areaRest')],
+    ] as const;
+    const changed = cells.some(
+        ([key]) => match.before && show(match.before[key]) !== show(match.after[key])
+    );
+    return (
+        <div
+            className="overflow-hidden rounded-xl border border-border bg-card"
+            data-testid="autopaint-results-important-area"
+        >
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-3 pt-2 text-xs">
+                <h3 className="font-semibold">{t('autoPaintTab.importantArea')}</h3>
+                <span className="text-muted-foreground">
+                    {changed
+                        ? t('autoPaintResults.areaBeforeAfter')
+                        : t('autoPaintResults.kpiAverageDeltaE')}
+                </span>
+            </div>
+            <dl className="grid grid-cols-2">
+                {cells.map(([key, label]) => {
+                    const after = show(match.after[key]) ?? t('autoPaintResults.unknown');
+                    const before = changed ? show(match.before?.[key]) : null;
+                    return (
+                        <div
+                            key={key}
+                            className="flex flex-col-reverse border-border px-3 pb-2 pt-1 [&:not(:first-child)]:border-l"
+                        >
+                            <dt className="mt-0.5 text-xs text-muted-foreground">{label}</dt>
+                            <dd className="text-xl font-bold tabular-nums">
+                                {before !== null && (
+                                    <span className="font-normal text-muted-foreground">
+                                        {before} →{' '}
+                                    </span>
+                                )}
+                                {after}
+                            </dd>
+                        </div>
+                    );
+                })}
+            </dl>
+        </div>
+    );
+}
+
 /** Auto-paint results report shown in the right pane (M2 single-column layout, #122). */
 export default function AutoPaintResults({
     result,
@@ -1127,6 +1178,7 @@ export default function AutoPaintResults({
                                 </div>
                             ))}
                         </dl>
+                        {result.importantArea && <ImportantAreaStat match={result.importantArea} />}
                         {predictionBasis !== 'match' && (
                             <div
                                 className="flex items-center gap-2 rounded-xl border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"

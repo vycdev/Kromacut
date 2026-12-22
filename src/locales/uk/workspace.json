@@ -312,6 +312,12 @@
     "clickAColorRegionToFillIt": "Клацніть кольорову ділянку, щоб залити її",
     "clickTheImageAndStartTyping": "Клацніть зображення й почніть вводити текст",
     "clickTheImageToPickAColor": "Клацніть зображення, щоб вибрати колір",
+    "markImportantArea": "Позначити важливу ділянку",
+    "markHint": "Перетягніть по тому, що має збігатися найкраще",
+    "markPaint": "Малювати",
+    "markErase": "Стерти",
+    "clearMarks": "Прибрати всі позначки",
+    "clearMarksShort": "Прибрати",
     "3dPreviewView": "Вигляд 3D-перегляду",
     "switchToPerspectiveCamera": "Перемкнути на перспективну камеру",
     "switchToOrthographicCamera": "Перемкнути на ортографічну камеру",
@@ -633,6 +639,7 @@
       "eraser_other": "{{count}} штриха гумкою",
       "fill": "Залито ділянку",
       "text": "Додано текст",
+      "mark": "Змінено важливу ділянку",
       "touchUp": "Відретушовано пікселі",
       "edit": "Змінено зображення"
     },
@@ -655,6 +662,7 @@
       "eraser": "Штрих гумкою",
       "fill": "Заливка",
       "text": "Текст",
+      "mark": "Важлива ділянка",
       "touchUp": "Ретуш"
     }
   },

@@ -46,7 +46,7 @@ import {
 import type { AutoPaintDiagnosticRunInputV1 } from '../lib/autoPaintDiagnostics.ts';
 import { frontlitCalibrationDiagnostics } from '../lib/calibration.ts';
 import { needsAutoPaintSearchGuidance } from '../lib/autoPaintSearchPolicy.ts';
-import { weightAutoPaintImageSwatches } from '../lib/autoPaintInputs.ts';
+import { importantAreaImageSwatches } from '../lib/autoPaintInputs.ts';
 import { runWorkerRequest } from '../lib/workerClient.ts';
 
 declare const __APP_VERSION__: string;
@@ -68,6 +68,8 @@ export interface UseAutoPaintWorkerOptions {
     optimizerAlgorithm: 'fast' | 'balanced' | 'thorough' | 'deep' | 'exact';
     optimizerSeed?: number;
     regionWeightingMode: 'uniform' | 'center' | 'edge';
+    /** Share of the weight the marked important area gets, in percent. */
+    importantAreaStrength: number;
     /** Fixed base layer filament (#95), already checked against the profile; null is None. */
     baseFilamentId?: string | null;
     appearance?: AppearanceProfileV1;
@@ -145,6 +147,12 @@ function freezeWorkerValue<T>(value: T): T {
     return Object.freeze(value);
 }
 
+function swatchesKey(swatches: AutoPaintWorkerRequest['imageSwatches']): string {
+    return swatches
+        .map((s) => `${s.hex}:${s.count}:${JSON.stringify(s.sampleContext ?? null)}`)
+        .join(';');
+}
+
 export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPaintWorkerResult {
     const {
         active = true,
@@ -163,6 +171,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
         optimizerAlgorithm,
         optimizerSeed,
         regionWeightingMode,
+        importantAreaStrength,
         baseFilamentId = null,
         appearance,
     } = opts;
@@ -183,6 +192,8 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
         requestId: number;
         session: DesktopDiagnosticSession;
     } | null>(null);
+    /** The last plan made without an important area, so marking more searches only once. */
+    const plainResultRef = useRef<{ key: string; result: AutoPaintResult } | null>(null);
     const lastDiagnosticProgressRef = useRef({ at: 0, progress: 0 });
 
     const clearTimers = useCallback(() => {
@@ -261,20 +272,28 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
             .join(';');
     }, [filaments]);
 
-    const selectedImageSwatches = useMemo(
-        () => weightAutoPaintImageSwatches(filtered, regionWeightingMode),
-        [filtered, regionWeightingMode]
+    const { imageSwatches: selectedImageSwatches, importantArea } = useMemo(
+        () => importantAreaImageSwatches(filtered, regionWeightingMode, importantAreaStrength),
+        [filtered, regionWeightingMode, importantAreaStrength]
     );
 
-    const filteredKey = useMemo(() => {
-        return selectedImageSwatches
-            .map((s) => `${s.hex}:${s.count}:${JSON.stringify(s.sampleContext ?? null)}`)
-            .join(';');
-    }, [selectedImageSwatches]);
+    const filteredKey = useMemo(
+        () =>
+            swatchesKey(selectedImageSwatches) +
+            (importantArea
+                ? `|${importantArea.colors.map((color) => `${color.count}:${color.marked}`).join(';')}`
+                : ''),
+        [selectedImageSwatches, importantArea]
+    );
+    const plainFilteredKey = useMemo(
+        () => (importantArea ? swatchesKey(importantArea.plainSwatches) : filteredKey),
+        [importantArea, filteredKey]
+    );
 
     // Keep stable references when only array identity changes but content does not.
     const stableFilaments = useStableValueByKey(filaments, filamentsKey);
     const stableImageSwatches = useStableValueByKey(selectedImageSwatches, filteredKey);
+    const stableImportantArea = useStableValueByKey(importantArea, filteredKey);
     const appearanceKey = useMemo(
         () => fingerprintCompletedAppearanceEvidence(appearance),
         [appearance]
@@ -284,12 +303,11 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
         () => serializeAppearanceProfile(stableAppearance),
         [stableAppearance]
     );
-    const requestKey = useMemo(
+    const settingsKey = useMemo(
         () =>
             JSON.stringify([
                 paintMode,
                 filamentsKey,
-                filteredKey,
                 layerHeight,
                 slicerFirstLayerHeight,
                 autoPaintMaxHeight,
@@ -312,7 +330,6 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
             enhancedColorMatch,
             failOnSeparationError,
             filamentsKey,
-            filteredKey,
             layerHeight,
             maxRepeatedSwaps,
             optimizerAlgorithm,
@@ -324,6 +341,14 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
             slicerFirstLayerHeight,
             transitionOpacity,
         ]
+    );
+    const requestKey = useMemo(
+        () => JSON.stringify([settingsKey, filteredKey]),
+        [settingsKey, filteredKey]
+    );
+    const plainRequestKey = useMemo(
+        () => JSON.stringify([settingsKey, plainFilteredKey]),
+        [settingsKey, plainFilteredKey]
     );
 
     /**
@@ -521,6 +546,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
                             separationMaxDeltaE,
                             failOnSeparationError,
                             baseFilamentId,
+                            ...(stableImportantArea && { importantAreaStrength }),
                         },
                         appearanceProfile: serializedAppearance
                             ? (JSON.parse(serializedAppearance) as AppearanceProfileV1)
@@ -528,9 +554,15 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
                     };
                     appendAutoPaintDiagnostic(diagnosticSession, 'run-start', diagnosticInput);
                 }
+                const knownPlain =
+                    stableImportantArea && plainResultRef.current?.key === plainRequestKey
+                        ? plainResultRef.current.result
+                        : undefined;
                 const request: Omit<AutoPaintWorkerRequest, 'id'> = {
                     filaments: stableFilaments,
                     imageSwatches: stableImageSwatches,
+                    ...(stableImportantArea && { importantArea: stableImportantArea }),
+                    ...(knownPlain && { plainResult: knownPlain }),
                     layerHeight,
                     firstLayerHeight: slicerFirstLayerHeight,
                     maxHeight: autoPaintMaxHeight,
@@ -569,7 +601,14 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
                         if (workerRequestRef.current === workerRequest) {
                             workerRequestRef.current = null;
                         }
-                        if (!('type' in resp)) finishRequest(id, undefined, resp.result);
+                        if ('type' in resp) return;
+                        const plain = stableImportantArea ? resp.plainResult : resp.result;
+                        if (
+                            plain &&
+                            isCurrentAutoPaintWorkerResponse(id, activeRequestIdRef.current)
+                        )
+                            plainResultRef.current = { key: plainRequestKey, result: plain };
+                        finishRequest(id, undefined, resp.result);
                     },
                     (workerError: unknown) => {
                         if (workerRequest.signal.aborted) return;
@@ -596,6 +635,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
         active,
         isAwaitingStart,
         requestKey,
+        plainRequestKey,
         paintMode,
         filaments.length,
         filamentsKey,
@@ -613,11 +653,13 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
         optimizerAlgorithm,
         optimizerSeed,
         regionWeightingMode,
+        importantAreaStrength,
         appearanceKey,
         baseFilamentId,
         handleWorkerResponse,
         stableFilaments,
         stableImageSwatches,
+        stableImportantArea,
         serializedAppearance,
         clearTimers,
         cancelWorker,

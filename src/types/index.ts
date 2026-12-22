@@ -101,9 +101,10 @@ export type PreviewColorMode = 'simulated' | 'physical';
 /**
  * 2D touch-up tool active in the preview toolbar. Every tool edits the
  * unadjusted source image and commits through the shared image history, so
- * undo/redo treats each stroke, fill, or text stamp as one edit.
+ * undo/redo treats each stroke, fill, or text stamp as one edit. `mark` marks the important area
+ * instead (#451): its strokes are history steps too, but never change pixels.
  */
-export type TouchUpTool = 'brush' | 'eraser' | 'fill' | 'text' | 'picker';
+export type TouchUpTool = 'brush' | 'eraser' | 'fill' | 'text' | 'picker' | 'mark';
 
 /**
  * 2D shape-edge tools in the preview toolbar: they work on the edge between the image's shape
@@ -176,6 +177,8 @@ export type Swatch = {
     centerWeight?: number;
     /** Sum of edge-priority weights for this color's source pixels. */
     edgeWeight?: number;
+    /** Pixels of this color inside the marked important area; missing when nothing is marked. */
+    markedCount?: number;
     /** Optional spatial transfer context for appearance-proof evidence. */
     sampleContext?: TargetSampleContext;
 };
@@ -347,6 +350,8 @@ export interface BuildSettings {
     /** Unset picks a fresh seed for each run. */
     optimizerSeed: number | undefined;
     regionWeightingMode: 'uniform' | 'center' | 'edge';
+    /** Share of the whole weight the marked important area gets, in percent (#451). */
+    importantAreaStrength: number;
     multiHeadMode: boolean;
     multiHeadCount: number;
     multiHeadSearchDepth: 'fast' | 'balanced' | 'thorough';
@@ -421,6 +426,8 @@ export interface ThreeDControlsStateShape {
     optimizerAlgorithm?: 'fast' | 'balanced' | 'thorough' | 'deep' | 'exact';
     optimizerSeed?: number;
     regionWeightingMode?: 'uniform' | 'center' | 'edge';
+    /** Share of the whole weight the marked important area gets, in percent (#451). */
+    importantAreaStrength?: number;
     // Multi-head mode (per-pixel layer order optimization)
     multiHeadMode?: boolean;
     multiHeadCount?: number; // any integer ≥ 2
@@ -704,8 +711,18 @@ export interface AutoPaintLayer {
     endHeight: number; // mm from Z=0
 }
 
+/** How well a plan matches the marked important area and the rest of the picture (#451). */
+export interface ImportantAreaMatch {
+    /** Average CIEDE2000 without the marks; missing when only one plan was made. */
+    before?: { marked: number | null; rest: number | null };
+    /** Average CIEDE2000 of this plan; null where no color has a prediction. */
+    after: { marked: number | null; rest: number | null };
+}
+
 /** Result from the auto-paint generator */
 export interface AutoPaintResult {
+    /** Set when part of the image is marked as important. */
+    importantArea?: ImportantAreaMatch;
     layers: AutoPaintLayer[];
     totalHeight: number; // Actual height of the discrete printable stack
     idealHeight: number; // Continuous optical height before compression
