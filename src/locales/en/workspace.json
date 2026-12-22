@@ -111,7 +111,6 @@
             "color": "Color",
             "detail": "Detail"
         },
-        "histogram": "Brightness, from dark to bright",
         "settingValue": "{{setting}} value",
         "autoLight": "Auto",
         "autoLightLabel": "Auto exposure and contrast",
@@ -324,6 +323,7 @@
         "chooseSlicer": "Choose slicer…",
         "chooseSlicerHint": "Change or forget the slicer that Open in slicer uses",
         "toggleCheckerboard": "Toggle checkerboard",
+        "histogram": "Histogram",
         "chooseFile": "Choose file",
         "removeImage": "Remove image",
         "changeToolColor": "Change tool color",

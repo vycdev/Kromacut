@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
-import { LightHistogram } from '@/components/LightHistogram';
 import { SliderRow, SliderRowHeading, SliderRows } from '@/components/SliderRow';
 import { Check, WandSparkles } from 'lucide-react';
 import type { AutoLight } from '@/lib/autoLight';
@@ -14,17 +13,17 @@ interface Props {
     initial?: Record<string, number>;
     /** Called when user finishes a slider drag (pointer up). */
     onCommit?: (vals: Record<string, number>) => void;
+    /** Follows the sliders while they move, before anything is committed. */
+    onLive?: (vals: Record<string, number>) => void;
     /** Explicit bake/apply: permanently apply current adjustments to the underlying image. */
     onBake?: (vals: Record<string, number>) => void;
     /** Exposure and contrast read from the current image; null when it can't be read. */
     getAutoLight: () => AutoLight | null;
-    /** The image before adjustments, for the histogram. */
-    image: HTMLCanvasElement | null;
 }
 
 // Memoize to avoid parent re-render noise when props are stable
 export const AdjustmentsPanel: React.FC<Props> = React.memo(
-    ({ defs, initial, onCommit, onBake, getAutoLight, image, disabled = false }) => {
+    ({ defs, initial, onCommit, onLive, onBake, getAutoLight, disabled = false }) => {
         const { t } = useTranslation('workspace');
         // Local state only; parent not updated per-drag
         const [values, setValues] = useState<Record<string, number>>(() => {
@@ -37,6 +36,8 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
         // Keep a ref to latest values for unmount commit without recreating flush
         const valuesRef = useRef(values);
         valuesRef.current = values;
+
+        useEffect(() => onLive?.(values), [onLive, values]);
 
         // Track if a commit is pending (user dragging)
         const dirtyRef = useRef(false);
@@ -197,9 +198,6 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
                                     <SliderRowHeading>
                                         {t(`adjustmentsPanel.group.${s.group}`)}
                                     </SliderRowHeading>
-                                )}
-                                {index === 0 && (
-                                    <LightHistogram image={image} adjustments={values} />
                                 )}
                                 <SliderRow
                                     centered

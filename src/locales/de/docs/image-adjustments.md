@@ -19,8 +19,6 @@ _Gezeigt werden schematische Wirkungsrichtungen, keine kalibrierten Druckvorhers
 
 ### Tonwerte
 
-Das Diagramm über diesen Reglern zeigt, wie viel vom Bild dunkel (links) oder hell (rechts) ist. Es folgt den Reglern; das Original bleibt grau dahinter stehen.
-
 | Regler | Bereich | Negative Werte | Positive Werte | Bedeutung für die Druckvorbereitung |
 | ---------- | ------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | Belichtung | −3 bis +3 Blendenstufen, Schritt 0,01 | RGB-Werte abdunkeln. | Aufhellen; +1 verdoppelt die Kanalwerte bis zur Begrenzung. | Verschiebt großflächige Zieltonwerte. Diese Anpassung des gerenderten Bildes kann abgeschnittene RAW-Informationen nicht wiederherstellen. |

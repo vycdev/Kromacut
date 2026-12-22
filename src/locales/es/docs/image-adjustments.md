@@ -19,8 +19,6 @@ _Son tendencias esquemáticas, no predicciones de impresión calibradas. Los efe
 
 ### Tono
 
-El gráfico sobre estos deslizadores muestra qué parte de la imagen es oscura (izquierda) o clara (derecha). Sigue a los deslizadores; el original queda detrás en gris.
-
 | Deslizador | Intervalo | Valores negativos | Valores positivos | Consecuencia para preparar la impresión |
 | ---------- | ------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | Exposición | −3 a +3 pasos, incremento 0,01 | Oscurece los valores RGB. | Los aclara; +1 duplica los canales hasta recortarlos. | Desplaza los tonos objetivo generales. Este ajuste de imagen renderizada no recupera información RAW recortada. |

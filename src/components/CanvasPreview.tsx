@@ -110,6 +110,8 @@ interface Props {
     toolPreview?: CanvasToolPreview | null;
     /** Where canvas captions go; bottom while tool options cover the top of the canvas. */
     captionPlacement?: 'top' | 'bottom';
+    /** Sits over the canvas, under its captions and controls. */
+    histogram?: React.ReactNode;
 }
 
 /** What the compare button shows: the image history starts from. */
@@ -248,6 +250,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             colorPreview = null,
             toolPreview = null,
             captionPlacement = 'top',
+            histogram,
         },
         ref
     ) => {
@@ -1992,6 +1995,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 }}
             >
                 <canvas ref={canvasRef} style={{ imageRendering: 'pixelated' }} />
+                {imageLoaded && histogram}
                 {overlayShown ? (
                     <SwatchCanvasOverlay
                         caption={overlayCaption}

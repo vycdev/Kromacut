@@ -111,7 +111,6 @@
       "color": "Farbe",
       "detail": "Details"
     },
-    "histogram": "Helligkeit, von dunkel bis hell",
     "settingValue": "Wert für {{setting}}",
     "autoLight": "Auto",
     "autoLightLabel": "Auto: Belichtung und Kontrast",
@@ -324,6 +323,7 @@
     "chooseSlicer": "Slicer auswählen…",
     "chooseSlicerHint": "Den Slicer für „Im Slicer öffnen“ ändern oder vergessen",
     "toggleCheckerboard": "Schachbretthintergrund umschalten",
+    "histogram": "Histogramm",
     "chooseFile": "Datei auswählen",
     "removeImage": "Bild entfernen",
     "changeToolColor": "Werkzeugfarbe ändern",

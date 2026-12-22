@@ -19,8 +19,6 @@ _These are schematic directions, not calibrated print predictions. Effects depen
 
 ### Tone
 
-The chart above these sliders shows how much of the image is dark (left) or bright (right). It follows the sliders; the original stays behind it in gray.
-
 | Slider     | Range                     | Negative values                                                                 | Positive values                                         | Print-preparation consequence                                                                     |
 | ---------- | ------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | Exposure   | −3 to +3 stops, step 0.01 | Darken RGB values.                                                              | Brighten them; +1 doubles channel values until clipped. | Shifts broad target tones. This rendered-image adjustment cannot recover clipped RAW information. |

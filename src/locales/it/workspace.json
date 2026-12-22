@@ -113,7 +113,6 @@
       "color": "Colore",
       "detail": "Dettaglio"
     },
-    "histogram": "Luminosità, dallo scuro al chiaro",
     "settingValue": "Valore di {{setting}}",
     "autoLight": "Auto",
     "autoLightLabel": "Auto: esposizione e contrasto",
@@ -328,6 +327,7 @@
     "chooseSlicer": "Scegli slicer…",
     "chooseSlicerHint": "Cambia o dimentica lo slicer usato da «Apri nello slicer»",
     "toggleCheckerboard": "Mostra/nascondi lo sfondo a scacchi",
+    "histogram": "Istogramma",
     "chooseFile": "Scegli file",
     "removeImage": "Rimuovi immagine",
     "changeToolColor": "Cambia il colore dello strumento",

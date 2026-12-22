@@ -19,8 +19,6 @@ _Sunt direcții schematice, nu predicții calibrate de imprimare. Efectele depin
 
 ### Ton
 
-Graficul de deasupra acestor glisoare arată cât din imagine este întunecat (stânga) sau luminos (dreapta). Urmează glisoarele; originalul rămâne în spate, cu gri.
-
 | Glisor | Interval | Valori negative | Valori pozitive | Consecință pentru pregătirea imprimării |
 | ---------- | ------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | Expunere | −3 până la +3 trepte, pas 0,01 | Întunecă valorile RGB. | Le luminează; +1 dublează valorile canalelor până la limitare. | Deplasează tonurile țintă generale. Această ajustare a imaginii randate nu poate recupera informații RAW pierdute prin limitare. |

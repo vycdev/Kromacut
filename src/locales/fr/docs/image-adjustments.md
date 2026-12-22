@@ -19,8 +19,6 @@ _Il s’agit de tendances schématiques, pas de prédictions d’impression éta
 
 ### Tonalité
 
-Le graphique au-dessus de ces curseurs montre quelle part de l’image est sombre (à gauche) ou claire (à droite). Il suit les curseurs ; l’original reste derrière en gris.
-
 | Curseur | Plage | Valeurs négatives | Valeurs positives | Conséquence pour la préparation à l’impression |
 | ---------- | ------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | Exposition | −3 à +3 diaphragmes, pas de 0,01 | Assombrit les valeurs RVB. | Les éclaircit ; +1 double les valeurs des canaux jusqu’à écrêtage. | Déplace les tons cibles globalement. Ce réglage d’image rendue ne récupère pas les informations RAW écrêtées. |
