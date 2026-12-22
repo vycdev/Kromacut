@@ -20,14 +20,13 @@ import {
     applyLibraryEdits,
     editLibraryFilament,
     filamentKey,
-    findLibraryFilament,
     sameFilament,
     withFilaments,
     type FilamentIdentity,
     type LibraryFilament,
 } from '../lib/filamentLibrary';
 import { subscribeToStoredProfileChanges } from '../lib/profileStorage';
-import { updateStoredFilaments } from '../lib/autoPaintStorage';
+import { loadAutoPaintPersisted, updateStoredFilaments } from '../lib/autoPaintStorage';
 import { estimateHidingDistanceFromColor } from '../lib/colorUtils';
 import { filamentDisplayName } from '../lib/filamentNames';
 import { deduplicateName } from '../lib/nameUtils';
@@ -210,36 +209,26 @@ export function useFilamentLibrary({
         [setFilaments]
     );
 
-    /**
-     * A new gray filament, already in the working list. Returns its id. An unnamed gray that
-     * nothing uses is taken again; one in use is another filament, so the new one gets a number.
-     */
+    /** A new gray filament, already in the working list. Returns its id. */
     const add = useCallback((): string | null => {
-        const gray = {
+        const entry: LibraryFilament = {
+            id: randomUuid(),
             color: NEW_FILAMENT_COLOR,
             td: estimateHidingDistanceFromColor(NEW_FILAMENT_COLOR),
         };
-        const existing = findLibraryFilament(libraryRef.current, gray);
-        const lists = [
-            ...profilesRef.current.map(({ filaments }) => filaments),
-            filamentsRef.current,
-        ];
-        const reused =
-            existing && !lists.flat().some((filament) => sameFilament(filament, existing))
-                ? existing
-                : null;
-        const entry: LibraryFilament = reused ?? { id: randomUuid(), ...gray };
-        if (existing && !reused) {
+        // While a project is open, the saved working list can hold filaments the library lacks.
+        const known = [...libraryRef.current, ...(loadAutoPaintPersisted()?.filaments ?? [])];
+        if (known.some((filament) => sameFilament(filament, entry))) {
             entry.name = deduplicateName(
-                filamentDisplayName(gray),
-                libraryRef.current.map(filamentDisplayName)
+                filamentDisplayName(entry),
+                known.map(filamentDisplayName)
             );
         }
-        if (!reused && !commit([...libraryRef.current, entry])) return null;
+        if (!commit([...libraryRef.current, entry])) return null;
         newIdRef.current = entry.id;
         setInProfile(entry, true);
         return entry.id;
-    }, [commit, profilesRef, setInProfile]);
+    }, [commit, setInProfile]);
 
     /** The filament's entry, which a filament an opened project brought gets here. */
     const entryFor = useCallback(

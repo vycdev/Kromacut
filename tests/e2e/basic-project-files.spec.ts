@@ -983,4 +983,18 @@ test('@smoke an opened project keeps its filaments after library edits', async (
     await expect
         .poll(async () => (await storedAutoPaint(page)).filaments)
         .toMatchObject([{ name: 'Coal', td: 0.42 }]);
+
+    // A new filament is never one that only the saved settings have, which would then follow it.
+    await page.evaluate(
+        ([key, value]) => localStorage.setItem(key, value),
+        [
+            STORAGE_KEYS.autoPaint,
+            JSON.stringify({
+                schemaVersion: 2,
+                filaments: [{ id: 'gray', color: '#808080', td: 0.37 }],
+            }),
+        ]
+    );
+    await page.getByRole('button', { name: 'New filament', exact: true }).click();
+    await expect(field).toHaveValue('Gray (2)');
 });
