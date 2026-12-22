@@ -671,6 +671,13 @@
         "contribute": "অবদান রাখুন",
         "close": "বন্ধ করুন"
     },
+    "actionSearch": {
+        "title": "অ্যাকশন খুঁজুন",
+        "empty": "কোনো মিল নেই",
+        "needsImage": "একটি ছবি প্রয়োজন",
+        "view": "ভিউ",
+        "goTo": "এখানে যান"
+    },
     "toolsCard": {
         "title": "টুল",
         "open": "খুলুন",

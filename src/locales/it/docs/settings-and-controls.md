@@ -42,6 +42,8 @@ Il separatore verticale è trascinabile. Allarga il pannello sinistro per dettag
 
 La documentazione usa collegamenti condivisibili `/docs/...`, che aprono direttamente la guida corrispondente.
 
+Premi **Ctrl+K** (**Cmd+K** su macOS), o la lente nell’intestazione, per cercare per nome qualsiasi strumento, vista, scheda, impostazione o guida. Le frecce scelgono un risultato e **Invio** lo apre. Un’impostazione viene mostrata, mai modificata.
+
 Su schermi piccoli espandi **Contenuti** per scegliere guida o **In questa pagina** per una sezione. Entrambi si chiudono dopo la scelta per lasciare spazio. Apri illustrazioni intere con clic o mettendo a fuoco il collegamento e premendo Invio.
 
 Molte sezioni laterali si comprimono dal titolo. Nascondere controlli non disattiva effetti: regolazioni, stampa e ottimizzatore restano attivi. Riepiloghi e indicatori aiutano a vedere cambiamenti. Lo stato aperto/chiuso è ricordato. Espandere non ripristina.

@@ -107,6 +107,7 @@ export const CollapsibleCard: React.FC<CollapsibleCardProps> = ({
     return (
         <Card
             ref={cardRef}
+            data-card={id}
             tabIndex={openRequest === undefined ? undefined : -1}
             className={cn(
                 'p-4 border-border/50 dark:border-border',

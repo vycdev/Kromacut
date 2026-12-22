@@ -89,6 +89,7 @@ import { useQuantize } from './hooks/useQuantize';
 import { visiblePaletteGap, type AppliedPaletteGap } from './lib/paletteMapping';
 import { selectedPaletteColors } from './lib/paletteSelection';
 import { Header } from './components/Header';
+import { ActionSearch } from './components/ActionSearch';
 import { ModeTabs } from './components/ModeTabs';
 import { PreviewActions } from './components/PreviewActions';
 import { useImagePaste, usePreventFileNavigation, useWindowFileDrop } from './hooks/useDropzone';
@@ -1380,6 +1381,15 @@ function App(): React.ReactElement | null {
                     notifications={notifications}
                     docsOpen={docsOpen}
                     onBackToApp={backToApp}
+                    actionSearch={
+                        <ActionSearch
+                            hasImage={!!imageSrc}
+                            onShowWorkspace={(next = mode) => {
+                                backToApp();
+                                handleModeChange(next);
+                            }}
+                        />
+                    }
                     onOpenDocs={openDocs}
                     slicer={
                         isTauri()

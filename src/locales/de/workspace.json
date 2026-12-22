@@ -671,6 +671,13 @@
     "contribute": "Beitragen",
     "close": "Schließen"
   },
+  "actionSearch": {
+    "title": "Aktionen suchen",
+    "empty": "Keine Treffer",
+    "needsImage": "Braucht ein Bild",
+    "view": "Ansicht",
+    "goTo": "Gehe zu"
+  },
   "toolsCard": {
     "title": "Werkzeuge",
     "open": "Öffnen",

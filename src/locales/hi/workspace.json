@@ -671,6 +671,13 @@
         "contribute": "योगदान दें",
         "close": "बंद करें"
     },
+    "actionSearch": {
+        "title": "क्रियाएँ खोजें",
+        "empty": "कोई मिलान नहीं",
+        "needsImage": "एक चित्र चाहिए",
+        "view": "दृश्य",
+        "goTo": "यहाँ जाएँ"
+    },
     "toolsCard": {
         "title": "टूल",
         "open": "खोलें",
