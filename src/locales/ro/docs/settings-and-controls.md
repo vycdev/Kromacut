@@ -52,7 +52,7 @@ Majoritatea secțiunilor laterale pot fi restrânse apăsând titlul. Restrânge
 
 În 2D funcționează și taste simple: **B** pentru Pensulă, **E** pentru Radieră, **G** pentru Umplere, **T** pentru Text, **I** pentru a prelua o culoare, **C** pentru Decupează, **[** și **]** pentru dimensiunea instrumentului și **0** pentru a încadra imaginea. Apasă **?** sau butonul cu semnul întrebării din antet pentru lista tuturor comenzilor rapide.
 
-În 3D, **Spațiu** redă straturile, **←** și **→** mută cu un strat, **F** încadrează modelul, iar **1**, **2** și **3** îl arată înclinat, de sus și din față.
+În 3D, **Spațiu** redă straturile, **←** și **→** mută cu un strat, **F** încadrează modelul, iar **1**, **2**, **3** și **4** îl arată înclinat, de sus, din față și de jos.
 
 ## Accelerare WebAssembly experimentală
 

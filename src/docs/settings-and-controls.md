@@ -52,7 +52,7 @@ In 2D, **Ctrl+Z** (**Cmd+Z** on macOS) undoes and **Ctrl+Shift+Z** (**Cmd+Shift+
 
 Single keys work in 2D too: **B** for Brush, **E** for Eraser, **G** for Fill, **T** for Text, **I** to pick a color, **C** for Crop, **[** and **]** for the tool size, and **0** to fit the image. Press **?**, or the question mark button in the header, for a list of all shortcuts.
 
-In 3D, **Space** plays the layers, **←** and **→** move one layer, **F** fits the model, and **1**, **2** and **3** show it tilted, from the top and from the front.
+In 3D, **Space** plays the layers, **←** and **→** move one layer, **F** fits the model, and **1**, **2**, **3** and **4** show it tilted, from the top, from the front and from below.
 
 ## Experimental WebAssembly acceleration
 

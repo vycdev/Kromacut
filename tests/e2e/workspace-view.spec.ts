@@ -260,6 +260,8 @@ test('@smoke the 3D view jumps, steps, enlarges the image, saves a picture and f
     await expect.poll(range).toEqual([0, topHeight]);
 
     // The same from the keyboard. A button clicked before keeps the focus, but Space plays.
+    await page.keyboard.press('4');
+    await expect(view('Bottom')).toHaveAttribute('aria-pressed', 'true');
     await page.keyboard.press('3');
     await expect(view('Front')).toHaveAttribute('aria-pressed', 'true');
     await page.keyboard.press('ArrowLeft');

@@ -4,7 +4,12 @@ import type { CameraView } from '../lib/cameraProjection';
 import { isOverlayOpen, isTyping } from './shortcutContext';
 
 /** The key of each quick view, also shown in its tooltip and the shortcuts list. */
-export const VIEW_KEYS: Partial<Record<CameraView, string>> = { tilted: '1', top: '2', front: '3' };
+export const VIEW_KEYS: Record<CameraView, string> = {
+    tilted: '1',
+    top: '2',
+    front: '3',
+    bottom: '4',
+};
 export const FIT_MODEL_KEY = 'F';
 
 const VIEW_BY_KEY = new Map(
@@ -26,7 +31,7 @@ interface Options {
     onView: (view: CameraView) => void;
 }
 
-/** Single-key 3D shortcuts: Space plays, the arrows step a layer, F fits and 1–3 turn the view. */
+/** Single-key 3D shortcuts: Space plays, the arrows step a layer, F fits and 1–4 turn the view. */
 export function useModelShortcuts(options: Options) {
     const latest = useRef(options);
     latest.current = options;

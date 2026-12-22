@@ -52,7 +52,7 @@ En 2D, **Ctrl+Z** (**Cmd+Z** sous macOS) annule une modification de l’image et
 
 Des touches seules fonctionnent aussi en 2D : **B** pour Pinceau, **E** pour Gomme, **G** pour Remplissage, **T** pour Texte, **I** pour prélever une couleur, **C** pour Recadrer, **[** et **]** pour la taille de l’outil et **0** pour ajuster l’image à la vue. Appuyez sur **?**, ou sur le bouton point d’interrogation de l’en-tête, pour la liste de tous les raccourcis.
 
-En 3D, **Espace** lit les couches, **←** et **→** avancent d’une couche, **F** ajuste le modèle à la vue, et **1**, **2** et **3** le montrent incliné, de dessus et de face.
+En 3D, **Espace** lit les couches, **←** et **→** avancent d’une couche, **F** ajuste le modèle à la vue, et **1**, **2**, **3** et **4** le montrent incliné, de dessus, de face et de dessous.
 
 ## Accélération WebAssembly expérimentale
 

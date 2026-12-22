@@ -52,7 +52,7 @@ En 2D, **Ctrl+Z** (**Cmd+Z** en macOS) deshace y **Ctrl+Mayús+Z** (**Cmd+Mayús
 
 En 2D también funcionan teclas sueltas: **B** para Pincel, **E** para Borrador, **G** para Relleno, **T** para Texto, **I** para tomar un color, **C** para Recortar, **[** y **]** para el tamaño de la herramienta y **0** para ajustar la imagen. Pulsa **?**, o el botón con el signo de interrogación del encabezado, para ver la lista de todos los atajos.
 
-En 3D, **Espacio** reproduce las capas, **←** y **→** avanzan una capa, **F** ajusta el modelo a la vista, y **1**, **2** y **3** lo muestran inclinado, desde arriba y de frente.
+En 3D, **Espacio** reproduce las capas, **←** y **→** avanzan una capa, **F** ajusta el modelo a la vista, y **1**, **2**, **3** y **4** lo muestran inclinado, desde arriba, de frente y desde abajo.
 
 ## Aceleración WebAssembly experimental
 

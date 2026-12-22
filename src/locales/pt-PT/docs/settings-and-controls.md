@@ -52,7 +52,7 @@ Em 2D, **Ctrl+Z** (**Cmd+Z** no macOS) anula e **Ctrl+Shift+Z** (**Cmd+Shift+Z**
 
 Em 2D também funcionam teclas simples: **B** para Pincel, **E** para Borracha, **G** para Preenchimento, **T** para Texto, **I** para recolher uma cor, **C** para Recortar, **[** e **]** para o tamanho da ferramenta e **0** para ajustar a imagem. Prima **?**, ou o botão com o ponto de interrogação no cabeçalho, para a lista de todos os atalhos.
 
-Em 3D, **Espaço** reproduz as camadas, **←** e **→** avançam uma camada, **F** ajusta o modelo à vista, e **1**, **2** e **3** mostram-no inclinado, de cima e de frente.
+Em 3D, **Espaço** reproduz as camadas, **←** e **→** avançam uma camada, **F** ajusta o modelo à vista, e **1**, **2**, **3** e **4** mostram-no inclinado, de cima, de frente e de baixo.
 
 ## Aceleração WebAssembly experimental
 

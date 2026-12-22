@@ -52,7 +52,7 @@ Im 2D-Modus macht **Strg+Z** (**Cmd+Z** unter macOS) eine Bildbearbeitung rückg
 
 In 2D funktionieren auch einzelne Tasten: **B** für Pinsel, **E** für Radierer, **G** für Füllen, **T** für Text, **I** zum Aufnehmen einer Farbe, **C** für Zuschneiden, **[** und **]** für die Werkzeuggröße und **0**, um das Bild einzupassen. Drücke **?** oder die Fragezeichen-Schaltfläche in der Kopfzeile für eine Liste aller Tastenkürzel.
 
-In 3D spielt die **Leertaste** die Schichten ab, **←** und **→** gehen eine Schicht weiter, **F** passt das Modell ein, und **1**, **2** und **3** zeigen es schräg, von oben und von vorne.
+In 3D spielt die **Leertaste** die Schichten ab, **←** und **→** gehen eine Schicht weiter, **F** passt das Modell ein, und **1**, **2**, **3** und **4** zeigen es schräg, von oben, von vorne und von unten.
 
 ## Experimentelle WebAssembly-Beschleunigung
 

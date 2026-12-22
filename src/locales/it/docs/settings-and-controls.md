@@ -52,7 +52,7 @@ In 2D, **Ctrl+Z** (**Cmd+Z** su macOS) annulla una modifica all’immagine e **C
 
 In 2D funzionano anche i tasti singoli: **B** per Pennello, **E** per Gomma, **G** per Riempimento, **T** per Testo, **I** per prelevare un colore, **C** per Ritaglia, **[** e **]** per la dimensione dello strumento e **0** per adattare l’immagine. Premi **?**, o il pulsante con il punto interrogativo nell’intestazione, per l’elenco di tutte le scorciatoie.
 
-In 3D, **Spazio** riproduce gli strati, **←** e **→** spostano di uno strato, **F** adatta il modello alla vista, e **1**, **2** e **3** lo mostrano inclinato, dall’alto e di fronte.
+In 3D, **Spazio** riproduce gli strati, **←** e **→** spostano di uno strato, **F** adatta il modello alla vista, e **1**, **2**, **3** e **4** lo mostrano inclinato, dall’alto, di fronte e dal basso.
 
 ## Accelerazione WebAssembly sperimentale
 

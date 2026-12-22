@@ -54,7 +54,7 @@ export function ShortcutsMenu() {
         ],
         [
             [
-                (['tilted', 'top', 'front'] as const)
+                (['tilted', 'top', 'front', 'bottom'] as const)
                     .map((view) => t(`printing:threeDView.view.${view}`))
                     .join(' / '),
                 Object.values(VIEW_KEYS),
