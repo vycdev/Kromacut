@@ -52,7 +52,7 @@
         "slicerForget": "清除",
         "experimental": "实验性功能",
         "wasm": "WebAssembly 加速",
-        "wasmDescription": "使用更快的 WebAssembly 内核运行去抖色和减色（“减少颜色”中的“应用”）。结果完全相同；无法加载时改用标准版本。",
+        "wasmDescription": "使用更快的 WebAssembly 内核运行去抖色、减色（“减少颜色”中的“应用”）和“清理颜色”。结果完全相同；无法加载时改用标准版本。",
         "wasmEnable": "启用实验性 WebAssembly 加速"
     },
     "diagnostics": {

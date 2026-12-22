@@ -146,12 +146,12 @@ test('Clean edges leaves an image without blends alone', () => {
     assert.deepEqual(out, data);
 });
 
-test('the worker job matches the direct call and reports progress up to 1', () => {
+test('the worker job matches the direct call and reports progress up to 1', async () => {
     const src = lineArt();
     const direct = new Uint8ClampedArray(src.data);
     const stats = cleanEdges(direct, src.width, src.height);
     const responses: ColorCleanupJobResponse[] = [];
-    runColorCleanupJob(
+    await runColorCleanupJob(
         {
             id: 7,
             kind: 'cleanEdges',
@@ -159,7 +159,8 @@ test('the worker job matches the direct call and reports progress up to 1', () =
             height: src.height,
             pixels: new Uint8ClampedArray(src.data).buffer,
         },
-        (response) => responses.push(response)
+        (response) => responses.push(response),
+        async () => null
     );
     const result = responses.at(-1);
     assert.equal(result?.type, 'cleanEdges');
@@ -175,11 +176,12 @@ test('the worker job matches the direct call and reports progress up to 1', () =
     assert.equal(progress.at(-1), 1);
 });
 
-test('the worker job reports a size mismatch as an error', () => {
+test('the worker job reports a size mismatch as an error', async () => {
     const responses: ColorCleanupJobResponse[] = [];
-    runColorCleanupJob(
+    await runColorCleanupJob(
         { id: 1, kind: 'cleanEdges', width: 4, height: 4, pixels: new ArrayBuffer(8) },
-        (response) => responses.push(response)
+        (response) => responses.push(response),
+        async () => null
     );
     assert.equal(responses.at(-1)?.type, 'error');
 });
@@ -422,7 +424,7 @@ test('a near-duplicate of a line color merges into it, so both lines survive', (
     }
 });
 
-test('the worker job refuses images with more than 256 colors', () => {
+test('the worker job refuses images with more than 256 colors', async () => {
     const width = 17;
     const height = 17;
     const data = new Uint8ClampedArray(width * height * 4);
@@ -430,11 +432,12 @@ test('the worker job refuses images with more than 256 colors', () => {
     assert.equal(countOpaqueColors(data), 289);
     for (const kind of ['cleanEdges', 'mergeStats'] as const) {
         const responses: ColorCleanupJobResponse[] = [];
-        runColorCleanupJob(
+        await runColorCleanupJob(
             kind === 'cleanEdges'
                 ? { id: 3, kind, width, height, pixels: data.slice().buffer }
                 : { id: 3, kind, width, height, pixels: data.slice().buffer, detectLines: true },
-            (response) => responses.push(response)
+            (response) => responses.push(response),
+            async () => null
         );
         const last = responses.at(-1);
         assert.equal(last?.type, 'error');
