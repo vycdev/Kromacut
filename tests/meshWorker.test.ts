@@ -288,7 +288,7 @@ describe('mesh worker matches the page', () => {
             const page = await pageBuild(build);
             const { worker, parts, done } = await workerBuild(
                 build,
-                workerHost({ loadWasm: loadExportKernel })
+                workerHost({ loadWasm: loadExportKernel, wasmMinTriangles: 0 })
             );
             assert.equal(done?.type, 'built');
             if (done?.type !== 'built') return;
@@ -352,7 +352,11 @@ describe('mesh worker builds', () => {
             const build = await prepare('blocks.png');
             const { worker, parts } = await workerBuild(
                 build,
-                workerHost({ loadWasm, retireWasm: (why) => retired.push(why) })
+                workerHost({
+                    loadWasm,
+                    retireWasm: (why) => retired.push(why),
+                    wasmMinTriangles: 0,
+                })
             );
             const request = { buildId: 1, format: '3mf', parts, sourceImage: null } as const;
             const js = await seeded(() => workerExport(worker, { ...request, id: 2 }));
@@ -364,6 +368,27 @@ describe('mesh worker builds', () => {
             assert.deepEqual(await threeMfEntries(wasm.blob), await threeMfEntries(js.blob));
         }
         assert.equal(retired.length, 1, 'only kernels that ran are retired');
+    });
+
+    test('a small 3MF does not load the kernel', async () => {
+        let loads = 0;
+        const loadWasm = async () => {
+            loads++;
+            return null;
+        };
+        const { worker, parts } = await workerBuild(
+            await prepare('blocks.png'),
+            workerHost({ loadWasm })
+        );
+        const { fallbackReason } = await workerExport(worker, {
+            id: 2,
+            buildId: 1,
+            format: '3mf',
+            parts,
+            sourceImage: null,
+            wasm: true,
+        });
+        assert.deepEqual([loads, fallbackReason], [0, undefined]);
     });
 
     test('a newer build stops the one before it', async () => {

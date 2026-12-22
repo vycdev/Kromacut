@@ -47,6 +47,7 @@ import { COORD_SCALE, meshRowsXml, type MeshRows } from './meshRows.ts';
 import { applyPrintProfile } from './printProfileSlicerSettings.ts';
 import { applySlicerPresetLinks } from './slicerPresetLinks.ts';
 import type { ZipEntryWasm } from './zipEntryWasm.ts';
+import type { ZipEntryWriter } from './zipWriter.ts';
 import { yieldToEventLoop } from './yield.ts';
 
 export {
@@ -222,6 +223,22 @@ export async function exportObjectTo3MFBlob(
 export async function exportModelTo3MFBlob(
     model: ExportModel,
     options?: Export3MFOptions
+): Promise<Blob> {
+    let modelXml: ZipEntryWriter | undefined;
+    try {
+        return await writeModelPackage(model, options, (entry) => (modelXml = entry));
+    } catch (error) {
+        // Frees the kernel's memory; does nothing once the model is complete.
+        modelXml?.abort();
+        throw error;
+    }
+}
+
+/** `onModelEntry` gets the package's model entry as soon as it is open. */
+async function writeModelPackage(
+    model: ExportModel,
+    options: Export3MFOptions | undefined,
+    onModelEntry: (entry: ZipEntryWriter) => void
 ): Promise<Blob> {
     const metadataFiles = options?.metadataFiles ?? [];
     const metadataNames = new Set<string>();
@@ -406,6 +423,7 @@ export async function exportModelTo3MFBlob(
     // Build object resources in chunks: each chunk is encoded and compressed
     // into the package as soon as it fills, then dropped.
     const modelXml = pkg.beginModel();
+    onModelEntry(modelXml);
     const xmlEncoder = new TextEncoder();
     let currentChunkParts: string[] = [];
     let currentChunkLength = 0;

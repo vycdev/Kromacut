@@ -37,7 +37,7 @@ const wasmUrls = import.meta.glob<string>('../wasm/pkg/kromacut_wasm_bg.wasm', {
 });
 
 // A stalled download would hold the edit open; give up and let the job run in JavaScript. The file
-// is about 30 KB, so a working connection needs a fraction of this.
+// is about 50 KB, so a working connection needs a fraction of this.
 const FETCH_TIMEOUT_MS = 3_000;
 
 let loaded: Promise<WasmKernels | null> | undefined;

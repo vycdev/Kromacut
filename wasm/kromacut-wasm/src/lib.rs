@@ -464,7 +464,8 @@ impl ZipEntry {
 
     /// Compresses the first `length` input bytes.
     pub fn write(&mut self, length: u32) -> u32 {
-        // SAFETY: a Vec of f64 is valid to read as bytes, and `length` is checked against it.
+        // SAFETY: the slice covers exactly the Vec's initialized f64 values, which are valid to read
+        // as bytes. A `length` past it panics below.
         let bytes = unsafe {
             std::slice::from_raw_parts(self.input.as_ptr().cast::<u8>(), self.input.len() * 8)
         };

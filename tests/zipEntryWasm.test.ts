@@ -3,11 +3,15 @@ import test from 'node:test';
 import { unzipSync } from 'fflate';
 import JSZip from 'jszip';
 
+import { exportModelTo3MFBlob } from '../src/lib/export3mf.ts';
 import { meshRowsXml, type MeshRows } from '../src/lib/meshRows.ts';
 import { ZIP_INPUT_BYTES, type ZipEntryWasm } from '../src/lib/zipEntryWasm.ts';
 import { StreamingZipWriter, type ZipEntryWriter } from '../src/lib/zipWriter.ts';
+import type { ExportMesh } from '../src/types/modelMesh.ts';
 import { seededRandom } from './helpers/randomShapes.ts';
 import { loadExportKernel, skipWithoutWasm as skip } from './helpers/wasmPackage.ts';
+
+type Kernels = Awaited<ReturnType<typeof loadExportKernel>>;
 
 const text = (value: string) => new TextEncoder().encode(value);
 const NAME = '3D/3dmodel.model';
@@ -30,7 +34,7 @@ async function written(wasm: ZipEntryWasm | null, write: (entry: ZipEntryWriter)
 function sampleRows(): MeshRows[] {
     const random = seededRandom(3);
     const coordinate = () => {
-        const units = Math.round((random.next() - 0.3) * 10 ** (1 + random.below(12)));
+        const units = Math.round((random.next() - 0.3) * 10 ** (1 + random.below(9)));
         return random.next() < 0.1 ? units * 100_000 : units;
     };
     const vertices = (count: number) => Float64Array.from({ length: count * 3 }, coordinate);
@@ -70,51 +74,92 @@ test('the export kernel writes the same model text as JavaScript', { skip }, asy
     const expected = sampleText();
     const js = await written(null, writeSample);
     assert.ok(js.contents === expected);
-    const wasm = await written(await loadExportKernel(), writeSample);
+    const real = await loadExportKernel();
+    let refused = 0;
+    class CountingEntry extends real.ZipEntry {
+        vertices(count: number) {
+            const length = super.vertices(count);
+            if (length < 0) refused++;
+            return length;
+        }
+    }
+    const wasm = await written({ memory: real.memory, ZipEntry: CountingEntry }, writeSample);
     assert.deepEqual(wasm.reasons, []);
     assert.ok(wasm.contents === expected);
+    assert.equal(refused, 6, 'only the odd coordinates go back to JavaScript');
 });
+
+type Method = 'write' | 'vertices' | 'triangles' | 'finish';
+
+/** The kernel, with one method failing from its `call`-th use on. */
+function failingKernel(real: Kernels, failing: Method | 'constructor', call: number) {
+    const counts = { calls: 0, made: 0, freed: 0 };
+    const fail = (method: string) => {
+        if (method === failing && ++counts.calls >= call) throw new Error(`${method} failed`);
+    };
+    class FailingEntry extends real.ZipEntry {
+        constructor(maxBytes: number) {
+            fail('constructor');
+            super(maxBytes);
+            counts.made++;
+        }
+        write(length: number) {
+            fail('write');
+            return super.write(length);
+        }
+        vertices(count: number) {
+            fail('vertices');
+            return super.vertices(count);
+        }
+        triangles(count: number) {
+            fail('triangles');
+            return super.triangles(count);
+        }
+        finish() {
+            fail('finish');
+            return super.finish();
+        }
+        free() {
+            counts.freed++;
+            super.free();
+        }
+    }
+    return { wasm: { memory: real.memory, ZipEntry: FailingEntry }, counts };
+}
 
 test('an entry whose kernel fails part-way is finished in JavaScript', { skip }, async () => {
     const real = await loadExportKernel();
-    const expected = sampleText();
+    const random = seededRandom(9);
+    const vertices = Float64Array.from({ length: 900 }, () => random.below(1e7));
+    const triangles = Uint32Array.from({ length: 900 }, () => random.below(300));
+    // Compresses to more than the compressor holds at once.
+    const noise = Uint8Array.from({ length: 95_335 }, () => 32 + random.below(90));
+    const write = (entry: ZipEntryWriter) => {
+        for (let i = 0; i < 2; i++) {
+            entry.write(noise);
+            entry.writeRows({ kind: 'vertices', values: vertices });
+            entry.writeRows({ kind: 'triangles', values: triangles });
+        }
+    };
+    const expected = (await written(null, write)).contents;
     for (const failing of ['constructor', 'write', 'vertices', 'triangles', 'finish'] as const) {
-        for (const call of [1, 2]) {
-            if (call === 2 && (failing === 'constructor' || failing === 'finish')) continue;
-            let calls = 0;
-            const fail = (method: string) => {
-                if (method === failing && ++calls === call) throw new Error(`${method} failed`);
-            };
-            class FailingEntry extends real.ZipEntry {
-                constructor(maxBytes: number) {
-                    fail('constructor');
-                    super(maxBytes);
-                }
-                write(length: number) {
-                    fail('write');
-                    return super.write(length);
-                }
-                vertices(count: number) {
-                    fail('vertices');
-                    return super.vertices(count);
-                }
-                triangles(count: number) {
-                    fail('triangles');
-                    return super.triangles(count);
-                }
-                finish() {
-                    fail('finish');
-                    return super.finish();
-                }
-            }
-            const { contents, reasons } = await written(
-                { memory: real.memory, ZipEntry: FailingEntry },
-                writeSample
-            );
+        for (const call of failing === 'constructor' || failing === 'finish' ? [1] : [1, 2]) {
+            const { wasm, counts } = failingKernel(real, failing, call);
+            const { contents, reasons } = await written(wasm, write);
             assert.deepEqual(reasons, [`${failing} failed`]);
             assert.ok(contents === expected, `${failing}, call ${call}`);
+            assert.equal(counts.freed, counts.made, 'the kernel entry is freed once');
         }
     }
+});
+
+test('a failed export frees the kernel', { skip }, async () => {
+    const { wasm, counts } = failingKernel(await loadExportKernel(), 'finish', 1);
+    const mesh = {
+        loadGeometry: () => Promise.reject(new Error('no geometry')),
+    } as unknown as ExportMesh;
+    await assert.rejects(exportModelTo3MFBlob({ meshes: [mesh] }, { wasm }), /no geometry/);
+    assert.deepEqual([counts.made, counts.freed], [1, 1]);
 });
 
 test('a package from before the export kernel leaves the entry to JavaScript', async () => {

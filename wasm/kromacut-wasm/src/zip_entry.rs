@@ -5,14 +5,12 @@
 //! then valid up to that point, so if a call fails, JavaScript can compress the rest of the entry
 //! from there.
 
-use miniz_oxide::deflate::core::{
-    compress, create_comp_flags_from_zip_params, CompressorOxide, TDEFLFlush, TDEFLStatus,
-};
+use miniz_oxide::deflate::core::{compress_to_output, CompressorOxide, TDEFLFlush, TDEFLStatus};
 
-/// Faster than fflate's level 1 with smaller files; level 1 here would make them larger.
-const LEVEL: i32 = 2;
-/// Raw deflate, without the zlib header and checksum.
-const RAW_WINDOW: i32 = -15;
+/// Up to four match probes per position with lazy matching, as raw deflate: no zlib header, no
+/// checksum. Model text repeats so regularly that this beats the crate's level 2 on size and its
+/// level 4 on speed.
+const FLAGS: u32 = 4;
 
 /// Coordinates are in hundred-thousandths. Must equal `COORD_SCALE` in TypeScript.
 const COORD_DIGITS: usize = 5;
@@ -156,9 +154,8 @@ impl Default for ZipEntry {
 
 impl ZipEntry {
     pub fn new() -> Self {
-        let flags = create_comp_flags_from_zip_params(LEVEL, RAW_WINDOW, 0);
         Self {
-            compressor: Box::new(CompressorOxide::new(flags)),
+            compressor: Box::new(CompressorOxide::new(FLAGS)),
             text: Vec::new(),
             output: Vec::new(),
             crc: 0,
@@ -201,30 +198,21 @@ impl ZipEntry {
         pushed
     }
 
-    fn deflate(&mut self, mut input: &[u8], flush: TDEFLFlush) {
-        let mut filled = 0;
-        self.output.resize(self.output.capacity().max(1 << 16), 0);
-        loop {
-            let (status, read, wrote) = compress(
-                &mut self.compressor,
-                input,
-                &mut self.output[filled..],
-                flush,
-            );
-            input = &input[read..];
-            filled += wrote;
-            match status {
-                TDEFLStatus::Done => break,
-                // A flush is complete once it leaves room in the output.
-                TDEFLStatus::Okay if input.is_empty() && filled < self.output.len() => break,
-                TDEFLStatus::Okay => {}
-                _ => panic!("deflate failed"),
-            }
-            if filled == self.output.len() {
-                self.output.resize(filled * 2, 0);
-            }
-        }
-        self.output.truncate(filled);
+    fn deflate(&mut self, input: &[u8], flush: TDEFLFlush) {
+        let output = &mut self.output;
+        output.clear();
+        // Taking the output as it comes finishes the flush before this returns. `compress` can stop
+        // with the flush still owed when its output buffer fills, which looks like success.
+        let (status, read) = compress_to_output(&mut self.compressor, input, flush, |bytes| {
+            output.extend_from_slice(bytes);
+            true
+        });
+        let expected = if flush == TDEFLFlush::Finish {
+            TDEFLStatus::Done
+        } else {
+            TDEFLStatus::Okay
+        };
+        assert!(status == expected && read == input.len(), "deflate failed");
     }
 }
 
@@ -302,6 +290,36 @@ mod tests {
         entry.finish();
         take(&entry, b"");
         assert_eq!(decompress_to_vec(&packed).unwrap(), plain);
+    }
+
+    #[test]
+    fn every_call_ends_on_a_flushed_boundary() {
+        // Sizes around the compressor's own block and output limits, compressible or not. Closing
+        // the stream after any call with an empty final block must give everything written so far.
+        for noise in [false, true] {
+            for size in [1, 1000, 32_768, 65_535, 85_196, 95_335, 131_072, 300_000] {
+                let mut state = size as u32;
+                let bytes: Vec<u8> = (0..size)
+                    .map(|i| {
+                        state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                        if noise {
+                            (state >> 24) as u8
+                        } else {
+                            b"<v x=0/>"[i % 8]
+                        }
+                    })
+                    .collect();
+                let mut entry = ZipEntry::new();
+                let mut packed = Vec::new();
+                for call in 1..=3 {
+                    entry.write(&bytes);
+                    packed.extend_from_slice(&entry.output);
+                    let closed = [&packed[..], &[0x03, 0x00]].concat();
+                    let plain = decompress_to_vec(&closed).expect("a complete stream");
+                    assert!(plain == bytes.repeat(call), "{size} bytes, call {call}");
+                }
+            }
+        }
     }
 
     #[test]

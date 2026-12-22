@@ -253,10 +253,13 @@ export class StreamingZipWriter {
                 if (kernel) {
                     const active: WasmZipDeflater = kernel;
                     const piece = tryKernel(() => active.finish());
-                    if (piece) add(piece);
-                    active.free();
-                    kernel = null;
-                    if (!piece) deflate = createDeflate();
+                    if (piece) {
+                        add(piece);
+                        active.free();
+                        kernel = null;
+                    } else {
+                        deflate = createDeflate();
+                    }
                 }
                 deflate?.push(new Uint8Array(0), true);
                 const compressedSize = data.size;

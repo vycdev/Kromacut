@@ -49,7 +49,15 @@ export interface MeshBuildHostOptions {
     loadWasm?: () => Promise<ZipEntryWasm | null>;
     /** Stops `loadWasm` from handing out kernels that failed while running. */
     retireWasm?: (reason: string) => void;
+    /** Models with fewer triangles than this are written in JavaScript. */
+    wasmMinTriangles?: number;
 }
+
+/**
+ * Loading the WebAssembly module takes longer than it saves on a smaller model, which JavaScript
+ * writes in a few milliseconds.
+ */
+const WASM_MIN_TRIANGLES = 10_000;
 
 /**
  * A part with buffers of its own to transfer. Meshers may share index arrays between parts,
@@ -206,7 +214,12 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
                     throw new Error('The model to export is no longer available');
                 }
                 let wasm: ZipEntryWasm | null = null;
-                if (request.wasm && options.loadWasm) {
+                // The parts of a slab layout stay here, so its size is not known in advance.
+                const triangles = request.parts.reduce((sum, p) => sum + p.indices.length / 3, 0);
+                const large =
+                    !!model.buildExportMeshes ||
+                    triangles >= (options.wasmMinTriangles ?? WASM_MIN_TRIANGLES);
+                if (request.wasm && large && options.loadWasm) {
                     try {
                         wasm = await options.loadWasm();
                         if (!wasm) fallbackReason = 'this build has no WebAssembly kernels';
