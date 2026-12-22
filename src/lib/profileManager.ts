@@ -17,6 +17,7 @@ import {
     writeStoredProfiles,
 } from './profileStorage.ts';
 import { STORAGE_KEYS } from './storageKeys.ts';
+import { randomUuid } from './uuid.ts';
 
 export interface AutoPaintProfile {
     id: string;
@@ -230,7 +231,7 @@ function sanitizeProfile(value: unknown): AutoPaintProfile | null {
     const profile: AutoPaintProfile = {
         // A reserved template id in storage would shadow the built-in template
         // and be undeletable — re-assign such profiles a fresh user id.
-        id: isTemplateProfileId(value.id) ? crypto.randomUUID() : value.id,
+        id: isTemplateProfileId(value.id) ? randomUuid() : value.id,
         name: value.name,
         version: CURRENT_PROFILE_VERSION,
         filaments: hadDuplicateFilamentIds
@@ -437,7 +438,7 @@ export function createProfile(
         isTemplateProfileId(template.id) &&
         profileFilamentsEqual(template.filaments, filaments);
     return {
-        id: crypto.randomUUID(),
+        id: randomUuid(),
         name: name.trim(),
         version: CURRENT_PROFILE_VERSION,
         filaments: repairDuplicateFilamentIds(filaments).map((f) => ({ ...f })),
@@ -638,7 +639,7 @@ export function importProfiles(
                 !isTemplateProfileId(raw.id) &&
                 raw.id !== FILAMENT_LIBRARY_ID
                     ? raw.id
-                    : crypto.randomUUID(),
+                    : randomUuid(),
             name: raw.name,
             version: CURRENT_PROFILE_VERSION,
             filaments: validFilaments,
@@ -658,7 +659,7 @@ export function importProfiles(
             (appearanceHasEvidence(collidingProfile?.appearance) &&
                 !appearanceHasEvidence(profile.appearance))
         ) {
-            profile.id = crypto.randomUUID();
+            profile.id = randomUuid();
         }
 
         // A file a newer build exported keeps what this build cannot read, under the id and
@@ -831,7 +832,7 @@ export function parseHueForgeCSV(
         // HueForge libraries contain no Kromacut appearance evidence, so keep
         // every valid spool row while deterministically disambiguating repeated
         // UUIDs. This also keeps React keys and all downstream filament maps unique.
-        const id = reserveUniqueFilamentId(rawId || crypto.randomUUID(), usedFilamentIds);
+        const id = reserveUniqueFilamentId(rawId || randomUuid(), usedFilamentIds);
         const colorName = col(row, 'Name');
         const brand = col(row, 'Brand') || undefined;
         const name = brand && colorName ? `${brand}-${colorName}-${color}` : colorName || undefined;
@@ -844,7 +845,7 @@ export function parseHueForgeCSV(
     const now = Date.now();
     return [
         {
-            id: crypto.randomUUID(),
+            id: randomUuid(),
             name: profileName,
             version: CURRENT_PROFILE_VERSION,
             filaments,
