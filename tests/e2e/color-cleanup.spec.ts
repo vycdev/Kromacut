@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { openWithSample } from './helpers/sampleImage';
 import {
     currentSize,
-    enableExperimentalWasm,
+    setWasmEnabled,
     encodedCanvasDigests,
     installEncodedCanvasDigests,
     swatchTitles,
@@ -134,11 +134,12 @@ test('@smoke Clean edges and Merge small colors give the same image with WebAsse
         await expect(helper).toBeHidden();
         return { cleaned, preview, merged };
     };
+    await setWasmEnabled(page, false);
     const js = await results();
     expect(js.cleaned).not.toBe(js.merged);
     expect(wasmRequests).toEqual([]);
 
-    await enableExperimentalWasm(page);
+    await setWasmEnabled(page, true);
     expect(await results()).toEqual(js);
     // Each job loads the kernels in its own worker.
     expect(wasmRequests.length).toBeGreaterThan(0);
