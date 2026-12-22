@@ -355,6 +355,29 @@ test('@smoke Trim fits the crop to the visible pixels of a cutout', async ({ pag
     await expect.poll(() => shownPixel(page, [30, 20], 29, 19)).toEqual([32, 32, 32, 255]);
 });
 
+test('@smoke the crop size can be typed, and arrow keys move the box', async ({ page }) => {
+    await crop(page).click();
+    const size = page.getByTestId('crop-size');
+    await expect(size).toHaveText('60 × 40 px');
+    await page.getByTestId('crop-width').fill('12');
+    await page.getByTestId('crop-height').fill('10');
+    await page.keyboard.press('Enter');
+    await expect(size).toHaveText('12 × 10 px');
+    // Centered at x 24 to 36, all dark; seven to the right it takes in seven light columns.
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Shift+ArrowRight');
+    await page.getByTestId('crop-shape-1:1').click();
+    await page.getByTestId('crop-width').fill('10');
+    await expect(size).toHaveText('10 × 10 px');
+    await page.getByRole('button', { name: 'Apply crop', exact: true }).click();
+    await expect(canvasSize(page)).toHaveText('10 × 10 px');
+    // Now from x 32, so four dark columns are left.
+    await expect.poll(() => shownPixel(page, [10, 10], 3, 5)).toEqual([32, 32, 32, 255]);
+    expect(await shownPixel(page, [10, 10], 4, 5)).toEqual([216, 216, 216, 255]);
+});
+
 test('@smoke jumping through the history keeps strokes that are still being saved', async ({
     page,
 }) => {

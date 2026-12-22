@@ -15,6 +15,7 @@ import { Check, Move, X } from 'lucide-react';
 import CanvasZoomBar from './CanvasZoomBar';
 import CanvasCompareButton from './CanvasCompareButton';
 import CompareDivider from './CompareDivider';
+import { CropSizeFields } from './CropSizeFields';
 import {
     brushOutlinePath,
     brushSpans,
@@ -61,6 +62,7 @@ import {
 } from '../lib/cropBox';
 import { canvasFont, DEFAULT_TEXT_STYLE, TEXT_FONTS, type TextStyle } from '../lib/textFonts';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { isOverlayOpen, isTyping } from '../hooks/shortcutContext';
 import { usePanKey } from '../hooks/usePanKey';
 import { formatFixed } from '../lib/numberFormat';
 import { opaqueBounds } from '../lib/modelBuild';
@@ -192,6 +194,12 @@ function pixelGridFill(ctx: CanvasRenderingContext2D): CanvasPattern | string {
 }
 /** Smallest crop selection on screen, so its handles never overlap. */
 const MIN_CROP_SIZE = 24;
+const CROP_ARROWS: Record<string, [number, number]> = {
+    ArrowLeft: [-1, 0],
+    ArrowRight: [1, 0],
+    ArrowUp: [0, -1],
+    ArrowDown: [0, 1],
+};
 
 /** Strength of the highlight's dimming: other colors keep 30% of their brightness. */
 const SWATCH_DIM = 0.7;
@@ -1752,6 +1760,32 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             window.addEventListener('mouseup', onUp);
         };
 
+        const changeSelection = (next: CropRect) => {
+            cropBaseRef.current = next;
+            setSelection(next);
+        };
+        const changeSelectionRef = useRef(changeSelection);
+        changeSelectionRef.current = changeSelection;
+        // The arrow keys move the crop box by a pixel, with Shift by ten.
+        useEffect(() => {
+            if (!isCropMode) return;
+            const onKey = (e: KeyboardEvent) => {
+                const step = CROP_ARROWS[e.key];
+                const from = selectionRef.current;
+                const image = originalCanvasRef.current ?? committedCanvasRef.current;
+                if (!step || !from || !image || e.defaultPrevented) return;
+                if (e.ctrlKey || e.metaKey || e.altKey || isTyping(e) || isOverlayOpen()) return;
+                e.preventDefault();
+                const [dx, dy] = step.map((axis) => axis * (e.shiftKey ? 10 : 1));
+                const next = moveCrop(from, dx, dy, image);
+                // Keys can repeat faster than the view renders.
+                selectionRef.current = next;
+                changeSelectionRef.current(next);
+            };
+            window.addEventListener('keydown', onKey);
+            return () => window.removeEventListener('keydown', onKey);
+        }, [isCropMode]);
+
         // Dragging the crop box or one of its handles, in whole image pixels.
         const onCropPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
             const start = selectionRef.current;
@@ -2079,14 +2113,15 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             width: selection.width * cropView.scale,
             height: selection.height * cropView.scale,
         };
+        const cropImage = originalCanvasRef.current ?? committedCanvasRef.current;
         /** Under the box, or inside its lower edge when the canvas ends there. */
         const cropSizePosition = (box: NonNullable<typeof cropBox>) => {
             const cw = previewContainerRef.current?.clientWidth ?? 0;
             const ch = previewContainerRef.current?.clientHeight ?? 0;
             const below = box.top + box.height + 12;
             return {
-                left: clamp(box.left + box.width / 2, 60, Math.max(60, cw - 60)),
-                top: below + 28 <= ch ? below : Math.min(below - 48, ch - 36),
+                left: clamp(box.left + box.width / 2, 90, Math.max(90, cw - 90)),
+                top: below + 32 <= ch ? below : Math.min(below - 52, ch - 40),
             };
         };
 
@@ -2425,17 +2460,15 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                                 />
                             ))}
                         </div>
-                        <div
-                            className="crop-size bg-foreground text-background"
-                            style={cropSizePosition(cropBox)}
-                            data-testid="crop-size"
-                            role="status"
-                        >
-                            {t('canvasPreview.imageDimensions', {
-                                width: selection.width,
-                                height: selection.height,
-                            })}
-                        </div>
+                        {cropImage ? (
+                            <CropSizeFields
+                                selection={selection}
+                                image={cropImage}
+                                shape={cropShape}
+                                style={cropSizePosition(cropBox)}
+                                onChange={changeSelection}
+                            />
+                        ) : null}
                     </div>
                 ) : null}
             </div>

@@ -39,7 +39,7 @@ _Las dimensiones esquemáticas ilustran la relación, no un tamaño recomendado 
 
 ### Recortar
 
-Haz clic en **Recortar**, elige una forma (**Libre**, **1:1**, **4:3**, **16:9** o **3:4**) y arrastra la selección o sus controles de esquina y borde. El tamaño junto a la selección es el que obtendrás. Después elige **Aplicar recorte**. **Cancelar** o **Escape** deja la imagen intacta. El recorte conserva el rectángulo seleccionado a la resolución de píxeles de la imagen. **Ajustar** aparece cuando la imagen tiene bordes transparentes. Ajusta la selección a los píxeles visibles.
+Haz clic en **Recortar**, elige una forma (**Libre**, **1:1**, **4:3**, **16:9** o **3:4**) y arrastra la selección o sus controles de esquina y borde. El tamaño junto a la selección es el que obtendrás. Escribe ahí un ancho o un alto para un tamaño exacto en píxeles, y usa las teclas de flecha para mover la selección un píxel, o diez con **Mayús**. Después elige **Aplicar recorte**. **Cancelar** o **Escape** deja la imagen intacta. El recorte conserva el rectángulo seleccionado a la resolución de píxeles de la imagen. **Ajustar** aparece cuando la imagen tiene bordes transparentes. Ajusta la selección a los píxeles visibles.
 
 Recorta márgenes innecesarios antes de reducir colores para que no compitan con el sujeto por la paleta. El recorte es rectangular; usa transparencia para un fondo irregular.
 
