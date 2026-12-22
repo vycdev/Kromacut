@@ -212,6 +212,31 @@ test('two tabs saving at once keep both edits, in the library and in a profile',
     ]);
 });
 
+test('two tabs that start the library at once keep both their filaments', () => {
+    const ours = JSON.stringify([libraryRecord(2, red)]);
+    const stored = JSON.stringify([libraryRecord(1, { ...red, id: 'b', name: 'Blue' })]);
+    for (const base of [null, '[]']) {
+        const merged = keepProfilesAddedElsewhere(ours, stored, base);
+        assert.deepEqual(storedFilaments(merged), [
+            ['r', 'Red', 0.21],
+            ['b', 'Blue', 0.21],
+        ]);
+    }
+});
+
+test('a hiding distance typed here never joins a calibration saved elsewhere', () => {
+    const list = (updatedAt: number, filament: Filament) =>
+        JSON.stringify([{ ...libraryRecord(updatedAt, filament), id: 'mine' }]);
+    const merged = keepProfilesAddedElsewhere(
+        list(3, { ...red, td: 0.5 }),
+        list(2, { ...red, name: 'Ruby', td: 0.31, calibration }),
+        list(1, red)
+    );
+    assert.deepEqual(JSON.parse(merged)[0].filaments, [
+        { id: 'r', color: red.color, td: 0.5, name: 'Ruby', brand: 'Acme' },
+    ]);
+});
+
 testWithStorage('emptying the library keeps a filament another tab adds meanwhile', (storage) => {
     assert.ok(saveFilamentLibrary([red]));
     const base = storage.getItem(PROFILES_STORAGE_KEY)!;

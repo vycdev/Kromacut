@@ -314,8 +314,11 @@ function mergeListEdits(
         const untouched = original !== undefined && same(original, profile);
         if (!untouched) {
             // A library edit reaches many profiles, so a record both tabs changed keeps both edits.
-            const other = original && storedById.get(id!);
-            const both = other && mergeRecordEdits(profile, other, original, normalize);
+            const other = id === undefined ? undefined : storedById.get(id);
+            // Two tabs can both start the library, each with its own filaments.
+            const before =
+                original ?? (id === FILAMENT_LIBRARY_ID ? { ...other, filaments: [] } : undefined);
+            const both = other && before && mergeRecordEdits(profile, other, before, normalize);
             if (both) changed = true;
             merged.push(both ?? profile);
             continue;
@@ -361,8 +364,12 @@ function mergeRecordEdits(
     const base = normalize(before) as Fields | null;
     if (!theirs || !base || JSON.stringify(theirs) === JSON.stringify(base)) return null;
     const merged = { ...theirs };
-    for (const key of new Set([...Object.keys(base), ...Object.keys(ours)])) {
-        if (JSON.stringify(ours[key]) === JSON.stringify(base[key])) continue;
+    const changed = (key: string) => JSON.stringify(ours[key]) !== JSON.stringify(base[key]);
+    // A hiding distance and the calibration it came from only make sense together.
+    const measured = changed('td') || changed('calibration');
+    for (const key of new Set([...Object.keys(theirs), ...Object.keys(ours)])) {
+        const together = measured && (key === 'td' || key === 'calibration');
+        if (!changed(key) && !together) continue;
         if (key in ours) merged[key] = ours[key];
         else delete merged[key];
     }

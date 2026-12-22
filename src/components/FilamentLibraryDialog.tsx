@@ -423,7 +423,10 @@ export function FilamentLibraryDialog({
     const createRef = useRef(create);
     createRef.current = create;
     useEffect(() => {
-        if (open && createOnOpen) createRef.current();
+        if (!open) return;
+        // Creating a filament focuses its name, so remember the opener first.
+        openerRef.current = document.activeElement;
+        if (createOnOpen) createRef.current();
     }, [open, createOnOpen]);
 
     return (
@@ -444,7 +447,6 @@ export function FilamentLibraryDialog({
                 // The first field would open the keyboard on phones.
                 onOpenAutoFocus={(event) => {
                     event.preventDefault();
-                    openerRef.current = document.activeElement;
                     if (!createdId) contentRef.current?.focus();
                 }}
                 // Radix returns the focus only to a trigger, and this dialog has none.
