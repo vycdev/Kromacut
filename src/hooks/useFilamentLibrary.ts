@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { Filament, RuntimeMessage } from '../types';
-import { appearanceHasEvidence, type AutoPaintProfile } from '../lib/profileManager';
 import {
+    appearanceHasEvidence,
     createProfile,
     exportProfileBlob,
     importableFilaments,
@@ -10,11 +10,14 @@ import {
     parseHueForgeCSV,
     parseProfileFile,
     profileFileName,
+    saveFilamentLibrary,
     saveProfilesToStorage,
+    type AutoPaintProfile,
 } from '../lib/profileManager';
 import {
     applyLibraryEdit,
     editLibraryFilament,
+    filamentKey,
     findLibraryFilament,
     sameFilament,
     withFilaments,
@@ -67,17 +70,20 @@ export function useFilamentLibrary({
 
     /** Saves the library, with profiles it changed, and shows both once stored. */
     const commit = useCallback(
-        (next: LibraryFilament[], nextProfiles = profilesRef.current): boolean => {
-            if (!saveProfilesToStorage(nextProfiles, next)) {
+        (next: LibraryFilament[], nextProfiles?: AutoPaintProfile[]): boolean => {
+            const saved = nextProfiles
+                ? saveProfilesToStorage(nextProfiles, next)
+                : saveFilamentLibrary(next);
+            if (!saved) {
                 setFeedback(messageCode('messages:library.saveFailed'));
                 return false;
             }
             setLibrary(next);
-            if (nextProfiles !== profilesRef.current) setProfiles(nextProfiles);
+            if (nextProfiles) setProfiles(nextProfiles);
             setFeedback(null);
             return true;
         },
-        [profilesRef, setLibrary, setProfiles]
+        [setLibrary, setProfiles]
     );
 
     useEffect(() => {
@@ -88,8 +94,8 @@ export function useFilamentLibrary({
         if (next === libraryRef.current) return;
         setLibrary(next);
         // A failed save loses nothing: these entries come from the filaments again next time.
-        saveProfilesToStorage(profilesRef.current, next);
-    }, [profiles, filaments, profilesRef, setLibrary]);
+        saveFilamentLibrary(next);
+    }, [profiles, filaments, setLibrary]);
 
     /** Another tab saved: its library is stored together with the profiles just reloaded. */
     const reload = useCallback(() => setLibrary(loadFilamentLibrary()), [setLibrary]);
@@ -228,16 +234,26 @@ export function useFilamentLibrary({
         }
     }, []);
 
+    const profilesByFilament = useMemo(() => {
+        const byFilament = new Map<string, { id: string; name: string; measured: boolean }[]>();
+        for (const profile of profiles) {
+            const hasEvidence = appearanceHasEvidence(profile.appearance);
+            for (const filament of profile.filaments) {
+                const key = filamentKey(filament);
+                const used = byFilament.get(key) ?? [];
+                byFilament.set(key, used);
+                const measured = hasEvidence || !!filament.calibration;
+                const listed = used.find(({ id }) => id === profile.id);
+                if (listed) listed.measured ||= measured;
+                else used.push({ id: profile.id, name: profile.name, measured });
+            }
+        }
+        return byFilament;
+    }, [profiles]);
     /** Saved profiles with this filament, and whether a new color would turn off measurements. */
     const usage = useCallback(
-        (filament: FilamentIdentity) =>
-            profiles.flatMap((profile) => {
-                const used = profile.filaments.find((other) => sameFilament(other, filament));
-                if (!used) return [];
-                const measured = !!used.calibration || appearanceHasEvidence(profile.appearance);
-                return [{ id: profile.id, name: profile.name, measured }];
-            }),
-        [profiles]
+        (filament: FilamentIdentity) => profilesByFilament.get(filamentKey(filament)) ?? [],
+        [profilesByFilament]
     );
 
     return {

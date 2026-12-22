@@ -324,10 +324,10 @@ export function loadFilamentLibrary(): LibraryFilament[] {
 
 /** The profile list as stored: the profiles, then the library's record when it has filaments. */
 function storedProfileListText(
-    profiles: AutoPaintProfile[],
+    profiles: readonly unknown[],
     library: typeof cachedLibrary
 ): string {
-    const records = profiles.map(storedProfileRecord);
+    const records = [...profiles];
     if (library.filaments.length > 0) {
         records.push({
             id: FILAMENT_LIBRARY_ID,
@@ -391,7 +391,30 @@ export function saveProfilesToStorage(
             filaments === cachedLibrary.filaments
                 ? cachedLibrary
                 : { filaments, updatedAt: Date.now() };
-        const raw = storedProfileListText(profiles, library);
+        const raw = storedProfileListText(profiles.map(storedProfileRecord), library);
+        writeStoredProfiles(raw);
+        rememberProfiles(raw, profiles, library);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * Saves the library alone. The stored profiles stay exactly as they are, so filling the library
+ * the first time does not rewrite data from an older version. Returns false when it cannot save.
+ */
+export function saveFilamentLibrary(filaments: LibraryFilament[]): boolean {
+    try {
+        const profiles = loadProfiles();
+        const stored: unknown = JSON.parse(readStoredProfiles() ?? '[]');
+        // Unreadable data loads as no profiles; leave it alone.
+        if (!Array.isArray(stored)) return false;
+        const library = { filaments, updatedAt: Date.now() };
+        const raw = storedProfileListText(
+            stored.filter((record) => record?.id !== FILAMENT_LIBRARY_ID),
+            library
+        );
         writeStoredProfiles(raw);
         rememberProfiles(raw, profiles, library);
         return true;

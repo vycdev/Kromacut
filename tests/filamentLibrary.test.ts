@@ -18,6 +18,7 @@ import {
     isNewerBuildProfile,
     loadFilamentLibrary,
     loadProfiles,
+    saveFilamentLibrary,
     parseHueForgeCSV,
     saveProfilesToStorage,
 } from '../src/lib/profileManager.ts';
@@ -108,14 +109,23 @@ test('two library entries never become the same filament', () => {
 
 testWithStorage('profiles saved before the library load and save unchanged', (storage) => {
     const raw = JSON.stringify([
-        { ...createProfile('Old', [red]), id: 'old', createdAt: 1, updatedAt: 1 },
+        // A version 1 profile, whose conventional TD is converted when it loads.
+        { id: 'old', name: 'Old', version: 1, filaments: [red], createdAt: 1, updatedAt: 1 },
     ]);
     storage.setItem(PROFILES_STORAGE_KEY, raw);
     const profiles = loadProfiles();
     assert.deepEqual(loadFilamentLibrary(), []);
     assert.equal(storage.getItem(PROFILES_STORAGE_KEY), raw);
-    assert.ok(saveProfilesToStorage(profiles));
-    assert.deepEqual(JSON.parse(storage.getItem(PROFILES_STORAGE_KEY)!), JSON.parse(raw));
+    // Filling the library adds a record and leaves the stored profiles byte for byte.
+    assert.ok(saveFilamentLibrary(withFilaments([], [profiles[0].filaments])));
+    const filled = storage.getItem(PROFILES_STORAGE_KEY)!;
+    assert.ok(filled.startsWith(`${raw.slice(0, -1)},{"id":"${FILAMENT_LIBRARY_ID}"`));
+    assert.deepEqual(loadProfiles(), profiles);
+    assert.equal(loadFilamentLibrary().length, 1);
+    // Text no version could read is not replaced by a library.
+    storage.setItem(PROFILES_STORAGE_KEY, '{not json');
+    assert.equal(saveFilamentLibrary([red]), false);
+    assert.equal(storage.getItem(PROFILES_STORAGE_KEY), '{not json');
 });
 
 testWithStorage('the library is stored with the profiles and never listed as one', (storage) => {
