@@ -39,7 +39,7 @@ _Dimensioni schematiche per illustrare la relazione, non consigli di dimensione.
 
 ### Ritagliare
 
-Fai clic su **Ritaglia**, scegli una forma (**Libero**, **1:1**, **4:3**, **16:9** o **3:4**) e trascina la selezione o le maniglie di angoli e bordi. La dimensione accanto alla selezione è quella che otterrai. Poi scegli **Applica ritaglio**. **Annulla** o **Esc** lascia tutto invariato. Il ritaglio mantiene il rettangolo selezionato alla risoluzione dell’immagine.
+Fai clic su **Ritaglia**, scegli una forma (**Libero**, **1:1**, **4:3**, **16:9** o **3:4**) e trascina la selezione o le maniglie di angoli e bordi. La dimensione accanto alla selezione è quella che otterrai. Digita lì una larghezza o un’altezza per una dimensione esatta in pixel e usa i tasti freccia per spostare la selezione di un pixel, o di dieci con **Maiusc**. Poi scegli **Applica ritaglio**. **Annulla** o **Esc** lascia tutto invariato. Il ritaglio mantiene il rettangolo selezionato alla risoluzione dell’immagine.
 
 Elimina margini inutili prima di ridurre colori, affinché non competano col soggetto. Il ritaglio è rettangolare; usa trasparenza per uno sfondo irregolare.
 

@@ -39,7 +39,7 @@ _Les dimensions schématiques illustrent la relation, pas une taille d’impress
 
 ### Recadrer
 
-Cliquez sur **Recadrer**, choisissez une forme (**Libre**, **1:1**, **4:3**, **16:9** ou **3:4**), puis faites glisser la sélection ou ses poignées de coin et de bord. La taille affichée près de la sélection est celle que vous obtiendrez. Choisissez ensuite **Appliquer le recadrage**. **Annuler** ou **Échap** laisse l’image inchangée. Le recadrage conserve le rectangle sélectionné à la résolution des pixels de l’image.
+Cliquez sur **Recadrer**, choisissez une forme (**Libre**, **1:1**, **4:3**, **16:9** ou **3:4**), puis faites glisser la sélection ou ses poignées de coin et de bord. La taille affichée près de la sélection est celle que vous obtiendrez. Saisissez-y une largeur ou une hauteur pour une taille exacte en pixels, et déplacez la sélection d’un pixel avec les touches fléchées, ou de dix avec **Maj**. Choisissez ensuite **Appliquer le recadrage**. **Annuler** ou **Échap** laisse l’image inchangée. Le recadrage conserve le rectangle sélectionné à la résolution des pixels de l’image.
 
 Retirez les marges inutiles avant la réduction des couleurs pour qu’elles ne concurrencent pas le sujet dans la palette. Le recadrage est rectangulaire ; utilisez la transparence pour un arrière-plan irrégulier.
 

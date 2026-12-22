@@ -574,12 +574,14 @@ input[type='number'] {
     position: absolute;
     z-index: 12;
     transform: translateX(-50%);
-    border-radius: 999px;
-    padding: 4px 11px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    border-radius: 8px;
+    padding: 4px 8px 4px 4px;
     font-size: 13px;
     font-weight: 600;
     line-height: 20px;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
-    pointer-events: none;
 }

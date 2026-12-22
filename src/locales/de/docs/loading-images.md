@@ -39,7 +39,7 @@ _Die schematischen Abmessungen zeigen den Zusammenhang, keine empfohlene Druckgr
 
 ### Zuschneiden
 
-Klicke auf **Zuschneiden**, wähle eine Form (**Frei**, **1:1**, **4:3**, **16:9** oder **3:4**) und ziehe die Auswahl oder ihre Eck- und Kantengriffe. Die Größe neben der Auswahl ist das Ergebnis. Wähle dann **Zuschneiden** in der Leiste. **Abbrechen** oder **Escape** lässt das Bild unverändert. Der Zuschnitt behält das ausgewählte Rechteck in Bildpixelauflösung.
+Klicke auf **Zuschneiden**, wähle eine Form (**Frei**, **1:1**, **4:3**, **16:9** oder **3:4**) und ziehe die Auswahl oder ihre Eck- und Kantengriffe. Die Größe neben der Auswahl ist das Ergebnis. Gib dort eine Breite oder Höhe für eine genaue Größe in Pixeln ein, und verschiebe die Auswahl mit den Pfeiltasten um ein Pixel, mit **Umschalt** um zehn. Wähle dann **Zuschneiden** in der Leiste. **Abbrechen** oder **Escape** lässt das Bild unverändert. Der Zuschnitt behält das ausgewählte Rechteck in Bildpixelauflösung.
 
 Schneide unerwünschte Ränder vor der Farbreduktion weg, damit sie nicht mit dem Motiv um Palettenfarben konkurrieren. Der Zuschnitt ist rechteckig; verwende Transparenz für einen unregelmäßigen Hintergrund.
 

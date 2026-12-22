@@ -39,7 +39,7 @@ _Dimensiunile schematice ilustrează relația, nu o dimensiune recomandată de i
 
 ### Decupare
 
-Apasă **Decupează**, alege o formă (**Liber**, **1:1**, **4:3**, **16:9** sau **3:4**) și trage selecția sau mânerele colțurilor și marginilor. Dimensiunea de lângă selecție este cea pe care o vei obține. Apoi alege **Aplică decupajul**. **Anulează** sau **Escape** lasă imaginea neschimbată. Decuparea păstrează dreptunghiul selectat la rezoluția pixelilor imaginii.
+Apasă **Decupează**, alege o formă (**Liber**, **1:1**, **4:3**, **16:9** sau **3:4**) și trage selecția sau mânerele colțurilor și marginilor. Dimensiunea de lângă selecție este cea pe care o vei obține. Scrie acolo o lățime sau o înălțime pentru o dimensiune exactă în pixeli și folosește tastele săgeți pentru a muta selecția cu un pixel, sau cu zece cu **Shift**. Apoi alege **Aplică decupajul**. **Anulează** sau **Escape** lasă imaginea neschimbată. Decuparea păstrează dreptunghiul selectat la rezoluția pixelilor imaginii.
 
 Decupează marginile nedorite înainte de reducerea culorilor, ca să nu concureze cu subiectul pentru paletă. Decuparea este dreptunghiulară; pentru un fundal neregulat folosește transparența.
 
