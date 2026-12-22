@@ -95,7 +95,8 @@ export function withFilaments(
  * hiding distance that was only estimated from the old color is estimated again.
  */
 function recolor(filament: Filament, color: string): Partial<Filament> {
-    if (cleanColor(filament.color) === cleanColor(color)) return { color };
+    // The same color stays as written: a calibration doesn't take `#eee` for `#eeeeee`.
+    if (cleanColor(filament.color) === cleanColor(color)) return {};
     if (!filament.calibration && filament.td === estimateHidingDistanceFromColor(filament.color)) {
         return { color, td: estimateHidingDistanceFromColor(color) };
     }
@@ -155,4 +156,23 @@ export function applyLibraryEdit(
         }
         return edited;
     });
+}
+
+/**
+ * A profile's filaments after any number of edits turned `before` into `after`. Each filament
+ * follows its own entry once, because an edit can give an entry the name another one had.
+ */
+export function applyLibraryEdits(
+    filaments: Filament[],
+    before: readonly LibraryFilament[],
+    after: readonly LibraryFilament[]
+): Filament[] {
+    const old = new Map(before.map((entry) => [filamentKey(entry), entry]));
+    const byId = new Map(after.map((entry) => [entry.id, entry]));
+    const edited = filaments.map((filament) => {
+        const from = old.get(filamentKey(filament));
+        const to = from && byId.get(from.id);
+        return to ? applyLibraryEdit([filament], from, to)[0] : filament;
+    });
+    return edited.some((filament, index) => filament !== filaments[index]) ? edited : filaments;
 }

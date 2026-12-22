@@ -303,6 +303,16 @@ test('@smoke phones show the library list or one filament', async ({ browser }) 
     await expect(
         library(page).getByRole('button', { name: 'All filaments', exact: true })
     ).toBeFocused();
+    // Going back returns to the filament just viewed, or to the search when that hides it.
+    const back = library(page).getByRole('button', { name: 'All filaments', exact: true });
+    await back.click();
+    await expect(row(page, 'White').getByRole('button')).toBeFocused();
+    const search = library(page).getByRole('searchbox');
+    await search.fill('white');
+    await row(page, 'White').getByRole('button').click();
+    await field(page, 'Name').fill('Snow');
+    await back.click();
+    await expect(search).toBeFocused();
     const header = library(page).locator('header');
     const tops = await header
         .getByRole('button')
