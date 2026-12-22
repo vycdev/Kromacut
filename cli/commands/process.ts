@@ -8,11 +8,21 @@ import {
     countOpaqueColors,
 } from '../../src/lib/edgeClean.ts';
 import { calculateImageResizeDimensions } from '../../src/lib/imageResize.ts';
+import {
+    applyImageStyle,
+    DEFAULT_STYLE_COLORS,
+    IMAGE_STYLE_IDS,
+    STYLE_STRENGTH_MAX,
+    STYLE_STRENGTH_MIN,
+    type ImageStyle,
+    type ImageStyleId,
+} from '../../src/lib/imageStyles.ts';
 import { mergeSmallColors } from '../../src/lib/mergeSmallColors.ts';
 import { quantizeImageData, type QuantizeAlgorithm } from '../../src/lib/quantizeImage.ts';
 import { DEFAULT_RESIZE_MODE, RESIZE_MODES, resampleImage } from '../../src/lib/resample.ts';
 import { selectedPaletteColors } from '../../src/lib/paletteSelection.ts';
 import type { PaletteGap } from '../../src/lib/paletteMapping.ts';
+import { formatHexRgb, parseHexRgb } from '../../src/lib/colorSpace.ts';
 import type { CommandSpec, ParsedOptions } from '../args.ts';
 import type { CommandContext } from '../context.ts';
 import { CliError, usage } from '../errors.ts';
@@ -30,11 +40,16 @@ const ALGORITHMS = [
     'none',
 ] as const satisfies readonly QuantizeAlgorithm[];
 
+/** Style names on the command line, such as `black-and-white` for the app's `blackAndWhite`. */
+const styleName = (id: ImageStyleId) => id.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+const STYLE_NAMES = IMAGE_STYLE_IDS.map(styleName);
+
 export const processSpec: CommandSpec = {
     name: 'process',
-    summary: 'Run the 2D image steps (resize, dedither, reduce colors, clean up) and write a PNG.',
+    summary:
+        'Run the 2D image steps (resize, style, dedither, reduce colors, clean up) and write a PNG.',
     description:
-        'Steps run in a fixed order: resize, dedither, quantize (reduce colors), clean edges, merge small colors. ' +
+        'Steps run in a fixed order: resize, style, dedither, quantize (reduce colors), clean edges, merge small colors. ' +
         'Each runs only when its flag is given. Every step uses the same code as the app, ' +
         'so the same input gives the same pixels.',
     positionals: [
@@ -79,6 +94,27 @@ export const processSpec: CommandSpec = {
             default: DEFAULT_RESIZE_MODE,
             description:
                 "Resize method, as in the Resize dialog: smooth blends, sharp keeps each area's most common color",
+        },
+        {
+            name: 'style',
+            type: 'choice',
+            value: `<${STYLE_NAMES.join('|')}>`,
+            choices: STYLE_NAMES,
+            description: 'Style preset, as in the Adjustments panel',
+        },
+        {
+            name: 'style-strength',
+            type: 'integer',
+            value: '<1-100>',
+            min: STYLE_STRENGTH_MIN,
+            max: STYLE_STRENGTH_MAX,
+            description: `With --style: how much the style replaces the image colors (default ${STYLE_STRENGTH_MAX})`,
+        },
+        {
+            name: 'style-colors',
+            type: 'list',
+            value: '<#dark,#light>',
+            description: `With --style two-colors: its two colors (default ${DEFAULT_STYLE_COLORS.dark},${DEFAULT_STYLE_COLORS.light})`,
         },
         { name: 'dedither', type: 'boolean', description: 'Replace isolated dithered pixels' },
         {
@@ -160,6 +196,7 @@ export const processSpec: CommandSpec = {
     ],
     examples: [
         'kromacut process photo.jpg --max-size 800 --dedither --colors 8 -o reduced.png --json',
+        'kromacut process photo.jpg --style sepia --colors 6 -o sepia.png',
         'kromacut process art.png --palette sup_bambu_pla_basic --keep-detail -o mapped.png',
         'kromacut process reduced.png --clean-edges --merge-small 0.5 -o clean.png',
     ],
@@ -205,6 +242,33 @@ async function quantize(
     return measured;
 }
 
+/** The style the options ask for, with the Adjustments panel's defaults. */
+function readStyle(options: ParsedOptions): ImageStyle | null {
+    const id = IMAGE_STYLE_IDS.find((name) => styleName(name) === options.style);
+    const colors = options['style-colors'] as string[] | undefined;
+    if (!id) {
+        if (colors || options['style-strength'] !== undefined) {
+            throw usage('--style-strength and --style-colors apply to --style only');
+        }
+        return null;
+    }
+    const strength = (options['style-strength'] as number | undefined) ?? STYLE_STRENGTH_MAX;
+    if (id !== 'twoColors') {
+        if (colors) throw usage('--style-colors applies to --style two-colors only');
+        return { id, strength };
+    }
+    if (!colors) return { id, strength, colors: DEFAULT_STYLE_COLORS };
+    const [dark, light] = colors.map(parseHexRgb);
+    if (colors.length !== 2 || !dark || !light) {
+        throw usage('--style-colors needs two hex colors, the dark one first: #0a2989,#f5c860');
+    }
+    return {
+        id,
+        strength,
+        colors: { dark: formatHexRgb(...dark), light: formatHexRgb(...light) },
+    };
+}
+
 function requireReduced(image: RgbaImage, step: string) {
     if (countOpaqueColors(image.data, COLOR_CLEANUP_MAX_COLORS) > COLOR_CLEANUP_MAX_COLORS) {
         throw new CliError(
@@ -234,6 +298,7 @@ export async function runProcess(
     if (options.resize !== undefined && options['max-size'] !== undefined) {
         throw usage('Use either --resize or --max-size, not both');
     }
+    const style = readStyle(options);
     const source = await loadSource(context, input);
     let image: RgbaImage = {
         width: source.image.width,
@@ -269,6 +334,13 @@ export async function runProcess(
         }
         steps.push({ step: 'resize', from, to: { width, height }, percent, mode });
         context.log(`Resized ${from.width}×${from.height} → ${width}×${height}`);
+    }
+
+    if (style) {
+        applyImageStyle(image.data, style);
+        const { id, ...settings } = style;
+        steps.push({ step: 'style', style: styleName(id), ...settings });
+        context.log(`Applied style ${styleName(id)} at ${style.strength}%`);
     }
 
     if (options.dedither) {

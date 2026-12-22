@@ -95,6 +95,7 @@ function working(state: ThreeDControlsStateShape): WorkingInstructionSettings {
         regionStacks: !!state.regionStacks,
         multiHeadMode: !!state.multiHeadMode,
         smoothMeshingStrength: state.smoothMeshingStrength ?? 'none',
+        filamentSwaps: state.filamentSwaps ?? 'automatic',
     };
 }
 

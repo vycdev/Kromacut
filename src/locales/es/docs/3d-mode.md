@@ -22,7 +22,8 @@ La tarjeta muestra **Tamaño de píxel** y **Ancho de línea**, y debajo **Altur
 | **Primera capa** | Primer paso sobre la placa. | Hazla coincidir por separado. El primer color debe tener al menos la mayor de las alturas normal y primera. |
 | **Ancho de línea** | Ancho de extrusión para comprobar detalles imprimibles y tramado de altura. | Usa el ancho previsto del laminador, no diámetro de boquilla ni Tamaño de píxel. No cambia el perfil de impresora. |
 | **Malla suavizada** | Cambia límites escalonados por contornos conectados suavizados. | Cambia geometría exportada, no solo iluminación. No añade detalle ni alisa físicamente la superficie. |
-| **Restablecer** | Recupera 0,1 mm/píxel, capas normales de 0,12 mm, primera de 0,2 mm, ancho de línea de 0,42 mm y suavizado desactivado. | También devuelve grosores manuales al mínimo, manteniendo el orden actual. |
+| **Cambios de filamento** | Indica cómo cambia de filamento la impresora. Con **A mano**, el 3MF hace una pausa en cada cambio. | Cambia el 3MF, no el modelo, así que no hace falta reconstruir. Consulta [Pausas para cambios a mano](generating-exporting-output#pauses-for-swaps-by-hand). |
+| **Restablecer** | Recupera 0,1 mm/píxel, capas normales de 0,12 mm, primera de 0,2 mm, ancho de línea de 0,42 mm y suavizado desactivado. | También devuelve grosores manuales al mínimo, manteniendo el orden actual. Los cambios de filamento vuelven a **Automático**. |
 
 ### El tamaño de píxel no es el de la boquilla
 

@@ -22,7 +22,8 @@ Cardul afișează **Dimensiunea pixelului** și **Lățimea liniei**, apoi **În
 | **Primul strat** | Primul pas deasupra plăcii. | Potrivește-l separat. Prima culoare trebuie să aibă cel puțin valoarea mai mare dintre înălțimea normală și cea a primului strat. |
 | **Lățimea liniei** | Lățimea de extrudare folosită pentru verificările detaliilor imprimabile și ditheringul de înălțime din colorarea automată. | Potrivește-o cu lățimea de linie dorită în slicer, nu cu diametrul duzei sau dimensiunea pixelului. Nu schimbă profilul imprimantei. |
 | **Geometrie netezită** | Transformă limitele în trepte de pixeli în contururi conectate netezite. | Schimbă geometria exportată, nu doar iluminarea. Nu adaugă detalii imaginii și nu calcă suprafața. |
-| **Resetează** | Restabilește 0,1 mm/pixel, straturi normale de 0,12 mm, primul strat de 0,2 mm, lățimea liniei de 0,42 mm și netezirea dezactivată. | Resetează și grosimile manuale la minime, păstrând ordinea curentă a culorilor. |
+| **Schimbări de filament** | Arată cum schimbă imprimanta filamentul. Cu **Manual**, fișierul 3MF face o pauză la fiecare schimbare. | Modifică fișierul 3MF, nu modelul, deci nu este nevoie de reconstruire. Vezi [Pauze pentru schimbări manuale](generating-exporting-output#pauses-for-swaps-by-hand). |
+| **Resetează** | Restabilește 0,1 mm/pixel, straturi normale de 0,12 mm, primul strat de 0,2 mm, lățimea liniei de 0,42 mm și netezirea dezactivată. | Resetează și grosimile manuale la minime, păstrând ordinea curentă a culorilor. Schimbările de filament revin la **Automat**. |
 
 ### Dimensiunea pixelului nu este dimensiunea duzei
 

@@ -22,7 +22,8 @@ Die Karte zeigt **Pixelgröße** und **Linienbreite**, darunter **Schichthöhe**
 | **Erste Schicht** | Der erste Schritt über der Druckplatte. | Getrennt abgleichen. Die erste Farbe muss mindestens so dick sein wie der größere Wert aus regulärer und erster Schichthöhe. |
 | **Linienbreite** | Extrusionsbreite für die Prüfung druckbarer Details der Autofärbung und Höhen-Dithering. | Die geplante Slicer-Linienbreite verwenden, nicht Düsendurchmesser oder Pixelgröße. Ändert das Druckerprofil nicht. |
 | **Glatte Vernetzung** | Ersetzt pixelgestufte Grenzen durch geglättete, verbundene Konturen. | Ändert die Exportgeometrie, nicht nur die Beleuchtung. Fügt keine Bilddetails hinzu und bügelt die Oberfläche nicht. |
-| **Zurücksetzen** | Stellt 0,1 mm/Pixel, 0,12 mm reguläre Schichthöhe, 0,2 mm erste Schichthöhe und 0,42 mm Linienbreite wieder her und deaktiviert die Glättung. | Setzt auch manuelle Dicken auf Mindestwerte zurück, erhält aber die aktuelle Farbreihenfolge. |
+| **Filamentwechsel** | Legt fest, wie der Drucker das Filament wechselt. Mit **Von Hand** pausiert die 3MF-Datei bei jedem Wechsel. | Ändert die 3MF-Datei, nicht das Modell; ein Neuaufbau ist nicht nötig. Siehe [Pausen für Wechsel von Hand](generating-exporting-output#pauses-for-swaps-by-hand). |
+| **Zurücksetzen** | Stellt 0,1 mm/Pixel, 0,12 mm reguläre Schichthöhe, 0,2 mm erste Schichthöhe und 0,42 mm Linienbreite wieder her und deaktiviert die Glättung. | Setzt auch manuelle Dicken auf Mindestwerte zurück, erhält aber die aktuelle Farbreihenfolge. Filamentwechsel steht danach wieder auf **Automatisch**. |
 
 ### Pixelgröße ist nicht Düsengröße
 

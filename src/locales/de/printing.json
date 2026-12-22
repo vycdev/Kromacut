@@ -320,7 +320,12 @@
     "smoothingMinimal": "Minimal",
     "smoothingMedium": "Mittel",
     "smoothingAggressive": "Stark",
-    "smoothingHelp": "Glättet Modellkonturen in Vorschau und Exporten. Mittel entspricht der bisherigen Glättung. Zum Anwenden neu erstellen."
+    "smoothingHelp": "Glättet Modellkonturen in Vorschau und Exporten. Mittel entspricht der bisherigen Glättung. Zum Anwenden neu erstellen.",
+    "filamentSwaps": "Filamentwechsel",
+    "aboutFilamentSwaps": "Info zum Filamentwechsel",
+    "filamentSwapsHelp": "Wähle Von Hand für einen Drucker mit einer Düse und ohne AMS oder Werkzeugwechsler: Die 3MF-Datei pausiert dann bei jedem Wechsel. Mehrere Filamente in einer Schicht brauchen Automatisch.",
+    "swapsAutomatic": "Automatisch",
+    "swapsByHand": "Von Hand"
   },
   "printProfile": {
     "choose": "Druckprofil",
@@ -406,6 +411,7 @@
     "afterPrintingFlipThePieceOverToViewThe": "Nach dem Druck das Teil umdrehen, um das Bild zu sehen.",
     "startWithColor": "Mit dieser Farbe beginnen",
     "colorSwapPlan": "Farbwechselplan",
+    "pausesInFile": "Die 3MF-Datei pausiert bei jedem Wechsel. Behalte im Slicer die Schichthöhen von oben bei.",
     "swapsDone": "{{done}} von {{total}} erledigt",
     "onlyOneColorConfiguredNoSwapsNeeded": "Nur eine Farbe eingerichtet — keine Wechsel erforderlich.",
     "swapTo": "Wechseln zu",

@@ -22,7 +22,8 @@ La carte affiche **Taille des pixels** et **Largeur de ligne**, puis **Hauteur d
 | **Première couche** | Premier palier au-dessus du plateau. | Faites-la correspondre séparément. La première couleur doit avoir au moins la plus grande des hauteurs normale et de première couche. |
 | **Largeur de ligne** | Largeur d’extrusion utilisée pour les contrôles de détails imprimables et le tramage de hauteur en peinture automatique. | Faites correspondre la largeur de ligne prévue dans le logiciel de découpe, pas le diamètre de buse ni la taille du pixel. Cela ne change pas le profil de l’imprimante. |
 | **Maillage lissé** | Remplace les frontières en escaliers de pixels par des contours connectés lissés. | Change la géométrie exportée, pas seulement l’éclairage. N’ajoute pas de détails à l’image et ne repasse pas la surface. |
-| **Réinitialiser** | Rétablit 0,1 mm/pixel, des couches normales de 0,12 mm, une première couche de 0,2 mm, une largeur de ligne de 0,42 mm et le lissage désactivé. | Rétablit aussi les épaisseurs manuelles minimales, en conservant l’ordre actuel des couleurs. |
+| **Changements de filament** | Indique comment l’imprimante change de filament. Avec **À la main**, le 3MF fait une pause à chaque changement. | Modifie le 3MF, pas le modèle : aucune reconstruction n’est nécessaire. Voir [Pauses pour les changements à la main](generating-exporting-output#pauses-for-swaps-by-hand). |
+| **Réinitialiser** | Rétablit 0,1 mm/pixel, des couches normales de 0,12 mm, une première couche de 0,2 mm, une largeur de ligne de 0,42 mm et le lissage désactivé. | Rétablit aussi les épaisseurs manuelles minimales, en conservant l’ordre actuel des couleurs. Les changements de filament reviennent à **Automatique**. |
 
 ### La taille du pixel n’est pas celle de la buse
 

@@ -344,7 +344,12 @@
     "smoothingMinimal": "Mínimo",
     "smoothingMedium": "Medio",
     "smoothingAggressive": "Intenso",
-    "smoothingHelp": "Suaviza los contornos del modelo en la vista previa y las exportaciones. Medio conserva el suavizado original. Reconstruye para aplicar."
+    "smoothingHelp": "Suaviza los contornos del modelo en la vista previa y las exportaciones. Medio conserva el suavizado original. Reconstruye para aplicar.",
+    "filamentSwaps": "Cambios de filamento",
+    "aboutFilamentSwaps": "Acerca de los cambios de filamento",
+    "filamentSwapsHelp": "Elige A mano para una impresora con una sola boquilla y sin AMS ni cambiador de herramientas: el 3MF hace entonces una pausa en cada cambio. Varios filamentos en una misma capa requieren Automático.",
+    "swapsAutomatic": "Automático",
+    "swapsByHand": "A mano"
   },
   "printProfile": {
     "choose": "Perfil de impresión",
@@ -430,6 +435,7 @@
     "afterPrintingFlipThePieceOverToViewThe": "Después de imprimir, dale la vuelta a la pieza para ver la imagen.",
     "startWithColor": "Empezar con el color",
     "colorSwapPlan": "Plan de cambios de color",
+    "pausesInFile": "El 3MF hace una pausa en cada cambio. Mantén en el laminador las alturas de capa de arriba.",
     "swapsDone": "{{done}} de {{total}} hechos",
     "onlyOneColorConfiguredNoSwapsNeeded": "Solo hay un color configurado: no se necesitan cambios.",
     "swapTo": "Cambiar a",
