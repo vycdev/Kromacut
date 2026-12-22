@@ -12,7 +12,6 @@ import {
     openedProjectName,
     projectStem,
     sameEntry,
-    sameName,
     saveToShelf,
     shelfEntryFor,
     shelfError,
@@ -90,6 +89,7 @@ export function useProjectWorkspace({
     // the one it wrote, which must not get that one's file: its next Save would overwrite it.
     const projectCount = useRef(0);
     const running = useRef<Promise<unknown>>(null);
+    const [saves, setSaves] = useState(0);
     const [changedFile, setChangedFile] = useState<{
         answer: (choice: ChangedFileChoice) => void;
     } | null>(null);
@@ -240,6 +240,7 @@ export function useProjectWorkspace({
             return saved;
         } finally {
             if (running.current === saving) running.current = null;
+            setSaves((count) => count + 1);
         }
     };
 
@@ -301,10 +302,21 @@ export function useProjectWorkspace({
         }
     };
 
+    /** Whether `source` is the project's own file, and not one whose accents only look the same. */
+    const isOwnFile = ({ folder, entry }: ShelfSource) => {
+        const own = ownFile.current;
+        return (
+            own?.folder === folder &&
+            (own.file.entry.name === entry.name || sameEntry(own.file.entry, entry))
+        );
+    };
+
     return {
         name,
         setName,
         save,
+        /** Counts finished saves, so the Projects page can list their files. */
+        saves,
         restore,
         /** A new image or an empty workspace is a new project: Save makes it a new file. */
         startNewProject: () => {
@@ -312,26 +324,24 @@ export function useProjectWorkspace({
             ownFile.current = null;
         },
         /** The project's own file, so the Projects page can mark it. */
-        isOwnFile: (source: ShelfSource) =>
-            ownFile.current?.folder === source.folder &&
-            sameName(ownFile.current.file.entry.name, source.entry.name),
+        isOwnFile,
         /**
          * The Projects page renamed a file, or with null deleted it. By now another project may
          * be open, so this asks again whether the file is the project's own.
          */
-        fileChanged: ({ folder, entry }: ShelfSource, renamed: ShelfEntry | null) => {
+        fileChanged: (source: ShelfSource, renamed: ShelfEntry | null) => {
             const own = ownFile.current;
-            if (own?.folder !== folder || !sameName(own.file.entry.name, entry.name)) return;
+            if (!own || !isOwnFile(source)) return;
             if (!renamed) {
                 ownFile.current = null;
                 return;
             }
             const projectName = projectStem(renamed.name);
             ownFile.current = {
-                folder,
+                folder: own.folder,
                 file: {
                     // A version this workspace has not seen stays one, so Save still asks.
-                    entry: sameEntry(own.file.entry, entry)
+                    entry: sameEntry(own.file.entry, source.entry)
                         ? renamed
                         : { ...own.file.entry, name: renamed.name },
                     projectName,

@@ -706,6 +706,7 @@ function App(): React.ReactElement | null {
     const openProjects = () => {
         setProjectsOpen(true);
         setOpenProblem(null);
+        projectFolder.dismissProblem();
         if (window.location.hash !== PROJECTS_HASH) {
             window.history.pushState(null, '', `${toolPath}${PROJECTS_HASH}`);
         }
@@ -814,6 +815,7 @@ function App(): React.ReactElement | null {
     const openShelfProject = async ({ folder, entry }: ShelfSource) => {
         const request = ++openRequest.current;
         setOpenProblem(null);
+        projectFolder.dismissProblem();
         setOpeningProject(entry.name);
         try {
             // The list can be older than the file.
@@ -1485,6 +1487,7 @@ function App(): React.ReactElement | null {
                 {projectsShown && !projectFolder.loading && (
                     <ProjectsPage
                         projectFolder={projectFolder}
+                        saves={project.saves}
                         blocked={projectBlocked}
                         opening={openingProject}
                         openProblem={openProblem}

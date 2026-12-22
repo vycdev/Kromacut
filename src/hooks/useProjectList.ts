@@ -29,10 +29,10 @@ function freePictures(
 
 /**
  * The projects in the chosen folder, or without one the copies the browser keeps, for the
- * Projects page (#329). Re-reads them when the window gets the focus back. `onAction` runs as the
- * user starts to change something.
+ * Projects page (#329). Re-reads them when the window gets the focus back and when `saves`, the
+ * count of finished saves, changes. `onAction` runs as the user starts to change something.
  */
-export function useProjectList(chosen: ProjectFolder | null, onAction: () => void) {
+export function useProjectList(chosen: ProjectFolder | null, saves: number, onAction: () => void) {
     const folder = chosen ?? browserProjects;
     const [entries, setEntries] = useState<ShelfEntry[]>([]);
     const [loading, setLoading] = useState(true);
@@ -79,6 +79,12 @@ export function useProjectList(chosen: ProjectFolder | null, onAction: () => voi
         window.addEventListener('focus', onFocus);
         return () => window.removeEventListener('focus', onFocus);
     }, [refresh]);
+    const listedSaves = useRef(saves);
+    useEffect(() => {
+        if (listedSaves.current === saves) return;
+        listedSaves.current = saves;
+        void refresh();
+    }, [refresh, saves]);
 
     /** Runs a change, then shows the folder as it is now; null when it failed. */
     const act = async <T>(action: () => Promise<T>): Promise<T | null> => {

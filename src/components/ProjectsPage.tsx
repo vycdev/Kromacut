@@ -44,6 +44,8 @@ import type { ProjectProblem } from '../lib/projectProblem';
 
 interface ProjectsPageProps {
     projectFolder: ProjectFolderSetting;
+    /** Changes when a save has finished, whose file the page then lists. */
+    saves: number;
     /** The workspace is busy; opening a project waits. */
     blocked: boolean;
     /** The project being opened. */
@@ -62,6 +64,7 @@ interface ProjectsPageProps {
 /** All saved projects at once (#329), over the workspace like the guides. */
 export function ProjectsPage({
     projectFolder,
+    saves,
     blocked,
     opening,
     openProblem,
@@ -73,7 +76,7 @@ export function ProjectsPage({
     onFileChanged,
 }: ProjectsPageProps) {
     const { t, i18n } = useTranslation('workspace');
-    const list = useProjectList(projectFolder.folder, () => {
+    const list = useProjectList(projectFolder.folder, saves, () => {
         onDismissProblem();
         projectFolder.dismissProblem();
     });
