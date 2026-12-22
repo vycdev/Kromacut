@@ -642,6 +642,7 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                                 label={t('printing:autoPaintTab.aboutSetting', {
                                     setting: t('nozzlePreview.title'),
                                 })}
+                                guide="dedithering-cleanup#nozzle-size-preview"
                             >
                                 <p>{t('nozzlePreview.cardHint')}</p>
                                 <p className="mt-1.5">{t('nozzlePreview.disclaimer')}</p>

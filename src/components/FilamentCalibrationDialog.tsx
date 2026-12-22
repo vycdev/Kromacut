@@ -909,6 +909,7 @@ export function FilamentCalibrationDialog({
                     label={t('printing:autoPaintTab.aboutSetting', {
                         setting: t('hd.calibrateFilaments'),
                     })}
+                    guide="calibration-workflows#hiding-distance-read-a-wedge"
                 >
                     {t('hd.pickTheFilamentsToCalibrateYouLlPrint')}
                 </InfoTip>

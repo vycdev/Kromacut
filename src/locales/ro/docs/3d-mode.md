@@ -103,7 +103,7 @@ Geometria netezită funcționează și cu [Colorare plană](flat-paint). Ambele 
 
 Colorarea automată primește culori reale de filament și **Distanța de acoperire (HD)**, prezice amestecuri și mapează culorile imaginii la înălțimi imprimabile. Citește [Comenzi pentru colorarea automată](auto-paint) pentru toate comenzile de filament, potrivire, detaliu și încredere.
 
-Cardul își grupează setările în **Filamente**, **Dimensiune**, **Potrivirea culorilor**, **Metodă de imprimare** și **Optimizare**. **Strat de bază** și **Material ascuns** apar împreună deasupra secțiunii **Optimizare**. Treci cu mouse-ul peste ⓘ de lângă o setare sau atinge-l pentru o scurtă explicație.
+Cardul își grupează setările în **Filamente**, **Dimensiune**, **Potrivirea culorilor**, **Metodă de imprimare** și **Optimizare**. **Strat de bază** și **Material ascuns** apar împreună deasupra secțiunii **Optimizare**. Treci cu mouse-ul peste ⓘ de lângă o setare sau atinge-l pentru o scurtă explicație. **Află mai multe** deschide de acolo secțiunea corespunzătoare din ghid.
 
 ## Calibrarea distanței de acoperire a filamentului
 
