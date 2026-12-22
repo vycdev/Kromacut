@@ -432,7 +432,8 @@ export function modelBuildSettingsFromState(state: ThreeDControlsStateShape): Mo
 
 /**
  * The 3MF options the app's export passes for a built state. `filaments` are the current ones:
- * their slicer settings can change without a rebuild. The built ones cover any removed since.
+ * their slicer settings can change without a rebuild. Which filament a part prints stays as built,
+ * so another filament of the same color added since doesn't count.
  */
 export function export3mfOptionsFromState(
     state: ThreeDControlsStateShape,
@@ -454,7 +455,10 @@ export function export3mfOptionsFromState(
                 : undefined,
         filaments:
             state.paintMode === 'autopaint'
-                ? [...filaments, ...(state.filaments ?? [])]
+                ? state.filaments.map((built) => ({
+                      ...built,
+                      slicer: (filaments.find(({ id }) => id === built.id) ?? built).slicer,
+                  }))
                 : undefined,
     };
 }

@@ -8,7 +8,7 @@
  * and color match, so no link is stored and older profiles need no migration.
  */
 import type { Filament } from '../types';
-import { estimateHidingDistanceFromColor, normalizeHexColor } from './colorUtils.ts';
+import { estimateHidingDistanceFromColor, toHex6 } from './colorUtils.ts';
 import { colorEditUpdateForFilament } from './filamentUpdates.ts';
 import { sameFilamentSlicerSettings } from './filamentSlicerSettings.ts';
 import { deduplicateName } from './nameUtils.ts';
@@ -20,14 +20,11 @@ export type LibraryFilament = Omit<Filament, 'calibration'>;
 export type FilamentIdentity = Pick<Filament, 'name' | 'brand' | 'color'>;
 
 const cleanText = (value: string | undefined) => value?.trim() || undefined;
+const cleanColor = (color: string) => toHex6(color) ?? color.toLowerCase();
 
 /** Equal for the same filament, whatever its hiding distance or calibration. */
 export function filamentKey({ name, brand, color }: FilamentIdentity): string {
-    return JSON.stringify([
-        cleanText(name) ?? '',
-        cleanText(brand) ?? '',
-        normalizeHexColor(color, color).toLowerCase(),
-    ]);
+    return JSON.stringify([cleanText(name) ?? '', cleanText(brand) ?? '', cleanColor(color)]);
 }
 
 export const sameFilament = (a: FilamentIdentity, b: FilamentIdentity) =>
@@ -70,13 +67,14 @@ export function normalizeLibrary(filaments: readonly Filament[]): LibraryFilamen
 
 /**
  * The library with an entry for every filament in `sources`. New entries start from the first
- * calibrated copy's hiding distance, or the first copy's. An entry without slicer settings takes
- * them from the first copy that has some, such as a downloaded profile's. Returns `library` itself
- * when nothing is missing.
+ * calibrated copy's hiding distance, or the first copy's. With `takeSettings`, an entry without
+ * slicer settings takes them from the first copy that has some, such as a downloaded profile's.
+ * Returns `library` itself when nothing is missing.
  */
 export function withFilaments(
     library: LibraryFilament[],
-    sources: Iterable<readonly Filament[]>
+    sources: Iterable<readonly Filament[]>,
+    takeSettings = true
 ): LibraryFilament[] {
     const known = new Map(library.map((entry) => [filamentKey(entry), entry]));
     const missing = new Map<string, Filament>();
@@ -85,7 +83,8 @@ export function withFilaments(
         for (const filament of filaments) {
             const key = filamentKey(filament);
             const entry = known.get(key);
-            if (filament.slicer && !entry?.slicer && !slicer.has(key)) {
+            const wanted = entry ? takeSettings && !entry.slicer : true;
+            if (filament.slicer && wanted && !slicer.has(key)) {
                 slicer.set(key, filament.slicer);
             }
             if (entry) continue;
@@ -108,7 +107,7 @@ export function withFilaments(
  * hiding distance that was only estimated from the old color is estimated again.
  */
 function recolor(filament: Filament, color: string): Partial<Filament> {
-    if (normalizeHexColor(filament.color, '') === normalizeHexColor(color, '')) return { color };
+    if (cleanColor(filament.color) === cleanColor(color)) return { color };
     if (!filament.calibration && filament.td === estimateHidingDistanceFromColor(filament.color)) {
         return { color, td: estimateHidingDistanceFromColor(color) };
     }

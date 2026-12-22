@@ -4,6 +4,7 @@
  * values. Unset values are left out, so a 3MF without any stays exactly as it was.
  */
 import type { FilamentSlicerSettings } from '../types/index.ts';
+import { toHex6 } from './colorUtils.ts';
 import type { SlicerPresetLink } from './slicerPresetLinks.ts';
 
 /** Filament types that Bambu Studio, OrcaSlicer and Snapmaker Orca all know by these names. */
@@ -103,7 +104,7 @@ const PLATES = [
     ['supertack_plate_temp', '35'],
 ] as const;
 
-/** Recommended nozzle range the slicers assume. They refuse to slice a temperature outside it. */
+/** Recommended nozzle range the slicers assume when neither the 3MF nor a preset has one. */
 const NOZZLE_RANGE = [190, 240] as const;
 
 /**
@@ -133,8 +134,14 @@ const DEFAULTS: Record<string, string> = {
     ),
 };
 
-/** One filament's values under the slicers' keys. A missing first-layer value follows the other. */
-function slicerValues(settings: FilamentSlicerSettings): Record<string, string> {
+/**
+ * One filament's values under the slicers' keys. A missing first-layer value follows the other.
+ * The recommended nozzle range widens to temperatures outside it.
+ */
+function slicerValues(
+    settings: FilamentSlicerSettings,
+    [rangeLow, rangeHigh]: readonly [number, number]
+): Record<string, string> {
     if (settings.profile) return {};
     const values: Record<string, string> = {};
     const set = (key: string, value: number | undefined) => {
@@ -149,8 +156,8 @@ function slicerValues(settings: FilamentSlicerSettings): Record<string, string> 
     const temperatures = [nozzleTemp, nozzleTempFirst].filter((temp) => temp !== undefined);
     const low = Math.min(...temperatures);
     const high = Math.max(...temperatures);
-    if (low < NOZZLE_RANGE[0]) set('nozzle_temperature_range_low', low);
-    if (high > NOZZLE_RANGE[1]) set('nozzle_temperature_range_high', high);
+    if (low < rangeLow) set('nozzle_temperature_range_low', low);
+    if (high > rangeHigh) set('nozzle_temperature_range_high', high);
 
     for (const [key] of PLATES) {
         set(key, bedTemp);
@@ -177,7 +184,18 @@ export function applyFilamentSlicerSettings(
     slots: readonly (FilamentSlicerSettings | undefined)[],
     fallback?: SlicerPresetLink
 ): (SlicerPresetLink | undefined)[] {
-    const values = slots.map((settings) => (settings ? slicerValues(settings) : {}));
+    const rangeLimit = (key: string, index: number) => {
+        const limits = projectSettings[key];
+        return Number(Array.isArray(limits) ? limits[index] : DEFAULTS[key]);
+    };
+    const values = slots.map((settings, index) =>
+        settings
+            ? slicerValues(settings, [
+                  rangeLimit('nozzle_temperature_range_low', index),
+                  rangeLimit('nozzle_temperature_range_high', index),
+              ])
+            : {}
+    );
     for (const key of new Set(values.flatMap(Object.keys))) {
         const current = projectSettings[key];
         projectSettings[key] = values.map(
@@ -224,15 +242,28 @@ function separateFirstSlot(
     );
 }
 
-/** Looks up a slot's settings by its color; the first filament with that color wins. */
-export function slicerSettingsByColor(
-    filaments: readonly { color: string; slicer?: FilamentSlicerSettings }[] | undefined,
-    normalize: (color: string) => string | null
-): (color: string | undefined) => FilamentSlicerSettings | undefined {
-    const byColor = new Map<string, FilamentSlicerSettings | undefined>();
-    for (const { color, slicer } of filaments ?? []) {
-        const key = normalize(color);
-        if (key && !byColor.has(key)) byColor.set(key, slicer);
-    }
-    return (color) => byColor.get((color && normalize(color)) || '');
+/** A 3MF filament slot: its color, and the material key its parts share, if they have one. */
+export interface FilamentSlot {
+    color: string | undefined;
+    materialKey?: string;
+}
+
+/**
+ * The settings of the filament each slot prints. A material key ends in the filament's id where
+ * filaments of one color get slots of their own. Otherwise the color tells, and filaments that
+ * share it but disagree get none, because the slot can only have one filament's settings.
+ */
+export function slicerSettingsForSlots(
+    slots: readonly FilamentSlot[],
+    filaments: readonly { id: string; color: string; slicer?: FilamentSlicerSettings }[]
+): (FilamentSlicerSettings | undefined)[] {
+    return slots.map(({ color, materialKey }) => {
+        const own = filaments.find(({ id }) => materialKey?.endsWith(`:${id}`));
+        if (own) return own.slicer;
+        const hex = color && toHex6(color);
+        const [first, ...others] = filaments.filter((filament) => toHex6(filament.color) === hex);
+        return others.every(({ slicer }) => sameFilamentSlicerSettings(slicer, first.slicer))
+            ? first?.slicer
+            : undefined;
+    });
 }

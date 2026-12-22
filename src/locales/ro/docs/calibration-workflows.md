@@ -27,8 +27,8 @@ Un rând de filament descrie o rolă reală, nu o culoare dorită a imaginii.
 
 | Comandă | Ce face | Consecință importantă |
 | -------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Mostră de culoare / Hex | Stabilește culoarea opacă nominală a filamentului | Schimbarea ei dezactivează calibrarea cu pană măsurată pentru vechea culoare. Schimbă și compatibilitatea cu datele de aspect salvate. |
-| Nume | Dă rolei o etichetă lizibilă | Schimbarea etichetei nu îi schimbă optica. Salvează editarea înainte de a urmări probe sau matrice. |
+| Mostră de culoare / Hex | Stabilește culoarea opacă nominală a filamentului ([biblioteca de filamente](auto-paint#filament-library)) | Schimbarea ei dezactivează calibrarea cu pană măsurată pentru vechea culoare. Schimbă și compatibilitatea cu datele de aspect salvate. |
+| Nume | Dă rolei o etichetă lizibilă ([biblioteca de filamente](auto-paint#filament-library)) | Schimbarea etichetei nu îi schimbă optica. |
 | Câmp HD | Introduce distanța de acoperire frontală în mm, de la 0,01 la 2 | HD mai mare cere în general mai multă grosime pentru acoperirea substratului. Confirmarea unei valori manuale șterge calibrarea cu pană. |
 | Cip de stare | Afișează „Estimare” (pictograma cu baghetă magică pe telefoanele cu ecran îngust) sau eticheta de calitate a unei calibrări măsurate. Dă clic pe el pentru meniul HD al rândului | Treci cursorul pentru a inspecta HD pe canale. Eticheta nu garantează că lucrarea finală va corespunde sursei. |
 | Calibrează acest filament… | În meniul cipului de stare, deschide calibrarea cu acest filament deja selectat | Același flux ca **Calibrează**, pornind de la această rolă. |

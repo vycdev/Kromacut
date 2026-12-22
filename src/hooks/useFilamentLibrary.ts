@@ -68,6 +68,8 @@ export function useFilamentLibrary({
     const activeProfileRef = useRef(activeProfile);
     activeProfileRef.current = activeProfile;
     const [feedback, setFeedback] = useState<RuntimeMessage | null>(null);
+    /** The filament created last, until the library closes. */
+    const newIdRef = useRef<string | null>(null);
 
     /** Saves the library, with profiles it changed, and shows both once stored. */
     const commit = useCallback(
@@ -88,10 +90,15 @@ export function useFilamentLibrary({
     );
 
     useEffect(() => {
-        const next = withFilaments(libraryRef.current, [
-            ...profiles.map((profile) => profile.filaments),
-            filaments,
-        ]);
+        // An opened project can be older than the library, so it never changes an entry's settings.
+        const next = withFilaments(
+            withFilaments(
+                libraryRef.current,
+                profiles.map((profile) => profile.filaments)
+            ),
+            [filaments],
+            false
+        );
         if (next !== libraryRef.current) {
             setLibrary(next);
             // A failed save loses nothing: these entries come from the filaments again next time.
@@ -136,12 +143,8 @@ export function useFilamentLibrary({
             );
             if (!commit(next, changed ? nextProfiles : undefined)) return;
             let working = applyLibraryEdit(filamentsRef.current, before, after);
-            // A filament added since the last save still starts from the library.
-            const saved = activeProfileRef.current?.filaments ?? [];
-            if (
-                before.td !== after.td &&
-                !saved.some((filament) => sameFilament(filament, before))
-            ) {
+            // A filament being created is in the working list already and still gets its values.
+            if (id === newIdRef.current && before.td !== after.td) {
                 working = working.map((filament) =>
                     sameFilament(filament, after) &&
                     !filament.calibration &&
@@ -178,18 +181,36 @@ export function useFilamentLibrary({
         [setFilaments]
     );
 
-    /** A new gray filament, already in the working list. Returns its id. */
+    /**
+     * A new gray filament, already in the working list. Returns its id. An unnamed gray that
+     * nothing uses is taken again; one in use is another filament, so the new one gets a number.
+     */
     const add = useCallback((): string | null => {
-        const existing = findLibraryFilament(libraryRef.current, { color: NEW_FILAMENT_COLOR });
-        const entry = existing ?? {
-            id: crypto.randomUUID(),
+        const gray = {
             color: NEW_FILAMENT_COLOR,
             td: estimateHidingDistanceFromColor(NEW_FILAMENT_COLOR),
         };
-        if (!existing && !commit([...libraryRef.current, entry])) return null;
+        const existing = findLibraryFilament(libraryRef.current, gray);
+        const lists = [
+            ...profilesRef.current.map(({ filaments }) => filaments),
+            filamentsRef.current,
+        ];
+        const reused =
+            existing && !lists.flat().some((filament) => sameFilament(filament, existing))
+                ? existing
+                : null;
+        const entry: LibraryFilament = reused ?? { id: crypto.randomUUID(), ...gray };
+        if (existing && !reused) {
+            entry.name = deduplicateName(
+                filamentDisplayName(gray),
+                libraryRef.current.map(filamentDisplayName)
+            );
+        }
+        if (!reused && !commit([...libraryRef.current, entry])) return null;
+        newIdRef.current = entry.id;
         setInProfile(entry, true);
         return entry.id;
-    }, [commit, setInProfile]);
+    }, [commit, profilesRef, setInProfile]);
 
     const duplicate = useCallback(
         (id: string): string | null => {
@@ -213,6 +234,15 @@ export function useFilamentLibrary({
         [commit]
     );
 
+    /** Slicer settings from an imported profile, for entries without any. */
+    const takeSettings = useCallback(
+        (filaments: readonly Filament[]) => {
+            const next = withFilaments(libraryRef.current, [filaments]);
+            if (next !== libraryRef.current) commit(next);
+        },
+        [commit]
+    );
+
     const importFile = useCallback(
         async (file: File) => {
             let incoming: AutoPaintProfile[] | null = null;
@@ -231,7 +261,7 @@ export function useFilamentLibrary({
             }
             const next = withFilaments(libraryRef.current, [found]);
             const added = next.length - libraryRef.current.length;
-            if (added > 0 && !commit(next)) return;
+            if (next !== libraryRef.current && !commit(next)) return;
             setFeedback(messageCode('messages:library.added', { count: added }));
         },
         [commit]
@@ -277,8 +307,13 @@ export function useFilamentLibrary({
         library,
         libraryRef,
         feedback,
-        clearFeedback: useCallback(() => setFeedback(null), []),
+        /** The library closed: forget its messages and the filament just created. */
+        finish: useCallback(() => {
+            newIdRef.current = null;
+            setFeedback(null);
+        }, []),
         reload,
+        takeSettings,
         edit,
         setInProfile,
         add,
@@ -292,5 +327,5 @@ export function useFilamentLibrary({
 
 export type FilamentLibraryState = Omit<
     ReturnType<typeof useFilamentLibrary>,
-    'libraryRef' | 'reload'
+    'libraryRef' | 'reload' | 'takeSettings'
 >;

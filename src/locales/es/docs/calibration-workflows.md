@@ -27,8 +27,8 @@ Una fila describe una bobina real, no un color deseado de imagen.
 
 | Control | Función | Consecuencia importante |
 | -------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Muestra / Hex | Define el color opaco nominal | Cambiarlo desactiva la calibración de cuña del color antiguo y cambia compatibilidad con evidencia guardada. |
-| Nombre | Da una etiqueta legible | Cambiarla no altera la óptica. Guarda antes de registrar pruebas o matrices. |
+| Muestra / Hex | Define el color opaco nominal ([biblioteca de filamentos](auto-paint#filament-library)) | Cambiarlo desactiva la calibración de cuña del color antiguo y cambia compatibilidad con evidencia guardada. |
+| Nombre | Da una etiqueta legible ([biblioteca de filamentos](auto-paint#filament-library)) | Cambiarla no altera la óptica. |
 | Campo HD | Introduce HD frontal en mm, de 0,01 a 2 | Una HD mayor suele necesitar más grosor. Confirmar un valor manual borra la calibración de cuña. |
 | Chip de estado | Muestra Estimación (icono de varita mágica en móviles estrechos) o calidad de la medición. Haz clic para abrir el menú de HD de la fila | Pasa el puntero para HD por canal. No garantiza que la obra final coincida con el original. |
 | Calibrar este filamento… | En el menú del chip de estado, abre la calibración con este filamento ya seleccionado | Mismo flujo que **Calibrar**, empezando por esta bobina. |

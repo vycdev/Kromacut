@@ -43,7 +43,7 @@ import { applyMatrix4ToPoint, meshMatrix } from './exportMesh.ts';
 import { exportModelFromObject } from './exportObjectModel.ts';
 import type * as THREE from 'three';
 import type { Filament, PrintProfileSettings, SmoothMeshingStrength } from '../types';
-import { applyFilamentSlicerSettings, slicerSettingsByColor } from './filamentSlicerSettings.ts';
+import { applyFilamentSlicerSettings, slicerSettingsForSlots } from './filamentSlicerSettings.ts';
 import { applyPrintProfile } from './printProfileSlicerSettings.ts';
 import { applySlicerPresetLinks } from './slicerPresetLinks.ts';
 import { yieldToEventLoop } from './yield.ts';
@@ -74,10 +74,10 @@ export interface Export3MFOptions {
     smoothMeshingStrength?: SmoothMeshingStrength;
     layerFilamentColors?: string[]; // Optional per-layer filament colors (hex) for export
     /**
-     * Filaments whose slicer settings (#331) the 3MF brings, matched to its slots by color. On a
+     * The filaments the model was built with, for the slicer settings (#331) the 3MF brings. On a
      * multi-head printer each slot is a head, with the settings of its starting filament.
      */
-    filaments?: readonly Pick<Filament, 'color' | 'slicer'>[];
+    filaments?: readonly Pick<Filament, 'id' | 'color' | 'slicer'>[];
     /**
      * Number of physical heads on the target printer (e.g. 4 for a Snapmaker U1).
      * When set, the 3MF declares exactly N nozzle_diameter entries and part extruder
@@ -330,6 +330,7 @@ export async function exportModelTo3MFBlob(
     // We map hex string -> index in basematerials
     const colorMap = new Map<string, number>();
     const colors: string[] = [];
+    const colorKeys: (string | undefined)[] = [];
 
     const normalizeHex = (hex?: string): string | null => {
         const normalized = normalizeHexColor(hex, '');
@@ -350,6 +351,7 @@ export async function exportModelTo3MFBlob(
         if (!colorMap.has(mapKey)) {
             colorMap.set(mapKey, colors.length);
             colors.push(hex);
+            colorKeys.push(materialKey);
         }
         return colorMap.get(mapKey)!;
     };
@@ -396,15 +398,16 @@ export async function exportModelTo3MFBlob(
         options?.printProfile ?? undefined,
         N >= 2 ? N : 0
     );
-    const slicerSettings = slicerSettingsByColor(options?.filaments, normalizeHex);
-    const slotColors =
-        N >= 2 ? Array.from({ length: N }, (_, k) => nozzleRepColor.get(k + 1)) : exportColors;
+    const slots =
+        N >= 2
+            ? Array.from({ length: N }, (_, k) => ({ color: nozzleRepColor.get(k + 1) }))
+            : exportColors.map((color, index) => ({ color, materialKey: colorKeys[index] }));
     applySlicerPresetLinks(projectSettings, {
         process: presetLinks.process,
         printer: presetLinks.printer,
         filaments: applyFilamentSlicerSettings(
             projectSettings,
-            slotColors.map(slicerSettings),
+            slicerSettingsForSlots(slots, options?.filaments ?? []),
             presetLinks.filament
         ),
     });

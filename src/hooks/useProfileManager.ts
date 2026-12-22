@@ -23,6 +23,7 @@ import {
     overwriteProfile,
     renameProfile,
     deleteProfile as deleteProfileFromList,
+    importableFilaments,
     importProfiles,
     parseProfileFile,
     parseHueForgeCSV,
@@ -121,6 +122,7 @@ export function useProfileManager({
     const {
         libraryRef,
         reload: reloadLibrary,
+        takeSettings,
         ...library
     } = useFilamentLibrary({
         profiles,
@@ -400,6 +402,8 @@ export function useProfileManager({
                 }
                 setProfiles(result.profiles);
             }
+            // A profile that is already saved is skipped, but can still bring slicer settings.
+            takeSettings(result.resolved.length > 0 ? importableFilaments(incoming) : []);
 
             setImportFeedback(importSummaryMessage(result, messageCode('messages:profiles.none')));
 
@@ -414,7 +418,7 @@ export function useProfileManager({
             }
             return result.resolved.length > 0;
         },
-        [setProfiles, setFilaments, libraryRef]
+        [setProfiles, setFilaments, libraryRef, takeSettings]
     );
 
     /**
