@@ -133,6 +133,8 @@
     "resetPassesToDefault": "Restablecer el número de pasadas predeterminado",
     "resetPasses": "Restablecer pasadas",
     "deditherPasses": "Pasadas de eliminación de tramado",
+    "before": "Antes",
+    "after": "Después",
     "applying": "Aplicando…",
     "apply": "Aplicar",
     "failed": "No se pudo eliminar el tramado. Vuelve a intentarlo o usa una imagen más pequeña."

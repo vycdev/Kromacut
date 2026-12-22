@@ -133,6 +133,8 @@
     "resetPassesToDefault": "Repor o número predefinido de passagens",
     "resetPasses": "Repor passagens",
     "deditherPasses": "Passagens de remoção de pontilhamento",
+    "before": "Antes",
+    "after": "Depois",
     "applying": "A aplicar…",
     "apply": "Aplicar",
     "failed": "Não foi possível remover o pontilhamento. Tente novamente ou use uma imagem mais pequena."

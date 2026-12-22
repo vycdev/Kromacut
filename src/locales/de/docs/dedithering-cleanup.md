@@ -40,7 +40,7 @@ Die einzelnen Rücksetz-Pfeile stellen Stärke 4 beziehungsweise 1 Durchlauf wie
 ## Anwenden und prüfen
 
 1. Klicke zuerst bei aktiven Bildanpassungen auf **Anwenden**. Die Rasterglättung liest die angepasste Ansicht. Durch vorheriges Übernehmen vermeidest du, dass dieselben laufenden Anpassungen zusätzlich auf das bereinigte Ergebnis wirken.
-2. Beginne mit einem Durchlauf. Die Stärke ist standardmäßig 4; probiere niedrigere Werte, wenn feine Details wichtig sind.
+2. Beginne mit einem Durchlauf. Die Stärke ist standardmäßig 4; probiere niedrigere Werte, wenn feine Details wichtig sind. Die zwei Bilder unter den Reglern zeigen einen vergrößerten Ausschnitt deines Bildes, vorher und nachher, und folgen den Reglern.
 3. Klicke auf **Anwenden** und prüfe anschließend Konturen, Schrift und transparente Kanten bei hoher Vergrößerung.
 4. Mache die Änderung rückgängig, bevor du eine andere Einstellung am gleichen Ausgangsbild vergleichst.
 

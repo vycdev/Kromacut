@@ -40,7 +40,7 @@ Per-field reset arrows restore Strength 4 or Passes 1. The panel reset restores 
 ## Apply and inspect
 
 1. **Apply** any active adjustments first. Dedither reads the adjusted view, and baking first avoids leaving live adjustments active over the cleaned result.
-2. Start with one pass. Strength defaults to 4; try lower values when fine features matter.
+2. Start with one pass. Strength defaults to 4; try lower values when fine features matter. The two pictures below the sliders show a zoomed piece of your image, before and after, and follow them.
 3. Click **Apply**, then inspect outlines, lettering, and transparent edges at high zoom.
 4. Undo before comparing another setting on the same starting image.
 
