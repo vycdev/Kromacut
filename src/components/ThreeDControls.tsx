@@ -42,6 +42,8 @@ import type {
 } from '../types';
 import PrintSettingsCard from './PrintSettingsCard';
 import PrintInstructions from './PrintInstructions';
+import { FilamentUseBox } from './FilamentUseBox';
+import type { FilamentVolume } from '../lib/filamentUse';
 import AutoPaintTab from './AutoPaintTab';
 import AutoPaintResults, { type ResultOpenSections } from './AutoPaintResults';
 import { RESULTS_SEPARATION_ID } from '../lib/previewPane';
@@ -72,6 +74,8 @@ interface ThreeDControlsProps {
     builtState?: ThreeDControlsStateShape | null;
     /** What the built model's filler does, as the preview reported it. */
     builtFillerSummary?: FillerSummary | null;
+    /** How much of each filament the built model takes, as the preview reported it. */
+    builtFilamentVolumes?: FilamentVolume[] | null;
     onChange?: (state: ThreeDControlsStateShape) => void;
     /**
      * The last build request over the current settings. Its manual color heights and order
@@ -131,6 +135,7 @@ export default function ThreeDControls({
     imageDimensions,
     builtState = null,
     builtFillerSummary = null,
+    builtFilamentVolumes = null,
     onChange,
     persisted,
     desktopProfileFile = null,
@@ -1197,6 +1202,18 @@ export default function ThreeDControls({
                     }
                     filler={instructionFiller}
                     baseLayer={instructionBaseLayer}
+                    filamentUse={
+                        builtFilamentVolumes?.length && !isInstructionOverLimit ? (
+                            <FilamentUseBox
+                                volumes={builtFilamentVolumes}
+                                filaments={
+                                    instructionPaintMode === 'autopaint'
+                                        ? instructionSettings.filaments
+                                        : undefined
+                                }
+                            />
+                        ) : null
+                    }
                     builtPlanKey={builtPlanKey}
                     openRequest={instructionsRequest}
                 />

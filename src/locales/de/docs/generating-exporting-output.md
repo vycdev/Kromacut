@@ -64,6 +64,7 @@ Der Bereich **Druckanweisungen** enthält:
 - Eine Schaltfläche **Kopieren** für den vollständigen Plan als Klartext.
 - Einen Kasten **Basisschicht**, der das Basisfilament nennt, wenn die Autofärbung eine [Basisschicht](auto-paint#base-layer) verwendet.
 - Einen Kasten **Füllung**, der das Füllfilament nennt, wenn die Autofärbung eine [Füllung](auto-paint#filler-for-hidden-material) verwendet. Beim Flachdruck und bei Stapeln pro Region heißt ihr 3MF-Objekt Filler, oder sie teilt sich ein Objekt mit einem sichtbaren Filament derselben Sorte. Bei der gemeinsamen Wechselfolge gibt es keinen Kasten: Der Wechselplan enthält die Füllung.
+- Eine **Filamentschätzung** nach dem Erstellen: Gramm und Meter je Filament bei 100 % Fülldichte, für 1,75-mm-PLA. Spülen, Filamentwechsel und Stützen sind nicht enthalten.
 
 Nutze den kopierten Plan neben der Slicer-Vorschau. Die Schichtnummern hängen von **Schichthöhe** und **Erste Schicht** ab; halte diese Werte daher konsistent. Nach einem 3MF-Download nennt ein kurzer Hinweis die ersten Schritte; **Anleitung ansehen** öffnet diesen Bereich.
 

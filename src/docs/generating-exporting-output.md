@@ -64,6 +64,7 @@ The **Print instructions** panel gives you:
 - A **Copy** button for the full plain-text plan.
 - A **Base layer** box naming the base filament, when Auto-paint uses a [base layer](auto-paint#base-layer).
 - A **Filler** box naming the filler filament, when Auto-paint uses a [filler](auto-paint#filler-for-hidden-material). In Flat Paint and Per-region stacks its 3MF object is named Filler, or it shares an object with a visible filament of the same kind. With the shared swap sequence there is no box: the swap plan includes the filler.
+- A **Filament estimate** after a build: grams and meters per filament at 100% infill, for 1.75 mm PLA. Purging, filament changes and supports are not included.
 
 Use the copied plan beside your slicer preview. The layer numbers depend on **Layer height** and **First layer**, so keep those values consistent. After a 3MF download, a short note lists the first steps, and **See instructions** opens this panel.
 

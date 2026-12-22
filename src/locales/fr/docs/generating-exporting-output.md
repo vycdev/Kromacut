@@ -64,6 +64,7 @@ Le panneau **Instructions d’impression** fournit :
 - Un bouton **Copier** pour le plan complet en texte brut.
 - Un encadré **Couche de base** qui nomme le filament de la base, lorsque la peinture automatique utilise une [couche de base](auto-paint#base-layer).
 - Un encadré **Filament caché** qui nomme le filament caché, lorsque la peinture automatique utilise un [filament caché](auto-paint#filler-for-hidden-material). En peinture à plat et avec les empilements par région, son objet 3MF est nommé Filler, ou il partage un objet avec un filament visible du même type. Avec la séquence de changements commune, il n’y a pas d’encadré : le plan de changements inclut le filament caché.
+- Une **Estimation du filament** après la génération : grammes et mètres par filament à 100 % de remplissage, pour du PLA de 1,75 mm. La purge, les changements de filament et les supports ne sont pas compris.
 
 Consultez le plan copié à côté de l’aperçu du logiciel de découpe. Les numéros de couche dépendent de **Hauteur de couche** et de **Première couche** : gardez ces valeurs cohérentes. Après le téléchargement d’un 3MF, une courte note liste les premières étapes et **Voir les instructions** ouvre ce panneau.
 

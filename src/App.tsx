@@ -122,6 +122,7 @@ import { StarPrompt } from './components/StarPrompt';
 import { AppNotificationCard } from './components/AppNotificationCard';
 import { DownloadNote, type DownloadNoteContent } from './components/DownloadNote';
 import { downloadSteps } from './lib/downloadSteps';
+import type { FilamentVolume } from './lib/filamentUse';
 import { cn } from './lib/utils';
 import { useNotificationPreference } from './hooks/useAppNotifications';
 import { claimStarPrompt } from './lib/starPrompt';
@@ -623,6 +624,7 @@ function App(): React.ReactElement | null {
     const builtRegionStackPlan = builtModelSettings.regionStackPlan;
     // What the built model's filler does, reported by the preview when it builds.
     const [builtFillerSummary, setBuiltFillerSummary] = useState<FillerSummary | null>(null);
+    const [builtFilamentVolumes, setBuiltFilamentVolumes] = useState<FilamentVolume[] | null>(null);
     // The note after a 3MF download describes the built model, so another build closes it.
     const [downloadNote, setDownloadNote] = useState<DownloadNoteContent | null>(null);
     useEffect(() => setDownloadNote(null), [builtThreeDState]);
@@ -650,6 +652,7 @@ function App(): React.ReactElement | null {
     // A rebuild, or a build that fails, must not keep the last build's numbers.
     const handleBuildStarted = useCallback(() => {
         setBuiltFillerSummary(null);
+        setBuiltFilamentVolumes(null);
         markBuildStarted();
     }, [markBuildStarted]);
     // These models are built from parts that only 3MF keeps apart.
@@ -1629,6 +1632,7 @@ function App(): React.ReactElement | null {
                                             imageDimensions={imageDimensions}
                                             builtState={builtThreeDState}
                                             builtFillerSummary={builtFillerSummary}
+                                            builtFilamentVolumes={builtFilamentVolumes}
                                             onChange={handleThreeDStateChange}
                                             persisted={threeDState}
                                             desktopProfileFile={
@@ -1915,6 +1919,7 @@ function App(): React.ReactElement | null {
                                                         ) : undefined
                                                     }
                                                     onFillerSummary={setBuiltFillerSummary}
+                                                    onFilamentVolumes={setBuiltFilamentVolumes}
                                                     active={mode === '3d' && !resultsShown}
                                                     topLeftAccessory={
                                                         previewSwitchShown &&

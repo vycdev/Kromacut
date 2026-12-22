@@ -88,6 +88,7 @@ import LayerSwapNumbers from './LayerSwapNumbers';
 import ModelSizeLabels from './ModelSizeLabels';
 import type { FillerModel } from '../lib/fillerFilament';
 import type { FillerSummary } from '../types';
+import { modelFilamentVolumes, type FilamentVolume } from '../lib/filamentUse';
 import ProgressOverlay from './ProgressOverlay';
 import { printableFirstLayerHeight, printLayerStartingAt } from '../lib/colorSliceHeight';
 import { nextAnimationFrame } from '@/lib/yield';
@@ -150,6 +151,8 @@ interface ThreeDViewProps {
     filler?: FillerModel;
     /** Reports what the built filler does, or null when the build has none. */
     onFillerSummary?: (summary: FillerSummary | null) => void;
+    /** Reports how much of each filament the built model takes. */
+    onFilamentVolumes?: (volumes: FilamentVolume[]) => void;
     /** The preview toolbar floats over the top corner, so labels on a narrow pane move below it. */
     floatingToolbar?: boolean;
     /** The settings are hidden, and the model has the whole workspace. */
@@ -449,6 +452,7 @@ export default function ThreeDView({
     onModelReadyChange,
     filler,
     onFillerSummary,
+    onFilamentVolumes,
     handleRef,
     floatingToolbar = false,
     fullScreen = false,
@@ -465,6 +469,10 @@ export default function ThreeDView({
     useEffect(() => {
         onFillerSummaryRef.current = onFillerSummary;
     }, [onFillerSummary]);
+    const onFilamentVolumesRef = useRef(onFilamentVolumes);
+    useEffect(() => {
+        onFilamentVolumesRef.current = onFilamentVolumes;
+    }, [onFilamentVolumes]);
     const mountRef = useRef<HTMLDivElement | null>(null);
     const meshWorker = useMeshBuildWorker();
     const [isBuilding, setIsBuilding] = useState(false);
@@ -1127,6 +1135,7 @@ export default function ThreeDView({
                 });
                 modelGroup.userData[KROMACUT_SOURCE_IMAGE] = canvasSourceImage(img);
                 onFillerSummaryRef.current?.(autoPaintEnabled ? built.fillerSummary : null);
+                onFilamentVolumesRef.current?.(modelFilamentVolumes(modelGroup));
                 try {
                     (
                         window as unknown as { __KROMACUT_LAST_MESH?: THREE.Object3D }
