@@ -68,7 +68,7 @@ Les palettes intégrées sont en lecture seule ; clonez-en une pour la personnal
 
 | Commande | Marche à suivre |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Créer une palette | Nommez-la et ajoutez au moins une couleur valide activée. Elle devient la seule palette cochée. **Depuis l’image** ajoute les couleurs d’une image d’au plus 256 couleurs, les plus utilisées d’abord. |
+| Créer une palette | Nommez-la et ajoutez au moins une couleur valide activée. Elle devient la seule palette cochée. **Depuis l’image** ajoute les couleurs d’une image d’au plus 256 couleurs, les plus utilisées d’abord. **Coller** ajoute les codes hex ou le lien coolors.co que vous avez copiés. |
 | Modifier la palette | Modifie une palette personnalisée, pas les pixels actuels. Appliquez ensuite la quantification. |
 | Ajouter | Ajoute un sélecteur, un champ hexadécimal et un nom facultatif. Les entrées valides utilisent `#RGB` ou `#RRGGBB` ; les lignes invalides sont omises à l’enregistrement. |
 | Nom de couleur facultatif | Étiquette une couleur, par exemple avec un nom de bobine. Ne modifie pas la correspondance. |

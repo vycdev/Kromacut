@@ -190,7 +190,10 @@
         "exportKpal": "导出 .kpal",
         "deletePalette": "删除调色板",
         "fromImage": "从图像提取",
-        "fromImageTooMany": "将图像减少到 {{max}} 种颜色以内，即可在此使用其颜色。"
+        "fromImageTooMany": "将图像减少到 {{max}} 种颜色以内，即可在此使用其颜色。",
+        "paste": "粘贴",
+        "pasteTitle": "粘贴十六进制代码或 coolors.co 链接",
+        "pasteNothing": "复制十六进制代码或 coolors.co 链接，然后粘贴到此处。"
     },
     "swatchesPanel": {
         "imageColors": "图像颜色",

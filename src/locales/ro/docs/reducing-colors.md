@@ -68,7 +68,7 @@ Paletele încorporate sunt doar pentru citire; clonează una pentru a o personal
 
 | Comandă | Ce faci |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Creează paletă nouă | Denumește-o și adaugă cel puțin o culoare validă activată. Va deveni singura paletă bifată. **Din imagine** adaugă culorile unei imagini cu cel mult 256 de culori, mai întâi cele mai folosite. |
+| Creează paletă nouă | Denumește-o și adaugă cel puțin o culoare validă activată. Va deveni singura paletă bifată. **Din imagine** adaugă culorile unei imagini cu cel mult 256 de culori, mai întâi cele mai folosite. **Lipește** adaugă codurile hex sau linkul coolors.co copiat. |
 | Editează paleta | Schimbă o paletă personalizată, nu pixelii imaginii curente. Aplică apoi cuantizarea. |
 | Adaugă | Adaugă un selector, un câmp hexazecimal și un nume opțional. Intrările valide folosesc `#RGB` sau `#RRGGBB`; rândurile nevalide sunt omise la Salvare. |
 | Nume opțional al culorii | Etichetează o culoare, de exemplu cu numele rolei. Nu schimbă potrivirea. |

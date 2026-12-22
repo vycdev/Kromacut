@@ -190,7 +190,10 @@
         "exportKpal": "Export .kpal",
         "deletePalette": "Delete palette",
         "fromImage": "From image",
-        "fromImageTooMany": "Reduce the image to {{max}} colors or fewer to use its colors here."
+        "fromImageTooMany": "Reduce the image to {{max}} colors or fewer to use its colors here.",
+        "paste": "Paste",
+        "pasteTitle": "Paste hex codes or a coolors.co link",
+        "pasteNothing": "Copy hex codes or a coolors.co link, then paste here."
     },
     "swatchesPanel": {
         "imageColors": "Image colors",
