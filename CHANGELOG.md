@@ -54,6 +54,7 @@ All notable changes to Kromacut are documented in this file.
 
 ### Fixed
 
+- Short color codes such as `#000` in imported filament profiles keep their color in multi-head 3MF files instead of turning white.
 - On phones in Manual mode, the 3D toolbar no longer covers the model size. **On this page** in Results marks the section you see at the end of the report, and resizing the 3D pane keeps the whole model in view.
 
 ## v4.5.0 - 2026-12-19
