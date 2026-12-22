@@ -231,19 +231,11 @@ test('a project round-trips its kept results', async () => {
     const reopened = (await reopen(kept))!;
     assert.equal(reopened.length, 2);
     for (const [index, result] of reopened.entries()) {
-        const { id: _id, picture, ...rest } = result;
-        const { id: _keptId, picture: keptPicture, ...keptRest } = kept[index];
-        const upper = keptRest.settings.filaments.map((filament) => filament.color.toLowerCase());
-        assert.deepEqual(
-            rest.settings.filaments.map((filament) => filament.color.toLowerCase()),
-            upper
-        );
-        assert.deepEqual(differentBuildSettings(rest.settings, keptRest.settings), []);
-        assert.equal(rest.profileId, keptRest.profileId);
-        assert.equal(rest.imageChecksum, keptRest.imageChecksum);
-        assert.equal(rest.stats.swaps, keptRest.stats.swaps);
-        assert.equal(rest.stats.averageDeltaE, keptRest.stats.averageDeltaE);
-        assert.equal(rest.stats.filaments[0].name, 'Coal');
+        const { picture, ...rest } = result;
+        const { picture: keptPicture, ...keptRest } = kept[index];
+        // Ids only tell the results of one session apart. JSON leaves out unset options.
+        const plain = (value: object) => JSON.parse(JSON.stringify(value));
+        assert.deepEqual(plain(rest), plain({ ...keptRest, id: rest.id }));
         assert.deepEqual([picture.width, picture.height], [3, 2]);
         assert.deepEqual(
             new Uint8Array(await picture.png.arrayBuffer()),

@@ -126,7 +126,7 @@ Non c’è selezione automatica del soggetto o rimozione AI. Per sfondo uniforme
 
 ## Salvare e aprire progetti
 
-Il nome del progetto è in alto nella finestra o, sui telefoni, sopra i controlli. Fai clic per salvare, aprire o rinominare il progetto. Un punto blu segnala modifiche all’immagine non ancora presenti in un file di progetto. **Salva progetto** raccoglie immagine, regolazioni, quantizzazione, tavolozze selezionate, impostazioni di stampa e filamenti di lavoro in un file `.kproj`. Conferma **Apri progetto** per sostituire la sessione. Una tavolozza personalizzata mancante viene copiata. Le impostazioni di stampa salvate restano disponibili.
+Il nome del progetto è in alto nella finestra o, sui telefoni, sopra i controlli. Fai clic per salvare, aprire o rinominare il progetto. Un punto blu segnala modifiche all’immagine non ancora presenti in un file di progetto. **Salva progetto** raccoglie immagine, regolazioni, quantizzazione, tavolozze selezionate, impostazioni di stampa e filamenti di lavoro in un file `.kproj`. Conferma **Apri progetto** per sostituire la sessione. Una tavolozza personalizzata mancante viene copiata. Le impostazioni di stampa salvate restano disponibili. Vengono salvati anche i risultati che conservi per il [confronto](auto-paint#compare-results); le versioni precedenti di Kromacut aprono il progetto senza di essi.
 
 **Nuovo progetto**, nello stesso menu, ricomincia senza immagine né passaggi di annullamento; filamenti e impostazioni di stampa restano. Il punto blu segnala anche filamenti e impostazioni di stampa modificati. Kromacut chiede delle modifiche non salvate prima di iniziare un nuovo progetto.
 

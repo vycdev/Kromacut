@@ -127,7 +127,7 @@ There is no automatic subject-selection or AI background-removal control. For a 
 
 ## Save and open projects
 
-The project's name is at the top of the window, or above the controls on phones. Click it to save, open or rename the project. A blue dot marks image edits that are not in a project file yet. Use **Save project** to pack the current image, adjustments, quantization settings, checked palettes, print settings, and working filaments into a `.kproj` file. Choose **Open project** and confirm to replace the current workspace. If a required custom palette is missing, the app adds a copy to your library. Built-in palettes are referenced by ID, and existing palettes and saved print defaults keep their values.
+The project's name is at the top of the window, or above the controls on phones. Click it to save, open or rename the project. A blue dot marks image edits that are not in a project file yet. Use **Save project** to pack the current image, adjustments, quantization settings, checked palettes, print settings, and working filaments into a `.kproj` file. Choose **Open project** and confirm to replace the current workspace. If a required custom palette is missing, the app adds a copy to your library. Built-in palettes are referenced by ID, and existing palettes and saved print defaults keep their values. Results you keep to [compare](auto-paint#compare-results) are saved too; earlier Kromacut versions open the project without them.
 
 **New project** in the same menu starts over without an image or undo steps; your filaments and print settings stay. The blue dot also marks changed filaments and print settings. Kromacut asks about unsaved changes before a new project starts.
 

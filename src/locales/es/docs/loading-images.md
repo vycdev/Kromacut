@@ -126,7 +126,7 @@ No hay selección automática de sujeto ni eliminación de fondo por IA. Para un
 
 ## Guardar y abrir proyectos
 
-El nombre del proyecto está en la parte superior de la ventana o, en teléfonos, encima de los controles. Haz clic en él para guardar, abrir o cambiar el nombre del proyecto. Un punto azul indica cambios en la imagen que aún no están en un archivo de proyecto. **Guardar proyecto** reúne la imagen, los ajustes, la cuantización, las paletas marcadas, los parámetros de impresión y los filamentos de trabajo en un archivo `.kproj`. Confirma **Abrir proyecto** para sustituir la sesión. Si falta una paleta personalizada, se crea una copia. Se conservan los ajustes de impresión guardados.
+El nombre del proyecto está en la parte superior de la ventana o, en teléfonos, encima de los controles. Haz clic en él para guardar, abrir o cambiar el nombre del proyecto. Un punto azul indica cambios en la imagen que aún no están en un archivo de proyecto. **Guardar proyecto** reúne la imagen, los ajustes, la cuantización, las paletas marcadas, los parámetros de impresión y los filamentos de trabajo en un archivo `.kproj`. Confirma **Abrir proyecto** para sustituir la sesión. Si falta una paleta personalizada, se crea una copia. Se conservan los ajustes de impresión guardados. Los resultados que conservas para [comparar](auto-paint#compare-results) también se guardan; las versiones anteriores de Kromacut abren el proyecto sin ellos.
 
 **Proyecto nuevo**, en el mismo menú, empieza de cero sin imagen ni pasos de deshacer; tus filamentos y ajustes de impresión se mantienen. El punto azul también marca los cambios en filamentos y ajustes de impresión. Kromacut pregunta por los cambios sin guardar antes de iniciar un proyecto nuevo.
 

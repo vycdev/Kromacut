@@ -17,6 +17,7 @@ All notable changes to Kromacut are documented in this file.
 - **More ways to start.** Paste an image with Ctrl+V (⌘V on a Mac), open a project from the start screen, or drop an image, project or filament profile anywhere in the window, in 2D and 3D. The start screen shows the three steps that follow, and phones show only the start card until there is an image. **New project** in the project menu starts over without an image. The header has a **Guides** button.
 - **Landing page.** The hero shows today's 3D preview building up layer by layer, once, and stays still with reduced motion. The four steps have new pictures. New sections cover multi-head printers and common questions, and **Made something with Kromacut?** links to Discord, Reddit and GitHub.
 - **Quick tips.** Hovering or tabbing to a control shows a styled tip with its name and keyboard shortcut, in place of the browser's own.
+- **Compare plans.** **Keep this one** sets an Auto-paint build aside. After the next build, **Compare** shows both side by side: the picture each one prints, average ΔE, height, swaps, filaments and the settings that differ. **Use this one** brings back all of its settings and builds it again, with Undo. Up to four results can be kept, and projects save them; earlier versions open those projects without them.
 
 ### Changed
 

@@ -190,6 +190,14 @@ Nach der Berechnung der Autofärbung zeigt der rechte Bereich einen Umschalter *
 
 Wenn das erstellte Modell älter als die aktuellen Ergebnisse ist, zeigt der Tab **3D-Modell** einen Punkt und die Ansicht einen kleinen **Veraltet**-Hinweis. Das alte Modell bleibt sichtbar und lässt sich weiterhin drehen, zoomen und exportieren. Klicke im Hinweis auf **Neu erstellen** oder auf **3D-Modell erstellen**, wenn das Modell den Ergebnissen entsprechen soll.
 
+## Ergebnisse vergleichen
+
+Klicke bei einem erstellten Modell auf **Dieses behalten**, um es zurückzulegen. Ändere beliebige Einstellungen, erstelle das Modell neu und öffne **Vergleichen**, um beide nebeneinander zu sehen: das Bild, das jedes druckt, den durchschnittlichen ΔE, die Höhe, die Filamentwechsel und Filamente sowie eine Liste der unterschiedlichen Einstellungen. Grün markiert den besseren Wert. Bild und ΔE verwenden die Farben, die das Modell wirklich druckt, und können daher von den nächsten Treffern unter **Ergebnisse** abweichen.
+
+**Dieses verwenden** stellt alle Einstellungen des behaltenen Ergebnisses wieder her, auch Filamente und Seed, und erstellt es neu. **Rückgängig** neben dem Modell kehrt zu deinen vorherigen Einstellungen zurück. Haben sich Kalibrierung oder Kromacut-Version inzwischen geändert, kann der Plan abweichen; ein Hinweis sagt es dir.
+
+Du kannst bis zu vier Autofärbungs-Modelle behalten; kleine Bilder über den Karten wählen aus, welches verglichen wird. Nach einer Änderung am 2D-Bild bleiben behaltene Ergebnisse erhalten, sind aber als aus einer anderen Version erstellt markiert. Sie werden in [Projektdateien](loading-images#save-and-open-projects) gespeichert. Ein anderes Bild zu laden entfernt sie, ebenso ein Neuladen ohne gespeichertes Projekt.
+
 ## Übergangszonen und Zuverlässigkeit
 
 Diese Anzeigen befinden sich in der Ergebnisansicht: Zonen unter **Übergangszonen**, alles andere unter **Details**.

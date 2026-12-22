@@ -126,7 +126,7 @@ Nu există selecție automată a subiectului sau comandă AI de eliminare a fund
 
 ## Salvarea și deschiderea proiectelor
 
-Numele proiectului se află în partea de sus a ferestrei sau, pe telefoane, deasupra comenzilor. Apasă pe el pentru a salva, a deschide sau a redenumi proiectul. Un punct albastru marchează modificări ale imaginii care nu sunt încă într-un fișier de proiect. **Salvează proiectul** include imaginea, ajustările, cuantizarea, paletele bifate, setările de imprimare și filamentele de lucru într-un fișier `.kproj`. Confirmă **Deschide proiectul** pentru a înlocui sesiunea. O paletă personalizată absentă este copiată. Setările de imprimare salvate se păstrează.
+Numele proiectului se află în partea de sus a ferestrei sau, pe telefoane, deasupra comenzilor. Apasă pe el pentru a salva, a deschide sau a redenumi proiectul. Un punct albastru marchează modificări ale imaginii care nu sunt încă într-un fișier de proiect. **Salvează proiectul** include imaginea, ajustările, cuantizarea, paletele bifate, setările de imprimare și filamentele de lucru într-un fișier `.kproj`. Confirmă **Deschide proiectul** pentru a înlocui sesiunea. O paletă personalizată absentă este copiată. Setările de imprimare salvate se păstrează. Se salvează și rezultatele pe care le păstrezi pentru a le [compara](auto-paint#compare-results); versiunile mai vechi de Kromacut deschid proiectul fără ele.
 
 **Proiect nou**, din același meniu, o ia de la capăt fără imagine și fără pași de anulare; filamentele și setările de imprimare rămân. Punctul albastru marchează și filamentele sau setările de imprimare modificate. Kromacut te întreabă despre modificările nesalvate înainte de a începe un proiect nou.
 

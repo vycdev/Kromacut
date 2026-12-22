@@ -126,7 +126,7 @@ Es gibt keine automatische Motivauswahl oder KI-Hintergrundentfernung. Klicke be
 
 ## Projekte speichern und öffnen
 
-Der Projektname steht oben im Fenster, auf Smartphones über den Bedienelementen. Klicke darauf, um das Projekt zu speichern, zu öffnen oder umzubenennen. Ein blauer Punkt markiert Bildänderungen, die noch in keiner Projektdatei sind. **Projekt speichern** bündelt Bild, Anpassungen, Quantisierung, ausgewählte Paletten, Druckeinstellungen und Arbeitsfilamente in einer `.kproj`-Datei. Bestätige **Projekt öffnen**, um die Sitzung zu ersetzen. Eine fehlende eigene Palette wird als Kopie hinzugefügt. Gespeicherte Druckvorgaben bleiben erhalten.
+Der Projektname steht oben im Fenster, auf Smartphones über den Bedienelementen. Klicke darauf, um das Projekt zu speichern, zu öffnen oder umzubenennen. Ein blauer Punkt markiert Bildänderungen, die noch in keiner Projektdatei sind. **Projekt speichern** bündelt Bild, Anpassungen, Quantisierung, ausgewählte Paletten, Druckeinstellungen und Arbeitsfilamente in einer `.kproj`-Datei. Bestätige **Projekt öffnen**, um die Sitzung zu ersetzen. Eine fehlende eigene Palette wird als Kopie hinzugefügt. Gespeicherte Druckvorgaben bleiben erhalten. Ergebnisse, die du zum [Vergleichen](auto-paint#compare-results) behältst, werden ebenfalls gespeichert; ältere Kromacut-Versionen öffnen das Projekt ohne sie.
 
 **Neues Projekt** im selben Menü beginnt neu, ohne Bild und Rückgängig-Schritte; Filamente und Druckeinstellungen bleiben erhalten. Der blaue Punkt markiert auch geänderte Filamente und Druckeinstellungen. Vor einem neuen Projekt fragt Kromacut nach ungespeicherten Änderungen.
 
