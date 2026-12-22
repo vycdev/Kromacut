@@ -87,3 +87,34 @@ test('@smoke a new palette can take the colors of the image', async ({ page }) =
     await dialog.getByRole('button', { name: 'Create palette', exact: true }).click();
     await expect(page.locator('#palette-select')).toContainText('From picture (3)');
 });
+
+test('@smoke a new palette can be pasted as a list or a coolors.co link', async ({ page }) => {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/app');
+    await uploadRectsPng(page, 'one.png', 10, 10, [[0, 0, 10, 10, '#2040C0']]);
+    await page.getByTitle('Create new palette', { exact: true }).click();
+    const dialog = page.getByRole('alertdialog', { name: 'Create new palette' });
+    const colors = () =>
+        dialog
+            .getByPlaceholder('#RRGGBB')
+            .evaluateAll((inputs) => inputs.map((i) => (i as HTMLInputElement).value));
+    const copy = (text: string) => page.evaluate((t) => navigator.clipboard.writeText(t), text);
+
+    // Nothing to use on the clipboard: say what to copy, and change nothing.
+    await copy('hello');
+    await dialog.getByTestId('palette-paste').click();
+    await expect(dialog.getByRole('status')).toContainText('coolors.co');
+    expect(await colors()).toEqual(['#ff0000']);
+
+    // The button takes the link's colors in place of the untouched first row.
+    await copy('https://coolors.co/palette/264653-2a9d8f-e9c46a');
+    await dialog.getByTestId('palette-paste').click();
+    await expect.poll(colors).toEqual(['#264653', '#2a9d8f', '#e9c46a']);
+    await expect(dialog.getByRole('status')).toHaveCount(0);
+
+    // Pasting with the keyboard works from any field, and skips colors already there.
+    await copy('#2a9d8f\n#f4a261');
+    await dialog.getByLabel('Palette name').press('ControlOrMeta+V');
+    await expect.poll(colors).toEqual(['#264653', '#2a9d8f', '#e9c46a', '#f4a261']);
+    await expect(dialog.getByLabel('Palette name')).toHaveValue('');
+});

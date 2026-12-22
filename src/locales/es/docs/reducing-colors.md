@@ -70,7 +70,7 @@ Las paletas integradas son de solo lectura; clona una para personalizarla. Una p
 
 | Control | Qué hacer |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Crear paleta | Ponle nombre y añade al menos un color válido activado. Queda como la única paleta marcada. **De la imagen** añade los colores de una imagen de hasta 256 colores, primero los más usados. |
+| Crear paleta | Ponle nombre y añade al menos un color válido activado. Queda como la única paleta marcada. **De la imagen** añade los colores de una imagen de hasta 256 colores, primero los más usados. **Pegar** añade los códigos hexadecimales o el enlace de coolors.co que hayas copiado. |
 | Editar paleta | Cambia una paleta personalizada, no los píxeles actuales. Aplica después la cuantización. |
 | Añadir | Añade selector, campo hexadecimal y nombre opcional. Valores válidos: `#RGB` o `#RRGGBB`; las filas no válidas se omiten al guardar. |
 | Nombre opcional del color | Etiqueta un color, por ejemplo con el nombre de la bobina. No cambia la correspondencia. |

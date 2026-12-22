@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
     CloudDownload,
+    ClipboardPaste,
     Copy,
     Download,
     Ellipsis,
@@ -24,6 +25,7 @@ import { communityPaletteFromFile, type CommunityPaletteEntry } from '../lib/com
 import { HexColorPickerBody } from '@/components/ui/localized-color-picker';
 import { cn } from '@/lib/utils';
 import { paletteDisplayName } from '@/lib/paletteNames';
+import { parsePaletteText } from '@/lib/paletteText';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { PaletteManagerState } from '@/hooks/usePaletteManager';
 import {
@@ -120,6 +122,7 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
 
     const openCreate = useCallback(() => {
         setEditingId(null);
+        setPasteFailed(false);
         setEditor({ name: '', colors: [NEW_COLOR] });
         setDialogOpen(true);
     }, [setDialogOpen]);
@@ -129,6 +132,7 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
         if (!cp) return;
         const disabled = new Set(cp.disabledColors ?? []);
         setEditingId(cp.id);
+        setPasteFailed(false);
         setEditor({
             name: cp.name,
             colors: cp.colors.map((hex, i) => ({
@@ -162,18 +166,34 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
         }));
     }, []);
 
-    // Adds the image's colors the palette doesn't have yet, in place of the untouched first row.
-    const addImageColors = () =>
+    // Adds the colors the palette doesn't have yet, in place of the untouched first row.
+    const addColors = (hexes: string[]) =>
         setEditor((prev) => {
             const kept =
                 prev.colors.length === 1 && prev.colors[0] === NEW_COLOR ? [] : prev.colors;
             const present = new Set(kept.map((c) => normalizeHex(c.hex)));
-            const added = imageColors
+            const added = hexes
                 .map(normalizeHex)
                 .filter((hex) => !present.has(hex))
                 .map((hex) => ({ hex, enabled: true, name: '' }));
             return { ...prev, colors: [...kept, ...added] };
         });
+    // Set when Paste found no colors, or the browser kept the clipboard to itself.
+    const [pasteFailed, setPasteFailed] = useState(false);
+    const pasteColors = (text: string) => {
+        const colors = parsePaletteText(text);
+        setPasteFailed(colors.length === 0);
+        if (colors.length > 0) addColors(colors);
+    };
+    const pasteFromClipboard = async () => {
+        let text = '';
+        try {
+            text = await navigator.clipboard.readText();
+        } catch {
+            // Refused or unavailable: the note says to paste with the keyboard or a long press.
+        }
+        pasteColors(text);
+    };
     const tooManyImageColors = imageColors.length > MAX_IMAGE_PALETTE_COLORS;
 
     const validCount = editor.colors.filter((c) => isValidHex(c.hex)).length;
@@ -325,6 +345,13 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
             <AlertDialog open={dialogOpen} onOpenChange={setDialogOpen}>
                 <AlertDialogContent
                     className="max-w-md max-sm:px-3.5"
+                    onPaste={(event) => {
+                        // Several colors pasted into any field, even the name, are a palette.
+                        const text = event.clipboardData.getData('text');
+                        if (parsePaletteText(text).length < 2) return;
+                        event.preventDefault();
+                        pasteColors(text);
+                    }}
                     onCloseAutoFocus={(event) => {
                         // The menu item that opened Edit is gone by now, so go back to ⋯.
                         event.preventDefault();
@@ -363,8 +390,8 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                         </div>
 
                         <div className="space-y-1.5">
-                            <div className="flex min-h-7 items-center gap-1.5">
-                                <Label className="mr-auto text-xs font-medium">
+                            <div className="flex min-h-7 flex-wrap items-center gap-1.5">
+                                <Label className="text-xs font-medium">
                                     {disabledCount > 0
                                         ? t('paletteManager.colorsWithDisabled', {
                                               count: validCount,
@@ -372,45 +399,63 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                                           })
                                         : t('paletteManager.colorCount', { count: validCount })}
                                 </Label>
-                                {!editingId && imageColors.length > 0 && (
+                                <div className="ml-auto flex flex-wrap justify-end gap-1.5">
+                                    {!editingId && imageColors.length > 0 && (
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            className="h-7 px-2.5 text-xs gap-1 cursor-pointer"
+                                            disabled={tooManyImageColors}
+                                            aria-describedby={
+                                                tooManyImageColors ? imageColorsNoteId : undefined
+                                            }
+                                            onClick={() => addColors(imageColors)}
+                                            data-testid="palette-from-image"
+                                        >
+                                            <ImageIcon className="w-3 h-3" />
+                                            {t('paletteManager.fromImage')}
+                                        </Button>
+                                    )}
                                     <Button
                                         variant="outline"
                                         size="sm"
                                         className="h-7 px-2.5 text-xs gap-1 cursor-pointer"
-                                        disabled={tooManyImageColors}
-                                        aria-describedby={
-                                            tooManyImageColors ? imageColorsNoteId : undefined
-                                        }
-                                        onClick={addImageColors}
-                                        data-testid="palette-from-image"
+                                        title={t('paletteManager.pasteTitle')}
+                                        onClick={() => void pasteFromClipboard()}
+                                        data-testid="palette-paste"
                                     >
-                                        <ImageIcon className="w-3 h-3" />
-                                        {t('paletteManager.fromImage')}
+                                        <ClipboardPaste className="w-3 h-3" />
+                                        {t('paletteManager.paste')}
                                     </Button>
-                                )}
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-7 px-2.5 text-xs gap-1 cursor-pointer"
-                                    onClick={() =>
-                                        setEditor((prev) => ({
-                                            ...prev,
-                                            colors: [
-                                                ...prev.colors,
-                                                { hex: '#000000', enabled: true, name: '' },
-                                            ],
-                                        }))
-                                    }
-                                >
-                                    <Plus className="w-3 h-3" />
-                                    {t('paletteManager.add')}
-                                </Button>
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-7 px-2.5 text-xs gap-1 cursor-pointer"
+                                        onClick={() =>
+                                            setEditor((prev) => ({
+                                                ...prev,
+                                                colors: [
+                                                    ...prev.colors,
+                                                    { hex: '#000000', enabled: true, name: '' },
+                                                ],
+                                            }))
+                                        }
+                                    >
+                                        <Plus className="w-3 h-3" />
+                                        {t('paletteManager.add')}
+                                    </Button>
+                                </div>
                             </div>
                             {!editingId && tooManyImageColors && (
                                 <p id={imageColorsNoteId} className="text-xs text-muted-foreground">
                                     {t('paletteManager.fromImageTooMany', {
                                         max: MAX_IMAGE_PALETTE_COLORS,
                                     })}
+                                </p>
+                            )}
+                            {pasteFailed && (
+                                <p role="status" className="text-xs text-muted-foreground">
+                                    {t('paletteManager.pasteNothing')}
                                 </p>
                             )}
                             <div className="max-h-52 overflow-y-auto space-y-1.5 pr-1">

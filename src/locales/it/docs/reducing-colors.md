@@ -70,7 +70,7 @@ Le tavolozze integrate sono di sola lettura: clonale per personalizzarle. Una ta
 
 | Controllo | Cosa fare |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Crea tavolozza | Assegna nome e almeno un colore valido abilitato. Diventa l’unica tavolozza spuntata. **Dall’immagine** aggiunge i colori di un’immagine con al massimo 256 colori, prima i più usati. |
+| Crea tavolozza | Assegna nome e almeno un colore valido abilitato. Diventa l’unica tavolozza spuntata. **Dall’immagine** aggiunge i colori di un’immagine con al massimo 256 colori, prima i più usati. **Incolla** aggiunge i codici esadecimali o il link coolors.co che hai copiato. |
 | Modifica tavolozza | Cambia la tavolozza, non i pixel correnti. Applica poi quantizzazione. |
 | Aggiungi | Aggiunge selettore, esadecimale e nome facoltativo. Validi `#RGB` o `#RRGGBB`; righe non valide escluse al salvataggio. |
 | Nome facoltativo | Etichetta il colore, per esempio con la bobina. Non cambia la corrispondenza. |

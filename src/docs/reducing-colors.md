@@ -70,7 +70,7 @@ Built-in palettes are read-only; clone one to customize it. A downloaded supplie
 
 | Control                 | What to do                                                                                                                                     |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Create new palette      | Name it and add at least one enabled valid color. It becomes the only checked palette. **From image** adds the colors of an image with up to 256 colors, most used first. |
+| Create new palette      | Name it and add at least one enabled valid color. It becomes the only checked palette. **From image** adds the colors of an image with up to 256 colors, most used first. **Paste** adds the hex codes or the coolors.co link you copied. |
 | Edit palette            | Changes a custom palette, not current image pixels. Apply quantization afterward.                                                              |
 | Add                     | Adds a picker, hex field, and optional name. Valid entries use `#RGB` or `#RRGGBB`; invalid rows are omitted on Save.                          |
 | Optional color name     | Labels a color, for example a spool name. It does not change matching.                                                                         |

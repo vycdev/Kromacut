@@ -70,7 +70,7 @@ Integrierte Paletten sind schreibgeschützt; klone eine, um sie anzupassen. Eine
 
 | Steuerelement | Vorgehen |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Neue Palette erstellen | Benenne sie und füge mindestens eine aktivierte gültige Farbe hinzu. Sie wird zur einzigen angehakten Palette. **Aus Bild** fügt die Farben eines Bildes mit höchstens 256 Farben hinzu, die häufigsten zuerst. |
+| Neue Palette erstellen | Benenne sie und füge mindestens eine aktivierte gültige Farbe hinzu. Sie wird zur einzigen angehakten Palette. **Aus Bild** fügt die Farben eines Bildes mit höchstens 256 Farben hinzu, die häufigsten zuerst. **Einfügen** übernimmt die kopierten Hex-Werte oder den kopierten coolors.co-Link. |
 | Palette bearbeiten | Ändert eine eigene Palette, nicht die aktuellen Bildpixel. Wende danach die Quantisierung an. |
 | Hinzufügen | Fügt Farbwähler, Hex-Feld und optionalen Namen hinzu. Gültig sind `#RGB` oder `#RRGGBB`; ungültige Zeilen werden beim Speichern ausgelassen. |
 | Optionaler Farbname | Beschriftet eine Farbe, etwa mit einem Spulennamen. Beeinflusst die Zuordnung nicht. |

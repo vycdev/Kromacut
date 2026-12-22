@@ -197,7 +197,10 @@
     "exportKpal": "Exportă .kpal",
     "deletePalette": "Șterge paleta",
     "fromImage": "Din imagine",
-    "fromImageTooMany": "Redu imaginea la cel mult {{max}} de culori ca să-i folosești culorile aici."
+    "fromImageTooMany": "Redu imaginea la cel mult {{max}} de culori ca să-i folosești culorile aici.",
+    "paste": "Lipește",
+    "pasteTitle": "Lipește coduri hex sau un link coolors.co",
+    "pasteNothing": "Copiază coduri hex sau un link coolors.co, apoi lipește-le aici."
   },
   "swatchesPanel": {
     "imageColors": "Culorile imaginii",

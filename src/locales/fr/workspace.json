@@ -197,7 +197,10 @@
     "exportKpal": "Exporter en .kpal",
     "deletePalette": "Supprimer la palette",
     "fromImage": "Depuis l’image",
-    "fromImageTooMany": "Réduisez l’image à {{max}} couleurs au plus pour utiliser ses couleurs ici."
+    "fromImageTooMany": "Réduisez l’image à {{max}} couleurs au plus pour utiliser ses couleurs ici.",
+    "paste": "Coller",
+    "pasteTitle": "Coller des codes hex ou un lien coolors.co",
+    "pasteNothing": "Copiez des codes hex ou un lien coolors.co, puis collez-les ici."
   },
   "swatchesPanel": {
     "imageColors": "Couleurs de l’image",

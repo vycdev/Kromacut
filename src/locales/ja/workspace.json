@@ -193,7 +193,10 @@
         "exportKpal": ".kpal を書き出す",
         "deletePalette": "パレットを削除",
         "fromImage": "画像から",
-        "fromImageTooMany": "画像を {{max}} 色以下に減らすと、その色をここで使えます。"
+        "fromImageTooMany": "画像を {{max}} 色以下に減らすと、その色をここで使えます。",
+        "paste": "貼り付け",
+        "pasteTitle": "16進数コードまたはcoolors.coのリンクを貼り付け",
+        "pasteNothing": "16進数コードまたはcoolors.coのリンクをコピーして、ここに貼り付けてください。"
     },
     "swatchesPanel": {
         "imageColors": "画像の色",
