@@ -351,7 +351,8 @@
     "tooManyColors_one": "Wechselanweisungen sind für sehr große Paletten deaktiviert ({{count, number}} Farbe). Reduziere das Bild zuerst im 2D-Modus auf höchstens 64 Farben.",
     "tooManyColors_other": "Wechselanweisungen sind für sehr große Paletten deaktiviert ({{count, number}} Farben). Reduziere das Bild zuerst im 2D-Modus auf höchstens 64 Farben.",
     "swapToColor": "Wechseln zu <color>{{color}}</color>",
-    "atLayer": "bei Schicht <layer>{{layer}}</layer> (~<height>{{height}} mm</height>)"
+    "atLayer": "bei Schicht <layer>{{layer}}</layer> (~<height>{{height}} mm</height>)",
+    "showSwap": "In 3D zeigen"
   },
   "printableFeaturePreview": {
     "printableDetail": "Druckbare Details",

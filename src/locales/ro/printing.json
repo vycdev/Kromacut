@@ -376,6 +376,7 @@
     "tooManyColors_other": "Instrucțiunile de schimbare sunt dezactivate pentru palete foarte mari ({{count, number}} de culori). Redu mai întâi imaginea la cel mult 64 de culori în modul 2D.",
     "swapToColor": "Schimbă la <color>{{color}}</color>",
     "atLayer": "la stratul <layer>{{layer}}</layer> (~<height>{{height}} mm</height>)",
+    "showSwap": "Arată în 3D",
     "tooManyColors_few": "Instrucțiunile de schimbare sunt dezactivate pentru palete foarte mari ({{count, number}} de culori). Redu mai întâi imaginea la cel mult 64 de culori în modul 2D."
   },
   "printableFeaturePreview": {

@@ -351,7 +351,8 @@
         "tooManyColors_one": "খুব বড় প্যালেটে ({{count, number}}টি রং) বদলের নির্দেশনা বন্ধ। আগে 2D মোডে ছবি 64টি বা কম রঙে নামান।",
         "tooManyColors_other": "খুব বড় প্যালেটে ({{count, number}}টি রং) বদলের নির্দেশনা বন্ধ। আগে 2D মোডে ছবি 64টি বা কম রঙে নামান।",
         "swapToColor": "<color>{{color}}</color>-এ বদলান",
-        "atLayer": "স্তর <layer>{{layer}}</layer>-এ (~<height>{{height}} mm</height>)"
+        "atLayer": "স্তর <layer>{{layer}}</layer>-এ (~<height>{{height}} mm</height>)",
+        "showSwap": "3D-তে দেখান"
     },
     "printableFeaturePreview": {
         "printableDetail": "মুদ্রণযোগ্য খুঁটিনাটি",

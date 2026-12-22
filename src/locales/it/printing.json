@@ -376,6 +376,7 @@
     "tooManyColors_other": "Le istruzioni di cambio sono disabilitate per tavolozze molto grandi ({{count, number}} colori). Riduci prima l'immagine a un massimo di 64 colori in modalità 2D.",
     "swapToColor": "Passa a <color>{{color}}</color>",
     "atLayer": "allo strato <layer>{{layer}}</layer> (~<height>{{height}} mm</height>)",
+    "showSwap": "Mostra in 3D",
     "tooManyColors_many": "Le istruzioni di cambio sono disabilitate per tavolozze molto grandi ({{count, number}} colori). Riduci prima l'immagine a un massimo di 64 colori in modalità 2D."
   },
   "printableFeaturePreview": {

@@ -349,7 +349,8 @@
         "tooManyColors_one": "色数が非常に多い場合（{{count, number}}色）、交換手順は無効になります。先に2Dモードで64色以下に減らしてください。",
         "tooManyColors_other": "色数が非常に多い場合（{{count, number}}色）、交換手順は無効になります。先に2Dモードで64色以下に減らしてください。",
         "swapToColor": "<color>{{color}}</color>に交換",
-        "atLayer": "レイヤー<layer>{{layer}}</layer>（約<height>{{height}} mm</height>）"
+        "atLayer": "レイヤー<layer>{{layer}}</layer>（約<height>{{height}} mm</height>）",
+        "showSwap": "3Dで表示"
     },
     "printableFeaturePreview": {
         "printableDetail": "印刷可能な細部",

@@ -60,7 +60,7 @@ El panel **Instrucciones de impresión** proporciona:
 
 - Perímetros, relleno, altura de capa y primera capa recomendados.
 - **Empezar con el color**.
-- **Plan de cambios de color** con números de capa y alturas aproximadas. Tras generar el modelo, marca cada cambio mientras imprimes; las marcas se borran cuando cambia el plan.
+- **Plan de cambios de color** con números de capa y alturas aproximadas. Tras generar el modelo, marca cada cambio mientras imprimes; las marcas se borran cuando cambia el plan. Haz clic en un cambio para ver el modelo hasta esa capa.
 - Un botón **Copiar** para el plan completo en texto sin formato.
 - Un recuadro **Capa base** que indica el filamento de la base, cuando la pintura automática usa una [capa base](auto-paint#base-layer).
 - Un recuadro **Filamento oculto** que indica el filamento oculto, cuando la pintura automática usa un [filamento oculto](auto-paint#filler-for-hidden-material). En pintura plana y con pilas por región su objeto 3MF se llama Filler, o comparte objeto con un filamento visible del mismo tipo. Con la secuencia de cambios compartida no hay recuadro: el plan de cambios incluye el filamento oculto.

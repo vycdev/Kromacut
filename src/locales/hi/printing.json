@@ -351,7 +351,8 @@
         "tooManyColors_one": "बहुत बड़े पैलेट ({{count, number}} रंग) के लिए बदलाव निर्देश बंद हैं। पहले 2D मोड में चित्र 64 या कम रंगों तक घटाएँ।",
         "tooManyColors_other": "बहुत बड़े पैलेट ({{count, number}} रंग) के लिए बदलाव निर्देश बंद हैं। पहले 2D मोड में चित्र 64 या कम रंगों तक घटाएँ।",
         "swapToColor": "<color>{{color}}</color> में बदलें",
-        "atLayer": "परत <layer>{{layer}}</layer> पर (~<height>{{height}} mm</height>)"
+        "atLayer": "परत <layer>{{layer}}</layer> पर (~<height>{{height}} mm</height>)",
+        "showSwap": "3D में दिखाएँ"
     },
     "printableFeaturePreview": {
         "printableDetail": "प्रिंट योग्य विवरण",
