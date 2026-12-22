@@ -106,6 +106,7 @@
         "apply": "लागू करें",
         "resetSettingDefault": "{{setting}} को डिफ़ॉल्ट पर लौटाएँ",
         "resetSetting": "{{setting}} रीसेट करें",
+        "doubleClickToReset": "रीसेट के लिए डबल-क्लिक करें",
         "group": {
             "light": "प्रकाश",
             "color": "रंग",

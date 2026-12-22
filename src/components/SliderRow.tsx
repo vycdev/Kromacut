@@ -176,9 +176,19 @@ export const SliderRow: React.FC<SliderRowProps> = ({
 }) => {
     const { t } = useTranslation('workspace');
     const isDefault = value === defaultValue;
+    const canReset = !isDefault && !disabled;
     return (
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 @min-[20rem]:contents">
-            <span className="text-sm font-medium text-foreground">{label}</span>
+            <span
+                className={cn(
+                    'w-fit touch-manipulation text-sm font-medium text-foreground select-none',
+                    canReset && 'cursor-pointer hover:text-primary'
+                )}
+                title={canReset ? t('adjustmentsPanel.doubleClickToReset') : undefined}
+                onDoubleClick={canReset ? onReset : undefined}
+            >
+                {label}
+            </span>
             <Slider
                 centered={centered}
                 className="col-span-2 row-start-2 @min-[20rem]:col-span-1 @min-[20rem]:row-start-auto"

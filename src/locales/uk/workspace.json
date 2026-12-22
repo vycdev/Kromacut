@@ -110,6 +110,7 @@
     "apply": "Застосувати",
     "resetSettingDefault": "Відновити типове значення: {{setting}}",
     "resetSetting": "Скинути: {{setting}}",
+    "doubleClickToReset": "Двічі клацніть, щоб скинути",
     "group": {
       "light": "Світло",
       "color": "Колір",

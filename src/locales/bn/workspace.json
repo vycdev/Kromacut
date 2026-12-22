@@ -106,6 +106,7 @@
         "apply": "প্রয়োগ করুন",
         "resetSettingDefault": "{{setting}} ডিফল্টে ফেরান",
         "resetSetting": "{{setting}} রিসেট করুন",
+        "doubleClickToReset": "রিসেট করতে ডাবল-ক্লিক করুন",
         "group": {
             "light": "আলো",
             "color": "রঙ",

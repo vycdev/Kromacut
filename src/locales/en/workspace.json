@@ -106,6 +106,7 @@
         "apply": "Apply",
         "resetSettingDefault": "Reset {{setting}} to default",
         "resetSetting": "Reset {{setting}}",
+        "doubleClickToReset": "Double-click to reset",
         "group": {
             "light": "Light",
             "color": "Color",
