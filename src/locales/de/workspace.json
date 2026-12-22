@@ -278,6 +278,7 @@
     "zoomIn": "Vergrößern",
     "zoomOut": "Verkleinern",
     "fit": "Bild einpassen",
+    "miniMap": "Übersicht. Ziehen verschiebt den Ausschnitt.",
     "printSize": "{{width}} × {{height}} mm",
     "holdForOriginal": "Gedrückt halten, um das Original zu sehen",
     "original": "Original",

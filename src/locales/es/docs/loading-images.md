@@ -28,6 +28,7 @@ Kromacut empieza sin imagen y las herramientas de imagen aparecen al cargar una.
 | Insignia de tamaño | Muestra las dimensiones en píxeles y el tamaño de impresión de la zona visible con el **Tamaño de píxel** actual. |
 | Original | Mantén pulsado para ver la imagen que abriste en lugar de tus ediciones. Aparece tras la primera edición y no cambia nada. |
 | Porcentaje de zoom | Abre un menú con valores del 50 % al 400 %, **Ajustar** y **Cuadrícula de píxeles**, que dibuja líneas entre los píxeles desde el 800 % de zoom. |
+| Vista general | Con el zoom ampliado, muestra la imagen completa con un marco alrededor de la parte visible. Arrastra el marco o pulsa las teclas de flecha para desplazar la vista. |
 
 La vista mantiene bordes de píxel nítidos en lugar de suavizarlos. Amplía para encontrar píxeles aislados y detalles estrechos.
 

@@ -14,6 +14,7 @@ import { useImageEditRenderer } from '../hooks/useImageEditRenderer';
 import { Check, Move, X } from 'lucide-react';
 import CanvasZoomBar from './CanvasZoomBar';
 import CanvasCompareButton from './CanvasCompareButton';
+import CanvasMiniMap, { type CanvasMiniMapHandle } from './CanvasMiniMap';
 import {
     brushSpans,
     floodFill,
@@ -354,6 +355,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         const workerPreview = hasAdjustments || hasReplacements;
         const previewSig = `${adjustmentsSig}|${replacementsSig}`;
 
+        const miniMapRef = useRef<CanvasMiniMapHandle | null>(null);
         const drawToCanvas = useCallback(() => {
             const canvas = canvasRef.current;
             const container = previewContainerRef.current;
@@ -431,6 +433,15 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             const tool = toolPreviewRef.current;
             const toolDisplay = toolPreviewDisplayRef.current;
             const compare = compareRef.current;
+            /** The overview shows what is drawn here, except the original while comparing. */
+            const updateMiniMap = (image: HTMLCanvasElement, offsetX = 0, offsetY = 0) =>
+                miniMapRef.current?.update({
+                    image,
+                    left: offsetX - originX / totalScale,
+                    top: offsetY - originY / totalScale,
+                    width: cw / totalScale,
+                    height: ch / totalScale,
+                });
             if (compare) {
                 const { x, y, width, height } = compare.placement;
                 ctx.drawImage(compare.canvas, x, y, width, height);
@@ -442,6 +453,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     toolDisplay.width,
                     toolDisplay.height
                 );
+                updateMiniMap(toolDisplay, tool.offsetX, tool.offsetY);
             } else {
                 const display =
                     swatchCanvas && swatchCanvas.width === iw && swatchCanvas.height === ih
@@ -458,6 +470,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                             )
                           : source;
                 ctx.drawImage(display, 0, 0, iw, ih);
+                updateMiniMap(display);
             }
             if (pixelGrid && totalScale >= PIXEL_GRID_SCALE && !compare) {
                 // One device pixel wide, on the visible pixel edges.
@@ -748,6 +761,21 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             zoomRef.current = 1;
             offsetRef.current = { x: 0, y: 0 };
             drawToCanvas();
+        };
+
+        /** Moves a point of the drawn image, or of a tool's preview of it, to the middle. */
+        const centerView = (x: number, y: number) => {
+            const layout = computeImageLayout();
+            if (!layout) return;
+            const { dx, dy, cw, ch, baseScale } = layout;
+            const scale = baseScale * (zoomRef.current || 1);
+            const tool = toolPreviewRef.current;
+            offsetRef.current = {
+                x: cw / 2 - dx - (x - (tool?.offsetX ?? 0)) * scale,
+                y: ch / 2 - dy - (y - (tool?.offsetY ?? 0)) * scale,
+            };
+            drawToCanvas();
+            syncTextDraftGeometryRef.current();
         };
 
         // Touch: two fingers zoom and move the image, and one finger moves it while zoomed in.
@@ -2169,6 +2197,13 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                         onPointerDown={(event) => event.stopPropagation()}
                         onMouseDown={(event) => event.stopPropagation()}
                     >
+                        <div className="absolute bottom-full right-0 mb-2">
+                            <CanvasMiniMap
+                                ref={miniMapRef}
+                                size={phone ? 96 : 144}
+                                onCenter={centerView}
+                            />
+                        </div>
                         {canCompare ? (
                             <CanvasCompareButton active={comparing} onChange={setComparing} />
                         ) : null}

@@ -28,6 +28,7 @@ Kromacut démarre sans image, et les outils d’image apparaissent une fois qu�
 | Badge des dimensions de l’image | Affiche les dimensions en pixels et la taille d’impression de la zone visible avec la **Taille des pixels** actuelle. |
 | Original | Maintenez le bouton pour voir l’image ouverte à la place de vos modifications. Apparaît après la première modification et ne change rien. |
 | Pourcentage de zoom | Ouvre un menu avec 50 % à 400 %, **Ajuster** et **Grille de pixels**, qui trace des lignes entre les pixels à partir de 800 %. |
+| Vue d’ensemble | Quand vous zoomez, affiche l’image entière avec un cadre autour de la partie visible. Glissez le cadre ou utilisez les touches fléchées pour déplacer la vue. |
 
 L’aperçu conserve les bords nets des pixels au lieu de les lisser. Zoomez pour repérer les pixels isolés et les détails étroits.
 
