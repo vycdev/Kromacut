@@ -297,6 +297,7 @@
     "fitView": "Ajustar el modelo a la vista",
     "playLayers": "Reproducir capas",
     "pauseLayers": "Pausar",
+    "playSpeed": "Velocidad de reproducción",
     "layerOf": "Capa {{layer}} de {{total}}",
     "layerRange": "Capas {{from}}–{{to}} de {{total}}",
     "imageInset": "Imagen 2D",

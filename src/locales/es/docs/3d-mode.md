@@ -173,7 +173,7 @@ Se recuerdan el modo de vista y la elección simulada/física. **Colores de vist
 
 ## Vista previa de capas
 
-Arrastra los controles inferior y superior de la barra inferior para aislar un intervalo de altura. Se ajustan a la cuadrícula de capas. Pasa el puntero por segmentos de material para información de inicio o cambio. **Reproducir capas** apila la impresión capa a capa, y la barra indica la capa actual y su filamento. Los números bajo la barra son las capas donde cambia el filamento. Las flechas junto a la reproducción avanzan o retroceden una capa.
+Arrastra los controles inferior y superior de la barra inferior para aislar un intervalo de altura. Se ajustan a la cuadrícula de capas. Pasa el puntero por segmentos de material para información de inicio o cambio. **Reproducir capas** apila la impresión capa a capa, y la barra indica la capa actual y su filamento. Los números bajo la barra son las capas donde cambia el filamento. Las flechas junto a la reproducción avanzan o retroceden una capa. El número junto a ellas es la velocidad de reproducción: 1×, 2× o 4×.
 
 Enfoca un control y usa las flechas para moverlo una capa impresa cada vez. Mayús+flecha o Re Pág/Av Pág mueve diez capas; Inicio/Fin lleva a un límite del intervalo. Los controles no pueden cruzarse.
 

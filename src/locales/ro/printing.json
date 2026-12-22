@@ -297,6 +297,7 @@
     "fitView": "Încadrează modelul",
     "playLayers": "Redă straturile",
     "pauseLayers": "Pauză",
+    "playSpeed": "Viteza de redare",
     "layerOf": "Stratul {{layer}} din {{total}}",
     "layerRange": "Straturile {{from}}–{{to}} din {{total}}",
     "imageInset": "Imagine 2D",

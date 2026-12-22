@@ -170,9 +170,13 @@ test('@smoke Layer preview plays the print, and the 2D image can be hidden', asy
     await expect(image).toBeVisible();
     await page.getByRole('button', { name: 'Hide 2D image' }).click();
     await expect(image).toHaveCount(0);
+    const speed = page.getByTestId('layer-preview-speed');
+    await speed.click();
+    await expect(speed).toHaveAccessibleName('Play speed: 2×');
     await page.reload();
     await page.getByRole('button', { name: '3D model', exact: true }).click();
     await build3DModel(page, { timeout: 60_000 });
+    await expect(speed).toHaveText('2×');
     await expect(page.getByRole('button', { name: 'Show 2D image' })).toBeVisible();
     await expect(image).toHaveCount(0);
 });

@@ -273,6 +273,7 @@
     "fitView": "Modell einpassen",
     "playLayers": "Schichten abspielen",
     "pauseLayers": "Pause",
+    "playSpeed": "Abspieltempo",
     "layerOf": "Schicht {{layer}} von {{total}}",
     "layerRange": "Schichten {{from}}–{{to}} von {{total}}",
     "imageInset": "2D-Bild",

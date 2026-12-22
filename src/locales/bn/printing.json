@@ -273,6 +273,7 @@
         "fitView": "মডেলটি ভিউতে মানানসই করুন",
         "playLayers": "স্তরগুলো চালান",
         "pauseLayers": "বিরতি",
+        "playSpeed": "চালানোর গতি",
         "layerOf": "{{total}}টির মধ্যে স্তর {{layer}}",
         "layerRange": "{{total}}টির মধ্যে স্তর {{from}}–{{to}}",
         "imageInset": "2D ছবি",

@@ -173,7 +173,7 @@ La modalità di visualizzazione e la scelta tra colori simulati e fisici vengono
 
 ## Anteprima degli strati
 
-Trascina le maniglie inferiore e superiore della barra in basso per isolare un intervallo di altezze. Le posizioni si agganciano alla griglia degli strati. Passa sopra i segmenti dei materiali per informazioni sull’inizio o sui cambi. **Riproduci gli strati** impila la stampa uno strato alla volta, e la barra indica lo strato attuale e il suo filamento. I numeri sotto la barra sono gli strati in cui cambia il filamento. Le frecce accanto alla riproduzione spostano di uno strato.
+Trascina le maniglie inferiore e superiore della barra in basso per isolare un intervallo di altezze. Le posizioni si agganciano alla griglia degli strati. Passa sopra i segmenti dei materiali per informazioni sull’inizio o sui cambi. **Riproduci gli strati** impila la stampa uno strato alla volta, e la barra indica lo strato attuale e il suo filamento. I numeri sotto la barra sono gli strati in cui cambia il filamento. Le frecce accanto alla riproduzione spostano di uno strato. Il numero accanto è la velocità di riproduzione: 1×, 2× o 4×.
 
 Porta il focus su una maniglia e usa le frecce per spostarti di uno strato stampato alla volta. Maiusc+freccia o Pag Su/Giù sposta di dieci strati; Home/Fine raggiunge un limite dell’intervallo. Le maniglie non possono incrociarsi.
 
