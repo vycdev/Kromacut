@@ -46,6 +46,8 @@ Questi metodi raggruppano colori. Nessuno aggiunge dithering spaziale né garant
 
 Non esiste un algoritmo universalmente migliore. Controlla soggetto, scritte piccole e accenti importanti alla dimensione fisica prevista.
 
+Il pulsante **Confronta gli algoritmi**, accanto all’elenco, mostra fianco a fianco la tua immagine ridotta con ciascuno. Scegline uno e premi **Applica** per usarlo. Le anteprime usano una copia più piccola dell’immagine, quindi i colori possono differire leggermente dal risultato finale.
+
 ## Tavolozze fisse e dei fornitori
 
 Una tavolozza fissa offre solo i colori scelti. Dopo l’eventuale prima riduzione, ogni pixel non trasparente va al colore disponibile più vicino in Lab. È corrispondenza d’immagine, non simulazione ottica dei filamenti.

@@ -46,6 +46,8 @@ Diese Methoden gruppieren Farben. Keine fügt ein räumliches Dither-Muster hinz
 
 Es gibt keinen allgemein besten Algorithmus. Prüfe Motiv, kleine Schrift und wichtige Akzente in der vorgesehenen physischen Größe.
 
+Die Schaltfläche **Algorithmen vergleichen** neben der Liste zeigt dein Bild nebeneinander, mit jedem Algorithmus reduziert. Wähle einen aus und klicke auf **Anwenden**, um ihn zu verwenden. Die Vorschau nutzt eine kleinere Kopie des Bildes, daher können die Farben leicht vom Endergebnis abweichen.
+
 ## Feste Paletten und Herstellerpaletten
 
 Eine feste Palette bietet nur ihre ausgewählten Farben. Nach einer eventuellen ersten Reduktionsstufe wird jeder nichttransparente Pixel der nächstgelegenen verfügbaren Farbe im Lab-Farbraum zugeordnet. Dies ist eine Bildfarbabstimmung, keine optische Filamentsimulation.

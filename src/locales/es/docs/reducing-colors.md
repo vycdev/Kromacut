@@ -46,6 +46,8 @@ Estos métodos agrupan colores. Ninguno añade tramado espacial ni garantiza que
 
 No existe un algoritmo universalmente mejor. Inspecciona el sujeto, letras pequeñas y acentos importantes al tamaño físico previsto.
 
+El botón **Comparar algoritmos**, junto a la lista, muestra tu imagen reducida con cada uno, lado a lado. Elige uno y pulsa **Aplicar** para usarlo. Las vistas previas usan una copia más pequeña de la imagen, así que los colores pueden variar un poco respecto al resultado final.
+
 ## Paletas fijas y de proveedores
 
 Una paleta fija solo ofrece sus colores elegidos. Después de cualquier reducción inicial, cada píxel no transparente se asigna al color disponible más cercano en el espacio Lab. Es correspondencia de colores de imagen, no simulación óptica del filamento.

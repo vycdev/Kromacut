@@ -113,7 +113,11 @@ export function useQuantize({
         },
         []
     );
-    const applyQuantize = async (canvasPreviewRef: React.RefObject<CanvasPreviewHandle | null>) => {
+    const applyQuantize = async (
+        canvasPreviewRef: React.RefObject<CanvasPreviewHandle | null>,
+        /** The algorithm to use, when it was chosen together with this Apply. */
+        chosenAlgorithm = algorithm
+    ) => {
         const current = beginEdit();
         if (!current || !canvasPreviewRef.current || !imageSrc) return;
         const bump = (value: number) => {
@@ -167,7 +171,7 @@ export function useQuantize({
         // The target decides the intermediate palette size (Algorithm Weight); see
         // resolveQuantizeApply.
         const { target, op } = resolveQuantizeApply({
-            algorithm,
+            algorithm: chosenAlgorithm,
             finalColors,
             selectedPaletteIds,
             customPalettes,

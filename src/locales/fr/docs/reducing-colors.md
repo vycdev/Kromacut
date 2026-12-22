@@ -46,6 +46,8 @@ Ces méthodes regroupent les couleurs. Aucune n’ajoute de motif de tramage spa
 
 Il n’existe pas d’algorithme universellement meilleur. Examinez le sujet, les petites lettres et les accents importants aux dimensions physiques prévues.
 
+Le bouton **Comparer les algorithmes**, à côté de la liste, montre côte à côte votre image réduite par chacun d’eux. Choisissez-en un, puis **Appliquer** pour l’utiliser. Les aperçus utilisent une copie réduite de l’image : les couleurs peuvent différer légèrement du résultat final.
+
 ## Palettes fixes et de fournisseurs
 
 Une palette fixe ne propose que les couleurs choisies. Après l’éventuelle première réduction, chaque pixel non transparent est associé à la couleur disponible la plus proche dans l’espace Lab. Il s’agit d’une correspondance de couleurs d’image, pas d’une simulation optique de filament.
