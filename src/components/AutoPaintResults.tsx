@@ -32,6 +32,7 @@ import {
     sanitizeFrontlitCalibration,
 } from '../lib/calibration';
 import { translateMessage } from '../lib/runtimeMessages';
+import { suggestedFilamentName } from '../lib/filamentNames';
 import { formatColorSeparationStatus } from '../lib/colorSeparationStatus';
 import type { MessageTranslator } from '../lib/messageCode';
 import {
@@ -770,6 +771,22 @@ function NextFilamentSuggestion({
     );
 }
 
+/** A plain name such as "Olive" with the hex: stacked on narrow panes, side by side on wide ones. */
+function ColorName({ hex }: { hex: string }) {
+    const name = suggestedFilamentName(hex);
+    return (
+        <span className="row-span-2 flex min-w-0 flex-col gap-0.5 @lg:w-20 @lg:flex-shrink-0 @2xl:w-auto @2xl:flex-row @2xl:items-center @2xl:gap-3">
+            <span
+                className="truncate text-[13px] font-semibold text-foreground @2xl:w-28"
+                title={name}
+            >
+                {name}
+            </span>
+            <span className="font-mono text-xs text-muted-foreground @2xl:w-16">{hex}</span>
+        </span>
+    );
+}
+
 function ColorRow({
     color,
     isWorst,
@@ -789,7 +806,7 @@ function ColorRow({
     return (
         <li
             className={cn(
-                'grid grid-cols-[auto_1fr_auto_auto_auto] items-center gap-x-2.5 gap-y-0.5 border-b border-border/60 py-2 last:border-b-0 @lg:flex @lg:flex-wrap @lg:gap-x-3 @lg:gap-y-1',
+                'grid grid-cols-[auto_auto_1fr_auto_auto] items-center gap-x-2.5 gap-y-0.5 border-b border-border/60 py-2 last:border-b-0 @lg:flex @lg:flex-wrap @lg:gap-x-3 @lg:gap-y-1',
                 spotlight && SPOTLIGHT_ROW
             )}
             data-testid="autopaint-results-color"
@@ -813,9 +830,7 @@ function ColorRow({
                     style={{ backgroundColor: color.predictedHex }}
                 />
             </span>
-            <span className="text-[13px] font-semibold @lg:w-16 @lg:flex-shrink-0 @lg:font-mono @lg:text-xs @lg:font-normal @lg:text-muted-foreground">
-                {color.targetHex}
-            </span>
+            <ColorName hex={color.targetHex} />
             <span className="hidden h-1.5 max-w-48 min-w-16 flex-1 overflow-hidden rounded-full bg-muted @lg:block">
                 <span
                     className="block h-full rounded-full bg-primary"
@@ -835,7 +850,7 @@ function ColorRow({
                 )}
             </span>
             {showMethod && (
-                <span className="col-span-2 col-start-2 row-start-2 flex items-center gap-1.5 text-xs text-muted-foreground @lg:min-w-28 @lg:shrink-0 @lg:whitespace-nowrap">
+                <span className="col-start-3 row-start-2 flex items-center gap-1.5 text-xs text-muted-foreground @lg:min-w-28 @lg:shrink-0 @lg:whitespace-nowrap">
                     <MethodIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
                     {color.method
                         ? t(`autoPaintResults.method.${color.method}`)
@@ -877,7 +892,7 @@ function UnmappedColorRow({
                 <span className="h-5 w-5" style={{ backgroundColor: hex }} />
                 <span className="h-5 w-5 bg-muted" />
             </span>
-            <span className="w-16 flex-shrink-0 font-mono text-xs">{hex}</span>
+            <ColorName hex={hex} />
             <span className="flex flex-shrink-0 items-center gap-1.5 text-xs">
                 <CircleHelp className="h-3.5 w-3.5" aria-hidden />
                 {t('autoPaintResults.noPrediction')}
