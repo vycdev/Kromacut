@@ -12,6 +12,7 @@ import {
     syncPerspectiveFromOrthographic,
     type CameraView,
 } from '../lib/cameraProjection.ts';
+import { CAMERA_GLIDE_MS, createCameraGlide, readCameraPose } from '../lib/cameraGlide.ts';
 import { createPrintBed } from '../lib/printBed.ts';
 
 /** The app's `--canvas` colour behind the model. */
@@ -48,13 +49,14 @@ export function useThreeScene(
     const requestRenderRef = useRef<(() => void) | null>(null);
     const switchCameraRef = useRef<((isOrtho: boolean) => void) | null>(null);
     const frameModelRef = useRef<((model: THREE.Box3, view: CameraView) => void) | null>(null);
+    const glideToRef = useRef<((model: THREE.Box3, view: CameraView) => void) | null>(null);
     const requestRender = useCallback(() => requestRenderRef.current?.(), []);
     const switchCamera = useCallback((isOrtho: boolean) => switchCameraRef.current?.(isOrtho), []);
     const showView = useCallback((view: CameraView) => {
         const model = cameraBoundsRef.current;
         if (!model) return;
         chosenViewRef.current = view;
-        frameModelRef.current?.(model, view);
+        glideToRef.current?.(model, view);
         requestRenderRef.current?.();
     }, []);
     /** Shows a newly built model in its first view. */
@@ -201,13 +203,35 @@ export function useThreeScene(
                     keepCameraOutsideBounds(cam, ctrl.target, bounds, persp.fov);
                 };
 
+                // A move to a quick view under way.
+                let glide: {
+                    view: CameraView;
+                    startedAt: number;
+                    show: (progress: number) => void;
+                } | null = null;
+                const stepGlide = (finish = false) => {
+                    if (!glide) return;
+                    const progress = finish
+                        ? 1
+                        : (performance.now() - glide.startedAt) / CAMERA_GLIDE_MS;
+                    glide.show(progress);
+                    if (progress >= 1) glide = null;
+                };
+                // Turning, panning or zooming by hand takes over from where the camera is.
+                controls.addEventListener('start', () => {
+                    glide = null;
+                });
+
                 const shownCamera = new THREE.Matrix4();
                 const cameraMatrix = new THREE.Matrix4();
                 const requestRender = () => {
                     if (!rendererRef.current || !sceneRef.current || !cameraRef.current) return;
+                    stepGlide();
                     updateControls();
                     if (cameraBoundsRef.current)
-                        setCameraView(currentCameraView(cameraRef.current, controls.target));
+                        setCameraView(
+                            glide?.view ?? currentCameraView(cameraRef.current, controls.target)
+                        );
                     bed.object.visible =
                         cameraBoundsRef.current !== null &&
                         modelGroup.children.length > 0 &&
@@ -233,6 +257,7 @@ export function useThreeScene(
                     const ctrl = controlsRef.current;
                     if (!cam || !persp || !ctrl) return;
 
+                    stepGlide(true);
                     if (isOrtho && cam instanceof THREE.PerspectiveCamera) {
                         const ortho = orthographicFromPerspective(cam, ctrl.target, paneAspect);
                         cameraRef.current = ortho;
@@ -255,6 +280,7 @@ export function useThreeScene(
                     const ctrl = controlsRef.current;
                     if (!cam || !persp || !ctrl || model.isEmpty()) return;
 
+                    glide = null;
                     // The resize handler updates only the active camera, so set the pane's aspect here.
                     if (el.clientWidth > 0 && el.clientHeight > 0) {
                         paneAspect = el.clientWidth / el.clientHeight;
@@ -273,6 +299,18 @@ export function useThreeScene(
                     updateControls();
                 };
                 frameModelRef.current = frameModel;
+                glideToRef.current = (model, view) => {
+                    const cam = cameraRef.current;
+                    if (!cam) return;
+                    const from = readCameraPose(cam, controls.target);
+                    frameModel(model, view);
+                    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+                    glide = {
+                        view,
+                        startedAt: performance.now(),
+                        show: createCameraGlide(cam, controls.target, from),
+                    };
+                };
 
                 const resize = () => {
                     if (!el || !cameraRef.current || !rendererRef.current) return;
@@ -281,6 +319,7 @@ export function useThreeScene(
                     // Hidden behind 2D or the guides: keep the view for when the pane is back.
                     if (w <= 0 || h <= 0) return;
                     rendererRef.current.setSize(w, h);
+                    stepGlide(true);
                     refitCameraToAspect(
                         cameraRef.current,
                         controls.target,
@@ -347,6 +386,7 @@ export function useThreeScene(
                     materialRef.current = null;
                     switchCameraRef.current = null;
                     frameModelRef.current = null;
+                    glideToRef.current = null;
                     cameraBoundsRef.current = null;
                     setIsBuilding(false);
                     setSceneReady(false);
