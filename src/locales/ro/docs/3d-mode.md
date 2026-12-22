@@ -166,7 +166,7 @@ Camera rămâne imediat în afara modelului în ambele proiecții. Zoomul ortogr
 | **Culori de previzualizare** | Alege între **Culori amestecate**, simulate de colorarea automată, și **Culorile filamentelor** reale. | Doar previzualizare. Exporturile păstrează atribuirile reale de material. |
 | **Comutator cameră** | Adâncime în perspectivă sau aliniere ortografică fără scurtare perspectivă. | Doar previzualizare. Unghiul de vizualizare și zoomul se păstrează între moduri. |
 | **Anulează / Refă** | Parcurge istoricul comun al editării imaginii. | Nu este un istoric de anulare pentru câmpuri 3D sau editări de filament. Regenerează după schimbarea imaginii. |
-| **Salvează o imagine** | Descarcă vederea 3D ca PNG, fără controale. | Niciunul. |
+| **Salvează o imagine** | Descarcă vederea 3D ca PNG, fără controale. Alege fundalul transparent, dacă se văd patul și dimensiunile, și rezoluția dublă. | Niciunul. |
 | **Descarcă** | Exportă STL sau 3MF generat. | Folosește ultimul model generat, nu setări laterale neaplicate. |
 
 Modul de vizualizare și alegerile simulate/fizice sunt memorate. **Culori de previzualizare** apare doar pentru un model de colorare automată generat.

@@ -166,7 +166,7 @@ A câmara mantém-se junto ao modelo, mas no exterior, em ambas as projeções. 
 | **Cores da pré-visualização** | Escolher entre **Cores misturadas** simuladas e **Cores dos filamentos** físicas. | Só vista. Exportações mantêm materiais reais. |
 | **Alternar câmara** | Perspetiva com profundidade ou alinhamento ortográfico sem encurtamento. | Só vista. O ângulo de visão e a ampliação mantêm-se entre modos. |
 | **Anular / Refazer** | Percorrer histórico partilhado da imagem. | Não anula campos 3D nem filamentos. Regenere após mudar imagem. |
-| **Guardar uma imagem** | Transferir a vista 3D como PNG, sem os controlos. | Nenhum. |
+| **Guardar uma imagem** | Transferir a vista 3D como PNG, sem os controlos. Escolha fundo transparente, se a mesa e as medidas aparecem, e resolução dupla. | Nenhum. |
 | **Transferir** | Exportar STL ou 3MF gerado. | Usa o último modelo, não definições laterais por aplicar. |
 
 Modo de vista e escolha simulada/física são recordados. **Cores da pré-visualização** só aparece para um modelo automático gerado.

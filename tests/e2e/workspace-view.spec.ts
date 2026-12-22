@@ -240,23 +240,39 @@ test('@smoke the 3D view jumps, steps, enlarges the image, saves a picture and f
     await expect(enlarged).toHaveCount(0);
     await expect(enlarge).toBeFocused();
 
-    // The picture holds the drawn model, not an empty frame.
-    const saved = page.waitForEvent('download');
+    // The picture holds the drawn model, not an empty frame, and what was asked for beside it.
+    const savePicture = async () => {
+        const saved = page.waitForEvent('download');
+        await page.getByTestId('save-picture-file').click();
+        const download = await saved;
+        expect(download.suggestedFilename()).toMatch(/^kromacut-3d-.*\.png$/);
+        const png = readFileSync(await download.path()).toString('base64');
+        return page.evaluate(async (data) => {
+            const image = await createImageBitmap(
+                await (await fetch(`data:image/png;base64,${data}`)).blob()
+            );
+            const canvas = new OffscreenCanvas(image.width, image.height);
+            const context = canvas.getContext('2d')!;
+            context.drawImage(image, 0, 0);
+            const { data: pixels } = context.getImageData(0, 0, image.width, image.height);
+            return {
+                width: image.width,
+                colors: new Set(new Uint32Array(pixels.buffer)).size,
+                cornerAlpha: pixels[3],
+            };
+        }, png);
+    };
     await view('Save a picture').click();
-    const download = await saved;
-    expect(download.suggestedFilename()).toMatch(/^kromacut-3d-.*\.png$/);
-    const png = readFileSync(await download.path()).toString('base64');
-    const colors = await page.evaluate(async (data) => {
-        const image = await createImageBitmap(
-            await (await fetch(`data:image/png;base64,${data}`)).blob()
-        );
-        const canvas = new OffscreenCanvas(image.width, image.height);
-        const context = canvas.getContext('2d')!;
-        context.drawImage(image, 0, 0);
-        const { data: pixels } = context.getImageData(0, 0, image.width, image.height);
-        return new Set(new Uint32Array(pixels.buffer)).size;
-    }, png);
-    expect(colors).toBeGreaterThan(2);
+    const plain = await savePicture();
+    expect(plain.colors).toBeGreaterThan(2);
+    expect(plain.cornerAlpha).toBe(255);
+    await view('Save a picture').click();
+    await page.getByRole('switch', { name: 'Transparent background' }).click();
+    await page.getByRole('switch', { name: 'Double resolution' }).click();
+    const cutOut = await savePicture();
+    expect(cutOut.width).toBe(plain.width * 2);
+    expect(cutOut.colors).toBeGreaterThan(2);
+    expect(cutOut.cornerAlpha).toBe(0);
 
     const sidebar = page.getByTestId('workspace-sidebar');
     const width = async () =>

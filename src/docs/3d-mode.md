@@ -164,7 +164,7 @@ The camera stays just outside the model in both projections. Orthographic zoom i
 | **Preview colors** | Switch between Auto-paint’s simulated **Blended colors** and the physical **Filament colors**. | Preview only. Exports keep real material assignments.                             |
 | **Camera toggle**  | Perspective depth versus orthographic alignment without foreshortening.  | Preview only. Viewing angle and zoom carry over between modes.                    |
 | **Undo / Redo**    | Step through shared image-edit history.                                  | Not an undo stack for 3D fields or filament edits. Rebuild after an image change. |
-| **Save a picture** | Download the 3D view as a PNG, without the controls. | None. |
+| **Save a picture** | Download the 3D view as a PNG, without the controls. Choose a transparent background, whether the bed and the sizes show, and double resolution. | None. |
 | **Download**       | Export the built STL or 3MF.                                             | Uses the last built model, not unapplied sidebar settings.                        |
 
 View mode and simulated/physical choices are remembered. **Preview colors** appears only for a built Auto-paint model.

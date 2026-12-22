@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
-import type { RefObject } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef } from 'react';
+import type { Ref, RefObject } from 'react';
 import type * as THREE from 'three';
-import { modelSizeLines, type SizeLine } from '../lib/modelSizeLines';
+import { modelSizeLines, type ScreenRect, type SizeLine } from '../lib/modelSizeLines';
 
 interface ModelSizeLabelsProps {
     /** The print's width and depth, ready to show. */
@@ -11,6 +11,12 @@ interface ModelSizeLabelsProps {
     boundsRef: RefObject<THREE.Box3 | null>;
     /** Set to this component's update, which the scene calls when the view changes. */
     onViewChangeRef: RefObject<(() => void) | null>;
+    handleRef?: Ref<ModelSizeLabelsHandle>;
+}
+
+export interface ModelSizeLabelsHandle {
+    /** Draws the sizes on a picture of the whole pane, where no controls are in their way. */
+    draw: (picture: HTMLCanvasElement) => void;
 }
 
 const TICK = 7;
@@ -34,6 +40,7 @@ export default function ModelSizeLabels({
     cameraRef,
     boundsRef,
     onViewChangeRef,
+    handleRef,
 }: ModelSizeLabelsProps) {
     const rootRef = useRef<HTMLDivElement>(null);
     const lineRefs = {
@@ -50,23 +57,26 @@ export default function ModelSizeLabels({
         () => rootRef.current?.closest('main')?.querySelectorAll('[data-covers-model]') ?? [],
         []
     );
+    const findLines = useCallback(
+        (covered: (pane: DOMRect) => ScreenRect[]) => {
+            const pane = rootRef.current?.getBoundingClientRect();
+            const camera = cameraRef.current;
+            const bounds = boundsRef.current;
+            const width = refs.current.labels.width.current;
+            const depth = refs.current.labels.depth.current;
+            if (!pane?.width || !pane.height || !camera || !bounds || !width || !depth) return null;
+            const size = (label: HTMLElement) => ({
+                width: label.offsetWidth,
+                height: label.offsetHeight,
+            });
+            const sizes = { width: size(width), depth: size(depth) };
+            return modelSizeLines(camera, bounds, pane, sizes, covered(pane));
+        },
+        [cameraRef, boundsRef]
+    );
     const update = useCallback(() => {
-        const root = rootRef.current;
-        const camera = cameraRef.current;
-        const bounds = boundsRef.current;
         const { lines, labels } = refs.current;
-        if (!root || !camera || !bounds || !labels.width.current || !labels.depth.current) return;
-        const pane = root.getBoundingClientRect();
-        if (pane.width === 0 || pane.height === 0) return;
-        const size = (label: HTMLElement) => ({
-            width: label.offsetWidth,
-            height: label.offsetHeight,
-        });
-        const found = modelSizeLines(
-            camera,
-            bounds,
-            pane,
-            { width: size(labels.width.current), depth: size(labels.depth.current) },
+        const found = findLines((pane) =>
             Array.from(controls(), (element) => {
                 const rect = element.getBoundingClientRect();
                 return {
@@ -77,6 +87,7 @@ export default function ModelSizeLabels({
                 };
             })
         );
+        if (!found) return;
         for (const side of ['width', 'depth'] as const) {
             const line = found[side];
             const path = lines[side].current;
@@ -89,7 +100,46 @@ export default function ModelSizeLabels({
             const y = (line.y1 + line.y2) / 2;
             label.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${line.angle}deg)`;
         }
-    }, [cameraRef, boundsRef, controls]);
+    }, [findLines, controls]);
+
+    const draw = (picture: HTMLCanvasElement) => {
+        const context = picture.getContext('2d');
+        const root = rootRef.current;
+        const found = findLines(() => []);
+        if (!context || !root || !found) return;
+        context.save();
+        context.scale(picture.width / root.clientWidth, picture.height / root.clientHeight);
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        for (const side of ['width', 'depth'] as const) {
+            const line = found[side];
+            const label = labelRefs[side].current;
+            if (!line || !label) continue;
+            const style = getComputedStyle(label);
+            context.strokeStyle = style.color;
+            context.lineWidth = 1.5;
+            context.lineCap = 'butt';
+            context.stroke(new Path2D(linePath(line)));
+            context.save();
+            context.translate((line.x1 + line.x2) / 2, (line.y1 + line.y2) / 2);
+            context.rotate((line.angle * Math.PI) / 180);
+            // The pill behind the text is one thick line with round ends.
+            const half = (label.offsetWidth - label.offsetHeight) / 2;
+            context.strokeStyle = style.backgroundColor;
+            context.lineWidth = label.offsetHeight;
+            context.lineCap = 'round';
+            context.beginPath();
+            context.moveTo(-half, 0);
+            context.lineTo(half, 0);
+            context.stroke();
+            context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+            context.fillStyle = style.color;
+            context.fillText(label.textContent ?? '', 0, 0);
+            context.restore();
+        }
+        context.restore();
+    };
+    useImperativeHandle(handleRef, () => ({ draw }));
 
     // On every render: controls such as the outdated chip come and go with the 3D view's renders.
     useLayoutEffect(update);

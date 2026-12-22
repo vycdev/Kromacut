@@ -12,10 +12,14 @@ import {
     syncPerspectiveFromOrthographic,
     type CameraView,
 } from '../lib/cameraProjection.ts';
-import { createPrintBed } from '../lib/printBed.ts';
+import { createPrintBed, PRINT_BED_NAME } from '../lib/printBed.ts';
+import type { PictureOptions } from '../lib/pictureOptions.ts';
 
 /** The app's `--canvas` colour behind the model. */
 const canvasColor = (dark: boolean) => (dark ? 0x0b0c0d : 0xeceff3);
+
+/** Double resolution stops here: larger drawing buffers can run a graphics card out of memory. */
+const MAX_PICTURE_SIDE = 8192;
 
 export function useThreeScene(
     mountRef: React.RefObject<HTMLDivElement | null>,
@@ -65,19 +69,42 @@ export function useThreeScene(
     /** Fits the model again, in the view chosen last. */
     const fitView = useCallback(() => showView(chosenViewRef.current), [showView]);
     /** The 3D view as it is on screen, without the controls over it. */
-    const capturePicture = useCallback((): HTMLCanvasElement | null => {
-        const renderer = rendererRef.current;
-        if (!renderer || renderer.getContext().isContextLost()) return null;
-        const picture = document.createElement('canvas');
-        picture.width = renderer.domElement.width;
-        picture.height = renderer.domElement.height;
-        const context = picture.getContext('2d');
-        if (!context) return null;
-        // The drawing buffer lasts only until the browser shows the frame, so copy it right away.
-        requestRenderRef.current?.();
-        context.drawImage(renderer.domElement, 0, 0);
-        return picture;
-    }, []);
+    const capturePicture = useCallback(
+        (options: Pick<PictureOptions, 'transparent' | 'bed' | 'double'>) => {
+            const renderer = rendererRef.current;
+            const scene = sceneRef.current;
+            const bed = scene?.getObjectByName(PRINT_BED_NAME);
+            if (!renderer || !scene || !bed || renderer.getContext().isContextLost()) return null;
+            const canvas = renderer.domElement;
+            const picture = document.createElement('canvas');
+            const context = picture.getContext('2d');
+            if (!context) return null;
+            requestRenderRef.current?.();
+            const { background } = scene;
+            const pixelRatio = renderer.getPixelRatio();
+            try {
+                if (options.transparent) scene.background = null;
+                if (!options.bed) bed.visible = false;
+                if (options.double) {
+                    const longest = Math.max(canvas.width, canvas.height);
+                    const scale = Math.max(1, Math.min(2, MAX_PICTURE_SIDE / longest));
+                    renderer.setPixelRatio(pixelRatio * scale);
+                }
+                picture.width = canvas.width;
+                picture.height = canvas.height;
+                // The drawing buffer lasts only until the browser shows the frame, so copy it
+                // right away.
+                renderer.render(scene, cameraRef.current!);
+                context.drawImage(canvas, 0, 0);
+            } finally {
+                scene.background = background;
+                if (options.double) renderer.setPixelRatio(pixelRatio);
+                requestRenderRef.current?.();
+            }
+            return picture;
+        },
+        []
+    );
 
     useEffect(() => {
         const el = mountRef.current;
@@ -93,7 +120,8 @@ export function useThreeScene(
                 if (cancelled) return;
                 let renderer: THREE.WebGLRenderer;
                 try {
-                    renderer = new THREE.WebGLRenderer({ antialias: true });
+                    // The scene paints its own background; alpha is for pictures without one.
+                    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
                 } catch (error) {
                     // Disabled WebGL or hardware acceleration; nothing can be drawn or built here.
                     console.error('[useThreeScene] WebGL could not start', error);

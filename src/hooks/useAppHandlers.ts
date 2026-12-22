@@ -13,6 +13,7 @@ import { canvasToPngBlob } from './canvasTools';
 import { openModelInSlicer, type SlicerApp } from '../lib/desktopSlicer';
 import type * as THREE from 'three';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
+import type { PictureOptions } from '../lib/pictureOptions';
 import { recordHistoryOp } from '../lib/historySteps';
 import { mergeColor, parseRgbaHex, swatchRgba, type Rgba } from '../lib/colorMerge';
 import { delay, nextAnimationFrame } from '../lib/yield';
@@ -26,7 +27,7 @@ interface UseAppHandlersParams {
     endExclusiveEdit: () => void;
     canvasPreviewRef: RefObject<CanvasPreviewHandle | null>;
     /** The 3D view as it is on screen; null when it cannot be drawn. */
-    capturePicture: () => HTMLCanvasElement | null;
+    capturePicture: (options: PictureOptions) => HTMLCanvasElement | null;
     imageSrc?: string | null;
     invalidate: () => void;
     setImage: (url: string, push?: boolean) => void;
@@ -208,24 +209,27 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         }
     }, [canvasPreviewRef]);
 
-    const onSavePicture = useCallback(async () => {
-        try {
-            const picture = capturePicture();
-            const blob = picture && (await canvasToPngBlob(picture));
-            if (!blob) {
-                alert(translate('messages:files.modelNotReady'));
-                return;
+    const onSavePicture = useCallback(
+        async (options: PictureOptions) => {
+            try {
+                const picture = capturePicture(options);
+                const blob = picture && (await canvasToPngBlob(picture));
+                if (!blob) {
+                    alert(translate('messages:files.modelNotReady'));
+                    return;
+                }
+                await saveBlobToFile(blob, {
+                    defaultFileName: exportFileName('png', 'kromacut-3d'),
+                    extension: 'png',
+                    filterName: messageCode('messages:files.png'),
+                });
+            } catch (err) {
+                console.warn('3D picture could not be saved', err);
+                alertFailure('messages:files.imageFailed', err);
             }
-            await saveBlobToFile(blob, {
-                defaultFileName: exportFileName('png', 'kromacut-3d'),
-                extension: 'png',
-                filterName: messageCode('messages:files.png'),
-            });
-        } catch (err) {
-            console.warn('3D picture could not be saved', err);
-            alertFailure('messages:files.imageFailed', err);
-        }
-    }, [capturePicture]);
+        },
+        [capturePicture]
+    );
 
     const runModelExport = useCallback(
         async (destination: ThreeMFDestination | 'stl') => {
