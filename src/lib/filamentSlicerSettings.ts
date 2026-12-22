@@ -224,8 +224,8 @@ export function applyFilamentSlicerSettings(
 
 /**
  * Slicers apply the first slot's changes to the preset itself, so every other slot that uses the
- * preset without them would print with them too. Those slots get a change of their own, their color as the
- * preset's default color, which makes the slicer give them their own copy of the preset.
+ * preset without them would print with them too. Those slots get a change of their own, their color
+ * as the preset's default color, which makes the slicer give them their own copy of the preset.
  */
 function separateFirstSlot(
     projectSettings: Record<string, unknown>,

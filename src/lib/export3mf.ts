@@ -13,7 +13,7 @@ import {
     exportZipProgress,
     progressInSpan,
 } from './progress.ts';
-import { normalizeHexColor } from './colorUtils.ts';
+import { toHex6 } from './colorUtils.ts';
 import {
     orcaPausesXml,
     PRUSA_CONFIG,
@@ -365,14 +365,9 @@ export async function exportModelTo3MFBlob(
     const colors: string[] = [];
     const colorKeys: (string | undefined)[] = [];
 
-    const normalizeHex = (hex?: string): string | null => {
-        const normalized = normalizeHexColor(hex, '');
-        return normalized ? normalized.slice(1) : null;
-    };
-
     // A mesh without a filament color takes its material's color.
     const groupHex = (mesh: ExportMesh, overrideHex?: string): string =>
-        overrideHex ? normalizeHex(overrideHex) || 'FFFFFF' : (mesh.materialHex ?? 'FFFFFF');
+        overrideHex ? (toHex6(overrideHex)?.slice(1) ?? 'FFFFFF') : (mesh.materialHex ?? 'FFFFFF');
 
     const getMaterialIndex = (
         mesh: ExportMesh,

@@ -249,16 +249,20 @@ test('a filament that names the print profile’s own preset gets it as installe
 });
 
 test('with swaps by hand, the whole print uses its starting filament’s settings', async () => {
-    const { projectSettings: settings } = await exportLayers(['#ff0000', '#0000ff'], {
-        layerHeight: 0.2,
-        firstLayerHeight: 0.2,
-        swapPauses: { startHex: '#ff0000', swaps: [{ layer: 2, color: '#0000ff' }] },
-        filaments: [
-            { ...red, slicer: { nozzleTemp: 210 } },
-            { ...blue, slicer: { nozzleTemp: 245 } },
-        ],
-    });
-    assert.deepEqual(settings.nozzle_temperature, ['210']);
+    // Imported profiles can have short colors.
+    for (const startHex of ['#ff0000', '#f00']) {
+        const { projectSettings: settings } = await exportLayers(['#ff0000', '#ffffff'], {
+            layerHeight: 0.2,
+            firstLayerHeight: 0.2,
+            swapPauses: { startHex, swaps: [{ layer: 2, color: '#ffffff' }] },
+            filaments: [
+                { ...red, color: startHex, slicer: { nozzleTemp: 210 } },
+                { ...blue, color: '#ffffff', slicer: { nozzleTemp: 245 } },
+            ],
+        });
+        assert.deepEqual(settings.filament_colour, ['#FF0000']);
+        assert.deepEqual(settings.nozzle_temperature, ['210']);
+    }
 });
 
 test('filaments of one color each keep their settings, or none where they share a slot', async () => {
