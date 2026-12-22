@@ -49,6 +49,8 @@ export const STORAGE_KEYS = {
     pixelGrid: 'kromacut.ui.pixelGrid.v1',
     /** Order of the Colors list in Results. */
     resultsColorSort: 'kromacut.ui.resultsColorSort.v1',
+    /** Order of the Projects page (`projectSort.ts`). */
+    projectSort: 'kromacut.ui.projectSort.v1',
     /** Whether the 2D image shows beside the 3D model. */
     modelImage: 'kromacut.ui.modelImage.v1',
     theme: 'theme',
