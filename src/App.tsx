@@ -2182,9 +2182,13 @@ function App(): React.ReactElement | null {
                         }}
                         onSave={async () => {
                             setSavingBeforeNewImage(true);
+                            const request = openRequest.current;
                             try {
                                 if (!(await saveProject())) return;
                                 setPendingNewImage(null);
+                                // Leaving the Projects page meanwhile dropped the project.
+                                const left = request !== openRequest.current;
+                                if (left && pendingNewImage.kind === 'project') return;
                                 startNewImage(pendingNewImage);
                             } catch (error) {
                                 console.warn('Project could not be saved', error);
