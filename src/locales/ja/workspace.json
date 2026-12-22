@@ -132,6 +132,8 @@
         "resetPassesToDefault": "処理回数を初期値に戻す",
         "resetPasses": "処理回数をリセット",
         "deditherPasses": "ディザ除去の処理回数",
+        "before": "適用前",
+        "after": "適用後",
         "applying": "適用中…",
         "apply": "適用",
         "failed": "ディザ除去に失敗しました。もう一度試すか、小さい画像を使ってください。"

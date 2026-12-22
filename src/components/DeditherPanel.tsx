@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import React, { useCallback, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
+import { DeditherSample } from '@/components/DeditherSample';
 import { SliderRow, SliderRows } from '@/components/SliderRow';
 import { Check, Loader } from 'lucide-react';
 import type { CanvasPreviewHandle } from './CanvasPreview';
@@ -19,6 +20,8 @@ import type { ProgressStep } from '../types';
 interface Props {
     beginEdit: () => (() => boolean) | null;
     canvasRef: React.RefObject<CanvasPreviewHandle | null>;
+    /** The image before adjustments, for the sample. */
+    image: HTMLCanvasElement | null;
     onApplyResult: (blobUrl: string, op: HistoryOp) => void;
     /** The live adjustments the dedither reads the image with. */
     adjustments: Record<string, number>;
@@ -30,6 +33,7 @@ interface Props {
 export const DeditherPanel: React.FC<Props> = ({
     beginEdit,
     canvasRef,
+    image,
     onApplyResult,
     adjustments,
     onWorkingChange,
@@ -211,6 +215,12 @@ export const DeditherPanel: React.FC<Props> = ({
                         resetLabel={t('deditherPanel.resetPasses')}
                     />
                 </SliderRows>
+
+                <DeditherSample
+                    image={image}
+                    adjustments={adjustments}
+                    settings={{ weight, passes }}
+                />
 
                 <div className="h-px bg-border/50" />
 

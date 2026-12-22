@@ -132,6 +132,8 @@
     "resetPassesToDefault": "Durchläufe auf Standard zurücksetzen",
     "resetPasses": "Durchläufe zurücksetzen",
     "deditherPasses": "Durchläufe der Rasterglättung",
+    "before": "Vorher",
+    "after": "Nachher",
     "applying": "Wird angewendet…",
     "apply": "Anwenden",
     "failed": "Raster glätten ist fehlgeschlagen. Versuche es erneut oder nutze ein kleineres Bild."

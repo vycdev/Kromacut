@@ -134,6 +134,8 @@
     "resetPassesToDefault": "Rétablir le nombre de passes par défaut",
     "resetPasses": "Réinitialiser le nombre de passes",
     "deditherPasses": "Passes de détramage",
+    "before": "Avant",
+    "after": "Après",
     "applying": "Application…",
     "apply": "Appliquer",
     "failed": "Échec du détramage. Réessayez ou utilisez une image plus petite."

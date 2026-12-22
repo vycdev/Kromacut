@@ -132,6 +132,8 @@
         "resetPassesToDefault": "Reset passes to default",
         "resetPasses": "Reset passes",
         "deditherPasses": "Dedither passes",
+        "before": "Before",
+        "after": "After",
         "applying": "Applying...",
         "apply": "Apply",
         "failed": "Dedither failed. Try again, or use a smaller image."

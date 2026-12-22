@@ -132,6 +132,8 @@
         "resetPassesToDefault": "将处理次数恢复默认值",
         "resetPasses": "重置处理次数",
         "deditherPasses": "去抖色处理次数",
+        "before": "之前",
+        "after": "之后",
         "applying": "正在应用…",
         "apply": "应用",
         "failed": "去抖色失败。请重试，或使用更小的图像。"

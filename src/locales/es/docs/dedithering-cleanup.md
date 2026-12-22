@@ -40,7 +40,7 @@ Las flechas de restablecimiento de cada campo recuperan intensidad 4 o pasadas 1
 ## Aplicar e inspeccionar
 
 1. **Aplica** primero los ajustes activos. Eliminar tramado lee la vista ajustada; incorporarlos antes evita dejar ajustes en directo activos sobre el resultado limpio.
-2. Empieza con una pasada. La intensidad predeterminada es 4; prueba valores menores si importan los detalles finos.
+2. Empieza con una pasada. La intensidad predeterminada es 4; prueba valores menores si importan los detalles finos. Las dos miniaturas bajo los deslizadores muestran un trozo ampliado de tu imagen, antes y después, y siguen los ajustes.
 3. Haz clic en **Aplicar** y examina contornos, letras y bordes transparentes con mucho aumento.
 4. Deshaz antes de comparar otro ajuste con la misma imagen inicial.
 

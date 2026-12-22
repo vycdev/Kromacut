@@ -1509,6 +1509,7 @@ function App(): React.ReactElement | null {
                                                 <DeditherPanel
                                                     beginEdit={imageActions.beginProcessingEdit}
                                                     canvasRef={canvasPreviewRef}
+                                                    image={imageCanvas}
                                                     onApplyResult={commitImageUrl}
                                                     adjustments={adjustments}
                                                     onWorkingChange={

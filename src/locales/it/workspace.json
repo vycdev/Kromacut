@@ -134,6 +134,8 @@
     "resetPassesToDefault": "Ripristina il numero predefinito di passate",
     "resetPasses": "Ripristina le passate",
     "deditherPasses": "Passate di rimozione dithering",
+    "before": "Prima",
+    "after": "Dopo",
     "applying": "Applicazione…",
     "apply": "Applica",
     "failed": "Rimozione dithering non riuscita. Riprova o usa un'immagine più piccola."

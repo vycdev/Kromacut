@@ -134,6 +134,8 @@
     "resetPassesToDefault": "Restabilește numărul implicit de treceri",
     "resetPasses": "Resetează trecerile",
     "deditherPasses": "Treceri de eliminare a ditheringului",
+    "before": "Înainte",
+    "after": "După",
     "applying": "Se aplică…",
     "apply": "Aplică",
     "failed": "Eliminarea dithering-ului a eșuat. Încearcă din nou sau folosește o imagine mai mică."
