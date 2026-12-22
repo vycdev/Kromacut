@@ -69,6 +69,7 @@ Ridurre pixel diminuisce elaborazione e geometria. Cambiare solo Dimensione pixe
 | Preleva colore dall’immagine | Campiona un pixel sorgente non trasparente e passa al Pennello. | Riusa il colore sottostante, non una regolazione non incorporata. |
 | Colore strumento | Scegli dai Colori dell’immagine, usa contagocce o sei cifre esadecimali. Chiudere conferma. | Imposta il colore opaco di Pennello, Riempimento o Testo. |
 | Dimensione testo | Font da 6 a 128 pixel, predefinito 24. | Testo maggiore lascia dettagli maggiori alla stessa scala; non è in millimetri. |
+| Carattere | Sans, Serif, Mono o Oxanium, con o senza grassetto. Sans è il carattere standard del dispositivo. | I tratti in grassetto si stampano meglio. Il testo inserito è fatto di pixel, quindi con Annulla e nei progetti salvati resta uguale su ogni dispositivo. |
 
 ### Posizionare testo
 

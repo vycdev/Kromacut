@@ -10,10 +10,12 @@ import { cn } from '@/lib/utils';
 import { TOOL_KEYS } from '../hooks/useCanvasShortcuts';
 import { ariaCommandKey, ariaRedoKeys } from '../lib/shortcutKeys';
 import { BRUSH_SIZE, TEXT_SIZE } from '../lib/touchup';
+import type { TextStyle } from '../lib/textFonts';
 import type { CropShape } from '../lib/cropBox';
 import type { HistoryRow } from '../lib/historyTimeline';
 import { CropToolOptions } from './CropToolOptions';
 import { HistoryMenu } from './HistoryMenu';
+import { TextStyleOptions } from './TextStyleOptions';
 import type { PreviewColorMode, PreviewRenderMode, ShapeEdgeTool, TouchUpTool } from '@/types';
 import {
     ChevronDown,
@@ -123,6 +125,8 @@ interface PreviewActionsProps {
     onTouchUpBrushSizeChange?: (size: number) => void;
     touchUpTextSize?: number;
     onTouchUpTextSizeChange?: (size: number) => void;
+    touchUpTextStyle?: TextStyle;
+    onTouchUpTextStyleChange?: (style: TextStyle) => void;
     /** Current image palette for palette-aware color selection */
     paletteColors?: string[];
     /** 2D shape-edge tool shown after crop; one at a time, like the touch-up tools. */
@@ -520,6 +524,8 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     onTouchUpBrushSizeChange,
     touchUpTextSize = 24,
     onTouchUpTextSizeChange,
+    touchUpTextStyle,
+    onTouchUpTextStyleChange,
     paletteColors = [],
     shapeEdgeTool = null,
     onShapeEdgeToolChange,
@@ -1027,7 +1033,10 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
             {showTouchUpTools && touchUpTool && imageAvailable && (
                 <div className="@container flex w-full min-w-0 justify-end max-sm:px-2">
                     <div
-                        className="flex min-w-0 items-center gap-2 p-2 rounded-md border border-border/40 bg-card shadow-md"
+                        className={cn(
+                            'flex min-w-0 items-center gap-2 p-2 rounded-md border border-border/40 bg-card shadow-md',
+                            touchUpTool === 'text' && 'flex-wrap'
+                        )}
                         data-testid="touchup-options"
                     >
                         {touchUpColorRelevant && onTouchUpColorChange && (
@@ -1102,10 +1111,23 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                                 onChange={onTouchUpTextSizeChange}
                             />
                         )}
-                        <span className="hidden text-xs text-muted-foreground @min-[28rem]:inline">
+                        {touchUpTool === 'text' && touchUpTextStyle && onTouchUpTextStyleChange && (
+                            <TextStyleOptions
+                                value={touchUpTextStyle}
+                                onChange={onTouchUpTextStyleChange}
+                            />
+                        )}
+                        <span
+                            className={cn(
+                                'hidden text-xs text-muted-foreground',
+                                touchUpTool !== 'text' && '@min-[28rem]:inline'
+                            )}
+                        >
                             {touchUpHints[touchUpTool]}
                         </span>
-                        <span className="flex @min-[28rem]:hidden">
+                        <span
+                            className={cn('flex', touchUpTool !== 'text' && '@min-[28rem]:hidden')}
+                        >
                             <InfoTip key={touchUpTool} label={touchUpHints[touchUpTool]}>
                                 {touchUpHints[touchUpTool]}
                             </InfoTip>

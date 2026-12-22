@@ -287,6 +287,43 @@ test('@smoke single-key shortcuts pick tools, and stay quiet while typing and in
     await expect(brush).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('@smoke text is placed in the chosen font, even when that is still loading', async ({
+    page,
+}) => {
+    await page.route('**/fonts/source-serif-4*', async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await route.continue();
+    });
+    const preview = page.getByTestId('canvas-preview');
+    const shown = () => preview.evaluate((el) => el.querySelector('canvas')!.toDataURL());
+    const place = async () => {
+        const box = (await preview.boundingBox())!;
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        await page.keyboard.type('Rg');
+        await page.keyboard.press('ControlOrMeta+Enter');
+        await expect(undoButton(page)).toHaveAttribute('title', 'Undo Text');
+        await page.mouse.move(1, 1);
+        return shown();
+    };
+    const undo = async () => {
+        await undoButton(page).click();
+        await expect(undoButton(page)).toBeDisabled();
+    };
+    await page.keyboard.press('t');
+    const sans = await place();
+    await undo();
+    await page.getByTestId('touchup-text-font').click();
+    await page.getByRole('option', { name: 'Serif' }).click();
+    const serif = await place();
+    expect(serif).not.toBe(sans);
+    await undo();
+    // Loaded by now, so this is what the font looks like.
+    expect(await place()).toBe(serif);
+    await undo();
+    await page.getByTestId('touchup-text-bold').click();
+    expect(await place()).not.toBe(serif);
+});
+
 test('@smoke the checker pattern follows transparency and the pixel grid is remembered', async ({
     page,
 }) => {

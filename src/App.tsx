@@ -81,6 +81,7 @@ import { useCanvasShortcuts } from './hooks/useCanvasShortcuts';
 import { historyStepName, historyTimeline, type HistoryStepName } from './lib/historyTimeline';
 import { pixelGridPreference } from './lib/pixelGridPreference';
 import { BRUSH_SIZE, TEXT_SIZE } from './lib/touchup';
+import { DEFAULT_TEXT_STYLE } from './lib/textFonts';
 import type { CropShape } from './lib/cropBox';
 import { useImageCanvas } from './hooks/useImageCanvas';
 import { useImageSessionRecovery } from './hooks/useImageSessionRecovery';
@@ -372,6 +373,7 @@ function App(): React.ReactElement | null {
     const [touchUpColor, setTouchUpColor] = useState('#000000');
     const [touchUpBrushSize, setTouchUpBrushSize] = useState(4);
     const [touchUpTextSize, setTouchUpTextSize] = useState(24);
+    const [touchUpTextStyle, setTouchUpTextStyle] = useState(DEFAULT_TEXT_STYLE);
     // The open shape-edge tool (Border or Round edges); never together with crop or a touch-up
     // tool.
     const [shapeEdgeTool, setShapeEdgeTool] = useState<ShapeEdgeTool | null>(null);
@@ -1343,6 +1345,8 @@ function App(): React.ReactElement | null {
             onTouchUpBrushSizeChange={setTouchUpBrushSize}
             touchUpTextSize={touchUpTextSize}
             onTouchUpTextSizeChange={setTouchUpTextSize}
+            touchUpTextStyle={touchUpTextStyle}
+            onTouchUpTextStyleChange={setTouchUpTextStyle}
             paletteColors={touchUpPaletteColors}
             shapeEdgeTool={shapeEdgeTool}
             onShapeEdgeToolChange={handleShapeEdgeToolChange}
@@ -1712,6 +1716,7 @@ function App(): React.ReactElement | null {
                                             touchUpColor={touchUpColor}
                                             touchUpBrushSize={touchUpBrushSize}
                                             touchUpTextSize={touchUpTextSize}
+                                            touchUpTextStyle={touchUpTextStyle}
                                             onTouchUpCommit={imageActions.commitTouchUp}
                                             onTouchUpPickColor={(hex) => {
                                                 setTouchUpColor(hex);

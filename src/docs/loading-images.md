@@ -69,6 +69,7 @@ Reducing pixel dimensions reduces processing and geometry workload. Changing Pix
 | Pick color from image | Samples a nontransparent source pixel and switches to Brush.                                                 | Reuses a color from the underlying image, not an unbaked adjustment effect.                                         |
 | Tool color            | Choose from Image colors, use the picker, or enter six-digit hex. Closing the popover commits the selection. | Sets the opaque Brush, Fill, or Text color.                                                                         |
 | Text size             | Font size from 6 to 128 image pixels, default 24.                                                            | Larger text leaves larger features at a fixed physical scale; this is not a millimeter value.                       |
+| Font                  | Sans, Serif, Mono, or Oxanium, with or without bold. Sans is the standard font of your device.               | Bold strokes print more reliably. Placed text is pixels, so undo and saved projects keep its look on any device.     |
 
 ### Place text
 

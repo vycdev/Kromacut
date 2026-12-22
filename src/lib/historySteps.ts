@@ -12,6 +12,7 @@ import { ROUND_EDGES_MAX_RADIUS, ROUND_EDGES_MIN_RADIUS } from './roundEdges.ts'
 import { sha256 } from './sha256.ts';
 import { BORDER_WIDTH_MAX, BORDER_WIDTH_MIN } from './shapeBorder.ts';
 import { SLIDER_DEFS } from './sliderDefs.ts';
+import { isTextFont, type TextFont } from './textFonts.ts';
 import type { TouchUpTool } from '../types/index.ts';
 
 export type Rgb = readonly [number, number, number];
@@ -87,6 +88,9 @@ export interface TextTouchUp {
     color: string;
     x: number;
     y: number;
+    /** Left out by versions that only had bold sans serif. */
+    font?: TextFont;
+    bold?: boolean;
 }
 
 /** A border's result: its size, and where the image before it (`from`) sits in it. */
@@ -342,7 +346,15 @@ export function readTextTouchUp(value: unknown): TextTouchUp | undefined {
     const x = num(text.x, -1e6, 1e6);
     const y = num(text.y, -1e6, 1e6);
     if (size === null || x === null || y === null) return undefined;
-    return { text: text.text.slice(0, 4096), size, color: text.color.slice(0, 32), x, y };
+    return {
+        text: text.text.slice(0, 4096),
+        size,
+        color: text.color.slice(0, 32),
+        x,
+        y,
+        ...(isTextFont(text.font) ? { font: text.font } : null),
+        ...(typeof text.bold === 'boolean' ? { bold: text.bold } : null),
+    };
 }
 
 // ---------------------------------------------------------------------------------------------

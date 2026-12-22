@@ -57,6 +57,7 @@ import {
     type CropRect,
     type CropShape,
 } from '../lib/cropBox';
+import { canvasFont, DEFAULT_TEXT_STYLE, TEXT_FONTS, type TextStyle } from '../lib/textFonts';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { formatFixed } from '../lib/numberFormat';
 import { nextAnimationFrame } from '@/lib/yield';
@@ -90,6 +91,7 @@ interface Props {
     touchUpColor?: string;
     touchUpBrushSize?: number;
     touchUpTextSize?: number;
+    touchUpTextStyle?: TextStyle;
     /**
      * Receives the edited full-resolution PNG after each committed edit and
      * returns the object URL it was published under, so the preview can keep
@@ -240,6 +242,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             touchUpColor,
             touchUpBrushSize,
             touchUpTextSize,
+            touchUpTextStyle = DEFAULT_TEXT_STYLE,
             onTouchUpCommit,
             onTouchUpPickColor,
             onTouchUpExit,
@@ -1332,9 +1335,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
 
         // Rasterizes the draft box: canvas-measured word wrap at the draft
         // width, hardened to the exact tool color, drawn at the box origin.
-        const commitTextDraft = () => {
-            const draft = textDraftRef.current;
-            setTextDraft(null);
+        const commitTextDraft = (draft = textDraftRef.current, fontReady = false) => {
+            if (!fontReady) setTextDraft(null);
             if (!draft || !draft.text.trim()) return;
             const rgb = parseHexColor(touchUpColor ?? '#000000');
             if (!rgb) return;
@@ -1344,7 +1346,16 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
 
             const fontSize = touchUpFontSize;
             const lineHeight = Math.round(fontSize * TEXT_DRAFT_LINE_HEIGHT);
-            const font = `bold ${fontSize}px sans-serif`;
+            const font = canvasFont(touchUpTextStyle, fontSize);
+            // A canvas draws with a fallback while a font loads, so wait the moment it takes.
+            if (!fontReady && !document.fonts.check(font, draft.text)) {
+                const image = externalImageGenerationRef.current;
+                const place = () => {
+                    if (image === externalImageGenerationRef.current) commitTextDraft(draft, true);
+                };
+                document.fonts.load(font, draft.text).then(place, place);
+                return;
+            }
             const scratch = document.createElement('canvas');
             const measureCtx = scratch.getContext('2d');
             if (!measureCtx) return;
@@ -1360,10 +1371,12 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             if (!sctx) return;
             // Resizing the canvas reset the context state — set font again.
             sctx.font = font;
-            sctx.textBaseline = 'top';
-            const baselinePad = Math.round((lineHeight - fontSize) / 2);
+            // Centered in its line by the font's own height, like the draft box shows it.
+            const { fontBoundingBoxAscent: ascent, fontBoundingBoxDescent: descent } =
+                sctx.measureText('x');
+            const baseline = Math.round((lineHeight - ascent - descent) / 2 + ascent);
             lines.forEach((line, index) => {
-                if (line) sctx.fillText(line, 1, 1 + index * lineHeight + baselinePad);
+                if (line) sctx.fillText(line, 1, 1 + index * lineHeight + baseline);
             });
             // Harden anti-aliased glyph edges to the exact target color so
             // text does not leak blended colors into the palette.
@@ -1383,6 +1396,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 color: touchUpColor ?? '#000000',
                 x: draft.x,
                 y: draft.y,
+                ...touchUpTextStyle,
             });
         };
         commitTextDraftRef.current = commitTextDraft;
@@ -2065,7 +2079,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                                 title={t('canvasPreview.applyTextCtrlEnter')}
                                 aria-label={t('canvasPreview.applyText')}
                                 data-testid="touchup-text-apply"
-                                onClick={commitTextDraft}
+                                onClick={() => commitTextDraft()}
                                 className="h-6 w-6 flex items-center justify-center rounded cursor-pointer text-primary hover:bg-accent"
                             >
                                 <Check className="w-3.5 h-3.5" />
@@ -2101,8 +2115,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                             className="block w-full resize-none overflow-hidden bg-transparent outline-none border border-dashed border-white/80 mix-blend-normal placeholder:text-white/40"
                             style={{
                                 color: touchUpColor,
-                                fontFamily: 'sans-serif',
-                                fontWeight: 700,
+                                fontFamily: TEXT_FONTS[touchUpTextStyle.font],
+                                fontWeight: touchUpTextStyle.bold ? 700 : 400,
                                 lineHeight: TEXT_DRAFT_LINE_HEIGHT,
                                 padding: 0,
                                 whiteSpace: 'pre-wrap',
