@@ -6,6 +6,8 @@ All notable changes to Kromacut are documented in this file.
 
 ### Added
 
+- **Projects folder.** Choose a folder in **Settings** and **Save project** puts every project there, one file each, in the desktop app and in Chrome, Edge and other Chromium browsers. Taken names get a number, renaming a project renames its file, and Kromacut asks before it replaces a file another program changed. A missing or read-only folder says so and offers **Save as…** or another folder. Firefox and Safari download projects as before.
+- **Print profiles.** Save your slicer settings once and get them in every 3MF. A profile can name your slicer's own printer and process presets, read from any 3MF your slicer saved, so Bambu Studio, OrcaSlicer and Snapmaker Orca open Kromacut files with your usual settings instead of factory defaults. It can also set the nozzle, layer heights, line width, wall loops, infill, brim and prime tower. Every setting is optional. Choose a profile in **3D print settings**, share it as a `.kprint` file, or pass it to the command line with `--print-profile`. Projects keep their profile. Without one, exports are unchanged.
 - **Print bed.** The 3D model now lies on a 10 mm grid, seen from the front and filling the pane. **Fit model in view** returns to that view after rotating or zooming. Exports are unchanged.
 - **Play layers.** Layer preview can build the print up one layer at a time. It also shows the layer number and the filament printing it.
 - **2D image beside the model.** A small picture of the edited image sits next to the 3D model for comparison. It can be hidden, and starts hidden on phones.

@@ -15,6 +15,7 @@ import { fillerEmptyKey, fillerLoadKey, fillerSharePercent } from '../lib/filler
 import { baseLayerInstructionKey } from '../lib/baseLayer';
 import { filamentNameForColor, suggestedFilamentName } from '../lib/filamentNames';
 import { formatTrimmed } from '../lib/numberFormat';
+import { recommendedStrength } from '../lib/printProfile';
 import { INSTRUCTION_HEIGHT_DECIMALS } from '../lib/swapPlan';
 
 interface PrintInstructionsProps {
@@ -42,6 +43,8 @@ interface PrintInstructionsProps {
     baseLayer?: InstructionBaseLayer;
     /** The filament estimate, once a model is built. */
     filamentUse?: ReactNode;
+    /** Wall loops and infill percentage: the print profile's, or the recommended ones. */
+    strength?: { walls: number; infill: number };
     /** Identifies the built plan. Its swaps can be ticked off; another plan starts unticked. */
     builtPlanKey?: string;
     /** Changes when something else asks to see the instructions: opens the card. */
@@ -76,6 +79,7 @@ export default function PrintInstructions({
     filler,
     baseLayer,
     filamentUse,
+    strength = recommendedStrength(),
     builtPlanKey,
     openRequest,
     onShowLayer,
@@ -158,6 +162,7 @@ export default function PrintInstructions({
                             <Trans
                                 ns="printing"
                                 i18nKey="printInstructions.wallLoops"
+                                values={{ walls: strength.walls }}
                                 components={settingParts}
                             />
                         </div>
@@ -165,6 +170,7 @@ export default function PrintInstructions({
                             <Trans
                                 ns="printing"
                                 i18nKey="printInstructions.infill"
+                                values={{ infill: strength.infill }}
                                 components={settingParts}
                             />
                         </div>

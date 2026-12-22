@@ -34,7 +34,7 @@ test('a first start uses the defaults, with the calibration layer height at the 
         0.12
     );
     // The build snapshot lists exactly these settings.
-    assert.equal(BUILD_SETTING_KEYS.length, 30);
+    assert.equal(BUILD_SETTING_KEYS.length, 31);
 });
 
 test('saved settings load with their values, print settings first, and exclusions applied', () => {

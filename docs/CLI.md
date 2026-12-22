@@ -42,14 +42,14 @@ Run `kromacut --help`, `kromacut <command> --help` or `kromacut schema --json` t
 - Without `--json`, the result is printed as readable text.
 - **Exit codes** are stable:
 
-    | Code | Name          | Meaning                                                                                                                                                                      |
-    | ---- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-    | 0    | OK            | Success                                                                                                                                                                      |
-    | 1    | INTERNAL      | Unexpected error (a bug; the stack trace is on stderr)                                                                                                                       |
-    | 2    | USAGE         | Unknown command or option, missing argument, value out of range                                                                                                              |
-    | 3    | IO            | A file could not be read or written                                                                                                                                          |
+    | Code | Name          | Meaning                                                                                                                                                                               |
+    | ---- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+    | 0    | OK            | Success                                                                                                                                                                               |
+    | 1    | INTERNAL      | Unexpected error (a bug; the stack trace is on stderr)                                                                                                                                |
+    | 2    | USAGE         | Unknown command or option, missing argument, value out of range                                                                                                                       |
+    | 3    | IO            | A file could not be read or written                                                                                                                                                   |
     | 4    | INVALID_INPUT | The file was read but cannot be used: invalid content (`INVALID_INPUT`), unsupported format (`UNSUPPORTED_FORMAT`) or an unknown community profile, palette or filament (`NOT_FOUND`) |
-    | 5    | FAILED        | Valid inputs that could not produce a result, such as an Auto-paint failure or an export that fails its topology check                                                       |
+    | 5    | FAILED        | Valid inputs that could not produce a result, such as an Auto-paint failure or an export that fails its topology check                                                                |
 
 - **Determinism.** Quantization, dedithering and Auto-paint are deterministic. The Auto-paint optimizer
   seed defaults to a hash of the inputs. Pass `--seed <n>` to choose another one, and it is reported
@@ -127,8 +127,13 @@ Plans filament stacks for an image or project, as the 3D panel's Apply does.
 - **Printable detail:** `--line-width`, `--omit-at-risk-pixels`, `--height-dithering` and
   `--weighting`.
 - **Print:** `--layer-height`, `--first-layer-height`, `--pixel-size` and `--smoothing`.
+- **Print profile:** `--print-profile <file.kprint|file.3mf|none>` writes a print profile into the 3MF. A
+  3MF your slicer saved gives its printer and process presets, nozzle and layer heights, with 1 wall loop
+  and 100% infill. `--print-profile-name` picks one profile in a file that holds several, and `none`
+  leaves out a project's own profile.
 
-Settings are applied in this order: the app defaults, then the project's saved settings, then flags.
+Settings are applied in this order: the app defaults, then the project's saved settings, then the print
+profile's layer heights and line width, then flags.
 A project saved with a Filler filament prints hidden material in it, as the app does. A project
 saved with a Base layer filament plans the stack over that base and prints it as the first band of
 `stack`, as the app does. There are no flags for them; save a project in the app to use a Filler or

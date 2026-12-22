@@ -52,6 +52,20 @@ Changer la **Hauteur de couche** réinitialise les épaisseurs manuelles au nouv
 
 Les champs acceptent de larges plages : 0,01–10 mm/pixel pour la taille du pixel, 0,01–10 mm pour la hauteur de couche et 0–10 mm pour la première couche. Ce sont des limites de saisie, pas des réglages recommandés ; la première couleur reste ajustée à son minimum physique. Utilisez des valeurs compatibles avec votre buse, matériau et logiciel de découpe. Une hauteur plus fine modifie les recettes disponibles en peinture automatique ; elle ne rend pas automatiquement compatible l’étalonnage existant.
 
+### Profils d’impression
+
+Un **profil d’impression** enregistre une fois vos réglages de trancheur et les écrit dans chaque 3MF. Sans profil, le trancheur ouvre le fichier avec une imprimante **Kromacut** générique et des réglages d’usine au lieu de vos réglages habituels.
+
+1. Dans votre trancheur, préparez n’importe quel projet avec votre imprimante et votre traitement habituels, puis enregistrez-le en 3MF.
+2. Dans **Paramètres d’impression 3D**, cliquez sur **Enregistrer** à côté de **Aucun profil d’impression**.
+3. Cliquez sur **Lire depuis un projet du trancheur** et choisissez ce fichier. Nommez le profil et enregistrez-le.
+
+Le 3MF s’ouvre alors avec vos propres préréglages d’imprimante et de traitement, et seuls les réglages remplis ici changent. Chaque réglage est facultatif : un champ vide affiche **Du trancheur** et garde la valeur de votre préréglage. Les nouveaux profils commencent avec 1 périmètre et 100 % de remplissage, pour des couches de couleur pleines. Les filaments sans préréglage propre utilisent celui du premier filament de ce projet.
+
+Cela fonctionne dans Bambu Studio, OrcaSlicer et Snapmaker Orca, si les préréglages sont installés dans le trancheur qui ouvre le fichier. Bambu Studio ignore un profil qui ne nomme aucun préréglage. Les fichiers STL, les impressions d’étalonnage et PrusaSlicer n’utilisent pas les profils d’impression.
+
+Choisir un profil règle aussi **Hauteur de couche**, **Première couche** et **Largeur de ligne** quand le profil les contient. Vous pouvez toujours les modifier ; **Enregistrer** garde le changement dans le profil. Le menu **⋯** modifie, duplique et supprime les profils, et les partage en fichiers `.kprint`. Un projet garde le profil avec lequel il a été enregistré.
+
 ## Mode Manuel
 
 **Épaisseurs des couleurs** répertorie les **Couleurs de l’image** non transparentes. Chaque ligne comporte une poignée de déplacement, un échantillon, un curseur d’épaisseur et l’épaisseur en couches et en millimètres. Cette valeur est l’épaisseur de la séquence de couleur, pas la hauteur absolue de son sommet. Une séquence peut couvrir plusieurs couches du logiciel de découpe.

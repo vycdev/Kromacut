@@ -89,6 +89,8 @@ Kromacut consiglia:
 - Altezza strato: valore delle **Istruzioni di stampa**
 - Primo strato: valore delle **Istruzioni di stampa**
 
+Un [profilo di stampa](3d-mode#print-profiles) scrive nel 3MF i tuoi valori e i preset del tuo slicer.
+
 Esamina sempre l’anteprima. Le altezze sono approssimative e i cambi possono essere mostrati diversamente in base al primo strato.
 
 Mantieni **scala Z al 100%** e altezza costante corrispondente. Cambiare Z o attivare altezze variabili sposta transizioni e invalida il piano. Imposta un’altra altezza in Kromacut e rigenera se necessaria. Anche XY cambia dettaglio rispetto all’ugello: imposta la dimensione voluta in Kromacut affinché il controllo di larghezza la consideri.

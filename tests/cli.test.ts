@@ -434,7 +434,9 @@ describe('cli: profiles and palettes', () => {
         const list = await cliJson('profiles');
         assert.equal(list.code, 0);
         const profiles = list.json.result.profiles;
-        assert.ok(profiles.some((p: { id: string }) => p.id === 'snapmaker/snapspeed-pla/u1-four-color'));
+        assert.ok(
+            profiles.some((p: { id: string }) => p.id === 'snapmaker/snapspeed-pla/u1-four-color')
+        );
         const [first] = profiles;
         const show = await cliJson('profiles', first.id);
         assert.equal(show.json.result.profiles[0].filaments.length, first.filamentCount);
@@ -1075,5 +1077,74 @@ describe('cli: launcher', () => {
         });
         assert.equal(ioError.status, EXIT_CODES.IO);
         assert.equal(JSON.parse(ioError.stdout).error.code, 'IO');
+    });
+});
+
+describe('print profiles', () => {
+    const settingsIn = (path: string) =>
+        JSON.parse(
+            new TextDecoder().decode(
+                unzipSync(readFileSync(join(dir, path)))['Metadata/project_settings.config']
+            )
+        ) as Record<string, unknown>;
+    const kprint = (...profiles: { name: string; settings: object }[]) =>
+        JSON.stringify({ format: 'kromacut-print-profile', version: 1, profiles });
+
+    test('--print-profile sets the heights and the slicer settings, and flags win', async () => {
+        writeFileSync(
+            join(dir, 'mine.kprint'),
+            kprint(
+                { name: 'Fine', settings: { layerHeight: 0.08, walls: 2, brim: 'outer_only' } },
+                { name: 'Fast', settings: { layerHeight: 0.24, firstLayerHeight: 0.28 } }
+            )
+        );
+        const ambiguous = await cli(
+            'export',
+            'stripes.png',
+            '-o',
+            'a.3mf',
+            '--print-profile',
+            'mine.kprint'
+        );
+        assert.equal(ambiguous.code, EXIT_CODES.USAGE);
+        assert.match(ambiguous.stderr, /--print-profile-name/);
+
+        const args = ['--print-profile', 'mine.kprint', '--print-profile-name'];
+        const fine = await cliJson('export', 'stripes.png', '-o', 'fine.3mf', ...args, 'Fine');
+        assert.equal(fine.json.result.model.layerHeight, 0.08);
+        const settings = settingsIn('fine.3mf');
+        assert.equal(settings.wall_loops, '2');
+        assert.equal(settings.brim_type, 'outer_only');
+        assert.equal('sparse_infill_density' in settings, false);
+
+        const flagged = await cliJson(
+            'export',
+            'stripes.png',
+            '-o',
+            'flag.3mf',
+            ...args,
+            'Fast',
+            '--layer-height',
+            '0.2'
+        );
+        assert.equal(flagged.json.result.model.layerHeight, 0.2);
+        assert.equal(flagged.json.result.model.firstLayerHeight, 0.28);
+
+        const missing = await cli('export', 'stripes.png', '-o', 'a.3mf', ...args, 'Nope');
+        assert.equal(missing.code, EXIT_CODES.INVALID_INPUT);
+    });
+
+    test('a file that is no print profile is refused', async () => {
+        writeFileSync(join(dir, 'bad.kprint'), '{}');
+        for (const file of ['bad.kprint', 'stripes.png']) {
+            const run = await cli('export', 'stripes.png', '-o', 'a.3mf', '--print-profile', file);
+            assert.equal(run.code, EXIT_CODES.INVALID_INPUT, file);
+        }
+        const own = await cli('export', 'stripes.png', '-o', 'own.3mf');
+        assert.equal(own.code, 0);
+        // Kromacut's own 3MF names no presets of a slicer.
+        const run = await cli('export', 'stripes.png', '-o', 'a.3mf', '--print-profile', 'own.3mf');
+        assert.equal(run.code, EXIT_CODES.INVALID_INPUT);
+        assert.match(run.stderr, /no printer and process preset/);
     });
 });
