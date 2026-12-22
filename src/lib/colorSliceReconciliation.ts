@@ -7,6 +7,7 @@ import type { Swatch } from '../types';
 import { reconcileColorOrder } from './colorOrder.ts';
 import {
     printableFirstLayerHeight,
+    printLayerStartingAt,
     reconcileColorSliceHeight,
     snapColorSliceHeight,
 } from './colorSliceHeight.ts';
@@ -123,6 +124,59 @@ export function luminanceSliceOrder(filtered: readonly SwatchIdentity[]): number
     const indices = filtered.map((_, i) => i);
     indices.sort((a, b) => hexLuminance(filtered[a].hex) - hexLuminance(filtered[b].hex));
     return indices;
+}
+
+/** The orders the sort menu offers, first printed color first. */
+export type SliceSort = 'darkFirst' | 'lightFirst' | 'mostUsed';
+
+/** Indices of `filtered` in the order `sort` prints them. Equal colors keep their dark-first order. */
+export function sortedSliceOrder(
+    filtered: readonly Pick<Swatch, 'hex' | 'a' | 'count'>[],
+    sort: SliceSort
+): number[] {
+    const order = luminanceSliceOrder(filtered);
+    if (sort === 'lightFirst') return order.reverse();
+    if (sort === 'mostUsed') {
+        order.sort((a, b) => (filtered[b].count ?? 0) - (filtered[a].count ?? 0));
+    }
+    return order;
+}
+
+/**
+ * Heights for a new order that keep every color's number of layers. The first color holds the
+ * first layer, which is often thicker, so the colors that enter and leave that place change
+ * height. Snapping alone could give them a layer more, and sorting back would not undo it.
+ */
+export function reorderSliceHeights(
+    heights: number[],
+    fromOrder: readonly number[],
+    toOrder: readonly number[],
+    layerHeight: number,
+    firstLayerHeight: number
+): number[] {
+    const [from, to] = [fromOrder[0], toOrder[0]];
+    if (from === to || !(layerHeight > 0)) return heights;
+    const next = heights.slice();
+    const first = printableFirstLayerHeight(layerHeight, firstLayerHeight);
+    if (from in next) {
+        const layers = printLayerStartingAt(heights[from], layerHeight, first) - 1;
+        next[from] = snapColorSliceHeight(
+            layers * layerHeight,
+            layerHeight,
+            firstLayerHeight,
+            false
+        );
+    }
+    if (to in next) {
+        const layers = Math.round(heights[to] / layerHeight);
+        next[to] = snapColorSliceHeight(
+            first + (layers - 1) * layerHeight,
+            layerHeight,
+            firstLayerHeight,
+            true
+        );
+    }
+    return next;
 }
 
 /** Whether order and heights already match what Reset heights would produce. */

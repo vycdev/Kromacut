@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom';
 import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
 import ThreeDColorRow from './ThreeDColorRow';
+import { SliceSortMenu } from './SliceSortMenu';
 import { Sortable, SortableContent, SortableOverlay } from '@/components/ui/sortable';
 import { Button } from '@/components/ui/button';
 import { Check, ImagePlus, Download, Loader2, RotateCw } from 'lucide-react';
@@ -262,6 +263,7 @@ export default function ThreeDControls({
         handleResetHeights,
         resetHeightsToValues,
         handleColorOrderChange,
+        sortColors,
         isResetState,
     } = useColorSlicing({
         swatches,
@@ -1093,6 +1095,7 @@ export default function ThreeDControls({
                         }
                         actions={
                             <>
+                                <SliceSortMenu onSort={sortColors} disabled={filtered.length < 2} />
                                 <ResetButton
                                     onClick={handleResetHeights}
                                     disabled={isResetState}

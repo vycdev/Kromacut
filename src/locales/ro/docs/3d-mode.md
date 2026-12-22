@@ -64,7 +64,7 @@ De exemplu, setează negrul la **0,20 mm**, roșul la **0,16 mm** și albul la *
 
 ### Reordonează culorile
 
-Trage rândurile de sus în jos în ordinea imprimării. Rândul de sus începe pe placă. Rândurile ulterioare se imprimă peste cele anterioare doar unde imaginea are nevoie de ele, formând relief în trepte. Mutarea unei culori îi schimbă materialul de dedesubt, înălțimea suprafeței și secvența de schimbări. Un rând mutat primul este ridicat la minimul primului strat, dacă este necesar.
+Trage rândurile de sus în jos în ordinea imprimării. Rândul de sus începe pe placă. Rândurile ulterioare se imprimă peste cele anterioare doar unde imaginea are nevoie de ele, formând relief în trepte. Mutarea unei culori îi schimbă materialul de dedesubt, înălțimea suprafeței și secvența de schimbări. Un rând mutat primul este ridicat la minimul primului strat, dacă este necesar. Butonul de sortare pune toate culorile de la închis la deschis, de la deschis la închis sau după utilizare și păstrează numărul de straturi al fiecăreia.
 
 Previzualizarea și exportul Manual folosesc culorile imaginii, nu modelul HD al colorării automate. Un strat subțire de roșu peste negru se poate imprima mai întunecat decât mostra, chiar dacă previzualizarea manuală pare roșie. Alege materialele și grosimile în consecință.
 

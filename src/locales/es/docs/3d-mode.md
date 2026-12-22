@@ -64,7 +64,7 @@ Por ejemplo, define negro **0,20 mm**, rojo **0,16 mm** y blanco **0,08 mm**, co
 
 ### Reordenar colores
 
-Arrastra filas de arriba abajo en orden de impresión. La primera empieza en la placa. Las posteriores se imprimen sobre las anteriores solo donde la imagen las necesita, formando relieve. Mover un color cambia su respaldo, altura superficial y secuencia de cambios. Una fila movida al principio sube al mínimo de primera capa cuando hace falta.
+Arrastra filas de arriba abajo en orden de impresión. La primera empieza en la placa. Las posteriores se imprimen sobre las anteriores solo donde la imagen las necesita, formando relieve. Mover un color cambia su respaldo, altura superficial y secuencia de cambios. Una fila movida al principio sube al mínimo de primera capa cuando hace falta. El botón de ordenar coloca todos los colores de oscuro a claro, de claro a oscuro o por uso, y conserva el número de capas de cada uno.
 
 La vista y exportación manuales usan colores de imagen, no el modelo HD. Una capa roja fina sobre negro puede imprimirse más oscura que la muestra aunque la vista manual parezca roja. Elige materiales y grosores en consecuencia.
 

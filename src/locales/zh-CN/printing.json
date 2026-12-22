@@ -232,6 +232,12 @@
         "colorHeightsOrOrderModified": "颜色高度或顺序已修改",
         "resetAllHeightsAndSortByLuminance": "重置所有高度并按亮度排序",
         "resetAllHeightsAndSorting": "重置所有高度与排序",
+        "sortColors": "排序颜色",
+        "sort": {
+            "darkFirst": "从暗到亮",
+            "lightFirst": "从亮到暗",
+            "mostUsed": "用得最多的在前"
+        },
         "theImageHasMoreThan64UniqueColorsPlease": "图像含有超过64种不同颜色。请先在2D模式中使用“减少颜色”，再切换到3D模式。",
         "printInstructions": "打印说明",
         "noValidAutoPaintModel": "没有有效的自动配色模型",

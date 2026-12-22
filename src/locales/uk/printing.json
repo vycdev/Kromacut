@@ -278,6 +278,12 @@
     "colorHeightsOrOrderModified": "Висоти або порядок кольорів змінено",
     "resetAllHeightsAndSortByLuminance": "Скинути всі висоти та впорядкувати за яскравістю",
     "resetAllHeightsAndSorting": "Скинути всі висоти та порядок",
+    "sortColors": "Сортувати кольори",
+    "sort": {
+      "darkFirst": "Від темного до світлого",
+      "lightFirst": "Від світлого до темного",
+      "mostUsed": "Спершу найуживаніші"
+    },
     "theImageHasMoreThan64UniqueColorsPlease": "Зображення містить понад 64 різні кольори. Перш ніж переходити до режиму 3D, скористайтеся розділом «Зменшити кольори» в режимі 2D.",
     "printInstructions": "Інструкції з друку",
     "noValidAutoPaintModel": "Немає коректної моделі автофарбування",

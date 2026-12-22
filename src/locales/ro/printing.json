@@ -256,6 +256,12 @@
     "colorHeightsOrOrderModified": "Înălțimile sau ordinea culorilor au fost modificate",
     "resetAllHeightsAndSortByLuminance": "Resetează toate înălțimile și sortează după luminanță",
     "resetAllHeightsAndSorting": "Resetează toate înălțimile și sortarea",
+    "sortColors": "Sortează culorile",
+    "sort": {
+      "darkFirst": "De la închis la deschis",
+      "lightFirst": "De la deschis la închis",
+      "mostUsed": "Cele mai folosite întâi"
+    },
     "theImageHasMoreThan64UniqueColorsPlease": "Imaginea are peste 64 de culori distincte. Folosește „Redu culorile” în modul 2D înainte de a trece la modul 3D.",
     "printInstructions": "Instrucțiuni de imprimare",
     "noValidAutoPaintModel": "Niciun model de colorare automată valid",

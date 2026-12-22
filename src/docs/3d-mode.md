@@ -64,7 +64,7 @@ For example, set black to **0.20 mm**, red to **0.16 mm**, and white to **0.08 m
 
 ### Reorder colors
 
-Drag rows top to bottom in printing order. The top row starts on the plate. Later rows print on earlier ones only where the image needs them, forming stepped relief. Moving a color changes its backing material, surface height, and swap sequence. A row moved into first place is raised to the first-layer minimum when needed.
+Drag rows top to bottom in printing order. The top row starts on the plate. Later rows print on earlier ones only where the image needs them, forming stepped relief. Moving a color changes its backing material, surface height, and swap sequence. A row moved into first place is raised to the first-layer minimum when needed. The sort button puts all colors dark to light, light to dark, or most used first, and keeps each color's number of layers.
 
 Manual preview and export use image colors, not the Auto-paint HD model. Thin red over black can print darker than its swatch even when the manual preview looks red. Choose materials and thicknesses accordingly.
 
