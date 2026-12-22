@@ -13,6 +13,7 @@ import {
     normalizeSmoothMeshingStrength,
     type PrintSettings,
 } from './printSettingsStorage.ts';
+import { readImageStyle, styleEntries } from './imageStyles.ts';
 import { readPrintProfile } from './printProfile.ts';
 import { SLIDER_DEFS } from './sliderDefs.ts';
 import {
@@ -157,12 +158,15 @@ export function readProjectState(value: unknown): ProjectState {
     const input = asRecord(state.working3D ?? state.threeD);
     const printProfile = readPrintProfile(print.printProfile);
     const rawAdjustments = asRecord(state.adjustments);
-    const adjustments = Object.fromEntries(
-        SLIDER_DEFS.map(({ key, min, max, default: initial }) => [
-            key,
-            bounded(rawAdjustments[key], min, max, initial),
-        ])
-    );
+    const adjustments = {
+        ...Object.fromEntries(
+            SLIDER_DEFS.map(({ key, min, max, default: initial }) => [
+                key,
+                bounded(rawAdjustments[key], min, max, initial),
+            ])
+        ),
+        ...styleEntries(readImageStyle(rawAdjustments)),
+    };
     // Each setting is read on its own; a missing or invalid one keeps the app's current value.
     const working3D: Working3D = readStoredBuildSettings(input, {
         maxFilaments: 256,

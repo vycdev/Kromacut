@@ -1,4 +1,11 @@
-type SliderGroup = 'light' | 'color' | 'detail';
+import {
+    styleStrengthKey,
+    STYLE_STRENGTH_MAX,
+    STYLE_STRENGTH_MIN,
+    type ImageStyleId,
+} from './imageStyles.ts';
+
+type SliderGroup = 'style' | 'light' | 'color' | 'detail';
 
 export type SliderDef = {
     key: string;
@@ -16,6 +23,18 @@ export type SliderDef = {
 function adjustment(group: SliderGroup, key: string, labelKey: string, unit: string): SliderDef {
     return { key, group, labelKey, min: -100, max: 100, step: 1, default: 0, unit };
 }
+
+/** The strength of a style preset, listed with the presets while one is on. */
+export const styleStrengthDef = (id: ImageStyleId): SliderDef => ({
+    key: styleStrengthKey(id),
+    group: 'style',
+    labelKey: 'adjustments.styleStrength',
+    min: STYLE_STRENGTH_MIN,
+    max: STYLE_STRENGTH_MAX,
+    step: 1,
+    default: STYLE_STRENGTH_MAX,
+    unit: '%',
+});
 
 export const SLIDER_DEFS: SliderDef[] = [
     {

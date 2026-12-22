@@ -107,10 +107,22 @@
         "resetSettingDefault": "将{{setting}}恢复默认值",
         "resetSetting": "重置{{setting}}",
         "group": {
+            "style": "风格",
             "light": "光线",
             "color": "颜色",
             "detail": "细节"
         },
+        "style": {
+            "blackAndWhite": "黑白",
+            "highContrast": "高对比度",
+            "sepia": "棕褐色",
+            "warm": "暖色",
+            "cool": "冷色",
+            "twoColors": "双色"
+        },
+        "styleDark": "暗部",
+        "styleLight": "亮部",
+        "styleSwap": "交换颜色",
         "settingValue": "{{setting}}的值",
         "autoLight": "自动",
         "autoLightLabel": "自动曝光和对比度",
@@ -397,6 +409,7 @@
         "temperature": "色温",
         "tint": "色调",
         "clarity": "清晰度",
+        "styleStrength": "强度",
         "stops": "档",
         "degrees": "度"
     },
