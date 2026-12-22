@@ -28,6 +28,7 @@ import {
     type LibraryFilament,
 } from '../lib/filamentLibrary';
 import { subscribeToStoredProfileChanges } from '../lib/profileStorage';
+import { updateStoredFilaments } from '../lib/autoPaintStorage';
 import { estimateHidingDistanceFromColor } from '../lib/colorUtils';
 import { filamentDisplayName } from '../lib/filamentNames';
 import { deduplicateName } from '../lib/nameUtils';
@@ -46,6 +47,7 @@ interface UseFilamentLibraryOptions {
     /** The working filaments, saved in a profile or not. */
     filaments: Filament[];
     setFilaments: (filaments: Filament[]) => void;
+    followLibrary: (filaments: Filament[]) => void;
 }
 
 /**
@@ -55,18 +57,20 @@ interface UseFilamentLibraryOptions {
 export function useLibraryEditsWithoutControls(
     controlsOpen: boolean,
     filaments: Filament[],
-    setFilaments: (filaments: Filament[]) => void
+    followLibrary: (filaments: Filament[]) => void
 ) {
     const filamentsRef = useRef(filaments);
     filamentsRef.current = filaments;
     useEffect(() => {
         if (controlsOpen) return;
+        // What the first edit is compared with.
+        loadFilamentLibrary();
         return subscribeToStoredProfileChanges(() => {
             const before = lastFilamentLibrary();
             const working = applyLibraryEdits(filamentsRef.current, before, loadFilamentLibrary());
-            if (working !== filamentsRef.current) setFilaments(working);
+            if (working !== filamentsRef.current) followLibrary(working);
         });
-    }, [controlsOpen, setFilaments]);
+    }, [controlsOpen, followLibrary]);
 }
 
 /**
@@ -81,6 +85,7 @@ export function useFilamentLibrary({
     activeProfile,
     filaments,
     setFilaments,
+    followLibrary,
 }: UseFilamentLibraryOptions) {
     const [library, setLibraryState] = useState(loadFilamentLibrary);
     const libraryRef = useRef(library);
@@ -141,8 +146,8 @@ export function useFilamentLibrary({
         const next = loadFilamentLibrary();
         const working = applyLibraryEdits(filamentsRef.current, libraryRef.current, next);
         setLibrary(next);
-        if (working !== filamentsRef.current) setFilaments(working);
-    }, [setLibrary, setFilaments]);
+        if (working !== filamentsRef.current) followLibrary(working);
+    }, [setLibrary, followLibrary]);
 
     const edit = useCallback(
         (id: string, changes: Partial<Omit<LibraryFilament, 'id'>>) => {
@@ -162,6 +167,7 @@ export function useFilamentLibrary({
                 (profile, index) => profile !== profilesRef.current[index]
             );
             if (!commit(next, changed ? nextProfiles : undefined)) return;
+            updateStoredFilaments((stored) => applyLibraryEdit(stored, before, after));
             let working = applyLibraryEdit(filamentsRef.current, before, after);
             // A filament being created is in the working list already and still gets its values.
             if (id === newIdRef.current && before.td !== after.td) {

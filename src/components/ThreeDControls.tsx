@@ -183,7 +183,7 @@ export default function ThreeDControls({
         regionWeightingMode,
         multiHeadMode,
     } = settings;
-    const { setFilaments, addFilamentWithProps } = actions;
+    const { setFilaments, followLibrary, addFilamentWithProps } = actions;
     const effectiveFillerId = effectiveFillerFilamentId(fillerFilamentId, filaments);
     const effectiveBaseId = effectiveBaseFilamentId(baseFilamentId, filaments);
 
@@ -191,6 +191,7 @@ export default function ThreeDControls({
     const profileManager = useProfileManager({
         filaments,
         setFilaments,
+        followLibrary,
         showSaveNewPopover: profileSaveNewOpen,
         setShowSaveNewPopover: onProfileSaveNewOpenChange,
         showRenamePopover: profileRenameOpen,

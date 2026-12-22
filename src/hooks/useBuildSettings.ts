@@ -27,6 +27,8 @@ export interface BuildSettingsActions extends Setters {
     change: (changes: Partial<BuildSettings>) => void;
     /** The last profile's filaments, when 3D first opens without a saved working list. */
     loadStartupFilaments: (filaments: Filament[]) => void;
+    /** The working filaments after a library edit another tab made and saved. */
+    followLibrary: (filaments: Filament[]) => void;
     addFilamentWithProps: (props: Omit<Filament, 'id'>) => void;
     updateFilament: (id: string, updates: Partial<Omit<Filament, 'id'>>) => void;
     /** Removing the filler or base filament sets it back to Auto or None. */
@@ -89,6 +91,8 @@ export function useBuildSettingsStore({
     // back on in the same session brings them back.
     const clearedWithEnhancedRef = useRef<Partial<BuildSettings>>({});
 
+    const followedRef = useRef<Filament[] | null>(null);
+
     const actions = useMemo<BuildSettingsActions>(() => {
         const change = (changes: Partial<BuildSettings>) => dispatch({ type: 'change', changes });
         const setters = Object.fromEntries(
@@ -120,6 +124,10 @@ export function useBuildSettingsStore({
                 setStartupFilaments(filaments);
                 dispatch({ type: 'setFilaments', filaments });
             },
+            followLibrary: (filaments) => {
+                followedRef.current = filaments;
+                dispatch({ type: 'setFilaments', filaments });
+            },
             addFilamentWithProps: (props) =>
                 dispatch({ type: 'addFilament', filament: { id: newFilamentId(), ...props } }),
             updateFilament: (id, updates) => dispatch({ type: 'updateFilament', id, updates }),
@@ -144,6 +152,16 @@ export function useBuildSettingsStore({
         if (previous && sameAutoPaintPersisted(previous, settings)) return;
         const saved = pickAutoPaintPersisted(settings);
         lastSavedAutoPaintRef.current = saved;
+        // The tab that edited the library saved the edit. This tab's settings can be older than
+        // the stored ones, so following along must not replace them.
+        const { filaments } = settings;
+        if (
+            previous &&
+            filaments === followedRef.current &&
+            sameAutoPaintPersisted({ ...previous, filaments }, settings)
+        ) {
+            return;
+        }
         saveAutoPaintPersisted(saved);
     }, [persistAutoPaint, settings]);
 
