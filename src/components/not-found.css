@@ -26,6 +26,11 @@
     box-shadow: 0 24px 80px rgb(0 0 0 / 7%);
 }
 
+.not-found-page .site-footer {
+    flex: none;
+    padding: clamp(1.5rem, 4vw, 2.5rem) 0 0;
+}
+
 .not-found-header {
     display: flex;
     align-items: center;
@@ -160,7 +165,9 @@
 .not-found-primary {
     background: #1d4ed8;
     color: #fff;
-    box-shadow: 0 3px 0 rgb(13 37 99 / 30%), inset 0 1px 0 rgb(255 255 255 / 15%);
+    box-shadow:
+        0 3px 0 rgb(13 37 99 / 30%),
+        inset 0 1px 0 rgb(255 255 255 / 15%);
 }
 
 .not-found-primary:hover {

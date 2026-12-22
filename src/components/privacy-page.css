@@ -15,11 +15,16 @@
 }
 
 .privacy-header,
-.privacy-brand,
-.privacy-footer {
+.privacy-brand {
     display: flex;
     align-items: center;
     gap: 1rem;
+}
+
+/* The page's own side padding holds the footer in. */
+.privacy-page .site-footer {
+    padding-inline: 0;
+    border-top: 1px solid var(--border);
 }
 
 .privacy-header {
@@ -215,8 +220,7 @@
     text-underline-offset: 0.2em;
 }
 
-.privacy-article a,
-.privacy-footer a {
+.privacy-article a {
     text-decoration: underline;
 }
 
@@ -262,15 +266,6 @@
     }
 }
 
-.privacy-footer {
-    flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
-    padding: 1rem 0 calc(1.5rem + env(safe-area-inset-bottom, 0px));
-    border-top: 1px solid var(--border);
-    color: var(--muted-foreground);
-}
-
-.privacy-footer a,
 .privacy-brand {
     display: inline-flex;
     align-items: center;

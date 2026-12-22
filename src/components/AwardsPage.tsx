@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next';
 import { useEffect } from 'react';
 import innovationFundMedal from '../../assets/brand/badges/innovation-fund-medal.png';
 import { applyAwardsSeo } from '@/lib/seo';
-import { publicPath } from '@/lib/routes';
 import { PublicDocumentLayout } from './LegalPage';
 
 // Each award shows its approved artwork unaltered and only the wording its organizer allows.
@@ -24,16 +23,7 @@ export default function AwardsPage() {
     }, [i18n.resolvedLanguage]);
 
     return (
-        <PublicDocumentLayout
-            testId="awards-page"
-            headingId="awards-heading"
-            footerLinks={
-                <>
-                    <a href={publicPath('/privacy')}>{t('navigation.privacy')}</a>
-                    <a href={publicPath('/terms')}>{t('navigation.terms')}</a>
-                </>
-            }
-        >
+        <PublicDocumentLayout testId="awards-page" headingId="awards-heading">
             <p className="privacy-eyebrow">{t('awards.eyebrow')}</p>
             <h1 id="awards-heading">{t('awards.title')}</h1>
             {awards.map((award) => (

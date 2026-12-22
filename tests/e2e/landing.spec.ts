@@ -551,13 +551,12 @@ test.describe('landing page smoke @smoke', () => {
         for (const button of await buttons.all()) {
             expect((await button.boundingBox())!.width).toBeCloseTo(width, 0);
         }
-        for (const id of ['landing-footer-community', 'landing-footer-utility']) {
-            const links = page.getByTestId(id).getByRole('link');
-            const columns = await links.evaluateAll((items) =>
-                items.map((el) => el.getBoundingClientRect().left)
-            );
-            expect(new Set(columns).size).toBe(2);
-        }
+        // Community stands beside Product and Legal.
+        const groups = page.getByRole('navigation', { name: 'Footer navigation' }).locator('> div');
+        const lefts = await groups.evaluateAll((items) => items.map((el) => el.getBoundingClientRect().left));
+        expect(lefts).toHaveLength(3);
+        expect(lefts[2]).toBe(lefts[0]);
+        expect(lefts[1]).toBeGreaterThan(lefts[0]);
     });
 
     for (const [system, userAgent, file, others] of [

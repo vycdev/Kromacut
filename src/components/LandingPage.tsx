@@ -2,12 +2,10 @@ import { Trans, useTranslation } from 'react-i18next';
 import {
     ArrowRight,
     ArrowUpRight,
-    Award,
     BookOpen,
     Check,
     ChevronDown,
     Download,
-    FileText,
     Github,
     Heart,
     ImagePlus,
@@ -20,7 +18,6 @@ import {
     Moon,
     Plus,
     Ruler,
-    ShieldCheck,
     Spool,
     Sun,
 } from 'lucide-react';
@@ -59,25 +56,23 @@ import narutoU1Finished from '../../assets/community/naruto-u1-finished.jpg';
 import innovationFundMedal from '../../assets/brand/badges/innovation-fund-medal.png';
 import redditIcon from '../assets/reddit.svg';
 import { desktopDownloads, detectDesktopSystem } from '@/lib/desktopDownloads';
-import { APP_PATH, docsPath, publicPath } from '@/lib/routes';
+import { APP_PATH, docsPath } from '@/lib/routes';
 import DropOverlay from './DropOverlay';
 import HeroPreview from './HeroPreview';
 import LanguageSetting from './LanguageSetting';
 import PhotoViewer from './PhotoViewer';
 import PrintComparison from './PrintComparison';
+import SiteFooter from './SiteFooter';
 import { usePreventFileNavigation, useWindowFileDrop } from '@/hooks/useDropzone';
 import { useStickyMobileCta } from '@/hooks/useStickyMobileCta';
 import './landing-mobile-cta.css';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useThemeMode } from '@/hooks/useThemeMode';
+import { siteLinks } from '@/lib/siteFooter';
 import type { ThemeMode } from '@/lib/theme';
 
 const links = {
-    releases: 'https://github.com/vycdev/Kromacut/releases',
-    github: 'https://github.com/vycdev/Kromacut',
-    discord: 'https://discord.gg/nU63sFMcnX',
-    reddit: 'https://www.reddit.com/r/kromacut/',
-    patreon: 'https://www.patreon.com/cw/vycdev',
+    ...siteLinks,
     snapmakerInnovationFund: 'https://www.snapmaker.com/innovation-fund',
 };
 
@@ -793,61 +788,6 @@ export default function LandingPage({ onOpenFile }: { onOpenFile: (file: File) =
         { href: docsPath('overview'), label: t('landing.docs') },
         { href: links.releases, label: t('landing.releases'), external: true },
     ];
-    const footerLinkClassName =
-        'inline-flex min-h-11 items-center gap-2 rounded-md px-1 transition-colors motion-reduce:transition-none hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:wrap-anywhere [&>svg]:shrink-0';
-    const footerGroupClassName =
-        'grid grid-cols-2 items-center gap-x-3 gap-y-0 sm:flex sm:flex-wrap sm:gap-x-6 sm:gap-y-3 lg:justify-end';
-    const footerCommunityLinks = [
-        {
-            href: docsPath('overview'),
-            label: t('landing.docs'),
-            icon: <BookOpen aria-hidden="true" className="h-4 w-4" />,
-        },
-        {
-            href: links.releases,
-            label: t('landing.releases'),
-            external: true,
-            icon: <Download aria-hidden="true" className="h-4 w-4" />,
-        },
-        {
-            href: links.github,
-            label: 'GitHub',
-            external: true,
-            icon: <Github aria-hidden="true" className="h-4 w-4" />,
-        },
-        {
-            href: links.discord,
-            label: 'Discord',
-            external: true,
-            icon: <MessageCircle aria-hidden="true" className="h-4 w-4" />,
-        },
-        {
-            href: links.patreon,
-            label: t('landing.supportKromacut'),
-            external: true,
-            icon: <Heart aria-hidden="true" className="h-4 w-4" />,
-        },
-    ];
-    const footerUtilityLinks = [
-        {
-            href: publicPath('/awards'),
-            testId: 'landing-awards-link',
-            label: t('navigation.awards'),
-            icon: <Award aria-hidden="true" className="h-4 w-4" />,
-        },
-        {
-            href: publicPath('/privacy'),
-            testId: 'landing-privacy-link',
-            label: t('landing.privacy'),
-            icon: <ShieldCheck aria-hidden="true" className="h-4 w-4" />,
-        },
-        {
-            href: publicPath('/terms'),
-            testId: 'landing-terms-link',
-            label: t('landing.terms'),
-            icon: <FileText aria-hidden="true" className="h-4 w-4" />,
-        },
-    ];
 
     return (
         <main
@@ -1477,58 +1417,7 @@ export default function LandingPage({ onOpenFile }: { onOpenFile: (file: File) =
                 </div>
             </section>
 
-            <footer className="mx-auto grid max-w-7xl gap-8 px-5 py-10 sm:px-8 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:gap-x-12 lg:px-10">
-                <div>
-                    <a
-                        href={APP_PATH}
-                        className="inline-flex min-h-11 items-center gap-3 font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                        <img src={logo} alt="" className="h-8 w-auto" /> Kromacut
-                    </a>
-                    <p className="mt-3 max-w-sm text-sm leading-6 text-muted-foreground">
-                        {t('landing.openSourceToolsForTurningImagesIntoColorLayered3D')}
-                    </p>
-                </div>
-                <nav
-                    aria-label={t('landing.footerNavigation')}
-                    className="flex min-w-0 flex-col gap-2 text-sm text-muted-foreground sm:gap-3"
-                >
-                    <div
-                        data-testid="landing-footer-community"
-                        className={`${footerGroupClassName} max-sm:[&>a:last-child]:col-span-2`}
-                    >
-                        {footerCommunityLinks.map((item) => (
-                            <a
-                                key={item.href}
-                                href={item.href}
-                                target={item.external ? '_blank' : undefined}
-                                rel={item.external ? 'noopener noreferrer' : undefined}
-                                className={footerLinkClassName}
-                            >
-                                {item.icon}
-                                {item.label}
-                            </a>
-                        ))}
-                    </div>
-                    <div
-                        data-testid="landing-footer-utility"
-                        className={`${footerGroupClassName} max-sm:border-t max-sm:pt-2 max-sm:[&_button]:h-auto max-sm:[&_button]:py-0.5 max-sm:[&_button>span]:whitespace-normal max-sm:[&_button>span]:wrap-anywhere max-sm:[&_button>span]:text-left`}
-                    >
-                        {footerUtilityLinks.map((item) => (
-                            <a
-                                key={item.href}
-                                href={item.href}
-                                data-testid={item.testId}
-                                className={footerLinkClassName}
-                            >
-                                {item.icon}
-                                {item.label}
-                            </a>
-                        ))}
-                        <LanguageSetting compact />
-                    </div>
-                </nav>
-            </footer>
+            <SiteFooter />
             {fileDragOver && <DropOverlay />}
             {showStickyCta && (
                 <div
