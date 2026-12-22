@@ -637,8 +637,11 @@ function App(): React.ReactElement | null {
     const [instructionsRequest, setInstructionsRequest] = useState(0);
     const showInstructions = useCallback(() => {
         setDownloadNote(null);
+        // The settings that hold them are hidden in full screen, and behind Results on phones.
+        setModelFullScreen(false);
+        if (phone) setPreviewView('model');
         setInstructionsRequest((n) => n + 1);
-    }, []);
+    }, [phone]);
     // A rebuild, or a build that fails, must not keep the last build's numbers.
     const handleBuildStarted = useCallback(() => {
         setBuiltFillerSummary(null);
