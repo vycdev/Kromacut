@@ -285,6 +285,7 @@
         "exitFullScreen": "全画面表示を終了",
         "previousLayer": "1レイヤー戻る",
         "nextLayer": "1レイヤー進む",
+        "singleLayer": "1レイヤーだけ表示",
         "enlargeImage": "2D画像を拡大",
         "closeImage": "2D画像を閉じる"
     },

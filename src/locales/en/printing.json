@@ -287,6 +287,7 @@
         "exitFullScreen": "Exit full screen",
         "previousLayer": "One layer back",
         "nextLayer": "One layer forward",
+        "singleLayer": "Show one layer at a time",
         "enlargeImage": "Enlarge 2D image",
         "closeImage": "Close 2D image"
     },

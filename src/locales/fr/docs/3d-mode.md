@@ -173,7 +173,7 @@ Le mode de vue et le choix simulé/physique sont mémorisés. **Couleurs de l’
 
 ## Aperçu des couches
 
-Déplacez les poignées inférieure et supérieure de la barre du bas pour isoler une plage de hauteurs. Les positions s’alignent sur la grille de couches. Survolez les segments de matériau pour les informations de départ ou de changement. **Lire les couches** empile l’impression couche par couche, et la barre indique la couche actuelle et son filament. Les nombres sous la barre sont les couches où le filament change. Les flèches à côté de la lecture avancent ou reculent d’une couche. Le nombre à côté est la vitesse de lecture : 1×, 2× ou 4×.
+Déplacez les poignées inférieure et supérieure de la barre du bas pour isoler une plage de hauteurs. Les positions s’alignent sur la grille de couches. Survolez les segments de matériau pour les informations de départ ou de changement. **Lire les couches** empile l’impression couche par couche, et la barre indique la couche actuelle et son filament. Les nombres sous la barre sont les couches où le filament change. Les flèches à côté de la lecture avancent ou reculent d’une couche. Le nombre à côté est la vitesse de lecture : 1×, 2× ou 4×. **Afficher une seule couche**, au bout de la barre, masque toutes les autres ; la lecture, les flèches et les poignées les parcourent alors.
 
 Placez le focus sur une poignée et utilisez les flèches pour avancer d’une couche imprimée. Maj+flèche ou Page précédente/suivante déplace de dix couches ; Début/Fin rejoint une limite. Les poignées ne peuvent pas se croiser.
 

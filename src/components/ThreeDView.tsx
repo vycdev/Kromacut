@@ -78,6 +78,7 @@ import {
     Box,
     ChevronLeft,
     ChevronRight,
+    createLucideIcon,
     Maximize,
     Maximize2,
     Minimize2,
@@ -174,6 +175,12 @@ interface LayerPreviewSegment {
 const VIEW_BTN = 'h-8 w-8 border-border bg-card shadow-sm hover:border-border hover:bg-muted';
 const STEP_BTN =
     'h-8 w-7 bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground';
+/** One solid layer, with the ones above and below it faint. */
+const SingleLayerIcon = createLucideIcon('single-layer', [
+    ['path', { d: 'M12 7.5 21 12l-9 4.5L3 12z', fill: 'currentColor', key: 'layer' }],
+    ['path', { d: 'm4 7.5 8-4 8 4', opacity: '0.45', key: 'above' }],
+    ['path', { d: 'm4 16.5 8 4 8-4', opacity: '0.45', key: 'below' }],
+]);
 const LAYER_PREVIEW_THUMB_SIZE_PX = 16;
 
 function heightToPercent(height: number, maxHeight: number) {
@@ -742,6 +749,22 @@ export default function ThreeDView({
     const topLayer = flatPreviewIndex(previewHeight ?? maxModelHeight);
     const bottomLayer = flatPreviewIndex(previewMinHeight) + 1;
 
+    // Shows only the layer the upper cutoff is on: the lower cutoff follows right below it.
+    const [singleLayer, setSingleLayer] = useState(false);
+    if (singleLayer && !modelReady) setSingleLayer(false);
+    const lowestTopLayer = singleLayer ? 1 : bottomLayer;
+    const showTopLayer = (layer: number) => {
+        const top = Math.max(lowestTopLayer, Math.min(layerCount, layer));
+        if (singleLayer) setPreviewMinHeight(flatPreviewHeights[top - 1]);
+        setPreviewHeight(flatPreviewHeights[top]);
+    };
+    const toggleSingleLayer = () => {
+        const top = Math.max(1, topLayer);
+        setPreviewMinHeight(singleLayer ? 0 : flatPreviewHeights[top - 1]);
+        setPreviewHeight(flatPreviewHeights[top]);
+        setSingleLayer(!singleLayer);
+    };
+
     // Play raises the top cutoff one printed layer at a time, as the printer would.
     const [playingLayers, setPlayingLayers] = useState(false);
     const [playSpeed, setPlaySpeed] = useState(loadPlaySpeed);
@@ -752,22 +775,22 @@ export default function ThreeDView({
         const { ms, layers } = layerPlayTick(layerCount, playSpeed);
         const timer = window.setTimeout(() => {
             if (topLayer >= layerCount) setPlayingLayers(false);
-            else setPreviewHeight(flatPreviewHeights[Math.min(layerCount, topLayer + layers)]);
+            else {
+                const next = Math.min(layerCount, topLayer + layers);
+                if (singleLayer) setPreviewMinHeight(flatPreviewHeights[next - 1]);
+                setPreviewHeight(flatPreviewHeights[next]);
+            }
         }, ms);
         return () => window.clearTimeout(timer);
-    }, [playingLayers, playSpeed, topLayer, layerCount, flatPreviewHeights]);
+    }, [playingLayers, playSpeed, singleLayer, topLayer, layerCount, flatPreviewHeights]);
     const toggleLayerPlayback = () => {
         // At the top, start over from the lowest layer shown.
-        if (!playingLayers && topLayer >= layerCount) {
-            setPreviewHeight(flatPreviewHeights[Math.min(bottomLayer, layerCount)]);
-        }
+        if (!playingLayers && topLayer >= layerCount) showTopLayer(lowestTopLayer);
         setPlayingLayers(!playingLayers);
     };
     const stepTopLayer = (step: -1 | 1) => {
         setPlayingLayers(false);
-        setPreviewHeight(
-            flatPreviewHeights[Math.max(bottomLayer, Math.min(layerCount, topLayer + step))]
-        );
+        showTopLayer(topLayer + step);
     };
 
     useModelShortcuts({
@@ -869,6 +892,12 @@ export default function ThreeDView({
         const high = slabLayout
             ? (flatPreviewHeights[value[1]] ?? maxModelHeight)
             : snapPreviewHeight(value[1] ?? maxModelHeight);
+        if (singleLayer) {
+            // Either handle moves the layer.
+            const upper = flatPreviewIndex(high);
+            showTopLayer(upper === topLayer ? flatPreviewIndex(low) + 1 : upper);
+            return;
+        }
         setPreviewMinHeight(Math.min(low, high));
         setPreviewHeight(Math.max(low, high));
     };
@@ -893,6 +922,10 @@ export default function ThreeDView({
                   : flatPreviewIndex(current) + (decreasing ? -page : page);
         const next =
             flatPreviewHeights[Math.max(0, Math.min(flatPreviewHeights.length - 1, index))];
+        if (singleLayer) {
+            showTopLayer(upper ? index : index + 1);
+            return;
+        }
         if (upper) setPreviewHeight(Math.max(previewMinHeight, next));
         else setPreviewMinHeight(Math.min(previewHeight ?? maxModelHeight, next));
     };
@@ -1521,7 +1554,7 @@ export default function ThreeDView({
                                 variant="ghost"
                                 size="icon"
                                 onClick={() => stepTopLayer(-1)}
-                                disabled={!canPlayLayers || topLayer <= bottomLayer}
+                                disabled={!canPlayLayers || topLayer <= lowestTopLayer}
                                 title={t('threeDView.previousLayer')}
                                 aria-label={t('threeDView.previousLayer')}
                                 aria-keyshortcuts="ArrowLeft"
@@ -1852,6 +1885,24 @@ export default function ThreeDView({
                                 }))}
                             />
                         </div>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={toggleSingleLayer}
+                            disabled={!canPlayLayers}
+                            aria-pressed={singleLayer}
+                            title={t('threeDView.singleLayer')}
+                            aria-label={t('threeDView.singleLayer')}
+                            data-testid="layer-preview-single"
+                            className={cn(
+                                STEP_BTN,
+                                '-mr-1.5 w-8 shrink-0',
+                                singleLayer && 'bg-muted text-foreground'
+                            )}
+                        >
+                            <SingleLayerIcon aria-hidden />
+                        </Button>
                     </div>
                 </div>
             )}

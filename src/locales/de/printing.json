@@ -287,6 +287,7 @@
     "exitFullScreen": "Vollbild beenden",
     "previousLayer": "Eine Schicht zurück",
     "nextLayer": "Eine Schicht vor",
+    "singleLayer": "Nur eine Schicht zeigen",
     "enlargeImage": "2D-Bild vergrößern",
     "closeImage": "2D-Bild schließen"
   },

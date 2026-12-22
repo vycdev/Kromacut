@@ -237,6 +237,26 @@ test('@smoke the 3D view jumps, steps, enlarges the image, saves a picture and f
     await expect(layer).toHaveText(before);
     await expect(page.getByTestId('layer-preview-swap').first()).toBeVisible();
 
+    // One layer at a time: both handles stay around the layer the arrows step through.
+    const range = () =>
+        page
+            .getByTestId('layer-preview-range')
+            .getByRole('slider')
+            .evaluateAll((thumbs) => thumbs.map((x) => Number(x.getAttribute('aria-valuenow'))));
+    const [, topHeight] = await range();
+    const single = page.getByTestId('layer-preview-single');
+    await single.click();
+    await expect(single).toHaveAttribute('aria-pressed', 'true');
+    const [lastBottom] = await range();
+    expect(lastBottom).toBeGreaterThan(0);
+    await view('One layer back').click();
+    await expect.poll(async () => (await range())[1]).toBeCloseTo(lastBottom, 5);
+    await expect(layer).not.toHaveText(before);
+    await forward.click();
+    await expect(layer).toHaveText(before);
+    await single.click();
+    await expect.poll(range).toEqual([0, topHeight]);
+
     // The same from the keyboard. A button clicked before keeps the focus, but Space plays.
     await page.keyboard.press('3');
     await expect(view('Front')).toHaveAttribute('aria-pressed', 'true');
