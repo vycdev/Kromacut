@@ -144,6 +144,7 @@
         "resetResizePercentage": "Reset resize percentage",
         "scale": "Scale",
         "resizePercentage": "Resize percentage",
+        "quickSizes": "Quick sizes",
         "noImage": "No image",
         "afterResize": "After resize",
         "resizing": "Resizing...",

@@ -144,6 +144,7 @@
         "resetResizePercentage": "縮小率をリセット",
         "scale": "倍率",
         "resizePercentage": "縮小率",
+        "quickSizes": "サイズのショートカット",
         "noImage": "画像なし",
         "afterResize": "変更後",
         "resizing": "サイズ変更中…",

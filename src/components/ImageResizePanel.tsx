@@ -8,6 +8,7 @@ import { Slider } from '@/components/ui/slider';
 import { UnitInput } from '@/components/ui/unit-input';
 import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
 import { Check, Loader } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import type { ImageDimensions } from '../types/workspace';
 import {
     calculateImageResizeDimensions,
@@ -26,6 +27,8 @@ interface Props {
     disabled?: boolean;
     onApply: (size: { width: number; height: number }, mode: ResizeMode) => Promise<void> | void;
 }
+
+const QUICK_PERCENTS = [25, 50, 75];
 
 /** A pixel field for one side. A size in range counts while typing; leaving the field clamps it. */
 function SideField({
@@ -173,8 +176,8 @@ export const ImageResizePanel: React.FC<Props> = ({
         >
             <div className="space-y-4">
                 <div className="space-y-3">
-                    <div className="flex justify-between items-center gap-2">
-                        <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <div className="mr-auto flex items-center gap-1.5">
                             <Label htmlFor="image-resize-percent-slider" className="font-medium">
                                 {t('imageResizePanel.scale')}
                             </Label>
@@ -189,7 +192,33 @@ export const ImageResizePanel: React.FC<Props> = ({
                                 ))}
                             </InfoTip>
                         </div>
-                        <span className="py-1 text-[13px] font-semibold tabular-nums">
+                        <div
+                            className="flex gap-1"
+                            role="group"
+                            aria-label={t('imageResizePanel.quickSizes')}
+                        >
+                            {QUICK_PERCENTS.map((value) => (
+                                <Button
+                                    key={value}
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    className={cn(
+                                        'h-6 px-2 text-xs tabular-nums',
+                                        percent === value &&
+                                            'border-primary bg-primary/10 text-primary'
+                                    )}
+                                    aria-pressed={percent === value}
+                                    disabled={working || !imageDimensions}
+                                    onClick={() => commitPercent(value)}
+                                    data-testid={`image-resize-quick-${value}`}
+                                >
+                                    {value}%
+                                </Button>
+                            ))}
+                        </div>
+                        {/* Wide enough for every value, so the buttons stay in place. */}
+                        <span className="min-w-12 py-1 text-right text-[13px] font-semibold tabular-nums">
                             {/* A typed size can land between two whole percents. */}
                             {percent.toLocaleString(i18n.resolvedLanguage, {
                                 maximumFractionDigits: 1,
