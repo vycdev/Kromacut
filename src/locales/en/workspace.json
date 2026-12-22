@@ -319,7 +319,9 @@
     },
     "modeTabs": {
         "2d": "2D",
-        "3d": "3D"
+        "3d": "3D",
+        "image": "2D image",
+        "model": "3D model"
     },
     "progressOverlay": {
         "elapsed": "Elapsed",
@@ -330,10 +332,6 @@
         "stepProgress": "{{title}}: {{step}}",
         "estimating": "estimating",
         "finishing": "finishing"
-    },
-    "printUnlockEffect": {
-        "multiPlateOnline": "MULTI-PLATE ONLINE",
-        "experimentalFeature": "experimental feature"
     },
     "adjustments": {
         "exposure": "Exposure",
@@ -363,11 +361,23 @@
         "cancelled": "Sorting cancelled. Sortable item \"{{item}}\" returned to position {{position}} of {{total}}.",
         "instructionsVertical": "To pick up a sortable item, press space or enter. While dragging, use the up and down keys to move the item. Press space or enter again to drop the item in its new position, or press escape to cancel."
     },
+    "dropOverlay": {
+        "title": "Drop to open",
+        "description": "An image, a project or a filament profile"
+    },
     "startScreen": {
         "title": "Drop an image to start",
         "description": "PNG, JPG, WebP or any image your browser opens. It stays on this device.",
         "chooseImage": "Choose image",
-        "trySample": "Try a sample"
+        "trySample": "Try a sample",
+        "paste": "or paste one with <kbd>{{keys}}</kbd>",
+        "steps": "What comes next",
+        "reduce": "Reduce colors",
+        "reduceHint": "Pick how many",
+        "filaments": "Choose filaments",
+        "filamentsHint": "The ones you own",
+        "download": "Download",
+        "downloadHint": "Print it in your slicer"
     },
     "borderTool": {
         "title": "Border",
@@ -440,6 +450,7 @@
     "project": {
         "title": "Project",
         "name": "Project name",
+        "new": "New project",
         "save": "Save project",
         "open": "Open project",
         "busy": "Working…",
@@ -452,7 +463,7 @@
         "replace": "This replaces the current session. Save it first to keep it.",
         "cancel": "Cancel",
         "unsavedTitle": "Save this project first?",
-        "unsavedDescription": "A new image starts a new project with its own undo history. Save the current project to keep its image, settings and undo steps.",
+        "unsavedDescription": "This starts a new project. Save the current one to keep its image, settings and undo steps.",
         "unsavedSave": "Save project…",
         "unsavedDiscard": "Don't save",
         "unsavedCannotSave": "The project can't be saved right now, for example while cropping, building the 3D model or checking another image. Cancel to finish that first, or continue without saving.",

@@ -46,7 +46,7 @@ Ca să verifici dacă liniile subțiri și zonele mici sunt suficient de late pe
 
 ## Activează modul 3D
 
-Apasă **3D**. Stabilește întâi parametrii de bază ai imprimării:
+Apasă **Model 3D**. Stabilește întâi parametrii de bază ai imprimării:
 
 - **Dimensiunea pixelului** controlează lățimea și adâncimea fizică a fiecărui pixel al imaginii.
 - **Înălțimea stratului** trebuie să coincidă cu înălțimea pe care intenționezi să o folosești în slicer.

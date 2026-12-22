@@ -11,10 +11,16 @@ All notable changes to Kromacut are documented in this file.
 - **2D image beside the model.** A small picture of the edited image sits next to the 3D model for comparison. It can be hidden, and starts hidden on phones.
 - **Zoom controls.** The 2D canvas has zoom buttons, a percentage and **Fit image in view**. Touch screens zoom by pinching.
 - **Search in the guides.** Search all guides in the current language and jump to the matching section.
+- **More ways to start.** Paste an image with Ctrl+V (⌘V on a Mac), open a project from the start screen, or drop an image, project or filament profile anywhere in the window, in 2D and 3D. The start screen shows the three steps that follow, and phones show only the start card until there is an image. **New project** in the project menu starts over without an image. The header has a **Guides** button.
+- **Landing page.** The hero shows today's 3D preview building up layer by layer, once, and stays still with reduced motion. The four steps have new pictures. New sections cover multi-head printers and common questions, and **Made something with Kromacut?** links to Discord, Reddit and GitHub.
 
 ### Changed
 
 - **Project title.** The project's name now sits in the header, or above the controls on phones, with a menu to save, open and rename it. A blue dot marks unsaved image edits. Ctrl+S and Ctrl+O (⌘S and ⌘O on a Mac) save and open projects. New projects are called Untitled.
+- **Unsaved 3D settings.** Changed filaments and print settings now mark the project unsaved too, and Kromacut asks about saving them before a new project starts.
+- **Clearer surfaces.** The light theme has a grey canvas behind images and models, and the dark theme has brighter cards with visible edges. On phones, dialogs slide up from the bottom. The mode switch reads **2D image** and **3D model**, with icons.
+- **Settings order.** Options come first and links last. The unfinished **Multi-plate mode** switch is gone.
+- **Overview guide.** The main workflow is shown as five picture cards that open their guides. On phones, the landing page shows one **Open Kromacut** button at a time.
 - **Download after a build.** Once a model is built, **Download 3MF** becomes the main button, with **Rebuild** beside it. Changing a setting brings **Build 3D model** back.
 - **Shorter Adjustments.** Each slider sits on one line with its name and value. Narrow sidebars keep two lines.
 - **Results.** The note about Enhanced color matching has a **Turn on** button. A source shared by every color is shown once instead of on every row.

@@ -26,6 +26,7 @@
         "backToApp": "Back to app",
         "home": "Kromacut home",
         "backHome": "Back to Kromacut home",
+        "guides": "Guides",
         "loading": "Loading Kromacut"
     },
     "settings": {
@@ -50,9 +51,6 @@
         "slicerChange": "Change…",
         "slicerForget": "Forget",
         "experimental": "Experimental",
-        "multiPlate": "Multi-plate mode",
-        "multiPlateDescription": "Unfinished multi-plate workflow. No effect yet; may change or break.",
-        "multiPlateEnable": "Enable experimental multi-plate mode",
         "wasm": "WebAssembly acceleration",
         "wasmDescription": "Runs Dedither and color reduction (Apply in Quantization settings) with faster WebAssembly kernels. Results are identical; if they cannot load, the standard version runs.",
         "wasmEnable": "Enable experimental WebAssembly acceleration"

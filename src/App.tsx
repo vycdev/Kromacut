@@ -49,7 +49,8 @@ import { NozzlePreviewPanel } from './components/NozzlePreviewPanel';
 import { ImageResizePanel } from './components/ImageResizePanel';
 import { ADJUSTMENT_DEFAULTS } from './lib/applyAdjustments';
 import { SLIDER_DEFS } from './lib/sliderDefs';
-import ProjectMenu from './components/ProjectMenu';
+import ProjectMenu, { type ProjectMenuHandle } from './components/ProjectMenu';
+import DropOverlay from './components/DropOverlay';
 import { useMediaQuery } from './hooks/useMediaQuery';
 import { useProjectWorkspace } from './hooks/useProjectWorkspace';
 import { useProjectHistory, type HistoryNotice } from './hooks/useProjectHistory';
@@ -76,7 +77,9 @@ import { selectedPaletteColors } from './lib/paletteSelection';
 import { Header } from './components/Header';
 import { ModeTabs } from './components/ModeTabs';
 import { PreviewActions } from './components/PreviewActions';
-import { useDropzone, usePreventFileNavigation } from './hooks/useDropzone';
+import { useImagePaste, usePreventFileNavigation, useWindowFileDrop } from './hooks/useDropzone';
+import { kromacutDataFileKind } from './lib/imageFile';
+import type { DesktopFileRequest } from './lib/desktopFileInbox';
 import { exportBuiltModel3mf, exportBuiltModelStl } from './lib/modelExport';
 import { export3mfOptionsFromState, modelBuildSettingsFromState } from './lib/headlessBuild';
 import {
@@ -119,8 +122,6 @@ import { applyAppSeo } from './lib/seo';
 import { appPath, isDocsRoute, markLaunched } from './lib/routes';
 import { isTauri } from '@tauri-apps/api/core';
 import { prewarmAutoPaintProfiles } from './lib/profileManager';
-import PrintUnlockEffect from './components/PrintUnlockEffect';
-import { getMultiPlateEnabled, subscribeToMultiPlateEnabled } from './lib/experimentalFeatures';
 import {
     AlertDialog,
     AlertDialogContent,
@@ -156,33 +157,12 @@ const BUILD_START_PROGRESS = {
 function App(): React.ReactElement | null {
     const { t } = useTranslation('common');
     const toolPath = appPath(isTauri());
-    // Multi-plate mode (issue #35) is still a stub. Per the plan, the flow diverges
-    // at *image upload*, not at app start — so until an image is uploaded the app
-    // must look and behave exactly like today. The experimental "Multi-plate mode"
-    // toggle in Settings arms the flag; the future upload decider will read it (via
-    // `getMultiPlateEnabled()`) inside the upload path to fork into multi-plate
-    // handling. The toggle persists (localStorage) like the other settings. Flipping
-    // it on plays a one-shot 3D-print flourish as feedback, then hands straight back
-    // to the untouched single-image UI; a persisted-on flag on a fresh load does not
-    // replay the flourish, so App only reacts to off→on transitions.
-    const multiPlateEnabledRef = useRef(getMultiPlateEnabled());
-    const [printing, setPrinting] = useState(false);
     const [starPromptOpen, setStarPromptOpen] = useState(false);
     const notifications = useNotificationPreference();
     const handleModelExported = useCallback(() => {
         if (claimStarPrompt()) setStarPromptOpen(true);
     }, []);
 
-    useEffect(() => {
-        return subscribeToMultiPlateEnabled((enabled) => {
-            if (enabled && !multiPlateEnabledRef.current) setPrinting(true); // flourish only on off→on
-            multiPlateEnabledRef.current = enabled;
-        });
-    }, []);
-
-    const handleEffectDone = useCallback(() => setPrinting(false), []);
-
-    // dropzone state managed by hook below
     const [finalColors, setFinalColors] = useState<number>(16);
     const [algorithm, setAlgorithm] = useState<string>('kmeans');
     // "Keep detail" for fixed palettes. Session state like Algorithm and Number of Colors.
@@ -209,7 +189,19 @@ function App(): React.ReactElement | null {
     const [profileRenameOpen, setProfileRenameOpen] = useState(false);
     const [filamentEditing, setFilamentEditing] = useState(false);
     const [thresholdEditorOpen, setThresholdEditorOpen] = useState(false);
-    const { file: queuedDesktopFile, finish: finishDesktopFile } = useDesktopFileOpen();
+    const { file: openedDesktopFile, finish: finishOpenedDesktopFile } = useDesktopFileOpen();
+    // A filament profile dropped on the window imports like one opened from the desktop. Its ID is
+    // negative, so it never matches one of the desktop queue's.
+    const [droppedProfile, setDroppedProfile] = useState<DesktopFileRequest | null>(null);
+    const droppedProfiles = useRef(0);
+    const queuedDesktopFile = openedDesktopFile ?? droppedProfile;
+    const finishDesktopFile = useCallback(
+        (id: number) => {
+            if (id < 0) setDroppedProfile((file) => (file?.id === id ? null : file));
+            else finishOpenedDesktopFile(id);
+        },
+        [finishOpenedDesktopFile]
+    );
     const editorModalOpen =
         paletteEditorOpen ||
         calibrationDialogOpen ||
@@ -293,7 +285,6 @@ function App(): React.ReactElement | null {
     });
     const { undo, redo } = projectHistory;
     const replayingHistory = projectHistory.replayProgress !== null;
-    const unsavedProject = useUnsavedProject(imageSrc, past, future, editCount);
     const { recovering: recoveringImage } = useImageSessionRecovery({
         imageSrc,
         past,
@@ -388,6 +379,7 @@ function App(): React.ReactElement | null {
     adjustmentsEpochRef.current = adjustmentsEpoch;
     // UI mode toggles (2D / 3D) - UI only for now
     const [mode, setMode] = useState<'2d' | '3d'>('2d');
+    const showStartScreen = awaitingImage && mode === '2d';
     const [hasMountedThreeDControls, setHasMountedThreeDControls] = useState(false);
     const [, startThreeDControlsTransition] = useTransition();
     const cancelThreeDMountRef = useRef<CancelDeferredWork | null>(null);
@@ -495,6 +487,16 @@ function App(): React.ReactElement | null {
         persistPrintSettings: hasMountedThreeDControls && !projectPrintSettings,
     });
     const buildSettings = buildSettingsStore.settings;
+    const unsavedProject = useUnsavedProject(
+        {
+            imageSrc,
+            past,
+            future,
+            settings: buildSettings,
+            startupFilaments: buildSettingsStore.startupFilaments,
+        },
+        editCount
+    );
 
     // 3D printing shared state
     const {
@@ -668,14 +670,21 @@ function App(): React.ReactElement | null {
     // Escape leaves crop like it closes the Border and Round edges tools.
     useEscapeKey(isCropMode, imageActions.cancelCrop);
     const { handleFiles, applyQuantize } = imageActions;
-    // A new image or the sample starts a new project. With unsaved changes, it waits until the
-    // user saves or discards them.
-    type NewImage = { kind: 'file'; file: File } | { kind: 'sample' };
+    // A new image, the sample or New project starts a new project. With unsaved changes, it waits
+    // until the user saves or discards them.
+    type NewImage = { kind: 'file'; file: File } | { kind: 'sample' } | { kind: 'empty' };
     const [pendingNewImage, setPendingNewImage] = useState<NewImage | null>(null);
     const [savingBeforeNewImage, setSavingBeforeNewImage] = useState(false);
     const startNewImage = (next: NewImage) => {
         if (next.kind === 'file') {
             void handleFiles(next.file);
+            return;
+        }
+        if (next.kind === 'empty') {
+            if (!imageActions.startEmptyProject()) return;
+            project.setName('');
+            setFocusStartScreen(true);
+            handleModeChange('2d');
             return;
         }
         // A file still being checked wins over the sample.
@@ -766,6 +775,7 @@ function App(): React.ReactElement | null {
         },
         commit: (settings, src, canvas, file, history) => {
             const steps = projectHistory.adoptHistory(history, src);
+            const openedSettings = createBuildSettings(settings.working3D, settings.print);
             try {
                 restoreProjectPalettes(settings.quantize.paletteIds, settings.quantize.palettes);
                 setAlgorithm(settings.quantize.algorithm);
@@ -780,9 +790,7 @@ function App(): React.ReactElement | null {
                 handleModeChange('2d');
                 setHasMountedThreeDControls(false);
                 setProjectPrintSettings(settings.print);
-                buildSettingsStore.actions.replace(
-                    createBuildSettings(settings.working3D, settings.print)
-                );
+                buildSettingsStore.actions.replace(openedSettings);
                 resetBuild();
                 prepareImageCanvas(src, canvas, file);
                 invalidate();
@@ -792,7 +800,12 @@ function App(): React.ReactElement | null {
             }
             replaceWorkspaceImage(src, steps.past, steps.future);
             steps.commit();
-            unsavedProject.markReplaced(src, steps.past.length, steps.future.length);
+            unsavedProject.markReplaced(
+                src,
+                steps.past.length,
+                steps.future.length,
+                openedSettings
+            );
         },
     });
     useEffect(() => {
@@ -970,13 +983,38 @@ function App(): React.ReactElement | null {
         setShapeEdgeTool(nextTool);
     };
 
-    // Quantize and dedither commit their result through image history, which cancels a
-    // pending import, so refuse new imports until they finish rather than drop one silently.
-    usePreventFileNavigation();
-    const dropzone = useDropzone({
-        enabled: mode === '2d' && !imageEditBusy,
-        onFile: (file) => void requestNewImage({ kind: 'file', file }),
+    const projectMenuRef = useRef<ProjectMenuHandle>(null);
+    // A dropped project waits for whatever still holds the workspace, such as a leaving crop.
+    const [droppedProject, setDroppedProject] = useState<File | null>(null);
+    useEffect(() => {
+        if (!droppedProject || projectBlocked) return;
+        setDroppedProject(null);
+        projectMenuRef.current?.openFile(droppedProject);
+    }, [droppedProject, projectBlocked]);
+    /** An image from outside the workspace; it opens in 2D, where import progress and errors show. */
+    const openImageFile = (file: File) => {
+        if (mode !== '2d') handleModeChange('2d');
+        void requestNewImage({ kind: 'file', file });
+    };
+    const openDroppedFile = async (file: File) => {
+        const kind = kromacutDataFileKind(file.name);
+        if (kind !== 'project' && kind !== 'profile') return openImageFile(file);
+        if (isCropMode) imageActions.cancelCrop();
+        if (kind === 'project') return setDroppedProject(file);
+        const id = -++droppedProfiles.current;
+        const content = await file.text().catch(() => null);
+        setDroppedProfile({ id, name: file.name, kind, content, error: null });
+    };
+    // Quantize and dedither commit their result through image history, which cancels a pending
+    // import, and a build or export still reads the current image, so refuse files until they
+    // finish rather than drop one silently.
+    const filesEnabled = !docsOpen && !imageEditBusy && !threeDBuildBusy && !exportingSTL;
+    const fileDragOver = useWindowFileDrop({
+        enabled: filesEnabled,
+        onFile: (file) => void openDroppedFile(file),
     });
+    useImagePaste({ enabled: filesEnabled, onFile: openImageFile });
+    usePreventFileNavigation();
     const {
         onExportImage,
         onExportStl,
@@ -1018,6 +1056,7 @@ function App(): React.ReactElement | null {
     const phone = useMediaQuery('(max-width: 639.98px)');
     const projectMenu = (
         <ProjectMenu
+            ref={projectMenuRef}
             placement={phone ? 'sidebar' : 'header'}
             disabled={projectBlocked}
             shortcuts={!docsOpen}
@@ -1025,6 +1064,7 @@ function App(): React.ReactElement | null {
             unsaved={unsavedProject.unsaved}
             name={project.name}
             onNameChange={project.setName}
+            onNew={() => void requestNewImage({ kind: 'empty' })}
             onSave={saveProject}
             onRestore={project.restore}
         />
@@ -1162,8 +1202,14 @@ function App(): React.ReactElement | null {
                     className={`${docsOpen ? 'hidden' : 'flex'} flex-1 min-h-0 w-full`}
                     ref={layoutRef}
                 >
-                    <ResizableSplitter defaultSize={30} minSize={20} maxSize={50}>
-                        <aside className="h-full w-full bg-card border-r border-border flex flex-col min-h-0">
+                    <ResizableSplitter
+                        defaultSize={30}
+                        minSize={20}
+                        maxSize={50}
+                        // On phones the start card needs the room the hidden controls would keep.
+                        className={showStartScreen ? 'max-sm:[&>:first-child]:min-h-0' : ''}
+                    >
+                        <aside className="h-full w-full bg-sidebar border-r border-border flex flex-col min-h-0">
                             <div className="hidden border-b border-border p-4 pr-[25px] sm:block">
                                 {modeTabs}
                             </div>
@@ -1186,11 +1232,7 @@ function App(): React.ReactElement | null {
                                         // Allow choosing this same source again after
                                         // cropping, resizing, or other image edits.
                                         e.currentTarget.value = '';
-                                        if (!file) return;
-                                        // A file chosen from 3D opens in 2D, where import
-                                        // progress and errors show.
-                                        if (mode !== '2d') handleModeChange('2d');
-                                        void requestNewImage({ kind: 'file', file });
+                                        if (file) openImageFile(file);
                                     }}
                                     className="hidden-file-input"
                                 />
@@ -1200,7 +1242,8 @@ function App(): React.ReactElement | null {
                                         and out of the Tab order, so focus goes to Choose image.
                                         Quantization settings stays usable for managing palettes. */}
                                         <fieldset
-                                            className="space-y-4 min-w-0"
+                                            // Phones show only the start card until then.
+                                            className={`space-y-4 min-w-0 ${awaitingImage ? 'max-sm:hidden' : ''}`}
                                             disabled={imageEditBusy}
                                         >
                                             <div className={needsImage} inert={awaitingImage}>
@@ -1400,16 +1443,14 @@ function App(): React.ReactElement | null {
                             </div>
                         </aside>
                         <main
-                            className="relative h-full w-full bg-background flex flex-col min-h-0 max-sm:h-auto"
+                            className="relative h-full w-full bg-canvas flex flex-col min-h-0 max-sm:h-auto"
                             data-testid="image-dropzone"
                             aria-busy={isImporting}
-                            onDrop={dropzone.onDrop}
-                            onDragOver={dropzone.onDragOver}
-                            onDragLeave={dropzone.onDragLeave}
                         >
                             <div
                                 // Keep the phone preview the same height when tool settings open below it.
-                                className={`flex-1 relative min-h-0 w-full max-sm:h-[45dvh] max-sm:flex-none ${dropzone.dragOver ? 'bg-primary/20' : ''} ${mode === '2d' && (imageSrc || recoveringImage) ? 'max-sm:pt-[49px]' : ''}`}
+                                // The start card has its own height; an empty canvas would push it down.
+                                className={`flex-1 relative min-h-0 w-full max-sm:flex-none ${showStartScreen ? 'max-sm:[&>[data-testid=canvas-preview]]:hidden' : 'max-sm:h-[45dvh]'} ${mode === '2d' && !awaitingImage ? 'max-sm:pt-[49px]' : ''}`}
                             >
                                 {mode === '3d' && !hasMountedThreeDControls && (
                                     <ProgressOverlay
@@ -1458,13 +1499,16 @@ function App(): React.ReactElement | null {
                                             captionPlacement={shapeEdgeTool ? 'bottom' : 'top'}
                                         />
                                         {/* Hidden while a stored session is restored, so it never flashes. */}
-                                        {!imageSrc && !recoveringImage && (
+                                        {showStartScreen && (
                                             <ImageStartScreen
-                                                dragOver={dropzone.dragOver}
                                                 disabled={processingActive || isImporting}
+                                                openProjectDisabled={projectBlocked}
                                                 onChooseImage={() => inputRef.current?.click()}
                                                 onTrySample={() =>
                                                     void requestNewImage({ kind: 'sample' })
+                                                }
+                                                onOpenProject={() =>
+                                                    projectMenuRef.current?.pickFile()
                                                 }
                                                 focusOnMount={focusStartScreen}
                                                 onFocused={() => setFocusStartScreen(false)}
@@ -1754,6 +1798,7 @@ function App(): React.ReactElement | null {
                     {/* Update checker for Tauri desktop app */}
                     <UpdateChecker />
                 </div>
+                {fileDragOver && <DropOverlay />}
                 {pendingNewImage && (
                     <UnsavedProjectDialog
                         busy={savingBeforeNewImage}
@@ -1803,7 +1848,6 @@ function App(): React.ReactElement | null {
                         />
                     )}
             </div>
-            {printing && <PrintUnlockEffect onDone={handleEffectDone} />}
         </BuildSettingsContext.Provider>
     );
 }

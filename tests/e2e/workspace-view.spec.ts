@@ -25,7 +25,7 @@ async function openWithImage(page: Page) {
 
 async function openWithModel(page: Page) {
     await openWithImage(page);
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     await page.getByTestId('autopaint-profile-import-input').setInputFiles(TWO_COLOR_PROFILE_PATH);
     await expect(page.getByTestId('autopaint-results')).toBeVisible({ timeout: 90_000 });
     await build3DModel(page, { timeout: 60_000 });
@@ -170,7 +170,7 @@ test('@smoke Layer preview plays the print, and the 2D image can be hidden', asy
     await page.getByRole('button', { name: 'Hide 2D image' }).click();
     await expect(image).toHaveCount(0);
     await page.reload();
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     await build3DModel(page, { timeout: 60_000 });
     await expect(page.getByRole('button', { name: 'Show 2D image' })).toBeVisible();
     await expect(image).toHaveCount(0);

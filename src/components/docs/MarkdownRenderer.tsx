@@ -124,6 +124,32 @@ function renderListItem(item: MarkdownListItem, props: MarkdownRendererProps, ke
     );
 }
 
+/** A numbered list of `![picture](file) [Title](guide)` items: picture steps that open guides. */
+function pictureSteps(
+    block: Extract<MarkdownBlock, { type: 'list' }>,
+    props: MarkdownRendererProps
+) {
+    if (!block.ordered) return null;
+    const steps = [];
+    for (const { children, nested } of block.items) {
+        const [image, gap, link] = children;
+        if (
+            nested.length > 0 ||
+            children.length !== 3 ||
+            image.type !== 'image' ||
+            gap.type !== 'text' ||
+            gap.value.trim() ||
+            link.type !== 'link'
+        )
+            return null;
+        const src = resolveDocAsset(image.src);
+        const target = resolveDocHref(link.href, props.doc.meta.slug, props.docs);
+        if (!src || !target) return null;
+        steps.push({ src, alt: image.alt, title: plainText(link.children), target });
+    }
+    return steps;
+}
+
 function headingClassName(depth: number) {
     const base =
         'group scroll-mt-6 font-semibold tracking-normal text-foreground transition-colors';
@@ -186,6 +212,43 @@ function renderBlock(block: MarkdownBlock, props: MarkdownRendererProps, key: st
         );
     }
     if (block.type === 'list') {
+        const steps = pictureSteps(block, props);
+        if (steps) {
+            return (
+                <ol key={key} className="docs-steps my-5 grid gap-3 @xl:grid-cols-5">
+                    {steps.map(({ src, alt, title, target }, index) => (
+                        <li key={title}>
+                            <a
+                                href={buildDocsPath(target.docSlug, target.headingSlug)}
+                                onClick={(event) => {
+                                    if (
+                                        event.metaKey ||
+                                        event.ctrlKey ||
+                                        event.shiftKey ||
+                                        event.altKey
+                                    )
+                                        return;
+                                    event.preventDefault();
+                                    props.onNavigate(target);
+                                }}
+                                className="flex h-full items-center overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primary/60 @xl:flex-col @xl:items-stretch focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                                <img
+                                    src={src}
+                                    alt={alt}
+                                    loading="lazy"
+                                    className="aspect-[4/3] w-28 shrink-0 bg-muted object-cover @xl:w-full"
+                                />
+                                <span className="flex gap-2 px-3 py-2.5 text-sm font-semibold leading-5">
+                                    <span className="text-accent-foreground">{index + 1}</span>
+                                    <span className="min-w-0 wrap-anywhere">{title}</span>
+                                </span>
+                            </a>
+                        </li>
+                    ))}
+                </ol>
+            );
+        }
         const ListTag = block.ordered ? 'ol' : 'ul';
         return (
             <ListTag
@@ -339,7 +402,7 @@ export default function MarkdownRenderer(props: MarkdownRendererProps) {
     return (
         <article
             aria-label={props.doc.meta.title}
-            className="docs-markdown min-w-0 text-base text-foreground"
+            className="docs-markdown @container min-w-0 text-base text-foreground"
         >
             {body.map((block, index) => renderBlock(block, props, `block-${index}`))}
             {next}

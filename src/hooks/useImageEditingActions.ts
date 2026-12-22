@@ -41,8 +41,8 @@ interface Params {
     prepareImageCanvas: ReturnType<typeof useImageCanvas>['prepareImageCanvas'];
     invalidate: () => void;
     setImage: (url: string, pushHistory: boolean) => void;
-    /** A new image or the sample starts a new project: history starts again from it. */
-    startImage: (url: string) => void;
+    /** A new image, the sample or none starts a new project: history starts again from it. */
+    startImage: (url: string | null) => void;
     clearCurrent: () => void;
     /** The live adjustments, which threshold captures read. */
     adjustments: Record<string, number>;
@@ -53,7 +53,7 @@ interface Params {
     processing: ReturnType<typeof useProcessingState>;
     setProcessingStep: (step: ProgressStep) => void;
     quantize: ReturnType<typeof useQuantize>['applyQuantize'];
-    /** A new image, the sample, or Remove image replaces the workspace. */
+    /** A new image or project, the sample, or Remove image replaces the workspace. */
     onWorkspaceReplaced?: () => void;
 }
 
@@ -154,6 +154,17 @@ export function useImageEditingActions({
         clearCurrent();
         onWorkspaceReplaced?.();
         if (inputRef.current) inputRef.current.value = '';
+    };
+    /** Starts over without an image. False when another edit holds the workspace. */
+    const startEmptyProject = () => {
+        if (!beginEdit()) return false;
+        resetTouchUp();
+        invalidate();
+        startImage(null);
+        setAdjustments(ADJUSTMENT_DEFAULTS);
+        resetAdjustmentsPanel();
+        onWorkspaceReplaced?.();
+        return true;
     };
     const resizeCurrentImage = async (percent: number, mode: ResizeMode) => {
         // A stroke still being saved lands as its own step first, so the resize reads the
@@ -401,6 +412,7 @@ export function useImageEditingActions({
         endProcessingEdit,
         handleFiles,
         clearImage,
+        startEmptyProject,
         loadBundledImage,
         resizeCurrentImage,
         bakeAdjustments,

@@ -1829,7 +1829,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         return (
             <div
                 ref={previewContainerRef}
-                className="w-full h-full relative overflow-hidden bg-background"
+                className="w-full h-full relative overflow-hidden bg-canvas"
                 data-testid="canvas-preview"
                 data-swatch-pick={swatchPickActive ? 'on' : undefined}
                 onPointerDown={(e) => {

@@ -103,6 +103,11 @@ test('documentation images are local, accessible and available to both renderers
                     'kromacut-logo.png': 'logo.png',
                     'hd-wedges-eight-colors-2026-09-13.jpg':
                         'hd-wedges-eight-colors-2026-09-13.jpg',
+                    'workflow-load.webp': 'workflow/fuji-photo.webp',
+                    'workflow-reduce.webp': 'workflow/fuji-reduced.webp',
+                    'workflow-clean.webp': 'workflow/fuji-clean.webp',
+                    'workflow-preview.webp': 'workflow/fuji-layers.webp',
+                    'workflow-export.webp': 'workflow/fuji-printed.webp',
                 };
                 const asset = rasterAssets[src];
                 assert.ok(asset, `Unknown image: ${src}`);

@@ -15,6 +15,7 @@ Diese Seite sammelt Funktionen, die die gesamte App betreffen oder leicht übers
 | ------------- | ------------------------------------------------------------------------------ |
 | Kromacut-Logo | Kehrt bei geöffneter Dokumentation zur App zurück; öffnet sonst die Startseite. |
 | Zurück zur App | Erscheint bei geöffneter Dokumentation; kehrt zur App zurück. |
+| Anleitungen | Öffnet diese Anleitungen. **Zurück zur App** führt zu deiner Arbeit zurück. |
 | Einstellungen | Öffnet den Einstellungsdialog mit Sprache, Darstellung, Ressourcen und Update-Funktionen. |
 
 Die Darstellungsauswahl bietet **System**, **Dunkel** und **Hell**. **System** folgt dem Farbschema des Betriebssystems oder Browsers und aktualisiert sich, wenn diese Vorgabe geändert wird. Die Auswahl wird für spätere Sitzungen gespeichert.
@@ -35,7 +36,7 @@ Mitteilungen können formatierten Text, Links und Bilder enthalten. Beim Laden e
 
 ## Arbeitsbereichsmodi
 
-Mit **2D** und **3D** wechselst du zwischen Bildvorbereitung und Modellerzeugung.
+Mit **2D-Bild** und **3D-Modell** wechselst du zwischen Bildvorbereitung und Modellerzeugung. Auf Smartphones heißen sie kurz **2D** und **3D**.
 
 Die vertikale Trennlinie zwischen Steuerbereich und Vorschau lässt sich ziehen. Verbreitere den linken Bereich für detaillierte Einstellungen oder die Vorschau zum Untersuchen von Bild oder Modell.
 
@@ -48,10 +49,6 @@ Die meisten Seitenleistenbereiche lassen sich über ihre Überschrift einklappen
 **Rückgängig / Wiederholen** teilt den Bildbearbeitungsverlauf zwischen 2D und 3D. Es ist kein Rückgängig-Verlauf für Filamentänderungen, Kalibrierung, Schichthöhen oder Optimierungseinstellungen. Verwende dafür, sofern vorhanden, die Rücksetzfunktion des jeweiligen Bereichs und erstelle nach dem Wiederherstellen eines Bildstands das Modell neu.
 
 Im 2D-Modus macht **Strg+Z** (**Cmd+Z** unter macOS) eine Bildbearbeitung rückgängig, und **Strg+Umschalt+Z** (**Cmd+Umschalt+Z**) stellt sie wieder her. Unter Windows und Linux stellt auch **Strg+Y** sie wieder her. In bearbeitbaren Feldern, Dialogen, Popovers, Menüs und geöffneten Listen, beim Zuschneiden, während der Verarbeitung und im 3D-Modus werden die Kürzel ignoriert. Siehe [Tastenkürzel für den 2D-Verlauf](image-adjustments#2d-history-shortcuts).
-
-## Experimenteller Mehrplattenmodus
-
-Der Schalter **Mehrplattenmodus** in den Einstellungen gehört zu einem unfertigen Ablauf. Er merkt sich die Auswahl und kann eine Vorschauanimation abspielen, teilt das Bild derzeit aber nicht auf, erstellt keine Kacheln, verteilt keine Objekte auf Druckplatten und verändert keine Exportgeometrie. Lass ihn für normale Drucke ausgeschaltet. Er ist keine Möglichkeit, ein zu großes Modell auf das Druckbett zu bringen.
 
 ## Experimentelle WebAssembly-Beschleunigung
 

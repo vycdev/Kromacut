@@ -323,7 +323,9 @@
   },
   "modeTabs": {
     "2d": "2D",
-    "3d": "3D"
+    "3d": "3D",
+    "image": "Imagem 2D",
+    "model": "Modelo 3D"
   },
   "progressOverlay": {
     "elapsed": "Tempo decorrido",
@@ -334,10 +336,6 @@
     "stepProgress": "{{title}}: {{step}}",
     "estimating": "a estimar",
     "finishing": "a concluir"
-  },
-  "printUnlockEffect": {
-    "multiPlateOnline": "MÚLTIPLAS MESAS ATIVADAS",
-    "experimentalFeature": "funcionalidade experimental"
   },
   "adjustments": {
     "exposure": "Exposição",
@@ -367,11 +365,23 @@
     "cancelled": "Ordenação cancelada. O item “{{item}}” voltou à posição {{position}} de {{total}}.",
     "instructionsVertical": "Para selecionar um item ordenável, prima Espaço ou Enter. Durante o arrastamento, use as setas para cima e para baixo para o mover. Prima novamente Espaço ou Enter para o soltar na nova posição, ou Escape para cancelar."
   },
+  "dropOverlay": {
+    "title": "Largue para abrir",
+    "description": "Uma imagem, um projeto ou um perfil de filamentos"
+  },
   "startScreen": {
     "title": "Largue uma imagem para começar",
     "description": "PNG, JPG, WebP ou qualquer imagem que o seu navegador abra. A imagem fica neste dispositivo.",
     "chooseImage": "Escolher imagem",
-    "trySample": "Experimentar um exemplo"
+    "trySample": "Experimentar um exemplo",
+    "paste": "ou cole uma com <kbd>{{keys}}</kbd>",
+    "steps": "O que vem a seguir",
+    "reduce": "Reduzir cores",
+    "reduceHint": "Escolha quantas",
+    "filaments": "Escolher filamentos",
+    "filamentsHint": "Os que tem",
+    "download": "Transferir",
+    "downloadHint": "Imprima no seu laminador"
   },
   "borderTool": {
     "title": "Borda",
@@ -447,6 +457,7 @@
   "project": {
     "title": "Projeto",
     "name": "Nome do projeto",
+    "new": "Novo projeto",
     "save": "Guardar projeto",
     "open": "Abrir projeto",
     "busy": "A processar…",
@@ -459,7 +470,7 @@
     "replace": "Abrir substitui esta sessão. Guarde-a primeiro se a quiser manter.",
     "cancel": "Cancelar",
     "unsavedTitle": "Guardar primeiro este projeto?",
-    "unsavedDescription": "Uma nova imagem inicia um novo projeto com o seu próprio histórico de anulação. Guarde o projeto atual para manter a imagem, as definições e os passos de anulação.",
+    "unsavedDescription": "Isto inicia um novo projeto. Guarde o atual para manter a imagem, as definições e os passos de anulação.",
     "unsavedSave": "Guardar projeto…",
     "unsavedDiscard": "Não guardar",
     "unsavedCannotSave": "De momento não é possível guardar o projeto, por exemplo durante um recorte, a criação do modelo 3D ou enquanto outra imagem é verificada. Cancele para concluir isso primeiro, ou continue sem guardar.",

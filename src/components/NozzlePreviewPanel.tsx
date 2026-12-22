@@ -653,7 +653,7 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                         else cardBodyRef.current?.focus();
                     }}
                 >
-                    <DialogHeader className="sticky -top-4 z-10 -mx-4 -mt-4 shrink-0 space-y-0 border-b bg-background px-12 py-3.5 sm:pl-4">
+                    <DialogHeader className="sticky -top-4 z-10 -mx-4 -mt-4 shrink-0 space-y-0 border-b bg-background py-3.5 pl-4 pr-12">
                         <DialogTitle>{t('nozzlePreview.title')}</DialogTitle>
                         {/* The guide explains the estimate; the dialog only names it for screen readers. */}
                         <DialogDescription className="sr-only">
@@ -803,7 +803,7 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                         </div>
                     )}
 
-                    <DialogFooter className="flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+                    <DialogFooter className="flex-col sm:items-center">
                         {tooLarge && imageSize && (
                             <p
                                 className="text-[11px] text-amber-700 dark:text-amber-400 sm:mr-auto"

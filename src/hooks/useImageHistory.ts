@@ -108,10 +108,10 @@ export function useImageHistory(initial: string | null, onBeforeSet?: () => void
         setFuture(next.future);
     }, []);
 
-    // A new image, the sample or an opened project replaces the whole history: fresh, or the
-    // project's saved steps. The retained-URL effect above releases the replaced images.
+    // A new image, the sample, an empty new project or an opened project replaces the whole
+    // history: fresh, or the project's saved steps. The retained-URL effect above releases the replaced images.
     const replaceWorkspaceImage = useCallback(
-        (next: string, nextPast: string[] = [], nextFuture: string[] = []) => {
+        (next: string | null, nextPast: string[] = [], nextFuture: string[] = []) => {
             if (onBeforeSet) onBeforeSet();
             setPast(nextPast);
             setFuture(nextFuture);

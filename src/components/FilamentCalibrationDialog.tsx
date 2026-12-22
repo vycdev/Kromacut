@@ -942,7 +942,7 @@ export function FilamentCalibrationDialog({
                     })}
                 </div>
             </div>
-            <AlertDialogFooter className="max-sm:gap-2">
+            <AlertDialogFooter>
                 <Button variant="outline" onClick={handleClose}>
                     {t('hd.cancel')}
                 </Button>
@@ -1041,7 +1041,7 @@ export function FilamentCalibrationDialog({
                     })}
                 </div>
             </div>
-            <AlertDialogFooter className="max-sm:gap-2">
+            <AlertDialogFooter>
                 <Button variant="outline" onClick={() => setStep('select')}>
                     <ArrowLeft className="mr-1 h-4 w-4" />
                     {t('hd.back')}
@@ -1286,7 +1286,7 @@ export function FilamentCalibrationDialog({
                     </ul>
                 </Card>
             </div>
-            <AlertDialogFooter className="max-sm:gap-2">
+            <AlertDialogFooter>
                 <Button variant="outline" onClick={() => setStep('base')} disabled={isDownloading}>
                     <ArrowLeft className="mr-1 h-4 w-4" />
                     {t('hd.back')}
@@ -1559,7 +1559,7 @@ export function FilamentCalibrationDialog({
                     })}
                 </div>
             </div>
-            <AlertDialogFooter className="max-sm:gap-2">
+            <AlertDialogFooter>
                 <Button variant="outline" onClick={() => setStep('print')}>
                     <ArrowLeft className="mr-1 h-4 w-4" />
                     {t('hd.back')}
@@ -1592,7 +1592,7 @@ export function FilamentCalibrationDialog({
                 </AlertDialogTitle>
             </AlertDialogHeader>
             {panel}
-            <AlertDialogFooter className="max-sm:gap-2">
+            <AlertDialogFooter>
                 <Button variant="outline" onClick={handleClose}>
                     {t('hd.close')}
                 </Button>

@@ -26,6 +26,8 @@ type Setters = {
 export interface BuildSettingsActions extends Setters {
     /** Sets several fields, with the panel's exclusions (`applyBuildSettingsChange`). */
     change: (changes: Partial<BuildSettings>) => void;
+    /** The last profile's filaments, when 3D first opens without a saved working list. */
+    loadStartupFilaments: (filaments: Filament[]) => void;
     addFilament: () => void;
     addFilamentWithProps: (props: Omit<Filament, 'id'>) => void;
     updateFilament: (id: string, updates: Partial<Omit<Filament, 'id'>>) => void;
@@ -45,6 +47,8 @@ export interface BuildSettingsStore {
      * settings, an opened project, and the 3D controls once they mount.
      */
     hasWorkingStateRef: { current: boolean };
+    /** What `loadStartupFilaments` loaded: like saved settings, not a change the user made. */
+    startupFilaments: Filament[] | null;
 }
 
 export interface UseBuildSettingsStoreOptions {
@@ -80,6 +84,7 @@ export function useBuildSettingsStore({
     });
     const [settings, dispatch] = useReducer(buildSettingsReducer, initial.settings);
     const hasWorkingStateRef = useRef(initial.saved !== null);
+    const [startupFilaments, setStartupFilaments] = useState<Filament[] | null>(null);
 
     const actions = useMemo<BuildSettingsActions>(() => {
         const change = (changes: Partial<BuildSettings>) => dispatch({ type: 'change', changes });
@@ -93,6 +98,10 @@ export function useBuildSettingsStore({
             ...setters,
             change,
             setFilaments: (filaments) => dispatch({ type: 'setFilaments', filaments }),
+            loadStartupFilaments: (filaments) => {
+                setStartupFilaments(filaments);
+                dispatch({ type: 'setFilaments', filaments });
+            },
             addFilament: () => {
                 const color = '#808080';
                 dispatch({
@@ -147,7 +156,10 @@ export function useBuildSettingsStore({
         smoothMeshingStrength,
     ]);
 
-    return useMemo(() => ({ settings, actions, hasWorkingStateRef }), [settings, actions]);
+    return useMemo(
+        () => ({ settings, actions, hasWorkingStateRef, startupFilaments }),
+        [settings, actions, startupFilaments]
+    );
 }
 
 export const BuildSettingsContext = createContext<BuildSettingsStore | null>(null);

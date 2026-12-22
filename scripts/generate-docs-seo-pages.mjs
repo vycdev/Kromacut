@@ -104,6 +104,15 @@ function findBuiltAsset(prefix) {
     return match ? `/assets/${match}` : undefined;
 }
 
+/** The Overview guide's step pictures, as src/docs/assets.ts maps them. */
+const WORKFLOW_IMAGES = {
+    'workflow-load.webp': 'fuji-photo',
+    'workflow-reduce.webp': 'fuji-reduced',
+    'workflow-clean.webp': 'fuji-clean',
+    'workflow-preview.webp': 'fuji-layers',
+    'workflow-export.webp': 'fuji-printed',
+};
+
 function resolveDocImage(src) {
     const clean = src
         .trim()
@@ -120,6 +129,8 @@ function resolveDocImage(src) {
     if (clean.includes('hd-wedges-eight-colors-2026-09-13.jpg')) {
         return findBuiltAsset('hd-wedges-eight-colors-2026-09-13-') ?? clean;
     }
+    const workflowAsset = WORKFLOW_IMAGES[path.basename(clean)];
+    if (workflowAsset) return findBuiltAsset(`${workflowAsset}-`) ?? clean;
     const diagramName = path.basename(clean);
     if (
         diagramName.endsWith('.svg') &&

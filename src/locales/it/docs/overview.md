@@ -15,11 +15,11 @@ Usa Kromacut per stampe in stile HueForge, rilievi simili a litofanie a colori o
 
 La maggior parte dei progetti segue questo percorso:
 
-1. [Carica o importa un’immagine](loading-images).
-2. [Riduci i colori](reducing-colors) fino a ottenere una tavolozza stampabile nell’anteprima.
-3. [Rimuovi il dithering o pulisci](dedithering-cleanup) i pixel isolati se l’immagine è rumorosa.
-4. Passa alla [modalità 3D](3d-mode) e scegli Manuale o Pittura automatica.
-5. [Genera ed esporta](generating-exporting-output) un file STL o 3MF e segui le istruzioni di stampa.
+1. ![Foto del monte Fuji sopra un lago](workflow-load.webp) [Carica un’immagine](loading-images)
+2. ![La foto ridotta a otto colori piatti](workflow-reduce.webp) [Riduci i colori](reducing-colors)
+3. ![Alberi con pixel sparsi a sinistra e aree uniformi a destra](workflow-clean.webp) [Pulisci](dedithering-cleanup)
+4. ![Il modello 3D fino allo strato 9 di 14 sul piano di stampa](workflow-preview.webp) [Anteprima 3D](3d-mode)
+5. ![Stampa finita del monte Fuji in nero, grigi e bianco](workflow-export.webp) [Esporta](generating-exporting-output)
 
 ## Due modi di colorare
 
@@ -57,9 +57,8 @@ Parti dall’attività che vuoi svolgere. Ogni guida spiega controlli, interazio
 
 L’area di lavoro ha tre zone principali:
 
-- L’intestazione contiene il logo di Kromacut e un pulsante **Impostazioni**. Impostazioni contiene tema, lingua, collegamenti alla documentazione e alla comunità, la scelta dello slicer e le opzioni sperimentali. Vedi [Controlli dell’intestazione](settings-and-controls#header-controls).
+- L’intestazione contiene il logo di Kromacut, il nome del progetto con il suo menu e i pulsanti **Guide** e **Impostazioni**. Impostazioni contiene tema, lingua, collegamenti alla comunità, la scelta dello slicer e le opzioni sperimentali. Vedi [Controlli dell’intestazione](settings-and-controls#header-controls).
 - Il pannello sinistro contiene i controlli della modalità corrente.
-    - La sezione **Progetto** in alto salva e apre progetti `.kproj` in entrambe le modalità.
     - In **2D**, mostra regolazioni, ridimensionamento, rimozione dithering, quantizzazione con tavolozze personalizzate, colori dell’immagine, soglie di colore e l’anteprima per dimensione dell’ugello.
     - In **3D**, mostra impostazioni di stampa, controlli Manuale e Pittura automatica e istruzioni di stampa.
 - L’anteprima principale mostra la tela 2D o il modello 3D.

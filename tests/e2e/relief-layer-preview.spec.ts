@@ -27,7 +27,7 @@ test('@smoke relief layer handles step physical boundaries with the keyboard', a
             return `rgb(${value},${value},${value})`;
         })
     );
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     await chooseManualPaint(page);
     await page.getByTestId('build-3d-model').click();
     const low = page.getByRole('slider', { name: 'Preview bottom layer cutoff', exact: true });

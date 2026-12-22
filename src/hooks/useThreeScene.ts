@@ -10,6 +10,9 @@ import {
 } from '../lib/cameraProjection.ts';
 import { createPrintBed } from '../lib/printBed.ts';
 
+/** The app's `--canvas` colour behind the model. */
+const canvasColor = (dark: boolean) => (dark ? 0x0b0c0d : 0xeceff3);
+
 export function useThreeScene(
     mountRef: React.RefObject<HTMLDivElement | null>,
     setIsBuilding: (v: boolean) => void,
@@ -90,7 +93,7 @@ export function useThreeScene(
                 const scene = new THREE.Scene();
                 // Set background based on current theme
                 const isDarkMode = document.documentElement.classList.contains('dark');
-                scene.background = new THREE.Color(isDarkMode ? 0x0b0c0d : 0xffffff);
+                scene.background = new THREE.Color(canvasColor(isDarkMode));
                 sceneRef.current = scene;
                 const bed = createPrintBed(isDarkMode);
                 scene.add(bed.object);
@@ -247,9 +250,7 @@ export function useThreeScene(
                 const updateBackgroundForTheme = () => {
                     const isDarkMode = document.documentElement.classList.contains('dark');
                     if (sceneRef.current) {
-                        sceneRef.current.background = new THREE.Color(
-                            isDarkMode ? 0x0b0c0d : 0xffffff
-                        );
+                        sceneRef.current.background = new THREE.Color(canvasColor(isDarkMode));
                     }
                     bed.setDark(isDarkMode);
                     requestRender();

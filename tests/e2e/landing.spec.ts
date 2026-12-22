@@ -166,7 +166,15 @@ test.describe('landing page smoke @smoke', () => {
         await expect(hopeShowcase.getByAltText(/Hope poster/)).toHaveCount(3);
         await expect(hopeShowcase.getByText('By vycdev')).toHaveCount(1);
         await expect(hopeShowcase.getByText('72 \u00d7 108.4 \u00d7 3.04 mm')).toHaveCount(1);
-        await expect(showcase.getByRole('link', { name: 'Open a pull request' })).toHaveAttribute('href', 'https://github.com/vycdev/Kromacut/pulls');
+        const share = page.getByTestId('landing-share-links').getByRole('link');
+        await expect(share).toHaveText(['Discord', 'Reddit', 'GitHub']);
+        await expect(share.nth(2)).toHaveAttribute('href', 'https://github.com/vycdev/Kromacut/pulls');
+        const questions = page.getByTestId('landing-questions');
+        await expect(questions.getByText('Yes. Kromacut is open source, free to use and needs no account.')).toBeVisible();
+        const privacyAnswer = questions.getByText(/Kromacut does not upload them/);
+        await expect(privacyAnswer).toBeHidden();
+        await questions.getByText('Do my images leave my device?').press('Enter');
+        await expect(privacyAnswer).toBeVisible();
 
         await page.getByTestId('landing-open-app').click();
         await expect(page).toHaveURL(/\/app$/);
@@ -226,6 +234,22 @@ test.describe('landing page smoke @smoke', () => {
 
         await expect(page).toHaveURL(/\/?\?landing=1$/);
         await expect(page.getByTestId('landing-page')).toBeVisible();
+    });
+
+    test('the hero print builds up once, and stays still with reduced motion', async ({ page }) => {
+        const video = page.getByTestId('hero-build-up');
+        await page.goto('/?landing=1');
+        await expect(video).toBeVisible();
+        await expect(video).toHaveJSProperty('muted', true);
+        await expect(video).toHaveCount(0, { timeout: 15_000 });
+        await expect(page.getByAltText('Color-layered 3D print preview')).toBeVisible();
+
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        const requests: string[] = [];
+        page.on('request', (request) => requests.push(request.url()));
+        await page.goto('/?landing=1', { waitUntil: 'networkidle' });
+        await expect(video).toHaveCount(0);
+        expect(requests.filter((url) => url.endsWith('.mp4'))).toEqual([]);
     });
 
     test('landing hero fills 1080p and 1440p viewports', async ({ page }) => {
@@ -330,11 +354,9 @@ test.describe('landing page smoke @smoke', () => {
         await expect(dialog.getByRole('link', { name: /GitHub/ })).toBeVisible();
         await expect(dialog.getByRole('link', { name: /Support me/ })).toBeVisible();
 
-        // Shift+Tab from Close wraps to the last control, the experimental WebAssembly switch.
+        // Shift+Tab from Close wraps to the last control, the Awards link.
         await page.keyboard.press('Shift+Tab');
-        await expect(
-            dialog.getByRole('switch', { name: 'Enable experimental WebAssembly acceleration' })
-        ).toBeFocused();
+        await expect(dialog.getByRole('link', { name: 'Awards' })).toBeFocused();
         await page.keyboard.press('Escape');
         await expect(dialog).toBeHidden();
         await expect(settingsButton).toBeFocused();

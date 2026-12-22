@@ -40,11 +40,8 @@ import {
     subscribeToUpdateCheckOnStartup,
 } from '@/lib/updatePreferences';
 import {
-    getMultiPlateEnabled,
     getWasmEnabled,
-    saveMultiPlateEnabled,
     saveWasmEnabled,
-    subscribeToMultiPlateEnabled,
     subscribeToWasmEnabled,
 } from '@/lib/experimentalFeatures';
 import logo from '../assets/logo.png';
@@ -183,11 +180,6 @@ export const Header: React.FC<Props> = ({
         subscribeToUpdateCheckOnStartup,
         isDesktopApp
     );
-    const [multiPlateEnabled, updateMultiPlate] = useStoredToggle(
-        getMultiPlateEnabled,
-        saveMultiPlateEnabled,
-        subscribeToMultiPlateEnabled
-    );
     const [wasmEnabled, setWasm] = useStoredToggle(
         getWasmEnabled,
         saveWasmEnabled,
@@ -210,7 +202,6 @@ export const Header: React.FC<Props> = ({
     const settingsTitleId = React.useId();
     const notificationSwitchId = React.useId();
     const updateStartupSwitchId = React.useId();
-    const multiPlateSwitchId = React.useId();
     const wasmSwitchId = React.useId();
     const slicerTitleId = React.useId();
     const slicerCurrentId = React.useId();
@@ -274,13 +265,6 @@ export const Header: React.FC<Props> = ({
         setDiagnosticsError('');
     }, [settingsOpen]);
 
-    const setMultiPlate = (enabled: boolean) => {
-        updateMultiPlate(enabled);
-        // Enabling plays a full-screen unlock flourish; close settings first so it
-        // plays over the app rather than on top of the open dialog.
-        if (enabled) setSettingsOpen(false);
-    };
-
     const handleOpenDiagnosticsDirectory = async () => {
         setDiagnosticsError('');
         try {
@@ -337,8 +321,8 @@ export const Header: React.FC<Props> = ({
     };
 
     return (
-        <header className="h-12 flex items-center justify-between px-4 border-b border-border bg-card">
-            <div className="flex min-w-0 flex-1 items-center gap-2 max-sm:flex-none">
+        <header className="h-12 flex items-center justify-between px-4 border-b border-border bg-sidebar">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
                 {docsOpen ? (
                     <button
                         type="button"
@@ -376,8 +360,21 @@ export const Header: React.FC<Props> = ({
                     </div>
                 )}
             </div>
-            {!docsOpen && <div className="w-42 max-w-3/5 sm:hidden">{modeTabs}</div>}
-            <div className="flex gap-2.5 items-center">
+            {!docsOpen && <div className="w-42 shrink-0 sm:hidden">{modeTabs}</div>}
+            <div className="flex items-center justify-end gap-2.5 max-sm:flex-1">
+                {!docsOpen && (
+                    <Button
+                        variant="ghost"
+                        onClick={onOpenDocs}
+                        data-testid="header-guides"
+                        title={t('navigation.guides')}
+                        aria-label={t('navigation.guides')}
+                        className="h-8 gap-1.5 bg-transparent px-2.5 max-sm:w-8 max-sm:px-0"
+                    >
+                        <BookOpen className="h-4 w-4" aria-hidden />
+                        <span className="max-sm:hidden">{t('navigation.guides')}</span>
+                    </Button>
+                )}
                 {docsOpen && (
                     <Button
                         type="button"
@@ -413,7 +410,7 @@ export const Header: React.FC<Props> = ({
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby={settingsTitleId}
-                        className="max-h-[min(90vh,42rem)] w-[min(92vw,36rem)] overflow-y-auto scroll-pt-16 rounded-lg border border-border bg-popover px-5 pb-5 text-popover-foreground shadow-2xl"
+                        className="phone-sheet max-h-[min(90vh,42rem)] w-[min(92vw,36rem)] overflow-y-auto scroll-pt-16 rounded-lg border border-border bg-popover px-5 pb-5 text-popover-foreground shadow-2xl"
                         onClick={(event) => event.stopPropagation()}
                     >
                         <div className="sticky top-0 z-10 -mx-5 mb-5 flex items-center justify-between gap-4 border-b bg-popover px-5 py-3">
@@ -478,125 +475,6 @@ export const Header: React.FC<Props> = ({
                         </section>
 
                         <LanguageSetting />
-
-                        <section className="mt-5 space-y-3 border-t border-border pt-5">
-                            <div className="text-sm font-medium text-foreground">
-                                {t('settings.resources')}
-                            </div>
-                            <div className="space-y-2">
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setSettingsOpen(false);
-                                        onOpenDocs();
-                                    }}
-                                    className="group flex w-full items-center gap-3 rounded-lg bg-muted/50 px-3 py-2 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                >
-                                    <span className="flex size-7 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                                        <BookOpen className="h-4 w-4" />
-                                    </span>
-                                    <span className="min-w-0 flex-1 text-sm font-semibold text-foreground">
-                                        {t('settings.docs')}
-                                    </span>
-                                    <ChevronRight className="h-4 w-4 flex-shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-                                </button>
-
-                                <div className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-muted/30 p-1 min-[520px]:grid-cols-4">
-                                    {[
-                                        {
-                                            href: 'https://discord.gg/nU63sFMcnX',
-                                            label: 'Discord',
-                                            icon: (
-                                                <MessageCircle
-                                                    aria-hidden="true"
-                                                    className="h-4 w-4 flex-shrink-0 text-indigo-500"
-                                                />
-                                            ),
-                                        },
-                                        {
-                                            href: 'https://www.reddit.com/r/kromacut/',
-                                            label: 'Reddit',
-                                            ariaLabel: t('settings.reddit'),
-                                            icon: (
-                                                <img
-                                                    src={redditIcon}
-                                                    alt=""
-                                                    className="h-4 w-4 flex-shrink-0 dark:invert"
-                                                />
-                                            ),
-                                        },
-                                        {
-                                            href: 'https://github.com/vycdev/Kromacut',
-                                            label: 'GitHub',
-                                            icon: (
-                                                <Github
-                                                    aria-hidden="true"
-                                                    className="h-4 w-4 flex-shrink-0 text-foreground"
-                                                />
-                                            ),
-                                        },
-                                        {
-                                            href: 'https://www.patreon.com/cw/vycdev',
-                                            label: 'Patreon',
-                                            ariaLabel: t('settings.patreon'),
-                                            icon: (
-                                                <Heart className="h-4 w-4 flex-shrink-0 text-rose-400" />
-                                            ),
-                                        },
-                                    ].map((item) => (
-                                        <a
-                                            key={item.label}
-                                            href={item.href}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            onClick={() => setSettingsOpen(false)}
-                                            aria-label={item.ariaLabel}
-                                            className="flex items-center justify-center gap-2 rounded-md px-2 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-background hover:text-foreground hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                        >
-                                            {item.icon}
-                                            {item.label}
-                                        </a>
-                                    ))}
-                                </div>
-                                <div className="grid gap-1 min-[520px]:grid-cols-2">
-                                    {legalLinks.map((link) => {
-                                        const path = publicPath(link.path);
-                                        return (
-                                            <a
-                                                key={link.path}
-                                                href={
-                                                    isDesktopApp
-                                                        ? `https://kromacut.com${path}`
-                                                        : path
-                                                }
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                onClick={(event) =>
-                                                    handleLegalLinkClick(event, path)
-                                                }
-                                                onAuxClick={(event) => {
-                                                    if (event.button === 1) {
-                                                        void handleLegalLinkClick(event, path);
-                                                    }
-                                                }}
-                                                className="flex items-center justify-between gap-2 rounded-md px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                            >
-                                                <span>{t(link.labelKey)}</span>
-                                                <ExternalLink
-                                                    aria-hidden="true"
-                                                    className="h-4 w-4 flex-shrink-0"
-                                                />
-                                            </a>
-                                        );
-                                    })}
-                                </div>
-                                {legalLinkFailed && (
-                                    <p role="alert" className="text-sm text-destructive">
-                                        {t('settings.openLinkFailed')}
-                                    </p>
-                                )}
-                            </div>
-                        </section>
 
                         <div className="mt-5 flex items-center justify-between gap-4 border-t border-border pt-5">
                             <label
@@ -838,14 +716,6 @@ export const Header: React.FC<Props> = ({
                                 {t('settings.experimental')}
                             </div>
                             <SettingsSwitchRow
-                                id={multiPlateSwitchId}
-                                title={t('settings.multiPlate')}
-                                description={t('settings.multiPlateDescription')}
-                                checked={multiPlateEnabled}
-                                onCheckedChange={setMultiPlate}
-                                ariaLabel={t('settings.multiPlateEnable')}
-                            />
-                            <SettingsSwitchRow
                                 id={wasmSwitchId}
                                 title={t('settings.wasm')}
                                 description={t('settings.wasmDescription')}
@@ -854,6 +724,125 @@ export const Header: React.FC<Props> = ({
                                 ariaLabel={t('settings.wasmEnable')}
                                 testId="settings-wasm-switch"
                             />
+                        </section>
+
+                        <section className="mt-5 space-y-3 border-t border-border pt-5">
+                            <div className="text-sm font-medium text-foreground">
+                                {t('settings.resources')}
+                            </div>
+                            <div className="space-y-2">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setSettingsOpen(false);
+                                        onOpenDocs();
+                                    }}
+                                    className="group flex w-full items-center gap-3 rounded-lg bg-muted/50 px-3 py-2 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                >
+                                    <span className="flex size-7 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                                        <BookOpen className="h-4 w-4" />
+                                    </span>
+                                    <span className="min-w-0 flex-1 text-sm font-semibold text-foreground">
+                                        {t('settings.docs')}
+                                    </span>
+                                    <ChevronRight className="h-4 w-4 flex-shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                                </button>
+
+                                <div className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-muted/30 p-1 min-[520px]:grid-cols-4">
+                                    {[
+                                        {
+                                            href: 'https://discord.gg/nU63sFMcnX',
+                                            label: 'Discord',
+                                            icon: (
+                                                <MessageCircle
+                                                    aria-hidden="true"
+                                                    className="h-4 w-4 flex-shrink-0 text-indigo-500"
+                                                />
+                                            ),
+                                        },
+                                        {
+                                            href: 'https://www.reddit.com/r/kromacut/',
+                                            label: 'Reddit',
+                                            ariaLabel: t('settings.reddit'),
+                                            icon: (
+                                                <img
+                                                    src={redditIcon}
+                                                    alt=""
+                                                    className="h-4 w-4 flex-shrink-0 dark:invert"
+                                                />
+                                            ),
+                                        },
+                                        {
+                                            href: 'https://github.com/vycdev/Kromacut',
+                                            label: 'GitHub',
+                                            icon: (
+                                                <Github
+                                                    aria-hidden="true"
+                                                    className="h-4 w-4 flex-shrink-0 text-foreground"
+                                                />
+                                            ),
+                                        },
+                                        {
+                                            href: 'https://www.patreon.com/cw/vycdev',
+                                            label: 'Patreon',
+                                            ariaLabel: t('settings.patreon'),
+                                            icon: (
+                                                <Heart className="h-4 w-4 flex-shrink-0 text-rose-400" />
+                                            ),
+                                        },
+                                    ].map((item) => (
+                                        <a
+                                            key={item.label}
+                                            href={item.href}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            onClick={() => setSettingsOpen(false)}
+                                            aria-label={item.ariaLabel}
+                                            className="flex items-center justify-center gap-2 rounded-md px-2 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-background hover:text-foreground hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        >
+                                            {item.icon}
+                                            {item.label}
+                                        </a>
+                                    ))}
+                                </div>
+                                <div className="grid gap-1 min-[520px]:grid-cols-2">
+                                    {legalLinks.map((link) => {
+                                        const path = publicPath(link.path);
+                                        return (
+                                            <a
+                                                key={link.path}
+                                                href={
+                                                    isDesktopApp
+                                                        ? `https://kromacut.com${path}`
+                                                        : path
+                                                }
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                onClick={(event) =>
+                                                    handleLegalLinkClick(event, path)
+                                                }
+                                                onAuxClick={(event) => {
+                                                    if (event.button === 1) {
+                                                        void handleLegalLinkClick(event, path);
+                                                    }
+                                                }}
+                                                className="flex items-center justify-between gap-2 rounded-md px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                            >
+                                                <span>{t(link.labelKey)}</span>
+                                                <ExternalLink
+                                                    aria-hidden="true"
+                                                    className="h-4 w-4 flex-shrink-0"
+                                                />
+                                            </a>
+                                        );
+                                    })}
+                                </div>
+                                {legalLinkFailed && (
+                                    <p role="alert" className="text-sm text-destructive">
+                                        {t('settings.openLinkFailed')}
+                                    </p>
+                                )}
+                            </div>
                         </section>
 
                         <div className="mt-5 flex items-center justify-between border-t border-border pt-4 text-xs text-muted-foreground">

@@ -79,7 +79,13 @@ for (const viewport of [
                         )
                     )
                     .toBe(true);
-                await expect(illustration.locator('..')).toHaveAttribute('target', '_blank');
+                // Illustrations open at full size; the Overview's picture steps open their guide.
+                const link = illustration.locator('..');
+                if (doc.slug === 'overview') {
+                    await expect(link).toHaveAttribute('href', /^\/docs\/[\w-]+$/);
+                } else {
+                    await expect(link).toHaveAttribute('target', '_blank');
+                }
                 const bounds = await illustration.boundingBox();
                 expect(bounds!.width).toBeLessThanOrEqual(viewport.width);
                 expect(bounds!.x).toBeGreaterThanOrEqual(0);

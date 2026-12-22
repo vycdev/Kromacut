@@ -67,7 +67,7 @@ test('@smoke a dedither started in 2D still commits after switching to 3D', asyn
                     const overall = document.querySelector('[role="progressbar"]');
                     if (Number(overall?.getAttribute('aria-valuenow')) >= 30) {
                         const tab = Array.from(document.querySelectorAll('button')).find(
-                            (button) => button.textContent === '3D'
+                            (button) => button.getAttribute('aria-label') === '3D model'
                         )!;
                         tab.click();
                         resolve();
@@ -79,7 +79,7 @@ test('@smoke a dedither started in 2D still commits after switching to 3D', asyn
             })
     );
     await expect.poll(async () => (await encodedCanvasDigests(page)).length).toBe(1);
-    await page.getByRole('button', { name: '2D', exact: true }).click();
+    await page.getByRole('button', { name: '2D image', exact: true }).click();
     await expect(page.getByTestId('dedither-apply')).toBeEnabled();
     expect((await encodedCanvasDigests(page))[0]).toBe(goldens['rocco w4 p3']);
     await expect(currentSize(page)).toContainText('1000 × 835');

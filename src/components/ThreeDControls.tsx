@@ -215,7 +215,7 @@ export default function ThreeDControls({
         // From now on the working filaments are this session's, whatever a profile holds.
         hasWorkingStateRef.current = true;
         if (appliedProfileInit) {
-            setFilaments(appliedProfileInit);
+            actions.loadStartupFilaments(appliedProfileInit);
         }
         setProfileReady(true);
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -874,7 +874,7 @@ export default function ThreeDControls({
             )}
             {/* Apply button. It stays in view while the settings scroll, except on a short screen,
             where it would cover most of the room left for them. */}
-            <div className="sticky [@media(max-height:560px)]:static -top-4 z-20 -mx-4 -mt-4 px-4 pt-4 pb-2 bg-card border-b border-border flex flex-col gap-2">
+            <div className="sticky [@media(max-height:560px)]:static -top-4 z-20 -mx-4 -mt-4 px-4 pt-4 pb-2 bg-sidebar border-b border-border flex flex-col gap-2">
                 <div className="flex gap-2">
                     <Button
                         variant={downloadsModel ? 'outline' : 'default'}

@@ -22,8 +22,8 @@ async function openTwoColorImage(page: Page) {
     });
     await page.goto('/app');
     await uploadStripesPng(page, 'two-colors.png', 16, 16, ['#000000', '#ffffff']);
-    const mode3d = page.getByRole('button', { name: '3D', exact: true });
-    const mode2d = page.getByRole('button', { name: '2D', exact: true });
+    const mode3d = page.getByRole('button', { name: '3D model', exact: true });
+    const mode2d = page.getByRole('button', { name: '2D image', exact: true });
     await mode3d.click();
     const swatches = page.locator('[aria-label^="Color swatch"]');
     const firstHeight = swatches.nth(0).locator('..').getByRole('slider');

@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, FolderOpen, Pencil, Save, X } from 'lucide-react';
+import { ChevronDown, File as FileIcon, FolderOpen, Pencil, Save, X } from 'lucide-react';
 import { decodeProject, type ProjectFile } from '../lib/projectFile';
 import { cn } from '@/lib/utils';
 import { CornerClose } from '@/components/ui/corner-close';
@@ -8,18 +8,28 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { useProjectShortcuts } from '../hooks/useProjectShortcuts';
+export interface ProjectMenuHandle {
+    /** Opens the project file picker. */
+    pickFile: () => void;
+    /** Reads a project file and asks before it replaces the workspace. */
+    openFile: (file: File) => void;
+}
+
 interface Props {
+    ref?: Ref<ProjectMenuHandle>;
     /** In the header beside the logo, or on phones in its own row above the controls. */
     placement: 'header' | 'sidebar';
     disabled: boolean;
     /** Ctrl/Cmd+S and Ctrl/Cmd+O work; off while the guides cover the workspace. */
     shortcuts: boolean;
     canSave: boolean;
-    /** Image or history changes that no project file has yet. */
+    /** Changes to the image, its history or the 3D settings that no project file has yet. */
     unsaved: boolean;
     /** Empty for a project nobody has named. */
     name: string;
     onNameChange: (name: string) => void;
+    /** Starts over without an image. */
+    onNew: () => void;
     /** Saves to a file the user picks; false when they cancel. */
     onSave: () => Promise<boolean>;
     onRestore: (project: ProjectFile) => Promise<void>;
@@ -30,8 +40,9 @@ const NOTE_MS = 6000;
 const MENU_ITEM =
     'flex w-full cursor-pointer items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50';
 
-/** The project's name as a title. Its menu saves, opens and renames the project. */
+/** The project's name as a title. Its menu starts, saves, opens and renames projects. */
 export default function ProjectMenu({
+    ref,
     placement,
     disabled,
     shortcuts,
@@ -39,6 +50,7 @@ export default function ProjectMenu({
     unsaved,
     name,
     onNameChange,
+    onNew,
     onSave,
     onRestore,
 }: Props) {
@@ -129,6 +141,7 @@ export default function ProjectMenu({
     }, [passing, status]);
 
     const pickFile = () => input.current?.click();
+    useImperativeHandle(ref, () => ({ pickFile, openFile: (file) => void open(file) }));
     const saveDisabled = busy || disabled || !canSave;
     const openDisabled = busy || disabled;
     const shortcutKeys = useProjectShortcuts({
@@ -251,6 +264,15 @@ export default function ProjectMenu({
                         <button
                             type="button"
                             className={MENU_ITEM}
+                            disabled={openDisabled}
+                            onClick={() => choose(onNew)}
+                        >
+                            <FileIcon className="h-4 w-4 shrink-0" aria-hidden />
+                            {t('project.new')}
+                        </button>
+                        <button
+                            type="button"
+                            className={MENU_ITEM}
                             disabled={saveDisabled}
                             onClick={() => choose(() => void save())}
                         >
@@ -325,9 +347,9 @@ export default function ProjectMenu({
                         e.preventDefault();
                         if (!busy) setPending(null);
                     }}
-                    className="fixed inset-0 m-auto grid h-fit w-[min(32rem,calc(100vw-2rem))] gap-4 rounded-lg border bg-background p-6 text-foreground shadow-lg backdrop:bg-background/70 backdrop:backdrop-blur-sm"
+                    className="phone-sheet fixed inset-0 m-auto grid h-fit w-[min(32rem,calc(100vw-2rem))] gap-4 rounded-lg border bg-background p-6 text-foreground shadow-lg backdrop:bg-background/70 backdrop:backdrop-blur-sm"
                 >
-                    <div className="flex flex-col space-y-2 text-center sm:text-left">
+                    <div className="flex flex-col space-y-2 pr-8 text-left">
                         <h2 className="text-lg font-semibold">
                             {t('project.openTitle', {
                                 name: pending.state.name || t('project.untitled'),

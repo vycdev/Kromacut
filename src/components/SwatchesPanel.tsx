@@ -409,7 +409,7 @@ export const SwatchesPanel: React.FC<Props> = ({
                     }}
                     className="fixed inset-0 bg-background/70 z-50 flex items-center justify-center p-4 backdrop-blur-sm outline-none"
                 >
-                    <Card className="w-full max-w-sm border border-border/50 shadow-xl">
+                    <Card className="phone-sheet w-full max-w-sm border border-border/50 shadow-xl">
                         {/* Header */}
                         <div className="flex justify-between items-center p-6 border-b border-border/50">
                             <div>

@@ -134,7 +134,7 @@ test('@smoke high-target search waits for guidance, supports a cheaper preset, a
     await run.click();
     await page.clock.runFor(250);
     await expect.poll(() => starts(page)).toBe(3);
-    await page.getByRole('button', { name: '2D', exact: true }).click();
+    await page.getByRole('button', { name: '2D image', exact: true }).click();
     await expect
         .poll(() =>
             page.evaluate(

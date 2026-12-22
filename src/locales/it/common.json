@@ -26,6 +26,7 @@
     "backToApp": "Torna all'app",
     "home": "Pagina iniziale di Kromacut",
     "backHome": "Torna alla pagina iniziale di Kromacut",
+    "guides": "Guide",
     "loading": "Caricamento di Kromacut"
   },
   "settings": {
@@ -50,9 +51,6 @@
     "slicerChange": "Cambia…",
     "slicerForget": "Dimentica",
     "experimental": "Sperimentale",
-    "multiPlate": "Modalità multipiatto",
-    "multiPlateDescription": "Flusso di lavoro multipiatto incompleto. Non ha ancora effetto; può cambiare o non funzionare correttamente.",
-    "multiPlateEnable": "Abilita la modalità multipiatto sperimentale",
     "wasm": "Accelerazione WebAssembly",
     "wasmDescription": "Esegue la rimozione del dithering e la riduzione dei colori (Applica nelle Impostazioni di quantizzazione) con kernel WebAssembly più veloci. I risultati sono identici; se non si caricano, viene usata la versione standard.",
     "wasmEnable": "Abilita l’accelerazione WebAssembly sperimentale"

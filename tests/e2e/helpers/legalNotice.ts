@@ -92,7 +92,7 @@ export async function expectKeyboardEmailRevealAndCopy(
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(CONTACT_EMAIL);
 }
 
-/** Scrolls the landing page to the bottom and verifies all 8 footer links clear the sticky CTA. */
+/** Scrolls the landing page to the bottom and verifies nothing covers its 8 footer links. */
 export async function scrollToLandingFooterAndCheckLinks(page: Page) {
     const landing = page.getByTestId('landing-page');
     await expect(landing).toBeVisible();
@@ -103,10 +103,8 @@ export async function scrollToLandingFooterAndCheckLinks(page: Page) {
     await expect
         .poll(() => landing.evaluate((element) => element.scrollHeight - element.scrollTop - element.clientHeight))
         .toBeLessThanOrEqual(1);
-    const sticky = page.getByTestId('landing-sticky-cta');
-    await expect(sticky).toBeVisible();
-    const stickyBounds = await sticky.boundingBox();
-    expect(stickyBounds).not.toBeNull();
+    // The final Open Kromacut button is on screen, so the phone shortcut steps aside.
+    await expect(page.getByTestId('landing-sticky-cta')).toHaveCount(0);
     const footer = page.getByRole('navigation', { name: 'Footer navigation' });
     const footerLinks = footer.getByRole('link');
     await expect(footerLinks).toHaveCount(8);
@@ -115,7 +113,6 @@ export async function scrollToLandingFooterAndCheckLinks(page: Page) {
         const bounds = await link.boundingBox();
         expect(bounds).not.toBeNull();
         expect(bounds!.height).toBeGreaterThanOrEqual(44);
-        expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(stickyBounds!.y);
         expect(
             await link.evaluate((element) => {
                 const box = element.getBoundingClientRect();

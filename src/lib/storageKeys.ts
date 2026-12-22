@@ -26,7 +26,6 @@ export const STORAGE_KEYS = {
     previewColorMode: 'kromacut:3d-preview-color-mode',
     desktopSlicer: 'kromacut:desktop-slicer',
     autoPaintDiagnostics: 'kromacut:desktop-auto-paint-diagnostics',
-    experimentalMultiPlate: 'kromacut:experimental-multiplate',
     experimentalWasm: 'kromacut:experimental-wasm',
     notificationsEnabled: 'kromacut:notifications-enabled',
     updateCheckOnStartup: 'kromacut:update-check-on-startup',

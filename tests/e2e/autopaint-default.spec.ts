@@ -22,7 +22,7 @@ async function openFresh(page: Page, saved?: Record<string, unknown>) {
 }
 
 async function open3D(page: Page) {
-    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
     await expect(autoPaintTab(page)).toBeVisible();
 }
 
@@ -54,7 +54,7 @@ test('@smoke without an image, 3D offers to choose one', async ({ page }) => {
     await (
         await chooser
     ).setFiles({ name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
-    await expect(page.getByRole('button', { name: '2D', exact: true })).toHaveAttribute(
+    await expect(page.getByRole('button', { name: '2D image', exact: true })).toHaveAttribute(
         'aria-pressed',
         'true'
     );

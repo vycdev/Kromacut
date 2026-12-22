@@ -26,6 +26,7 @@
     "backToApp": "Înapoi la aplicație",
     "home": "Pagina principală Kromacut",
     "backHome": "Înapoi la pagina principală Kromacut",
+    "guides": "Ghiduri",
     "loading": "Se încarcă Kromacut"
   },
   "settings": {
@@ -50,9 +51,6 @@
     "slicerChange": "Schimbă…",
     "slicerForget": "Uită",
     "experimental": "Experimental",
-    "multiPlate": "Mod cu mai multe plăci",
-    "multiPlateDescription": "Flux de lucru neterminat pentru mai multe plăci. Nu are încă efect; se poate modifica sau poate funcționa incorect.",
-    "multiPlateEnable": "Activează modul experimental cu mai multe plăci",
     "wasm": "Accelerare WebAssembly",
     "wasmDescription": "Rulează eliminarea dithering-ului și reducerea culorilor (Aplică din Setări de cuantizare) cu nuclee WebAssembly mai rapide. Rezultatele sunt identice; dacă nu se pot încărca, rulează versiunea standard.",
     "wasmEnable": "Activează accelerarea experimentală WebAssembly"
