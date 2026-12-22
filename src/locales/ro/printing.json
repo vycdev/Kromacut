@@ -285,10 +285,10 @@
     "startLayer1": "Stratul de început 1",
     "start": "Început",
     "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
+    "reliefScale": "Înălțime {{scale}}×",
+    "reliefScaleReset": "Arată înălțimea reală",
     "swapLayer": "Stratul de schimbare {{layer}}",
     "height": "Înălțime: {{height}} mm",
-    "startSegment": "Început: {{color}} ({{height}} mm)",
-    "swapSegment": "Schimbare la stratul {{layer}}: {{color}} ({{height}} mm)",
     "topHeight": "Vârf ({{height}})",
     "previewUnavailable": "Previzualizarea 3D nu este disponibilă",
     "webglUnavailable": "Acest browser nu a putut porni WebGL. Activează accelerarea hardware sau încearcă alt browser.",
@@ -297,6 +297,7 @@
     "fitView": "Încadrează modelul",
     "playLayers": "Redă straturile",
     "pauseLayers": "Pauză",
+    "playSpeed": "Viteza de redare",
     "layerOf": "Stratul {{layer}} din {{total}}",
     "layerRange": "Straturile {{from}}–{{to}} din {{total}}",
     "imageInset": "Imagine 2D",
@@ -306,12 +307,14 @@
     "view": {
       "tilted": "Înclinat",
       "top": "De sus",
-      "front": "Din față"
+      "front": "Din față",
+      "bottom": "De jos"
     },
     "fullScreen": "Ecran complet",
     "exitFullScreen": "Ieși din ecranul complet",
     "previousLayer": "Un strat înapoi",
     "nextLayer": "Un strat înainte",
+    "singleLayer": "Arată un singur strat",
     "enlargeImage": "Mărește imaginea 2D",
     "closeImage": "Închide imaginea 2D"
   },

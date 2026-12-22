@@ -261,10 +261,10 @@
     "startLayer1": "Startschicht 1",
     "start": "Start",
     "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
+    "reliefScale": "Höhe {{scale}}×",
+    "reliefScaleReset": "Wahre Höhe zeigen",
     "swapLayer": "Wechselschicht {{layer}}",
     "height": "Höhe: {{height}} mm",
-    "startSegment": "Start: {{color}} ({{height}} mm)",
-    "swapSegment": "Wechsel bei Schicht {{layer}}: {{color}} ({{height}} mm)",
     "topHeight": "Oberkante ({{height}})",
     "previewUnavailable": "3D-Vorschau nicht verfügbar",
     "webglUnavailable": "Dieser Browser konnte WebGL nicht starten. Schalte die Hardwarebeschleunigung ein oder probiere einen anderen Browser.",
@@ -273,6 +273,7 @@
     "fitView": "Modell einpassen",
     "playLayers": "Schichten abspielen",
     "pauseLayers": "Pause",
+    "playSpeed": "Abspieltempo",
     "layerOf": "Schicht {{layer}} von {{total}}",
     "layerRange": "Schichten {{from}}–{{to}} von {{total}}",
     "imageInset": "2D-Bild",
@@ -282,12 +283,14 @@
     "view": {
       "tilted": "Schräg",
       "top": "Oben",
-      "front": "Vorne"
+      "front": "Vorne",
+      "bottom": "Unten"
     },
     "fullScreen": "Vollbild",
     "exitFullScreen": "Vollbild beenden",
     "previousLayer": "Eine Schicht zurück",
     "nextLayer": "Eine Schicht vor",
+    "singleLayer": "Nur eine Schicht zeigen",
     "enlargeImage": "2D-Bild vergrößern",
     "closeImage": "2D-Bild schließen"
   },

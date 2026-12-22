@@ -334,6 +334,8 @@
         "clickTheImageToPickAColor": "Click the image to pick a color",
         "dragOverTheImageToMeasure": "Drag over the image to measure",
         "3dPreviewView": "3D preview view",
+        "reliefHeight": "Height",
+        "reliefHeightTip": "Stretches only the preview. Exports never change.",
         "switchToPerspectiveCamera": "Switch to perspective camera",
         "switchToOrthographicCamera": "Switch to orthographic camera",
         "undo": "Undo",
@@ -748,7 +750,7 @@
         "straightLine": "Straight line",
         "click": "Click",
         "toolSize": "Tool size",
-        "moveImage": "Hold to move the image",
-        "spaceKey": "Space"
+        "space": "Space",
+        "moveImage": "Hold to move the image"
     }
 }

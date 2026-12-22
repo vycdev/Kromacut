@@ -165,9 +165,9 @@ Fotografiere eine gespeicherte Rezepttafel, prüfe ihre Ausrichtung und speicher
 
 ## Vorschausteuerung
 
-Ziehe mit der primären Maustaste zum Drehen, nutze das Mausrad zum Zoomen und ziehe mit der sekundären Taste zum Verschieben. Kamerabewegungen verändern niemals physische Abmessungen. Das Raster unter dem Modell hat bei Drucken bis 400 mm Felder von 10 mm. Neben dem Modell siehst du ein kleines Bild deines 2D-Bilds; schließe es mit dem **✕** und blende es in derselben Ecke wieder ein.
+Ziehe mit der primären Maustaste zum Drehen, nutze das Mausrad zum Zoomen und ziehe mit der sekundären Taste zum Verschieben. Kamerabewegungen verändern niemals physische Abmessungen. Das Raster unter dem Modell hat bei Drucken bis 400 mm Felder von 10 mm. Neben dem Modell siehst du ein kleines Bild deines 2D-Bilds; schließe es mit dem **✕** und blende es in derselben Ecke wieder ein. Lass die Maus auf dem Druck ruhen, um dort Schicht, Höhe und Filament zu sehen.
 
-**Schräg**, **Oben** und **Vorne** springen zu einer Ansicht. Seitliches Ziehen dreht den Druck auf seinem Bett. **Modell einpassen** passt die zuletzt gewählte Ansicht ein. Breite und Tiefe stehen an den Kanten des Drucks. **Vollbild** blendet die Einstellungen aus; mit Escape kommen sie zurück. Klicke auf das kleine Bild, um das 2D-Bild groß über dem Modell zu sehen. Doppelklicke auf eine Stelle des Modells, um sie zu zentrieren und näher heranzugehen; ein Doppelklick neben das Modell passt es wieder ein.
+**Schräg**, **Oben**, **Vorne** und **Unten** springen zu einer Ansicht. **Unten** zeigt das Motiv eines Flachdrucks mit der Bildseite unten. Seitliches Ziehen dreht den Druck auf seinem Bett. **Modell einpassen** passt die zuletzt gewählte Ansicht ein. Breite und Tiefe stehen an den Kanten des Drucks. **Vollbild** blendet die Einstellungen aus; mit Escape kommen sie zurück. Klicke auf das kleine Bild, um das 2D-Bild groß über dem Modell zu sehen. Doppelklicke auf eine Stelle des Modells, um sie zu zentrieren und näher heranzugehen; ein Doppelklick neben das Modell passt es wieder ein.
 
 Die Kamera bleibt in beiden Projektionen knapp außerhalb des Modells. Der orthografische Zoom ist begrenzt, damit die Kamera auch beim Wechsel zur Perspektive außerhalb bleibt.
 
@@ -177,6 +177,7 @@ Die Kamera bleibt in beiden Projektionen knapp außerhalb des Modells. Der ortho
 | **Schattiert** | Beleuchtetes Relief und Form prüfen. | Nur Vorschau; Beleuchtung verändert den Farbeindruck. |
 | **Transparent** | Überlappende Schichten sehen. | Nur Vorschau; macht kein Filament transparent. |
 | **Drahtmodell** | Nach Schichten gefärbte Detailkanten prüfen. | Nur Vorschau, keine Extrusionsbahnen. |
+| **Höhe** | Ein flaches Relief besser erkennen, im Ansichtsmenü. | Nur Vorschau. Exporte behalten die wahre Höhe. |
 | **Vorschaufarben** | Zwischen den simulierten **Mischfarben** der Autofärbung und den physischen **Filamentfarben** wechseln. | Nur Vorschau. Exporte behalten echte Materialzuweisungen. |
 | **Kamera umschalten** | Perspektivische Tiefe oder orthografische Ausrichtung ohne perspektivische Verkürzung. | Nur Vorschau. Blickwinkel und Zoom bleiben beim Wechsel erhalten. |
 | **Rückgängig / Wiederholen** | Den gemeinsamen Bildbearbeitungsverlauf durchlaufen. | Kein Rückgängig-Verlauf für 3D-Felder oder Filamentänderungen. Nach Bildänderungen neu erstellen. |
@@ -187,7 +188,7 @@ Ansichtsmodus und Auswahl simuliert/physisch werden gespeichert. **Vorschaufarbe
 
 ## Schichtvorschau
 
-Ziehe die unteren und oberen Griffe der unteren Leiste, um einen Höhenbereich einzeln zu betrachten. Positionen rasten am Schichtraster ein. Fahre über Materialsegmente, um Start- oder Wechselinformationen zu sehen. **Schichten abspielen** baut den Druck Schicht für Schicht auf, und die Leiste nennt die aktuelle Schicht und ihr Filament. Die Zahlen unter der Leiste sind die Schichten, in denen das Filament wechselt. Die Pfeile neben der Wiedergabe gehen eine Schicht weiter.
+Ziehe die unteren und oberen Griffe der unteren Leiste, um einen Höhenbereich einzeln zu betrachten. Positionen rasten am Schichtraster ein. Fahre über Materialsegmente, um Start- oder Wechselinformationen zu sehen. **Schichten abspielen** baut den Druck Schicht für Schicht auf, und die Leiste nennt die aktuelle Schicht und ihr Filament. Die Zahlen unter der Leiste sind die Schichten, in denen das Filament wechselt. Die Pfeile neben der Wiedergabe gehen eine Schicht weiter. Die Zahl daneben ist das Abspieltempo: 1×, 2× oder 4×. **Nur eine Schicht zeigen** am Ende der Leiste blendet alle anderen Schichten aus; Wiedergabe, Pfeile und Griffe gehen sie dann durch.
 
 Fokussiere einen Griff und bewege ihn mit den Pfeiltasten um jeweils eine gedruckte Schicht. Umschalt+Pfeil oder Bild auf/ab bewegt ihn um zehn Schichten; Pos1/Ende springt zur Bereichsgrenze. Die Griffe können sich nicht kreuzen.
 

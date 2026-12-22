@@ -285,10 +285,10 @@
     "startLayer1": "Início: camada 1",
     "start": "Início",
     "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
+    "reliefScale": "Altura {{scale}}×",
+    "reliefScaleReset": "Mostrar a altura real",
     "swapLayer": "Troca na camada {{layer}}",
     "height": "Altura: {{height}} mm",
-    "startSegment": "Início: {{color}} ({{height}} mm)",
-    "swapSegment": "Troca na camada {{layer}}: {{color}} ({{height}} mm)",
     "topHeight": "Topo ({{height}})",
     "previewUnavailable": "Pré-visualização 3D indisponível",
     "webglUnavailable": "Este navegador não conseguiu iniciar o WebGL. Ative a aceleração de hardware ou experimente outro navegador.",
@@ -297,6 +297,7 @@
     "fitView": "Ajustar o modelo à vista",
     "playLayers": "Reproduzir camadas",
     "pauseLayers": "Pausar",
+    "playSpeed": "Velocidade de reprodução",
     "layerOf": "Camada {{layer}} de {{total}}",
     "layerRange": "Camadas {{from}}–{{to}} de {{total}}",
     "imageInset": "Imagem 2D",
@@ -306,12 +307,14 @@
     "view": {
       "tilted": "Inclinada",
       "top": "De cima",
-      "front": "De frente"
+      "front": "De frente",
+      "bottom": "De baixo"
     },
     "fullScreen": "Ecrã inteiro",
     "exitFullScreen": "Sair do ecrã inteiro",
     "previousLayer": "Uma camada para trás",
     "nextLayer": "Uma camada para a frente",
+    "singleLayer": "Mostrar só uma camada",
     "enlargeImage": "Ampliar a imagem 2D",
     "closeImage": "Fechar a imagem 2D"
   },

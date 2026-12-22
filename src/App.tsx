@@ -155,6 +155,7 @@ import {
     savePreviewColorMode,
     savePreviewRenderMode,
 } from './lib/previewPrefs';
+import type { ReliefScale } from './lib/reliefScale';
 import { buildDocsPath, parseDocsLocation } from './lib/docs/navigation';
 import { applyAppSeo } from './lib/seo';
 import { appPath, isDocsRoute, markLaunched } from './lib/routes';
@@ -574,6 +575,8 @@ function App(): React.ReactElement | null {
     const [rebuildRequest, setRebuildRequest] = useState(0);
     const [previewRenderMode, setPreviewRenderMode] =
         useState<PreviewRenderMode>(loadPreviewRenderMode);
+    // Not remembered: a new visit shows the print as it is.
+    const [reliefScale, setReliefScale] = useState<ReliefScale>(1);
     const [previewColorMode, setPreviewColorMode] =
         useState<PreviewColorMode>(loadPreviewColorMode);
     const [exportingSTL, setExportingSTL] = useState(false);
@@ -1456,6 +1459,8 @@ function App(): React.ReactElement | null {
                 setPreviewRenderMode(next);
                 savePreviewRenderMode(next);
             }}
+            reliefScale={reliefScale}
+            onReliefScaleChange={setReliefScale}
             autoPaintEnabled={builtThreeDState !== null && builtModelAutoPaint}
             previewColorMode={previewColorMode}
             onPreviewColorModeChange={(next) => {
@@ -2069,6 +2074,11 @@ function App(): React.ReactElement | null {
                                                         builtModelValid ? imageCanvas : null
                                                     }
                                                     rebuildSignal={threeDBuildSignal}
+                                                    filaments={
+                                                        builtModelAutoPaint
+                                                            ? builtModelState.filaments
+                                                            : undefined
+                                                    }
                                                     autoPaintFilamentOrder={
                                                         builtModelState.autoPaintResult
                                                             ?.filamentOrder
@@ -2080,6 +2090,8 @@ function App(): React.ReactElement | null {
                                                     // Flat Paint only once a build ran it.
                                                     flatPaint={builtFlatPaint}
                                                     previewRenderMode={previewRenderMode}
+                                                    reliefScale={reliefScale}
+                                                    onReliefScaleReset={() => setReliefScale(1)}
                                                     previewColorMode={previewColorMode}
                                                     onBuildStarted={handleBuildStarted}
                                                     onBuildingChange={setIsThreeDBuilding}

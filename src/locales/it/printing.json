@@ -285,10 +285,10 @@
     "startLayer1": "Strato iniziale 1",
     "start": "Inizio",
     "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
+    "reliefScale": "Altezza {{scale}}×",
+    "reliefScaleReset": "Mostra l’altezza reale",
     "swapLayer": "Strato di cambio {{layer}}",
     "height": "Altezza: {{height}} mm",
-    "startSegment": "Inizio: {{color}} ({{height}} mm)",
-    "swapSegment": "Cambio allo strato {{layer}}: {{color}} ({{height}} mm)",
     "topHeight": "Sommità ({{height}})",
     "previewUnavailable": "Anteprima 3D non disponibile",
     "webglUnavailable": "Questo browser non è riuscito ad avviare WebGL. Attiva l'accelerazione hardware o prova un altro browser.",
@@ -297,6 +297,7 @@
     "fitView": "Adatta il modello alla vista",
     "playLayers": "Riproduci gli strati",
     "pauseLayers": "Pausa",
+    "playSpeed": "Velocità di riproduzione",
     "layerOf": "Strato {{layer}} di {{total}}",
     "layerRange": "Strati {{from}}–{{to}} di {{total}}",
     "imageInset": "Immagine 2D",
@@ -306,12 +307,14 @@
     "view": {
       "tilted": "Inclinata",
       "top": "Dall'alto",
-      "front": "Frontale"
+      "front": "Frontale",
+      "bottom": "Dal basso"
     },
     "fullScreen": "Schermo intero",
     "exitFullScreen": "Esci da schermo intero",
     "previousLayer": "Uno strato indietro",
     "nextLayer": "Uno strato avanti",
+    "singleLayer": "Mostra un solo strato",
     "enlargeImage": "Ingrandisci l’immagine 2D",
     "closeImage": "Chiudi l’immagine 2D"
   },

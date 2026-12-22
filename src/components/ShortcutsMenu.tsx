@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { CircleHelp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { TOOL_KEYS } from '../hooks/useCanvasShortcuts';
+import { FIT_MODEL_KEY, VIEW_KEYS } from '../hooks/useModelShortcuts';
 import { isOverlayOpen, isTyping } from '../hooks/shortcutContext';
 import { isApplePlatform } from '../lib/utils';
 
@@ -24,7 +25,8 @@ export function ShortcutsMenu() {
 
     const apple = isApplePlatform();
     const command = apple ? '⌘' : 'Ctrl';
-    const columns: Array<Array<[label: string, keys: string[]]>> = [
+    type Rows = Array<[label: string, keys: string[]]>;
+    const columns: Rows[] = [
         [
             [t('previewActions.undo'), [command, 'Z']],
             [t('previewActions.redo'), apple ? ['⇧', command, 'Z'] : [command, 'Y']],
@@ -34,7 +36,7 @@ export function ShortcutsMenu() {
             [t('canvasPreview.zoom'), ['+', '-']],
             [t('shortcuts.actualSize'), ['1']],
             [t('shortcuts.fit'), ['0']],
-            [t('shortcuts.moveImage'), [t('shortcuts.spaceKey')]],
+            [t('shortcuts.moveImage'), [t('shortcuts.space')]],
         ],
         [
             [t('previewActions.brush'), [TOOL_KEYS.brush]],
@@ -47,6 +49,17 @@ export function ShortcutsMenu() {
             [t('previewActions.crop'), [TOOL_KEYS.crop]],
             [t('shortcuts.toolSize'), ['[', ']']],
             [t('shortcuts.title'), ['?']],
+        ],
+    ];
+    const modelColumns: Rows[] = [
+        [
+            [t('printing:threeDView.playLayers'), [t('shortcuts.space')]],
+            [t('printing:threeDView.previousLayer'), ['←']],
+            [t('printing:threeDView.nextLayer'), ['→']],
+        ],
+        [
+            [t('printing:threeDView.quickViews'), Object.values(VIEW_KEYS)],
+            [t('printing:threeDView.fitView'), [FIT_MODEL_KEY]],
         ],
     ];
 
@@ -79,27 +92,34 @@ export function ShortcutsMenu() {
             >
                 <h2 className="mb-3 text-sm font-semibold">{t('shortcuts.title')}</h2>
                 <div className="grid gap-x-9 sm:grid-cols-2">
-                    {columns.map((rows, index) => (
-                        <dl key={index}>
-                            {rows.map(([label, keys]) => (
-                                <div
-                                    key={label}
-                                    className="flex min-h-8 items-center justify-between gap-3 text-sm"
-                                >
-                                    <dt className="min-w-0">{label}</dt>
-                                    <dd className="flex shrink-0 gap-1">
-                                        {keys.map((key) => (
-                                            <kbd
-                                                key={key}
-                                                className="inline-flex h-5 min-w-6 items-center justify-center rounded border border-border bg-muted/50 px-1.5 font-sans text-xs font-semibold"
-                                            >
-                                                {key}
-                                            </kbd>
-                                        ))}
-                                    </dd>
-                                </div>
-                            ))}
-                        </dl>
+                    {[...columns, ...modelColumns].map((rows, index) => (
+                        <Fragment key={index}>
+                            {index === columns.length && (
+                                <h3 className="mb-1 mt-3 border-t border-border pt-4 text-sm font-semibold sm:col-span-2">
+                                    {t('modeTabs.model')}
+                                </h3>
+                            )}
+                            <dl>
+                                {rows.map(([label, keys]) => (
+                                    <div
+                                        key={label}
+                                        className="flex min-h-8 items-center justify-between gap-3 text-sm"
+                                    >
+                                        <dt className="min-w-0">{label}</dt>
+                                        <dd className="flex shrink-0 gap-1">
+                                            {keys.map((key) => (
+                                                <kbd
+                                                    key={key}
+                                                    className="inline-flex h-5 min-w-6 items-center justify-center rounded border border-border bg-muted/50 px-1.5 font-sans text-xs font-semibold"
+                                                >
+                                                    {key}
+                                                </kbd>
+                                            ))}
+                                        </dd>
+                                    </div>
+                                ))}
+                            </dl>
+                        </Fragment>
                     ))}
                 </div>
             </PopoverContent>

@@ -334,6 +334,8 @@
         "clickTheImageToPickAColor": "画像をクリックして色を取得",
         "dragOverTheImageToMeasure": "画像上をドラッグして測定",
         "3dPreviewView": "3D プレビュー表示",
+        "reliefHeight": "高さ",
+        "reliefHeightTip": "プレビューだけを引き伸ばします。書き出しは変わりません。",
         "switchToPerspectiveCamera": "透視投影カメラに切り替え",
         "switchToOrthographicCamera": "平行投影カメラに切り替え",
         "undo": "元に戻す",
@@ -742,7 +744,7 @@
         "straightLine": "直線",
         "click": "クリック",
         "toolSize": "ツールのサイズ",
-        "moveImage": "押している間、画像を移動",
-        "spaceKey": "スペース"
+        "space": "スペース",
+        "moveImage": "押している間、画像を移動"
     }
 }

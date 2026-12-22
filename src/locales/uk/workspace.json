@@ -342,6 +342,8 @@
     "clickTheImageToPickAColor": "Клацніть зображення, щоб вибрати колір",
     "dragOverTheImageToMeasure": "Перетягніть по зображенню, щоб виміряти",
     "3dPreviewView": "Вигляд 3D-перегляду",
+    "reliefHeight": "Висота",
+    "reliefHeightTip": "Розтягує лише перегляд. Експорт не змінюється.",
     "switchToPerspectiveCamera": "Перемкнути на перспективну камеру",
     "switchToOrthographicCamera": "Перемкнути на ортографічну камеру",
     "undo": "Скасувати дію",
@@ -768,7 +770,7 @@
     "straightLine": "Пряма лінія",
     "click": "Клац",
     "toolSize": "Розмір інструмента",
-    "moveImage": "Утримуйте, щоб рухати зображення",
-    "spaceKey": "Пробіл"
+    "space": "Пробіл",
+    "moveImage": "Утримуйте, щоб рухати зображення"
   }
 }

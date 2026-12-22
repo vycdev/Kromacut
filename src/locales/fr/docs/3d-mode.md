@@ -165,9 +165,9 @@ Photographiez une planche de recettes enregistrée, vérifiez l’alignement et 
 
 ## Commandes d’aperçu
 
-Faites glisser avec le bouton principal pour tourner autour du modèle, utilisez la molette pour zoomer et le bouton secondaire pour déplacer la vue. Les mouvements de caméra ne modifient jamais les dimensions physiques. La grille sous le modèle a des carreaux de 10 mm pour les impressions jusqu’à 400 mm. Une petite image de votre image 2D se trouve à côté du modèle ; fermez-la avec sa **✕** et réaffichez-la depuis le même coin.
+Faites glisser avec le bouton principal pour tourner autour du modèle, utilisez la molette pour zoomer et le bouton secondaire pour déplacer la vue. Les mouvements de caméra ne modifient jamais les dimensions physiques. La grille sous le modèle a des carreaux de 10 mm pour les impressions jusqu’à 400 mm. Une petite image de votre image 2D se trouve à côté du modèle ; fermez-la avec sa **✕** et réaffichez-la depuis le même coin. Laissez la souris sur l’impression pour voir la couche, la hauteur et le filament à cet endroit.
 
-**Inclinée**, **Dessus** et **Avant** passent directement à une vue. Faire glisser latéralement fait tourner l’impression sur son plateau. **Ajuster le modèle à la vue** ajuste la dernière vue choisie. La largeur et la profondeur sont indiquées le long des bords de l’impression. **Plein écran** masque les réglages ; appuyez sur Échap pour les retrouver. Cliquez sur la petite image pour voir l’image 2D en grand sur le modèle. Double-cliquez sur un point du modèle pour le centrer et vous en approcher ; double-cliquez à côté du modèle pour l’ajuster de nouveau.
+**Inclinée**, **Dessus**, **Avant** et **Dessous** passent directement à une vue. **Dessous** montre le motif d’une impression de peinture à plat face vers le bas. Faire glisser latéralement fait tourner l’impression sur son plateau. **Ajuster le modèle à la vue** ajuste la dernière vue choisie. La largeur et la profondeur sont indiquées le long des bords de l’impression. **Plein écran** masque les réglages ; appuyez sur Échap pour les retrouver. Cliquez sur la petite image pour voir l’image 2D en grand sur le modèle. Double-cliquez sur un point du modèle pour le centrer et vous en approcher ; double-cliquez à côté du modèle pour l’ajuster de nouveau.
 
 La caméra reste juste à l’extérieur du modèle dans les deux projections. Le zoom orthographique est limité afin que la caméra reste aussi à l’extérieur lors du passage en perspective.
 
@@ -177,6 +177,7 @@ La caméra reste juste à l’extérieur du modèle dans les deux projections. L
 | **Ombré** | Examiner le relief éclairé et la forme. | Aperçu uniquement ; l’éclairage change la couleur apparente. |
 | **Transparent** | Voir les couches superposées. | Aperçu uniquement ; ne rend pas le filament transparent. |
 | **Fil de fer** | Examiner les arêtes colorées par couche. | Aperçu uniquement ; ce ne sont pas des trajectoires d’extrusion. |
+| **Hauteur** | Mieux voir un relief bas, dans le menu de vue. | Aperçu seulement. Les exports gardent la hauteur réelle. |
 | **Couleurs de l’aperçu** | Choisir entre les **Couleurs mélangées** simulées de la peinture automatique et les **Couleurs des filaments** réelles. | Aperçu uniquement. Les exports conservent les affectations réelles de matériaux. |
 | **Basculer la caméra** | Alterner profondeur en perspective et alignement orthographique sans raccourcissement. | Aperçu uniquement. L’angle de vue et le zoom sont conservés d’un mode à l’autre. |
 | **Annuler / Rétablir** | Parcourir l’historique partagé de retouche d’image. | Pas un historique des champs 3D ou des filaments. Régénérez après une modification de l’image. |
@@ -187,7 +188,7 @@ Le mode de vue et le choix simulé/physique sont mémorisés. **Couleurs de l’
 
 ## Aperçu des couches
 
-Déplacez les poignées inférieure et supérieure de la barre du bas pour isoler une plage de hauteurs. Les positions s’alignent sur la grille de couches. Survolez les segments de matériau pour les informations de départ ou de changement. **Lire les couches** empile l’impression couche par couche, et la barre indique la couche actuelle et son filament. Les nombres sous la barre sont les couches où le filament change. Les flèches à côté de la lecture avancent ou reculent d’une couche.
+Déplacez les poignées inférieure et supérieure de la barre du bas pour isoler une plage de hauteurs. Les positions s’alignent sur la grille de couches. Survolez les segments de matériau pour les informations de départ ou de changement. **Lire les couches** empile l’impression couche par couche, et la barre indique la couche actuelle et son filament. Les nombres sous la barre sont les couches où le filament change. Les flèches à côté de la lecture avancent ou reculent d’une couche. Le nombre à côté est la vitesse de lecture : 1×, 2× ou 4×. **Afficher une seule couche**, au bout de la barre, masque toutes les autres ; la lecture, les flèches et les poignées les parcourent alors.
 
 Placez le focus sur une poignée et utilisez les flèches pour avancer d’une couche imprimée. Maj+flèche ou Page précédente/suivante déplace de dix couches ; Début/Fin rejoint une limite. Les poignées ne peuvent pas se croiser.
 

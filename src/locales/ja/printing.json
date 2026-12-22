@@ -259,10 +259,10 @@
         "startLayer1": "開始レイヤー1",
         "start": "開始",
         "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
+        "reliefScale": "高さ{{scale}}×",
+        "reliefScaleReset": "実際の高さで表示",
         "swapLayer": "交換レイヤー{{layer}}",
         "height": "高さ：{{height}} mm",
-        "startSegment": "開始：{{color}}（{{height}} mm）",
-        "swapSegment": "レイヤー{{layer}}で交換：{{color}}（{{height}} mm）",
         "topHeight": "上端（{{height}}）",
         "previewUnavailable": "3D プレビューを表示できません",
         "webglUnavailable": "このブラウザーでは WebGL を開始できませんでした。ハードウェア アクセラレーションを有効にするか、別のブラウザーをお試しください。",
@@ -271,6 +271,7 @@
         "fitView": "モデルを画面に合わせる",
         "playLayers": "レイヤーを再生",
         "pauseLayers": "一時停止",
+        "playSpeed": "再生速度",
         "layerOf": "レイヤー{{layer}}/{{total}}",
         "layerRange": "レイヤー{{from}}–{{to}}/{{total}}",
         "imageInset": "2D画像",
@@ -280,12 +281,14 @@
         "view": {
             "tilted": "斜め",
             "top": "上面",
-            "front": "正面"
+            "front": "正面",
+            "bottom": "底面"
         },
         "fullScreen": "全画面表示",
         "exitFullScreen": "全画面表示を終了",
         "previousLayer": "1レイヤー戻る",
         "nextLayer": "1レイヤー進む",
+        "singleLayer": "1レイヤーだけ表示",
         "enlargeImage": "2D画像を拡大",
         "closeImage": "2D画像を閉じる"
     },

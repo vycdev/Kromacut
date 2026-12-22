@@ -334,6 +334,8 @@
         "clickTheImageToPickAColor": "点击图像拾取颜色",
         "dragOverTheImageToMeasure": "在图像上拖动以测量",
         "3dPreviewView": "3D 预览视图",
+        "reliefHeight": "高度",
+        "reliefHeightTip": "仅拉伸预览，导出内容不会改变。",
         "switchToPerspectiveCamera": "切换到透视相机",
         "switchToOrthographicCamera": "切换到正交相机",
         "undo": "撤销",
@@ -742,7 +744,7 @@
         "straightLine": "直线",
         "click": "单击",
         "toolSize": "工具大小",
-        "moveImage": "按住移动图像",
-        "spaceKey": "空格"
+        "space": "空格",
+        "moveImage": "按住移动图像"
     }
 }

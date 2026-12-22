@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import * as SliderPrimitive from '@radix-ui/react-slider';
 import { useThreeScene } from '../hooks/useThreeScene';
 import { normalizeHexColor as normalizeHexColorValue } from '../lib/colorUtils';
+import { filamentNameForColor } from '../lib/filamentNames';
 import {
     exportObjectTo3MFBlob,
     KROMACUT_BUILD_EXPORT_MESHES,
@@ -66,6 +67,7 @@ import {
     syncPreviewWireframeOverlayVisibility as syncPreviewWireframeVisibility,
 } from '../lib/previewWireframe';
 import type {
+    Filament,
     MultiHeadRoutingPlan,
     PreviewColorMode,
     PreviewRenderMode,
@@ -76,16 +78,21 @@ import {
     Box,
     ChevronLeft,
     ChevronRight,
+    createLucideIcon,
     Maximize,
     Maximize2,
     Minimize2,
     Pause,
     Play,
+    X,
 } from 'lucide-react';
+import { layerPlayTick, loadPlaySpeed, nextPlaySpeed, savePlaySpeed } from '../lib/layerPlayback';
 import { useEscapeKey } from '../hooks/canvasTools';
+import { FIT_MODEL_KEY, useModelShortcuts, VIEW_KEYS } from '../hooks/useModelShortcuts';
 import { cn } from '../lib/utils';
 import LayerSwapNumbers from './LayerSwapNumbers';
 import ModelSizeLabels, { type ModelSizeLabelsHandle } from './ModelSizeLabels';
+import ModelSpotTip from './ModelSpotTip';
 import type { FillerModel } from '../lib/fillerFilament';
 import type { FillerSummary } from '../types';
 import type { PictureOptions } from '../lib/pictureOptions';
@@ -112,6 +119,8 @@ interface ThreeDViewProps {
     colorOrder: number[]; // ordering (indices into swatches)
     swatches: { hex: string; a: number }[]; // filtered (non-transparent) swatches in original order
     filamentSwatches?: { hex: string; a: number }[]; // physical filament colors for preview/export overlays
+    /** The built model's Auto-paint filaments, whose names the layer bar shows. */
+    filaments?: Filament[];
     pixelSize?: number; // mm per pixel horizontally (X & Z). Default 0.01 => 100px = 1mm
     heightScale?: number; // vertical exaggeration (1 = real scale)
     rebuildSignal?: number;
@@ -134,6 +143,9 @@ interface ThreeDViewProps {
     /** Per-region filament stacks; every region prints its own stack instead of a shared prefix. */
     regionStackPlan?: RegionStackPlan;
     previewRenderMode?: PreviewRenderMode;
+    /** Shows the print this many times as tall, in the preview only. */
+    reliefScale?: number;
+    onReliefScaleReset?: () => void;
     /** Auto-paint 3D preview color source: simulated blend vs. physical filament colors. */
     previewColorMode?: PreviewColorMode;
     /** Signals that mesh generation has taken over from the parent's preparation overlay. */
@@ -174,10 +186,13 @@ interface LayerPreviewSegment {
 const VIEW_BTN = 'h-8 w-8 border-border bg-card shadow-sm hover:border-border hover:bg-muted';
 const STEP_BTN =
     'h-8 w-7 bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground';
+/** One solid layer, with the ones above and below it faint. */
+const SingleLayerIcon = createLucideIcon('single-layer', [
+    ['path', { d: 'M12 7.5 21 12l-9 4.5L3 12z', fill: 'currentColor', key: 'layer' }],
+    ['path', { d: 'm4 7.5 8-4 8 4', opacity: '0.45', key: 'above' }],
+    ['path', { d: 'm4 16.5 8 4 8-4', opacity: '0.45', key: 'below' }],
+]);
 const LAYER_PREVIEW_THUMB_SIZE_PX = 16;
-/** Play runs about this long, whatever the layer count, within the step limits. */
-const LAYER_PLAY_MS = 5000;
-const LAYER_PLAY_STEP_MS = { min: 40, max: 350 };
 
 function heightToPercent(height: number, maxHeight: number) {
     if (maxHeight <= 0) return 0;
@@ -446,6 +461,7 @@ export default function ThreeDView({
     colorOrder,
     swatches,
     filamentSwatches,
+    filaments,
     pixelSize = 0.01,
     heightScale = 1,
     rebuildSignal = 0,
@@ -466,6 +482,8 @@ export default function ThreeDView({
     flatPaintFaceUp = false,
     regionStackPlan,
     previewRenderMode = 'shaded',
+    reliefScale = 1,
+    onReliefScaleReset,
     previewColorMode = 'simulated',
     onBuildStarted,
     onBuildCanceled,
@@ -579,7 +597,9 @@ export default function ThreeDView({
         fitView,
         cameraView,
         showView,
+        setReliefScale,
         capturePicture,
+        pickSpot,
         cameraBoundsRef,
         onViewChangeRef,
         sceneReady,
@@ -715,6 +735,9 @@ export default function ThreeDView({
         switchCamera(isOrtho);
     }, [isOrtho, sceneReady, switchCamera]);
 
+    // Before paint, so the size lines move with the model.
+    useLayoutEffect(() => setReliefScale(reliefScale), [reliefScale, setReliefScale]);
+
     const progressRef = useRef(0);
     const progressLastUpdateRef = useRef(0);
     const buildOverlayLastUpdateRef = useRef(0);
@@ -778,6 +801,7 @@ export default function ThreeDView({
                     setMaxModelHeight(maxModelHeight);
                     setPreviewMinHeight(previewMinHeight);
                     setPreviewHeight(previewHeight);
+                    setSingleLayer(singleLayer);
                     onFillerSummaryRef.current?.(fillerSummary);
                 },
             };
@@ -841,35 +865,58 @@ export default function ThreeDView({
     const topLayer = flatPreviewIndex(previewHeight ?? maxModelHeight);
     const bottomLayer = flatPreviewIndex(previewMinHeight) + 1;
 
+    // Shows only the layer the upper cutoff is on: the lower cutoff follows right below it.
+    const [singleLayer, setSingleLayer] = useState(false);
+    if (singleLayer && !modelReady) setSingleLayer(false);
+    const lowestTopLayer = singleLayer ? 1 : bottomLayer;
+    const showTopLayer = (layer: number) => {
+        const top = Math.max(lowestTopLayer, Math.min(layerCount, layer));
+        if (singleLayer) setPreviewMinHeight(flatPreviewHeights[top - 1]);
+        setPreviewHeight(flatPreviewHeights[top]);
+    };
+    const toggleSingleLayer = () => {
+        const top = Math.max(1, topLayer);
+        setPreviewMinHeight(singleLayer ? 0 : flatPreviewHeights[top - 1]);
+        setPreviewHeight(flatPreviewHeights[top]);
+        setSingleLayer(!singleLayer);
+    };
+
     // Play raises the top cutoff one printed layer at a time, as the printer would.
     const [playingLayers, setPlayingLayers] = useState(false);
+    const [playSpeed, setPlaySpeed] = useState(loadPlaySpeed);
     const canPlayLayers = active && modelReady && layerCount > 0;
     if (playingLayers && !canPlayLayers) setPlayingLayers(false);
     useEffect(() => {
         if (!playingLayers) return;
-        const step = Math.max(
-            LAYER_PLAY_STEP_MS.min,
-            Math.min(LAYER_PLAY_STEP_MS.max, LAYER_PLAY_MS / layerCount)
-        );
+        const { ms, layers } = layerPlayTick(layerCount, playSpeed);
         const timer = window.setTimeout(() => {
             if (topLayer >= layerCount) setPlayingLayers(false);
-            else setPreviewHeight(flatPreviewHeights[topLayer + 1]);
-        }, step);
+            else {
+                const next = Math.min(layerCount, topLayer + layers);
+                if (singleLayer) setPreviewMinHeight(flatPreviewHeights[next - 1]);
+                setPreviewHeight(flatPreviewHeights[next]);
+            }
+        }, ms);
         return () => window.clearTimeout(timer);
-    }, [playingLayers, topLayer, layerCount, flatPreviewHeights]);
+    }, [playingLayers, playSpeed, singleLayer, topLayer, layerCount, flatPreviewHeights]);
     const toggleLayerPlayback = () => {
         // At the top, start over from the lowest layer shown.
-        if (!playingLayers && topLayer >= layerCount) {
-            setPreviewHeight(flatPreviewHeights[Math.min(bottomLayer, layerCount)]);
-        }
+        if (!playingLayers && topLayer >= layerCount) showTopLayer(lowestTopLayer);
         setPlayingLayers(!playingLayers);
     };
     const stepTopLayer = (step: -1 | 1) => {
         setPlayingLayers(false);
-        setPreviewHeight(
-            flatPreviewHeights[Math.max(bottomLayer, Math.min(layerCount, topLayer + step))]
-        );
+        showTopLayer(topLayer + step);
     };
+
+    useModelShortcuts({
+        paneRef: mountRef,
+        enabled: canPlayLayers,
+        onPlay: toggleLayerPlayback,
+        onStep: stepTopLayer,
+        onFit: fitView,
+        onView: showView,
+    });
 
     const snapPreviewHeight = (value: number): number =>
         snapPreviewRangeHeight(value, maxModelHeight, layerHeight, slicerFirstLayerHeight);
@@ -961,6 +1008,12 @@ export default function ThreeDView({
         const high = slabLayout
             ? (flatPreviewHeights[value[1]] ?? maxModelHeight)
             : snapPreviewHeight(value[1] ?? maxModelHeight);
+        if (singleLayer) {
+            // Either handle moves the layer.
+            const upper = flatPreviewIndex(high);
+            showTopLayer(upper === topLayer ? flatPreviewIndex(low) + 1 : upper);
+            return;
+        }
         setPreviewMinHeight(Math.min(low, high));
         setPreviewHeight(Math.max(low, high));
     };
@@ -985,6 +1038,10 @@ export default function ThreeDView({
                   : flatPreviewIndex(current) + (decreasing ? -page : page);
         const next =
             flatPreviewHeights[Math.max(0, Math.min(flatPreviewHeights.length - 1, index))];
+        if (singleLayer) {
+            showTopLayer(upper ? index : index + 1);
+            return;
+        }
         if (upper) setPreviewHeight(Math.max(previewMinHeight, next));
         else setPreviewMinHeight(Math.min(previewHeight ?? maxModelHeight, next));
     };
@@ -1429,6 +1486,16 @@ export default function ThreeDView({
                         handleRef={sizeLabelsRef}
                     />
                 )}
+                {modelReady && (
+                    <ModelSpotTip
+                        // What was under the pointer is gone once other layers show.
+                        key={`${previewMinHeight} ${previewHeight}`}
+                        paneRef={mountRef}
+                        pickSpot={pickSpot}
+                        layerHeights={flatPreviewHeights}
+                        filaments={filaments}
+                    />
+                )}
             </div>
             {previewFailure && (
                 <div
@@ -1518,6 +1585,19 @@ export default function ThreeDView({
                                     ` ${t('autoPaintTab.physicalLayers', { count: flatPreviewHeights.length - 1 })}`}
                             </div>
                         )}
+                        {modelDimensions && reliefScale !== 1 && (
+                            <button
+                                type="button"
+                                onClick={onReliefScaleReset}
+                                title={t('threeDView.reliefScaleReset')}
+                                className="pointer-events-auto relative flex items-center gap-1 rounded-full bg-primary px-2 py-1 text-xs font-medium text-primary-foreground tabular-nums after:absolute after:-inset-1.5 hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                data-covers-model
+                                data-testid="relief-scale-chip"
+                            >
+                                {t('threeDView.reliefScale', { scale: reliefScale })}
+                                <X className="size-3" aria-hidden />
+                            </button>
+                        )}
                         {topLeftAccessory && (
                             <div className="pointer-events-auto" data-covers-model>
                                 {topLeftAccessory}
@@ -1549,12 +1629,14 @@ export default function ThreeDView({
                                 aria-label={t('threeDView.quickViews')}
                                 className="flex gap-0.5 rounded-md border border-border bg-muted p-[3px] shadow-sm"
                             >
-                                {(['tilted', 'top', 'front'] as const).map((view) => (
+                                {(['tilted', 'top', 'front', 'bottom'] as const).map((view) => (
                                     <button
                                         key={view}
                                         type="button"
                                         aria-pressed={cameraView === view}
                                         onClick={() => showView(view)}
+                                        title={t(`threeDView.view.${view}`)}
+                                        aria-keyshortcuts={VIEW_KEYS[view]}
                                         data-testid={`3d-view-${view}`}
                                         className={segmentClass(
                                             cameraView === view,
@@ -1572,6 +1654,7 @@ export default function ThreeDView({
                                 onClick={fitView}
                                 title={t('threeDView.fitView')}
                                 aria-label={t('threeDView.fitView')}
+                                aria-keyshortcuts={FIT_MODEL_KEY}
                                 data-testid="fit-3d-view"
                                 className={VIEW_BTN}
                             >
@@ -1608,16 +1691,17 @@ export default function ThreeDView({
                     data-covers-model
                     className="absolute bottom-2 left-4 right-4 bg-background/90 backdrop-blur-sm border border-border/50 rounded-md px-3 py-1.5 shadow-lg z-10"
                 >
-                    <div className="flex items-center gap-2 sm:gap-3">
+                    <div className="flex items-center gap-2 @max-[32rem]:items-end sm:gap-3">
                         <div className="-ml-1.5 flex shrink-0 items-center gap-0.5">
                             <Button
                                 type="button"
                                 variant="ghost"
                                 size="icon"
                                 onClick={() => stepTopLayer(-1)}
-                                disabled={!canPlayLayers || topLayer <= bottomLayer}
+                                disabled={!canPlayLayers || topLayer <= lowestTopLayer}
                                 title={t('threeDView.previousLayer')}
                                 aria-label={t('threeDView.previousLayer')}
+                                aria-keyshortcuts="ArrowLeft"
                                 data-testid="layer-preview-back"
                                 className={STEP_BTN}
                             >
@@ -1638,6 +1722,7 @@ export default function ThreeDView({
                                         ? 'threeDView.pauseLayers'
                                         : 'threeDView.playLayers'
                                 )}
+                                aria-keyshortcuts="Space"
                                 data-testid="layer-preview-play"
                                 className="h-8 w-8 shrink-0 rounded-full"
                             >
@@ -1655,14 +1740,32 @@ export default function ThreeDView({
                                 disabled={!canPlayLayers || topLayer >= layerCount}
                                 title={t('threeDView.nextLayer')}
                                 aria-label={t('threeDView.nextLayer')}
+                                aria-keyshortcuts="ArrowRight"
                                 data-testid="layer-preview-forward"
                                 className={STEP_BTN}
                             >
                                 <ChevronRight aria-hidden />
                             </Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => {
+                                    const next = nextPlaySpeed(playSpeed);
+                                    setPlaySpeed(next);
+                                    savePlaySpeed(next);
+                                }}
+                                disabled={!canPlayLayers}
+                                title={t('threeDView.playSpeed')}
+                                aria-label={`${t('threeDView.playSpeed')}: ${playSpeed}×`}
+                                data-testid="layer-preview-speed"
+                                className="ml-1 h-8 w-9 border-border bg-transparent px-0 text-xs font-semibold tabular-nums shadow-none hover:border-border hover:bg-muted"
+                            >
+                                {`${playSpeed}×`}
+                            </Button>
                         </div>
-                        <div className="min-w-0 flex-1 space-y-1">
-                            <div className="flex items-center justify-between gap-3 text-xs leading-none">
+                        <div className="min-w-0 flex-1 space-y-1 @max-[32rem]:pt-4">
+                            {/* On a narrow pane the names take the full width above the buttons. */}
+                            <div className="flex items-center justify-between gap-3 text-xs leading-none @max-[32rem]:absolute @max-[32rem]:inset-x-3 @max-[32rem]:top-1.5">
                                 <span
                                     className="flex min-w-0 items-center gap-1.5 font-semibold tabular-nums"
                                     data-testid="layer-preview-layer"
@@ -1686,8 +1789,12 @@ export default function ThreeDView({
                                                 style={{ backgroundColor: topSegment.color }}
                                                 aria-hidden
                                             />
-                                            <span className="font-normal text-muted-foreground max-[430px]:sr-only">
-                                                {topSegment.color.toLowerCase()}
+                                            <span
+                                                className="min-w-0 shrink-[999] truncate font-normal text-muted-foreground"
+                                                title={topSegment.color.toLowerCase()}
+                                                data-testid="layer-preview-filament"
+                                            >
+                                                {filamentNameForColor(topSegment.color, filaments)}
                                             </span>
                                         </>
                                     )}
@@ -1718,14 +1825,22 @@ export default function ThreeDView({
                                                 ),
                                             })}
                                         </div>
-                                        <div className="mt-1 flex items-center gap-1.5 font-mono text-[11px] font-semibold">
+                                        <div className="mt-1 flex items-center gap-1.5 text-[11px] font-semibold">
                                             <span
-                                                className="h-2.5 w-2.5 rounded-full border border-border/70 shadow-sm"
+                                                className="h-2.5 w-2.5 shrink-0 rounded-full border border-border/70 shadow-sm"
                                                 style={{
                                                     backgroundColor: hoveredSegment.segment.color,
                                                 }}
                                             />
-                                            <span>{hoveredSegment.segment.color}</span>
+                                            <span className="max-w-40 truncate">
+                                                {filamentNameForColor(
+                                                    hoveredSegment.segment.color,
+                                                    filaments
+                                                )}
+                                            </span>
+                                            <span className="font-mono font-normal text-muted-foreground">
+                                                {hoveredSegment.segment.color.toLowerCase()}
+                                            </span>
                                         </div>
                                         <div className="absolute left-1/2 top-full h-2 w-2 -translate-x-1/2 -translate-y-1/2 rotate-45 border-b border-r border-border/70 bg-popover" />
                                     </div>
@@ -1791,24 +1906,6 @@ export default function ThreeDView({
                                                                           opacity: 0.45,
                                                                       }),
                                                             }}
-                                                            title={
-                                                                active
-                                                                    ? undefined
-                                                                    : t(
-                                                                          segment.isBase
-                                                                              ? 'threeDView.startSegment'
-                                                                              : 'threeDView.swapSegment',
-                                                                          {
-                                                                              layer: segment.transitionLayer,
-                                                                              color: segment.color,
-                                                                              height: formatFixed(
-                                                                                  segment.startHeight,
-                                                                                  2,
-                                                                                  i18n.resolvedLanguage
-                                                                              ),
-                                                                          }
-                                                                      )
-                                                            }
                                                             onPointerEnter={
                                                                 active
                                                                     ? undefined
@@ -1933,6 +2030,24 @@ export default function ThreeDView({
                                 }))}
                             />
                         </div>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={toggleSingleLayer}
+                            disabled={!canPlayLayers}
+                            aria-pressed={singleLayer}
+                            title={t('threeDView.singleLayer')}
+                            aria-label={t('threeDView.singleLayer')}
+                            data-testid="layer-preview-single"
+                            className={cn(
+                                STEP_BTN,
+                                '-mr-1.5 w-8 shrink-0',
+                                singleLayer && 'bg-muted text-foreground'
+                            )}
+                        >
+                            <SingleLayerIcon aria-hidden />
+                        </Button>
                     </div>
                 </div>
             )}

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { COLOR_NAME_REFERENCES, colorNameKey } from '../src/lib/colorNames.ts';
-import { filamentDisplayName } from '../src/lib/filamentNames.ts';
+import { filamentDisplayName, filamentNameForColor } from '../src/lib/filamentNames.ts';
 
 test('every reference color gets its own name', () => {
     for (const [key, hexes] of Object.entries(COLOR_NAME_REFERENCES)) {
@@ -38,4 +38,16 @@ test('a filament without a name shows the suggestion, never replacing a real nam
     assert.equal(filamentDisplayName({ color: '#787453', name: '  ' }), 'Olive');
     assert.equal(filamentDisplayName({ color: '#787453', name: 'Army PLA' }), 'Army PLA');
     assert.equal(filamentDisplayName({ color: 'transparent' }), 'transparent');
+});
+
+test('the layer bar names a color after its filament, unless two filaments share it', () => {
+    const filaments = [
+        { color: '#787453', name: 'Army PLA' },
+        { color: '#000000', name: 'Black PLA' },
+        { color: '#000000', name: 'Black PETG' },
+    ];
+    assert.equal(filamentNameForColor('#787453', filaments), 'Army PLA');
+    assert.equal(filamentNameForColor('#000000', filaments), 'Black');
+    // Manual mode has image colors only.
+    assert.equal(filamentNameForColor('#C8C1AA'), 'Sand');
 });

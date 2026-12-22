@@ -22,4 +22,6 @@ test('shortcuts read the way each platform writes them', () => {
     assert.deepEqual(keysOf('Plus'), ['+']);
     assert.deepEqual(keysOf('-'), ['-']);
     assert.deepEqual(keysOf(null), []);
+    assert.deepEqual(keysOf('ArrowLeft'), ['←']);
+    assert.deepEqual(keysOf('Space'), ['Space']);
 });

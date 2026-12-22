@@ -169,6 +169,7 @@ test('@smoke Layer preview plays the print, and the 2D image can be hidden', asy
     const shown = async () => Number((await layer.innerText()).match(label)![1]);
     expect(total).toBeGreaterThan(2);
     expect(await shown()).toBe(total);
+    await expect(page.getByTestId('layer-preview-filament')).toHaveText('White');
 
     await play.click();
     await expect(play).toHaveAccessibleName('Pause');
@@ -188,9 +189,13 @@ test('@smoke Layer preview plays the print, and the 2D image can be hidden', asy
     await expect(image).toBeVisible();
     await page.getByRole('button', { name: 'Hide 2D image' }).click();
     await expect(image).toHaveCount(0);
+    const speed = page.getByTestId('layer-preview-speed');
+    await speed.click();
+    await expect(speed).toHaveAccessibleName('Play speed: 2×');
     await page.reload();
     await page.getByRole('button', { name: '3D model', exact: true }).click();
     await build3DModel(page, { timeout: 60_000 });
+    await expect(speed).toHaveText('2×');
     await expect(page.getByRole('button', { name: 'Show 2D image' })).toBeVisible();
     await expect(image).toHaveCount(0);
 });
@@ -233,7 +238,9 @@ test('@smoke the 3D view jumps, steps, enlarges the image, saves a picture and f
     const canvas = (await page.locator('#preview-pane-model canvas').first().boundingBox())!;
     const [x, y] = [canvas.x + canvas.width / 2, canvas.y + canvas.height / 2];
     await page.mouse.move(x, y);
+    await expect(page.getByTestId('model-spot')).toContainText(/Layer \d+ of \d+/);
     await page.mouse.down();
+    await expect(page.getByTestId('model-spot')).toHaveCount(0);
     await page.mouse.move(x + 80, y, { steps: 4 });
     await page.mouse.up();
     await expect(page.locator('[data-testid^="3d-view-"][aria-pressed="true"]')).toHaveCount(0);
@@ -245,7 +252,15 @@ test('@smoke the 3D view jumps, steps, enlarges the image, saves a picture and f
         const line = page.getByTestId('model-size-labels').locator('path').first();
         return (await line.getAttribute('d'))!.replace(/\.\d+/g, '');
     };
-    const fitted = await widthLine();
+    // Fit glides there; the view is fitted once the line stands still.
+    let fitted = '';
+    await expect
+        .poll(async () => {
+            const last = fitted;
+            fitted = await widthLine();
+            return fitted === last;
+        })
+        .toBe(true);
     await page.mouse.dblclick(x, y);
     await expect.poll(widthLine).not.toBe(fitted);
     // The small print now fills the pane, so step back to have a spot beside it.
@@ -262,6 +277,54 @@ test('@smoke the 3D view jumps, steps, enlarges the image, saves a picture and f
     await forward.click();
     await expect(layer).toHaveText(before);
     await expect(page.getByTestId('layer-preview-swap').first()).toBeVisible();
+
+    // Resting the mouse on the print names the spot, until a key turns the view.
+    const model = (await page.locator('#preview-pane-model canvas').first().boundingBox())!;
+    const spot = page.getByTestId('model-spot');
+    await page.mouse.move(model.x + model.width / 2, model.y + model.height * 0.45, { steps: 3 });
+    await expect(spot).toContainText(/Layer \d+ of \d+/);
+    await page.keyboard.press('1');
+    await expect(spot).toHaveCount(0);
+
+    // One layer at a time: both handles stay around the layer the arrows step through.
+    const range = () =>
+        page
+            .getByTestId('layer-preview-range')
+            .getByRole('slider')
+            .evaluateAll((thumbs) => thumbs.map((x) => Number(x.getAttribute('aria-valuenow'))));
+    const [, topHeight] = await range();
+    const single = page.getByTestId('layer-preview-single');
+    await single.click();
+    await expect(single).toHaveAttribute('aria-pressed', 'true');
+    const [lastBottom] = await range();
+    expect(lastBottom).toBeGreaterThan(0);
+    await view('One layer back').click();
+    await expect.poll(async () => (await range())[1]).toBeCloseTo(lastBottom, 5);
+    await expect(layer).not.toHaveText(before);
+    await forward.click();
+    await expect(layer).toHaveText(before);
+    await single.click();
+    await expect.poll(range).toEqual([0, topHeight]);
+
+    // The same from the keyboard. A button clicked before keeps the focus, but Space plays.
+    await page.keyboard.press('4');
+    await expect(view('Bottom')).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('3');
+    await expect(view('Front')).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('ArrowLeft');
+    await expect(layer).not.toHaveText(before);
+    await page.keyboard.press('ArrowRight');
+    await expect(layer).toHaveText(before);
+    await view('Top').click();
+    await page.keyboard.press('Space');
+    await expect(view('Pause')).toBeVisible();
+    await page.keyboard.press('Space');
+    await expect(view('Play layers')).toBeVisible();
+    // Reached with Tab, the button is what Space presses.
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Space');
+    await expect(view('Front')).toHaveAttribute('aria-pressed', 'true');
+    await expect(view('Play layers')).toBeVisible();
 
     const enlarge = view('Enlarge 2D image');
     await enlarge.click();

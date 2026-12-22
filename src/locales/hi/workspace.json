@@ -334,6 +334,8 @@
         "clickTheImageToPickAColor": "रंग चुनने के लिए चित्र पर क्लिक करें",
         "dragOverTheImageToMeasure": "मापने के लिए चित्र पर खींचें",
         "3dPreviewView": "3D पूर्वावलोकन दृश्य",
+        "reliefHeight": "ऊँचाई",
+        "reliefHeightTip": "केवल पूर्वावलोकन खिंचता है। निर्यात कभी नहीं बदलता।",
         "switchToPerspectiveCamera": "परिप्रेक्ष्य कैमरे पर जाएँ",
         "switchToOrthographicCamera": "ऑर्थोग्राफ़िक कैमरे पर जाएँ",
         "undo": "पूर्ववत करें",
@@ -748,7 +750,7 @@
         "straightLine": "सीधी रेखा",
         "click": "क्लिक",
         "toolSize": "टूल का आकार",
-        "moveImage": "चित्र खिसकाने के लिए दबाए रखें",
-        "spaceKey": "स्पेस"
+        "space": "स्पेस",
+        "moveImage": "चित्र खिसकाने के लिए दबाए रखें"
     }
 }

@@ -259,10 +259,10 @@
         "startLayer1": "起始层1",
         "start": "开始",
         "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
+        "reliefScale": "高度{{scale}}×",
+        "reliefScaleReset": "显示实际高度",
         "swapLayer": "换料层{{layer}}",
         "height": "高度：{{height}} mm",
-        "startSegment": "开始：{{color}}（{{height}} mm）",
-        "swapSegment": "在第{{layer}}层换料：{{color}}（{{height}} mm）",
         "topHeight": "顶部（{{height}}）",
         "previewUnavailable": "3D 预览不可用",
         "webglUnavailable": "此浏览器无法启动 WebGL。请开启硬件加速，或换用其他浏览器。",
@@ -271,6 +271,7 @@
         "fitView": "使模型适合视图",
         "playLayers": "播放各层",
         "pauseLayers": "暂停",
+        "playSpeed": "播放速度",
         "layerOf": "第{{layer}}层，共{{total}}层",
         "layerRange": "第{{from}}–{{to}}层，共{{total}}层",
         "imageInset": "2D图像",
@@ -280,12 +281,14 @@
         "view": {
             "tilted": "倾斜",
             "top": "顶部",
-            "front": "正面"
+            "front": "正面",
+            "bottom": "底部"
         },
         "fullScreen": "全屏",
         "exitFullScreen": "退出全屏",
         "previousLayer": "后退一层",
         "nextLayer": "前进一层",
+        "singleLayer": "只显示一层",
         "enlargeImage": "放大2D图像",
         "closeImage": "关闭2D图像"
     },

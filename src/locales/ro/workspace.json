@@ -338,6 +338,8 @@
     "clickTheImageToPickAColor": "Apasă pe imagine pentru a prelua o culoare",
     "dragOverTheImageToMeasure": "Trage peste imagine pentru a măsura",
     "3dPreviewView": "Modul previzualizării 3D",
+    "reliefHeight": "Înălțime",
+    "reliefHeightTip": "Întinde doar previzualizarea. Exporturile nu se schimbă niciodată.",
     "switchToPerspectiveCamera": "Treci la camera în perspectivă",
     "switchToOrthographicCamera": "Treci la camera ortografică",
     "undo": "Anulează acțiunea",
@@ -758,7 +760,7 @@
     "straightLine": "Linie dreaptă",
     "click": "Clic",
     "toolSize": "Dimensiunea instrumentului",
-    "moveImage": "Ține apăsat pentru a muta imaginea",
-    "spaceKey": "Spațiu"
+    "space": "Spațiu",
+    "moveImage": "Ține apăsat pentru a muta imaginea"
   }
 }

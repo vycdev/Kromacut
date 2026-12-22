@@ -261,10 +261,10 @@
         "startLayer1": "শুরুর স্তর 1",
         "start": "শুরু",
         "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
+        "reliefScale": "উচ্চতা {{scale}}×",
+        "reliefScaleReset": "আসল উচ্চতা দেখান",
         "swapLayer": "বদলের স্তর {{layer}}",
         "height": "উচ্চতা: {{height}} mm",
-        "startSegment": "শুরু: {{color}} ({{height}} mm)",
-        "swapSegment": "স্তর {{layer}}-এ বদল: {{color}} ({{height}} mm)",
         "topHeight": "ওপর ({{height}})",
         "previewUnavailable": "3D প্রিভিউ পাওয়া যাচ্ছে না",
         "webglUnavailable": "এই ব্রাউজার WebGL চালু করতে পারেনি। হার্ডওয়্যার অ্যাক্সিলারেশন চালু করুন, বা অন্য ব্রাউজার ব্যবহার করে দেখুন।",
@@ -273,6 +273,7 @@
         "fitView": "মডেলটি ভিউতে মানানসই করুন",
         "playLayers": "স্তরগুলো চালান",
         "pauseLayers": "বিরতি",
+        "playSpeed": "চালানোর গতি",
         "layerOf": "{{total}}টির মধ্যে স্তর {{layer}}",
         "layerRange": "{{total}}টির মধ্যে স্তর {{from}}–{{to}}",
         "imageInset": "2D ছবি",
@@ -282,12 +283,14 @@
         "view": {
             "tilted": "কাত",
             "top": "উপর",
-            "front": "সামনে"
+            "front": "সামনে",
+            "bottom": "নিচে"
         },
         "fullScreen": "পূর্ণ স্ক্রিন",
         "exitFullScreen": "পূর্ণ স্ক্রিন থেকে বেরোন",
         "previousLayer": "এক স্তর পিছনে",
         "nextLayer": "এক স্তর সামনে",
+        "singleLayer": "একবারে একটি স্তর দেখান",
         "enlargeImage": "2D ছবি বড় করুন",
         "closeImage": "2D ছবি বন্ধ করুন"
     },

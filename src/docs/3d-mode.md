@@ -163,9 +163,9 @@ Photograph a saved recipe board, verify alignment, and save measured colors for 
 
 ## Preview controls
 
-Drag with the primary mouse button to orbit, use the wheel to zoom, and drag with the secondary button to pan. Camera movement never changes physical dimensions. The grid under the model has 10 mm squares for prints up to 400 mm. A small picture of your 2D image sits beside the model; close it with its **✕**, and bring it back from the same corner.
+Drag with the primary mouse button to orbit, use the wheel to zoom, and drag with the secondary button to pan. Camera movement never changes physical dimensions. The grid under the model has 10 mm squares for prints up to 400 mm. A small picture of your 2D image sits beside the model; close it with its **✕**, and bring it back from the same corner. Rest the mouse on the print to see the layer, height and filament there.
 
-**Tilted**, **Top** and **Front** jump to a view. Dragging sideways turns the print on its bed. **Fit model in view** fits the view you chose last. The width and depth are written along the print’s edges. **Full screen** hides the settings; press Escape to bring them back. Click the small picture to see the 2D image large over the model. Double-click a spot on the model to center it and move closer; double-click beside the model to fit it again.
+**Tilted**, **Top**, **Front** and **Bottom** jump to a view. **Bottom** shows the artwork of a face-down Flat Paint print. Dragging sideways turns the print on its bed. **Fit model in view** fits the view you chose last. The width and depth are written along the print’s edges. **Full screen** hides the settings; press Escape to bring them back. Click the small picture to see the 2D image large over the model. Double-click a spot on the model to center it and move closer; double-click beside the model to fit it again.
 
 The camera stays just outside the model in both projections. Orthographic zoom is limited so switching to Perspective also keeps the camera outside.
 
@@ -175,6 +175,7 @@ The camera stays just outside the model in both projections. Orthographic zoom i
 | **Shaded**         | Inspect lit relief and shape.                                            | Preview only; lighting changes apparent color.                                    |
 | **Transparent**    | See overlapping layers.                                                  | Preview only; does not make filament transparent.                                 |
 | **Wireframe**      | Inspect layer-colored feature edges.                                     | Preview only; not extrusion toolpaths.                                            |
+| **Height**         | See a low relief more clearly, in the view menu.                         | Preview only. Exports keep the true height.                                       |
 | **Preview colors** | Switch between Auto-paint’s simulated **Blended colors** and the physical **Filament colors**. | Preview only. Exports keep real material assignments.                             |
 | **Camera toggle**  | Perspective depth versus orthographic alignment without foreshortening.  | Preview only. Viewing angle and zoom carry over between modes.                    |
 | **Undo / Redo**    | Step through shared image-edit history.                                  | Not an undo stack for 3D fields or filament edits. Rebuild after an image change. |
@@ -185,7 +186,7 @@ View mode and simulated/physical choices are remembered. **Preview colors** appe
 
 ## Layer preview
 
-Drag the bottom bar's lower and upper handles to isolate a height range. Positions snap to the layer grid. Hover over material segments for start or swap information. **Play layers** stacks the print one layer at a time, and the bar names the current layer and its filament. The numbers under the bar are the layers where the filament changes. The arrows beside Play move one layer.
+Drag the bottom bar's lower and upper handles to isolate a height range. Positions snap to the layer grid. Hover over material segments for start or swap information. **Play layers** stacks the print one layer at a time, and the bar names the current layer and its filament. The numbers under the bar are the layers where the filament changes. The arrows beside Play move one layer. The number after them is the play speed: 1×, 2× or 4×. **Show one layer at a time**, at the end of the bar, hides every other layer; Play, the arrows and the handles then move through them.
 
 Focus either handle and use the arrow keys to move one printed layer at a time. Shift+arrow or Page Up/Down moves ten layers; Home/End moves to a range limit. The handles cannot cross.
 

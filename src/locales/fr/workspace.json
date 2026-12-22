@@ -338,6 +338,8 @@
     "clickTheImageToPickAColor": "Cliquez sur l’image pour prélever une couleur",
     "dragOverTheImageToMeasure": "Faites glisser sur l’image pour mesurer",
     "3dPreviewView": "Mode d’aperçu 3D",
+    "reliefHeight": "Hauteur",
+    "reliefHeightTip": "Étire seulement l’aperçu. Les exports ne changent jamais.",
     "switchToPerspectiveCamera": "Passer à la caméra en perspective",
     "switchToOrthographicCamera": "Passer à la caméra orthographique",
     "undo": "Annuler",
@@ -758,7 +760,7 @@
     "straightLine": "Ligne droite",
     "click": "Clic",
     "toolSize": "Taille de l’outil",
-    "moveImage": "Maintenir pour déplacer l’image",
-    "spaceKey": "Espace"
+    "space": "Espace",
+    "moveImage": "Maintenir pour déplacer l’image"
   }
 }

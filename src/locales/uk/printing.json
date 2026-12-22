@@ -309,10 +309,10 @@
     "startLayer1": "Початковий шар 1",
     "start": "Початок",
     "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
+    "reliefScale": "Висота {{scale}}×",
+    "reliefScaleReset": "Показати справжню висоту",
     "swapLayer": "Шар заміни {{layer}}",
     "height": "Висота: {{height}} mm",
-    "startSegment": "Початок: {{color}} ({{height}} mm)",
-    "swapSegment": "Заміна на шарі {{layer}}: {{color}} ({{height}} mm)",
     "topHeight": "Верх ({{height}})",
     "previewUnavailable": "3D-попередній перегляд недоступний",
     "webglUnavailable": "Цей браузер не зміг запустити WebGL. Увімкніть апаратне прискорення або спробуйте інший браузер.",
@@ -321,6 +321,7 @@
     "fitView": "Вмістити модель",
     "playLayers": "Відтворити шари",
     "pauseLayers": "Пауза",
+    "playSpeed": "Швидкість відтворення",
     "layerOf": "Шар {{layer}} з {{total}}",
     "layerRange": "Шари {{from}}–{{to}} з {{total}}",
     "imageInset": "2D-зображення",
@@ -330,12 +331,14 @@
     "view": {
       "tilted": "Під кутом",
       "top": "Згори",
-      "front": "Спереду"
+      "front": "Спереду",
+      "bottom": "Знизу"
     },
     "fullScreen": "На весь екран",
     "exitFullScreen": "Вийти з повного екрана",
     "previousLayer": "На шар назад",
     "nextLayer": "На шар уперед",
+    "singleLayer": "Показувати лише один шар",
     "enlargeImage": "Збільшити 2D-зображення",
     "closeImage": "Закрити 2D-зображення"
   },

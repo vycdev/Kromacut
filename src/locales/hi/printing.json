@@ -261,10 +261,10 @@
         "startLayer1": "शुरुआती परत 1",
         "start": "शुरू",
         "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
+        "reliefScale": "ऊँचाई {{scale}}×",
+        "reliefScaleReset": "असली ऊँचाई दिखाएँ",
         "swapLayer": "बदलाव परत {{layer}}",
         "height": "ऊँचाई: {{height}} mm",
-        "startSegment": "शुरू: {{color}} ({{height}} mm)",
-        "swapSegment": "परत {{layer}} पर बदलें: {{color}} ({{height}} mm)",
         "topHeight": "शीर्ष ({{height}})",
         "previewUnavailable": "3D पूर्वावलोकन उपलब्ध नहीं है",
         "webglUnavailable": "यह ब्राउज़र WebGL शुरू नहीं कर सका। हार्डवेयर एक्सेलेरेशन चालू करें, या कोई दूसरा ब्राउज़र आज़माएँ।",
@@ -273,6 +273,7 @@
         "fitView": "मॉडल को दृश्य में फ़िट करें",
         "playLayers": "परतें चलाएँ",
         "pauseLayers": "रोकें",
+        "playSpeed": "चलाने की गति",
         "layerOf": "{{total}} में से परत {{layer}}",
         "layerRange": "{{total}} में से परतें {{from}}–{{to}}",
         "imageInset": "2D छवि",
@@ -282,12 +283,14 @@
         "view": {
             "tilted": "तिरछा",
             "top": "ऊपर",
-            "front": "सामने"
+            "front": "सामने",
+            "bottom": "नीचे"
         },
         "fullScreen": "पूर्ण स्क्रीन",
         "exitFullScreen": "पूर्ण स्क्रीन से बाहर निकलें",
         "previousLayer": "एक परत पीछे",
         "nextLayer": "एक परत आगे",
+        "singleLayer": "एक बार में एक परत दिखाएँ",
         "enlargeImage": "2D छवि बड़ी करें",
         "closeImage": "2D छवि बंद करें"
     },
