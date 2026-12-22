@@ -64,11 +64,18 @@ export interface ProjectShelf {
     /**
      * Writes the whole file or leaves it as it was. `expected` is the entry it replaces, or null
      * for a new file: anything else in its place fails with `changed`, `exists` or `notFound`.
+     * Browser copies make room by dropping the oldest, but never `keep`.
      */
-    write(name: string, blob: Blob, expected: ShelfEntry | null): Promise<ShelfEntry>;
+    write(
+        name: string,
+        blob: Blob,
+        expected: ShelfEntry | null,
+        keep?: string
+    ): Promise<ShelfEntry>;
     /** Renames without replacing another file. */
     rename(from: string, to: string): Promise<ShelfEntry>;
-    remove(name: string): Promise<void>;
+    /** Removes the file while it is still `entry`, the one the user saw. */
+    remove(entry: ShelfEntry): Promise<void>;
     /** Where removed projects go. */
     removesTo: 'trash' | 'nowhere';
     /** Shows a project in the system's file manager, where that is possible. */
@@ -115,7 +122,7 @@ export async function duplicateOnShelf(shelf: ProjectShelf, name: string): Promi
     const blob = await shelf.read(name);
     // "Fox (2)" is copied as "Fox (3)", not "Fox (2) (2)".
     const stem = projectStem(name).replace(/ \(\d+\)$/, '') || projectStem(name);
-    return createFree(shelf, stem, blob, await shelf.list());
+    return createFree(shelf, stem, blob, await shelf.list(), name);
 }
 
 /** Renames a project's file to a new project name; a taken name gets a number. */
@@ -229,12 +236,13 @@ async function createFree(
     shelf: ProjectShelf,
     stem: string,
     blob: Blob,
-    entries: readonly ShelfEntry[]
+    entries: readonly ShelfEntry[],
+    keep?: string
 ): Promise<ShelfEntry> {
     let listed = entries;
     for (let attempt = 0; ; attempt++) {
         try {
-            return await shelf.write(freeFileName(stem, listed), blob, null);
+            return await shelf.write(freeFileName(stem, listed), blob, null, keep);
         } catch (error) {
             if (shelfError(error).problem !== 'exists' || attempt >= 5) throw error;
             listed = await shelf.list();
@@ -313,7 +321,13 @@ export function folderHandleShelf(folder: FolderHandle): ProjectShelf {
     const shelf: ProjectShelf = {
         label: folder.name,
         removesTo: 'nowhere',
-        remove: (name) => guarded(() => folder.removeEntry(name)),
+        remove: (entry) =>
+            guarded(async () => {
+                const found = await find(entry.name);
+                if (!found) throw new ShelfError('notFound');
+                if (!sameEntry(entryOf(found), entry)) throw new ShelfError('changed');
+                await folder.removeEntry(entry.name);
+            }),
         list: () =>
             guarded(async () => {
                 const entries: ShelfEntry[] = [];
@@ -397,5 +411,6 @@ export function folderHandleShelf(folder: FolderHandle): ProjectShelf {
         ...shelf,
         write: (...args) => exclusively(() => shelf.write(...args)),
         rename: (...args) => exclusively(() => shelf.rename(...args)),
+        remove: (entry) => exclusively(() => shelf.remove(entry)),
     };
 }

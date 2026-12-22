@@ -96,6 +96,38 @@ test('@smoke the Projects page opens and manages the projects in the folder', as
     await expect.poll(() => folderFiles(page)).toEqual(['Den.kproj', 'Fox.kproj']);
 });
 
+test('@smoke leaving the page drops the project it was opening', async ({ page }) => {
+    await fakeFolderPicker(page);
+    await openApp(page);
+    await chooseProjectAction(page, 'Projects');
+    await page.getByTestId('projects-folder').click();
+    await expect(page.getByTestId('projects-folder')).toHaveText('My projects');
+    await page.getByTestId('docs-back-to-app').click();
+    await trySample(page);
+    await saveAs(page, 'Fox');
+    await chooseProjectAction(page, 'New project');
+    await trySample(page);
+    await renameProject(page, 'Owl');
+    await chooseProjectAction(page, 'Projects');
+    await expect(cards(page).locator('img')).toHaveCount(1);
+    // Reading the file now waits, like on a slow drive.
+    await page.evaluate(() => {
+        const { getFile } = FileSystemFileHandle.prototype;
+        const gate = new Promise<void>((resolve) => Object.assign(window, { __read: resolve }));
+        FileSystemFileHandle.prototype.getFile = async function () {
+            await gate;
+            return getFile.call(this);
+        };
+    });
+    await page.getByRole('button', { name: 'Open Fox' }).click();
+    await page.getByTestId('docs-back-to-app').click();
+    await page.evaluate(() => (window as unknown as { __read(): void }).__read());
+    await chooseProjectAction(page, 'Projects');
+    await expect(cards(page).getByRole('button', { name: 'Open Fox' })).toBeEnabled();
+    await page.getByTestId('docs-back-to-app').click();
+    await expect(page.getByTestId('project-menu')).toContainText('Owl');
+});
+
 test('@smoke without a folder the page shows the last downloaded projects', async ({ page }) => {
     await page.addInitScript(() => {
         delete (window as { showDirectoryPicker?: unknown }).showDirectoryPicker;

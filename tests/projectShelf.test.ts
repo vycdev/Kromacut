@@ -287,7 +287,10 @@ test('the Projects page renames, duplicates and deletes without touching other f
     assert.equal((await renameOnShelf(shelf, 'Owl.kproj', '...')).name, 'Owl.kproj');
     assert.equal((await renameOnShelf(shelf, 'Owl.kproj', 'a/b')).name, 'a_b.kproj');
     await assert.rejects(renameOnShelf(shelf, 'Gone.kproj', 'x'), rejectsWith('notFound'));
-    await shelf.remove('Fox (2).kproj');
+    const fox2 = (await shelf.list()).find(({ name }) => name === 'Fox (2).kproj')!;
+    // Only the version the user saw is deleted.
+    await assert.rejects(shelf.remove({ ...fox2, size: 1 }), rejectsWith('changed'));
+    await shelf.remove(fox2);
     assert.deepEqual(await texts(), {
         'a_b.kproj': 'owl',
         'Owl (2).kproj': 'fox',

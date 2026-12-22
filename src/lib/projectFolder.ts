@@ -79,7 +79,8 @@ function nativeFolder({ name, path }: NativeFolder): ProjectFolder {
             },
             rename: (from, to) => native<ShelfEntry>('rename_project', { from, to }),
             removesTo: 'trash',
-            remove: (file) => native('delete_project', { name: file }),
+            remove: (entry) =>
+                native('delete_project', { name: entry.name, expected: stamp(entry) }),
             reveal: (file) => native('reveal_project', { name: file }),
         },
     };

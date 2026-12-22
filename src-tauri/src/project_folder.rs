@@ -301,9 +301,13 @@ fn rename(folder: &Path, from: &str, to: &str) -> Result<(), String> {
 
 /// Moves a project to the system's trash, where it can be restored.
 #[tauri::command(async)]
-pub fn delete_project<R: Runtime>(app: AppHandle<R>, name: String) -> Result<(), String> {
+pub fn delete_project<R: Runtime>(
+    app: AppHandle<R>,
+    name: String,
+    expected: FileStamp,
+) -> Result<(), String> {
     let path = project_path(&usable_folder(&app)?, &name)?;
-    path.symlink_metadata().map_err(|error| code(&error))?;
+    check_destination(&path, Some(expected))?;
     move_to_trash(&path).map_err(|error| {
         log::warn!("Failed to move a project to the trash: {error}");
         "failed".to_string()

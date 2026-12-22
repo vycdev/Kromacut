@@ -802,7 +802,16 @@ function App(): React.ReactElement | null {
     /** The project the Projects page is opening, and why the last one did not open. */
     const [openingProject, setOpeningProject] = useState<string | null>(null);
     const [openProblem, setOpenProblem] = useState<ProjectProblem | 'openError' | null>(null);
+    // Back in the workspace, edits could follow, so leaving the page drops the project it was
+    // still reading.
+    const openRequest = useRef(0);
+    useEffect(() => {
+        if (workspaceCovered) return;
+        openRequest.current++;
+        setOpeningProject(null);
+    }, [workspaceCovered]);
     const openShelfProject = async ({ folder, entry }: ShelfSource) => {
+        const request = ++openRequest.current;
         setOpenProblem(null);
         setOpeningProject(entry.name);
         try {
@@ -810,13 +819,16 @@ function App(): React.ReactElement | null {
             const listed = await folder.shelf.list();
             const latest = listed.find(({ name }) => name === entry.name) ?? entry;
             const opened = await decodeProject(await folder.shelf.read(latest.name));
+            if (request !== openRequest.current) return;
             await project.restore(opened, { folder, entry: latest });
             backToApp();
         } catch (error) {
             console.warn('Project could not be opened', error);
-            setOpenProblem(projectProblem(error) ?? 'openError');
+            if (request === openRequest.current) {
+                setOpenProblem(projectProblem(error) ?? 'openError');
+            }
         } finally {
-            setOpeningProject(null);
+            if (request === openRequest.current) setOpeningProject(null);
         }
     };
     const startNewImage = (next: NewImage) => {

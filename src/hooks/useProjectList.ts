@@ -16,6 +16,17 @@ import { saveBlobToFile } from './saveBlobToFile';
 /** Whole older projects are read for their pictures, so only a few at a time. */
 const THUMBNAILS_AT_ONCE = 3;
 
+function freePictures(
+    pictures: Map<ShelfEntry, Promise<string | null>>,
+    shown: ReadonlySet<ShelfEntry>
+) {
+    for (const [entry, url] of pictures) {
+        if (shown.has(entry)) continue;
+        pictures.delete(entry);
+        void url.then((value) => value && URL.revokeObjectURL(value));
+    }
+}
+
 /**
  * The projects in the chosen folder, or without one the copies the browser keeps, for the
  * Projects page (#329). Re-reads them when the window gets the focus back.
@@ -86,15 +97,12 @@ export function useProjectList(chosen: ProjectFolder | null) {
     const thumbnails = useRef(new Map<ShelfEntry, Promise<string | null>>());
     const waiting = useRef<(() => void)[]>([]);
     const running = useRef(0);
+    // Frees the pictures of projects that are gone or changed, and all of them with the page.
+    useEffect(() => freePictures(thumbnails.current, new Set(entries)), [entries]);
     useEffect(() => {
         const made = thumbnails.current;
-        return () => {
-            for (const url of made.values()) {
-                void url.then((value) => value && URL.revokeObjectURL(value));
-            }
-            made.clear();
-        };
-    }, [folder]);
+        return () => freePictures(made, new Set());
+    }, []);
     const thumbnail = useCallback(
         (entry: ShelfEntry): Promise<string | null> => {
             const known = thumbnails.current.get(entry);
@@ -128,6 +136,7 @@ export function useProjectList(chosen: ProjectFolder | null) {
         loading,
         problem,
         needsAccess,
+        refresh,
         thumbnail,
         /** Asks the browser for access; call it from a click. */
         allow: async () => {
@@ -144,7 +153,7 @@ export function useProjectList(chosen: ProjectFolder | null) {
         duplicate: (entry: ShelfEntry) => act(() => duplicateOnShelf(folder.shelf, entry.name)),
         remove: async (entry: ShelfEntry) =>
             (await act(async () => {
-                await folder.shelf.remove(entry.name);
+                await folder.shelf.remove(entry);
                 return true;
             })) === true,
         reveal: (entry: ShelfEntry) => act(async () => folder.shelf.reveal?.(entry.name)),

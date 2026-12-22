@@ -3,7 +3,7 @@
  * to show without a projects folder: the saved files themselves are downloads the page cannot
  * list. Only copies: the browser may clear them, and the oldest make room for new ones.
  */
-import { isQuotaExceeded, requestResult, transactionDone } from './kromacutDb.ts';
+import { requestResult, transactionDone } from './kromacutDb.ts';
 import type { ProjectFolder } from './projectFolder.ts';
 import { sameEntry, ShelfError, type ProjectShelf, type ShelfEntry } from './projectShelf.ts';
 
@@ -91,58 +91,44 @@ const drop = async ({ entries, files }: Stores, name: string) => {
     await requestResult(files.delete(name));
 };
 
-/**
- * Deletes the oldest copies past the limits, with room for `bytes` more, and at least `atLeast`
- * of them. Returns how many went.
- */
-async function makeRoom(keep: string, bytes: number, atLeast = 0): Promise<number> {
-    const copies = (await list())
-        .filter(({ name }) => name !== keep)
+/** Deletes the oldest copies past the limits, with room for `bytes` more, but none of `keep`. */
+async function makeRoom(stores: Stores, bytes: number, keep: ReadonlySet<string | undefined>) {
+    const listed = await requestResult(stores.entries.getAll() as IDBRequest<ShelfEntry[]>);
+    const copies = listed
+        .filter(({ name }) => !keep.has(name))
         .sort((a, b) => b.modified - a.modified);
     let total = bytes;
-    const extra = copies.filter(({ size }, index) => {
+    for (const [index, { name, size }] of copies.entries()) {
         total += size;
-        return (
-            index >= MAX_COPIES - 1 || total > MAX_COPIES_BYTES || index >= copies.length - atLeast
-        );
-    });
-    if (extra.length) {
-        await update(async (stores) => {
-            for (const { name } of extra) await drop(stores, name);
-        });
+        if (index > MAX_COPIES - 1 - keep.size || total > MAX_COPIES_BYTES)
+            await drop(stores, name);
     }
-    return extra.length;
 }
 
-async function write(name: string, blob: Blob, expected: ShelfEntry | null): Promise<ShelfEntry> {
+async function write(
+    name: string,
+    blob: Blob,
+    expected: ShelfEntry | null,
+    keep?: string
+): Promise<ShelfEntry> {
     const bytes = await blob.arrayBuffer();
-    const put = () =>
-        update(async (stores) => {
-            const found = await find(stores, name);
-            if (!expected && found) throw new ShelfError('exists');
-            if (expected && !found) throw new ShelfError('notFound');
-            if (expected && found && !sameEntry(found, expected)) throw new ShelfError('changed');
-            const entry: ShelfEntry = {
-                name,
-                // Always later than the copy it replaces, so a change is never missed.
-                modified: Math.max(Date.now(), (found?.modified ?? 0) + 1),
-                size: bytes.byteLength,
-            };
-            await requestResult(stores.entries.put(entry));
-            await requestResult(stores.files.put(bytes, name));
-            return entry;
-        });
-    await makeRoom(name, bytes.byteLength);
-    for (;;) {
-        try {
-            return await put();
-        } catch (error) {
-            if (!isQuotaExceeded(error)) throw error;
-            if ((await makeRoom(name, bytes.byteLength, 1)) === 0) {
-                throw new ShelfError('full', error);
-            }
-        }
-    }
+    // One transaction, so a copy that cannot be stored costs no older one.
+    return update(async (stores) => {
+        const found = await find(stores, name);
+        if (!expected && found) throw new ShelfError('exists');
+        if (expected && !found) throw new ShelfError('notFound');
+        if (expected && found && !sameEntry(found, expected)) throw new ShelfError('changed');
+        await makeRoom(stores, bytes.byteLength, new Set(keep ? [name, keep] : [name]));
+        const entry: ShelfEntry = {
+            name,
+            // Always later than the copy it replaces, so a change is never missed.
+            modified: Math.max(Date.now(), (found?.modified ?? 0) + 1),
+            size: bytes.byteLength,
+        };
+        await requestResult(stores.entries.put(entry));
+        await requestResult(stores.files.put(bytes, name));
+        return entry;
+    });
 }
 
 const shelf: ProjectShelf = {
@@ -171,7 +157,13 @@ const shelf: ProjectShelf = {
             await requestResult(stores.files.put(bytes, to));
             return renamed;
         }),
-    remove: (name) => update((stores) => drop(stores, name)),
+    remove: (entry) =>
+        update(async (stores) => {
+            const found = await find(stores, entry.name);
+            if (!found) throw new ShelfError('notFound');
+            if (!sameEntry(found, entry)) throw new ShelfError('changed');
+            await drop(stores, entry.name);
+        }),
     removesTo: 'nowhere',
 };
 

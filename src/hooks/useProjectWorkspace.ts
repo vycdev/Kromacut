@@ -10,6 +10,7 @@ import { renderThumbnail } from '../lib/projectThumbnail';
 import {
     openedProjectName,
     projectStem,
+    sameName,
     saveToShelf,
     shelfEntryFor,
     shelfError,
@@ -282,7 +283,7 @@ export function useProjectWorkspace({
         /** The project's own file, so the Projects page can mark it. */
         isOwnFile: (source: ShelfSource) =>
             ownFile.current?.folder === source.folder &&
-            ownFile.current.file.entry.name === source.entry.name,
+            sameName(ownFile.current.file.entry.name, source.entry.name),
         /** The Projects page renamed the project's own file, or with null deleted it. */
         ownFileChanged: (entry: ShelfEntry | null) => {
             const own = ownFile.current;

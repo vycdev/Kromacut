@@ -93,7 +93,8 @@ export function ProjectsPage({
 
     const failure = openProblem ?? problem;
     const chooseFolder = async () => {
-        await projectFolder.choose();
+        // The same folder chosen again may only now be readable.
+        if (await projectFolder.choose()) await list.refresh();
     };
     const folderButton = projectFolder.supported && (
         <Button
