@@ -92,6 +92,8 @@ Trecerea cursorului peste o mostră, focalizarea sau deschiderea ei estompează 
 
 Apasă o mostră pentru a deschide **Îmbină cu…** pentru acea culoare, cu ponderea și numărul ei de pixeli. Sugerează unde ar putea merge pixelii: **Vecine în imagine** listează culorile care au o margine comună cu ea (pentru un ton de estompare, regiunile între care se află), iar **Cele mai apropiate culori** listează culorile cele mai apropiate după ΔE (CIEDE2000, plus orice diferență de alfa). Poți apăsa și pe imagine pentru a alege orice culoare drept țintă. Cât timp este aleasă o țintă, imaginea previzualizează îmbinarea, cu un mic prim-plan înainte/după; nimic nu se schimbă până nu apeși **Îmbină cu #…**, care este un singur pas de anulare. Escape sau butonul de închidere o abandonează.
 
+Pentru a îmbina mai multe culori deodată, alege **Îmbină mai multe culori** și selectează-le sau ține apăsat Ctrl (⌘ pe Mac) și dă clic pe fiecare. Shift+clic selectează tot ce se află între două mostre. Apoi alege care rămâne, iar **Îmbină cu #…** le mută acolo pe toate celelalte într-un singur pas de anulare.
+
 **Recolorează…** deschide **Editează culoarea** pentru orice culoare nouă. Folosește selectorul RGBA sau câmpul hexazecimal, apoi Aplică. Codul cu șase cifre schimbă RGB păstrând alfa curent al selectorului; cel cu opt cifre include explicit alfa. Folosește comanda de transparență sau un sufix alfa explicit când contează opacitatea.
 
 ![Înlocuirea opacă recolorează fiecare potrivire exactă, alfa zero elimină acei pixeli, iar o îmbinare mută pixelii unei culori în alta fără să decupeze găuri.](35_swatch_operations.svg)

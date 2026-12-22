@@ -234,6 +234,8 @@
         "recolor": "Recolor…",
         "mergeIntoColor": "Merge into {{color}}",
         "chooseTarget": "Choose a target",
+        "mergeSeveral": "Merge several colors",
+        "mergeSeveralHint": "Select two or more colors above.",
         "deltaE": "ΔE {{value}}"
     },
     "filamentMatch": {
@@ -602,6 +604,7 @@
             "dedither": "Smoothed dithering",
             "narrowMerge": "Merged narrow regions",
             "remapColor": "Changed a color",
+            "mergeColors": "Merged colors",
             "replaceColors": "Replaced colors",
             "cleanEdges": "Cleaned edges",
             "mergeSmallColors": "Merged small colors",
@@ -626,6 +629,7 @@
             "dedither": "Dedither",
             "narrowMerge": "Merge narrow regions",
             "remapColor": "Color change",
+            "mergeColors": "Merge colors",
             "replaceColors": "Color replacement",
             "cleanEdges": "Clean edges",
             "mergeSmallColors": "Merge small colors",

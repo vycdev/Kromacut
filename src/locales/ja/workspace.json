@@ -234,6 +234,8 @@
         "recolor": "色を変更…",
         "mergeIntoColor": "{{color}}に統合",
         "chooseTarget": "統合先を選択",
+        "mergeSeveral": "複数の色を統合",
+        "mergeSeveralHint": "上で2色以上を選んでください。",
         "deltaE": "ΔE {{value}}"
     },
     "filamentMatch": {
@@ -598,6 +600,7 @@
             "dedither": "ディザを除去",
             "narrowMerge": "細い領域を統合",
             "remapColor": "色を変更",
+            "mergeColors": "色を統合",
             "replaceColors": "色を置き換え",
             "cleanEdges": "輪郭を整えました",
             "mergeSmallColors": "小さな色を統合",
@@ -620,6 +623,7 @@
             "dedither": "ディザ除去",
             "narrowMerge": "細い領域を統合",
             "remapColor": "色の変更",
+            "mergeColors": "色の統合",
             "replaceColors": "色の置き換え",
             "cleanEdges": "輪郭を整える",
             "mergeSmallColors": "小さな色を統合",

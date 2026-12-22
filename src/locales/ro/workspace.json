@@ -238,6 +238,8 @@
     "recolor": "Recolorează…",
     "mergeIntoColor": "Îmbină cu {{color}}",
     "chooseTarget": "Alege o țintă",
+    "mergeSeveral": "Îmbină mai multe culori",
+    "mergeSeveralHint": "Selectează mai sus două sau mai multe culori.",
     "deltaE": "ΔE {{value}}"
   },
   "filamentMatch": {
@@ -610,6 +612,7 @@
       "dedither": "Dithering netezit",
       "narrowMerge": "Zone înguste unite",
       "remapColor": "Culoare schimbată",
+      "mergeColors": "Culori îmbinate",
       "replaceColors": "Culori înlocuite",
       "cleanEdges": "Margini curățate",
       "mergeSmallColors": "Culori mici unite",
@@ -636,6 +639,7 @@
       "dedither": "Eliminare dithering",
       "narrowMerge": "Unește zonele înguste",
       "remapColor": "Schimbare de culoare",
+      "mergeColors": "Îmbină culori",
       "replaceColors": "Înlocuire de culori",
       "cleanEdges": "Curăță marginile",
       "mergeSmallColors": "Unește culorile mici",

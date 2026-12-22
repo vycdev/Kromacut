@@ -53,7 +53,7 @@ function keyboardFocus(e: React.FocusEvent<HTMLElement>) {
 }
 
 interface SwatchHandlers {
-    onPick: (s: PanelSwatch) => void;
+    onPick: (s: PanelSwatch, event: React.MouseEvent) => void;
     onHover: (key: string | null) => void;
     onFocusSwatch: (key: string | null) => void;
     /** Legacy tooltip text (hex, alpha, count); other tools and tests rely on it. */
@@ -63,6 +63,8 @@ interface SwatchHandlers {
     locale?: string;
     /** The swatch whose "Merge into…" popover is open. */
     selectedKey?: string | null;
+    /** The swatches chosen in "Merge several colors"; null outside it. */
+    chosenKeys?: ReadonlySet<string> | null;
 }
 
 interface ViewControlsProps {
@@ -155,6 +157,7 @@ export const SwatchGrid = memo(function SwatchGrid({
     title,
     label,
     selectedKey,
+    chosenKeys,
 }: SwatchesProps) {
     return (
         <div
@@ -168,17 +171,20 @@ export const SwatchGrid = memo(function SwatchGrid({
                     <div key={key} className="flex flex-col gap-0.5">
                         <button
                             type="button"
-                            onClick={() => onPick(s)}
+                            onClick={(e) => onPick(s, e)}
                             onMouseEnter={() => onHover(key)}
                             onMouseLeave={() => onHover(null)}
                             onFocus={(e) => onFocusSwatch(keyboardFocus(e) ? key : null)}
                             onBlur={() => onFocusSwatch(null)}
                             title={title(s)}
                             aria-label={label(s, share)}
-                            aria-haspopup="dialog"
-                            aria-expanded={key === selectedKey}
+                            aria-haspopup={chosenKeys ? undefined : 'dialog'}
+                            aria-expanded={chosenKeys ? undefined : key === selectedKey}
+                            aria-pressed={chosenKeys?.has(key)}
                             data-swatch-key={key}
-                            data-selected={key === selectedKey ? 'true' : undefined}
+                            data-selected={
+                                key === selectedKey || chosenKeys?.has(key) ? 'true' : undefined
+                            }
                             className="rounded border border-border/70 cursor-pointer hover:border-primary hover:shadow-md transition-all duration-200 hover:scale-110 select-none data-[selected=true]:ring-2 data-[selected=true]:ring-primary data-[selected=true]:ring-offset-1 data-[selected=true]:ring-offset-background"
                             style={{ aspectRatio: '1', ...swatchBackground(s) }}
                         />
@@ -204,6 +210,7 @@ export const SwatchList = memo(function SwatchList({
     label,
     locale,
     selectedKey,
+    chosenKeys,
 }: SwatchesProps) {
     const { t } = useTranslation('workspace');
     return (
@@ -217,18 +224,21 @@ export const SwatchList = memo(function SwatchList({
                     <button
                         key={key}
                         type="button"
-                        onClick={() => onPick(s)}
+                        onClick={(e) => onPick(s, e)}
                         onMouseEnter={() => onHover(key)}
                         onMouseLeave={() => onHover(null)}
                         onFocus={(e) => onFocusSwatch(keyboardFocus(e) ? key : null)}
                         onBlur={() => onFocusSwatch(null)}
                         title={title(s)}
                         aria-label={label(s, share)}
-                        aria-haspopup="dialog"
-                        aria-expanded={key === selectedKey}
+                        aria-haspopup={chosenKeys ? undefined : 'dialog'}
+                        aria-expanded={chosenKeys ? undefined : key === selectedKey}
+                        aria-pressed={chosenKeys?.has(key)}
                         data-swatch-key={key}
-                        data-selected={key === selectedKey ? 'true' : undefined}
-                        className="data-[selected=true]:bg-accent grid w-full grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1 px-2 py-1 text-left text-xs border-b border-border/40 last:border-b-0 hover:bg-accent focus-visible:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring cursor-pointer select-none"
+                        data-selected={
+                            key === selectedKey || chosenKeys?.has(key) ? 'true' : undefined
+                        }
+                        className="data-[selected=true]:bg-accent aria-pressed:shadow-[inset_3px_0_0_var(--color-primary)] grid w-full grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1 px-2 py-1 text-left text-xs border-b border-border/40 last:border-b-0 hover:bg-accent focus-visible:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring cursor-pointer select-none"
                     >
                         <span
                             className="row-span-2 size-6 rounded border border-border/70"

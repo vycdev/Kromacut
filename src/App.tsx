@@ -1144,7 +1144,8 @@ function App(): React.ReactElement | null {
         busy: swatchRemapping || swatchesLoading,
         previewPaused: !!(touchUpTool || shapeEdgeTool),
     });
-    const swatchInspectorBusy = swatchInspector.pickActive || !!swatchInspector.selected;
+    const swatchInspectorBusy =
+        swatchInspector.pickActive || !!swatchInspector.selected || !!swatchInspector.group;
     const resetSwatchInspector = swatchInspector.reset;
     // Touch-up tools and Image colors picking both take left clicks on the canvas: one at a time.
     // So do the shape-edge tools, which also show their own preview on the canvas.
