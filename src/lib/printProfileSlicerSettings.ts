@@ -64,12 +64,13 @@ export function applyPrintProfile(
         process.enable_prime_tower = profile.primeTower ? '1' : '0';
     }
 
+    // The linked printer's own nozzles, as the slicer writes them; not a change to its preset.
+    if (slicer) projectSettings.nozzle_diameter = slicer.nozzles.map(String);
     const printer: Record<string, unknown> = {};
     const { nozzle } = profile;
     if (nozzle !== undefined && !slicer?.nozzles.every((size) => size === nozzle)) {
         const declared = projectSettings.nozzle_diameter as readonly string[];
-        const count = slicer?.nozzles.length ?? declared.length;
-        printer.nozzle_diameter = Array(count).fill(nozzle.toString());
+        printer.nozzle_diameter = Array(declared.length).fill(nozzle.toString());
         if (!slicer) projectSettings.printer_settings_id = `Kromacut ${nozzle} nozzle`;
     }
 

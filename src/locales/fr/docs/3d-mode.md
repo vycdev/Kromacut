@@ -62,7 +62,7 @@ Un **profil d’impression** enregistre une fois vos réglages de trancheur et l
 
 Le 3MF s’ouvre alors avec vos propres préréglages d’imprimante et de traitement, et seuls les réglages remplis ici changent. Chaque réglage est facultatif : un champ vide affiche **Du trancheur** et garde la valeur de votre préréglage. Les nouveaux profils commencent avec 1 périmètre et 100 % de remplissage, pour des couches de couleur pleines. Les filaments sans préréglage propre utilisent celui du premier filament de ce projet.
 
-Cela fonctionne dans Bambu Studio, OrcaSlicer et Snapmaker Orca, si les préréglages sont installés dans le trancheur qui ouvre le fichier. Les fichiers STL, les impressions d’étalonnage et PrusaSlicer n’utilisent pas les profils d’impression.
+Cela fonctionne dans Bambu Studio, OrcaSlicer et Snapmaker Orca, si les préréglages sont installés dans le trancheur qui ouvre le fichier. Bambu Studio ignore un profil qui ne nomme aucun préréglage. Les fichiers STL, les impressions d’étalonnage et PrusaSlicer n’utilisent pas les profils d’impression.
 
 Choisir un profil règle aussi **Hauteur de couche**, **Première couche** et **Largeur de ligne** quand le profil les contient. Vous pouvez toujours les modifier ; **Enregistrer** garde le changement dans le profil. Le menu **⋯** modifie, duplique et supprime les profils, et les partage en fichiers `.kprint`. Un projet garde le profil avec lequel il a été enregistré.
 
