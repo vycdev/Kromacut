@@ -105,6 +105,8 @@ const METHOD_ICONS: Record<
 /** Smallest ΔE that fills a color's error bar; larger errors scale the bars to the worst color. */
 const MIN_FULL_BAR_DELTA_E = 10;
 
+const NUMBER_COLUMNS = { 1: 'grid-cols-1', 2: 'grid-cols-2', 4: 'grid-cols-4' } as const;
+
 const SECTION_IDS = {
     summary: 'autopaint-results-summary',
     nextStep: 'autopaint-results-next-step',
@@ -1094,12 +1096,58 @@ export default function AutoPaintResults({
         },
     ];
 
+    const numbers = (columns?: keyof typeof NUMBER_COLUMNS) => (
+        <dl
+            className={cn(
+                'grid flex-1 auto-rows-fr gap-px overflow-hidden rounded-xl border border-border bg-border',
+                columns ? NUMBER_COLUMNS[columns] : 'grid-cols-2 @2xl:grid-cols-4'
+            )}
+        >
+            {kpis.map((kpi, index) => (
+                <div
+                    key={index}
+                    className="flex flex-col-reverse justify-center bg-card px-3 py-2 @lg:py-2.5"
+                >
+                    <dt className="mt-0.5 text-xs text-muted-foreground">{kpi.label}</dt>
+                    <dd className="text-xl font-bold tabular-nums">{kpi.value}</dd>
+                </div>
+            ))}
+        </dl>
+    );
+    const basisNote = predictionBasis !== 'match' && (
+        <div
+            className="flex items-center gap-2 rounded-xl border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+            data-testid="autopaint-results-basis-note"
+            data-basis={predictionBasis}
+        >
+            <Info className="h-4 w-4 flex-shrink-0 text-primary" aria-hidden />
+            <span className="min-w-0 flex-1">
+                {predictionBasis === 'brightness'
+                    ? t('autoPaintResults.basisBrightness')
+                    : t('autoPaintResults.basisRouted')}
+            </span>
+            {predictionBasis === 'brightness' && (
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={onEnableEnhancedMatching}
+                    aria-label={t('autoPaintResults.turnOnEnhanced')}
+                    data-testid="autopaint-results-turn-on-enhanced"
+                    className="shrink-0 border-border bg-background hover:border-border hover:bg-muted"
+                >
+                    {t('autoPaintResults.turnOn')}
+                </Button>
+            )}
+        </div>
+    );
+
     return (
         <div className="@container" data-testid="autopaint-results">
-            <div className="mx-auto flex max-w-5xl gap-8 px-4 py-3.5 @lg:p-6">
+            <div className="mx-auto flex max-w-5xl gap-8 @6xl:max-w-[77rem] px-4 py-3.5 @lg:p-6">
                 <ResultsNavigation onNavigate={scrollTo} />
 
-                <div className="min-w-0 max-w-3xl flex-1 space-y-6">
+                <div className="min-w-0 max-w-3xl flex-1 space-y-6 @6xl:max-w-5xl">
                     <section
                         id={SECTION_IDS.summary}
                         className="scroll-mt-4 space-y-2 @lg:space-y-3"
@@ -1121,52 +1169,19 @@ export default function AutoPaintResults({
                                     value: fixed(summary.error.worst.deltaE, 1),
                                 })}
                         </p>
-                        {imageCanvas && printableImage && summary.colors.length > 0 && (
+                        {imageCanvas && printableImage && summary.colors.length > 0 ? (
                             <ResultComparison
                                 imageCanvas={imageCanvas}
                                 printableImage={printableImage}
                                 colors={summary.colors}
+                                numbers={numbers}
+                                note={basisNote}
                             />
-                        )}
-                        <dl className="grid grid-cols-2 overflow-hidden rounded-xl border border-border bg-card @2xl:grid-cols-4">
-                            {kpis.map((kpi, index) => (
-                                <div
-                                    key={index}
-                                    className="flex flex-col-reverse border-border px-3 py-2 @lg:py-3 [&:not(:first-child)]:border-l @max-2xl:[&:nth-child(3)]:border-l-0 @max-2xl:[&:nth-child(n+3)]:border-t"
-                                >
-                                    <dt className="mt-0.5 text-xs text-muted-foreground">
-                                        {kpi.label}
-                                    </dt>
-                                    <dd className="text-xl font-bold tabular-nums">{kpi.value}</dd>
-                                </div>
-                            ))}
-                        </dl>
-                        {predictionBasis !== 'match' && (
-                            <div
-                                className="flex items-center gap-2 rounded-xl border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
-                                data-testid="autopaint-results-basis-note"
-                                data-basis={predictionBasis}
-                            >
-                                <Info className="h-4 w-4 flex-shrink-0 text-primary" aria-hidden />
-                                <span className="min-w-0 flex-1">
-                                    {predictionBasis === 'brightness'
-                                        ? t('autoPaintResults.basisBrightness')
-                                        : t('autoPaintResults.basisRouted')}
-                                </span>
-                                {predictionBasis === 'brightness' && (
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={onEnableEnhancedMatching}
-                                        aria-label={t('autoPaintResults.turnOnEnhanced')}
-                                        data-testid="autopaint-results-turn-on-enhanced"
-                                        className="shrink-0 border-border bg-background hover:border-border hover:bg-muted"
-                                    >
-                                        {t('autoPaintResults.turnOn')}
-                                    </Button>
-                                )}
-                            </div>
+                        ) : (
+                            <>
+                                {numbers()}
+                                {basisNote}
+                            </>
                         )}
                     </section>
 
