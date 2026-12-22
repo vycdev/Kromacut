@@ -81,7 +81,9 @@ import { useCanvasShortcuts } from './hooks/useCanvasShortcuts';
 import { historyStepName, historyTimeline, type HistoryStepName } from './lib/historyTimeline';
 import { pixelGridPreference } from './lib/pixelGridPreference';
 import { BRUSH_SIZE, TEXT_SIZE } from './lib/touchup';
+import { DEFAULT_TEXT_STYLE } from './lib/textFonts';
 import type { CropShape } from './lib/cropBox';
+import type { ImageTurn } from './lib/turnImage';
 import { useImageCanvas } from './hooks/useImageCanvas';
 import { useImageSessionRecovery } from './hooks/useImageSessionRecovery';
 import { useImageImport, type ImageImportError } from './hooks/useImageImport';
@@ -152,7 +154,7 @@ import {
 } from './components/ui/alert-dialog';
 import { Button } from './components/ui/button';
 import { Loader, X } from 'lucide-react';
-import { delay } from './lib/yield';
+import { afterNextPaint, delay } from './lib/yield';
 import { BuildSettingsContext, useBuildSettingsStore } from './hooks/useBuildSettings';
 import { createBuildSettings } from './lib/buildSettings';
 import { CornerClose } from './components/ui/corner-close';
@@ -372,7 +374,9 @@ function App(): React.ReactElement | null {
     const [touchUpTool, setTouchUpTool] = useState<TouchUpTool | null>(null);
     const [touchUpColor, setTouchUpColor] = useState('#000000');
     const [touchUpBrushSize, setTouchUpBrushSize] = useState(4);
+    const [touchUpFillTolerance, setTouchUpFillTolerance] = useState(0);
     const [touchUpTextSize, setTouchUpTextSize] = useState(24);
+    const [touchUpTextStyle, setTouchUpTextStyle] = useState(DEFAULT_TEXT_STYLE);
     // The open shape-edge tool (Border or Round edges); never together with crop or a touch-up
     // tool.
     const [shapeEdgeTool, setShapeEdgeTool] = useState<ShapeEdgeTool | null>(null);
@@ -835,6 +839,10 @@ function App(): React.ReactElement | null {
         width: imageDimensions.opaqueWidth * buildSettings.pixelSize,
         height: imageDimensions.opaqueHeight * buildSettings.pixelSize,
     };
+    const hasEmptyEdges =
+        !!imageDimensions &&
+        (imageDimensions.opaqueWidth < imageDimensions.width ||
+            imageDimensions.opaqueHeight < imageDimensions.height);
     // Apply renders in the background; image edits wait until it lands.
     const imageEditBusy = processingActive || swatchRemapping || imageActions.bakingAdjustments;
     // A fully transparent image has nothing to build; say so instead of a silent empty model.
@@ -1006,6 +1014,20 @@ function App(): React.ReactElement | null {
         beginEdit: imageActions.beginEdit,
     });
 
+    // Every stroke counts the colors again; the last picks stay until that is done.
+    const [toolColors, setToolColors] = useState<string[]>([]);
+    if (!swatchesLoading && toolColors !== borderTool.chipColors)
+        setToolColors(borderTool.chipColors);
+
+    const turnImage = async (turn: ImageTurn) => {
+        // Leaving Text places what was typed, so it turns with the image.
+        if (touchUpTool === 'text') {
+            setTouchUpTool(null);
+            await afterNextPaint();
+        }
+        canvasPreviewRef.current?.forgetLastStroke();
+        imageActions.turnImage(turn);
+    };
     const enterCrop = () => {
         if (!imageSrc || !imageActions.beginEdit()) return;
         setTouchUpTool(null);
@@ -1304,6 +1326,16 @@ function App(): React.ReactElement | null {
             onEnterCrop={enterCrop}
             cropShape={cropShape}
             onCropShapeChange={setCropShape}
+            onTurnImage={(turn) => void turnImage(turn)}
+            onTrimCrop={
+                hasEmptyEdges
+                    ? () => {
+                          // A fixed shape could cut into the visible pixels.
+                          setCropShape('free');
+                          canvasPreviewRef.current?.trimCropSelection();
+                      }
+                    : undefined
+            }
             showCheckerboard={showCheckerboard}
             onSaveCrop={imageActions.saveCrop}
             onCancelCrop={imageActions.cancelCrop}
@@ -1350,9 +1382,14 @@ function App(): React.ReactElement | null {
             onTouchUpColorChange={setTouchUpColor}
             touchUpBrushSize={touchUpBrushSize}
             onTouchUpBrushSizeChange={setTouchUpBrushSize}
+            touchUpFillTolerance={touchUpFillTolerance}
+            onTouchUpFillToleranceChange={setTouchUpFillTolerance}
             touchUpTextSize={touchUpTextSize}
             onTouchUpTextSizeChange={setTouchUpTextSize}
+            touchUpTextStyle={touchUpTextStyle}
+            onTouchUpTextStyleChange={setTouchUpTextStyle}
             paletteColors={touchUpPaletteColors}
+            mostUsedColors={toolColors}
             shapeEdgeTool={shapeEdgeTool}
             onShapeEdgeToolChange={handleShapeEdgeToolChange}
             shapeEdgeOptions={
@@ -1721,7 +1758,9 @@ function App(): React.ReactElement | null {
                                             touchUpPaused={imageActions.bakingAdjustments}
                                             touchUpColor={touchUpColor}
                                             touchUpBrushSize={touchUpBrushSize}
+                                            touchUpFillTolerance={touchUpFillTolerance}
                                             touchUpTextSize={touchUpTextSize}
+                                            touchUpTextStyle={touchUpTextStyle}
                                             onTouchUpCommit={imageActions.commitTouchUp}
                                             onTouchUpPickColor={(hex) => {
                                                 setTouchUpColor(hex);

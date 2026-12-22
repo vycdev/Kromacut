@@ -11,6 +11,7 @@ import { createImageEditingClient } from '../lib/imageEditingClient';
 import { createQuantizeRunner } from '../lib/quantizeClient';
 import { getWasmEnabled } from '../lib/experimentalFeatures';
 import { resampleImage } from '../lib/resample';
+import { turnPixels } from '../lib/turnImage';
 import { runPixelJob, type PixelJob } from '../lib/workerClient';
 import { yieldToEventLoop } from '../lib/yield';
 import { canvasToPngBlob, pixelsToCanvas, readCanvasPixels } from './canvasTools';
@@ -174,6 +175,13 @@ export async function replayHistoryStep(
                 op.height
             );
             return encode(region.data, region.width, region.height);
+        }
+        case 'rotateLeft':
+        case 'rotateRight':
+        case 'flipHorizontal':
+        case 'flipVertical': {
+            const turned = turnPixels({ data: readCanvasPixels(previous), width, height }, op.type);
+            return encode(turned.data, turned.width, turned.height);
         }
         case 'adjust':
             return render(session, previous, { adjustments: op.adjustments });

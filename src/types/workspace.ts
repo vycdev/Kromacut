@@ -32,6 +32,10 @@ export interface CanvasPreviewHandle {
         blob: Blob;
         rect: { x: number; y: number; width: number; height: number };
     } | null>;
+    /** Fits the crop selection to the visible pixels. */
+    trimCropSelection: () => void;
+    /** Shift+click draws no line from the last stroke any more, as the image has turned. */
+    forgetLastStroke: () => void;
     exportImageBlob: () => Promise<Blob | null>;
     /** The current full-size pixels (touch-ups included), or null while no image is shown. */
     readImageData: () => ImageData | null;

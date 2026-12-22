@@ -4,7 +4,7 @@
  * transparent pixels. React-free so the 2D view and the command-line tool list the same colors.
  */
 import { rgbToHsl } from './color.ts';
-import { formatHexRgb } from './colorSpace.ts';
+import { deltaE76Squared, formatHexRgb, parseHexRgb, rgbToLab, type Lab } from './colorSpace.ts';
 import { createCenterEdgeWeight } from './regionWeighting.ts';
 import type { ImageSwatchEntry } from '../types/index.ts';
 
@@ -144,4 +144,39 @@ export function scanImageSwatches(
     const scanner = createImageSwatchScanner(width, height, cap);
     scanner.addTile(data, 0, 0, width);
     return scanner.finish();
+}
+
+/** Shades this close (CIE76) count as one color among the most common ones. */
+const COMMON_COLOR_DISTANCE = 14;
+
+/**
+ * The `max` most common colors of an image, most pixels first. A photo has thousands of colors
+ * and its most used ones are near-identical shades, so similar shades are counted together and
+ * shown as the most used of them. With at most `max` colors, each one is kept.
+ */
+export function commonImageColors(
+    colors: readonly { hex: string; count: number }[],
+    max: number
+): string[] {
+    const byUse = [...colors].sort((x, y) => y.count - x.count || (x.hex < y.hex ? -1 : 1));
+    if (byUse.length <= max) return byUse.map((color) => color.hex);
+    const groups: { hex: string; lab: Lab; count: number }[] = [];
+    for (const { hex, count } of byUse) {
+        const lab = rgbToLab(parseHexRgb(hex) ?? [0, 0, 0]);
+        let nearest: (typeof groups)[number] | null = null;
+        let nearestDistance = COMMON_COLOR_DISTANCE ** 2;
+        for (const group of groups) {
+            const distance = deltaE76Squared(lab, group.lab);
+            if (distance < nearestDistance) {
+                nearest = group;
+                nearestDistance = distance;
+            }
+        }
+        if (nearest) nearest.count += count;
+        else groups.push({ hex, lab, count });
+    }
+    return groups
+        .sort((x, y) => y.count - x.count)
+        .slice(0, max)
+        .map((group) => group.hex);
 }

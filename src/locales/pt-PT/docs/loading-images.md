@@ -23,10 +23,10 @@ O Kromacut começa sem imagem e as ferramentas de imagem aparecem depois de carr
 | ------------------- | ----------------------------------------------------------------------------------------- |
 | Roda do rato | Amplia em torno do ponteiro. Só altera a vista, não a resolução nem o tamanho de impressão. Os botões no canto também alteram o zoom, e **Ajustar a imagem à vista** volta a mostrar a imagem inteira. Em ecrãs táteis, aproxime ou afaste dois dedos. |
 | Arrastar com botão esquerdo | Desloca quando não há ferramenta de retoque ativa. |
-| Arrastar com botão central | Desloca mesmo com uma ferramenta ativa. |
+| Arrastar com botão central ou com **Espaço** premido | Desloca mesmo com uma ferramenta ativa. |
 | Alternar xadrez | Mostra um padrão atrás dos píxeis transparentes. O padrão não faz parte da imagem nem da impressão. Fica ativo por si nas imagens com partes transparentes. |
 | Indicador de tamanho | Mostra as dimensões em píxeis e o tamanho de impressão da área visível com o **Tamanho do píxel** atual. |
-| Original | Mantenha premido para ver a imagem que abriu em vez das suas edições. Aparece após a primeira edição e não altera nada. |
+| Original | Clique para mostrar um divisor que pode arrastar: à esquerda a imagem que abriu, à direita as suas edições. Clique de novo ou prima Escape para o fechar. Mantenha premido para ver a imagem que abriu em vez das suas edições. Aparece após a primeira edição e não altera nada. |
 | Percentagem de zoom | Abre um menu com 50% a 400%, **Ajustar** e **Grelha de píxeis**, que traça linhas entre os píxeis a partir de 800% de zoom. |
 
 A vista mantém os bordos nítidos dos píxeis em vez de os suavizar. Amplie para encontrar píxeis isolados e detalhes estreitos.
@@ -39,9 +39,11 @@ _As dimensões esquemáticas ilustram a relação, não um tamanho recomendado._
 
 ### Recortar
 
-Clique em **Recortar**, escolha uma forma (**Livre**, **1:1**, **4:3**, **16:9** ou **3:4**) e arraste a seleção ou as pegas dos cantos e bordos. O tamanho junto à seleção é o que vai obter. Depois escolha **Aplicar recorte**. **Cancelar** ou **Escape** deixa a imagem intacta. O recorte conserva o retângulo selecionado à resolução dos píxeis da imagem.
+Clique em **Recortar**, escolha uma forma (**Livre**, **1:1**, **4:3**, **16:9** ou **3:4**) e arraste a seleção ou as pegas dos cantos e bordos. O tamanho junto à seleção é o que vai obter. Escreva aí uma largura ou altura para um tamanho exato em píxeis e use as teclas de seta para mover a seleção um píxel, ou dez com **Shift**. Depois escolha **Aplicar recorte**. **Cancelar** ou **Escape** deixa a imagem intacta. O recorte conserva o retângulo selecionado à resolução dos píxeis da imagem. **Aparar** aparece quando a imagem tem margens transparentes. Ajusta a seleção aos píxeis visíveis.
 
 Recorte margens indesejadas antes de reduzir cores para não competirem com o motivo pela paleta. O recorte é retangular; use transparência para fundos irregulares.
+
+**Rodar ou inverter**, junto a **Recortar**, roda a imagem um quarto de volta para a esquerda ou para a direita, ou espelha-a. Nenhum píxel é misturado e cada rotação é um passo de anular. O menu fica aberto, por isso clique duas vezes para meia volta.
 
 ### Redimensionar imagem
 
@@ -63,12 +65,13 @@ Reduzir dimensões em píxeis diminui processamento e geometria. Alterar apenas 
 
 | Ferramenta ou campo | Funcionamento | Efeito na impressão |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Pincel | Arraste para pintar píxeis opacos. Diâmetro de 1 a 64 píxeis, predefinição 4. Escreva o tamanho ou prima **[** e **]** para o alterar. | Repara contornos, liga zonas ou engrossa detalhes. O cursor mostra a área. |
+| Pincel | Arraste para pintar píxeis opacos. Diâmetro de 1 a 64 píxeis, predefinição 4. Escreva o tamanho ou prima **[** e **]** para o alterar. Mantenha **Shift** premido e clique para traçar uma linha reta a partir do fim do último traço, também com a Borracha. | Repara contornos, liga zonas ou engrossa detalhes. O cursor mostra a área. |
 | Borracha | Usa o mesmo tamanho, mas escreve píxeis totalmente transparentes. | Remove material, podendo criar buracos ou separar peças. |
-| Preencher | Substitui a região clicada com RGB e alfa exatos. Ligações por bordos, não diagonais. | Recolore uma região ligada, não todas as ocorrências. Não existe tolerância fotográfica de cor. |
+| Preencher | Substitui a região clicada com RGB e alfa exatos. **Cores semelhantes** inclui também as próximas: 0 só a cor exata, 50 o intervalo mais largo. Ligações por bordos, não diagonais. | Recolore uma região ligada, não todas as ocorrências. Aumente **Cores semelhantes** em fotos e sombreados. |
 | Escolher cor da imagem | Recolhe um píxel de origem não transparente e muda para Pincel. | Reutiliza a cor subjacente, não o efeito de um ajuste por aplicar. |
-| Cor da ferramenta | Escolha nas Cores da imagem, use o conta-gotas ou introduza seis dígitos hexadecimais. Fechar confirma. | Define a cor opaca de Pincel, Preencher ou Texto. |
+| Cor da ferramenta | Escolha nas Cores da imagem, use o conta-gotas ou introduza seis dígitos hexadecimais. Fechar confirma. As cores mais usadas da imagem estão ao lado, para escolha rápida. | Define a cor opaca de Pincel, Preencher ou Texto. |
 | Tamanho do texto | Fonte de 6 a 128 píxeis, predefinição 24. | Texto maior deixa detalhes maiores à mesma escala física; não é um valor em milímetros. |
+| Tipo de letra | Sans, Serif, Mono ou Oxanium, com ou sem negrito. Sans é o tipo de letra padrão do dispositivo. | Os traços a negrito imprimem-se melhor. O texto colocado são píxeis, por isso, ao anular e em projetos guardados, fica igual em qualquer dispositivo. |
 
 ### Colocar texto
 

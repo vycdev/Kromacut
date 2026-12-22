@@ -23,10 +23,10 @@ Kromacut démarre sans image, et les outils d’image apparaissent une fois qu�
 | ------------------- | ----------------------------------------------------------------------------------------- |
 | Molette | Zoome autour du pointeur. Cela change uniquement la vue, pas la résolution ni les dimensions d’impression. Les boutons dans le coin zooment aussi, et **Ajuster l’image à la vue** affiche de nouveau l’image entière. Sur un écran tactile, pincez pour zoomer. |
 | Glisser avec le bouton gauche | Déplace la vue lorsqu’aucun outil de retouche n’est actif. |
-| Glisser avec le bouton central | Déplace la vue même lorsqu’un outil de retouche est actif. |
+| Glisser avec le bouton central ou en maintenant **Espace** | Déplace la vue même lorsqu’un outil est actif. |
 | Afficher/masquer le damier | Affiche un motif derrière les pixels transparents. Ce motif ne fait partie ni de l’image ni de l’impression. S’active de lui-même pour les images avec des parties transparentes. |
 | Badge des dimensions de l’image | Affiche les dimensions en pixels et la taille d’impression de la zone visible avec la **Taille des pixels** actuelle. |
-| Original | Maintenez le bouton pour voir l’image ouverte à la place de vos modifications. Apparaît après la première modification et ne change rien. |
+| Original | Cliquez pour afficher un séparateur à faire glisser : l’image ouverte à gauche, vos modifications à droite. Cliquez de nouveau ou appuyez sur Échap pour le fermer. Maintenez le bouton pour voir l’image ouverte à la place de vos modifications. Apparaît après la première modification et ne change rien. |
 | Pourcentage de zoom | Ouvre un menu avec 50 % à 400 %, **Ajuster** et **Grille de pixels**, qui trace des lignes entre les pixels à partir de 800 %. |
 
 L’aperçu conserve les bords nets des pixels au lieu de les lisser. Zoomez pour repérer les pixels isolés et les détails étroits.
@@ -39,9 +39,11 @@ _Les dimensions schématiques illustrent la relation, pas une taille d’impress
 
 ### Recadrer
 
-Cliquez sur **Recadrer**, choisissez une forme (**Libre**, **1:1**, **4:3**, **16:9** ou **3:4**), puis faites glisser la sélection ou ses poignées de coin et de bord. La taille affichée près de la sélection est celle que vous obtiendrez. Choisissez ensuite **Appliquer le recadrage**. **Annuler** ou **Échap** laisse l’image inchangée. Le recadrage conserve le rectangle sélectionné à la résolution des pixels de l’image.
+Cliquez sur **Recadrer**, choisissez une forme (**Libre**, **1:1**, **4:3**, **16:9** ou **3:4**), puis faites glisser la sélection ou ses poignées de coin et de bord. La taille affichée près de la sélection est celle que vous obtiendrez. Saisissez-y une largeur ou une hauteur pour une taille exacte en pixels, et déplacez la sélection d’un pixel avec les touches fléchées, ou de dix avec **Maj**. Choisissez ensuite **Appliquer le recadrage**. **Annuler** ou **Échap** laisse l’image inchangée. Le recadrage conserve le rectangle sélectionné à la résolution des pixels de l’image. **Rogner** apparaît lorsque l’image a des bords transparents. Ce bouton ajuste la sélection aux pixels visibles.
 
 Retirez les marges inutiles avant la réduction des couleurs pour qu’elles ne concurrencent pas le sujet dans la palette. Le recadrage est rectangulaire ; utilisez la transparence pour un arrière-plan irrégulier.
+
+**Pivoter ou retourner**, à côté de **Recadrer**, tourne l’image d’un quart de tour à gauche ou à droite, ou la retourne en miroir. Aucun pixel n’est mélangé, et chaque rotation est une étape d’annulation. Le menu reste ouvert : cliquez deux fois pour un demi-tour.
 
 ### Redimensionner l’image
 
@@ -63,12 +65,13 @@ Réduire les dimensions en pixels allège les calculs et la géométrie. Modifie
 
 | Outil ou champ | Fonctionnement | Effet sur l’impression |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Pinceau | Faites glisser pour peindre des pixels opaques. Le diamètre va de 1 à 64 pixels de l’image, avec 4 par défaut. Saisissez la taille, ou appuyez sur **[** et **]** pour la modifier. | Répare les contours, relie des zones ou épaissit les détails. Le curseur montre son emprise. |
+| Pinceau | Faites glisser pour peindre des pixels opaques. Le diamètre va de 1 à 64 pixels de l’image, avec 4 par défaut. Saisissez la taille, ou appuyez sur **[** et **]** pour la modifier. Maintenez **Maj** et cliquez pour tracer une ligne droite depuis la fin du dernier trait, avec la Gomme aussi. | Répare les contours, relie des zones ou épaissit les détails. Le curseur montre son emprise. |
 | Gomme | Utilise le même réglage de taille, mais écrit des pixels entièrement transparents. | Retire de la matière de la forme et peut créer des trous ou séparer des morceaux. |
-| Remplissage | Remplace la zone cliquée correspondant exactement à ses valeurs RVB et alpha. Les connexions se font par les bords, pas les diagonales. | Recolore une seule zone connectée, pas toutes les occurrences de la couleur. Aucun réglage de tolérance photographique. |
+| Remplissage | Remplace la zone cliquée correspondant exactement à ses valeurs RVB et alpha. **Couleurs proches** prend aussi les couleurs voisines : 0 seulement la couleur exacte, 50 la plage la plus large. Les connexions se font par les bords, pas les diagonales. | Recolore une seule zone connectée, pas toutes les occurrences de la couleur. Augmentez **Couleurs proches** pour les photos et les dégradés. |
 | Prélever une couleur dans l’image | Prélève un pixel source non transparent et active le pinceau. | Réutilise une couleur de l’image sous-jacente, pas l’effet d’un réglage non appliqué. |
-| Couleur de l’outil | Choisissez dans Couleurs de l’image, utilisez la pipette ou saisissez un code hexadécimal à six chiffres. Fermer la fenêtre valide le choix. | Définit la couleur opaque du pinceau, du remplissage ou du texte. |
+| Couleur de l’outil | Choisissez dans Couleurs de l’image, utilisez la pipette ou saisissez un code hexadécimal à six chiffres. Fermer la fenêtre valide le choix. Les couleurs les plus utilisées de l’image sont juste à côté, pour un choix rapide. | Définit la couleur opaque du pinceau, du remplissage ou du texte. |
 | Taille du texte | Taille de police de 6 à 128 pixels de l’image, avec 24 par défaut. | Un texte plus grand laisse des détails plus grands à échelle physique constante ; la valeur n’est pas en millimètres. |
+| Police | Sans, Serif, Mono ou Oxanium, avec ou sans gras. Sans est la police standard de votre appareil. | Les traits gras s’impriment mieux. Le texte placé est fait de pixels : après une annulation ou dans un projet enregistré, il garde son aspect sur tout appareil. |
 
 ### Placer du texte
 

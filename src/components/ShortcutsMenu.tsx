@@ -32,11 +32,13 @@ export function ShortcutsMenu() {
             [t('project.open'), [command, 'O']],
             [t('shortcuts.paste'), [command, 'V']],
             [t('shortcuts.fit'), ['0']],
+            [t('shortcuts.moveImage'), [t('shortcuts.spaceKey')]],
             [t('shortcuts.title'), ['?']],
         ],
         [
             [t('previewActions.brush'), [TOOL_KEYS.brush]],
             [t('previewActions.eraser'), [TOOL_KEYS.eraser]],
+            [t('shortcuts.straightLine'), [apple ? '⇧' : 'Shift', t('shortcuts.click')]],
             [t('previewActions.fill'), [TOOL_KEYS.fill]],
             [t('previewActions.text'), [TOOL_KEYS.text]],
             [t('shortcuts.pickColor'), [TOOL_KEYS.picker]],

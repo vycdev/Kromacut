@@ -9,11 +9,16 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { cn } from '@/lib/utils';
 import { TOOL_KEYS } from '../hooks/useCanvasShortcuts';
 import { ariaCommandKey, ariaRedoKeys } from '../lib/shortcutKeys';
-import { BRUSH_SIZE, TEXT_SIZE } from '../lib/touchup';
+import { BRUSH_SIZE, FILL_TOLERANCE, TEXT_SIZE } from '../lib/touchup';
+import type { TextStyle } from '../lib/textFonts';
 import type { CropShape } from '../lib/cropBox';
 import type { HistoryRow } from '../lib/historyTimeline';
+import type { ImageTurn } from '../lib/turnImage';
 import { CropToolOptions } from './CropToolOptions';
+import { TurnImageMenu } from './TurnImageMenu';
 import { HistoryMenu } from './HistoryMenu';
+import { TextStyleOptions } from './TextStyleOptions';
+import { ToolColorChips } from './ToolColorChips';
 import type { PreviewColorMode, PreviewRenderMode, ShapeEdgeTool, TouchUpTool } from '@/types';
 import {
     ChevronDown,
@@ -73,6 +78,10 @@ interface PreviewActionsProps {
     onCancelCrop: () => void;
     cropShape?: CropShape;
     onCropShapeChange?: (shape: CropShape) => void;
+    /** Rotates or mirrors the 2D image. */
+    onTurnImage?: (turn: ImageTurn) => void;
+    /** Fits the crop box to the visible pixels; absent without transparent edges. */
+    onTrimCrop?: () => void;
     showCheckerboard?: boolean;
     onToggleCheckerboard: () => void;
     onPickFile: () => void;
@@ -121,10 +130,16 @@ interface PreviewActionsProps {
     onTouchUpColorChange?: (hex: string) => void;
     touchUpBrushSize?: number;
     onTouchUpBrushSizeChange?: (size: number) => void;
+    touchUpFillTolerance?: number;
+    onTouchUpFillToleranceChange?: (tolerance: number) => void;
     touchUpTextSize?: number;
     onTouchUpTextSizeChange?: (size: number) => void;
+    touchUpTextStyle?: TextStyle;
+    onTouchUpTextStyleChange?: (style: TextStyle) => void;
     /** Current image palette for palette-aware color selection */
     paletteColors?: string[];
+    /** The image's opaque colors, most used first. */
+    mostUsedColors?: string[];
     /** 2D shape-edge tool shown after crop; one at a time, like the touch-up tools. */
     shapeEdgeTool?: ShapeEdgeTool | null;
     onShapeEdgeToolChange?: (tool: ShapeEdgeTool | null) => void;
@@ -415,12 +430,15 @@ function PixelSizeSlider({
     min,
     max,
     ariaLabel,
+    unit = PIXEL_UNIT,
     onChange,
 }: {
     value: number;
     min: number;
     max: number;
     ariaLabel: string;
+    /** Empty for a plain number. */
+    unit?: string;
     onChange: (value: number) => void;
 }) {
     return (
@@ -432,7 +450,7 @@ function PixelSizeSlider({
                 step={1}
                 onValueChange={([v]) => onChange(v)}
                 aria-label={ariaLabel}
-                className="w-28 cursor-pointer"
+                className="w-28 min-w-10 grow cursor-pointer"
             />
             <div className="relative shrink-0">
                 <NumberInput
@@ -449,15 +467,18 @@ function PixelSizeSlider({
                         const typed = Math.round(Number(event.target.value));
                         if (typed >= 1 && typed < min) onChange(min);
                     }}
-                    aria-label={`${ariaLabel} (${PIXEL_UNIT})`}
-                    className="h-8 w-16 pl-2 pr-7 text-sm tabular-nums"
+                    aria-label={unit ? `${ariaLabel} (${unit})` : ariaLabel}
+                    className={cn(
+                        'h-8 pl-2 text-sm tabular-nums',
+                        unit ? 'w-16 pr-7' : 'w-12 pr-2'
+                    )}
                     data-testid="touchup-size"
                 />
                 <span
                     aria-hidden
                     className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground"
                 >
-                    {PIXEL_UNIT}
+                    {unit}
                 </span>
             </div>
         </>
@@ -485,6 +506,8 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     onCancelCrop,
     cropShape = 'free',
     onCropShapeChange,
+    onTurnImage,
+    onTrimCrop,
     showCheckerboard = false,
     onToggleCheckerboard,
     onPickFile,
@@ -518,9 +541,14 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     onTouchUpColorChange,
     touchUpBrushSize = 4,
     onTouchUpBrushSizeChange,
+    touchUpFillTolerance = 0,
+    onTouchUpFillToleranceChange,
     touchUpTextSize = 24,
     onTouchUpTextSizeChange,
+    touchUpTextStyle,
+    onTouchUpTextStyleChange,
     paletteColors = [],
+    mostUsedColors = [],
     shapeEdgeTool = null,
     onShapeEdgeToolChange,
     shapeEdgeOptions,
@@ -786,6 +814,17 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                 ),
             ],
             [
+                'turn',
+                mode === '2d' && hasImage && !isCropMode && onTurnImage && (
+                    <TurnImageMenu
+                        disabled={!imageAvailable}
+                        onTurn={onTurnImage}
+                        className={TOOL_BTN}
+                        itemClassName={MENU_ITEM_CLS}
+                    />
+                ),
+            ],
+            [
                 'shape-edge',
                 showShapeEdgeTools &&
                     renderToolButtons(
@@ -981,6 +1020,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
             <CropToolOptions
                 shape={cropShape}
                 onShapeChange={(shape) => onCropShapeChange?.(shape)}
+                onTrim={onTrimCrop}
                 canApply={hasValidCropSelection}
                 onCancel={onCancelCrop}
                 onApply={() => void onSaveCrop()}
@@ -1027,89 +1067,142 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
             {showTouchUpTools && touchUpTool && imageAvailable && (
                 <div className="@container flex w-full min-w-0 justify-end max-sm:px-2">
                     <div
-                        className="flex min-w-0 items-center gap-2 p-2 rounded-md border border-border/40 bg-card shadow-md"
+                        className={cn(
+                            'flex min-w-0 items-center gap-2 p-2 rounded-md border border-border/40 bg-card shadow-md',
+                            // The colors and the settings each keep to one row where both do not
+                            // fit side by side, and the settings of Text never do.
+                            touchUpColorRelevant &&
+                                touchUpTool !== 'picker' &&
+                                'flex-col items-stretch max-sm:w-full',
+                            (touchUpTool === 'brush' || touchUpTool === 'fill') &&
+                                '@min-[34rem]:flex-row @min-[34rem]:flex-wrap @min-[34rem]:items-center @min-[34rem]:gap-x-3'
+                        )}
                         data-testid="touchup-options"
                     >
-                        {touchUpColorRelevant && onTouchUpColorChange && (
-                            <Popover
-                                open={colorPopoverOpen}
-                                onOpenChange={(open) => {
-                                    setColorPopoverOpen(open);
-                                    if (open) {
-                                        setDraftColor(touchUpColor);
-                                    } else if (draftColor !== touchUpColor) {
-                                        onTouchUpColorChange(draftColor);
-                                    }
-                                }}
-                            >
-                                <PopoverTrigger asChild>
-                                    <button
-                                        type="button"
-                                        title={t('previewActions.changeToolColor')}
-                                        aria-label={t('previewActions.changeToolColor')}
-                                        data-testid="touchup-color-chip"
-                                        className="w-8 h-8 rounded-full border-2 border-border shadow-sm flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-transform hover:scale-105 cursor-pointer"
-                                        style={{ backgroundColor: shownTouchUpColor }}
-                                    />
-                                </PopoverTrigger>
-                                <PopoverContent
-                                    className="w-auto p-3"
-                                    align="end"
-                                    onEscapeKeyDown={(e) => e.stopPropagation()}
-                                >
-                                    <HexColorPickerBody
-                                        title={t('previewActions.pickColor')}
-                                        color={draftColor}
-                                        onPickerChange={setDraftColor}
-                                        onHexChange={setDraftColor}
-                                        hexLabel={t('previewActions.hex')}
-                                        paletteColors={paletteColors}
-                                        paletteLabel={t('previewActions.imageColors')}
-                                        paletteChipLabel={(hex) =>
-                                            t('previewActions.useColor', { color: hex })
+                        <div className="flex min-w-0 items-center gap-2">
+                            {touchUpColorRelevant && onTouchUpColorChange && (
+                                <Popover
+                                    open={colorPopoverOpen}
+                                    onOpenChange={(open) => {
+                                        setColorPopoverOpen(open);
+                                        if (open) {
+                                            setDraftColor(touchUpColor);
+                                        } else if (draftColor !== touchUpColor) {
+                                            onTouchUpColorChange(draftColor);
                                         }
-                                    />
-                                </PopoverContent>
-                            </Popover>
-                        )}
-                        {touchUpTool === 'eraser' && (
-                            <div
-                                title={t('previewActions.theEraserPaintsTransparentPixels')}
-                                aria-label={t('previewActions.eraserColorTransparent')}
-                                className="w-8 h-8 rounded-full border-2 border-border shadow-sm flex-shrink-0"
-                                style={{
-                                    background:
-                                        'repeating-conic-gradient(rgba(255,255,255,0.35) 0% 25%, rgba(90,90,90,0.35) 0% 50%) 50% / 10px 10px',
-                                }}
-                            />
-                        )}
-                        {(touchUpTool === 'brush' || touchUpTool === 'eraser') &&
-                            onTouchUpBrushSizeChange && (
-                                <PixelSizeSlider
-                                    value={touchUpBrushSize}
-                                    min={BRUSH_SIZE.min}
-                                    max={BRUSH_SIZE.max}
-                                    ariaLabel={t('previewActions.brushSize')}
-                                    onChange={onTouchUpBrushSizeChange}
+                                    }}
+                                >
+                                    <PopoverTrigger asChild>
+                                        <button
+                                            type="button"
+                                            title={t('previewActions.changeToolColor')}
+                                            aria-label={t('previewActions.changeToolColor')}
+                                            data-testid="touchup-color-chip"
+                                            className="w-8 h-8 rounded-full border-2 border-border shadow-sm flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-transform hover:scale-105 cursor-pointer"
+                                            style={{ backgroundColor: shownTouchUpColor }}
+                                        />
+                                    </PopoverTrigger>
+                                    <PopoverContent
+                                        className="w-auto p-3"
+                                        align="end"
+                                        onEscapeKeyDown={(e) => e.stopPropagation()}
+                                    >
+                                        <HexColorPickerBody
+                                            title={t('previewActions.pickColor')}
+                                            color={draftColor}
+                                            onPickerChange={setDraftColor}
+                                            onHexChange={setDraftColor}
+                                            hexLabel={t('previewActions.hex')}
+                                            paletteColors={paletteColors}
+                                            paletteLabel={t('previewActions.imageColors')}
+                                            paletteChipLabel={(hex) =>
+                                                t('previewActions.useColor', { color: hex })
+                                            }
+                                        />
+                                    </PopoverContent>
+                                </Popover>
+                            )}
+                            {touchUpColorRelevant && onTouchUpColorChange && (
+                                <ToolColorChips
+                                    colors={mostUsedColors}
+                                    value={touchUpColor}
+                                    onChange={onTouchUpColorChange}
                                 />
                             )}
-                        {touchUpTool === 'text' && onTouchUpTextSizeChange && (
-                            <PixelSizeSlider
-                                value={touchUpTextSize}
-                                min={TEXT_SIZE.min}
-                                max={TEXT_SIZE.max}
-                                ariaLabel={t('previewActions.textSize')}
-                                onChange={onTouchUpTextSizeChange}
-                            />
-                        )}
-                        <span className="hidden text-xs text-muted-foreground @min-[28rem]:inline">
-                            {touchUpHints[touchUpTool]}
-                        </span>
-                        <span className="flex @min-[28rem]:hidden">
-                            <InfoTip key={touchUpTool} label={touchUpHints[touchUpTool]}>
+                            {touchUpTool === 'eraser' && (
+                                <div
+                                    title={t('previewActions.theEraserPaintsTransparentPixels')}
+                                    aria-label={t('previewActions.eraserColorTransparent')}
+                                    className="w-8 h-8 rounded-full border-2 border-border shadow-sm flex-shrink-0"
+                                    style={{
+                                        background:
+                                            'repeating-conic-gradient(rgba(255,255,255,0.35) 0% 25%, rgba(90,90,90,0.35) 0% 50%) 50% / 10px 10px',
+                                    }}
+                                />
+                            )}
+                        </div>
+                        <div className="flex min-w-0 grow items-center gap-2">
+                            {(touchUpTool === 'brush' || touchUpTool === 'eraser') &&
+                                onTouchUpBrushSizeChange && (
+                                    <PixelSizeSlider
+                                        value={touchUpBrushSize}
+                                        min={BRUSH_SIZE.min}
+                                        max={BRUSH_SIZE.max}
+                                        ariaLabel={t('previewActions.brushSize')}
+                                        onChange={onTouchUpBrushSizeChange}
+                                    />
+                                )}
+                            {touchUpTool === 'fill' && onTouchUpFillToleranceChange && (
+                                <>
+                                    <span className="text-xs text-muted-foreground" aria-hidden>
+                                        {t('previewActions.similarColors')}
+                                    </span>
+                                    <PixelSizeSlider
+                                        value={touchUpFillTolerance}
+                                        min={FILL_TOLERANCE.min}
+                                        max={FILL_TOLERANCE.max}
+                                        unit=""
+                                        ariaLabel={t('previewActions.similarColors')}
+                                        onChange={onTouchUpFillToleranceChange}
+                                    />
+                                </>
+                            )}
+                            {touchUpTool === 'text' && onTouchUpTextSizeChange && (
+                                <PixelSizeSlider
+                                    value={touchUpTextSize}
+                                    min={TEXT_SIZE.min}
+                                    max={TEXT_SIZE.max}
+                                    ariaLabel={t('previewActions.textSize')}
+                                    onChange={onTouchUpTextSizeChange}
+                                />
+                            )}
+                            {touchUpTool === 'text' &&
+                                touchUpTextStyle &&
+                                onTouchUpTextStyleChange && (
+                                    <TextStyleOptions
+                                        value={touchUpTextStyle}
+                                        onChange={onTouchUpTextStyleChange}
+                                    />
+                                )}
+                            <span
+                                className={cn(
+                                    'hidden text-xs text-muted-foreground',
+                                    !touchUpColorRelevant && '@min-[28rem]:inline'
+                                )}
+                            >
                                 {touchUpHints[touchUpTool]}
-                            </InfoTip>
-                        </span>
+                            </span>
+                            <span
+                                className={cn(
+                                    'flex',
+                                    !touchUpColorRelevant && '@min-[28rem]:hidden'
+                                )}
+                            >
+                                <InfoTip key={touchUpTool} label={touchUpHints[touchUpTool]}>
+                                    {touchUpHints[touchUpTool]}
+                                </InfoTip>
+                            </span>
+                        </div>
                     </div>
                 </div>
             )}

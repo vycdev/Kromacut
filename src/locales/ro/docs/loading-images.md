@@ -23,10 +23,10 @@ Kromacut pornește fără imagine, iar instrumentele pentru imagine apar după c
 | ------------------- | ----------------------------------------------------------------------------------------- |
 | Rotița mouse-ului | Mărește în jurul indicatorului. Schimbă doar vederea, nu rezoluția imaginii sau dimensiunea imprimării. Butoanele din colț schimbă și ele zoomul, iar **Încadrează imaginea** arată din nou toată imaginea. Pe ecrane tactile, apropie sau depărtează două degete. |
 | Tragere cu butonul stâng | Deplasează vederea când nu este activ niciun instrument de retușare. |
-| Tragere cu butonul mijlociu | Deplasează vederea chiar și când este activ un instrument de retușare. |
+| Tragere cu butonul mijlociu sau cu **Spațiu** apăsat | Deplasează vederea chiar și când este activ un instrument. |
 | Comută tabla de șah | Afișează un model în spatele pixelilor transparenți. Modelul nu face parte din imagine sau imprimare. Se activează singur la imaginile cu părți transparente. |
 | Indicatorul dimensiunii imaginii | Afișează dimensiunile în pixeli și dimensiunea de imprimare a zonei vizibile la **Dimensiunea pixelului** curentă. |
-| Original | Ține apăsat pentru a vedea imaginea deschisă în locul editărilor tale. Apare după prima editare și nu schimbă nimic. |
+| Original | Fă clic pentru un separator pe care îl poți trage: în stânga imaginea deschisă, în dreapta editările tale. Fă clic din nou sau apasă Escape pentru a-l închide. Ține apăsat pentru a vedea imaginea deschisă în locul editărilor tale. Apare după prima editare și nu schimbă nimic. |
 | Procentul de zoom | Deschide un meniu cu 50% până la 400%, **Încadrează** și **Grilă de pixeli**, care trasează linii între pixeli de la zoom 800%. |
 
 Previzualizarea folosește margini clare ale pixelilor, fără netezire. Mărește pentru a găsi pixelii izolați și detaliile înguste.
@@ -39,9 +39,11 @@ _Dimensiunile schematice ilustrează relația, nu o dimensiune recomandată de i
 
 ### Decupare
 
-Apasă **Decupează**, alege o formă (**Liber**, **1:1**, **4:3**, **16:9** sau **3:4**) și trage selecția sau mânerele colțurilor și marginilor. Dimensiunea de lângă selecție este cea pe care o vei obține. Apoi alege **Aplică decupajul**. **Anulează** sau **Escape** lasă imaginea neschimbată. Decuparea păstrează dreptunghiul selectat la rezoluția pixelilor imaginii.
+Apasă **Decupează**, alege o formă (**Liber**, **1:1**, **4:3**, **16:9** sau **3:4**) și trage selecția sau mânerele colțurilor și marginilor. Dimensiunea de lângă selecție este cea pe care o vei obține. Scrie acolo o lățime sau o înălțime pentru o dimensiune exactă în pixeli și folosește tastele săgeți pentru a muta selecția cu un pixel, sau cu zece cu **Shift**. Apoi alege **Aplică decupajul**. **Anulează** sau **Escape** lasă imaginea neschimbată. Decuparea păstrează dreptunghiul selectat la rezoluția pixelilor imaginii. **Ajustează** apare când imaginea are margini transparente. Potrivește selecția la pixelii vizibili.
 
 Decupează marginile nedorite înainte de reducerea culorilor, ca să nu concureze cu subiectul pentru paletă. Decuparea este dreptunghiulară; pentru un fundal neregulat folosește transparența.
+
+**Rotește sau oglindește**, lângă **Decupează**, rotește imaginea un sfert de tură la stânga sau la dreapta ori o oglindește. Niciun pixel nu este amestecat, iar fiecare rotire este un pas de anulare. Meniul rămâne deschis, deci dă clic de două ori pentru o jumătate de tură.
 
 ### Redimensionarea imaginii
 
@@ -63,12 +65,13 @@ Reducerea dimensiunilor în pixeli reduce volumul de procesare și geometrie. Sc
 
 | Instrument sau câmp | Cum funcționează | Efect asupra imprimării |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Pensulă | Trage pentru a picta pixeli opaci. Dimensiunea este un diametru de 1–64 pixeli ai imaginii, implicit 4. Tastează dimensiunea sau apasă **[** și **]** pentru a o schimba. | Repară contururi, unește regiuni sau îngroașă detalii. Cursorul îi arată amprenta. |
+| Pensulă | Trage pentru a picta pixeli opaci. Dimensiunea este un diametru de 1–64 pixeli ai imaginii, implicit 4. Tastează dimensiunea sau apasă **[** și **]** pentru a o schimba. Ține apăsat **Shift** și fă clic pentru a trasa o linie dreaptă de la capătul ultimei linii, și cu Radiera. | Repară contururi, unește regiuni sau îngroașă detalii. Cursorul îi arată amprenta. |
 | Radieră | Folosește aceeași comandă de dimensiune, dar scrie pixeli complet transparenți. | Elimină material din formă, putând crea găuri sau separa piese. |
-| Umplere | Înlocuiește regiunea apăsată care are exact același RGB și alfa. Conexiunile sunt prin muchii, nu diagonale. | Recolorează o regiune conectată, nu toate aparițiile culorii. Nu există o toleranță fotografică a culorii. |
+| Umplere | Înlocuiește regiunea apăsată care are exact același RGB și alfa. **Culori similare** ia și culorile apropiate: 0 doar culoarea exactă, 50 intervalul cel mai larg. Conexiunile sunt prin muchii, nu diagonale. | Recolorează o regiune conectată, nu toate aparițiile culorii. Mărește **Culori similare** pentru fotografii și umbre. |
 | Alege culoarea din imagine | Preia un pixel sursă netransparent și trece la Pensulă. | Refolosește o culoare din imaginea de bază, nu un efect de ajustare neaplicat. |
-| Culoarea instrumentului | Alege din Culorile imaginii, folosește selectorul sau introdu un cod hexazecimal de șase cifre. Închiderea ferestrei confirmă selecția. | Stabilește culoarea opacă pentru Pensulă, Umplere sau Text. |
+| Culoarea instrumentului | Alege din Culorile imaginii, folosește selectorul sau introdu un cod hexazecimal de șase cifre. Închiderea ferestrei confirmă selecția. Cele mai folosite culori ale imaginii sunt alături, pentru alegere rapidă. | Stabilește culoarea opacă pentru Pensulă, Umplere sau Text. |
 | Dimensiunea textului | Mărimea fontului de la 6 la 128 de pixeli ai imaginii, implicit 24. | Textul mai mare produce elemente mai mari la aceeași scară fizică; valoarea nu este în milimetri. |
+| Font | Sans, Serif, Mono sau Oxanium, cu sau fără aldin. Sans este fontul standard al dispozitivului. | Liniile aldine se tipăresc mai sigur. Textul plasat este format din pixeli, deci arată la fel pe orice dispozitiv după anulare și în proiectele salvate. |
 
 ### Plasează textul
 

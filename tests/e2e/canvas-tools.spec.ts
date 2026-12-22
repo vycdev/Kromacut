@@ -108,6 +108,31 @@ test('@smoke the history list names every step and jumps back and forward', asyn
     ]);
 });
 
+test('@smoke Fill takes similar colors only when asked to', async ({ page }) => {
+    await uploadRectsPng(page, 'shades.png', 30, 10, [
+        [0, 0, 10, 10, '#3060a0'],
+        [10, 0, 10, 10, '#3868a8'],
+        [20, 0, 10, 10, '#e0c040'],
+    ]);
+    await expect(canvasSize(page)).toHaveText('30 × 10 px');
+    await page.keyboard.press('g');
+    const { scale, left, top } = await fittedImage(page, 30, 10);
+    const box = (await page.getByTestId('canvas-preview').boundingBox())!;
+    const fill = async () => {
+        await page.mouse.click(box.x + left + 5 * scale, box.y + top + 5 * scale);
+        await expect(undoButton(page)).toHaveAttribute('title', 'Undo Fill');
+    };
+    await fill();
+    expect(await shownPixel(page, [30, 10], 5, 5)).toEqual([0, 0, 0, 255]);
+    expect(await shownPixel(page, [30, 10], 15, 5)).toEqual([0x38, 0x68, 0xa8, 255]);
+    await undoButton(page).click();
+    await page.getByTestId('touchup-size').fill('10');
+    await expect.poll(() => shownPixel(page, [30, 10], 5, 5)).toEqual([0x30, 0x60, 0xa0, 255]);
+    await fill();
+    expect(await shownPixel(page, [30, 10], 15, 5)).toEqual([0, 0, 0, 255]);
+    expect(await shownPixel(page, [30, 10], 25, 5)).toEqual([0xe0, 0xc0, 0x40, 255]);
+});
+
 test('@smoke the history list jumps over steps an opened project has not rebuilt', async ({
     page,
 }) => {
@@ -118,6 +143,10 @@ test('@smoke the history list jumps over steps an opened project has not rebuilt
     await expect(canvasSize(page)).toHaveText('40 × 40 px');
     await resizeToHalf(page);
     await expect(canvasSize(page)).toHaveText('20 × 20 px');
+    await page.getByTestId('turn-image-menu').click();
+    await page.getByTestId('turn-image-rotateRight').click();
+    await expect(undoButton(page)).toHaveAttribute('title', 'Undo Rotate right');
+    await page.keyboard.press('Escape');
     await resizeToHalf(page);
     await expect(canvasSize(page)).toHaveText('10 × 10 px');
     const saved = page.waitForEvent('download');
@@ -137,6 +166,7 @@ test('@smoke the history list jumps over steps an opened project has not rebuilt
         'Starting image',
         'Cropped to 40 × 40',
         'Resized to 20 × 20',
+        'Rotated right',
         'Resized to 10 × 10now',
     ]);
     await rows(page).nth(0).click();
@@ -146,6 +176,72 @@ test('@smoke the history list jumps over steps an opened project has not rebuilt
     await rows(page).nth(1).click();
     await expect(canvasSize(page)).toHaveText('40 × 40 px');
     await expect(page.getByTestId('history-notice')).toHaveCount(0);
+});
+
+test('@smoke quick clicks on Rotate and Flip all count, and Original turns with the image', async ({
+    page,
+}) => {
+    const dark = [32, 32, 32, 255];
+    const light = [216, 216, 216, 255];
+    await page.getByTestId('turn-image-menu').click();
+    await page.getByTestId('turn-image-rotateRight').dblclick();
+    await page.getByTestId('turn-image-rotateRight').click();
+    // Three quarter turns: the dark left side is at the bottom.
+    await page.keyboard.press('Escape');
+    await expect(canvasSize(page)).toHaveText('40 × 60 px');
+    await page.getByTestId('history-menu').click();
+    await expect(rows(page)).toHaveText([
+        'Opened view.png',
+        'Rotated right',
+        'Rotated right',
+        'Rotated rightnow',
+    ]);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => shownPixel(page, [40, 60], 5, 55)).toEqual(dark);
+    await expect.poll(() => shownPixel(page, [40, 60], 5, 5)).toEqual(light);
+    await compare(page).focus();
+    await page.keyboard.down('Enter');
+    await expect(compare(page)).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => shownPixel(page, [40, 60], 5, 55)).toEqual(dark);
+    await expect.poll(() => shownPixel(page, [40, 60], 5, 5)).toEqual(light);
+    await page.keyboard.up('Enter');
+});
+
+test('@smoke text is placed in the chosen font, even when that is still loading', async ({
+    page,
+}) => {
+    await page.route('**/fonts/source-serif-4*', async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await route.continue();
+    });
+    const preview = page.getByTestId('canvas-preview');
+    const shown = () => preview.evaluate((el) => el.querySelector('canvas')!.toDataURL());
+    const place = async () => {
+        const box = (await preview.boundingBox())!;
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        await page.keyboard.type('Rg');
+        await page.keyboard.press('ControlOrMeta+Enter');
+        await expect(undoButton(page)).toHaveAttribute('title', 'Undo Text');
+        await page.mouse.move(1, 1);
+        return shown();
+    };
+    const undo = async () => {
+        await undoButton(page).click();
+        await expect(undoButton(page)).toBeDisabled();
+    };
+    await page.keyboard.press('t');
+    const sans = await place();
+    await undo();
+    await page.getByTestId('touchup-text-font').click();
+    await page.getByRole('option', { name: 'Serif' }).click();
+    const serif = await place();
+    expect(serif).not.toBe(sans);
+    await undo();
+    // Loaded by now, so this is what the font looks like.
+    expect(await place()).toBe(serif);
+    await undo();
+    await page.getByTestId('touchup-text-bold').click();
+    expect(await place()).not.toBe(serif);
 });
 
 test('@smoke holding Original shows the opened image and leaves the edits alone', async ({
@@ -171,12 +267,52 @@ test('@smoke holding Original shows the opened image and leaves the edits alone'
         await expect.poll(() => shownPixel(page, [60, 40], 10, 20)).toEqual([32, 32, 32, 255]);
         // Painting is paused, and a download still holds the edits.
         await page.getByTestId('canvas-preview').click({ position: { x: 300, y: 300 } });
+        // Long enough to be a hold rather than a click.
+        await page.waitForTimeout(350);
         await page.keyboard.up('Enter');
+        await expect(page.getByTestId('compare-divider')).toHaveCount(0);
         await expect.poll(() => shownPixel(page, [60, 40], 10, 20)).toEqual(edited);
     }
     // The first press decoded the original once; the second reused it.
     expect(await decodes()).toBe(loaded + 1);
     expect(await swatchTitles(page)).toEqual(before);
+});
+
+test('@smoke clicking Original opens a divider between it and the edits', async ({ page }) => {
+    const divider = page.getByTestId('compare-divider');
+    const [original, edited] = [
+        [32, 32, 32, 255],
+        [0, 0, 0, 255],
+    ];
+    await page.keyboard.press('g');
+    await page.getByTestId('canvas-preview').click({ position: { x: 300, y: 400 } });
+    await expect.poll(() => shownPixel(page, [60, 40], 5, 20)).toEqual(edited);
+
+    // The tool gives way: a click on the canvas could not paint both sides.
+    await compare(page).click();
+    await expect(divider).toHaveAttribute('aria-valuenow', '50');
+    await expect(page.getByTestId('touchup-options')).toHaveCount(0);
+    await expect.poll(() => shownPixel(page, [60, 40], 5, 20)).toEqual(original);
+    await expect.poll(() => shownPixel(page, [60, 40], 33, 20)).toEqual(edited);
+
+    // Dragged to the right, it uncovers more of the original.
+    const box = (await divider.boundingBox())!;
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 150, y, { steps: 4 });
+    await page.mouse.up();
+    await expect.poll(() => shownPixel(page, [60, 40], 33, 20)).toEqual(original);
+    await expect(undoButton(page)).toHaveAttribute('title', 'Undo Fill');
+
+    await page.keyboard.press('Escape');
+    await expect(divider).toHaveCount(0);
+    await expect.poll(() => shownPixel(page, [60, 40], 5, 20)).toEqual(edited);
+    // Picking a tool closes it too.
+    await compare(page).click();
+    await expect(divider).toBeVisible();
+    await page.keyboard.press('b');
+    await expect(divider).toHaveCount(0);
 });
 
 test('@smoke crop shapes keep whole pixels while dragging', async ({ page }) => {
@@ -198,6 +334,48 @@ test('@smoke crop shapes keep whole pixels while dragging', async ({ page }) => 
     await page.getByRole('button', { name: 'Apply crop', exact: true }).click();
     await expect(canvasSize(page)).toHaveText(`${width} × ${height} px`);
     await expect(undoButton(page)).toHaveAttribute('title', 'Undo Crop');
+});
+
+test('@smoke Trim fits the crop to the visible pixels of a cutout', async ({ page }) => {
+    await crop(page).click();
+    await expect(page.getByTestId('crop-options')).toBeVisible();
+    await expect(page.getByTestId('crop-trim')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await uploadRectsPng(page, 'cutout.png', 60, 40, [[10, 5, 30, 20, '#202020']]);
+    await expect(undoButton(page)).toBeDisabled();
+    await crop(page).click();
+    // A fixed shape gives way, as it could cut into the visible pixels.
+    await page.getByTestId('crop-shape-1:1').click();
+    await page.getByTestId('crop-trim').click();
+    await expect(page.getByTestId('crop-size')).toHaveText('30 × 20 px');
+    await expect(page.getByTestId('crop-shape-free')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Apply crop', exact: true }).click();
+    await expect(canvasSize(page)).toHaveText('30 × 20 px');
+    await expect.poll(() => shownPixel(page, [30, 20], 0, 0)).toEqual([32, 32, 32, 255]);
+    await expect.poll(() => shownPixel(page, [30, 20], 29, 19)).toEqual([32, 32, 32, 255]);
+});
+
+test('@smoke the crop size can be typed, and arrow keys move the box', async ({ page }) => {
+    await crop(page).click();
+    const size = page.getByTestId('crop-size');
+    await expect(size).toHaveText('60 × 40 px');
+    await page.getByTestId('crop-width').fill('12');
+    await page.getByTestId('crop-height').fill('10');
+    await page.keyboard.press('Enter');
+    await expect(size).toHaveText('12 × 10 px');
+    // Centered at x 24 to 36, all dark; seven to the right it takes in seven light columns.
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Shift+ArrowRight');
+    await page.getByTestId('crop-shape-1:1').click();
+    await page.getByTestId('crop-width').fill('10');
+    await expect(size).toHaveText('10 × 10 px');
+    await page.getByRole('button', { name: 'Apply crop', exact: true }).click();
+    await expect(canvasSize(page)).toHaveText('10 × 10 px');
+    // Now from x 32, so four dark columns are left.
+    await expect.poll(() => shownPixel(page, [10, 10], 3, 5)).toEqual([32, 32, 32, 255]);
+    expect(await shownPixel(page, [10, 10], 4, 5)).toEqual([216, 216, 216, 255]);
 });
 
 test('@smoke jumping through the history keeps strokes that are still being saved', async ({
@@ -228,6 +406,39 @@ test('@smoke jumping through the history keeps strokes that are still being save
         'Resized to 30 × 20',
         '2 brush strokes',
     ]);
+});
+
+test('@smoke image colors next to the tools are one-click picks', async ({ page }) => {
+    const chips = page.getByTestId('touchup-image-color');
+    await page.keyboard.press('b');
+    // Most used first.
+    await expect(chips).toHaveCount(2);
+    await expect(chips.nth(0)).toHaveAttribute('title', '#202020');
+    await chips.nth(1).click();
+    await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true');
+    const canvas = (await page.getByTestId('canvas-preview').boundingBox())!;
+    // The picks must not blink while the colors are counted again.
+    await page.evaluate(() => {
+        const row = document.querySelector('[data-testid="touchup-options"]')!;
+        const counts = Object.assign(window, { emptied: false });
+        new MutationObserver(() => {
+            if (!row.querySelector('[data-testid="touchup-image-color"]')) counts.emptied = true;
+        }).observe(row, { childList: true, subtree: true });
+    });
+    const [first] = await swatchTitles(page);
+    await page.mouse.click(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
+    await expect(undoButton(page)).toHaveAttribute('title', 'Undo Brush stroke');
+    expect(await shownPixel(page, [60, 40], 30, 20)).toEqual([216, 216, 216, 255]);
+    await expect.poll(async () => (await swatchTitles(page))[0]).not.toBe(first);
+    expect(await page.evaluate(() => (window as unknown as { emptied: boolean }).emptied)).toBe(
+        false
+    );
+    for (const key of ['g', 't']) {
+        await page.keyboard.press(key);
+        await expect(chips).toHaveCount(2);
+    }
+    await page.keyboard.press('e');
+    await expect(chips).toHaveCount(0);
 });
 
 test('@smoke single-key shortcuts pick tools, and stay quiet while typing and in 3D', async ({
@@ -287,6 +498,55 @@ test('@smoke single-key shortcuts pick tools, and stay quiet while typing and in
     await expect(brush).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('@smoke holding Space moves the image while a tool is active', async ({ page }) => {
+    const preview = page.getByTestId('canvas-preview');
+    const box = (await preview.boundingBox())!;
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    /** The color drawn in the middle of the preview, wherever the image is. */
+    const middle = () =>
+        preview.evaluate((el) => {
+            const canvas = el.querySelector('canvas')!;
+            const at = [canvas.width / 2, canvas.height / 2].map(Math.round);
+            return canvas.getContext('2d')!.getImageData(at[0], at[1], 1, 1).data[0];
+        });
+    const drag = async (dx: number) => {
+        await page.mouse.move(x, y);
+        await page.keyboard.down('Space');
+        await page.mouse.down();
+        await page.mouse.move(x + dx, y, { steps: 4 });
+        await page.mouse.up();
+        await page.keyboard.up('Space');
+    };
+    await expect.poll(middle).toBe(0x20);
+    // Clicked, so the button has the focus and would take Space itself.
+    const brush = page.getByTestId('touchup-tool-brush');
+    await brush.click();
+    await drag(-150);
+    await expect.poll(middle).toBe(0xd8);
+    await expect(brush).toHaveAttribute('aria-pressed', 'true');
+    await expect(undoButton(page)).toBeDisabled();
+    // Released, the brush paints again.
+    await page.mouse.click(x, y);
+    await expect(undoButton(page)).toHaveAttribute('title', 'Undo Brush stroke');
+
+    await page.keyboard.press('ControlOrMeta+z');
+    await crop(page).click();
+    await expect.poll(middle).toBe(0xd8);
+    const size = await page.getByTestId('crop-size').textContent();
+    await drag(150);
+    await expect.poll(middle).toBe(0x20);
+    await expect(page.getByTestId('crop-size')).toHaveText(size!);
+
+    // A button reached with the keyboard keeps Space.
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('b');
+    await expect(brush).toHaveAttribute('aria-pressed', 'true');
+    await page.mouse.move(x, y);
+    await brush.focus();
+    await page.keyboard.press('Space');
+    await expect(brush).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('@smoke the checker pattern follows transparency and the pixel grid is remembered', async ({
     page,
 }) => {
@@ -334,4 +594,49 @@ test('@smoke the checker pattern follows transparency and the pixel grid is reme
     await expect.poll(linePixel).not.toEqual(plain);
     await zoom.click();
     await expect(grid).toHaveAttribute('aria-checked', 'true');
+});
+
+test('@smoke Shift+click draws a straight line from the end of the last stroke', async ({
+    page,
+}) => {
+    await page.getByTestId('touchup-tool-brush').click();
+    for (let size = 4; size > 1; size--) await page.keyboard.press('[');
+    const { scale, left, top } = await fittedImage(page, 60, 40);
+    const box = (await page.getByTestId('canvas-preview').boundingBox())!;
+    const at = (x: number, y: number) =>
+        [box.x + left + (x + 0.5) * scale, box.y + top + (y + 0.5) * scale] as const;
+    const guide = page.getByTestId('touchup-line-guide');
+
+    // Nothing to start from yet, so Shift changes nothing.
+    await page.keyboard.down('Shift');
+    await page.mouse.click(...at(40, 10));
+    await expect(undoButton(page)).toHaveAttribute('title', 'Undo Brush stroke');
+    await page.keyboard.up('Shift');
+    await page.mouse.move(...at(40, 30));
+    await expect(guide).toBeHidden();
+    await page.keyboard.down('Shift');
+    await expect(guide).toBeVisible();
+    await page.mouse.click(...at(40, 30));
+    await page.mouse.click(...at(50, 30));
+    await page.keyboard.up('Shift');
+    await expect(guide).toBeHidden();
+    for (const [x, y] of [
+        [40, 10],
+        [40, 20],
+        [40, 30],
+        [45, 30],
+        [50, 30],
+    ])
+        expect(await shownPixel(page, [60, 40], x, y), `${x},${y}`).toEqual([0, 0, 0, 255]);
+    expect(await shownPixel(page, [60, 40], 41, 20)).toEqual([216, 216, 216, 255]);
+
+    // A flipped image keeps its size, but the stroke no longer ends there.
+    await page.getByTestId('turn-image-menu').click();
+    await page.getByTestId('turn-image-flipHorizontal').click();
+    await expect(undoButton(page)).toHaveAttribute('title', 'Undo Flip horizontally');
+    await page.keyboard.press('Escape');
+    await page.keyboard.down('Shift');
+    await page.mouse.move(...at(50, 5));
+    await expect(guide).toBeHidden();
+    await page.keyboard.up('Shift');
 });

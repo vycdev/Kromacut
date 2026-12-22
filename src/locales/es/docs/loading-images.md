@@ -23,10 +23,10 @@ Kromacut empieza sin imagen y las herramientas de imagen aparecen al cargar una.
 | ------------------- | ----------------------------------------------------------------------------------------- |
 | Rueda del ratón | Amplía alrededor del puntero. Solo cambia la vista, no la resolución ni el tamaño de impresión. Los botones de la esquina también cambian el zoom, y **Ajustar la imagen a la vista** vuelve a mostrar la imagen completa. En pantallas táctiles, pellizca para hacer zoom. |
 | Arrastre izquierdo | Desplaza cuando no hay una herramienta de retoque activa. |
-| Arrastre central | Desplaza incluso con una herramienta de retoque activa. |
+| Arrastre central, o arrastrar con **Espacio** pulsado | Desplaza incluso con una herramienta activa. |
 | Activar cuadriculado | Muestra un patrón detrás de los píxeles transparentes. No forma parte de la imagen ni de la impresión. Se activa solo en imágenes con partes transparentes. |
 | Insignia de tamaño | Muestra las dimensiones en píxeles y el tamaño de impresión de la zona visible con el **Tamaño de píxel** actual. |
-| Original | Mantén pulsado para ver la imagen que abriste en lugar de tus ediciones. Aparece tras la primera edición y no cambia nada. |
+| Original | Haz clic para mostrar un separador que puedes arrastrar: a la izquierda la imagen que abriste, a la derecha tus ediciones. Vuelve a hacer clic o pulsa Escape para cerrarlo. Mantén pulsado para ver la imagen que abriste en lugar de tus ediciones. Aparece tras la primera edición y no cambia nada. |
 | Porcentaje de zoom | Abre un menú con valores del 50 % al 400 %, **Ajustar** y **Cuadrícula de píxeles**, que dibuja líneas entre los píxeles desde el 800 % de zoom. |
 
 La vista mantiene bordes de píxel nítidos en lugar de suavizarlos. Amplía para encontrar píxeles aislados y detalles estrechos.
@@ -39,9 +39,11 @@ _Las dimensiones esquemáticas ilustran la relación, no un tamaño recomendado 
 
 ### Recortar
 
-Haz clic en **Recortar**, elige una forma (**Libre**, **1:1**, **4:3**, **16:9** o **3:4**) y arrastra la selección o sus controles de esquina y borde. El tamaño junto a la selección es el que obtendrás. Después elige **Aplicar recorte**. **Cancelar** o **Escape** deja la imagen intacta. El recorte conserva el rectángulo seleccionado a la resolución de píxeles de la imagen.
+Haz clic en **Recortar**, elige una forma (**Libre**, **1:1**, **4:3**, **16:9** o **3:4**) y arrastra la selección o sus controles de esquina y borde. El tamaño junto a la selección es el que obtendrás. Escribe ahí un ancho o un alto para un tamaño exacto en píxeles, y usa las teclas de flecha para mover la selección un píxel, o diez con **Mayús**. Después elige **Aplicar recorte**. **Cancelar** o **Escape** deja la imagen intacta. El recorte conserva el rectángulo seleccionado a la resolución de píxeles de la imagen. **Ajustar** aparece cuando la imagen tiene bordes transparentes. Ajusta la selección a los píxeles visibles.
 
 Recorta márgenes innecesarios antes de reducir colores para que no compitan con el sujeto por la paleta. El recorte es rectangular; usa transparencia para un fondo irregular.
+
+**Girar o voltear**, junto a **Recortar**, gira la imagen un cuarto de vuelta a la izquierda o a la derecha, o la refleja. Ningún píxel se mezcla y cada giro es un paso de deshacer. El menú queda abierto, así que haz clic dos veces para media vuelta.
 
 ### Redimensionar imagen
 
@@ -63,12 +65,13 @@ Reducir dimensiones en píxeles disminuye el procesamiento y la geometría. Camb
 
 | Herramienta o campo | Funcionamiento | Efecto en la impresión |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Pincel | Arrastra para pintar píxeles opacos. El tamaño es un diámetro de 1 a 64 píxeles, con 4 por defecto. Escribe el tamaño o pulsa **[** y **]** para cambiarlo. | Repara contornos, une regiones o engrosa detalles. El cursor muestra su superficie. |
+| Pincel | Arrastra para pintar píxeles opacos. El tamaño es un diámetro de 1 a 64 píxeles, con 4 por defecto. Escribe el tamaño o pulsa **[** y **]** para cambiarlo. Mantén **Mayús** y haz clic para trazar una línea recta desde el final del último trazo, también con Borrador. | Repara contornos, une regiones o engrosa detalles. El cursor muestra su superficie. |
 | Goma | Usa el mismo tamaño, pero escribe píxeles completamente transparentes. | Quita material de la forma y puede crear agujeros o separar piezas. |
-| Relleno | Sustituye la región pulsada que coincida exactamente en RGB y alfa. Las conexiones son por bordes, no diagonales. | Recolorea una región conectada, no todas las apariciones del color. No hay tolerancia fotográfica de color. |
+| Relleno | Sustituye la región pulsada que coincida exactamente en RGB y alfa. **Colores similares** incluye también los cercanos: 0 solo el color exacto, 50 el rango más amplio. Las conexiones son por bordes, no diagonales. | Recolorea una región conectada, no todas las apariciones del color. Sube **Colores similares** en fotos y sombreados. |
 | Tomar color de la imagen | Muestrea un píxel original no transparente y cambia al pincel. | Reutiliza un color de la imagen subyacente, no el efecto de un ajuste sin aplicar. |
-| Color de herramienta | Elige de Colores de la imagen, usa el cuentagotas o escribe seis dígitos hexadecimales. Cerrar el cuadro confirma la selección. | Define el color opaco del pincel, relleno o texto. |
+| Color de herramienta | Elige de Colores de la imagen, usa el cuentagotas o escribe seis dígitos hexadecimales. Cerrar el cuadro confirma la selección. Los colores más usados de la imagen están al lado para elegirlos con un clic. | Define el color opaco del pincel, relleno o texto. |
 | Tamaño de texto | Tamaño de fuente de 6 a 128 píxeles, con 24 por defecto. | Un texto mayor deja detalles mayores a una escala física fija; no es un valor en milímetros. |
+| Fuente | Sans, Serif, Mono u Oxanium, con o sin negrita. Sans es la fuente estándar de tu dispositivo. | Los trazos en negrita se imprimen mejor. El texto colocado son píxeles, así que al deshacer y en los proyectos guardados se ve igual en cualquier dispositivo. |
 
 ### Colocar texto
 

@@ -23,10 +23,10 @@ Kromacut parte senza immagine e gli strumenti per l’immagine compaiono dopo av
 | ------------------- | ----------------------------------------------------------------------------------------- |
 | Rotella | Ingrandisce attorno al puntatore. Cambia solo la vista, non risoluzione o dimensioni di stampa. Anche i pulsanti nell’angolo cambiano lo zoom, e **Adatta l’immagine alla vista** mostra di nuovo l’immagine intera. Sugli schermi touch, pizzica per ingrandire. |
 | Trascinamento sinistro | Sposta senza strumento di ritocco attivo. |
-| Trascinamento centrale | Sposta anche con strumento attivo. |
+| Trascinamento centrale, o con **Spazio** premuto | Sposta anche con uno strumento attivo. |
 | Scacchiera | Mostra un motivo dietro la trasparenza. Non appartiene all’immagine né alla stampa. Si attiva da sola per le immagini con parti trasparenti. |
 | Indicatore dimensioni | Mostra le dimensioni in pixel e la dimensione di stampa dell’area visibile con la **Dimensione pixel** attuale. |
-| Originale | Tieni premuto per vedere l’immagine aperta al posto delle modifiche. Compare dopo la prima modifica e non cambia nulla. |
+| Originale | Fai clic per un divisore da trascinare: a sinistra l’immagine aperta, a destra le tue modifiche. Fai di nuovo clic o premi Esc per chiuderlo. Tieni premuto per vedere l’immagine aperta al posto delle modifiche. Compare dopo la prima modifica e non cambia nulla. |
 | Percentuale di zoom | Apre un menu con valori da 50% a 400%, **Adatta** e **Griglia dei pixel**, che traccia linee tra i pixel dall’800% di zoom. |
 
 L’anteprima mantiene i bordi netti dei pixel, senza sfumarli. Ingrandisci per trovare pixel isolati e dettagli stretti.
@@ -39,9 +39,11 @@ _Dimensioni schematiche per illustrare la relazione, non consigli di dimensione.
 
 ### Ritagliare
 
-Fai clic su **Ritaglia**, scegli una forma (**Libero**, **1:1**, **4:3**, **16:9** o **3:4**) e trascina la selezione o le maniglie di angoli e bordi. La dimensione accanto alla selezione è quella che otterrai. Poi scegli **Applica ritaglio**. **Annulla** o **Esc** lascia tutto invariato. Il ritaglio mantiene il rettangolo selezionato alla risoluzione dell’immagine.
+Fai clic su **Ritaglia**, scegli una forma (**Libero**, **1:1**, **4:3**, **16:9** o **3:4**) e trascina la selezione o le maniglie di angoli e bordi. La dimensione accanto alla selezione è quella che otterrai. Digita lì una larghezza o un’altezza per una dimensione esatta in pixel e usa i tasti freccia per spostare la selezione di un pixel, o di dieci con **Maiusc**. Poi scegli **Applica ritaglio**. **Annulla** o **Esc** lascia tutto invariato. Il ritaglio mantiene il rettangolo selezionato alla risoluzione dell’immagine. **Rifila** compare quando l’immagine ha bordi trasparenti. Adatta la selezione ai pixel visibili.
 
 Elimina margini inutili prima di ridurre colori, affinché non competano col soggetto. Il ritaglio è rettangolare; usa trasparenza per uno sfondo irregolare.
+
+**Ruota o capovolgi**, accanto a **Ritaglia**, ruota l’immagine di un quarto di giro a sinistra o a destra, oppure la specchia. Nessun pixel viene mescolato e ogni rotazione è un passaggio di annullamento. Il menu resta aperto: fai clic due volte per mezzo giro.
 
 ### Ridimensionare l’immagine
 
@@ -63,12 +65,13 @@ Ridurre pixel diminuisce elaborazione e geometria. Cambiare solo Dimensione pixe
 
 | Strumento o campo | Funzionamento | Effetto sulla stampa |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Pennello | Trascina per pixel opachi. Diametro 1–64 pixel, predefinito 4. Digita la dimensione, oppure premi **[** e **]** per cambiarla. | Ripara contorni, unisce regioni o ispessisce dettagli. Il cursore mostra l’impronta. |
+| Pennello | Trascina per pixel opachi. Diametro 1–64 pixel, predefinito 4. Digita la dimensione, oppure premi **[** e **]** per cambiarla. Tieni premuto **Maiusc** e fai clic per tracciare una linea retta dalla fine dell’ultimo tratto, anche con Gomma. | Ripara contorni, unisce regioni o ispessisce dettagli. Il cursore mostra l’impronta. |
 | Gomma | Stessa dimensione, ma scrive trasparenza completa. | Toglie materiale, potenzialmente creando fori o pezzi separati. |
-| Riempimento | Sostituisce la regione cliccata con RGB e alfa esatti. Connessioni per bordi, non diagonali. | Ricolora una regione, non tutte le occorrenze. Nessuna tolleranza fotografica. |
+| Riempimento | Sostituisce la regione cliccata con RGB e alfa esatti. **Colori simili** prende anche quelli vicini: 0 solo il colore esatto, 50 l’intervallo più ampio. Connessioni per bordi, non diagonali. | Ricolora una regione, non tutte le occorrenze. Aumenta **Colori simili** per foto e sfumature. |
 | Preleva colore dall’immagine | Campiona un pixel sorgente non trasparente e passa al Pennello. | Riusa il colore sottostante, non una regolazione non incorporata. |
-| Colore strumento | Scegli dai Colori dell’immagine, usa contagocce o sei cifre esadecimali. Chiudere conferma. | Imposta il colore opaco di Pennello, Riempimento o Testo. |
+| Colore strumento | Scegli dai Colori dell’immagine, usa contagocce o sei cifre esadecimali. Chiudere conferma. I colori più usati dell’immagine sono accanto, per sceglierli con un clic. | Imposta il colore opaco di Pennello, Riempimento o Testo. |
 | Dimensione testo | Font da 6 a 128 pixel, predefinito 24. | Testo maggiore lascia dettagli maggiori alla stessa scala; non è in millimetri. |
+| Carattere | Sans, Serif, Mono o Oxanium, con o senza grassetto. Sans è il carattere standard del dispositivo. | I tratti in grassetto si stampano meglio. Il testo inserito è fatto di pixel, quindi con Annulla e nei progetti salvati resta uguale su ogni dispositivo. |
 
 ### Posizionare testo
 

@@ -23,10 +23,10 @@ Kromacut starts without an image, and image tools appear once one is loaded. **T
 | ------------------- | ----------------------------------------------------------------------------------------- |
 | Mouse wheel         | Zooms around the pointer. This changes only the view, not image resolution or print size. The buttons in the corner also zoom, and **Fit image in view** shows the whole image again. On touch screens, pinch to zoom. |
 | Left-drag           | Pans when no touch-up tool is active.                                                     |
-| Middle-drag         | Pans even while a touch-up tool is active.                                                |
+| Middle-drag, or hold **Space** and drag | Pans even while a tool is active. |
 | Toggle checkerboard | Shows a pattern behind transparent pixels. The pattern is not part of the image or print. On by itself for images with transparent parts. |
 | Image size badge    | Shows pixel dimensions and the print size of the visible area at the current **Pixel size**. |
-| Original | Hold to see the image you opened in place of your edits. Appears after the first edit and changes nothing. |
+| Original | Click for a divider you can drag, with the image you opened on its left and your edits on its right. Click again or press Escape to close it. Hold to see the image you opened in place of your edits. Appears after the first edit and changes nothing. |
 | Zoom percentage | Opens a menu with 50% to 400%, **Fit** and **Pixel grid**, which draws lines between pixels from 800% zoom. |
 
 The preview uses sharp pixel edges rather than smoothing them. Zoom in to find isolated pixels and narrow details.
@@ -39,9 +39,11 @@ _Schematic dimensions illustrate the relationship, not a recommended print size.
 
 ### Crop
 
-Click **Crop**, choose a shape (**Free**, **1:1**, **4:3**, **16:9** or **3:4**), and drag the selection or its corner and edge handles. The size next to the selection is what you will get. Then choose **Apply crop**. **Cancel** or **Escape** leaves the image unchanged. The crop keeps the selected rectangle at image-pixel resolution.
+Click **Crop**, choose a shape (**Free**, **1:1**, **4:3**, **16:9** or **3:4**), and drag the selection or its corner and edge handles. The size next to the selection is what you will get. Type a width or height there for an exact size in pixels, and use the arrow keys to move the selection by one pixel, or by ten with **Shift**. Then choose **Apply crop**. **Cancel** or **Escape** leaves the image unchanged. The crop keeps the selected rectangle at image-pixel resolution. **Trim** appears when the image has transparent edges. It fits the selection to the visible pixels.
 
 Crop out unwanted margins before reducing colors so they do not compete with the subject for the palette. Crop is rectangular; use transparency for an irregular background.
+
+**Rotate or flip**, next to **Crop**, turns the image a quarter turn left or right, or mirrors it. No pixel is blended, and each turn is one Undo step. The menu stays open, so click twice for a half turn.
 
 ### Resize image
 
@@ -63,12 +65,13 @@ Reducing pixel dimensions reduces processing and geometry workload. Changing Pix
 
 | Tool or field         | How it works                                                                                                 | Effect on the print                                                                                                 |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Brush                 | Drag to paint opaque pixels. Size is a diameter from 1 to 64 image pixels, default 4. Type the size, or press **[** and **]** to change it. | Repairs outlines, joins regions, or thickens details. The cursor shows its footprint.                               |
+| Brush                 | Drag to paint opaque pixels. Size is a diameter from 1 to 64 image pixels, default 4. Type the size, or press **[** and **]** to change it. Hold **Shift** and click to draw a straight line from the end of the last stroke, with Eraser too. | Repairs outlines, joins regions, or thickens details. The cursor shows its footprint.                               |
 | Eraser                | Uses the same size control but writes fully transparent pixels.                                              | Removes material from the shape, potentially creating holes or disconnecting pieces.                                |
-| Fill                  | Replaces the clicked region matching its exact RGB and alpha. Connections are edge-to-edge, not diagonal.    | Recolors one connected region, not every occurrence of the color. There is no photographic color-tolerance setting. |
+| Fill                  | Replaces the clicked region matching its exact RGB and alpha. **Similar colors** also takes colors close to it: 0 takes only the exact color, 50 the widest range. Connections are edge-to-edge, not diagonal.    | Recolors one connected region, not every occurrence of the color. Raise **Similar colors** for photos and shading. |
 | Pick color from image | Samples a nontransparent source pixel and switches to Brush.                                                 | Reuses a color from the underlying image, not an unbaked adjustment effect.                                         |
-| Tool color            | Choose from Image colors, use the picker, or enter six-digit hex. Closing the popover commits the selection. | Sets the opaque Brush, Fill, or Text color.                                                                         |
+| Tool color            | Choose from Image colors, use the picker, or enter six-digit hex. Closing the popover commits the selection. The image's most used colors sit next to it as quick picks. | Sets the opaque Brush, Fill, or Text color.                                                                         |
 | Text size             | Font size from 6 to 128 image pixels, default 24.                                                            | Larger text leaves larger features at a fixed physical scale; this is not a millimeter value.                       |
+| Font                  | Sans, Serif, Mono, or Oxanium, with or without bold. Sans is the standard font of your device.               | Bold strokes print more reliably. Placed text is pixels, so undo and saved projects keep its look on any device.     |
 
 ### Place text
 

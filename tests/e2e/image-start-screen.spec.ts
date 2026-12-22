@@ -88,12 +88,14 @@ test('@smoke canvas arrows reveal hidden tools and disappear when they fit', asy
     await expect(right).toBeHidden();
     await expect(remove).toBeInViewport({ ratio: 1 });
 
-    // At 320 px Crop is partly clipped at the left edge when scrolled to the end.
+    // At 320 px Crop is clipped at the left edge when scrolled to the end.
     await page.setViewportSize({ width: 320, height: 768 });
     await page.getByTestId('preview-toolbar').evaluate((bar) => {
         bar.scrollTo({ left: bar.scrollWidth, behavior: 'instant' });
     });
     await page.getByRole('button', { name: 'Border', exact: true }).focus();
+    // Past Rotate and flip.
+    await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Shift+Tab');
     const crop = page.getByRole('button', { name: 'Crop', exact: true });
     await expect(crop).toBeFocused();
@@ -108,8 +110,13 @@ test('@smoke the Text color picker and hint stay reachable on narrow canvases', 
     await page.getByTestId('start-try-sample').click();
     await page.getByTestId('touchup-tool-text').click();
     const options = page.getByTestId('touchup-options');
-    const hint = 'Click the image and start typing';
+    const textHint = 'Click the image and start typing';
     await expect(options.getByTestId('touchup-color-chip')).toBeInViewport({ ratio: 1 });
+    await options.getByRole('button', { name: textHint }).press('Enter');
+    await expect(page.getByRole('dialog', { name: textHint })).toHaveText(textHint);
+    // The eraser has fewer options, so its hint is written out where there is room.
+    await page.getByTestId('touchup-tool-eraser').click();
+    const hint = 'Drag over the image to erase';
     const info = options.getByRole('button', { name: hint });
     await info.press('Enter');
     const tip = page.getByRole('dialog', { name: hint });
