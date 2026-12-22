@@ -8,6 +8,7 @@ const CELL_SIZES = [
 ] as const;
 /** Empty cells left around the model on every side. */
 const MARGIN_CELLS = 3;
+export const PRINT_BED_NAME = 'KromacutPrintBed';
 const LINE_COLORS = { dark: 0x3a3f47, light: 0xc5ccd6 };
 
 /** Grid spacing in mm for a model whose longer side is `size` mm. */
@@ -43,7 +44,7 @@ export function printBedLines(model: THREE.Box3): number[] {
 export function createPrintBed(dark: boolean) {
     const material = new THREE.LineBasicMaterial({ toneMapped: false });
     const lines = new THREE.LineSegments(new THREE.BufferGeometry(), material);
-    lines.name = 'KromacutPrintBed';
+    lines.name = PRINT_BED_NAME;
     lines.visible = false;
     const setDark = (value: boolean) => {
         material.color.setHex(value ? LINE_COLORS.dark : LINE_COLORS.light);

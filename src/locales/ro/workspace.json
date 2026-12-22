@@ -322,7 +322,9 @@
     "downloadImage": "Descarcă imaginea",
     "download3dModel": "Descarcă modelul 3D",
     "downloadStl": "Descarcă STL",
+    "downloadStlHint": "Doar forma, fără culori",
     "download3mf": "Descarcă 3MF",
+    "download3mfHint": "Forma cu culorile filamentelor",
     "openInSlicer": "Deschide în slicer",
     "openInSlicerHint": "Exportă un 3MF și deschide-l în slicerul tău",
     "openInNamedSlicer": "Deschide în {{name}}",
@@ -350,6 +352,11 @@
     "previewColors": "Culorile previzualizării",
     "previewColorsTitle": "Culorile previzualizării: {{colors}}",
     "savePicture": "Salvează o imagine",
+    "pictureTransparent": "Fundal transparent",
+    "pictureBed": "Pat de imprimare",
+    "pictureSizes": "Dimensiuni",
+    "pictureDouble": "Rezoluție dublă",
+    "pictureSave": "Salvează PNG",
     "cancel": "Anulează",
     "apply": "Aplică",
     "cropShape": "Forma decupajului",
@@ -381,14 +388,7 @@
     "model": "Model 3D"
   },
   "progressOverlay": {
-    "elapsed": "Timp scurs",
-    "eta": "Timp rămas",
-    "step": "Pas",
-    "stepOfTotal": "{{step}} din {{total}}",
-    "overallProgress": "{{title}}: progres general",
-    "stepProgress": "{{title}}: {{step}}",
-    "estimating": "se estimează",
-    "finishing": "se finalizează"
+    "timeLeft": "încă {{time}}"
   },
   "adjustments": {
     "exposure": "Expunere",

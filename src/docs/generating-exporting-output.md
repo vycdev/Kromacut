@@ -27,7 +27,7 @@ If Kromacut shows a **Performance warning**, the build may be slow because of im
 
 Click **Build 3D model** whenever you want the preview and export geometry to reflect current 3D settings.
 
-While building, Kromacut shows progress such as reading image color layers, mapping image colors, or building color layers. Export controls become useful again once the overlay disappears and the updated model is ready to inspect.
+While building, Kromacut shows progress such as reading image color layers, mapping image colors, or building color layers. Export controls become useful again once the overlay disappears and the updated model is ready to inspect. **Cancel** on the progress card stops the build and brings the previous model back, unless it was too large to keep in memory. The browser tab shows the percentage too, and says **Ready** if you were in another window when the build finished.
 
 Auto-paint calculating a new stack is not the same as building a new mesh. Export uses the last built model, and Print instructions stays tied to that build. After editing the image, changing a profile, saving calibration, or changing print settings, wait for the current calculation and build again before exporting. A previous preview can remain visible while new settings are being computed or rejected; its presence does not prove that the new settings succeeded.
 

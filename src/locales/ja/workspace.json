@@ -318,7 +318,9 @@
         "downloadImage": "画像をダウンロード",
         "download3dModel": "3D モデルをダウンロード",
         "downloadStl": "STL をダウンロード",
+        "downloadStlHint": "形状のみ、色なし",
         "download3mf": "3MF をダウンロード",
+        "download3mfHint": "形状とフィラメントの色",
         "openInSlicer": "スライサーで開く",
         "openInSlicerHint": "3MF を書き出して、スライサーで開きます",
         "openInNamedSlicer": "{{name}} で開く",
@@ -346,6 +348,11 @@
         "previewColors": "プレビューの色",
         "previewColorsTitle": "プレビューの色：{{colors}}",
         "savePicture": "画像を保存",
+        "pictureTransparent": "背景を透明にする",
+        "pictureBed": "プリントベッド",
+        "pictureSizes": "寸法",
+        "pictureDouble": "解像度を2倍にする",
+        "pictureSave": "PNGを保存",
         "cancel": "キャンセル",
         "apply": "適用",
         "cropShape": "切り抜きの形",
@@ -377,14 +384,7 @@
         "model": "3Dモデル"
     },
     "progressOverlay": {
-        "elapsed": "経過時間",
-        "eta": "残り時間の目安",
-        "step": "工程",
-        "stepOfTotal": "{{total}} 中 {{step}}",
-        "overallProgress": "{{title}}：全体の進捗",
-        "stepProgress": "{{title}}：{{step}}",
-        "estimating": "計算中",
-        "finishing": "仕上げ中"
+        "timeLeft": "残り {{time}}"
     },
     "adjustments": {
         "exposure": "露出",

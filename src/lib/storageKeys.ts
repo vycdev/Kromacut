@@ -50,6 +50,8 @@ export const STORAGE_KEYS = {
     modelImage: 'kromacut.ui.modelImage.v1',
     /** How fast Play layers runs. */
     playSpeed: 'kromacut.ui.playSpeed.v1',
+    /** What a saved picture of the 3D view shows. */
+    pictureOptions: 'kromacut.ui.pictureOptions.v1',
     theme: 'theme',
 } as const;
 

@@ -14,8 +14,10 @@ import { BRUSH_SIZE, TEXT_SIZE } from '../lib/touchup';
 import { RELIEF_SCALES, type ReliefScale } from '../lib/reliefScale';
 import type { CropShape } from '../lib/cropBox';
 import type { HistoryRow } from '../lib/historyTimeline';
+import type { PictureOptions } from '../lib/pictureOptions';
 import { CropToolOptions } from './CropToolOptions';
 import { HistoryMenu } from './HistoryMenu';
+import { PictureMenu } from './PictureMenu';
 import type { PreviewColorMode, PreviewRenderMode, ShapeEdgeTool, TouchUpTool } from '@/types';
 import {
     ChevronDown,
@@ -35,7 +37,6 @@ import {
     FileBox,
     FileType,
     Box,
-    Camera,
     Check,
     createLucideIcon,
     Eye,
@@ -95,7 +96,7 @@ interface PreviewActionsProps {
     /** The 2D Choose file button, which takes focus after Try a sample. */
     pickFileButtonRef?: React.Ref<HTMLButtonElement>;
     /** Saves the 3D view as a PNG, without the controls. */
-    onSavePicture?: () => Promise<void>;
+    onSavePicture?: (options: PictureOptions) => Promise<void>;
     /** There is no finished model to take a picture of. */
     pictureDisabled?: boolean;
     /** Results cover the model, so its view buttons are left out. */
@@ -863,17 +864,11 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
             [
                 'picture',
                 showModelViews && onSavePicture && (
-                    <Button
-                        size="icon"
-                        title={t('previewActions.savePicture')}
-                        aria-label={t('previewActions.savePicture')}
+                    <PictureMenu
+                        onSave={onSavePicture}
                         disabled={pictureDisabled}
-                        onClick={() => void onSavePicture()}
-                        data-testid="save-3d-picture"
                         className={TOOL_BTN}
-                    >
-                        <Camera className="w-4 h-4" />
-                    </Button>
+                    />
                 ),
             ],
             [
@@ -928,12 +923,14 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                                     testId: 'download-stl',
                                     icon: <FileBox className="w-4 h-4 text-muted-foreground" />,
                                     label: t('previewActions.downloadStl'),
+                                    hint: t('previewActions.downloadStlHint'),
                                 },
                                 {
                                     onClick: onExport3MF,
                                     testId: 'download-3mf',
                                     icon: <FileType className="w-4 h-4 text-muted-foreground" />,
                                     label: t('previewActions.download3mf'),
+                                    hint: t('previewActions.download3mfHint'),
                                 },
                                 onOpenInSlicer && {
                                     onClick: onOpenInSlicer,
@@ -970,10 +967,17 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                                         data-testid={item.testId}
                                         title={item.title}
                                         disabled={exportingSTL || modelExportDisabled}
-                                        className={MENU_ITEM_CLS}
+                                        className={cn(MENU_ITEM_CLS, item.hint && 'h-auto py-2')}
                                     >
                                         {item.icon}
-                                        <span>{item.label}</span>
+                                        <span className="text-left">
+                                            {item.label}
+                                            {item.hint && (
+                                                <span className="block text-xs text-muted-foreground">
+                                                    {item.hint}
+                                                </span>
+                                            )}
+                                        </span>
                                     </Button>
                                 ))}
                         </PopoverContent>

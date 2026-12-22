@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
     cameraKeepOutBounds,
+    createCameraApproach,
     currentCameraView,
     framePerspectiveCamera,
     keepCameraOutsideBounds,
@@ -608,5 +609,24 @@ test('a pane that changes shape keeps a framed model framed and a zoomed one zoo
             assert.ok(Math.abs(visibleViewHeight(camera, target) / height - 1) < 1e-9);
             assert.ok(Math.abs(visibleViewHeight(zoomed, target) / height - 0.5) < 1e-9);
         }
+    }
+});
+
+test('an approach centers a spot closer up without turning either camera', () => {
+    const target = new THREE.Vector3(1, 2, 0);
+    const point = new THREE.Vector3(-4, 6, 1);
+    const perspective = createPerspective(new THREE.Vector3(1, -20, 40), target);
+    for (const camera of [perspective, orthographicFromPerspective(perspective, target, ASPECT)]) {
+        const center = target.clone();
+        const height = visibleViewHeight(camera, center);
+        const direction = camera.position.clone().sub(center).normalize();
+        const show = createCameraApproach(camera, center, point, 0.4);
+        show(0);
+        assertVectorClose(center, target, 'start');
+        assertClose(visibleViewHeight(camera, center), height);
+        show(1);
+        assertVectorClose(center, point, 'end');
+        assertClose(visibleViewHeight(camera, center), height * 0.4);
+        assertVectorClose(camera.position.clone().sub(center).normalize(), direction, 'direction');
     }
 });

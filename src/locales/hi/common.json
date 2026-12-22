@@ -101,6 +101,7 @@
         "imageTooLargeNoImage": "“{{name}}” {{width}}×{{height}} पिक्सेल का है, जो खोलने के लिए बहुत बड़ा है। इसे {{maxSize}} पिक्सेल या उससे छोटा करके फिर से कोशिश करें।",
         "dismissImageImportError": "चित्र त्रुटि बंद करें",
         "preparingControls": "3D नियंत्रण तैयार हो रहे हैं…",
+        "tabReady": "तैयार",
         "performanceWarning": "प्रदर्शन संबंधी चेतावनी",
         "slowBuild": "इन कारणों से 3D मॉडल बनने में समय लग सकता है:",
         "continue": "क्या आप जारी रखना चाहते हैं?",

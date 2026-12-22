@@ -153,7 +153,7 @@ Fotografiere eine gespeicherte Rezepttafel, prüfe ihre Ausrichtung und speicher
 
 Ziehe mit der primären Maustaste zum Drehen, nutze das Mausrad zum Zoomen und ziehe mit der sekundären Taste zum Verschieben. Kamerabewegungen verändern niemals physische Abmessungen. Das Raster unter dem Modell hat bei Drucken bis 400 mm Felder von 10 mm. Neben dem Modell siehst du ein kleines Bild deines 2D-Bilds; schließe es mit dem **✕** und blende es in derselben Ecke wieder ein. Lass die Maus auf dem Druck ruhen, um dort Schicht, Höhe und Filament zu sehen.
 
-**Schräg**, **Oben**, **Vorne** und **Unten** springen zu einer Ansicht. **Unten** zeigt das Motiv eines Flachdrucks mit der Bildseite unten. Seitliches Ziehen dreht den Druck auf seinem Bett. **Modell einpassen** passt die zuletzt gewählte Ansicht ein. Breite und Tiefe stehen an den Kanten des Drucks. **Vollbild** blendet die Einstellungen aus; mit Escape kommen sie zurück. Klicke auf das kleine Bild, um das 2D-Bild groß über dem Modell zu sehen.
+**Schräg**, **Oben**, **Vorne** und **Unten** springen zu einer Ansicht. **Unten** zeigt das Motiv eines Flachdrucks mit der Bildseite unten. Seitliches Ziehen dreht den Druck auf seinem Bett. **Modell einpassen** passt die zuletzt gewählte Ansicht ein. Breite und Tiefe stehen an den Kanten des Drucks. **Vollbild** blendet die Einstellungen aus; mit Escape kommen sie zurück. Klicke auf das kleine Bild, um das 2D-Bild groß über dem Modell zu sehen. Doppelklicke auf eine Stelle des Modells, um sie zu zentrieren und näher heranzugehen; ein Doppelklick neben das Modell passt es wieder ein.
 
 Die Kamera bleibt in beiden Projektionen knapp außerhalb des Modells. Der orthografische Zoom ist begrenzt, damit die Kamera auch beim Wechsel zur Perspektive außerhalb bleibt.
 
@@ -167,7 +167,7 @@ Die Kamera bleibt in beiden Projektionen knapp außerhalb des Modells. Der ortho
 | **Vorschaufarben** | Zwischen den simulierten **Mischfarben** der Autofärbung und den physischen **Filamentfarben** wechseln. | Nur Vorschau. Exporte behalten echte Materialzuweisungen. |
 | **Kamera umschalten** | Perspektivische Tiefe oder orthografische Ausrichtung ohne perspektivische Verkürzung. | Nur Vorschau. Blickwinkel und Zoom bleiben beim Wechsel erhalten. |
 | **Rückgängig / Wiederholen** | Den gemeinsamen Bildbearbeitungsverlauf durchlaufen. | Kein Rückgängig-Verlauf für 3D-Felder oder Filamentänderungen. Nach Bildänderungen neu erstellen. |
-| **Bild speichern** | Die 3D-Ansicht als PNG ohne Bedienelemente herunterladen. | Keine. |
+| **Bild speichern** | Das Modell so, wie du es siehst, als PNG mit transparentem Hintergrund herunterladen, auf seine Größe zugeschnitten. Du kannst den Hintergrund behalten, Druckbett und Maße hinzufügen oder die Auflösung verdoppeln. | Keine. |
 | **Herunterladen** | Die erstellte STL oder 3MF exportieren. | Verwendet das zuletzt erstellte Modell, nicht noch nicht übernommene Seitenleisteneinstellungen. |
 
 Ansichtsmodus und Auswahl simuliert/physisch werden gespeichert. **Vorschaufarben** erscheint nur für ein erstelltes Autofärbungsmodell.

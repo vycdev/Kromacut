@@ -3,18 +3,18 @@ import { renderMessage, type MessageTranslator } from '../lib/messageCode.ts';
 import type { MessageCode } from '../types';
 import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { clampProgress, progressBarIndicatorClass } from '../lib/progress';
+import { Button } from './ui/button';
 
 interface ProgressOverlayProps {
     /** A message code, or text already in the selected language. */
     title: MessageCode | string;
     stepLabel: MessageCode | string;
-    stepIndex?: number;
-    stepCount?: number;
-    stepProgress?: number;
     progress: number;
     indeterminate?: boolean;
     /** Makes the overlay focusable, so focus can wait here while the work disables controls. */
     focusRef?: Ref<HTMLDivElement>;
+    /** Shows a Cancel button. */
+    onCancel?: () => void;
 }
 
 interface EtaState {
@@ -30,16 +30,9 @@ const MIN_PROGRESS_FOR_ETA = 0.02;
 const MIN_PROGRESS_DELTA = 0.0015;
 const MIN_SAMPLE_MS = 120;
 
-function formatDuration(ms: number, mode: 'elapsed' | 'eta' = 'elapsed') {
-    if (!Number.isFinite(ms) || ms < 0) return '--';
-
-    const roundedSeconds =
-        mode === 'eta'
-            ? ms > 0
-                ? Math.max(1, Math.round(ms / 1000))
-                : 0
-            : Math.max(0, Math.floor(ms / 1000));
-    const totalSeconds = roundedSeconds;
+/** "0:05", "12:30" or "1:02:05"; an estimate still running shows at least a second. */
+function formatTimeLeft(ms: number) {
+    const totalSeconds = Math.max(1, Math.round(ms / 1000));
     const seconds = totalSeconds % 60;
     const totalMinutes = Math.floor(totalSeconds / 60);
     const minutes = totalMinutes % 60;
@@ -111,21 +104,13 @@ function updateEtaState(state: EtaState, progress: number, timestamp: number) {
     state.lastAt = timestamp;
 }
 
-function etaLabelFor(progress: number, etaMs: number | undefined) {
-    if (progress >= 0.995) return 'finishing';
-    if (etaMs === undefined) return 'estimating';
-    return formatDuration(etaMs, 'eta');
-}
-
 export default function ProgressOverlay({
     title,
     stepLabel,
-    stepIndex = 1,
-    stepCount = 1,
-    stepProgress,
     progress,
     indeterminate = false,
     focusRef,
+    onCancel,
 }: ProgressOverlayProps) {
     const { t } = useTranslation('workspace');
     const startedAtRef = useRef(Date.now());
@@ -140,18 +125,7 @@ export default function ProgressOverlay({
     const clampedProgress = clampProgress(progress);
     const progressPct = Math.round(clampedProgress * 100);
     const showPercent = !indeterminate;
-    const clampedStepProgress =
-        stepProgress === undefined ? undefined : clampProgress(stepProgress);
-    const showStepProgress = showPercent && clampedStepProgress !== undefined;
-    const stepProgressPct =
-        clampedStepProgress === undefined ? 0 : Math.round(clampedStepProgress * 100);
     const elapsedMs = Math.max(0, now - startedAtRef.current);
-    const safeStepCount = Math.max(1, Math.floor(stepCount));
-    const safeStepIndex = Math.max(1, Math.min(safeStepCount, Math.floor(stepIndex)));
-    const stepValue = t('progressOverlay.stepOfTotal', {
-        step: safeStepIndex,
-        total: safeStepCount,
-    });
     const translator = t as unknown as MessageTranslator;
     const displayTitle = renderMessage(title, translator);
     const displayStepLabel = renderMessage(stepLabel, translator);
@@ -169,7 +143,8 @@ export default function ProgressOverlay({
         const countdownEta = Math.max(0, state.etaBaseMs - (now - state.etaBaseAt));
         return countdownEta >= 1000 ? countdownEta : averageEta;
     }, [clampedProgress, elapsedMs, now, showPercent]);
-    const etaLabel = showPercent ? etaLabelFor(clampedProgress, etaMs) : 'estimating';
+    // Left out until there is an estimate, and for the last moment, which reads 0:01 anyway.
+    const timeLeft = etaMs === undefined || clampedProgress >= 0.995 ? null : formatTimeLeft(etaMs);
 
     useEffect(() => {
         const timestamp = Date.now();
@@ -218,14 +193,10 @@ export default function ProgressOverlay({
                         </div>
                     </div>
 
-                    <div className="mt-4 truncate text-xs font-medium text-muted-foreground">
-                        {displayStepLabel}
-                    </div>
-
                     <div
-                        className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-muted/80"
+                        className="mt-4 h-2 w-full overflow-hidden rounded-full bg-muted/80"
                         role="progressbar"
-                        aria-label={t('progressOverlay.overallProgress', { title: displayTitle })}
+                        aria-label={displayTitle}
                         aria-valuemin={0}
                         aria-valuemax={100}
                         aria-valuenow={showPercent ? progressPct : undefined}
@@ -238,54 +209,32 @@ export default function ProgressOverlay({
                         />
                     </div>
 
-                    {showStepProgress && (
-                        <div
-                            className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted/50"
-                            role="progressbar"
-                            aria-label={t('progressOverlay.stepProgress', {
-                                title: displayTitle,
-                                step: displayStepLabel,
-                            })}
-                            aria-valuemin={0}
-                            aria-valuemax={100}
-                            aria-valuenow={stepProgressPct}
-                        >
-                            <div
-                                className="h-full rounded-full bg-primary/55"
-                                style={{ width: `${stepProgressPct}%` }}
-                            />
-                        </div>
-                    )}
+                    <div className="mt-2.5 flex min-h-4 items-center justify-between gap-4 text-xs font-medium text-muted-foreground">
+                        <span className="min-w-0 truncate">{displayStepLabel}</span>
+                        {timeLeft && (
+                            <span
+                                className="shrink-0 tabular-nums"
+                                data-testid="progress-time-left"
+                            >
+                                {t('progressOverlay.timeLeft', { time: timeLeft })}
+                            </span>
+                        )}
+                    </div>
                 </div>
 
-                <div className="grid grid-cols-3 border-t border-border/45 bg-muted/15 px-4 py-3">
-                    <div className="min-w-0 pr-3">
-                        <div className="text-[10px] font-semibold text-muted-foreground">
-                            {t('progressOverlay.elapsed')}
-                        </div>
-                        <div className="mt-1.5 truncate text-lg font-bold leading-none tabular-nums text-foreground">
-                            {formatDuration(elapsedMs, 'elapsed')}
-                        </div>
+                {onCancel && (
+                    <div className="border-t border-border/45 px-4 py-3">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={onCancel}
+                            data-testid="progress-cancel"
+                            className="w-full cursor-pointer"
+                        >
+                            {t('common:app.cancel')}
+                        </Button>
                     </div>
-                    <div className="min-w-0 border-l border-border/60 px-3">
-                        <div className="text-[10px] font-semibold text-muted-foreground">
-                            {t('progressOverlay.eta')}
-                        </div>
-                        <div className="mt-1.5 truncate text-lg font-bold leading-none tabular-nums text-foreground">
-                            {etaLabel === 'estimating' || etaLabel === 'finishing'
-                                ? t(`progressOverlay.${etaLabel}`)
-                                : etaLabel}
-                        </div>
-                    </div>
-                    <div className="min-w-0 border-l border-border/60 pl-3">
-                        <div className="text-[10px] font-semibold text-muted-foreground">
-                            {t('progressOverlay.step')}
-                        </div>
-                        <div className="mt-1.5 truncate text-lg font-bold leading-none tabular-nums text-foreground">
-                            {stepValue}
-                        </div>
-                    </div>
-                </div>
+                )}
             </div>
         </div>
     );

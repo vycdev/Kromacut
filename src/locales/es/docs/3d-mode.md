@@ -153,7 +153,7 @@ Fotografía una placa guardada de recetas, verifica su alineación y guarda colo
 
 Arrastra con el botón principal para orbitar, usa la rueda para ampliar y el secundario para desplazar. La cámara nunca cambia dimensiones físicas. La cuadrícula bajo el modelo tiene cuadros de 10 mm en impresiones de hasta 400 mm. Junto al modelo hay una imagen pequeña de tu imagen 2D; ciérrala con la **✕** y recupérala en la misma esquina. Deja el ratón sobre la impresión para ver la capa, la altura y el filamento en ese punto.
 
-**Inclinada**, **Superior**, **Frontal** e **Inferior** saltan a una vista. **Inferior** muestra el motivo de una impresión de pintura plana boca abajo. Al arrastrar hacia los lados, la impresión gira sobre su cama. **Ajustar el modelo a la vista** ajusta la última vista elegida. El ancho y la profundidad aparecen junto a los bordes de la impresión. **Pantalla completa** oculta los ajustes; pulsa Escape para recuperarlos. Haz clic en la imagen pequeña para ver la imagen 2D en grande sobre el modelo.
+**Inclinada**, **Superior**, **Frontal** e **Inferior** saltan a una vista. **Inferior** muestra el motivo de una impresión de pintura plana boca abajo. Al arrastrar hacia los lados, la impresión gira sobre su cama. **Ajustar el modelo a la vista** ajusta la última vista elegida. El ancho y la profundidad aparecen junto a los bordes de la impresión. **Pantalla completa** oculta los ajustes; pulsa Escape para recuperarlos. Haz clic en la imagen pequeña para ver la imagen 2D en grande sobre el modelo. Haz doble clic en un punto del modelo para centrarlo y acercarte; haz doble clic junto al modelo para volver a ajustarlo.
 
 La cámara permanece justo fuera del modelo en ambas proyecciones. El zoom ortográfico está limitado para que la cámara también permanezca fuera al cambiar a Perspectiva.
 
@@ -167,7 +167,7 @@ La cámara permanece justo fuera del modelo en ambas proyecciones. El zoom ortog
 | **Colores de vista previa** | Elegir entre los **Colores mezclados** simulados y los **Colores de filamento** físicos. | Solo vista. Las exportaciones conservan asignaciones reales. |
 | **Cambiar cámara** | Perspectiva con profundidad u ortográfica sin acortamiento. | Solo vista. El ángulo de vista y la ampliación se conservan al cambiar de modo. |
 | **Deshacer / Rehacer** | Recorrer historial compartido de imagen. | No deshace campos 3D ni filamentos. Regenera tras cambiar la imagen. |
-| **Guardar una imagen** | Descargar la vista 3D como PNG, sin los controles. | Ninguno. |
+| **Guardar una imagen** | Descargar el modelo tal como lo ves en un PNG con fondo transparente, recortado a su tamaño. Puedes conservar el fondo, añadir la cama y las medidas o duplicar la resolución. | Ninguno. |
 | **Descargar** | Exportar STL o 3MF generado. | Usa el último modelo, no ajustes laterales sin aplicar. |
 
 Se recuerdan el modo de vista y la elección simulada/física. **Colores de vista previa** solo aparece para un modelo generado de pintura automática.

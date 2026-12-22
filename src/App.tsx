@@ -27,6 +27,7 @@ import {
     type TouchUpTool,
 } from './types';
 import { messageCode, type MessageTranslator } from './lib/messageCode.ts';
+import type { PictureOptions } from './lib/pictureOptions';
 import { failureText } from './lib/failureMessage.ts';
 import ThreeDView, { type ThreeDViewHandle } from './components/ThreeDView';
 import ImageStartScreen from './components/ImageStartScreen';
@@ -115,6 +116,7 @@ import { useFilamentMatch } from './hooks/useFilamentMatch';
 import { useDesktopFileOpen } from './hooks/useDesktopFileOpen';
 import { useSlicerChoice } from './hooks/useSlicerChoice';
 import { useExportFocus } from './hooks/useExportFocus';
+import { useTabTitle } from './hooks/useTabTitle';
 import { DesktopFileDialog } from './components/DesktopFileDialog';
 import { SlicerChooserDialog } from './components/SlicerChooserDialog';
 import { UpdateChecker } from './components/UpdateChecker';
@@ -176,6 +178,8 @@ function App(): React.ReactElement | null {
     const { t } = useTranslation('common');
     const toolPath = appPath(isTauri());
     const [starPromptOpen, setStarPromptOpen] = useState(false);
+    // After an export the GitHub star question waits for the download note to close.
+    const [starPromptDue, setStarPromptDue] = useState(false);
     const notifications = useNotificationPreference();
 
     const [finalColors, setFinalColors] = useState<number>(16);
@@ -564,6 +568,8 @@ function App(): React.ReactElement | null {
         confirmBuild,
         cancelBuild,
         markBuildStarted,
+        markModelShown,
+        restoreShownState,
     } = useBuildWarning({ imageSrc, imageCanvas });
     // The current settings over the last build request, whose manual color heights restore the
     // 3D controls when they remount.
@@ -610,6 +616,13 @@ function App(): React.ReactElement | null {
     // Multi-head and per-region stacks are analyzed before the model itself builds.
     const [buildAnalyzing, setBuildAnalyzing] = useState(false);
     const [modelReady, setModelReady] = useState(false);
+    const handleModelReadyChange = useCallback(
+        (ready: boolean) => {
+            setModelReady(ready);
+            if (ready) markModelShown();
+        },
+        [markModelShown]
+    );
     // While building, the preview actions are inert: the build overlays cover only the preview,
     // and never block keyboard or screen-reader access on their own.
     const threeDBuildBusy = isBuildStarting || isThreeDBuilding;
@@ -631,7 +644,7 @@ function App(): React.ReactElement | null {
     useEffect(() => setDownloadNote(null), [builtThreeDState]);
     const handleModelExported = useCallback(
         (downloaded3mf: string | null) => {
-            if (claimStarPrompt()) setStarPromptOpen(true);
+            setStarPromptDue(true);
             if (downloaded3mf === null) return;
             setDownloadNote({
                 // The desktop save dialog gives a full path.
@@ -641,6 +654,11 @@ function App(): React.ReactElement | null {
         },
         [builtModelState, builtFillerSummary]
     );
+    useEffect(() => {
+        if (!starPromptDue || downloadNote !== null) return;
+        setStarPromptDue(false);
+        if (claimStarPrompt()) setStarPromptOpen(true);
+    }, [starPromptDue, downloadNote]);
     const [instructionsRequest, setInstructionsRequest] = useState(0);
     const showInstructions = useCallback(() => {
         setDownloadNote(null);
@@ -920,6 +938,12 @@ function App(): React.ReactElement | null {
                 openedSettings
             );
         },
+    });
+    const reportBuildPercent = useTabTitle({
+        active: !docsOpen,
+        name: project.name,
+        building: threeDBuildBusy,
+        modelReady,
     });
     useEffect(() => {
         settledRef.current = {
@@ -1217,7 +1241,10 @@ function App(): React.ReactElement | null {
     });
     useImagePaste({ enabled: filesEnabled, onFile: openImageFile });
     usePreventFileNavigation();
-    const capturePicture = useCallback(() => threeDViewRef.current?.capturePicture() ?? null, []);
+    const capturePicture = useCallback(
+        (options: PictureOptions) => threeDViewRef.current?.capturePicture(options) ?? null,
+        []
+    );
     const {
         onExportImage,
         onSavePicture,
@@ -1820,11 +1847,6 @@ function App(): React.ReactElement | null {
                                             <ProgressOverlay
                                                 title={t('workspace:history.rebuildingTitle')}
                                                 stepLabel={t('workspace:history.rebuildingStep')}
-                                                stepIndex={Math.min(
-                                                    projectHistory.replayProgress.done + 1,
-                                                    projectHistory.replayProgress.total
-                                                )}
-                                                stepCount={projectHistory.replayProgress.total}
                                                 progress={
                                                     projectHistory.replayProgress.done /
                                                     projectHistory.replayProgress.total
@@ -1840,9 +1862,6 @@ function App(): React.ReactElement | null {
                                                     processingLabel ??
                                                     PROCESSING_LABEL
                                                 }
-                                                stepIndex={processingStep.stepIndex}
-                                                stepCount={processingStep.stepCount}
-                                                stepProgress={processingStep.stepProgress}
                                                 progress={processingProgress}
                                                 indeterminate={processingIndeterminate}
                                             />
@@ -1916,7 +1935,9 @@ function App(): React.ReactElement | null {
                                                     previewColorMode={previewColorMode}
                                                     onBuildStarted={handleBuildStarted}
                                                     onBuildingChange={setIsThreeDBuilding}
-                                                    onModelReadyChange={setModelReady}
+                                                    onBuildCanceled={restoreShownState}
+                                                    onBuildPercent={reportBuildPercent}
+                                                    onModelReadyChange={handleModelReadyChange}
                                                     topRightAccessory={
                                                         imageCanvas ? (
                                                             <ModelImageInset
@@ -1980,9 +2001,6 @@ function App(): React.ReactElement | null {
                                                     focusRef={exportOverlayRef}
                                                     title={exportStep.title}
                                                     stepLabel={exportStep.stepLabel}
-                                                    stepIndex={exportStep.stepIndex}
-                                                    stepCount={exportStep.stepCount}
-                                                    stepProgress={exportStep.stepProgress}
                                                     progress={exportProgress}
                                                     indeterminate={exportProgress <= 0}
                                                 />
@@ -2041,11 +2059,14 @@ function App(): React.ReactElement | null {
                     className={cn(
                         'pointer-events-none fixed inset-x-0 bottom-0 z-50 flex max-h-dvh flex-col items-end gap-3 overflow-y-auto overscroll-contain p-4 sm:left-auto [&>*]:shrink-0',
                         // Clear of the 3D pane's Layer preview and fit button.
-                        downloadNoteShown && 'sm:pb-28'
+                        (downloadNoteShown || (starPromptOpen && mode === '3d' && !docsOpen)) &&
+                            'sm:pb-28'
                     )}
                 >
                     {notifications.enabled && !docsOpen && <AppNotificationCard />}
-                    {starPromptOpen && <StarPrompt onClose={() => setStarPromptOpen(false)} />}
+                    {starPromptOpen && downloadNote === null && (
+                        <StarPrompt onClose={() => setStarPromptOpen(false)} />
+                    )}
                     <DownloadNote
                         note={downloadNoteShown ? downloadNote : null}
                         onClose={() => setDownloadNote(null)}

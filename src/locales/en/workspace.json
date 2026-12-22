@@ -318,7 +318,9 @@
         "downloadImage": "Download image",
         "download3dModel": "Download 3D model",
         "downloadStl": "Download STL",
+        "downloadStlHint": "Shape only, no colors",
         "download3mf": "Download 3MF",
+        "download3mfHint": "Shape with filament colors",
         "openInSlicer": "Open in slicer",
         "openInSlicerHint": "Export a 3MF and open it in your slicer",
         "openInNamedSlicer": "Open in {{name}}",
@@ -346,6 +348,11 @@
         "previewColors": "Preview colors",
         "previewColorsTitle": "Preview colors: {{colors}}",
         "savePicture": "Save a picture",
+        "pictureTransparent": "Transparent background",
+        "pictureBed": "Print bed",
+        "pictureSizes": "Sizes",
+        "pictureDouble": "Double resolution",
+        "pictureSave": "Save PNG",
         "cancel": "Cancel",
         "apply": "Apply",
         "cropShape": "Crop shape",
@@ -377,14 +384,7 @@
         "model": "3D model"
     },
     "progressOverlay": {
-        "elapsed": "Elapsed",
-        "eta": "ETA",
-        "step": "Step",
-        "stepOfTotal": "{{step}} of {{total}}",
-        "overallProgress": "{{title}}: overall progress",
-        "stepProgress": "{{title}}: {{step}}",
-        "estimating": "estimating",
-        "finishing": "finishing"
+        "timeLeft": "{{time}} left"
     },
     "adjustments": {
         "exposure": "Exposure",
