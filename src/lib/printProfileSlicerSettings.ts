@@ -73,6 +73,14 @@ export function applyPrintProfile(
         if (!slicer) projectSettings.printer_settings_id = `Kromacut ${nozzle} nozzle`;
     }
 
+    // First, so a filament value never replaces a printer or process setting.
+    const filament = slicer?.filament;
+    if (filament) {
+        const slots = (projectSettings.filament_colour as readonly string[]).length;
+        for (const [key, value] of Object.entries(filament.values)) {
+            projectSettings[key] = Array(slots).fill(value);
+        }
+    }
     Object.assign(
         projectSettings,
         slicer?.process.values,
@@ -89,13 +97,6 @@ export function applyPrintProfile(
         ...(preset.parent ? { parent: preset.parent } : {}),
         changedKeys: [...Object.keys(preset.values), ...Object.keys(own)],
     });
-    const { filament } = slicer;
-    if (filament) {
-        const slots = (projectSettings.filament_colour as readonly string[]).length;
-        for (const [key, value] of Object.entries(filament.values)) {
-            projectSettings[key] = Array(slots).fill(value);
-        }
-    }
     return {
         process: link(slicer.process, process),
         printer: link(slicer.printer, printer),
