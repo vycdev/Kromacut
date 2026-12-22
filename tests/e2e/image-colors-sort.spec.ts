@@ -29,14 +29,12 @@ test('@smoke Image colors sort by share or hue, switch to a list, and remember b
         .poll(() => order(page, 'swatch-grid'))
         .toEqual(['#ff0000', '#0000ff', '#00ff00', '#ffffff']);
 
-    // Hovering a swatch shows its hex, share and pixel count.
+    // Hovering a swatch shows its hex and share.
     await page
         .getByTestId('swatch-grid')
         .getByTitle(/^#0000ff /)
         .hover();
-    await expect(page.getByTestId('swatch-readout')).toHaveText(
-        '#0000ff · 30% of nontransparent pixels · 120 px'
-    );
+    await expect(page.getByTestId('swatch-readout')).toHaveText('#0000ff · 30% of the image');
 
     await hue.click();
     await expect(hue).toHaveAttribute('aria-pressed', 'true');

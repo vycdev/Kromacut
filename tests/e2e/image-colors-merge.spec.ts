@@ -113,7 +113,7 @@ test('@smoke Pick a color from the image, see where it is, and merge it into a t
     await expect(grid.getByTitle(/^#800000 /)).toHaveAttribute('aria-expanded', 'true');
     const popover = page.getByTestId('swatch-merge-popover');
     await expect(popover).toContainText('#800000');
-    await expect(popover).toContainText('20 px');
+    await expect(popover.getByText('5.0% of the image')).toHaveAttribute('title', '20 px');
     // While selected, the rest of the image is dimmed.
     await expect.poll(() => isDimRed(page)).toBe(true);
 
