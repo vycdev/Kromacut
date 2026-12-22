@@ -70,6 +70,7 @@ Weniger Pixel verringern Verarbeitungs- und Geometrieaufwand. Eine Änderung der
 | Radierer | Verwendet dieselbe Größensteuerung, schreibt aber vollständig transparente Pixel. | Entfernt Material aus der Form und kann Löcher erzeugen oder Teile voneinander trennen. |
 | Füllen | Ersetzt den angeklickten Bereich mit exakt übereinstimmendem RGB und Alpha. Verbindungen zählen über Kanten, nicht diagonal. | Färbt einen zusammenhängenden Bereich um, nicht jedes Vorkommen der Farbe. Es gibt keine fotografische Farbtoleranz. |
 | Farbe aus Bild aufnehmen | Nimmt einen nichttransparenten Quellpixel auf und wechselt zum Pinsel. | Verwendet eine Farbe des zugrunde liegenden Bildes, keinen noch nicht übernommenen Anpassungseffekt. |
+| Messen | Ziehe über das Bild, um einen Abstand in Millimetern bei der aktuellen **Pixelgröße** und in Bildpixeln abzulesen. Halte die Umschalttaste für eine gerade oder diagonale Linie. | Keine; es misst nur. |
 | Werkzeugfarbe | Aus Bildfarben wählen, Farbwähler verwenden oder einen sechsstelligen Hex-Wert eingeben. Das Schließen des Popovers übernimmt die Auswahl. | Legt die undurchsichtige Farbe für Pinsel, Füllen oder Text fest. |
 | Textgröße | Schriftgröße von 6 bis 128 Bildpixeln, Standard 24. | Größerer Text erzeugt bei gleichem physischem Maßstab größere Details; dies ist keine Millimeterangabe. |
 
