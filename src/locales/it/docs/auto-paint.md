@@ -192,6 +192,8 @@ Il ΔE confronta un colore obiettivo con la previsione di Kromacut per quel colo
 
 Quando il modello creato è più vecchio dei risultati attuali, la scheda **Modello 3D** mostra un punto e la vista mostra una piccola etichetta **Obsoleto**. Il vecchio modello resta visibile e puoi ancora ruotarlo, ingrandirlo ed esportarlo. Fai clic su **Ricrea** nell’etichetta, o su **Crea modello 3D**, quando vuoi che il modello corrisponda ai risultati.
 
+**Copia**, accanto al titolo **Colori**, copia l’elenco negli appunti come tabella, pronta da incollare in un foglio di calcolo.
+
 ## Zone di transizione e affidabilità
 
 Questi indicatori si trovano nella vista dei risultati: le zone in **Zone di transizione**, il resto in **Dettagli**.

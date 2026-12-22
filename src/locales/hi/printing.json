@@ -523,6 +523,12 @@
         "showInImage": "चित्र में {{hex}} दिखाएँ",
         "colorInImage": "चित्र में {{hex}}",
         "deltaE": "ΔE {{value}}",
+        "copyColors": "रंग तालिका कॉपी करें",
+        "table": {
+            "target": "लक्ष्य",
+            "predicted": "पूर्वानुमानित",
+            "share": "चित्र का %"
+        },
         "method": {
             "exact": "मापा गया",
             "interpolated": "इंटरपोलेट किया",

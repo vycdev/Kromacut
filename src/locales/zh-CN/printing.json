@@ -519,6 +519,12 @@
         "showInImage": "在图像中显示 {{hex}}",
         "colorInImage": "图像中的 {{hex}}",
         "deltaE": "ΔE {{value}}",
+        "copyColors": "复制颜色表格",
+        "table": {
+            "target": "目标",
+            "predicted": "预测",
+            "share": "占图像百分比"
+        },
         "method": {
             "exact": "实测",
             "interpolated": "插值",

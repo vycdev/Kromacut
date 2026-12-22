@@ -3,8 +3,10 @@ import { formatFixed } from '../lib/numberFormat';
 import React from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import {
+    Check,
     ChevronRight,
     CircleHelp,
+    Copy,
     Cpu,
     FlaskConical,
     Info,
@@ -23,6 +25,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import type { AutoPaintResult, TransitionZone } from '../lib/autoPaint';
 import {
     summarizeAutoPaintResult,
+    type AutoPaintResultSummary,
     type ResultColorSummary,
     type ResultNextStep,
     type ResultPredictionBasis,
@@ -34,6 +37,7 @@ import {
 } from '../lib/calibration';
 import { translateMessage } from '../lib/runtimeMessages';
 import { suggestedFilamentName } from '../lib/filamentNames';
+import { resultsTable } from '../lib/resultsTable';
 import { formatColorSeparationStatus } from '../lib/colorSeparationStatus';
 import type { MessageTranslator } from '../lib/messageCode';
 import {
@@ -947,6 +951,66 @@ function ColorRow({
     );
 }
 
+/** Copies the Colors list, in the order shown, as cells for a spreadsheet. */
+function CopyColorsButton({
+    colors,
+    unmappedColors,
+}: {
+    colors: readonly ResultColorSummary[];
+    unmappedColors: AutoPaintResultSummary['unmappedColors'];
+}) {
+    const { t, i18n } = useTranslation('printing');
+    const [copied, setCopied] = React.useState(false);
+    React.useEffect(() => {
+        if (!copied) return;
+        const timer = window.setTimeout(() => setCopied(false), 2000);
+        return () => window.clearTimeout(timer);
+    }, [copied]);
+    const copy = async () => {
+        const table = resultsTable(
+            colors,
+            unmappedColors,
+            {
+                target: t('autoPaintResults.table.target'),
+                predicted: t('autoPaintResults.table.predicted'),
+                deltaE: 'ΔE',
+                share: t('autoPaintResults.table.share'),
+                source: t('autoPaintResults.source'),
+                noPrediction: t('autoPaintResults.noPrediction'),
+                method: (method) => t(`autoPaintResults.method.${method ?? 'unknown'}`),
+            },
+            i18n.resolvedLanguage
+        );
+        try {
+            await navigator.clipboard.writeText(table);
+            setCopied(true);
+        } catch (error) {
+            console.error('Could not copy the results', error);
+        }
+    };
+    const Icon = copied ? Check : Copy;
+    return (
+        <>
+            <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={copy}
+                title={t('autoPaintResults.copyColors')}
+                aria-label={t('autoPaintResults.copyColors')}
+                data-testid="autopaint-results-copy"
+                className="h-[34px] shrink-0 border-border bg-background hover:border-border hover:bg-muted @max-[32rem]:w-[34px] @max-[32rem]:px-0"
+            >
+                <Icon className={cn('h-3.5 w-3.5', copied && 'text-primary')} aria-hidden />
+                <span className="@max-[32rem]:hidden">{t('printInstructions.copy')}</span>
+            </Button>
+            <span role="status" className="sr-only">
+                {copied && t('printInstructions.copied')}
+            </span>
+        </>
+    );
+}
+
 /** An image color the result has no prediction for, e.g. one Region priority gave no weight. */
 function UnmappedColorRow({
     hex,
@@ -1356,23 +1420,29 @@ export default function AutoPaintResults({
 
                     <section id={SECTION_IDS.colors} className="scroll-mt-4 space-y-2">
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                            <h3 className="text-base font-semibold">
-                                {t('autoPaintResults.sectionColors')}
-                            </h3>
-                            <span className="text-xs text-muted-foreground">
-                                {t(
-                                    sharedMethod
-                                        ? 'autoPaintResults.colorsHintShort'
-                                        : 'autoPaintResults.colorsHint'
-                                )}
-                            </span>
+                            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
+                                <h3 className="text-base font-semibold">
+                                    {t('autoPaintResults.sectionColors')}
+                                </h3>
+                                <span className="text-xs text-muted-foreground">
+                                    {t(
+                                        sharedMethod
+                                            ? 'autoPaintResults.colorsHintShort'
+                                            : 'autoPaintResults.colorsHint'
+                                    )}
+                                </span>
+                            </div>
+                            <CopyColorsButton
+                                colors={sortedColors}
+                                unmappedColors={summary.unmappedColors}
+                            />
                             {summary.colors.length > 1 && (
                                 <div
                                     role="group"
                                     aria-label={t('autoPaintResults.sortColors')}
                                     className={cn(
                                         SEGMENT_GROUP,
-                                        'ml-auto flex gap-0.5 p-[3px] @max-[32rem]:w-full'
+                                        'flex gap-0.5 p-[3px] @max-[32rem]:w-full'
                                     )}
                                 >
                                     {(['area', 'worst'] as const).map((sort) => (

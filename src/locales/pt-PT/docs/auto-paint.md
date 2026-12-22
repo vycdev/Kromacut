@@ -192,6 +192,8 @@ O ΔE compara uma cor-alvo com a previsão do Kromacut para ela. Um ΔE pequeno 
 
 Quando o modelo gerado é mais antigo do que os resultados atuais, o separador **Modelo 3D** mostra um ponto e a vista 3D mostra uma pequena etiqueta **Desatualizado**. O modelo antigo continua visível e ainda o pode rodar, ampliar e exportar. Clique em **Gerar de novo** na etiqueta, ou em **Gerar modelo 3D**, quando quiser que o modelo corresponda aos resultados.
 
+**Copiar**, ao lado do título **Cores**, coloca a lista na área de transferência como tabela, pronta a colar numa folha de cálculo.
+
 ## Zonas de transição e confiança
 
 Estas leituras estão na vista de resultados: as zonas em **Zonas de transição** e o resto em **Detalhes**.

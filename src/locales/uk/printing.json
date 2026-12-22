@@ -591,6 +591,12 @@
     "showInImage": "Показати {{hex}} на зображенні",
     "colorInImage": "{{hex}} на зображенні",
     "deltaE": "ΔE {{value}}",
+    "copyColors": "Копіювати таблицю кольорів",
+    "table": {
+      "target": "Ціль",
+      "predicted": "Прогноз",
+      "share": "% зображення"
+    },
     "method": {
       "exact": "Виміряно",
       "interpolated": "Інтерпольовано",

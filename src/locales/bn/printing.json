@@ -523,6 +523,12 @@
         "showInImage": "ছবিতে {{hex}} দেখান",
         "colorInImage": "ছবিতে {{hex}}",
         "deltaE": "ΔE {{value}}",
+        "copyColors": "রঙের তালিকা কপি করুন",
+        "table": {
+            "target": "লক্ষ্য",
+            "predicted": "পূর্বানুমান",
+            "share": "ছবির %"
+        },
         "method": {
             "exact": "মাপা",
             "interpolated": "অন্তর্বর্তী হিসাব",

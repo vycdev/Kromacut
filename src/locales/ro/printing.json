@@ -557,6 +557,12 @@
     "showInImage": "Arată {{hex}} în imagine",
     "colorInImage": "{{hex}} în imagine",
     "deltaE": "ΔE {{value}}",
+    "copyColors": "Copiază tabelul de culori",
+    "table": {
+      "target": "Țintă",
+      "predicted": "Prezis",
+      "share": "% din imagine"
+    },
     "method": {
       "exact": "Măsurat",
       "interpolated": "Interpolat",

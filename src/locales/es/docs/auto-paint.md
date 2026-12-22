@@ -192,6 +192,8 @@ Haz clic en un color de la lista **Colores** para ver dónde está en la imagen.
 
 Cuando el modelo generado es anterior a los resultados actuales, la pestaña **Modelo 3D** muestra un punto y la vista 3D muestra una pequeña etiqueta **Desactualizado**. El modelo anterior sigue visible y aún puedes girarlo, ampliarlo y exportarlo. Pulsa **Regenerar** en la etiqueta, o **Generar modelo 3D**, cuando quieras que el modelo coincida con los resultados.
 
+**Copiar**, junto al título **Colores**, copia la lista al portapapeles como tabla, lista para pegar en una hoja de cálculo.
+
 ## Zonas de transición y confianza
 
 Estos indicadores están en la vista de resultados: las zonas en **Zonas de transición** y el resto en **Detalles**.

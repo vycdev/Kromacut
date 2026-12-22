@@ -557,6 +557,12 @@
     "showInImage": "Mostra {{hex}} nell’immagine",
     "colorInImage": "{{hex}} nell’immagine",
     "deltaE": "ΔE {{value}}",
+    "copyColors": "Copia la tabella dei colori",
+    "table": {
+      "target": "Obiettivo",
+      "predicted": "Previsto",
+      "share": "% dell’immagine"
+    },
     "method": {
       "exact": "Misurato",
       "interpolated": "Interpolato",

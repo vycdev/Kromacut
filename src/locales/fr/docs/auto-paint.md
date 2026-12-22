@@ -192,6 +192,8 @@ Le ΔE compare une couleur cible à la prédiction que Kromacut en fait. Un faib
 
 Lorsque le modèle généré est plus ancien que les résultats actuels, l’onglet **Modèle 3D** affiche un point et la vue 3D affiche une petite pastille **Obsolète**. L’ancien modèle reste visible : vous pouvez toujours le faire pivoter, zoomer et l’exporter. Cliquez sur **Régénérer** dans la pastille, ou sur **Générer le modèle 3D**, quand vous voulez que le modèle corresponde aux résultats.
 
+**Copier**, à côté du titre **Couleurs**, place la liste dans le presse-papiers sous forme de tableau, prête à coller dans un tableur.
+
 ## Zones de transition et confiance
 
 Ces indicateurs se trouvent dans la vue des résultats : les zones sous **Zones de transition**, le reste sous **Détails**.
