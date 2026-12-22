@@ -97,6 +97,7 @@ import type { DesktopFileRequest } from './lib/desktopFileInbox';
 import { exportBuiltModel3mf, exportBuiltModelStl } from './lib/modelExport';
 import { export3mfOptionsFromState, modelBuildSettingsFromState } from './lib/headlessBuild';
 import { effectiveFilamentSwaps } from './lib/swapPauses';
+import { currentProfileSettings } from './lib/printProfile';
 import {
     DEFAULT_EXPORT_STEP,
     useAppHandlers,
@@ -826,6 +827,10 @@ function App(): React.ReactElement | null {
     // The pixel size a 3D build would use now. The settings store holds the opened project's or
     // the saved print settings before the 3D controls first mount.
     const getPrintPixelSizeMm = () => buildSettings.pixelSize;
+    const getProfileLineWidthMm = () =>
+        buildSettings.printProfile?.settings.lineWidth === undefined
+            ? undefined
+            : buildSettings.ditherLineWidth;
     // Transparent margins are not printed, so the size covers the visible area, as in 3D.
     const printSizeMm = imageDimensions && {
         width: imageDimensions.opaqueWidth * buildSettings.pixelSize,
@@ -872,6 +877,7 @@ function App(): React.ReactElement | null {
                 pixelSize: buildSettings.pixelSize,
                 smoothMeshingStrength: buildSettings.smoothMeshingStrength,
                 filamentSwaps: buildSettings.filamentSwaps,
+                printProfile: buildSettings.printProfile,
             },
             working3D: buildSettings,
         }),
@@ -1247,6 +1253,9 @@ function App(): React.ReactElement | null {
                     builtModelState,
                     effectiveFilamentSwaps(buildSettings)
                 ),
+                printProfile:
+                    buildSettings.printProfile &&
+                    currentProfileSettings(buildSettings.printProfile.settings, buildSettings),
                 onProgress,
                 onZipProgress,
             }),
@@ -1605,6 +1614,7 @@ function App(): React.ReactElement | null {
                                                         imageSrc={imageSrc}
                                                         adjustments={adjustments}
                                                         getPixelSizeMm={getPrintPixelSizeMm}
+                                                        getLineWidthMm={getProfileLineWidthMm}
                                                         imageSize={imageDimensions}
                                                         disabled={imageToolDisabled}
                                                         onApplyMerge={(settings) =>

@@ -62,6 +62,7 @@
     "stl": "Modèle STL",
     "threeMf": "Modèle 3MF",
     "profile": "Profil de filaments",
+    "printProfile": "Profil d’impression",
     "palette": "Palette de couleurs",
     "project": "Projet Kromacut",
     "noImage": "Aucune image à télécharger",
@@ -81,6 +82,12 @@
     "groupColorMissing": "Le groupe d’export « {{name}} » ne contient pas kromacutFilamentHex",
     "groupColorsMixed": "Le groupe d’export « {{name}} » contient plusieurs couleurs de filament",
     "stlTooDetailed": "Le modèle est trop détaillé pour le STL. Réduisez la taille de l’image ou le nombre de couleurs."
+  },
+  "printProfiles": {
+    "saveFailed": "Profil d’impression non enregistré. Le stockage du navigateur est plein ou bloqué.",
+    "invalidFile": "Ce fichier n’est pas un profil d’impression.",
+    "newerFile": "Ce profil d’impression a été enregistré par une version plus récente de Kromacut.",
+    "exportFailed": "L’export du profil d’impression a échoué. Réessayez."
   },
   "workers": {
     "autoPaintFailed": "Échec du processus de peinture automatique",
@@ -234,7 +241,7 @@
     "title": "Instructions d’impression 3D",
     "layerHeight": "Hauteur de couche : {{height}} mm",
     "firstLayerHeight": "Hauteur de première couche : {{height}} mm",
-    "recommended": "Recommandé : 1 périmètre ; remplissage : 100 %",
+    "recommended": "Recommandé : périmètres : {{walls}} ; remplissage : {{infill}} %",
     "flatFaceUp": "Mode peinture à plat (face vers le haut, sans couche transparente) :",
     "flatFaceDown": "Mode peinture à plat (face vers le bas avec support transparent) :",
     "export3mf": "- Exportez en 3MF : le modèle contient un objet par filament.",

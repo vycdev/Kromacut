@@ -11,6 +11,7 @@ import type {
     InstructionBaseLayer,
     InstructionFiller,
     MultiHeadRangeAssignment,
+    PrintProfile,
     SmoothMeshingStrength,
     Swatch,
     ThreeDControlsStateShape,
@@ -19,6 +20,7 @@ import type { AutoPaintResult, TransitionZone } from './autoPaint.ts';
 import { describeBaseLayer } from './baseLayer.ts';
 import { printableFirstLayerHeight } from './colorSliceHeight.ts';
 import type { WindowResult } from './multiHeadAnalysis.ts';
+import { recommendedStrength } from './printProfile.ts';
 import { buildMultiHeadSchedule, type MultiHeadScheduleEvent } from './multiHeadSchedule.ts';
 import {
     buildPrintInstructionsText,
@@ -58,6 +60,8 @@ export interface PrintInstructionSettings {
     baseLayer?: InstructionBaseLayer;
     /** With `by-hand`, the 3MF pauses at each swap (#450). */
     filamentSwaps?: FilamentSwaps;
+    /** The chosen print profile (#330). */
+    printProfile?: PrintProfile | null;
 }
 
 /** The 3D panel's settings before anything is built. */
@@ -76,6 +80,7 @@ export interface WorkingInstructionSettings {
     multiHeadMode: boolean;
     smoothMeshingStrength: SmoothMeshingStrength;
     filamentSwaps: FilamentSwaps;
+    printProfile?: PrintProfile | null;
 }
 
 /**
@@ -129,6 +134,7 @@ export function printInstructionSettingsFromState(
             ? describeBaseLayer(state.autoPaintResult?.finalStack, state.filaments)
             : undefined,
         filamentSwaps: state.filamentSwaps,
+        printProfile: state.printProfile,
     };
 }
 
@@ -148,6 +154,8 @@ export function printInstructionSettings(
             smoothMeshingStrength: settings.smoothMeshingStrength ?? working.smoothMeshingStrength,
             // A 3MF is written with the current setting, not the build's.
             filamentSwaps: working.filamentSwaps,
+            // The 3MF gets the profile in use when it is written, not the build's.
+            printProfile: working.printProfile,
         };
     }
     const autoPaint = working.paintMode === 'autopaint';
@@ -173,6 +181,7 @@ export function printInstructionSettings(
             ? describeBaseLayer(working.autoPaintResult?.finalStack, working.filaments)
             : undefined,
         filamentSwaps: working.filamentSwaps,
+        printProfile: working.printProfile,
     };
 }
 
@@ -240,6 +249,7 @@ export function instructionText(
             filler: settings.filler,
             baseLayer: settings.baseLayer,
             pausesInFile: settings.filamentSwaps === 'by-hand',
+            strength: recommendedStrength(settings.printProfile?.settings),
         },
         translator
     );

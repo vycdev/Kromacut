@@ -16,6 +16,7 @@ import { arePrintSettingsDefault, DEFAULT_EFFECTIVE_LINE_WIDTH } from '../lib/pr
 import { effectiveFilamentSwaps, needsFilamentChanger } from '../lib/swapPauses';
 import { InfoTip } from '@/components/ui/info-tip';
 import { cn } from '@/lib/utils';
+import { PrintProfileRow } from './PrintProfileRow';
 
 interface PrintSettingsCardProps {
     modelSizeEstimate?: { width: number; height: number; depth: number } | null;
@@ -194,6 +195,7 @@ export default function PrintSettingsCard({ modelSizeEstimate, onReset }: PrintS
         ditherLineWidth: effectiveLineWidth,
         smoothMeshingStrength,
         filamentSwaps,
+        printProfile,
     } = settings;
     const {
         setLayerHeight: onLayerHeightChange,
@@ -211,6 +213,7 @@ export default function PrintSettingsCard({ modelSizeEstimate, onReset }: PrintS
             pixelSize,
             smoothMeshingStrength,
             filamentSwaps,
+            printProfile,
         });
     const idPrefix = useId();
     const [lineWidthDraft, setLineWidthDraft] = useState(() => effectiveLineWidth.toString());
@@ -258,6 +261,7 @@ export default function PrintSettingsCard({ modelSizeEstimate, onReset }: PrintS
             }
         >
             <div className="@container space-y-3">
+                <PrintProfileRow />
                 {/* Keep the pairs together down to a 320px phone. */}
                 <div
                     className="grid grid-cols-1 items-end gap-3 @min-[15.5rem]:grid-cols-2 @max-[18rem]:gap-x-2"

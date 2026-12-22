@@ -52,7 +52,9 @@ import {
 import { applyMatrix4ToPoint, meshMatrix } from './exportMesh.ts';
 import { exportModelFromObject } from './exportObjectModel.ts';
 import type * as THREE from 'three';
-import type { SmoothMeshingStrength } from '../types';
+import type { PrintProfileSettings, SmoothMeshingStrength } from '../types';
+import { applyPrintProfile } from './printProfileSlicerSettings.ts';
+import { applySlicerPresetLinks } from './slicerPresetLinks.ts';
 import { yieldToEventLoop } from './yield.ts';
 
 export {
@@ -63,7 +65,19 @@ export {
     type LoadExportGeometry,
 } from './exportObjectModel.ts';
 
+/**
+ * Bambu Studio reads a 3MF's settings, pauses included, only from a file its own application
+ * wrote; the Orca family accepts the name too. The version is an old one, so no slicer calls the
+ * file newer than itself. Files that link the user's presets or pause for swaps by hand use it.
+ * In any other file the settings would replace the user's with factory defaults, so those keep
+ * Kromacut's own name.
+ */
+const BAMBU_APPLICATION = 'BambuStudio-02.00.00.00';
+const APPLICATION = 'Kromacut_Print';
+
 export interface Export3MFOptions {
+    /** Slicer settings from the user's print profile (#330); without one, Kromacut's defaults. */
+    printProfile?: PrintProfileSettings | null;
     layerHeight?: number;
     firstLayerHeight?: number;
     smoothMeshingStrength?: SmoothMeshingStrength;
@@ -127,14 +141,6 @@ export const SMALL_THUMBNAIL_SIZE = 128;
 function metadataName(path: string): string {
     return path.slice('Metadata/'.length);
 }
-
-const APPLICATION = 'Kromacut_Print';
-/**
- * Bambu Studio reads a 3MF's settings, pauses included, only from a file its own application
- * wrote. The Orca family accepts the name too. The version is an old one, so no slicer calls the
- * file newer than itself.
- */
-const BAMBU_APPLICATION = 'BambuStudio-02.00.00.00';
 
 /**
  * Metadata/ files the exporter writes itself, so `metadataFiles` can't use
@@ -408,11 +414,22 @@ export async function exportModelTo3MFBlob(
             exportColors.map((c) => '#' + c)
         );
     }
+    const presetLinks = applyPrintProfile(
+        projectSettings,
+        options?.printProfile ?? undefined,
+        N >= 2 ? N : 0
+    );
+    applySlicerPresetLinks(projectSettings, {
+        process: presetLinks.process,
+        printer: presetLinks.printer,
+        filaments: Array(N >= 2 ? N : exportColors.length).fill(presetLinks.filament),
+    });
     if (swapPauses) {
-        // Runs until the user picks their printer, whose own pause G-code then takes over.
-        projectSettings.machine_pause_gcode = 'M600';
-        // Bambu Studio's command line stops working on its own project without a process name.
-        projectSettings.print_settings_id = 'Kromacut';
+        // Without a linked preset: M600 runs until the user picks their printer, whose own pause
+        // G-code then takes over, and Bambu Studio's command line stops working on its own
+        // project without a process name.
+        if (!presetLinks.printer) projectSettings.machine_pause_gcode = 'M600';
+        if (!presetLinks.process) projectSettings.print_settings_id = 'Kromacut';
     }
 
     // Build object resources in chunks: each chunk is encoded and compressed
@@ -464,7 +481,7 @@ export async function exportModelTo3MFBlob(
     let header = `<?xml version="1.0" encoding="UTF-8"?>
 ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
  <metadata name="BambuStudio:3mfVersion">1</metadata>
- <metadata name="Application">${swapPauses ? BAMBU_APPLICATION : APPLICATION}</metadata>
+ <metadata name="Application">${swapPauses || presetLinks.printer ? BAMBU_APPLICATION : APPLICATION}</metadata>
 `;
     if (options?.smoothMeshingStrength !== undefined) {
         header += ` <metadata name="Kromacut:SmoothMeshingStrength">${options.smoothMeshingStrength}</metadata>

@@ -99,6 +99,8 @@ Kromacut empfiehlt:
 - Schichthöhe: der unter **Druckanweisungen** angegebene Wert
 - Höhe der ersten Schicht: der unter **Druckanweisungen** angegebene Wert
 
+Ein [Druckprofil](3d-mode#print-profiles) schreibt deine eigenen Werte und die Profile deines Slicers in die 3MF.
+
 Prüfe vor dem Drucken immer die Slicer-Vorschau. Höhen sind Näherungswerte, und Slicer können Schichtwechsel je nach Einstellung der ersten Schicht unterschiedlich darstellen.
 
 Lass den Export bei **100 % Z-Skalierung** und verwende eine konstante Schichthöhe passend zum Modell. Eine veränderte Z-Skalierung oder variable Schichthöhen verschieben die physischen Übergänge und machen den kopierten Plan ungültig. Benötigst du eine andere Schichthöhe, stelle sie in Kromacut ein und erstelle das Modell neu. Auch eine XY-Skalierung verändert druckbare Details im Verhältnis zur Düse. Stelle die gewünschte Größe in Kromacut ein, damit die Linienbreitenprüfung diese Größe verwendet.

@@ -53,6 +53,20 @@ Mudar **Altura de camada** repõe espessuras manuais no novo passo e aplica o m�
 
 Os campos aceitam gamas amplas: 0,01–10 mm/píxel para tamanho, 0,01–10 mm para camada e 0–10 mm para primeira. São limites de entrada, não recomendações; a primeira cor respeita sempre o mínimo físico. Use valores suportados por bico, material e laminador. Uma altura mais fina muda receitas disponíveis, não torna a calibração antiga automaticamente compatível.
 
+### Perfis de impressão
+
+Um **perfil de impressão** guarda uma vez as definições do teu slicer e escreve-as em cada 3MF. Sem ele, o slicer abre o ficheiro com uma impressora **Kromacut** genérica e valores de fábrica em vez das tuas definições habituais.
+
+1. No teu slicer, prepara um projeto qualquer com a impressora e o processo habituais e guarda-o como 3MF.
+2. Em **Definições de impressão 3D**, clica em **Guardar** ao lado de **Sem perfil de impressão**.
+3. Clica em **Ler de um projeto do slicer** e escolhe esse ficheiro. Dá um nome ao perfil e guarda-o.
+
+O 3MF abre então com as tuas próprias predefinições de impressora e processo, e só mudam as definições preenchidas aqui. Todas as definições são opcionais: uma vazia mostra **Do slicer** e mantém o valor da tua predefinição. Os perfis novos começam com 1 perímetro e 100% de preenchimento, que tornam sólidas as camadas de cor. Os filamentos sem predefinição própria usam a do primeiro filamento desse projeto.
+
+Funciona no Bambu Studio, no OrcaSlicer e no Snapmaker Orca, se as predefinições estiverem instaladas no slicer que abre o ficheiro. O Bambu Studio ignora um perfil que não indica predefinições. Os ficheiros STL, as impressões de calibração e o PrusaSlicer não usam perfis de impressão.
+
+Escolher um perfil também define **Altura de camada**, **Primeira camada** e **Largura de linha**, quando o perfil os inclui. Podes continuar a editá-los; **Guardar** mantém a alteração no perfil. O menu **⋯** edita, duplica e elimina perfis, e partilha-os como ficheiros `.kprint`. Um projeto mantém o perfil com que foi guardado.
+
 ## Modo Manual
 
 **Espessuras de cor** lista as **Cores da imagem** não transparentes. Cada linha tem pega, amostra, controlo de espessura e leitura em mm. O valor é a espessura da sequência, não a altura absoluta do topo. Pode abranger várias camadas do laminador.

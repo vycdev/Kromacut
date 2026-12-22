@@ -1,4 +1,14 @@
 import type { FinalPrintableStackSnapshot, TargetSampleContext } from './appearance';
+import type { PrintProfile } from './printProfile';
+
+export type {
+    PrintProfile,
+    PrintProfileBrim,
+    PrintProfileSettings,
+    SlicerPreset,
+    SlicerPresets,
+    SlicerValue,
+} from './printProfile';
 
 export type {
     ImageEditSnapshot,
@@ -363,6 +373,11 @@ export interface BuildSettings {
     fillerFilamentId: string | null;
     /** Fixed base layer under the Auto-paint stack (#95); null is None. */
     baseFilamentId: string | null;
+    /**
+     * The chosen print profile (#330) with its values as last saved or opened; null is none. It
+     * changes what a 3MF tells the slicer, never the model.
+     */
+    printProfile: PrintProfile | null;
 }
 
 export interface ThreeDControlsStateShape {
@@ -371,6 +386,8 @@ export interface ThreeDControlsStateShape {
      * falls back, so checks for later changes compare these.
      */
     requestedSettings?: BuildSettings;
+    /** The print profile (#330) a headless build exports with; the app uses the panel's. */
+    printProfile?: PrintProfile | null;
     layerHeight: number;
     slicerFirstLayerHeight: number;
     calibrationLayerHeight?: number;

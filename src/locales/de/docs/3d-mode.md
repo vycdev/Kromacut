@@ -53,6 +53,20 @@ Eine Änderung der **Schichthöhe** setzt manuelle Dicken auf den neuen regulär
 
 Die Felder erlauben breite Anwendungsbereiche: 0,01–10 mm/Pixel für die Pixelgröße, 0,01–10 mm für die Schichthöhe und 0–10 mm für die erste Schicht. Das sind Eingabegrenzen, keine Druckempfehlungen. Die erste Farbe wird weiterhin an ihren physischen Mindestwert angepasst. Nutze Werte, die Düse, Material und Slicer unterstützen. Eine feinere Schichthöhe verändert die verfügbaren Rezepte der Autofärbung, macht eine vorhandene Kalibrierung aber nicht automatisch kompatibel.
 
+### Druckprofile
+
+Ein **Druckprofil** speichert deine Slicer-Einstellungen einmal und schreibt sie in jede 3MF. Ohne Druckprofil öffnet der Slicer die Datei mit einem allgemeinen **Kromacut**-Drucker und Werkseinstellungen statt mit deinen üblichen Einstellungen.
+
+1. Richte in deinem Slicer ein beliebiges Projekt mit deinem üblichen Drucker und Prozess ein und speichere es als 3MF.
+2. Klicke unter **3D-Druckeinstellungen** neben **Kein Druckprofil** auf **Speichern**.
+3. Klicke auf **Aus Slicer-Projekt lesen** und wähle diese Datei aus. Benenne das Profil und speichere es.
+
+Die 3MF öffnet sich dann mit deinen eigenen Drucker- und Prozessprofilen, und nur die hier ausgefüllten Einstellungen ändern sich. Jede Einstellung ist optional: Eine leere zeigt **Vom Slicer** und behält den Wert deines Slicer-Profils. Neue Profile beginnen mit 1 Wandlinie und 100 % Füllung, damit Farbschichten geschlossen bleiben. Filamente ohne eigenes Slicer-Profil verwenden das Profil des ersten Filaments aus diesem Projekt.
+
+Das funktioniert in Bambu Studio, OrcaSlicer und Snapmaker Orca, wenn die Profile im öffnenden Slicer installiert sind. Ein Druckprofil ohne verknüpfte Slicer-Profile ignoriert Bambu Studio. STL-Dateien, Kalibrierdrucke und PrusaSlicer verwenden keine Druckprofile.
+
+Die Auswahl eines Profils setzt auch **Schichthöhe**, **Erste Schicht** und **Linienbreite**, sofern das Profil sie enthält. Du kannst sie weiterhin ändern; **Speichern** übernimmt die Änderung ins Profil. Im Menü **⋯** bearbeitest, duplizierst und löschst du Profile und teilst sie als `.kprint`-Dateien. Ein Projekt behält das Profil, mit dem es gespeichert wurde.
+
 ## Manueller Modus
 
 **Farbschichthöhen** listet die nichttransparenten **Bildfarben** auf. Jede Zeile hat einen Ziehgriff, ein Farbfeld, einen Dickenregler und eine Millimeteranzeige. Der Wert ist die Dicke des Farbabschnitts, nicht dessen absolute Oberhöhe. Ein Abschnitt kann mehrere Slicer-Schichten umfassen.

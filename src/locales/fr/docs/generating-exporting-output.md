@@ -99,6 +99,8 @@ Kromacut recommande :
 - Hauteur de couche : la valeur des **Instructions d’impression**
 - Hauteur de première couche : la valeur des **Instructions d’impression**
 
+Un [profil d’impression](3d-mode#print-profiles) écrit vos propres valeurs et les préréglages de votre trancheur dans le 3MF.
+
 Examinez toujours l’aperçu de découpe avant l’impression. Les hauteurs sont approximatives et les logiciels peuvent afficher les changements différemment selon la première couche.
 
 Conservez une **échelle Z de 100 %** et une hauteur de couche constante correspondant au modèle. Modifier l’échelle Z ou activer une hauteur de couche variable déplace les transitions physiques et invalide le plan copié. Si vous avez besoin d’une autre hauteur de couche, réglez-la dans Kromacut et régénérez. Modifier l’échelle XY change aussi les détails imprimables par rapport à la buse ; définissez la taille souhaitée dans Kromacut afin que le contrôle de largeur de ligne utilise cette taille.
