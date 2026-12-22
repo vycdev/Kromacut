@@ -874,6 +874,7 @@ export default function ThreeDControls({
                           onOpenPaletteProof={openPaletteProof}
                           predictionBasis={predictionBasis}
                           onEnableEnhancedMatching={() => actions.setEnhancedColorMatch(true)}
+                          image={printableFeatureSimulation}
                           openSections={resultsOpenSections}
                           onOpenSectionsChange={setResultsOpenSections}
                       />

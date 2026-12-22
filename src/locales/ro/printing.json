@@ -549,6 +549,8 @@
     "noPrediction": "Fără predicție",
     "targetPredicted": "Țintă {{target}}, prezis {{predicted}}",
     "colorShare": "{{percentage}}% din imagine",
+    "showInImage": "Arată {{hex}} în imagine",
+    "colorInImage": "{{hex}} în imagine",
     "deltaE": "ΔE {{value}}",
     "method": {
       "exact": "Măsurat",

@@ -515,6 +515,8 @@
         "noPrediction": "কোনো পূর্বানুমান নেই",
         "targetPredicted": "লক্ষ্য {{target}}, পূর্বানুমান {{predicted}}",
         "colorShare": "ছবির {{percentage}}%",
+        "showInImage": "ছবিতে {{hex}} দেখান",
+        "colorInImage": "ছবিতে {{hex}}",
         "deltaE": "ΔE {{value}}",
         "method": {
             "exact": "মাপা",

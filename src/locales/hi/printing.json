@@ -515,6 +515,8 @@
         "noPrediction": "कोई पूर्वानुमान नहीं",
         "targetPredicted": "लक्ष्य {{target}}, पूर्वानुमानित {{predicted}}",
         "colorShare": "चित्र का {{percentage}}%",
+        "showInImage": "चित्र में {{hex}} दिखाएँ",
+        "colorInImage": "चित्र में {{hex}}",
         "deltaE": "ΔE {{value}}",
         "method": {
             "exact": "मापा गया",
