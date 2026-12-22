@@ -195,6 +195,33 @@ export function currentCameraView(
 }
 
 /**
+ * Centers `point` and shows `scale` times as much around it, from the same direction. Call the
+ * result with 0 to 1 for the way there; it keeps `target`, the orbit center, in step.
+ */
+export function createCameraApproach(
+    camera: THREE.PerspectiveCamera | THREE.OrthographicCamera,
+    target: THREE.Vector3,
+    point: THREE.Vector3,
+    scale: number
+): (progress: number) => void {
+    const from = target.clone();
+    const offset = camera.position.clone().sub(target);
+    const zoom = camera.zoom;
+    return (progress) => {
+        const size = scale ** progress;
+        target.lerpVectors(from, point, progress);
+        camera.position.copy(target);
+        if (camera instanceof THREE.OrthographicCamera) {
+            camera.position.add(offset);
+            camera.zoom = zoom / size;
+            camera.updateProjectionMatrix();
+        } else {
+            camera.position.addScaledVector(offset, size);
+        }
+    };
+}
+
+/**
  * Keeps the model as large in its pane as it was when the pane changes shape: a framed model stays
  * framed, and a zoomed one keeps its zoom. Otherwise a pane that only gets taller, such as full
  * screen on a phone, would cut off the model's sides. Sets the camera's new aspect ratio.

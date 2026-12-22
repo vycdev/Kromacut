@@ -153,7 +153,7 @@ Fotografa una tavola di ricette salvata, verifica l’allineamento e salva i col
 
 Trascina con il pulsante principale del mouse per orbitare, usa la rotellina per lo zoom e trascina con il pulsante secondario per spostare la vista. Muovere la camera non cambia mai le dimensioni fisiche. La griglia sotto il modello ha quadretti di 10 mm per stampe fino a 400 mm. Accanto al modello c’è una piccola copia dell’immagine 2D; chiudila con la **✕** e riaprila dallo stesso angolo.
 
-**Inclinata**, **Dall'alto** e **Frontale** passano a una vista. Trascinando di lato, la stampa ruota sul suo piatto. **Adatta il modello alla vista** adatta l’ultima vista scelta. Larghezza e profondità sono scritte lungo i bordi della stampa. **Schermo intero** nasconde le impostazioni; premi Esc per farle tornare. Fai clic sulla piccola immagine per vedere l’immagine 2D in grande sopra il modello.
+**Inclinata**, **Dall'alto** e **Frontale** passano a una vista. Trascinando di lato, la stampa ruota sul suo piatto. **Adatta il modello alla vista** adatta l’ultima vista scelta. Larghezza e profondità sono scritte lungo i bordi della stampa. **Schermo intero** nasconde le impostazioni; premi Esc per farle tornare. Fai clic sulla piccola immagine per vedere l’immagine 2D in grande sopra il modello. Fai doppio clic su un punto del modello per centrarlo e avvicinarti; fai doppio clic accanto al modello per adattarlo di nuovo.
 
 La fotocamera rimane appena fuori dal modello in entrambe le proiezioni. Lo zoom ortografico è limitato affinché la fotocamera rimanga fuori anche passando alla prospettiva.
 
