@@ -55,7 +55,7 @@ Un filamento può avere impostazioni facoltative dello slicer, scritte nel 3MF p
 - **Profilo dello slicer** indica un profilo filamento che il tuo slicer ha già. Il 3MF si apre con quel profilo e tutte le sue impostazioni, quindi è la scelta più vicina alla tua configurazione abituale. Scrivi il nome esattamente come appare nello slicer.
 - **Imposta qui** scrive solo i valori inseriti. Una temperatura del primo strato vuota segue gli altri strati e **Piatto** vale per ogni tipo di piatto.
 
-Se lo slicer non ha il profilo indicato, usa i suoi valori generici. Su una stampante multi-testina ogni testina riceve le impostazioni del filamento con cui inizia. OrcaSlicer e Snapmaker Orca leggono queste impostazioni; Bambu Studio e PrusaSlicer le ignorano. Le stampe di calibrazione non contengono queste impostazioni. Controlla sempre le temperature nello slicer prima di stampare.
+Se lo slicer non ha il profilo indicato, usa i suoi valori generici. Su una stampante multi-testina ogni testina riceve le impostazioni del filamento con cui inizia. OrcaSlicer e Snapmaker Orca leggono queste impostazioni; Bambu Studio e PrusaSlicer le ignorano. Le stampe di calibrazione non contengono queste impostazioni. Controlla sempre le temperature nello slicer prima di stampare. I filamenti che condividono colore e slot devono avere le stesse impostazioni, altrimenti non ne viene scritta nessuna.
 
 ## Profili filamenti
 

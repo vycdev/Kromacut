@@ -161,10 +161,12 @@ test('filaments of one color each keep their settings, or none where they share 
     const pla = { ...red, id: 'pla', slicer: { nozzleTemp: 205 } };
     const petg = { ...red, id: 'petg', slicer: { nozzleTemp: 235 } };
     const slots = [
-        { color: 'FF0000', materialKey: 'region-stack:petg' },
-        { color: 'FF0000', materialKey: 'region-stack:pla' },
+        { color: 'FF0000', materialKey: 'region-stacks:filament:petg' },
+        { color: 'FF0000', materialKey: 'region-stacks:filament:acme:pla' },
     ];
-    assert.deepEqual(slicerSettingsForSlots(slots, [pla, petg]), [petg.slicer, pla.slicer]);
+    // An id can end in another one.
+    const acme = { ...pla, id: 'acme:pla', slicer: { nozzleTemp: 215 } };
+    assert.deepEqual(slicerSettingsForSlots(slots, [pla, petg, acme]), [petg.slicer, acme.slicer]);
     const shared = [{ color: 'FF0000' }, { color: '0000FF' }, { color: undefined }];
     assert.deepEqual(slicerSettingsForSlots(shared, [pla, petg, blue]), Array(3).fill(undefined));
     assert.deepEqual(slicerSettingsForSlots(shared, [pla, { ...pla, id: 'same' }])[0], pla.slicer);

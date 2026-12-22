@@ -327,6 +327,8 @@ test('@smoke slicer settings reach the 3MF without a rebuild, and only the ones 
     await expect
         .poll(async () => (await storedLibrary(page))[0].slicer)
         .toEqual({ nozzleTemp: 215 });
+    const imported = await read3mfProjectSettings((await downloadModelFile(page, '3mf')).bytes);
+    expect((imported.nozzle_temperature as string[])[slot]).toBe('215');
 });
 
 test('@smoke a library edit in another tab reaches this tab’s filaments', async ({

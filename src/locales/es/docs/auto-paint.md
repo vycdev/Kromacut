@@ -55,7 +55,7 @@ Un filamento puede llevar ajustes opcionales del laminador, que se escriben en e
 - **Perfil del laminador** nombra un perfil de filamento que tu laminador ya tiene. El 3MF se abre con ese perfil y todos sus ajustes, así que es lo más parecido a tu configuración habitual. Escribe el nombre exactamente como aparece en el laminador.
 - **Definir aquí** escribe solo los valores que introduces. Una temperatura vacía de primera capa sigue a las demás capas, y **Cama** se aplica a todos los tipos de placa.
 
-Si el laminador no tiene el perfil indicado, usa sus valores genéricos. En una impresora multicabezal, cada cabezal recibe los ajustes del filamento con el que empieza. OrcaSlicer y Snapmaker Orca leen estos ajustes; Bambu Studio y PrusaSlicer los ignoran. Las impresiones de calibración no llevan estos ajustes. Comprueba siempre las temperaturas en el laminador antes de imprimir.
+Si el laminador no tiene el perfil indicado, usa sus valores genéricos. En una impresora multicabezal, cada cabezal recibe los ajustes del filamento con el que empieza. OrcaSlicer y Snapmaker Orca leen estos ajustes; Bambu Studio y PrusaSlicer los ignoran. Las impresiones de calibración no llevan estos ajustes. Comprueba siempre las temperaturas en el laminador antes de imprimir. Los filamentos que comparten color y ranura necesitan los mismos ajustes; si no, no se escribe ninguno.
 
 ## Perfiles de filamentos
 

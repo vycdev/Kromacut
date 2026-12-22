@@ -199,8 +199,8 @@ export interface FilamentSlot {
 }
 
 /**
- * The settings of the filament each slot prints. A material key ends in the filament's id where
- * filaments of one color get slots of their own. Otherwise the color tells, and filaments that
+ * The settings of the filament each slot prints. A material key names the filament's id where
+ * filaments of one color get slots of their own (`buildRegionStackLayout`). Otherwise the color tells, and filaments that
  * share it but disagree get none, because the slot can only have one filament's settings.
  */
 export function slicerSettingsForSlots(
@@ -208,7 +208,8 @@ export function slicerSettingsForSlots(
     filaments: readonly { id: string; color: string; slicer?: FilamentSlicerSettings }[]
 ): (FilamentSlicerSettings | undefined)[] {
     return slots.map(({ color, materialKey }) => {
-        const own = filaments.find(({ id }) => materialKey?.endsWith(`:${id}`));
+        const keyId = materialKey?.replace(/^(?:region-stacks|flat-paint):filament:/, '');
+        const own = filaments.find(({ id }) => id === keyId);
         if (own) return own.slicer;
         const hex = color && toHex6(color);
         const [first, ...others] = filaments.filter((filament) => toHex6(filament.color) === hex);

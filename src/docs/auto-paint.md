@@ -55,7 +55,7 @@ A filament can carry optional slicer settings, written into the 3MF for that fil
 - **Slicer profile** names a filament profile your slicer already has. The 3MF opens with that profile and all its settings, so it is the closest to your usual setup. Type the name exactly as the slicer lists it.
 - **Set here** writes only the values you enter. An empty first-layer temperature follows the other layers, and **Bed** applies to every plate type.
 
-If the slicer doesn't have the named profile, it uses its generic defaults. On a multi-head printer, each head gets the settings of the filament it starts with. OrcaSlicer and Snapmaker Orca read these settings; Bambu Studio and PrusaSlicer ignore them. Calibration prints don't carry these settings. Always check the temperatures in the slicer before printing.
+If the slicer doesn't have the named profile, it uses its generic defaults. On a multi-head printer, each head gets the settings of the filament it starts with. OrcaSlicer and Snapmaker Orca read these settings; Bambu Studio and PrusaSlicer ignore them. Calibration prints don't carry these settings. Always check the temperatures in the slicer before printing. Filaments that share a color and a slot need the same settings, or none are written.
 
 ## Filament profiles
 
