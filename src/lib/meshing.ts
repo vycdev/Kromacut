@@ -340,8 +340,9 @@ export function triangulateBoundaryPreservingVertices(
  * returned faces are shared, so they must not be changed.
  */
 export function createCapTriangulator(areaEpsilon: number) {
-    // Kept outlines back to back: a point count, then each point's offset from the first.
-    const MAX_KEPT_VALUES = 1 << 23;
+    // Kept outlines back to back: a point count, then each point's offset from the first. The limit
+    // keeps them and their faces near 40 MB, whatever the image; later new outlines are not kept.
+    const MAX_KEPT_VALUES = 1 << 20;
     let kept = new Float64Array(1 << 12);
     let keptLength = 0;
     const keptFaces: (readonly Face[] | null)[] = [];
@@ -447,8 +448,8 @@ function triangulateRounded(roundedPoints: Vector2[], count: number): Face[] | n
     const fastFaces = ShapeUtils.triangulateShape(roundedPoints, []).map(
         ([a, b, c]) => [a, b, c] as Face
     );
-    const boundaryEdgeKeys = new Set<string>();
-    const edgeKey = (a: number, b: number) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+    const boundaryEdgeKeys = new Set<number>();
+    const edgeKey = (a: number, b: number) => (a < b ? a * count + b : b * count + a);
     for (let index = 0; index < count; index++) {
         boundaryEdgeKeys.add(edgeKey(index, (index + 1) % count));
     }
@@ -493,7 +494,7 @@ function triangulateRounded(roundedPoints: Vector2[], count: number): Face[] | n
         return collect(1) ?? collect(-1);
     };
 
-    const edgeUses = new Map<string, { count: number; start: number; end: number }>();
+    const edgeUses = new Map<number, { count: number; start: number; end: number }>();
     for (const face of fastFaces) {
         for (let offset = 0; offset < 3; offset++) {
             const start = face[offset];
@@ -546,7 +547,7 @@ function triangulateRounded(roundedPoints: Vector2[], count: number): Face[] | n
         faces.splice(targetFaceIndex, 1, ...replacements);
     }
 
-    const finalEdgeCounts = new Map<string, number>();
+    const finalEdgeCounts = new Map<number, number>();
     for (const [a, b, c] of faces) {
         if (triangleArea2(roundedPoints[a], roundedPoints[b], roundedPoints[c]) <= Number.EPSILON) {
             return null;
