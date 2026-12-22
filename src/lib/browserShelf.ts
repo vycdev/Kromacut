@@ -11,9 +11,9 @@ import { sameEntry, ShelfError, type ProjectShelf, type ShelfEntry } from './pro
  * A database of its own: a new store in the main one would raise its version, and an earlier
  * Kromacut could then no longer open it and would lose sight of the saved profiles.
  */
-const DB_NAME = 'kromacut-projects';
+export const PROJECT_COPIES_DB = 'kromacut-projects';
 /** Name, time and size of each copy, so listing them does not load the projects. */
-const ENTRIES = 'entries';
+export const PROJECT_COPY_ENTRIES = 'entries';
 /** The projects' bytes: Safari cannot store a Blob in a private window. */
 const FILES = 'files';
 const OPEN_TIMEOUT_MS = 3000;
@@ -26,9 +26,9 @@ function openDb(): Promise<IDBDatabase> {
     opening ??= new Promise<IDBDatabase>((resolve, reject) => {
         const fail = (cause?: unknown) => reject(new ShelfError('failed', cause));
         const timer = globalThis.setTimeout(fail, OPEN_TIMEOUT_MS);
-        const request = indexedDB.open(DB_NAME, 1);
+        const request = indexedDB.open(PROJECT_COPIES_DB, 1);
         request.onupgradeneeded = () => {
-            request.result.createObjectStore(ENTRIES, { keyPath: 'name' });
+            request.result.createObjectStore(PROJECT_COPY_ENTRIES, { keyPath: 'name' });
             request.result.createObjectStore(FILES);
         };
         request.onblocked = () => fail();
@@ -59,19 +59,21 @@ interface Stores {
 
 async function list(): Promise<ShelfEntry[]> {
     const db = await openDb();
-    return requestResult<ShelfEntry[]>(db.transaction(ENTRIES).objectStore(ENTRIES).getAll());
+    return requestResult<ShelfEntry[]>(
+        db.transaction(PROJECT_COPY_ENTRIES).objectStore(PROJECT_COPY_ENTRIES).getAll()
+    );
 }
 
 /** Runs `change` in one transaction, so its checks and writes cannot interleave. */
 async function update<T>(change: (stores: Stores) => Promise<T>): Promise<T> {
     const db = await openDb();
-    const transaction = db.transaction([ENTRIES, FILES], 'readwrite');
+    const transaction = db.transaction([PROJECT_COPY_ENTRIES, FILES], 'readwrite');
     const done = transactionDone(transaction);
     done.catch(() => undefined);
     let result: T;
     try {
         result = await change({
-            entries: transaction.objectStore(ENTRIES),
+            entries: transaction.objectStore(PROJECT_COPY_ENTRIES),
             files: transaction.objectStore(FILES),
         });
     } catch (error) {

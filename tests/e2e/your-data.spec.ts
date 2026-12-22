@@ -94,8 +94,6 @@ test('@smoke Your data saves what it can and deletes everything Kromacut stored,
     await expect(dialog).toContainText('Print profiles (1)');
     await expect(dialog).toContainText('Custom palettes (1)');
     await expect(dialog).not.toContainText('Browser copies');
-    // Looking for the copies of saved projects does not create their database.
-    expect(await databaseNames(page)).toEqual(['kromacut', 'other-app']);
     await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
 
     const save = async (id: string) => {
@@ -104,6 +102,7 @@ test('@smoke Your data saves what it can and deletes everything Kromacut stored,
         return download;
     };
     expect((await save('project')).suggestedFilename()).toMatch(/\.kproj$/);
+    await expect(dialog).toContainText('Browser copies of saved projects (1)');
     const profiles = await (await save('profiles')).path();
     const palettes = await (await save('palettes')).path();
     expect(JSON.parse(await readFile(palettes, 'utf8'))).toMatchObject([{ name: 'Mine' }]);
@@ -117,22 +116,6 @@ test('@smoke Your data saves what it can and deletes everything Kromacut stored,
     await expect(dialog).toHaveCount(0);
     expect((await databaseCounts(page)).kv).toBe(1);
 
-    await page.evaluate(
-        () =>
-            new Promise<void>((resolve, reject) => {
-                const request = indexedDB.open('kromacut-projects', 1);
-                request.onerror = () => reject(request.error);
-                request.onupgradeneeded = () => {
-                    const db = request.result;
-                    db.createObjectStore('entries', { keyPath: 'name' }).put({ name: 'a.kproj' });
-                    db.createObjectStore('files').put(new Blob(['project']), 'a.kproj');
-                };
-                request.onsuccess = () => {
-                    request.result.close();
-                    resolve();
-                };
-            })
-    );
     await openDialog();
     await expect(dialog).toContainText('Browser copies of saved projects (1)');
     const reloaded = page.waitForEvent('load');

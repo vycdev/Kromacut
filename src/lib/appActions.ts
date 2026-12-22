@@ -79,6 +79,7 @@ const projectItem = (key: string, needsImage = false, keys?: string): AppAction 
 export const APP_ACTIONS: readonly AppAction[] = [
     projectItem('new'),
     projectItem('open', false, 'O'),
+    projectItem('all'),
     projectItem('save', true, 'S'),
     {
         label: 'workspace:startScreen.chooseImage',
@@ -181,6 +182,14 @@ export const APP_ACTIONS: readonly AppAction[] = [
         target: byId('nozzle-preview-open'),
     },
     card('workspace:adjustmentsPanel.adjustments', 'adjustments', '2d', true),
+    {
+        ...card('workspace:adjustmentsPanel.group.style', 'adjustments', '2d', true),
+        keywords: ['blackAndWhite', 'highContrast', 'sepia', 'warm', 'cool', 'twoColors'].map(
+            (id) => `workspace:adjustmentsPanel.style.${id}`
+        ),
+        target: '[role="group"][aria-label="{workspace:adjustmentsPanel.group.style}"] button',
+        show: true,
+    },
     card('workspace:imageResizePanel.resizeImage', 'resize-image', '2d', true),
     card('workspace:deditherPanel.dedither', 'dedither', '2d', true),
     card('workspace:controlsPanel.quantizationSettings', 'quantization', '2d'),
@@ -194,6 +203,11 @@ export const APP_ACTIONS: readonly AppAction[] = [
     {
         ...card('printing:printProfile.choose', 'print-settings', '3d'),
         target: byId('print-profile-select'),
+        show: true,
+    },
+    {
+        ...card('printing:printSettingsCard.filamentSwaps', 'print-settings', '3d'),
+        target: byId('print-filament-swaps'),
         show: true,
     },
     { ...card('printing:autoPaintTab.autoPaint', 'autopaint', '3d'), via: [AUTO_PAINT_TAB] },

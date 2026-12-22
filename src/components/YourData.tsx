@@ -92,6 +92,7 @@ export function DeleteDataDialog({ saveProject, onClose }: DeleteDataDialogProps
     const [problem, setProblem] = React.useState<Problem | null>(null);
 
     React.useEffect(() => {
+        if (busy) return;
         let current = true;
         countProjectCopies().then(
             (count) => {
@@ -102,7 +103,8 @@ export function DeleteDataDialog({ saveProject, onClose }: DeleteDataDialogProps
         return () => {
             current = false;
         };
-    }, []);
+        // Saving the project first adds a copy.
+    }, [busy]);
 
     const deleteAll = async () => {
         // The desktop app keeps its choice of folder outside the web storage.

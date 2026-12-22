@@ -6,6 +6,7 @@
  * The open app saves again when the page closes, so a deletion also runs at the next start, before
  * anything is read. The request for it lives in this tab's sessionStorage and is used up there.
  */
+import { PROJECT_COPIES_DB, PROJECT_COPY_ENTRIES } from './browserShelf.ts';
 import {
     IMAGE_BLOB_STORE,
     IMAGE_SESSION_STORE,
@@ -17,10 +18,8 @@ import {
 import { STORAGE_KEYS } from './storageKeys.ts';
 
 const DATABASE_STORES = [KV_STORE, IMAGE_BLOB_STORE, IMAGE_SESSION_STORE];
-/** Browser copies of saved projects: `entries` has one record per project, `files` its file. */
-const PROJECTS_DATABASE = 'kromacut-projects';
 /** Every database besides the main one. They may not exist, and are never created here. */
-const OTHER_DATABASES = [PROJECTS_DATABASE];
+const OTHER_DATABASES = [PROJECT_COPIES_DB];
 const OPEN_TIMEOUT_MS = 3000;
 const REQUEST_KEY = 'kromacut.deleteStoredData';
 
@@ -120,9 +119,11 @@ async function databaseBytes(db: IDBDatabase): Promise<number> {
 
 /** Copies of saved projects this browser holds. */
 export async function countProjectCopies(): Promise<number> {
-    const count = await withExisting(PROJECTS_DATABASE, async (db) =>
-        db.objectStoreNames.contains('entries')
-            ? requestResult(db.transaction('entries').objectStore('entries').count())
+    const count = await withExisting(PROJECT_COPIES_DB, async (db) =>
+        db.objectStoreNames.contains(PROJECT_COPY_ENTRIES)
+            ? requestResult(
+                  db.transaction(PROJECT_COPY_ENTRIES).objectStore(PROJECT_COPY_ENTRIES).count()
+              )
             : 0
     );
     return count ?? 0;
