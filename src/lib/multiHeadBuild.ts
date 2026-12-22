@@ -128,21 +128,28 @@ export function getMultiHeadRoutingPlan(
         )
             return undefined;
     }
-    const actualTops = state.heightDithering && !state.preserveSeparation
-        ? state.colorPrintTopLayers : undefined;
+    const actualTops =
+        state.heightDithering && !state.preserveSeparation ? state.colorPrintTopLayers : undefined;
     const colorTopLayers = routingColorTopLayers(state, plan);
     for (const [hex, path] of colorLayerFilaments) {
         if (path.length !== layerCount || perColorLayerColors.get(hex)?.length !== layerCount)
             return undefined;
         const topLayer = colorTopLayers.get(hex);
-        if (topLayer === undefined || !Number.isInteger(topLayer) ||
-            topLayer < (actualTops ? -1 : 0) || topLayer >= layerCount)
+        if (
+            topLayer === undefined ||
+            !Number.isInteger(topLayer) ||
+            topLayer < (actualTops ? -1 : 0) ||
+            topLayer >= layerCount
+        )
             return undefined;
         for (let i = 0; i < layerCount; i++) {
             // Complete paths are retained for color prediction and reconciliation,
             // but their unprinted suffixes need no head. Still reject bad indices.
-            if (!Number.isInteger(path[i]) || !filaments[path[i]] ||
-                (i <= topLayer && resolveNozzleIndex(plan, path[i], i) === undefined))
+            if (
+                !Number.isInteger(path[i]) ||
+                !filaments[path[i]] ||
+                (i <= topLayer && resolveNozzleIndex(plan, path[i], i) === undefined)
+            )
                 return undefined;
         }
     }
@@ -267,9 +274,10 @@ export function multiHeadPredictedGain(
         const target = [...mapping.targetColor.rgb] as Rgb;
         const { r, g, b } = hexToRgb(routedHex);
         totalWeight += mapping.usageWeight;
-        weightedGain += mapping.usageWeight * (
-            deltaE2000(target, [...mapping.predictedColor.rgb] as Rgb) - deltaE2000(target, [r, g, b])
-        );
+        weightedGain +=
+            mapping.usageWeight *
+            (deltaE2000(target, [...mapping.predictedColor.rgb] as Rgb) -
+                deltaE2000(target, [r, g, b]));
     }
     return totalWeight > 0 ? weightedGain / totalWeight : 0;
 }
@@ -348,11 +356,12 @@ export function multiHeadBuildSnapshot(
 /** The same schedule drives the on-screen instructions and exported pauses. */
 export function multiHeadExportOptions(
     plan: MultiHeadRoutingPlan | undefined
-): Pick<Export3MFOptions, 'extruderCount' | 'swapLayers'> {
+): Pick<Export3MFOptions, 'extruderCount' | 'headFilamentIds' | 'swapLayers'> {
     if (!plan) return {};
     const schedule = buildMultiHeadSchedule(plan);
     return {
         extruderCount: plan.multiHeadCount,
+        headFilamentIds: schedule?.[0].nozzles.map(({ filamentId }) => filamentId),
         swapLayers: schedule
             ?.filter((event) => !event.isPrePrint && event.swapCount > 0)
             .map((event) => ({
