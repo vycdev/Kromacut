@@ -95,6 +95,7 @@ import { useImagePaste, usePreventFileNavigation, useWindowFileDrop } from './ho
 import { kromacutDataFileKind } from './lib/imageFile';
 import type { DesktopFileRequest } from './lib/desktopFileInbox';
 import { exportBuiltModel3mf, exportBuiltModelStl } from './lib/modelExport';
+import { followLibrary } from './lib/filamentLibrary';
 import { export3mfOptionsFromState, modelBuildSettingsFromState } from './lib/headlessBuild';
 import {
     DEFAULT_EXPORT_STEP,
@@ -138,7 +139,7 @@ import { buildDocsPath, parseDocsLocation } from './lib/docs/navigation';
 import { applyAppSeo } from './lib/seo';
 import { appPath, isDocsRoute, markLaunched } from './lib/routes';
 import { isTauri } from '@tauri-apps/api/core';
-import { prewarmAutoPaintProfiles } from './lib/profileManager';
+import { loadFilamentLibrary, prewarmAutoPaintProfiles } from './lib/profileManager';
 import {
     AlertDialog,
     AlertDialogContent,
@@ -618,6 +619,10 @@ function App(): React.ReactElement | null {
     const builtModelSettings = useMemo(
         () => modelBuildSettingsFromState(builtModelState),
         [builtModelState]
+    );
+    const builtFilaments = useMemo(
+        () => followLibrary(builtModelState.filaments, loadFilamentLibrary()),
+        [builtModelState.filaments]
     );
     const builtMultiHeadPlan = builtModelSettings.multiHeadPlan;
     const builtRegionStackPlan = builtModelSettings.regionStackPlan;
@@ -1241,7 +1246,10 @@ function App(): React.ReactElement | null {
         exportObjectToStlBlob: exportBuiltModelStl,
         exportObjectTo3MFBlob: (obj, onProgress, onZipProgress) =>
             exportBuiltModel3mf(obj, {
-                ...export3mfOptionsFromState(builtModelState, buildSettings.filaments),
+                ...export3mfOptionsFromState(
+                    builtModelState,
+                    builtFilaments(loadFilamentLibrary())
+                ),
                 onProgress,
                 onZipProgress,
             }),

@@ -2,14 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 
-import type {
-    Filament,
-    FilamentSlicerSettings,
-    ThreeDControlsStateShape,
-} from '../src/types/index.ts';
+import type { Filament, FilamentSlicerSettings } from '../src/types/index.ts';
 import { exportObjectTo3MFBlob, type Export3MFOptions } from '../src/lib/export3mf.ts';
 import {
     applyLibraryEdit,
+    followLibrary,
     withFilaments,
     withLibrarySlicerSettings,
     type LibraryFilament,
@@ -20,7 +17,6 @@ import {
 } from '../src/lib/filamentSlicerSettings.ts';
 import { buildProfileExportSnapshot, sanitizeProfileFilament } from '../src/lib/profileManager.ts';
 import { readProjectState } from '../src/lib/projectFile.ts';
-import { export3mfOptionsFromState } from '../src/lib/headlessBuild.ts';
 import { read3mfArchive } from './helpers/archive3mf.ts';
 
 const red: Filament = { id: 'r', name: 'Red', color: '#ff0000', td: 0.2 };
@@ -167,28 +163,30 @@ test('filaments of one color each keep their settings, or none where they share 
     // An id can end in another one.
     const acme = { ...pla, id: 'acme:pla', slicer: { nozzleTemp: 215 } };
     assert.deepEqual(slicerSettingsForSlots(slots, [pla, petg, acme]), [petg.slicer, acme.slicer]);
-    // Uniform Flat Paint keys hold a color, which is not the filament that has it as its id.
-    const flat = [{ color: 'FF0000', materialKey: 'flat-paint:filament:#FF0000' }];
+    // Uniform Flat Paint keys hold a color, which can also be a filament's id.
+    const flat = [{ color: 'FF0000', materialKey: 'flat-paint:color:#FF0000' }];
     const trap = { ...blue, id: '#FF0000', slicer: { nozzleTemp: 260 } };
     assert.deepEqual(slicerSettingsForSlots(flat, [trap, pla]), [pla.slicer]);
+    assert.deepEqual(slicerSettingsForSlots(flat, [{ ...petg, id: '#FF0000' }, pla]), [undefined]);
     const shared = [{ color: 'FF0000' }, { color: '0000FF' }, { color: undefined }];
     assert.deepEqual(slicerSettingsForSlots(shared, [pla, petg, blue]), Array(3).fill(undefined));
     assert.deepEqual(slicerSettingsForSlots(shared, [pla, { ...pla, id: 'same' }])[0], pla.slicer);
+});
 
-    // Settings can change without a rebuild, but the parts keep the filaments they were built with.
-    const state = {
-        paintMode: 'autopaint',
-        filaments: [pla],
-        layerHeight: 0.2,
-        slicerFirstLayerHeight: 0.2,
-    } as unknown as ThreeDControlsStateShape;
-    const settingsNow = (...current: Filament[]) =>
-        export3mfOptionsFromState(state, current).filaments?.map(({ slicer }) => slicer);
-    assert.deepEqual(settingsNow({ ...pla, color: '#aa0000', slicer: { nozzleTemp: 210 } }), [
-        { nozzleTemp: 210 },
-    ]);
-    assert.deepEqual(settingsNow({ ...red, id: 'pla' }), [undefined]);
-    assert.deepEqual(settingsNow(petg), [pla.slicer]);
+test('a built model follows its filaments’ library entries, not the working list’s ids', () => {
+    const slicer = { nozzleTemp: 210 };
+    const entry: LibraryFilament = { ...red, id: 'lib' };
+    // Another profile's filament can have the same row id as the built one.
+    const other: LibraryFilament = { ...blue, id: red.id, slicer: { nozzleTemp: 260 } };
+    const now = followLibrary([red], [entry, other]);
+    assert.deepEqual(now([other, { ...entry, slicer }]), [{ ...red, slicer }]);
+    // Renaming and recoloring keep the entry's id; a new Red is another filament.
+    const renamed = { ...entry, name: 'Fire', color: '#aa0000', slicer };
+    assert.deepEqual(now([{ ...entry, id: 'new' }, renamed]), [{ ...red, slicer }]);
+    // Cleared settings are gone; a deleted entry leaves the filament as built.
+    const built = { ...red, slicer };
+    assert.deepEqual(followLibrary([built], [entry])([entry]), [red]);
+    assert.deepEqual(followLibrary([built], [entry])([other]), [built]);
 });
 
 test('profiles, projects and the library carry the settings', () => {

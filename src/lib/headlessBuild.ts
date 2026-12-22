@@ -427,13 +427,12 @@ export function modelBuildSettingsFromState(state: ThreeDControlsStateShape): Mo
 }
 
 /**
- * The 3MF options the app's export passes for a built state. `filaments` are the current ones:
- * their slicer settings can change without a rebuild. Which filament a part prints stays as built,
- * so another filament of the same color added since doesn't count.
+ * The 3MF options the app's export passes for a built state. `filaments` are the ones it was built
+ * with, whose slicer settings can have changed since (`followLibrary`).
  */
 export function export3mfOptionsFromState(
     state: ThreeDControlsStateShape,
-    filaments: readonly Filament[] = []
+    filaments: readonly Filament[] = state.filaments
 ): Omit<Export3MFOptions, 'onProgress' | 'onZipProgress' | 'metadataFiles'> {
     return {
         ...multiHeadExportOptions(getMultiHeadRoutingPlan(state)),
@@ -448,13 +447,7 @@ export function export3mfOptionsFromState(
             state.paintMode === 'autopaint'
                 ? state.autoPaintFilamentSwatches?.map((s) => s.hex)
                 : undefined,
-        filaments:
-            state.paintMode === 'autopaint'
-                ? state.filaments.map((built) => ({
-                      ...built,
-                      slicer: (filaments.find(({ id }) => id === built.id) ?? built).slicer,
-                  }))
-                : undefined,
+        filaments: state.paintMode === 'autopaint' ? filaments : undefined,
     };
 }
 
