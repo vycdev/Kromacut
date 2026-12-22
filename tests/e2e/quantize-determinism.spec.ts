@@ -4,7 +4,7 @@ import { openWithSample } from './helpers/sampleImage';
 import { uploadRectsPng, type CanvasRect } from './helpers/testImages';
 import {
     currentSize,
-    enableExperimentalWasm,
+    setWasmEnabled,
     encodedCanvasDigests,
     installEncodedCanvasDigests,
 } from './helpers/workspace';
@@ -57,7 +57,9 @@ async function applyOnce(page: Page) {
     return output;
 }
 
-test('@smoke experimental WebAssembly quantizes to the same pinned result', async ({ page }) => {
+test('@smoke WebAssembly, on by default, quantizes to the same pinned result as JavaScript', async ({
+    page,
+}) => {
     const wasmRequests: string[] = [];
     const warnings: string[] = [];
     page.on('request', (request) => {
@@ -71,13 +73,14 @@ test('@smoke experimental WebAssembly quantizes to the same pinned result', asyn
             .locator('button[title^="#"]')
             .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('title')));
     // JavaScript first, for the swatches to compare with.
+    await setWasmEnabled(page, false);
     expect(await applyOnce(page)).toBe(ROCCO_KMEANS_16);
     await expect.poll(async () => (await swatchTitles()).length).toBe(16);
     const jsSwatches = await swatchTitles();
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
     await expect(page.getByTestId('quantize-apply')).toBeEnabled();
 
-    await enableExperimentalWasm(page);
+    await setWasmEnabled(page, true);
     // The kernels are only fetched once an Apply asks for them.
     expect(wasmRequests).toEqual([]);
     expect(await applyOnce(page)).toBe(ROCCO_KMEANS_16);
@@ -119,12 +122,13 @@ test('@smoke Median Cut gives the same image with and without WebAssembly', asyn
         await expect(apply).toBeEnabled();
         return (await encodedCanvasDigests(page)).slice(seen);
     };
+    await setWasmEnabled(page, false);
     const [input, js] = await applyDigests();
     expect(js).not.toBe(input);
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
     await expect(apply).toBeEnabled();
 
-    await enableExperimentalWasm(page);
+    await setWasmEnabled(page, true);
     expect(await applyDigests()).toEqual([input, js]);
     expect(warnings.filter((text) => text.includes('WebAssembly'))).toEqual([]);
 });
@@ -139,7 +143,6 @@ test('@smoke quantize falls back to JavaScript when WebAssembly fails to load', 
             message.type() === 'warning' &&
             message.text().startsWith('Quantize used JavaScript instead of WebAssembly')
     );
-    await enableExperimentalWasm(page);
     expect(await applyOnce(page)).toBe(ROCCO_KMEANS_16);
     expect((await warning).text()).toContain('404');
 });
