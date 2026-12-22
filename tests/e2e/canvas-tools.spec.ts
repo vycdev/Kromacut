@@ -218,7 +218,11 @@ test('@smoke the overview shows while zoomed in and moves the view', async ({ pa
     expect(await middle()).toEqual([32, 32, 32, 255]);
     // The frame moves with the pointer, and stops at the image's edge.
     const box = (await map.boundingBox())!;
+    const pixel = page.getByTestId('canvas-pixel');
+    await page.mouse.move(box.x - 20, box.y);
+    await expect(pixel).toBeVisible();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(pixel).toBeHidden();
     await page.mouse.down();
     await page.mouse.move(box.x + box.width + 50, box.y + box.height / 2, { steps: 4 });
     await page.mouse.up();
@@ -452,4 +456,33 @@ test('@smoke Measure reads a distance at the print size, from edge to edge', asy
     await expect(undoButton(page)).toBeDisabled();
     await page.keyboard.press('Escape');
     await expect(length).toHaveCount(0);
+});
+
+test('@smoke tools and their menus also work from the More tools menu', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 720 });
+    const more = page.getByTestId('more-tools');
+    await more.click();
+    await page.getByTestId('touchup-tool-measure').click();
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+    // Leaving the canvas clear, with the line drawn on it.
+    const box = (await page.getByTestId('canvas-preview').boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.6, box.y + box.height / 2, { steps: 3 });
+    await page.mouse.up();
+    await expect(page.getByTestId('canvas-measure-length')).toBeVisible();
+
+    await more.click();
+    await page.getByTestId('canvas-background-trigger').click();
+    await page.getByText('White', { exact: true }).click();
+    await expect(page.getByTestId('canvas-preview')).toHaveCSS(
+        'background-color',
+        'rgb(255, 255, 255)'
+    );
+    // A choice leaves More open; saving the image is done, so it closes both.
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download image', exact: true }).click();
+    await page.getByRole('button', { name: 'Download PNG', exact: true }).click();
+    await download;
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
 });

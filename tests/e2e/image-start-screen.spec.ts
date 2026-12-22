@@ -73,7 +73,7 @@ test('@smoke tools that do not fit are in the More menu', async ({ page }) => {
     await page.getByTestId('start-try-sample').click();
     const more = page.getByRole('button', { name: 'More tools', exact: true });
     const remove = page.getByRole('button', { name: 'Remove image', exact: true });
-    const crop = page.getByRole('button', { name: 'Crop', exact: true });
+    const measure = page.getByRole('button', { name: 'Measure', exact: true });
     const border = page.getByRole('button', { name: 'Border', exact: true });
     await expect(more).toBeInViewport({ ratio: 1 });
     await expect(remove).toHaveCount(0);
@@ -91,9 +91,9 @@ test('@smoke tools that do not fit are in the More menu', async ({ page }) => {
     await expect(more).toHaveClass(idle!);
 
     // Rotating the phone brings back what fits, down to the narrowest screen and up.
-    await crop.focus();
+    await measure.focus();
     await page.setViewportSize({ width: 320, height: 768 });
-    await expect(crop).toHaveCount(0);
+    await expect(measure).toHaveCount(0);
     await expect(more).toBeFocused();
     await expect(more).toBeInViewport({ ratio: 1 });
     await page.setViewportSize({ width: 1280, height: 900 });

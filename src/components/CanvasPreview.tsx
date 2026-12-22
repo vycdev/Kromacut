@@ -2087,6 +2087,13 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             };
         };
 
+        const leaveImage = () => {
+            if (showBrushOutline) hideBrushOutline();
+            else if (swatchPickActive) hidePickLabel();
+            pointerRef.current = null;
+            updatePixelInfo();
+        };
+
         return (
             <div
                 ref={previewContainerRef}
@@ -2107,12 +2114,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 }}
                 onPointerUp={finishTouchUpStroke}
                 onPointerCancel={finishTouchUpStroke}
-                onPointerLeave={() => {
-                    if (showBrushOutline) hideBrushOutline();
-                    else if (swatchPickActive) hidePickLabel();
-                    pointerRef.current = null;
-                    updatePixelInfo();
-                }}
+                onPointerLeave={leaveImage}
                 onMouseDown={startPan}
                 onDragStart={(e) => e.preventDefault()}
                 style={{
@@ -2330,6 +2332,11 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                         // The canvas pans, paints and picks colors on presses; these are not for it.
                         onPointerDown={(event) => event.stopPropagation()}
                         onMouseDown={(event) => event.stopPropagation()}
+                        // Nor is the pixel under the overview or a button the one pointed at.
+                        onPointerMove={(event) => {
+                            event.stopPropagation();
+                            leaveImage();
+                        }}
                     >
                         <div className="absolute bottom-full right-0 mb-2">
                             <CanvasMiniMap
