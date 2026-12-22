@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { TOOL_KEYS } from '../hooks/useCanvasShortcuts';
-import { isApplePlatform, isOverlayOpen, isTyping } from '../hooks/shortcutContext';
+import { isOverlayOpen, isTyping } from '../hooks/shortcutContext';
+import { isApplePlatform } from '../lib/utils';
 
 /** The ? button and the ? key: every keyboard shortcut in one list. */
 export function ShortcutsMenu() {
@@ -53,7 +54,7 @@ export function ShortcutsMenu() {
                         <Button
                             size="icon"
                             variant="ghost"
-                            title={`${t('shortcuts.title')} (?)`}
+                            title={t('shortcuts.title')}
                             aria-label={t('shortcuts.title')}
                             aria-keyshortcuts="?"
                             data-testid="shortcuts-menu"

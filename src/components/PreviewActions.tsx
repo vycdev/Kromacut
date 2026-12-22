@@ -8,6 +8,7 @@ import { Slider } from '@/components/ui/slider';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import { TOOL_KEYS } from '../hooks/useCanvasShortcuts';
+import { ariaCommandKey, ariaRedoKeys } from '../lib/shortcutKeys';
 import { BRUSH_SIZE, TEXT_SIZE } from '../lib/touchup';
 import type { CropShape } from '../lib/cropBox';
 import type { HistoryRow } from '../lib/historyTimeline';
@@ -171,9 +172,6 @@ const CheckerIcon = () => (
     </svg>
 );
 
-/** "Brush (B)" for a tooltip. */
-const withKey = (label: string, key?: string) => (key ? `${label} (${key})` : label);
-
 function PreviewToolbar({
     fullWidth,
     aboveCanvas,
@@ -310,7 +308,7 @@ function renderToolButtons<T extends string>(
             <Button
                 key={value}
                 size="icon"
-                title={withKey(label, shortcut)}
+                title={label}
                 aria-label={label}
                 aria-keyshortcuts={shortcut}
                 aria-pressed={active}
@@ -721,6 +719,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                                     : t('previewActions.undo')
                             }
                             aria-label={t('previewActions.undo')}
+                            aria-keyshortcuts={mode === '2d' ? `${ariaCommandKey()}+Z` : undefined}
                             disabled={isCropMode || !canUndo}
                             onClick={onUndo}
                             className={TOOL_BTN}
@@ -735,6 +734,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                                     : t('previewActions.redo')
                             }
                             aria-label={t('previewActions.redo')}
+                            aria-keyshortcuts={mode === '2d' ? ariaRedoKeys() : undefined}
                             disabled={isCropMode || !canRedo}
                             onClick={onRedo}
                             className={TOOL_BTN}
@@ -773,9 +773,9 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                 mode === '2d' && hasImage && (
                     <Button
                         size="icon"
-                        title={withKey(t('previewActions.crop'), TOOL_KEYS.crop)}
+                        title={t('previewActions.crop')}
                         aria-label={t('previewActions.crop')}
-                        aria-keyshortcuts={TOOL_KEYS.crop}
+                        aria-keyshortcuts={isCropMode ? undefined : TOOL_KEYS.crop}
                         aria-pressed={isCropMode}
                         disabled={!imageAvailable && !isCropMode}
                         onClick={isCropMode ? onCancelCrop : onEnterCrop}
