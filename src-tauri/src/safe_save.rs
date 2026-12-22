@@ -14,10 +14,19 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager, Runtime, State};
 use tauri_plugin_fs::FsExt;
 
+/// Says why a destination may no longer be replaced.
+pub(crate) type DestinationCheck = Box<dyn Fn(&Path) -> Result<(), String> + Send>;
+
+struct Destination {
+    path: PathBuf,
+    /// Runs right before the file is replaced, which can be long after the save began.
+    check: Option<DestinationCheck>,
+}
+
 /// Temporary file paths handed to the webview, mapped to the destination each one replaces.
 #[derive(Default)]
 pub struct SafeSaves {
-    pending: Mutex<HashMap<PathBuf, PathBuf>>,
+    pending: Mutex<HashMap<PathBuf, Destination>>,
 }
 
 /// Numbers every temporary name this process hands out. A finished or abandoned save leaves its
@@ -72,7 +81,11 @@ fn discard_temp(temp: &Path) {
     }
 }
 
-fn commit_temp(temp: &Path, destination: &Path) -> Result<(), String> {
+fn commit_temp(
+    temp: &Path,
+    destination: &Path,
+    check: Option<DestinationCheck>,
+) -> Result<(), String> {
     let result = (|| {
         OpenOptions::new()
             .write(true)
@@ -87,6 +100,7 @@ fn commit_temp(temp: &Path, destination: &Path) -> Result<(), String> {
                 log::warn!("Failed to copy file permissions to {destination:?}: {error}");
             }
         }
+        check.map_or(Ok(()), |check| check(destination))?;
         rename(temp, destination).map_err(|error| format!("Failed to replace the file: {error}"))
     })();
     if result.is_err() {
@@ -134,8 +148,19 @@ pub fn begin_safe_file_save<R: Runtime>(
     if is_in_app_local_data(&app, &path) {
         return Err("Files cannot be saved in the app's data folder".to_string());
     }
+    begin_save(&app, &state, path, None)
+}
+
+/// Starts a save to a destination that was already checked, and returns the temporary path the
+/// webview streams it into.
+pub(crate) fn begin_save<R: Runtime>(
+    app: &AppHandle<R>,
+    state: &SafeSaves,
+    path: PathBuf,
+    check: Option<DestinationCheck>,
+) -> Result<String, String> {
     let temp = create_temp_sibling(&path)?;
-    if let Err(error) = scope.allow_file(&temp) {
+    if let Err(error) = app.fs_scope().allow_file(&temp) {
         discard_temp(&temp);
         return Err(format!("Failed to allow the temporary save file: {error}"));
     }
@@ -143,7 +168,7 @@ pub fn begin_safe_file_save<R: Runtime>(
         .pending
         .lock()
         .map_err(|_| "Safe save lock was poisoned".to_string())?;
-    pending.insert(temp.clone(), path);
+    pending.insert(temp.clone(), Destination { path, check });
     Ok(temp.to_string_lossy().into_owned())
 }
 
@@ -151,7 +176,7 @@ fn take_pending<R: Runtime>(
     app: &AppHandle<R>,
     state: &SafeSaves,
     temp: &Path,
-) -> Result<Option<PathBuf>, String> {
+) -> Result<Option<Destination>, String> {
     let destination = state
         .pending
         .lock()
@@ -171,7 +196,7 @@ pub fn finish_safe_file_save<R: Runtime>(
 ) -> Result<(), String> {
     let destination = take_pending(&app, &state, &temp_path)?
         .ok_or_else(|| "Unknown or finished temporary save file".to_string())?;
-    commit_temp(&temp_path, &destination)
+    commit_temp(&temp_path, &destination.path, destination.check)
 }
 
 #[tauri::command(async)]
@@ -218,7 +243,7 @@ mod tests {
         assert_eq!(temp.parent(), destination.parent());
         write(&temp, b"new palette").unwrap();
 
-        commit_temp(&temp, &destination).unwrap();
+        commit_temp(&temp, &destination, None).unwrap();
 
         assert_eq!(read(&destination).unwrap(), b"new palette");
         assert_eq!(entries(&directory), ["palette.kpal"]);
@@ -241,6 +266,25 @@ mod tests {
     }
 
     #[test]
+    fn a_destination_changed_during_the_save_is_not_replaced() {
+        let directory = test_directory("changed");
+        let destination = directory.join("fox.kproj");
+        let temp = create_temp_sibling(&destination).unwrap();
+        write(&temp, b"mine").unwrap();
+        write(&destination, b"theirs").unwrap();
+
+        let check = Box::new(|_: &std::path::Path| Err("exists".to_string()));
+        assert_eq!(
+            commit_temp(&temp, &destination, Some(check)).unwrap_err(),
+            "exists"
+        );
+
+        assert_eq!(read(&destination).unwrap(), b"theirs");
+        assert_eq!(entries(&directory), ["fox.kproj"]);
+        remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
     fn failed_commit_removes_the_temp_file() {
         let directory = test_directory("failed-commit");
         let temp = create_temp_sibling(&directory.join("palette.kpal")).unwrap();
@@ -249,7 +293,7 @@ mod tests {
         let blocked = directory.join("blocked");
         create_dir_all(blocked.join("child")).unwrap();
 
-        assert!(commit_temp(&temp, &blocked).is_err());
+        assert!(commit_temp(&temp, &blocked, None).is_err());
 
         assert_eq!(entries(&directory), ["blocked"]);
         remove_dir_all(directory).unwrap();
@@ -301,7 +345,7 @@ mod tests {
         assert_eq!(mode(&temp), 0o600);
         write(&temp, b"new palette").unwrap();
 
-        commit_temp(&temp, &destination).unwrap();
+        commit_temp(&temp, &destination, None).unwrap();
 
         assert_eq!(mode(&destination), 0o640);
         remove_dir_all(directory).unwrap();
