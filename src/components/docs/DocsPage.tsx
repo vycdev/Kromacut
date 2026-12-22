@@ -10,6 +10,7 @@ import DocsSearch from './DocsSearch';
 import MarkdownRenderer from './MarkdownRenderer';
 import { useDocSearch } from '@/hooks/useDocSearch';
 import { useLocalizedDoc } from '@/hooks/useLocalizedDoc';
+import { isOverlayOpen, isTyping } from '@/hooks/shortcutContext';
 import { matchLanguage } from '@/lib/languagePreferences';
 
 function getInitialTarget(): DocLinkTarget | null {
@@ -102,6 +103,29 @@ export default function DocsPage() {
     const scrollRef = useRef<HTMLElement | null>(null);
     const language = matchLanguage(i18n.resolvedLanguage) ?? 'en';
     const search = useDocSearch(query, language);
+
+    const openSearch = useCallback(() => {
+        setOpenMenu('contents');
+        // The phone panel is shown by the next frame, and only then takes focus.
+        requestAnimationFrame(() => {
+            const panel = document.getElementById('docs-contents-panel');
+            panel?.scrollTo(0, 0);
+            const input = panel?.querySelector('input');
+            input?.focus();
+            input?.select();
+        });
+    }, []);
+
+    useEffect(() => {
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key !== '/' || event.defaultPrevented || event.isComposing) return;
+            if (event.ctrlKey || event.metaKey || isTyping(event) || isOverlayOpen()) return;
+            event.preventDefault();
+            openSearch();
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [openSearch]);
 
     // Position the short phone menu once on opening, leaving it free to scroll afterwards.
     useLayoutEffect(() => {
@@ -253,16 +277,9 @@ export default function DocsPage() {
                     type="button"
                     aria-label={t('docs.search')}
                     title={t('docs.search')}
+                    aria-keyshortcuts="/"
                     data-testid="docs-search-open"
-                    onClick={() => {
-                        setOpenMenu('contents');
-                        // The panel is shown by the next frame, and only then takes focus.
-                        requestAnimationFrame(() =>
-                            document
-                                .querySelector<HTMLInputElement>('#docs-contents-panel input')
-                                ?.focus()
-                        );
-                    }}
+                    onClick={openSearch}
                     className="-mr-2 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                     <Search className="h-4 w-4" aria-hidden />
