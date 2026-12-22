@@ -13,7 +13,7 @@ Este guia percorre um projeto habitual, do carregamento da imagem à exportaçã
 
 Sem nenhuma imagem carregada, a vista 2D mostra uma zona para largar. Arraste uma imagem para lá ou clique em **Escolher imagem**. Para explorar primeiro, clique em **Experimentar um exemplo** para carregar o logótipo do Kromacut. Mais tarde, o botão **Escolher ficheiro** na barra da pré-visualização inicia um novo projeto com outra imagem. Se a imagem atual ou o seu histórico de anulação tiver alterações por guardar, o Kromacut pergunta primeiro se pretende **Guardar projeto…**, **Não guardar** ou **Cancelar**.
 
-Depois, use a roda do rato para ampliar e arraste a pré-visualização para a deslocar. Se houver transparência, o botão de xadrez ajuda a distinguir as zonas transparentes.
+Depois, use a roda do rato para ampliar e arraste a pré-visualização para a deslocar. Se houver transparência, aparece um padrão de xadrez por trás. O botão de xadrez mostra-o ou oculta-o.
 
 ## Ajustar a imagem
 

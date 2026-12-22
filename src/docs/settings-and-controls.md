@@ -49,6 +49,8 @@ Most sidebar sections can be collapsed by their headings. Collapsing hides contr
 
 In 2D, **Ctrl+Z** (**Cmd+Z** on macOS) undoes and **Ctrl+Shift+Z** (**Cmd+Shift+Z**) redoes an image edit. On Windows and Linux, **Ctrl+Y** also redoes. The shortcuts are ignored in editable fields, dialogs, popovers, menus and open lists, while cropping, during processing, and in 3D. See [2D history shortcuts](image-adjustments#2d-history-shortcuts).
 
+Single keys work in 2D too: **B** for Brush, **E** for Eraser, **G** for Fill, **T** for Text, **I** to pick a color, **C** for Crop, **[** and **]** for the tool size, and **0** to fit the image. Press **?**, or the question mark button in the header, for a list of all shortcuts.
+
 ## Experimental multi-plate mode
 
 The **Multi-plate mode** switch in Settings is an unfinished workflow. It remembers the preference and can play a preview animation, but currently does not split the image, create tiles, distribute objects across plates, or change exported geometry. Leave it off for normal printing. Do not use it as a way to fit an oversized model on your bed.

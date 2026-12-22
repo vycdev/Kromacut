@@ -1,0 +1,102 @@
+import { useEffect, useState } from 'react';
+import { CircleHelp } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { TOOL_KEYS } from '../hooks/useCanvasShortcuts';
+import { isApplePlatform, isOverlayOpen, isTyping } from '../hooks/shortcutContext';
+
+/** The ? button and the ? key: every keyboard shortcut in one list. */
+export function ShortcutsMenu() {
+    const { t } = useTranslation('workspace');
+    const [open, setOpen] = useState(false);
+    useEffect(() => {
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key !== '?' || event.defaultPrevented || event.isComposing) return;
+            if (event.ctrlKey || event.metaKey || isTyping(event) || isOverlayOpen()) return;
+            event.preventDefault();
+            setOpen(true);
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, []);
+
+    const apple = isApplePlatform();
+    const command = apple ? '⌘' : 'Ctrl';
+    const columns: Array<Array<[label: string, keys: string[]]>> = [
+        [
+            [t('previewActions.undo'), [command, 'Z']],
+            [t('previewActions.redo'), apple ? ['⇧', command, 'Z'] : [command, 'Y']],
+            [t('project.save'), [command, 'S']],
+            [t('project.open'), [command, 'O']],
+            [t('shortcuts.paste'), [command, 'V']],
+            [t('shortcuts.fit'), ['0']],
+            [t('shortcuts.title'), ['?']],
+        ],
+        [
+            [t('previewActions.brush'), [TOOL_KEYS.brush]],
+            [t('previewActions.eraser'), [TOOL_KEYS.eraser]],
+            [t('previewActions.fill'), [TOOL_KEYS.fill]],
+            [t('previewActions.text'), [TOOL_KEYS.text]],
+            [t('shortcuts.pickColor'), [TOOL_KEYS.picker]],
+            [t('previewActions.crop'), [TOOL_KEYS.crop]],
+            [t('shortcuts.toolSize'), ['[', ']']],
+        ],
+    ];
+
+    return (
+        <Popover open={open} onOpenChange={setOpen}>
+            {/* Phones have no room for the button, but a connected keyboard still has the ? key. */}
+            <PopoverAnchor asChild>
+                <span className="inline-flex h-8">
+                    <PopoverTrigger asChild>
+                        <Button
+                            size="icon"
+                            variant="ghost"
+                            title={`${t('shortcuts.title')} (?)`}
+                            aria-label={t('shortcuts.title')}
+                            aria-keyshortcuts="?"
+                            data-testid="shortcuts-menu"
+                            className="h-8 w-8 bg-transparent data-[state=open]:bg-accent max-sm:hidden"
+                        >
+                            <CircleHelp className="w-4 h-4" />
+                        </Button>
+                    </PopoverTrigger>
+                </span>
+            </PopoverAnchor>
+            <PopoverContent
+                align="end"
+                sideOffset={12}
+                collisionPadding={16}
+                aria-label={t('shortcuts.title')}
+                className="max-h-[var(--radix-popover-content-available-height)] w-[min(35rem,calc(100vw-2rem))] overflow-y-auto p-5 shadow-xl"
+            >
+                <h2 className="mb-3 text-sm font-semibold">{t('shortcuts.title')}</h2>
+                <div className="grid gap-x-9 sm:grid-cols-2">
+                    {columns.map((rows, index) => (
+                        <dl key={index}>
+                            {rows.map(([label, keys]) => (
+                                <div
+                                    key={label}
+                                    className="flex min-h-8 items-center justify-between gap-3 text-sm"
+                                >
+                                    <dt className="min-w-0">{label}</dt>
+                                    <dd className="flex shrink-0 gap-1">
+                                        {keys.map((key) => (
+                                            <kbd
+                                                key={key}
+                                                className="inline-flex h-5 min-w-6 items-center justify-center rounded border border-border bg-muted/50 px-1.5 font-sans text-xs font-semibold"
+                                            >
+                                                {key}
+                                            </kbd>
+                                        ))}
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
+                    ))}
+                </div>
+            </PopoverContent>
+        </Popover>
+    );
+}

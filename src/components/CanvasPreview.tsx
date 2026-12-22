@@ -13,6 +13,7 @@ import { isAllDefault } from '../lib/applyAdjustments';
 import { useImageEditRenderer } from '../hooks/useImageEditRenderer';
 import { Check, Move, X } from 'lucide-react';
 import CanvasZoomBar from './CanvasZoomBar';
+import CanvasCompareButton from './CanvasCompareButton';
 import {
     brushSpans,
     floodFill,
@@ -40,8 +41,26 @@ import {
 } from '../lib/colorMerge';
 import { SwatchCanvasOverlay } from './SwatchCanvasOverlay';
 import { canvasToPngBlob, useEscapeKey } from '../hooks/canvasTools';
-import type { TextTouchUp } from '../lib/historySteps';
+import type {
+    GrownCanvas,
+    StepDescriptor,
+    TextTouchUp,
+    TouchUpEditTool,
+} from '../lib/historySteps';
+import { originalPlacement, type OriginalPlacement } from '../lib/originalPlacement';
+import { loadImageCanvas } from '../lib/imageCanvas';
+import {
+    fitCropShape,
+    moveCrop,
+    resizeCrop,
+    type CropHandle,
+    type CropRect,
+    type CropShape,
+} from '../lib/cropBox';
+import { useMediaQuery } from '../hooks/useMediaQuery';
+import { formatFixed } from '../lib/numberFormat';
 import { nextAnimationFrame } from '@/lib/yield';
+import { cn } from '@/lib/utils';
 
 /** Defined in src/types so hooks never import from components. */
 export type { CanvasPreviewHandle };
@@ -53,6 +72,15 @@ interface Props {
     showCheckerboard?: boolean;
     adjustments?: Record<string, number>;
     onCropSelectionChange?: (hasValid: boolean) => void;
+    /** Proportions the crop selection keeps. */
+    cropShape?: CropShape;
+    /** The opened image behind the edits, shown while the compare button is held; display only. */
+    original?: OriginalImage | null;
+    /** Print size of the visible area, shown beside the pixel size. */
+    printSizeMm?: { width: number; height: number } | null;
+    /** Lines between image pixels, from 800% zoom. */
+    pixelGrid?: boolean;
+    onPixelGridChange?: (on: boolean) => void;
     /** Active 2D touch-up tool; while set, left-drag edits instead of panning. */
     touchUpTool?: TouchUpTool | null;
     /** Temporarily pause tool input without leaving the tool or baking a text draft. */
@@ -67,8 +95,8 @@ interface Props {
      * returns the object URL it was published under, so the preview can keep
      * its live canvases when that same URL comes back as the new imageSrc.
      */
-    /** `text`: what a text placement drew, kept with its history step. */
-    onTouchUpCommit?: (blob: Blob, text?: TextTouchUp) => string | void;
+    /** The tool names the history step; `text` is what a text placement drew, kept with it. */
+    onTouchUpCommit?: (blob: Blob, tool: TouchUpEditTool, text?: TextTouchUp) => string | void;
     onTouchUpPickColor?: (hex: string) => void;
     /** Called when the user presses Escape while a tool is active. */
     onTouchUpExit?: () => void;
@@ -84,28 +112,79 @@ interface Props {
     captionPlacement?: 'top' | 'bottom';
 }
 
+/** What the compare button shows: the image history starts from. */
+export interface OriginalImage {
+    src: string;
+    /** The imported file behind `src`, decoded like the import was. */
+    file?: Blob;
+    /** How each later image was made, oldest first, to line the original up after a crop. */
+    steps: ReadonlyArray<StepDescriptor | GrownCanvas | undefined>;
+}
+
+/** Free space kept around the fitted image, in CSS pixels. */
+interface Insets {
+    side: number;
+    top: number;
+    bottom: number;
+}
+
 /**
- * Where the image sits in the preview at zoom 1: fitted and centered, or with a tool preview,
- * fitted so the preview's added margins show too.
+ * Room for the toolbar above and the zoom bar below. While cropping, the crop options sit under
+ * the toolbar too, so the selection's top handles stay clear of them. On phones the toolbar and
+ * the options have their own rows.
+ */
+function fitInsets(ch: number, phone: boolean, crop: boolean): Insets {
+    if (phone) return { side: 12, top: 12, bottom: 12 };
+    const bar = Math.min(68, ch * 0.18);
+    return { side: 24, top: crop ? Math.min(124, ch * 0.3) : bar, bottom: bar };
+}
+
+/**
+ * Where the image sits in the preview at zoom 1: fitted and centered in the free space, or with a
+ * tool preview, fitted so the preview's added margins show too.
  */
 function fitImage(
     cw: number,
     ch: number,
     iw: number,
     ih: number,
+    insets: Insets,
     tool: CanvasToolPreview | null | undefined
 ) {
     const fw = tool ? tool.canvas.width : iw;
     const fh = tool ? tool.canvas.height : ih;
     const ox = tool ? tool.offsetX : 0;
     const oy = tool ? tool.offsetY : 0;
-    const baseScale = Math.min(cw / fw, ch / fh);
+    const width = Math.max(1, cw - 2 * insets.side);
+    const height = Math.max(1, ch - insets.top - insets.bottom);
+    const baseScale = Math.min(width / fw, height / fh);
     return {
         baseScale,
-        dx: (cw - fw * baseScale) / 2 + ox * baseScale,
-        dy: (ch - fh * baseScale) / 2 + oy * baseScale,
+        dx: insets.side + (width - fw * baseScale) / 2 + ox * baseScale,
+        dy: insets.top + (height - fh * baseScale) / 2 + oy * baseScale,
     };
 }
+
+/** Screen pixels per image pixel from which the pixel grid shows; just under 800% for rounding. */
+const PIXEL_GRID_SCALE = 7.99;
+/** Alternating dark and light dots, so a grid line shows on any color and on transparency. */
+function pixelGridFill(ctx: CanvasRenderingContext2D): CanvasPattern | string {
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = 4;
+    const tctx = tile.getContext('2d');
+    if (tctx) {
+        tctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        tctx.fillRect(0, 0, 4, 4);
+        tctx.clearRect(0, 0, 2, 2);
+        tctx.clearRect(2, 2, 2, 2);
+        tctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+        tctx.fillRect(0, 0, 2, 2);
+        tctx.fillRect(2, 2, 2, 2);
+    }
+    return ctx.createPattern(tile, 'repeat') ?? '#808080';
+}
+/** Smallest crop selection on screen, so its handles never overlap. */
+const MIN_CROP_SIZE = 24;
 
 /** Strength of the highlight's dimming: other colors keep 30% of their brightness. */
 const SWATCH_DIM = 0.7;
@@ -113,6 +192,7 @@ const SWATCH_DIM = 0.7;
 const INSET_SIZE = 128;
 
 interface ActiveTouchStroke {
+    tool: 'brush' | 'eraser';
     pointerId: number;
     lastPoint: { x: number; y: number } | null;
     spans: ReturnType<typeof brushSpans>;
@@ -135,6 +215,8 @@ interface TextDraft {
     text: string;
 }
 
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+
 const CROP_CORNERS = ['nw', 'ne', 'sw', 'se'] as const;
 const CROP_SIDES = ['n', 's', 'w', 'e'] as const;
 
@@ -147,6 +229,11 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             showCheckerboard,
             adjustments,
             onCropSelectionChange,
+            cropShape = 'free',
+            original: originalImage = null,
+            printSizeMm = null,
+            pixelGrid = false,
+            onPixelGridChange,
             touchUpTool,
             touchUpDisabled = false,
             touchUpPaused = false,
@@ -164,13 +251,12 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         },
         ref
     ) => {
-        const { t } = useTranslation('workspace');
+        const { t, i18n } = useTranslation('workspace');
         const canvasRef = useRef<HTMLCanvasElement | null>(null);
         const previewContainerRef = useRef<HTMLDivElement | null>(null);
         // Immutable committed pixels; the original canvas below is an editable copy.
         const committedCanvasRef = useRef<HTMLCanvasElement | null>(null);
         const zoomRef = useRef<number>(1);
-        const [zoomState, setZoomState] = useState<number>(1);
         /** What the zoom bar shows; drawing keeps it in step with zooming, panning and resizing. */
         const [view, setView] = useState({ scale: 1, fitted: true });
         // Track identity so every newly loaded source schedules its own render,
@@ -182,23 +268,21 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         const panStartXRef = useRef(0);
         const panStartYRef = useRef(0);
         const panStartOffsetRef = useRef({ x: 0, y: 0 });
-        // crop selection in CSS pixels relative to container
-        const [selection, setSelection] = useState<null | {
-            x: number;
-            y: number;
-            w: number;
-            h: number;
-        }>(null);
+        const phone = useMediaQuery('(max-width: 639.98px)');
+        // Read while drawing and laying out, which also run outside React's renders.
+        const drawOptionsRef = useRef({ phone, crop: !!isCropMode, pixelGrid });
+        drawOptionsRef.current = { phone, crop: !!isCropMode, pixelGrid };
+        // Crop selection in whole image pixels, and where the image is on screen while cropping.
+        const [selection, setSelection] = useState<CropRect | null>(null);
         const selectionRef = useRef(selection);
         selectionRef.current = selection;
+        const cropShapeRef = useRef(cropShape);
+        cropShapeRef.current = cropShape;
+        const [cropView, setCropView] = useState({ x: 0, y: 0, scale: 1 });
+        // What shapes are fitted into: the last box dragged by hand, so trying one shape after
+        // another does not shrink the selection each time.
+        const cropBaseRef = useRef<CropRect | null>(null);
         const [hasValidCropSelection, setHasValidCropSelection] = useState(false);
-        const draggingRef = useRef<null | {
-            type: 'move' | 'resize';
-            handle?: string;
-            startX: number;
-            startY: number;
-            orig: { x: number; y: number; w: number; h: number };
-        }>(null);
 
         // Offscreen originals & processed versions
         const originalCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -239,6 +323,12 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         }, []);
         // External replacements or a failed save invalidate in-flight commits.
         const externalImageGenerationRef = useRef(0);
+        // The opened image, drawn only while the compare button is held. Nothing else reads it.
+        const [comparing, setComparing] = useState(false);
+        const compareRef = useRef<{
+            canvas: HTMLCanvasElement;
+            placement: OriginalPlacement;
+        } | null>(null);
         const touchUpCommitChainRef = useRef<Promise<void>>(Promise.resolve());
         const onTouchUpCommitRef = useRef(onTouchUpCommit);
         onTouchUpCommitRef.current = onTouchUpCommit;
@@ -291,7 +381,15 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             const ih = original?.height || img.height;
             if (!iw || !ih) return;
 
-            const { baseScale, dx, dy } = fitImage(cw, ch, iw, ih, toolPreviewRef.current);
+            const { phone, crop, pixelGrid } = drawOptionsRef.current;
+            const { baseScale, dx, dy } = fitImage(
+                cw,
+                ch,
+                iw,
+                ih,
+                fitInsets(ch, phone, crop),
+                toolPreviewRef.current
+            );
 
             const userZoom = zoomRef.current || 1;
             const totalScale = baseScale * userZoom;
@@ -305,13 +403,23 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     : { scale: totalScale, fitted }
             );
 
+            const originX = offsetRef.current.x + dx;
+            const originY = offsetRef.current.y + dy;
+            if (crop) {
+                setCropView((shown) =>
+                    shown.x === originX && shown.y === originY && shown.scale === totalScale
+                        ? shown
+                        : { x: originX, y: originY, scale: totalScale }
+                );
+            }
+
             ctx.setTransform(
                 dpr * totalScale,
                 0,
                 0,
                 dpr * totalScale,
-                dpr * (offsetRef.current.x + dx),
-                dpr * (offsetRef.current.y + dy)
+                dpr * originX,
+                dpr * originY
             );
             // disable smoothing for preview so we don't introduce blended
             // colors when the image is scaled; use nearest-neighbor display
@@ -322,7 +430,11 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             const source = original ?? img;
             const tool = toolPreviewRef.current;
             const toolDisplay = toolPreviewDisplayRef.current;
-            if (tool && toolDisplay) {
+            const compare = compareRef.current;
+            if (compare) {
+                const { x, y, width, height } = compare.placement;
+                ctx.drawImage(compare.canvas, x, y, width, height);
+            } else if (tool && toolDisplay) {
                 ctx.drawImage(
                     toolDisplay,
                     -tool.offsetX,
@@ -346,6 +458,27 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                             )
                           : source;
                 ctx.drawImage(display, 0, 0, iw, ih);
+            }
+            if (pixelGrid && totalScale >= PIXEL_GRID_SCALE && !compare) {
+                // One device pixel wide, on the visible pixel edges.
+                const scale = dpr * totalScale;
+                const [left, top] = [dpr * originX, dpr * originY];
+                const x0 = Math.max(0, Math.floor(-left / scale));
+                const y0 = Math.max(0, Math.floor(-top / scale));
+                const x1 = Math.min(iw, Math.ceil((canvas.width - left) / scale));
+                const y1 = Math.min(ih, Math.ceil((canvas.height - top) / scale));
+                const edgeX = (x: number) => Math.round(left + x * scale);
+                const edgeY = (y: number) => Math.round(top + y * scale);
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.fillStyle = pixelGridFill(ctx);
+                ctx.beginPath();
+                for (let x = x0; x <= x1; x++)
+                    ctx.rect(edgeX(x), edgeY(y0), 1, edgeY(y1) - edgeY(y0));
+                ctx.fill();
+                ctx.beginPath();
+                for (let y = y0; y <= y1; y++)
+                    ctx.rect(edgeX(x0), edgeY(y), edgeX(x1) - edgeX(x0), 1);
+                ctx.fill();
             }
             // resolve any waiters that are awaiting the next draw
             try {
@@ -391,7 +524,15 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             const iw = original?.width || img.width;
             const ih = original?.height || img.height;
             if (!iw || !ih) return null;
-            const { baseScale, dx, dy } = fitImage(cw, ch, iw, ih, tool);
+            const { phone, crop } = drawOptionsRef.current;
+            const { baseScale, dx, dy } = fitImage(
+                cw,
+                ch,
+                iw,
+                ih,
+                fitInsets(ch, phone, crop),
+                tool
+            );
             const dw = iw * baseScale;
             const dh = ih * baseScale;
             return { baseScale, dx, dy, dw, dh, cw, ch, iw, ih };
@@ -517,26 +658,32 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             drawToCanvasRef.current();
         }, [imageSrc, imageCanvas, invalidatePreview, releaseTouchUpSnapshot]);
 
-        // initialize selection when entering crop mode
+        // Start with everything in view selected, and keep the selection when only the pixels
+        // change, as when a stroke lands after Crop was opened.
         useEffect(() => {
-            if (!isCropMode) return;
+            // The image makes room for the crop options.
+            drawToCanvasRef.current();
+            if (!isCropMode) {
+                setSelection(null);
+                cropBaseRef.current = null;
+                return;
+            }
             const initSelection = () => {
                 const layout = computeImageLayout();
                 if (!layout) return false;
-                const { dx, dy, dw, dh, cw, ch } = layout;
-                const userZoom = zoomRef.current || 1;
-                // account for user pan (offsetRef) and zoom when computing visible image rect
-                const x = dx + offsetRef.current.x;
-                const y = dy + offsetRef.current.y;
-                const w = dw * userZoom;
-                const h = dh * userZoom;
-
-                // clamp to container
-                const sx = Math.max(0, Math.min(cw - 1, x));
-                const sy = Math.max(0, Math.min(ch - 1, y));
-                const sw = Math.max(1, Math.min(cw - sx, w));
-                const sh = Math.max(1, Math.min(ch - sy, h));
-                setSelection({ x: sx, y: sy, w: sw, h: sh });
+                const { dx, dy, cw, ch, iw, ih, baseScale } = layout;
+                const kept = selectionRef.current;
+                if (kept && kept.x + kept.width <= iw && kept.y + kept.height <= ih) return true;
+                const scale = baseScale * (zoomRef.current || 1);
+                const left = offsetRef.current.x + dx;
+                const top = offsetRef.current.y + dy;
+                const x0 = clamp(Math.floor(-left / scale), 0, iw - 1);
+                const y0 = clamp(Math.floor(-top / scale), 0, ih - 1);
+                const x1 = clamp(Math.ceil((cw - left) / scale), x0 + 1, iw);
+                const y1 = clamp(Math.ceil((ch - top) / scale), y0 + 1, ih);
+                const visible = { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+                cropBaseRef.current = visible;
+                setSelection(fitCropShape(visible, cropShapeRef.current));
                 return true;
             };
 
@@ -544,27 +691,22 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             const ok = initSelection();
             if (ok) return;
             // retry once on next animation frame after layout/img may be ready
-            let raf = 0 as number;
-            raf = requestAnimationFrame(() => initSelection());
+            const raf = requestAnimationFrame(() => initSelection());
             return () => cancelAnimationFrame(raf);
         }, [isCropMode, imageSrc]);
 
+        useEffect(() => {
+            // Free keeps the current box; the other shapes fit into the last dragged one.
+            if (cropShape !== 'free' && cropBaseRef.current)
+                setSelection(fitCropShape(cropBaseRef.current, cropShape));
+        }, [cropShape]);
+
         // update hasValidCropSelection when selection changes
         useEffect(() => {
-            const img = committedCanvasRef.current;
-            const sel = selectionRef.current;
-            if (!img || !sel) {
-                setHasValidCropSelection(false);
-                onCropSelectionChange?.(false);
-                return;
-            }
-            const layout = computeImageLayout();
-            const isValid = !!layout;
+            const isValid = !!committedCanvasRef.current && !!selection;
             setHasValidCropSelection(isValid);
             onCropSelectionChange?.(isValid);
         }, [selection, onCropSelectionChange]);
-
-        const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
         // native wheel handler (non-passive) so we can call preventDefault()
         const onWheelCanvasRef = useRef<(e: WheelEvent) => void | null>(null);
@@ -573,17 +715,20 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             // The same fit drawing uses, including a tool preview's margins.
             const layout = computeImageLayout();
             if (!layout) return;
-            const { dx, dy } = layout;
+            const { dx, dy, baseScale } = layout;
 
             const z = zoomRef.current || 1;
-            const z2 = clamp(z * factor, 0.1, 32);
+            // Always far enough for 50% to 1600%, however large or small the image is.
+            const z2 = clamp(
+                z * factor,
+                Math.min(0.1, 0.5 / baseScale),
+                Math.max(32, 16 / baseScale)
+            );
 
             const newOffsetX = cx - dx - (cx - dx - offsetRef.current.x) * (z2 / z);
             const newOffsetY = cy - dy - (cy - dy - offsetRef.current.y) * (z2 / z);
 
             zoomRef.current = z2;
-            // update React state so HUD re-renders with new crop size
-            setZoomState(z2);
             offsetRef.current = { x: newOffsetX, y: newOffsetY };
             drawToCanvas();
         };
@@ -601,7 +746,6 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         };
         const fitView = () => {
             zoomRef.current = 1;
-            setZoomState(1);
             offsetRef.current = { x: 0, y: 0 };
             drawToCanvas();
         };
@@ -614,8 +758,9 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         onTouchGestureRef.current = (e) => {
             const container = previewContainerRef.current;
             const touches = Array.from(e.touches);
-            const moves = touches.length === 2 || (touches.length === 1 && !view.fitted);
             const onControl = e.target instanceof Element && !!e.target.closest('button');
+            const moves =
+                touches.length === 2 || (touches.length === 1 && !view.fitted && !onControl);
             if (!container || !moves || touchUpActive || swatchPickActive || isCropMode) {
                 touchGestureRef.current = null;
                 return;
@@ -661,6 +806,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             !touchUpDisabled &&
             !touchUpPaused &&
             !isCropMode &&
+            !comparing &&
             imageLoaded &&
             hasCurrentImagePixels();
         const showBrushOutline =
@@ -1122,7 +1268,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         // Drawing never waits on a commit: the offscreen canvases stay the
         // source of truth, and the imageSrc round trip is absorbed by the
         // self-commit fast path in the image-loading effect.
-        const queueTouchUpCommit = (text?: TextTouchUp) => {
+        const queueTouchUpCommit = (tool: TouchUpEditTool, text?: TextTouchUp) => {
             const original = originalCanvasRef.current;
             const commitCallback = onTouchUpCommitRef.current;
             if (!original || !commitCallback) return;
@@ -1160,7 +1306,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     }
                     // The owner may refuse the edit (processing started meanwhile);
                     // a refused edit must not stay on the canvas outside history.
-                    const url = blob ? commitCallback(blob, text) : undefined;
+                    const url = blob ? commitCallback(blob, tool, text) : undefined;
                     if (typeof url === 'string') {
                         selfCommitSrcsRef.current.add(url);
                         releaseTouchUpSnapshot();
@@ -1231,7 +1377,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 ctx.drawImage(scratch, draft.x - 1, draft.y - 1);
             }
             requestDraw();
-            queueTouchUpCommit({
+            queueTouchUpCommit('text', {
                 text: draft.text,
                 size: fontSize,
                 color: touchUpColor ?? '#000000',
@@ -1338,6 +1484,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 // One readback per stroke: every stamp afterwards works on this
                 // CPU buffer and is blitted back with putImageData.
                 const stroke: ActiveTouchStroke = {
+                    tool,
                     pointerId: e.pointerId,
                     lastPoint: { x: pt.x, y: pt.y },
                     spans: brushSpans(touchUpBrushSize ?? 1),
@@ -1368,7 +1515,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 const pctx = editPreview()?.getContext('2d');
                 if (pctx) pctx.putImageData(surface, 0, 0);
                 requestDraw();
-                queueTouchUpCommit();
+                queueTouchUpCommit('fill');
                 return;
             }
 
@@ -1416,7 +1563,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 e.currentTarget.releasePointerCapture(e.pointerId);
             }
             blitStrokeDirty(stroke);
-            if (stroke.changed) queueTouchUpCommit();
+            if (stroke.changed) queueTouchUpCommit(stroke.tool);
         };
 
         // Size-accurate hover outline for brush/eraser, updated via direct DOM
@@ -1481,134 +1628,50 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             window.addEventListener('mouseup', onUp);
         };
 
-        const selectionRafRef = useRef<number | null>(null);
-        const pendingSelectionRef = useRef<null | { x: number; y: number; w: number; h: number }>(
-            null
-        );
-        const scheduleSelection = (next: { x: number; y: number; w: number; h: number }) => {
-            pendingSelectionRef.current = next;
-            if (selectionRafRef.current !== null) return;
-            selectionRafRef.current = requestAnimationFrame(() => {
-                selectionRafRef.current = null;
-                if (pendingSelectionRef.current) {
-                    setSelection(pendingSelectionRef.current);
-                    pendingSelectionRef.current = null;
-                }
-            });
-        };
-        const flushPendingSelection = () => {
-            if (selectionRafRef.current !== null) {
-                cancelAnimationFrame(selectionRafRef.current);
-                selectionRafRef.current = null;
-            }
-            if (pendingSelectionRef.current) {
-                setSelection(pendingSelectionRef.current);
-                pendingSelectionRef.current = null;
-            }
-        };
-
-        // Pointer interactions for crop selection
-        const onSelectionPointerDown = (e: React.MouseEvent) => {
-            // only handle left button
-            // prevent native drag (images/anchors) and text selection
+        // Dragging the crop box or one of its handles, in whole image pixels.
+        const onCropPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+            const start = selectionRef.current;
+            const image = originalCanvasRef.current ?? committedCanvasRef.current;
+            if (e.button !== 0 || !start || !image) return;
             e.preventDefault();
-            if (e.button !== 0) return;
-            const target = e.target as HTMLElement;
-            const handle = target.dataset.handle;
-            const rect = previewContainerRef.current?.getBoundingClientRect();
-            if (!rect) return;
-            const x = e.clientX - rect.left;
-            const y = e.clientY - rect.top;
-            const sel = selectionRef.current;
-            if (!sel) return;
-            if (handle) {
-                // start resize
-                draggingRef.current = {
-                    type: 'resize',
-                    handle,
-                    startX: x,
-                    startY: y,
-                    orig: { ...sel },
-                };
-            } else {
-                // inside selection -> move
-                draggingRef.current = {
-                    type: 'move',
-                    startX: x,
-                    startY: y,
-                    orig: { ...sel },
-                };
-            }
+            const box = e.currentTarget;
+            const { pointerId, clientX, clientY } = e;
+            const target = e.target instanceof HTMLElement ? e.target : null;
+            const handle = target?.dataset.handle as CropHandle | undefined;
+            const { scale } = cropView;
+            const size = { width: image.width, height: image.height };
+            const minSize = Math.max(1, Math.round(MIN_CROP_SIZE / scale));
+            box.setPointerCapture(pointerId);
 
-            const onMove = (ev: MouseEvent) => {
-                const r = previewContainerRef.current?.getBoundingClientRect();
-                if (!r) return;
-                const mx = ev.clientX - r.left;
-                const my = ev.clientY - r.top;
-                const drag = draggingRef.current;
-                if (!drag) return;
-                const minSize = 20;
-                if (drag.type === 'move') {
-                    const dx = mx - drag.startX;
-                    const dy = my - drag.startY;
-                    const nx = drag.orig.x + dx;
-                    const ny = drag.orig.y + dy;
-                    // clamp within container
-                    const cw = r.width;
-                    const ch = r.height;
-                    const clampedX = Math.max(0, Math.min(cw - drag.orig.w, nx));
-                    const clampedY = Math.max(0, Math.min(ch - drag.orig.h, ny));
-                    scheduleSelection({
-                        x: clampedX,
-                        y: clampedY,
-                        w: drag.orig.w,
-                        h: drag.orig.h,
-                    });
-                } else if (drag.type === 'resize') {
-                    const handle = drag.handle || '';
-                    const { x: ox, y: oy, w: ow, h: oh } = drag.orig;
-                    let nx = ox;
-                    let ny = oy;
-                    let nw = ow;
-                    let nh = oh;
-                    const cx = mx;
-                    const cy = my;
-                    // handle resize logic for corners/sides
-                    if (handle.includes('n')) {
-                        const newY = Math.min(oy + oh - minSize, cy);
-                        nh = oy + oh - newY;
-                        ny = newY;
-                    }
-                    if (handle.includes('s')) {
-                        nh = Math.max(minSize, cy - oy);
-                    }
-                    if (handle.includes('w')) {
-                        const newX = Math.min(ox + ow - minSize, cx);
-                        nw = ox + ow - newX;
-                        nx = newX;
-                    }
-                    if (handle.includes('e')) {
-                        nw = Math.max(minSize, cx - ox);
-                    }
-                    // clamp to container
-                    const cw = r.width;
-                    const ch = r.height;
-                    nx = Math.max(0, Math.min(nx, cw - 1));
-                    ny = Math.max(0, Math.min(ny, ch - 1));
-                    nw = Math.max(minSize, Math.min(nw, cw - nx));
-                    nh = Math.max(minSize, Math.min(nh, ch - ny));
-                    scheduleSelection({ x: nx, y: ny, w: nw, h: nh });
+            let frame: number | null = null;
+            let next = start;
+            const show = () => {
+                frame = null;
+                cropBaseRef.current = next;
+                setSelection(next);
+            };
+            const onMove = (ev: PointerEvent) => {
+                if (ev.pointerId !== pointerId) return;
+                const dx = (ev.clientX - clientX) / scale;
+                const dy = (ev.clientY - clientY) / scale;
+                next = handle
+                    ? resizeCrop(start, handle, dx, dy, size, cropShapeRef.current, minSize)
+                    : moveCrop(start, dx, dy, size);
+                frame ??= requestAnimationFrame(show);
+            };
+            const onUp = (ev: PointerEvent) => {
+                if (ev.pointerId !== pointerId) return;
+                if (frame !== null) {
+                    cancelAnimationFrame(frame);
+                    show();
                 }
+                box.removeEventListener('pointermove', onMove);
+                box.removeEventListener('pointerup', onUp);
+                box.removeEventListener('pointercancel', onUp);
             };
-
-            const onUp = () => {
-                draggingRef.current = null;
-                flushPendingSelection();
-                window.removeEventListener('mousemove', onMove);
-                window.removeEventListener('mouseup', onUp);
-            };
-            window.addEventListener('mousemove', onMove);
-            window.addEventListener('mouseup', onUp);
+            box.addEventListener('pointermove', onMove);
+            box.addEventListener('pointerup', onUp);
+            box.addEventListener('pointercancel', onUp);
         };
 
         useEffect(() => {
@@ -1646,6 +1709,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             requestDraw();
         }, [workerPreview, previewSig, invalidatePreview, requestDraw]);
 
+        useEffect(() => requestDraw(), [pixelGrid, phone, requestDraw]);
+
         useEffect(() => {
             mountedRef.current = true;
             return () => {
@@ -1660,37 +1725,78 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     // remount; a stale id here permanently gates scheduling.
                     drawRafRef.current = null;
                 }
-                if (selectionRafRef.current !== null) {
-                    cancelAnimationFrame(selectionRafRef.current);
-                    selectionRafRef.current = null;
-                }
             };
         }, [releaseTouchUpSnapshot]);
 
-        const mapCropSelectionToPixels = (
-            sel: { x: number; y: number; w: number; h: number },
-            iw: number,
-            ih: number,
-            userZoom: number
-        ) => {
-            const layout = computeImageLayout();
-            if (!layout) return null;
-            const scale = layout.baseScale * userZoom;
-            const sx = clamp((sel.x - (offsetRef.current.x + layout.dx)) / scale, 0, iw);
-            const sy = clamp((sel.y - (offsetRef.current.y + layout.dy)) / scale, 0, ih);
-            const sw = Math.max(1, Math.min(iw - sx, sel.w / scale));
-            const sh = Math.max(1, Math.min(ih - sy, sel.h / scale));
-            return {
-                sx,
-                sy,
-                sw,
-                sh,
-                outW: Math.max(1, Math.round(sw)),
-                outH: Math.max(1, Math.round(sh)),
+        // Holding the compare button. The original is decoded on the first press only, and kept
+        // while this view is open and history still starts from it.
+        const originalSrc = originalImage?.src ?? null;
+        const loadedOriginalRef = useRef<{
+            src: string;
+            canvas: Promise<HTMLCanvasElement | null>;
+        } | null>(null);
+        const originalImageRef = useRef(originalImage);
+        originalImageRef.current = originalImage;
+        const releaseLoadedOriginal = useCallback(() => {
+            const loaded = loadedOriginalRef.current;
+            loadedOriginalRef.current = null;
+            void loaded?.canvas.then((canvas) => {
+                if (canvas) canvas.width = canvas.height = 1;
+            });
+        }, []);
+        useEffect(() => releaseLoadedOriginal, [originalSrc, releaseLoadedOriginal]);
+        useEffect(() => {
+            if (!comparing) return;
+            let cancelled = false;
+            const show = (canvas: HTMLCanvasElement) => {
+                const current = originalCanvasRef.current ?? committedCanvasRef.current;
+                if (!current) return;
+                compareRef.current = {
+                    canvas,
+                    placement: originalPlacement(
+                        canvas,
+                        current,
+                        originalImageRef.current?.steps ?? []
+                    ),
+                };
+                requestDraw();
             };
-        };
+            const wanted = originalImageRef.current;
+            const committed = committedCanvasRef.current;
+            if (!wanted || wanted.src === imageSrc) {
+                // Only live adjustments differ: the committed pixels are the original.
+                if (committed) show(committed);
+            } else {
+                // A press shorter than the decode still keeps its result for the next one.
+                if (loadedOriginalRef.current?.src !== wanted.src) {
+                    loadedOriginalRef.current = {
+                        src: wanted.src,
+                        canvas: loadImageCanvas(wanted.src, undefined, wanted.file).catch(
+                            (error: unknown) => {
+                                console.warn('Original image could not be shown', error);
+                                return null;
+                            }
+                        ),
+                    };
+                }
+                void loadedOriginalRef.current.canvas.then((canvas) => {
+                    if (canvas && !cancelled) show(canvas);
+                });
+            }
+            return () => {
+                cancelled = true;
+                compareRef.current = null;
+                requestDraw();
+            };
+        }, [comparing, imageSrc, originalSrc, requestDraw]);
+        // The button goes away with nothing left to compare, which ends a press still held.
+        const canCompare = originalSrc !== null || workerPreview;
+        if (comparing && (!canCompare || isCropMode)) setComparing(false);
+
+        const zoomToScale = (scale: number) => zoomFromCenter(scale / view.scale);
 
         useImperativeHandle(ref, () => ({
+            fitView,
             redraw: () => drawToCanvas(),
             redrawAsync: async (): Promise<void> => {
                 drawToCanvas();
@@ -1706,20 +1812,12 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 const img = originalCanvasRef.current;
                 const sel = selectionRef.current;
                 if (!img || !sel) return null;
-                const crop = mapCropSelectionToPixels(
-                    sel,
-                    img.width,
-                    img.height,
-                    zoomRef.current || 1
-                );
-                if (!crop) return null;
                 // Whole pixels only, copied exactly, so a project can replay the crop.
-                // The size shown while selecting; the origin moves in when it would overhang.
-                const width = Math.min(img.width, crop.outW);
-                const height = Math.min(img.height, crop.outH);
+                const width = Math.min(img.width, sel.width);
+                const height = Math.min(img.height, sel.height);
                 const rect = {
-                    x: Math.min(img.width - width, Math.max(0, Math.round(crop.sx))),
-                    y: Math.min(img.height - height, Math.max(0, Math.round(crop.sy))),
+                    x: Math.min(img.width - width, sel.x),
+                    y: Math.min(img.height - height, sel.y),
                     width,
                     height,
                 };
@@ -1824,12 +1922,36 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
               ? swatchView.caption
               : swatchPickActive
                 ? (swatchPick?.hint ?? null)
-                : (toolPreview?.caption ?? colorPreview?.caption ?? null);
+                : toolPreview
+                  ? null
+                  : (colorPreview?.caption ?? null);
+
+        // Up to two decimals, without trailing zeros: 100 × 83.5 mm.
+        const millimeters = (value: number) => {
+            const digits = [0, 1].find((d) => Math.abs(value - Number(value.toFixed(d))) < 5e-3);
+            return formatFixed(value, digits ?? 2, i18n.resolvedLanguage);
+        };
+        const cropBox = selection && {
+            left: cropView.x + selection.x * cropView.scale,
+            top: cropView.y + selection.y * cropView.scale,
+            width: selection.width * cropView.scale,
+            height: selection.height * cropView.scale,
+        };
+        /** Under the box, or inside its lower edge when the canvas ends there. */
+        const cropSizePosition = (box: NonNullable<typeof cropBox>) => {
+            const cw = previewContainerRef.current?.clientWidth ?? 0;
+            const ch = previewContainerRef.current?.clientHeight ?? 0;
+            const below = box.top + box.height + 12;
+            return {
+                left: clamp(box.left + box.width / 2, 60, Math.max(60, cw - 60)),
+                top: below + 28 <= ch ? below : Math.min(below - 48, ch - 36),
+            };
+        };
 
         return (
             <div
                 ref={previewContainerRef}
-                className="w-full h-full relative overflow-hidden bg-background"
+                className="@container w-full h-full relative overflow-hidden bg-background"
                 data-testid="canvas-preview"
                 data-swatch-pick={swatchPickActive ? 'on' : undefined}
                 onPointerDown={(e) => {
@@ -1996,101 +2118,88 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                         />
                     </div>
                 ) : null}
-                {/* Image size (and crop size while cropping); hidden while a preview caption
-                shows, which would sit over it on a phone. */}
+                {/* Image and print size, on two lines in a narrow pane; hidden while a preview
+                caption shows, which would sit over it on a phone. */}
                 {imageLoaded && committedCanvasRef.current && !overlayCaption ? (
                     <div
-                        className="absolute bottom-2 left-2 z-40 rounded-full bg-background/70 px-2 py-1 text-xs font-medium text-muted-foreground tabular-nums"
+                        className={cn(
+                            'pointer-events-none absolute bottom-2 left-2 z-40 flex flex-col rounded-md bg-background/70 px-2 py-1 text-xs font-medium text-muted-foreground tabular-nums sm:bottom-4 sm:left-4 @min-[36rem]:bottom-[1.4rem] @min-[36rem]:flex-row @min-[36rem]:gap-1 @min-[36rem]:rounded-full',
+                            // The crop box needs the corner of a phone, and the pressed compare
+                            // button the width of a narrow pane.
+                            isCropMode && 'max-sm:hidden',
+                            comparing && '@max-[36rem]:hidden'
+                        )}
+                        data-testid="canvas-size"
                         aria-hidden
                     >
-                        {(() => {
-                            const img = committedCanvasRef.current!;
-                            const iw = originalCanvasRef.current?.width || img.width;
-                            const ih = originalCanvasRef.current?.height || img.height;
-                            let text = t('canvasPreview.imageDimensions', {
-                                width: iw,
-                                height: ih,
-                            });
-                            if (isCropMode && selection) {
-                                const crop = mapCropSelectionToPixels(
-                                    selection,
-                                    iw,
-                                    ih,
-                                    zoomState || zoomRef.current || 1
-                                );
-                                if (crop) {
-                                    text = t('canvasPreview.imageAndCropDimensions', {
-                                        width: iw,
-                                        height: ih,
-                                        cropWidth: crop.outW,
-                                        cropHeight: crop.outH,
-                                    });
-                                }
-                            }
-                            return text;
-                        })()}
+                        <span>
+                            {t('canvasPreview.imageDimensions', {
+                                width:
+                                    originalCanvasRef.current?.width ||
+                                    committedCanvasRef.current.width,
+                                height:
+                                    originalCanvasRef.current?.height ||
+                                    committedCanvasRef.current.height,
+                            })}
+                        </span>
+                        {printSizeMm ? (
+                            <>
+                                <span className="@max-[36rem]:hidden">·</span>
+                                <span>
+                                    {t('canvasPreview.printSize', {
+                                        width: millimeters(printSizeMm.width),
+                                        height: millimeters(printSizeMm.height),
+                                    })}
+                                </span>
+                            </>
+                        ) : null}
                     </div>
                 ) : null}
                 {imageLoaded &&
                 !isCropMode &&
                 !(previewFailed && workerPreview) &&
                 !(swatchView?.kind === 'merge' && mergeInset) ? (
-                    <CanvasZoomBar
-                        scale={view.scale}
-                        fitted={view.fitted}
-                        onZoom={zoomFromCenter}
-                        onFit={fitView}
-                        // A caption along the bottom needs the whole width of a phone.
-                        className={
-                            overlayCaption && captionPlacement === 'bottom'
-                                ? 'max-sm:hidden'
-                                : undefined
-                        }
-                    />
+                    <div
+                        className={cn(
+                            'absolute bottom-2 right-2 z-40 flex items-center gap-2 sm:bottom-4 sm:right-4',
+                            // A caption along the bottom needs the whole width of a phone.
+                            overlayCaption && captionPlacement === 'bottom' && 'max-sm:hidden'
+                        )}
+                        // The canvas pans, paints and picks colors on presses; these are not for it.
+                        onPointerDown={(event) => event.stopPropagation()}
+                        onMouseDown={(event) => event.stopPropagation()}
+                    >
+                        {canCompare ? (
+                            <CanvasCompareButton active={comparing} onChange={setComparing} />
+                        ) : null}
+                        <CanvasZoomBar
+                            scale={view.scale}
+                            fitted={view.fitted}
+                            onZoom={zoomFromCenter}
+                            onZoomTo={zoomToScale}
+                            onFit={fitView}
+                            pixelGrid={pixelGrid}
+                            onPixelGridChange={onPixelGridChange}
+                        />
+                    </div>
                 ) : null}
                 {/* crop overlay rendered on top of canvas when crop mode active */}
-                {isCropMode && selection ? (
+                {isCropMode && selection && cropBox ? (
                     <div
                         className="crop-overlay"
-                        onMouseDown={(e) => e.stopPropagation()}
+                        onMouseDown={(e) => {
+                            // The middle button still moves the view.
+                            if (e.button === 1) return;
+                            e.preventDefault();
+                            e.stopPropagation();
+                        }}
                         onDragStart={(e) => e.preventDefault()}
                     >
-                        {/* dimmed outside implemented as four panels so the inside of the crop box remains clear */}
-                        {(
-                            [
-                                { left: 0, top: 0, right: 0, height: `${selection.y}px` },
-                                {
-                                    left: 0,
-                                    top: `${selection.y}px`,
-                                    width: `${selection.x}px`,
-                                    height: `${selection.h}px`,
-                                },
-                                {
-                                    left: `${selection.x + selection.w}px`,
-                                    top: `${selection.y}px`,
-                                    right: 0,
-                                    height: `${selection.h}px`,
-                                },
-                                {
-                                    left: 0,
-                                    top: `${selection.y + selection.h}px`,
-                                    right: 0,
-                                    bottom: 0,
-                                },
-                            ] satisfies React.CSSProperties[]
-                        ).map((style, index) => (
-                            <div key={index} className="crop-dim" style={style} />
-                        ))}
-                        {/* selection box */}
+                        {/* selection box; its shadow dims everything around it */}
                         <div
                             className="crop-box text-primary"
-                            style={{
-                                left: selection.x,
-                                top: selection.y,
-                                width: selection.w,
-                                height: selection.h,
-                            }}
-                            onMouseDown={onSelectionPointerDown}
+                            style={cropBox}
+                            onPointerDown={onCropPointerDown}
                         >
                             {/* grid lines */}
                             <div className="crop-grid">
@@ -2099,24 +2208,33 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                                 <div className="h h1" />
                                 <div className="h h2" />
                             </div>
-                            {/* corners */}
-                            {CROP_CORNERS.map((handle) => (
-                                <div
-                                    key={handle}
-                                    className={`corner ${handle} bg-primary`}
-                                    data-handle={handle}
-                                    onMouseDown={onSelectionPointerDown}
-                                />
-                            ))}
                             {/* side handles */}
                             {CROP_SIDES.map((handle) => (
                                 <div
                                     key={handle}
                                     className={`side ${handle}`}
                                     data-handle={handle}
-                                    onMouseDown={onSelectionPointerDown}
                                 />
                             ))}
+                            {/* corners */}
+                            {CROP_CORNERS.map((handle) => (
+                                <div
+                                    key={handle}
+                                    className={`corner ${handle} bg-primary`}
+                                    data-handle={handle}
+                                />
+                            ))}
+                        </div>
+                        <div
+                            className="crop-size bg-foreground text-background"
+                            style={cropSizePosition(cropBox)}
+                            data-testid="crop-size"
+                            role="status"
+                        >
+                            {t('canvasPreview.imageDimensions', {
+                                width: selection.width,
+                                height: selection.height,
+                            })}
                         </div>
                     </div>
                 ) : null}

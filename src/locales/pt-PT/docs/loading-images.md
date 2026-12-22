@@ -22,8 +22,10 @@ O Kromacut começa sem imagem e as ferramentas de imagem aparecem depois de carr
 | Roda do rato | Amplia em torno do ponteiro. Só altera a vista, não a resolução nem o tamanho de impressão. Os botões no canto também alteram o zoom, e **Ajustar a imagem à vista** volta a mostrar a imagem inteira. Em ecrãs táteis, aproxime ou afaste dois dedos. |
 | Arrastar com botão esquerdo | Desloca quando não há ferramenta de retoque ativa. |
 | Arrastar com botão central | Desloca mesmo com uma ferramenta ativa. |
-| Alternar xadrez | Mostra um padrão atrás dos píxeis transparentes. O padrão não faz parte da imagem nem da impressão. |
-| Indicador de tamanho | Mostra dimensões em píxeis e, durante o recorte, as dimensões propostas. |
+| Alternar xadrez | Mostra um padrão atrás dos píxeis transparentes. O padrão não faz parte da imagem nem da impressão. Fica ativo por si nas imagens com partes transparentes. |
+| Indicador de tamanho | Mostra as dimensões em píxeis e o tamanho de impressão da área visível com o **Tamanho do píxel** atual. |
+| Original | Mantenha premido para ver a imagem que abriu em vez das suas edições. Aparece após a primeira edição e não altera nada. |
+| Percentagem de zoom | Abre um menu com 50% a 400%, **Ajustar** e **Grelha de píxeis**, que traça linhas entre os píxeis a partir de 800% de zoom. |
 
 A vista mantém os bordos nítidos dos píxeis em vez de os suavizar. Amplie para encontrar píxeis isolados e detalhes estreitos.
 
@@ -35,7 +37,7 @@ _As dimensões esquemáticas ilustram a relação, não um tamanho recomendado._
 
 ### Recortar
 
-Clique em **Recortar**, arraste a seleção ou as pegas dos cantos e bordos e escolha **Guardar recorte**. **Cancelar recorte** ou **Escape** deixa a imagem intacta. Guardar conserva o retângulo à resolução dos píxeis da imagem.
+Clique em **Recortar**, escolha uma forma (**Livre**, **1:1**, **4:3**, **16:9** ou **3:4**) e arraste a seleção ou as pegas dos cantos e bordos. O tamanho junto à seleção é o que vai obter. Depois escolha **Aplicar recorte**. **Cancelar** ou **Escape** deixa a imagem intacta. O recorte conserva o retângulo selecionado à resolução dos píxeis da imagem.
 
 Recorte margens indesejadas antes de reduzir cores para não competirem com o motivo pela paleta. O recorte é retangular; use transparência para fundos irregulares.
 
@@ -59,7 +61,7 @@ Reduzir dimensões em píxeis diminui processamento e geometria. Alterar apenas 
 
 | Ferramenta ou campo | Funcionamento | Efeito na impressão |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Pincel | Arraste para pintar píxeis opacos. Diâmetro de 1 a 64 píxeis, predefinição 4. | Repara contornos, liga zonas ou engrossa detalhes. O cursor mostra a área. |
+| Pincel | Arraste para pintar píxeis opacos. Diâmetro de 1 a 64 píxeis, predefinição 4. Escreva o tamanho ou prima **[** e **]** para o alterar. | Repara contornos, liga zonas ou engrossa detalhes. O cursor mostra a área. |
 | Borracha | Usa o mesmo tamanho, mas escreve píxeis totalmente transparentes. | Remove material, podendo criar buracos ou separar peças. |
 | Preencher | Substitui a região clicada com RGB e alfa exatos. Ligações por bordos, não diagonais. | Recolore uma região ligada, não todas as ocorrências. Não existe tolerância fotográfica de cor. |
 | Escolher cor da imagem | Recolhe um píxel de origem não transparente e muda para Pincel. | Reutiliza a cor subjacente, não o efeito de um ajuste por aplicar. |
@@ -78,7 +80,7 @@ Cada traço alterado, preenchimento ou colocação de texto é um passo do hist�
 
 **Borda**, ao lado de **Recortar** na barra de ferramentas da pré-visualização, desenha uma borda de uma só cor ao longo da orla da forma: onde quer que um píxel com cor toque num píxel totalmente transparente. Segue contornos irregulares e os contornos de buracos. Tudo o que fica fora da imagem conta como transparente, por isso uma imagem sem transparência recebe uma moldura.
 
-Enquanto Borda está aberta, a imagem pré-visualiza o resultado e ainda nada muda. O botão de visto aplica a borda como um único passo de anular e fecha a ferramenta; X ou **Escape** fecha-a sem alterações. Borda, Recortar e as ferramentas de retoque usam-se uma de cada vez.
+Enquanto Borda está aberta, a imagem pré-visualiza o resultado e ainda nada muda. **Aplicar** aplica a borda como um único passo de anular e fecha a ferramenta; **Cancelar** ou **Escape** fecha-a sem alterações. Borda, Recortar e as ferramentas de retoque usam-se uma de cada vez.
 
 | Definição | Como funciona | Efeito na impressão |
 | --- | --- | --- |
@@ -95,7 +97,7 @@ Borda trabalha sobre a imagem subjacente, não sobre ajustes por aplicar, e trat
 
 **Arredondar arestas**, na barra de ferramentas da pré-visualização depois de **Borda**, arredonda os cantos e os degraus ao longo da aresta da forma: sempre que um píxel colorido toca num píxel totalmente transparente. Tudo o que fica fora da imagem conta como transparente, por isso uma imagem sem transparência fica com os quatro cantos arredondados, e uma forma que toca a margem da imagem é arredondada onde a encontra. A tela nunca cresce.
 
-Enquanto Arredondar arestas está aberto, a imagem pré-visualiza o resultado e nada muda ainda. O botão de confirmação aplica-o como um único passo de Anular e fecha a ferramenta; X ou **Escape** fecha-a sem alterações. Arredondar arestas, Borda, Recortar e as ferramentas de retoque usam-se uma de cada vez.
+Enquanto Arredondar arestas está aberto, a imagem pré-visualiza o resultado e nada muda ainda. **Aplicar** aplica-o como um único passo de Anular e fecha a ferramenta; **Cancelar** ou **Escape** fecha-a sem alterações. Arredondar arestas, Borda, Recortar e as ferramentas de retoque usam-se uma de cada vez.
 
 | Definição | Como funciona | Efeito na impressão |
 | --- | --- | --- |
@@ -114,7 +116,7 @@ Não há seleção automática do motivo nem remoção por IA. Para um fundo uni
 
 ## Anular, transferir e limpar
 
-**Anular** e **Refazer** percorrem alterações confirmadas: recorte, redimensionamento, incorporação de ajustes, quantização, limpeza, edições de amostras e retoques. Não são histórico de todas as definições ou movimentos de controlos. Uma nova edição elimina o caminho de refazer, e uma nova imagem começa um novo histórico. O Kromacut também guarda neste dispositivo uma cópia de recuperação da imagem de trabalho e de até aos seus últimos 30 passos de Anular e 30 de Refazer, que voltam após uma falha ou um recarregamento. Imagens muito grandes guardam menos passos, e as janelas privadas só guardam a imagem atual. A cópia não é uma cópia de segurança e perde-se quando os dados da aplicação ou do navegador são apagados; transfira a imagem se a quiser manter.
+**Anular** e **Refazer** percorrem alterações confirmadas: recorte, redimensionamento, incorporação de ajustes, quantização, limpeza, edições de amostras e retoques. Não são histórico de todas as definições ou movimentos de controlos. Uma nova edição elimina o caminho de refazer, e uma nova imagem começa um novo histórico. O Kromacut também guarda neste dispositivo uma cópia de recuperação da imagem de trabalho e de até aos seus últimos 30 passos de Anular e 30 de Refazer, que voltam após uma falha ou um recarregamento. Imagens muito grandes guardam menos passos, e as janelas privadas só guardam a imagem atual. A cópia não é uma cópia de segurança e perde-se quando os dados da aplicação ou do navegador são apagados; transfira a imagem se a quiser manter. O botão **Histórico** da barra de ferramentas 2D lista cada passo pelo nome; escolha um para recuar ou avançar até ele.
 
 **Transferir imagem** guarda a imagem de trabalho subjacente como PNG à resolução dos píxeis. Exclui zoom, xadrez, pegas de recorte e rascunhos de texto. Confirme o texto e **Aplique os ajustes** primeiro para os incluir. No ambiente de trabalho abre uma janela de gravação; no navegador segue as definições de transferência.
 

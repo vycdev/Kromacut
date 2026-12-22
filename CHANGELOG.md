@@ -12,6 +12,7 @@ All notable changes to Kromacut are documented in this file.
 - **Zoom controls.** The 2D canvas has zoom buttons, a percentage and **Fit image in view**. Touch screens zoom by pinching.
 - **3D view.** Dragging sideways turns the print on its bed, like in a slicer. **Tilted**, **Top** and **Front** jump to a view, **Full screen** hides the settings, and the print's width and depth are written along its edges. **Save a picture** downloads the view as a PNG. Click the small 2D image to enlarge it. Layer preview shows the layer numbers where the filament changes and steps one layer at a time.
 - **Search in the guides.** Search all guides in the current language and jump to the matching section.
+- **2D canvas.** The image keeps clear of the edges and the toolbar, with its print size in millimeters. A **History** list names every edit and jumps to any of them. Hold **Original** to compare your edits with the opened image. Crop keeps common shapes and works by touch. The zoom percentage opens a menu with an optional pixel grid, tool sizes can be typed, and the **?** button lists the new tool shortcuts. Transparent images start with the checker pattern on.
 
 ### Changed
 

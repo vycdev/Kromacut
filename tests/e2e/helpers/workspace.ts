@@ -56,7 +56,23 @@ export const imageToolsApply = (page: Page) => page.getByTestId('quantize-apply'
 
 // Resize image can show the same dimensions, even while the canvas caption is hidden.
 export const canvasSize = (page: Page, text: string | RegExp = /^\d+ × \d+ px$/) =>
-    page.getByTestId('canvas-preview').getByText(text, { exact: true });
+    page.getByTestId('canvas-size').getByText(text, { exact: true });
+
+/**
+ * Where a `width`×`height` image sits in the 2D preview when it is fitted: its corner relative to
+ * the preview, and the screen pixels per image pixel. Desktop sizes only.
+ */
+export async function fittedImage(page: Page, width: number, height: number) {
+    const box = (await page.getByTestId('canvas-preview').boundingBox())!;
+    // The space kept for the toolbar and the zoom bar (`fitInsets` in CanvasPreview).
+    const scale = Math.min((box.width - 2 * 24) / width, (box.height - 2 * 68) / height);
+    return {
+        box,
+        scale,
+        left: (box.width - width * scale) / 2,
+        top: (box.height - height * scale) / 2,
+    };
+}
 
 export const resizeApply = (page: Page) => page.getByTestId('image-resize-apply');
 

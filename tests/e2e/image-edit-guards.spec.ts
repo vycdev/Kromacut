@@ -306,7 +306,7 @@ for (const reenter of [false, true]) {
         const redo = page.locator('button[aria-label="Redo"]');
         await page.getByRole('button', { name: 'Crop', exact: true }).click();
         await holdNextEncoding(page);
-        await page.getByRole('button', { name: 'Save crop', exact: true }).click();
+        await page.getByRole('button', { name: 'Apply crop', exact: true }).click();
         await waitForEncoding(page);
         await page.getByRole('button', { name: 'Cancel crop', exact: true }).click();
         // An older save must not land in a later crop session either.

@@ -3,9 +3,16 @@ import React from 'react';
 import { HexColorPickerBody } from '@/components/ui/localized-color-picker';
 import { Button } from '@/components/ui/button';
 import { InfoTip } from '@/components/ui/info-tip';
+import { NumberInput } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
+import { TOOL_KEYS } from '../hooks/useCanvasShortcuts';
+import { BRUSH_SIZE, TEXT_SIZE } from '../lib/touchup';
+import type { CropShape } from '../lib/cropBox';
+import type { HistoryRow } from '../lib/historyTimeline';
+import { CropToolOptions } from './CropToolOptions';
+import { HistoryMenu } from './HistoryMenu';
 import type { PreviewColorMode, PreviewRenderMode, ShapeEdgeTool, TouchUpTool } from '@/types';
 import {
     ChevronDown,
@@ -14,14 +21,13 @@ import {
     RotateCcw,
     RotateCw,
     Crop,
-    X,
     Loader,
     Download,
     ExternalLink,
     SlidersHorizontal,
     Grid2x2,
     Grid3x3,
-    Upload,
+    Image as ImageIcon,
     Trash2,
     FileBox,
     FileType,
@@ -55,9 +61,18 @@ interface PreviewActionsProps {
     exportProgress: number; // 0..1
     onUndo: () => void;
     onRedo: () => void;
+    /** Names of the steps Undo and Redo change, for their tooltips; absent when unknown. */
+    undoName?: string;
+    redoName?: string;
+    /** The 2D history list, and going to one of its steps. */
+    historyRows?: () => HistoryRow[];
+    onHistoryJump?: (offset: number) => void;
     onEnterCrop: () => void;
     onSaveCrop: () => Promise<void>;
     onCancelCrop: () => void;
+    cropShape?: CropShape;
+    onCropShapeChange?: (shape: CropShape) => void;
+    showCheckerboard?: boolean;
     onToggleCheckerboard: () => void;
     onPickFile: () => void;
     /** Image imports are refused while quantize or dedither is running. */
@@ -122,6 +137,8 @@ const TOOL_BTN =
     'h-8 w-8 shrink-0 bg-transparent text-foreground shadow-none hover:bg-muted hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed';
 const TOOL_BTN_ACTIVE = `${TOOL_BTN} bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground`;
 const TOOL_BTN_DESTRUCTIVE = `${TOOL_BTN} text-destructive hover:bg-destructive/10 hover:text-destructive`;
+/** The checker pattern shows; not blue, as it is a view setting rather than a tool. */
+const TOOL_BTN_ON = `${TOOL_BTN} bg-muted`;
 /** Tool buttons that open a view menu name the current choice where the pane has room. */
 const TOOL_MENU_BTN = `${TOOL_BTN} w-auto gap-1.5 px-2 text-[13px]`;
 
@@ -133,6 +150,29 @@ const PerspectiveGrid = createLucideIcon('perspective-grid', [
 ]);
 
 const MENU_ITEM_CLS = 'justify-start gap-2 h-9 px-2 font-normal';
+
+/** The pattern behind transparent pixels, drawn like it looks. */
+const CheckerIcon = () => (
+    <svg viewBox="0 0 16 16" aria-hidden>
+        <rect
+            x=".7"
+            y=".7"
+            width="14.6"
+            height="14.6"
+            rx="2.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+        />
+        <path
+            d="M2.5 1H8v7H1V2.500A1.500 1.500 0 0 1 2.500 1zM8 8h7v5.500A1.500 1.500 0 0 1 13.500 15H8z"
+            fill="currentColor"
+        />
+    </svg>
+);
+
+/** "Brush (B)" for a tooltip. */
+const withKey = (label: string, key?: string) => (key ? `${label} (${key})` : label);
 
 function PreviewToolbar({
     fullWidth,
@@ -258,20 +298,21 @@ function PreviewToolbar({
 }
 
 function renderToolButtons<T extends string>(
-    options: ReadonlyArray<{ value: T; label: string; icon: React.ReactNode }>,
+    options: ReadonlyArray<{ value: T; label: string; icon: React.ReactNode; shortcut?: string }>,
     activeValue: T | null,
     testIdPrefix: string,
     disabled: boolean,
     onChange?: (value: T | null) => void
 ) {
-    return options.map(({ value, label, icon }) => {
+    return options.map(({ value, label, icon, shortcut }) => {
         const active = activeValue === value;
         return (
             <Button
                 key={value}
                 size="icon"
-                title={label}
+                title={withKey(label, shortcut)}
                 aria-label={label}
+                aria-keyshortcuts={shortcut}
                 aria-pressed={active}
                 data-testid={`${testIdPrefix}-${value}`}
                 disabled={disabled}
@@ -284,6 +325,8 @@ function renderToolButtons<T extends string>(
     });
 }
 
+/** Written the same in every language. */
+const PIXEL_UNIT = 'px';
 interface ViewMenuOption<T extends string> {
     value: T;
     label: string;
@@ -374,14 +417,12 @@ function PixelSizeSlider({
     min,
     max,
     ariaLabel,
-    badge,
     onChange,
 }: {
     value: number;
     min: number;
     max: number;
     ariaLabel: string;
-    badge: string;
     onChange: (value: number) => void;
 }) {
     return (
@@ -395,8 +436,31 @@ function PixelSizeSlider({
                 aria-label={ariaLabel}
                 className="w-28 cursor-pointer"
             />
-            <div className="flex-shrink-0 text-xs text-muted-foreground tabular-nums whitespace-nowrap">
-                {badge}
+            <div className="relative shrink-0">
+                <NumberInput
+                    value={value}
+                    min={min}
+                    max={max}
+                    step={1}
+                    onChange={(event) => {
+                        const typed = Math.round(Number(event.target.value));
+                        // Below the minimum it is still being typed: 1 on the way to 12.
+                        if (typed >= min) onChange(Math.min(max, typed));
+                    }}
+                    onBlur={(event) => {
+                        const typed = Math.round(Number(event.target.value));
+                        if (typed >= 1 && typed < min) onChange(min);
+                    }}
+                    aria-label={`${ariaLabel} (${PIXEL_UNIT})`}
+                    className="h-8 w-16 pl-2 pr-7 text-sm tabular-nums"
+                    data-testid="touchup-size"
+                />
+                <span
+                    aria-hidden
+                    className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground"
+                >
+                    {PIXEL_UNIT}
+                </span>
             </div>
         </>
     );
@@ -414,9 +478,16 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     exportProgress,
     onUndo,
     onRedo,
+    undoName,
+    redoName,
+    historyRows,
+    onHistoryJump,
     onEnterCrop,
     onSaveCrop,
     onCancelCrop,
+    cropShape = 'free',
+    onCropShapeChange,
+    showCheckerboard = false,
     onToggleCheckerboard,
     onPickFile,
     pickFileDisabled = false,
@@ -506,23 +577,37 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
         value: TouchUpTool;
         label: string;
         icon: React.ReactNode;
+        shortcut: string;
     }> = [
-        { value: 'brush', label: t('previewActions.brush'), icon: <Brush className="w-4 h-4" /> },
+        {
+            value: 'brush',
+            label: t('previewActions.brush'),
+            icon: <Brush className="w-4 h-4" />,
+            shortcut: TOOL_KEYS.brush,
+        },
         {
             value: 'eraser',
             label: t('previewActions.eraser'),
             icon: <Eraser className="w-4 h-4" />,
+            shortcut: TOOL_KEYS.eraser,
         },
         {
             value: 'fill',
             label: t('previewActions.fill'),
             icon: <PaintBucket className="w-4 h-4" />,
+            shortcut: TOOL_KEYS.fill,
         },
-        { value: 'text', label: t('previewActions.text'), icon: <Type className="w-4 h-4" /> },
+        {
+            value: 'text',
+            label: t('previewActions.text'),
+            icon: <Type className="w-4 h-4" />,
+            shortcut: TOOL_KEYS.text,
+        },
         {
             value: 'picker',
             label: t('previewActions.pickColorFromImage'),
             icon: <Pipette className="w-4 h-4" />,
+            shortcut: TOOL_KEYS.picker,
         },
     ];
     const showImageTools = mode !== '2d' || hasImage;
@@ -630,7 +715,11 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                     <>
                         <Button
                             size="icon"
-                            title={t('previewActions.undo')}
+                            title={
+                                undoName
+                                    ? t('history.undoStep', { step: undoName })
+                                    : t('previewActions.undo')
+                            }
                             aria-label={t('previewActions.undo')}
                             disabled={isCropMode || !canUndo}
                             onClick={onUndo}
@@ -640,7 +729,11 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                         </Button>
                         <Button
                             size="icon"
-                            title={t('previewActions.redo')}
+                            title={
+                                redoName
+                                    ? t('history.redoStep', { step: redoName })
+                                    : t('previewActions.redo')
+                            }
                             aria-label={t('previewActions.redo')}
                             disabled={isCropMode || !canRedo}
                             onClick={onRedo}
@@ -648,6 +741,15 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                         >
                             <RotateCw className="w-4 h-4" />
                         </Button>
+                        {mode === '2d' && historyRows && onHistoryJump && (
+                            <HistoryMenu
+                                rows={historyRows}
+                                enabled={canUndo || canRedo}
+                                disabled={isCropMode}
+                                onJump={onHistoryJump}
+                                className={TOOL_BTN}
+                            />
+                        )}
                     </>
                 ),
             ],
@@ -668,42 +770,20 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
         [
             [
                 'crop',
-                mode === '2d' &&
-                    hasImage &&
-                    (!isCropMode ? (
-                        <Button
-                            size="icon"
-                            title={t('previewActions.crop')}
-                            aria-label={t('previewActions.crop')}
-                            disabled={!imageAvailable}
-                            onClick={onEnterCrop}
-                            className={TOOL_BTN}
-                        >
-                            <Crop className="w-4 h-4" />
-                        </Button>
-                    ) : (
-                        <>
-                            <Button
-                                size="icon"
-                                title={t('previewActions.saveCrop')}
-                                aria-label={t('previewActions.saveCrop')}
-                                disabled={!hasValidCropSelection}
-                                onClick={onSaveCrop}
-                                className={TOOL_BTN_ACTIVE}
-                            >
-                                <Check className="w-4 h-4" aria-hidden />
-                            </Button>
-                            <Button
-                                size="icon"
-                                title={t('previewActions.cancelCrop')}
-                                aria-label={t('previewActions.cancelCrop')}
-                                onClick={onCancelCrop}
-                                className={TOOL_BTN}
-                            >
-                                <X className="w-4 h-4" />
-                            </Button>
-                        </>
-                    )),
+                mode === '2d' && hasImage && (
+                    <Button
+                        size="icon"
+                        title={withKey(t('previewActions.crop'), TOOL_KEYS.crop)}
+                        aria-label={t('previewActions.crop')}
+                        aria-keyshortcuts={TOOL_KEYS.crop}
+                        aria-pressed={isCropMode}
+                        disabled={!imageAvailable && !isCropMode}
+                        onClick={isCropMode ? onCancelCrop : onEnterCrop}
+                        className={isCropMode ? TOOL_BTN_ACTIVE : TOOL_BTN}
+                    >
+                        <Crop className="w-4 h-4" />
+                    </Button>
+                ),
             ],
             [
                 'shape-edge',
@@ -845,10 +925,11 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                         size="icon"
                         title={t('previewActions.toggleCheckerboard')}
                         aria-label={t('previewActions.toggleCheckerboard')}
+                        aria-pressed={showCheckerboard}
                         onClick={onToggleCheckerboard}
-                        className={TOOL_BTN}
+                        className={showCheckerboard ? TOOL_BTN_ON : TOOL_BTN}
                     >
-                        <Grid3x3 className="w-4 h-4" />
+                        <CheckerIcon />
                     </Button>
                 ),
             ],
@@ -866,7 +947,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                         disabled={pickFileDisabled}
                         className={TOOL_BTN}
                     >
-                        <Upload className="w-4 h-4" />
+                        <ImageIcon className="w-4 h-4" />
                     </Button>
                 ),
             ],
@@ -895,7 +976,18 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
 
     // On phones, only the toolbar stays above the image. Let the options take up their
     // own space after the canvas so even a wrapped panel can scroll with the page.
-    const edgeOptions = showShapeEdgeTools && shapeEdgeTool && shapeEdgeOptions;
+    const toolPanel =
+        mode === '2d' && hasImage && isCropMode ? (
+            <CropToolOptions
+                shape={cropShape}
+                onShapeChange={(shape) => onCropShapeChange?.(shape)}
+                canApply={hasValidCropSelection}
+                onCancel={onCancelCrop}
+                onApply={() => void onSaveCrop()}
+            />
+        ) : (
+            showShapeEdgeTools && shapeEdgeTool && shapeEdgeOptions
+        );
     return (
         <div
             className={cn(
@@ -903,7 +995,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                     ? 'relative z-40 ml-auto flex flex-wrap justify-end gap-2'
                     : 'absolute top-4 right-4 max-w-[calc(100%-2rem)] flex flex-wrap justify-end gap-2 z-40',
                 mode === '2d' && 'max-sm:inset-x-0 max-sm:top-0 max-sm:max-w-none',
-                !!edgeOptions && 'max-sm:contents'
+                !!toolPanel && 'max-sm:contents'
             )}
             inert={inert}
             data-covers-model={mode === '3d' || undefined}
@@ -911,7 +1003,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
             {toolbarGroups.length > 0 && (
                 <PreviewToolbar
                     fullWidth={placement === 'overlay' && mode === '2d'}
-                    aboveCanvas={!!edgeOptions}
+                    aboveCanvas={!!toolPanel}
                 >
                     {toolbarGroups.map((group, index) => (
                         <React.Fragment key={group[0][0]}>
@@ -931,7 +1023,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                     ))}
                 </PreviewToolbar>
             )}
-            {edgeOptions && <div className="w-full flex justify-end">{edgeOptions}</div>}
+            {toolPanel && <div className="w-full flex justify-end">{toolPanel}</div>}
             {showTouchUpTools && touchUpTool && imageAvailable && (
                 <div className="@container flex w-full min-w-0 justify-end max-sm:px-2">
                     <div
@@ -995,22 +1087,18 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                             onTouchUpBrushSizeChange && (
                                 <PixelSizeSlider
                                     value={touchUpBrushSize}
-                                    min={1}
-                                    max={64}
+                                    min={BRUSH_SIZE.min}
+                                    max={BRUSH_SIZE.max}
                                     ariaLabel={t('previewActions.brushSize')}
-                                    badge={t('previewActions.pixelSize', {
-                                        size: touchUpBrushSize,
-                                    })}
                                     onChange={onTouchUpBrushSizeChange}
                                 />
                             )}
                         {touchUpTool === 'text' && onTouchUpTextSizeChange && (
                             <PixelSizeSlider
                                 value={touchUpTextSize}
-                                min={6}
-                                max={128}
+                                min={TEXT_SIZE.min}
+                                max={TEXT_SIZE.max}
                                 ariaLabel={t('previewActions.textSize')}
-                                badge={t('previewActions.pixelSize', { size: touchUpTextSize })}
                                 onChange={onTouchUpTextSizeChange}
                             />
                         )}

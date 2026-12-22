@@ -619,7 +619,7 @@ for (const operation of ['bake', 'crop'] as const) {
             await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
         } else {
             await page.getByRole('button', { name: 'Crop', exact: true }).click();
-            await page.getByRole('button', { name: 'Save crop', exact: true }).click();
+            await page.getByRole('button', { name: 'Apply crop', exact: true }).click();
         }
         await expect.poll(() => heldDecodeCount(page)).toBe(2);
         await releaseHeldDecodes(page);

@@ -119,8 +119,6 @@ export interface CanvasToolPreview {
     canvas: HTMLCanvasElement;
     offsetX: number;
     offsetY: number;
-    /** Short note shown over the canvas, such as "Border preview — Apply to keep". */
-    caption: string;
 }
 
 /**

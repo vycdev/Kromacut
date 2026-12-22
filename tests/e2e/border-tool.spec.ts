@@ -31,9 +31,8 @@ test('@smoke Border previews on the canvas and applies in one Undo step', async 
     await expect(options(page).getByTestId('border-tool-status')).toHaveText(
         /^Changes [\d,]+ px\.$/
     );
-    await expect(page.getByTestId('swatch-canvas-caption')).toHaveText(
-        'Border preview — Apply to keep'
-    );
+    // The open panel says enough; no caption repeats it on the canvas.
+    await expect(page.getByTestId('swatch-canvas-caption')).toHaveCount(0);
     // The preview leaves the image itself alone.
     expect(await swatchTitles(page)).toEqual(before);
 

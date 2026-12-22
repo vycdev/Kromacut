@@ -258,6 +258,35 @@ export function useProjectHistory({
     }, [prepareStep, redo]);
 
     /**
+     * Goes `offset` steps through history at once: negative undoes, positive redoes. Steps on the
+     * way that are still waiting are rebuilt first, as single Undo and Redo steps would do.
+     */
+    const jump = useCallback(
+        async (offset: number) => {
+            if (!offset || replayingRef.current) return;
+            const side = offset < 0 ? 'past' : 'future';
+            let target = latest.current[side].at(-Math.abs(offset));
+            while (target) {
+                const list = latest.current[side];
+                const index = list.lastIndexOf(target);
+                if (index < 0) return;
+                // The newest one first: rebuilding it rebuilds the waiting steps before it too.
+                const waiting = list.slice(index).filter(isPendingStep);
+                const next = offset < 0 ? waiting.at(-1) : waiting[0];
+                if (!next) {
+                    (offset < 0 ? undo : redo)(list.length - index);
+                    return;
+                }
+                const { rebuilt, removed } = await rebuild(next);
+                // A step that is gone can't be reached; the notice about it is already up.
+                if (removed.has(target) || rebuilt.size + removed.size === 0) return;
+                target = rebuilt.get(target) ?? target;
+            }
+        },
+        [rebuild, undo, redo]
+    );
+
+    /**
      * Call before Remove image. The redo steps rebuilt from the removed image lose their source,
      * so they are dropped; redo steps saved whole, and the steps built from those, stay.
      */
@@ -475,6 +504,7 @@ export function useProjectHistory({
     return {
         undo: undoStep,
         redo: redoStep,
+        jump,
         replayProgress: progress,
         replayingRef,
         notice,
