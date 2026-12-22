@@ -35,7 +35,7 @@ test('@smoke Image colors sort by share or hue, switch to a list, and remember b
         .getByTitle(/^#0000ff /)
         .hover();
     await expect(page.getByTestId('swatch-readout')).toHaveText(
-        '#0000ff · 30% of nontransparent pixels · 120 px'
+        '#0000ff · Blue · 30% of nontransparent pixels · 120 px'
     );
 
     await hue.click();
@@ -51,7 +51,7 @@ test('@smoke Image colors sort by share or hue, switch to a list, and remember b
     await expect
         .poll(() => order(page, 'swatch-list'))
         .toEqual(['#0000ff', '#00ff00', '#ffffff', '#ff0000']);
-    await expect(list.getByRole('button').first()).toContainText('30%');
+    await expect(list.getByRole('button').first()).toContainText('#0000ffBlue30%');
     await expect(list.getByRole('button').last()).toContainText('50%');
 
     // Both choices survive a reload, for the next image too.

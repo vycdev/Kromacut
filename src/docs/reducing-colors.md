@@ -86,7 +86,7 @@ Edit, Clone, Export and Delete act on one palette, so they are available while e
 
 Image colors describes the underlying image, not live unbaked adjustments. Its badge excludes fully transparent pixels. Tooltips show hex, alpha, and pixel count. Different alpha values can create separate entries with the same RGB. Very colorful images have a bounded displayed list rather than every photographic color.
 
-Colors are listed **Most used** first. The bar under each swatch compares its pixel count with the most used color on a square-root scale, so rarely used colors stay visible. Hovering over or focusing a swatch shows its hex, its percentage of the nontransparent pixels, and its pixel count below the colors. **Hue** groups colors by hue instead. The list button shows a compact list with each color's hex, bar, and percentage. Both choices are remembered.
+Colors are listed **Most used** first. The bar under each swatch compares its pixel count with the most used color on a square-root scale, so rarely used colors stay visible. Hovering over or focusing a swatch shows its hex, a plain color name such as Olive, its percentage of the nontransparent pixels, and its pixel count below the colors. **Hue** groups colors by hue instead. The list button shows a compact list with each color's hex, name, bar, and percentage; above 256 colors it leaves out the names. Both choices are remembered.
 
 Hovering over, focusing, or opening a swatch dims every other color on the image, so you can see where that color is used. **Pick from image** turns the pointer into an eyedropper: click a pixel to open its color. Press Escape to stop picking.
 

@@ -24,6 +24,10 @@ test('common filament colors get the name a person would use', () => {
         '#0a2989': 'navy',
         '#00ae42': 'green',
         '#fff': 'white',
+        // Muted photo colors that sit near olive.
+        '#534936': 'darkBrown',
+        '#475e14': 'darkGreen',
+        '#67832b': 'green',
     };
     for (const [hex, key] of Object.entries(expected)) assert.equal(colorNameKey(hex), key, hex);
     assert.equal(colorNameKey('not a color'), null);
