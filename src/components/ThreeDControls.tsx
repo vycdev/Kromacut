@@ -868,11 +868,11 @@ export default function ThreeDControls({
                           autoPaintMaxHeight={autoPaintMaxHeight}
                           filaments={filaments}
                           imageSwatches={printableSwatches}
-                          image={printableFeatureSimulation}
                           addFilamentWithProps={addFilamentWithProps}
                           onOpenPaletteProof={openPaletteProof}
                           predictionBasis={predictionBasis}
                           onEnableEnhancedMatching={() => actions.setEnhancedColorMatch(true)}
+                          image={printableFeatureSimulation}
                           openSections={resultsOpenSections}
                           onOpenSectionsChange={setResultsOpenSections}
                       />

@@ -9,6 +9,13 @@ const MAX_SIDE = 1200;
 /** Images up to this size keep hard pixel edges when they are enlarged. */
 const PIXEL_ART_SIDE = 400;
 
+/** Lets a color row unfold into a picture of where its color is. */
+export interface RowSpotlight {
+    image: PixelImage;
+    open: boolean;
+    onToggle: () => void;
+}
+
 export function ColorSpotlightToggle({
     hex,
     open,

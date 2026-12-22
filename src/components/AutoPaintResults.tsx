@@ -16,7 +16,7 @@ import {
     TrendingUp,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { ColorSpotlight, ColorSpotlightToggle } from './ColorSpotlight';
+import { ColorSpotlight, ColorSpotlightToggle, type RowSpotlight } from './ColorSpotlight';
 import { cn } from '@/lib/utils';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import type { AutoPaintResult, TransitionZone } from '../lib/autoPaint';
@@ -42,7 +42,6 @@ import {
 import { SEGMENT_GROUP, segmentClass } from '@/components/ui/segmented';
 import { PREVIEW_PANE_IDS, RESULTS_SEPARATION_ID } from '../lib/previewPane';
 import { scrollToTopWithin } from '../lib/scrollWithin';
-import type { PixelImage } from '../lib/colorSpotlight';
 import { useNextBestColorWorker } from '../hooks/useNextBestColorWorker';
 import type {
     AppearanceEffectiveOpticsModelV1,
@@ -60,8 +59,6 @@ interface AutoPaintResultsProps {
     autoPaintMaxHeight?: number;
     filaments: Filament[];
     imageSwatches: Array<{ hex: string; count?: number }>;
-    /** The image as it will print, for showing where a color is. */
-    image?: PixelImage;
     addFilamentWithProps: (props: { color: string; td: number; name: string }) => void;
     onOpenPaletteProof: () => void;
     /**
@@ -71,6 +68,8 @@ interface AutoPaintResultsProps {
     predictionBasis: ResultPredictionBasis;
     /** Turns on Enhanced color matching, so the build prints these matches. */
     onEnableEnhancedMatching: () => void;
+    /** The image as it will print, for showing where a color is. */
+    image?: RowSpotlight['image'];
     /** Open state of the collapsible sections, kept by the parent across recomputes. */
     openSections: ResultOpenSections;
     onOpenSectionsChange: (sections: ResultOpenSections) => void;
@@ -90,6 +89,16 @@ function nextSuggestionName(filaments: readonly Filament[]): string {
     const next = (used.length > 0 ? Math.max(...used) : 0) + 1;
     return `Kromacut-Suggestion-${String(next).padStart(2, '0')}`;
 }
+
+/** The whole row can be clicked; the arrow button serves the keyboard and screen readers. */
+const spotlightRowProps = (spotlight?: RowSpotlight) =>
+    spotlight && {
+        onClick: () => {
+            // Selecting the hex to copy it is not a click on the row.
+            if (window.getSelection()?.isCollapsed !== false) spotlight.onToggle();
+        },
+    };
+const SPOTLIGHT_ROW = 'cursor-pointer transition-colors hover:bg-muted/50';
 
 const METHOD_ICONS: Record<
     AppearancePredictionMethod,
@@ -754,23 +763,6 @@ function NextFilamentSuggestion({
     );
 }
 
-/** Lets a color row unfold into a picture of where its color is. */
-interface RowSpotlight {
-    image: PixelImage;
-    open: boolean;
-    onToggle: () => void;
-}
-
-/** The whole row can be clicked; the arrow button serves the keyboard and screen readers. */
-const spotlightRowProps = (spotlight?: RowSpotlight) =>
-    spotlight && {
-        onClick: () => {
-            // Selecting the hex to copy it is not a click on the row.
-            if (window.getSelection()?.isCollapsed !== false) spotlight.onToggle();
-        },
-    };
-const SPOTLIGHT_ROW = 'cursor-pointer transition-colors hover:bg-muted/50';
-
 function ColorRow({
     color,
     isWorst,
@@ -1026,11 +1018,11 @@ export default function AutoPaintResults({
     autoPaintMaxHeight,
     filaments,
     imageSwatches,
-    image,
     addFilamentWithProps,
     onOpenPaletteProof,
     predictionBasis,
     onEnableEnhancedMatching,
+    image,
     openSections,
     onOpenSectionsChange,
 }: AutoPaintResultsProps) {
@@ -1071,6 +1063,13 @@ export default function AutoPaintResults({
                       }`
                   ),
               });
+    const [spotlightHex, setSpotlightHex] = React.useState<string | null>(null);
+    const spotlightFor = (hex: string): RowSpotlight | undefined =>
+        image && {
+            image,
+            open: spotlightHex === hex,
+            onToggle: () => setSpotlightHex((shown) => (shown === hex ? null : hex)),
+        };
     const [colorSort, setColorSort] = React.useState<ResultsColorSort>(loadResultsColorSort);
     const sortedColors = React.useMemo(
         () =>
@@ -1079,13 +1078,6 @@ export default function AutoPaintResults({
                 : summary.colors,
         [summary.colors, colorSort]
     );
-    const [spotlightHex, setSpotlightHex] = React.useState<string | null>(null);
-    const spotlightFor = (hex: string): RowSpotlight | undefined =>
-        image && {
-            image,
-            open: spotlightHex === hex,
-            onToggle: () => setSpotlightHex((shown) => (shown === hex ? null : hex)),
-        };
     const evidenceSentence =
         knownMethodCount === 0
             ? null
