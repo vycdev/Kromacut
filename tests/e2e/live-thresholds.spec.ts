@@ -235,7 +235,7 @@ test('@smoke the editor reads pending adjustments and takes a saved palette', as
     await original.click();
 
     await dialog.getByRole('combobox', { name: 'Saved / brand palettes' }).click();
-    await page.getByRole('option', { name: '4', exact: true }).click();
+    await page.getByRole('option', { name: 'Primary (4)', exact: true }).click();
     const count = dialog.getByRole('spinbutton', { name: 'Number of colors' });
     await expect(count).toHaveValue('4');
     await expect(dialog.getByTestId('threshold-marker')).toHaveCount(3);

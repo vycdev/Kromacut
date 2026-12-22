@@ -1,4 +1,4 @@
-export type SliderGroup = 'light' | 'color' | 'detail';
+type SliderGroup = 'light' | 'color' | 'detail';
 
 export type SliderDef = {
     key: string;

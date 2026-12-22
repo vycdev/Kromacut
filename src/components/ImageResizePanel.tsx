@@ -140,6 +140,8 @@ export const ImageResizePanel: React.FC<Props> = ({
         setWorking(true);
         try {
             await onApply({ width: chosen.width, height: chosen.height }, mode);
+            // Undo brings the old size back; it starts at 100% again too.
+            setTarget(null);
         } finally {
             setWorking(false);
         }

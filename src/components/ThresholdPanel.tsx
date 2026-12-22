@@ -410,7 +410,7 @@ export default function ThresholdPanel({
                                     <SelectContent>
                                         {choosablePalettes.map((p) => (
                                             <SelectItem key={p.id} value={p.id}>
-                                                {paletteDisplayName(p, t)}
+                                                {paletteDisplayName(p, t)} ({p.colors.length})
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
