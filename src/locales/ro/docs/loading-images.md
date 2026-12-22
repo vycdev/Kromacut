@@ -43,7 +43,7 @@ Decupează marginile nedorite înainte de reducerea culorilor, ca să nu concure
 
 ### Redimensionarea imaginii
 
-**Scară** variază de la **1% la 100%**, implicit **50%**. **Curent** și **După redimensionare** arată dimensiunile înainte de confirmare. Apasă **Aplică** pentru micșorare. 100%, sau o valoare care se rotunjește la aceleași dimensiuni, nu face nimic. Săgeata de resetare resetează procentul, nu imaginea.
+**Scară** variază de la **1% la 100%** și pornește de la **100%**, care nu schimbă nimic. Poți introduce și o **Lățime** sau o **Înălțime** în pixeli; cealaltă latură se adaptează. Linia de deasupra butonului **Aplică** arată dimensiunea înainte și după. Apasă **Aplică** pentru micșorare. Săgeata de resetare revine la 100%, nu restabilește imaginea.
 
 Alege cum se combină pixelii. **Fin**, opțiunea implicită, amestecă pixelii vecini. Se potrivește fotografiilor, dar poate introduce culori amestecate pe margini și transparență parțială, așa că redimensionează înainte de cuantizare sau redu din nou culorile după aceea. **Clar** dă fiecărui pixel nou cea mai frecventă culoare exactă din zona pe care o acoperă, deci nu adaugă niciodată o culoare. Folosește-l pentru imagini cu culorile deja reduse; fotografiile ies mai zimțate. Kromacut ține minte alegerea pe acest dispozitiv, iar ambele metode funcționează la fel în orice browser. Aplicările repetate redimensionează imaginea deja redimensionată: două aplicări de 50% păstrează 25% din lățimea și înălțimea originale. Folosește Anulează pentru a recupera detaliile, nu încerca să mărești imaginea aici.
 

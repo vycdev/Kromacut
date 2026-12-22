@@ -43,7 +43,7 @@ Elimina margini inutili prima di ridurre colori, affinché non competano col sog
 
 ### Ridimensionare l’immagine
 
-**Scala** va da **1% a 100%**, predefinito **50%**. **Attuale** e **Dopo il ridimensionamento** mostrano le dimensioni prima di confermare. **Applica** riduce. 100%, o valori arrotondati alle stesse dimensioni, non cambiano nulla. La freccia ripristina la percentuale, non l’immagine.
+**Scala** va da **1% a 100%** e parte da **100%**, che non cambia nulla. Puoi anche digitare **Larghezza** o **Altezza** in pixel: l’altro lato si adegua. La riga sopra **Applica** mostra le dimensioni prima e dopo. **Applica** riduce. La freccia torna a 100%, non ripristina l’immagine.
 
 Scegli come combinare i pixel. **Morbido**, il predefinito, fonde i pixel vicini. È adatto alle foto, ma può introdurre colori misti sui bordi e trasparenza parziale: ridimensiona prima della quantizzazione o riduci di nuovo dopo. **Nitido** dà a ogni nuovo pixel il colore esatto più frequente nell’area che copre, quindi non aggiunge mai colori. Usalo su immagini con colori già ridotti; le foto risultano più seghettate. Kromacut ricorda la scelta su questo dispositivo, ed entrambi funzionano allo stesso modo in ogni browser. Due applicazioni al 50% lasciano il 25% di larghezza e altezza originali perché ogni volta si lavora sul risultato precedente. Usa Annulla per recuperare dettagli, invece di tentare un ingrandimento qui.
 

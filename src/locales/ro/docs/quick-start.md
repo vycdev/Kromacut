@@ -27,7 +27,7 @@ Dacă imaginea este mult mai mare decât detaliile pe care vrei să le imprimi, 
 
 ## Redu culorile
 
-În **Setări de cuantizare**:
+În **Redu culorile**:
 
 1. Lasă **Paletă** pe **Auto**, dacă nu ai deja în vedere o anumită paletă.
 2. Începe cu **Număr de culori** la **16**. Micșorează-l pentru mai puține regiuni de culoare sursă sau mărește-l dacă previzualizarea are nevoie de mai multe detalii. În colorarea automată, acest număr nu reprezintă numărul de role sau de schimbări.

@@ -68,8 +68,8 @@ Paletas integradas são só de leitura; clone uma para personalizar. Uma paleta 
 
 | Controlo | O que fazer |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Criar paleta | Dê nome e adicione pelo menos uma cor válida ativada. Fica como a única paleta marcada. |
-| Editar paleta selecionada | Altera a paleta, não os píxeis atuais. Aplique quantização depois. |
+| Criar paleta | Dê nome e adicione pelo menos uma cor válida ativada. Fica como a única paleta marcada. **Da imagem** adiciona as cores de uma imagem com até 256 cores, primeiro as mais usadas. |
+| Editar paleta | Altera a paleta, não os píxeis atuais. Aplique quantização depois. |
 | Adicionar | Acrescenta seletor, hexadecimal e nome opcional. Use `#RGB` ou `#RRGGBB`; linhas inválidas são omitidas ao guardar. |
 | Nome opcional | Identifica a cor, por exemplo com a bobina. Não altera a correspondência. |
 | Ícone de olho | Desativa sem apagar. Tem de restar uma cor válida ativada. |
@@ -77,10 +77,10 @@ Paletas integradas são só de leitura; clone uma para personalizar. Uma paleta 
 | Clonar | Copia uma paleta diferente de Auto para uma personalizada editável, preservando nomes e estados desativados. |
 | Importar | **De um ficheiro…** lê `.kpal` e informa entradas importadas, substituídas, duplicadas ou renomeadas. Marca apenas a primeira importada quando aplicável. **Paletas da comunidade…** transfere uma paleta de fabricante. |
 | Exportar | Guarda a paleta personalizada em `.kpal`, com nomes e cores desativadas. Clone as integradas antes de exportar uma cópia editável. |
-| Eliminar paleta selecionada | Remove a paleta guardada e desmarca-a; sem outra marcada, Paleta regressa a Auto. Não apaga píxeis. |
+| Eliminar paleta | Remove a paleta guardada e desmarca-a; sem outra marcada, Paleta regressa a Auto. Não apaga píxeis. |
 | Guardar / Cancelar | Confirma ou descarta o rascunho do editor. |
 
-Editar, Clonar, Exportar e Eliminar atuam sobre uma só paleta, por isso estão disponíveis enquanto houver exatamente uma paleta marcada. **As minhas bobinas (5/8)** significa cinco cores ativadas em oito entradas. Só as ativadas participam. As paletas e quais estão marcadas guardam-se localmente; exporte cópias antes de limpar dados. São distintas dos [perfis de filamentos](settings-and-controls#filament-profile-files).
+Editar, Clonar, Exportar e Eliminar atuam sobre uma só paleta, por isso estão disponíveis enquanto houver exatamente uma paleta marcada. Editar, Exportar e Eliminar estão no menu **⋯**. **As minhas bobinas (5/8)** significa cinco cores ativadas em oito entradas. Só as ativadas participam. As paletas e quais estão marcadas guardam-se localmente; exporte cópias antes de limpar dados. São distintas dos [perfis de filamentos](settings-and-controls#filament-profile-files).
 
 ## Cores da imagem
 
@@ -118,7 +118,7 @@ As cores de referência são amostras sRGB aproximadas das cartas de cores das m
 
 ## Limiares de brilho em direto
 
-Em **Cores da imagem**, o cartão **Limiares de cor** tem **Editar limiares**, que associa o brilho da imagem a 2–64 cores. Se a imagem já tiver 8 cores ou menos, o editor começa com essas cores, da mais escura para a mais clara. As imagens ainda não reduzidas começam com preto, cinzento e branco.
+No cartão **Ferramentas**, abaixo de **Cores da imagem**, abra **Limiares de cor** para associar o brilho da imagem a 2–64 cores. Se a imagem já tiver 8 cores ou menos, o editor começa com essas cores, da mais escura para a mais clara. As imagens ainda não reduzidas começam com preto, cinzento e branco.
 
 Arraste os triângulos de duas cores, mova o triângulo selecionado com as teclas de seta ou introduza limites de 1 a 255. Um píxel exatamente num limite fica na banda mais clara. Defina cada cor com a respetiva amostra ou campo hexadecimal, ou escolha uma paleta em **Paletas guardadas / de marca** para usar as cores da mais escura para a mais clara. Aumentar o **Número de cores** mantém as suas cores e mistura novas entre elas. Diminuí-lo mantém a cor mais clara e remove as cores imediatamente abaixo dela. Alterar o número, ou escolher uma paleta com outro número de cores, volta a distribuir os limites uniformemente. Um número escrito aplica-se quando prime Enter ou sai do campo; as setas do campo aplicam-no de imediato. **Distribuir limiares uniformemente** repõe os limites, e sempre que o editor abre eles começam uniformemente espaçados.
 

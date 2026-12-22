@@ -30,7 +30,7 @@
         "mergeSmallColors": "小さな色を統合しています",
         "mergeNarrowRegions": "細い領域を統合しています",
         "addBorder": "縁取りを追加しています",
-        "quantize": "減色中",
+        "quantize": "色数を減らしています",
         "processing": "処理中",
         "processImage": "画像を処理中",
         "workspace": "3D ワークスペースを準備中",

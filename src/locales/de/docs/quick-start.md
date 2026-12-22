@@ -27,7 +27,7 @@ Ist das Bild deutlich größer als die Details, die du drucken möchtest, verkle
 
 ## Farben reduzieren
 
-Im Bereich **Farbquantisierung**:
+Im Bereich **Farben reduzieren**:
 
 1. Lass **Palette** auf **Automatisch**, sofern du noch keine bestimmte Palette verwenden möchtest.
 2. Beginne mit **Anzahl der Farben: 16**. Ein niedrigerer Wert erzeugt weniger Ausgangsfarbbereiche, ein höherer erhält mehr Details in der Vorschau. Bei der Autofärbung ist dies nicht die Anzahl der Spulen oder Wechsel.

@@ -27,7 +27,7 @@ Se l’immagine è molto più grande del dettaglio da stampare, usa **Ridimensio
 
 ## Ridurre i colori
 
-In **Impostazioni di quantizzazione**:
+In **Riduci i colori**:
 
 1. Lascia **Tavolozza** su **Automatico**, salvo che tu abbia una tavolozza specifica.
 2. Parti da **Numero di colori** a **16**. Riducilo per meno regioni sorgente o aumentalo se manca dettaglio. Nella pittura automatica non è il numero di bobine o cambi.
@@ -40,7 +40,7 @@ Esamina **Colori dell’immagine**. Passa sopra un campione per vedere dove è u
 
 Se rimangono puntini isolati, usa **Rimuovi dithering** come passaggio di pulizia. È utile perché singoli pixel dispersi possono diventare singoli pezzetti di geometria 3D.
 
-Parti dai valori predefiniti di **Peso** e **Passaggi**, poi **Applica**. Aumenta i passaggi solo se dopo uno restano troppi pixel isolati.
+Parti dai valori predefiniti di **Intensità** e **Passaggi**, poi **Applica**. Aumenta i passaggi solo se dopo uno restano troppi pixel isolati.
 
 Per verificare se linee sottili e piccole zone sono abbastanza larghe da stampare, apri l’**Anteprima per dimensione dell'ugello**. Lì **Unisci zone strette** assegna un colore vicino alle zone troppo strette per la larghezza di linea. Vedi [Anteprima per dimensione dell'ugello](dedithering-cleanup#nozzle-size-preview).
 

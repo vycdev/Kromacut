@@ -11,7 +11,7 @@ Commencez ici lorsqu’un résultat paraît incorrect ou qu’une commande est d
 
 ## La peinture automatique est lente sur une petite photo
 
-Une petite photo non quantifiée peut contenir des milliers de couleurs distinctes, évaluées pour de nombreuses piles. Réduisez les couleurs dans **2D → Paramètres de quantification → Appliquer** (commencez par 16–32), désactivez les répétitions ou choisissez **Rapide / Compact**. À partir de 1 024 couleurs cibles, la correspondance améliorée affiche des conseils et attend **Lancer la peinture automatique**. Pendant la recherche, **Annuler la peinture automatique** permet de l’arrêter ; relancez-la ou modifiez les réglages. Le pourcentage ne donne pas de durée restante. Voir [Peinture automatique](auto-paint).
+Une petite photo non quantifiée peut contenir des milliers de couleurs distinctes, évaluées pour de nombreuses piles. Réduisez les couleurs dans **2D → Réduire les couleurs → Appliquer** (commencez par 16–32), désactivez les répétitions ou choisissez **Rapide / Compact**. À partir de 1 024 couleurs cibles, la correspondance améliorée affiche des conseils et attend **Lancer la peinture automatique**. Pendant la recherche, **Annuler la peinture automatique** permet de l’arrêter ; relancez-la ou modifiez les réglages. Le pourcentage ne donne pas de durée restante. Voir [Peinture automatique](auto-paint).
 
 ## Une Image Ne S’Ouvre Pas
 
@@ -31,7 +31,7 @@ Les paramètres 3D ne sont appliqués que lorsque vous cliquez sur **Générer l
 
 ## Les instructions de changement sont désactivées
 
-En mode Manuel, les images de plus de 64 couleurs désactivent les instructions de changement. Retournez en **2D**, utilisez les **Paramètres de quantification** et réduisez l’image à 64 couleurs ou moins. La peinture à plat n’a volontairement pas de séquence de changements manuels, car chaque couche peut contenir plusieurs filaments.
+En mode Manuel, les images de plus de 64 couleurs désactivent les instructions de changement. Retournez en **2D**, utilisez **Réduire les couleurs** et réduisez l’image à 64 couleurs ou moins. La peinture à plat n’a volontairement pas de séquence de changements manuels, car chaque couche peut contenir plusieurs filaments.
 
 ## Le modèle est trop haut
 
@@ -101,7 +101,7 @@ Pour le 3MF, vérifiez les affectations de matériaux ou de filaments dans le lo
 
 Le STL ne contient aucune affectation de couleur de filament. Utilisez les **Instructions d’impression** pour les changements.
 
-La vue Simulées de peinture automatique montre des mélanges estimés ; les logiciels de découpe affichent généralement les couleurs des filaments physiques. Passez Kromacut en **Physiques** pour vérifier les affectations, puis contrôlez l’association réelle des bobines. Aucune des deux vues ne prouve la couleur finale imprimée.
+La vue **Couleurs mélangées** de la peinture automatique montre des mélanges estimés ; les logiciels de découpe affichent généralement les couleurs des filaments physiques. Passez Kromacut en **Couleurs des filaments** pour vérifier les affectations, puis contrôlez l’association réelle des bobines. Aucune des deux vues ne prouve la couleur finale imprimée.
 
 ## Le logiciel de découpe ne s’ouvre pas
 

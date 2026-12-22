@@ -42,7 +42,7 @@ Deschide meniul de descărcare 3D și alege:
 
 Exportul 3MF păstrează, când este posibil, culorile filamentelor fizice din colorarea automată. Verifică totuși atribuirile din slicer înainte de imprimare.
 
-O previzualizare de colorare automată poate arăta zeci de culori amestecate produse din doar câteva role reale. 3MF atribuie aceste filamente reale straturilor fizice, nu câte un material pentru fiecare amestec prezis. Vederea obișnuită a culorilor filamentelor din slicer poate deci arăta diferit de vederea **Simulate** din Kromacut, fără ca atribuirile materialelor să fie greșite. Compară cu culorile **Fizice** când verifici atribuirile.
+O previzualizare de colorare automată poate arăta zeci de culori amestecate produse din doar câteva role reale. 3MF atribuie aceste filamente reale straturilor fizice, nu câte un material pentru fiecare amestec prezis. Vederea obișnuită a culorilor filamentelor din slicer poate deci arăta diferit de vederea **Culori amestecate** din Kromacut, fără ca atribuirile materialelor să fie greșite. Compară cu **Culorile filamentelor** când verifici atribuirile.
 
 STL nu conține culori de filament sau atribuiri automate de role. Folosește planul de schimbări copiat cu comenzile de schimbare a culorii din slicer. Un 3MF este tot un model, nu G-code gata de rulare: alege imprimanta, duza, profilurile de filament, temperaturile și vitezele proprii, apoi feliază-l. Un model foarte detaliat, cum ar fi o fotografie mare cu multe culori, poate fi prea detaliat pentru STL; descarcă 3MF în schimb.
 

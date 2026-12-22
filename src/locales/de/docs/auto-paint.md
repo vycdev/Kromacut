@@ -15,7 +15,7 @@ Solange noch keine Filamente vorhanden sind, wähle **Community-Profile durchsuc
 
 ## Große Paletten und Abbrechen
 
-Die Suchzeit hängt von der Anzahl verschiedener Zielfarben ab, nicht nur von den Bildmaßen. Ab 1.024 Zielfarben zeigt der erweiterte Farbabgleich Hinweise und wartet auf **Autofärbung starten**. Bei Fotos zuerst **2D → Farbquantisierung → Anwenden** mit 16–32 Farben versuchen. **Gesamtlimit für Wiederholungen** ausschalten oder **Schnell** und **Kompakt** wählen reduziert ebenfalls den Suchaufwand; diese Optionen können das Ergebnis ändern. Die Abkürzung setzt alle drei Optionen und wartet weiterhin auf den Start. Farben werden nicht automatisch reduziert. Der Schwellenwert ist ein Hinweis aus Messungen mit ausgewogener Suche und Wiederholungen, keine Zeitgrenze; kleinere Paletten können bei tieferer Suche oder mehr Filamenten ebenfalls langsam sein.
+Die Suchzeit hängt von der Anzahl verschiedener Zielfarben ab, nicht nur von den Bildmaßen. Ab 1.024 Zielfarben zeigt der erweiterte Farbabgleich Hinweise und wartet auf **Autofärbung starten**. Bei Fotos zuerst **2D → Farben reduzieren → Anwenden** mit 16–32 Farben versuchen. **Gesamtlimit für Wiederholungen** ausschalten oder **Schnell** und **Kompakt** wählen reduziert ebenfalls den Suchaufwand; diese Optionen können das Ergebnis ändern. Die Abkürzung setzt alle drei Optionen und wartet weiterhin auf den Start. Farben werden nicht automatisch reduziert. Der Schwellenwert ist ein Hinweis aus Messungen mit ausgewogener Suche und Wiederholungen, keine Zeitgrenze; kleinere Paletten können bei tieferer Suche oder mehr Filamenten ebenfalls langsam sein.
 
 Während der Filamentsuche beendet **Autofärbung abbrechen** den Hintergrundprozess. Die Suche bleibt bis **Autofärbung starten** oder einer Einstellungsänderung gestoppt. Einstellungsänderungen und der Wechsel zu 2D brechen laufende Arbeit ebenfalls ab. Die Fortschrittsanzeige ist keine Zeitschätzung. Beim Abbrechen entsteht kein neues Modell; eine frühere Vorschau kann sichtbar bleiben. Nach dem Berechnen **3D-Modell erstellen** wählen.
 
@@ -176,13 +176,13 @@ Bei gleichem Startwert behalten höhere heuristische Stufen das beste Ergebnis d
 
 ## Ergebnisansicht
 
-Nach der Berechnung der Autofärbung zeigt der rechte Bereich einen Umschalter **3D-Modell** / **Ergebnisse**. **Ergebnisse** öffnet sich, sobald zum ersten Mal Ergebnisse vorliegen, und jedes **3D-Modell erstellen** wechselt zurück zu **3D-Modell**. Eine Neuberechnung behält die gewählte Ansicht bei.
+Nach der Berechnung der Autofärbung zeigt der rechte Bereich einen Umschalter **3D-Modell** / **Ergebnisse**. **Ergebnisse** öffnet sich, sobald zum ersten Mal Ergebnisse vorliegen, und jedes **3D-Modell erstellen** wechselt zurück zu **3D-Modell**. Eine Neuberechnung behält die gewählte Ansicht bei. Auf Smartphones füllen die **Ergebnisse** den Bildschirm und öffnen sich nur, wenn du sie auswählst.
 
 | Abschnitt | Inhalt |
 | --------- | ------ |
-| **Zusammenfassung** | Eine Zeile zur **Ergebniszuverlässigkeit** und dazu, wie sicher Kromacut bei den Farben ist, außerdem durchschnittlicher ΔE, Sicherheit und Stapelhöhe. |
+| **Zusammenfassung** | Wie gut die Farben übereinstimmen und ob sie kalibriert sind, außerdem durchschnittlicher ΔE, Sicherheit und Stapelhöhe. |
 | **Nächster Schritt** | Was als Nächstes zu tun ist: eine Palettenprobe für die größten simulierten Farben drucken, eine Validierungsprobe abschließen oder ein anderes Filament ausprobieren. Auch **Nächstes Filament empfehlen** befindet sich hier. |
-| **Farben** | Jede Bildfarbe neben ihrer vorhergesagten Druckfarbe, mit ΔE, Herkunft der Vorhersage und Bildanteil. Die schlechteste Farbe ist markiert. |
+| **Farben** | Jede Bildfarbe neben ihrer vorhergesagten Druckfarbe, mit ΔE, Herkunft der Vorhersage und Bildanteil. Die schlechteste Farbe ist markiert. Sortiere die Liste nach **Größte Fläche** oder **Größte Abweichung**. |
 | **Typisch** / **95. Perzentil** / **Schlechtester Wert** | **Typisch** ist der flächengewichtete Median-ΔE des Bildes. Höchstens 5 % der Bildfläche mit Vorhersage sind schlechter als das **95. Perzentil**. **Schlechtester Wert** ist die einzelne schlechteste Farbe. |
 | **Übergangszonen** und **Details** | Standardmäßig eingeklappt. Details enthält die Aufschlüsselung der Farbtrennung sowie die unten beschriebenen Faktoren der Ergebniszuverlässigkeit, das Erscheinungsmodell und Optimierungsstatistiken. |
 

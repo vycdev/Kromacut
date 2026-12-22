@@ -259,33 +259,25 @@ export const SwatchList = memo(function SwatchList({
 });
 
 interface ReadoutProps {
-    shown: OrderedSwatch<PanelSwatch> | null;
+    shown: OrderedSwatch<PanelSwatch>;
     locale?: string;
 }
 
 /** The hex, share, and pixel count of the hovered or focused color. */
 export const SwatchReadout: React.FC<ReadoutProps> = ({ shown, locale }) => {
     const { t } = useTranslation('workspace');
-    // Empty until a color is hovered or focused: no standing hint, but the line keeps its
-    // height so the controls below don't move while focus passes over them.
-    if (!shown) return <p className="min-h-4" data-testid="swatch-readout" aria-hidden="true" />;
     const { swatch: s, share } = shown;
-    const text =
-        s.a === 0
-            ? t('swatchesPanel.transparentReadout', {
-                  count: s.count.toLocaleString(locale),
-              })
-            : t('swatchesPanel.colorReadout', {
-                  color: s.hex,
-                  share: formatShare(share, locale),
-                  count: s.count.toLocaleString(locale),
-              });
     return (
-        <p
-            className="min-h-4 break-words text-xs text-muted-foreground"
-            data-testid="swatch-readout"
-        >
-            {text}
+        <p className="break-words text-xs text-muted-foreground" data-testid="swatch-readout">
+            {s.a === 0
+                ? t('swatchesPanel.transparentReadout', {
+                      count: s.count.toLocaleString(locale),
+                  })
+                : t('swatchesPanel.colorReadout', {
+                      color: s.hex,
+                      share: formatShare(share, locale),
+                      count: s.count.toLocaleString(locale),
+                  })}
         </p>
     );
 };

@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Slider } from '@/components/ui/slider';
 import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
-import { Check } from 'lucide-react';
+import { SliderRow, SliderRowHeading, SliderRows } from '@/components/SliderRow';
+import { Check, WandSparkles } from 'lucide-react';
+import type { AutoLight } from '@/lib/autoLight';
 import type { SliderDef } from '@/lib/sliderDefs';
 
 interface Props {
@@ -15,11 +15,13 @@ interface Props {
     onCommit?: (vals: Record<string, number>) => void;
     /** Explicit bake/apply: permanently apply current adjustments to the underlying image. */
     onBake?: (vals: Record<string, number>) => void;
+    /** Exposure and contrast read from the current image; null when it can't be read. */
+    getAutoLight: () => AutoLight | null;
 }
 
 // Memoize to avoid parent re-render noise when props are stable
 export const AdjustmentsPanel: React.FC<Props> = React.memo(
-    ({ defs, initial, onCommit, onBake, disabled = false }) => {
+    ({ defs, initial, onCommit, onBake, getAutoLight, disabled = false }) => {
         const { t } = useTranslation('workspace');
         // Local state only; parent not updated per-drag
         const [values, setValues] = useState<Record<string, number>>(() => {
@@ -125,6 +127,18 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
             onCommit?.(defaults);
         }, [cancelPendingFlush, defs, onCommit]);
 
+        // Moves two sliders and commits, as if they had been dragged; the others stay.
+        const handleAutoLight = () => {
+            const light = getAutoLight();
+            if (!light) return;
+            draggingRef.current = false;
+            cancelPendingFlush();
+            valuesRef.current = { ...valuesRef.current, ...light };
+            setValues(valuesRef.current);
+            dirtyRef.current = false;
+            onCommit?.(valuesRef.current);
+        };
+
         const allDefault = defs.every((d) => values[d.key] === d.default);
 
         const handleBake = useCallback(() => {
@@ -147,94 +161,75 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
                     ) : undefined
                 }
                 actions={
-                    <ResetButton
-                        onClick={handleResetAll}
-                        disabled={allDefault}
-                        title={t('adjustmentsPanel.resetAllAdjustmentsToDefault')}
-                        ariaLabel={t('adjustmentsPanel.resetAllAdjustments')}
-                    />
+                    <>
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="h-7 gap-1.5 px-2.5 text-xs"
+                            disabled={disabled}
+                            onClick={handleAutoLight}
+                            title={t('adjustmentsPanel.autoLightTitle')}
+                            aria-label={t('adjustmentsPanel.autoLightLabel')}
+                            data-testid="adjustments-auto-light"
+                        >
+                            <WandSparkles className="size-3.5" />
+                            {t('adjustmentsPanel.autoLight')}
+                        </Button>
+                        <ResetButton
+                            onClick={handleResetAll}
+                            disabled={allDefault}
+                            title={t('adjustmentsPanel.resetAllAdjustmentsToDefault')}
+                            ariaLabel={t('adjustmentsPanel.resetAllAdjustments')}
+                        />
+                    </>
                 }
             >
-                {/* One line per slider: name, slider, value. The value column keeps its width, so a
-                slider never moves while it is dragged. A narrow panel puts the slider below. */}
-                <div className="@container">
-                    <div className="space-y-4 @min-[20rem]:grid @min-[20rem]:grid-cols-[fit-content(8.5rem)_minmax(0,1fr)_auto] @min-[20rem]:items-center @min-[20rem]:gap-x-3 @min-[20rem]:gap-y-1.5 @min-[20rem]:space-y-0">
-                        {defs.map((s) => {
-                            const displayVal = values[s.key];
-                            const isDefault = displayVal === s.default;
-                            const unit = s.unitKey ? t(s.unitKey) : s.unit;
-                            const withUnit = (value: number) =>
-                                unit ? `${value} ${unit}` : String(value);
-                            return (
-                                <div
-                                    key={s.key}
-                                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 @min-[20rem]:contents"
-                                >
-                                    <span className="text-sm font-medium text-foreground">
-                                        {t(s.labelKey)}
-                                    </span>
-                                    <Slider
-                                        centered
-                                        className="col-span-2 row-start-2 @min-[20rem]:col-span-1 @min-[20rem]:row-start-auto"
-                                        aria-label={t(s.labelKey)}
-                                        disabled={disabled}
-                                        min={s.min}
-                                        max={s.max}
-                                        step={s.step}
-                                        value={[displayVal]}
-                                        onValueChange={(val) => {
-                                            if (!draggingRef.current) {
-                                                draggingRef.current = true;
-                                            }
-                                            scheduleSet(s.key, val[0]);
-                                        }}
-                                        onPointerDown={() => {
-                                            draggingRef.current = true;
-                                        }}
-                                        onPointerUp={() => handlePointerUp()}
-                                        onBlur={handleBlur}
-                                    />
-                                    <div className="flex items-center justify-end gap-1 [&>button:disabled]:invisible">
-                                        <span className="grid justify-items-end text-xs whitespace-nowrap tabular-nums">
-                                            <span
-                                                className={cn(
-                                                    'col-start-1 row-start-1 rounded-full px-2 py-1',
-                                                    isDefault
-                                                        ? 'font-medium text-muted-foreground'
-                                                        : 'bg-primary/10 font-semibold text-primary'
-                                                )}
-                                            >
-                                                {withUnit(displayVal)}
-                                            </span>
-                                            {/* Reserves the widest value, so the sliders never move. */}
-                                            <span
-                                                className="invisible col-start-1 row-start-1 h-0 px-2 font-semibold"
-                                                aria-hidden
-                                            >
-                                                {withUnit(s.min + s.step)}
-                                            </span>
-                                        </span>
-                                        <ResetButton
-                                            size="sm"
-                                            onClick={(e) => {
-                                                e.preventDefault();
-                                                e.stopPropagation();
-                                                handleResetSingle(s.key, s.default);
-                                            }}
-                                            disabled={isDefault}
-                                            title={t('adjustmentsPanel.resetSettingDefault', {
-                                                setting: t(s.labelKey),
-                                            })}
-                                            ariaLabel={t('adjustmentsPanel.resetSetting', {
-                                                setting: t(s.labelKey),
-                                            })}
-                                        />
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
+                <SliderRows>
+                    {defs.map((s, index) => {
+                        const setting = t(s.labelKey);
+                        return (
+                            <React.Fragment key={s.key}>
+                                {s.group !== defs[index - 1]?.group && (
+                                    <SliderRowHeading>
+                                        {t(`adjustmentsPanel.group.${s.group}`)}
+                                    </SliderRowHeading>
+                                )}
+                                <SliderRow
+                                    centered
+                                    label={setting}
+                                    unit={s.unitKey ? t(s.unitKey) : s.unit}
+                                    disabled={disabled}
+                                    min={s.min}
+                                    max={s.max}
+                                    step={s.step}
+                                    value={values[s.key]}
+                                    defaultValue={s.default}
+                                    onSlide={(value) => {
+                                        draggingRef.current = true;
+                                        scheduleSet(s.key, value);
+                                    }}
+                                    onPointerDown={() => {
+                                        draggingRef.current = true;
+                                    }}
+                                    onPointerUp={handlePointerUp}
+                                    onBlur={handleBlur}
+                                    onType={(value) => scheduleSet(s.key, value)}
+                                    onTypeDone={(_value, changed) => {
+                                        // Enter or leaving the field commits, like a drag's end.
+                                        if (changed) flush();
+                                        else dirtyRef.current = false;
+                                    }}
+                                    onReset={() => handleResetSingle(s.key, s.default)}
+                                    resetTitle={t('adjustmentsPanel.resetSettingDefault', {
+                                        setting,
+                                    })}
+                                    resetLabel={t('adjustmentsPanel.resetSetting', { setting })}
+                                />
+                            </React.Fragment>
+                        );
+                    })}
+                </SliderRows>
                 <div className="h-px bg-border/50 my-4" />
                 <Button
                     type="button"

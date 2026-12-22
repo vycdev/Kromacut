@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import type { CanvasPreviewHandle } from '../types/workspace';
 import { ADJUSTMENT_DEFAULTS } from '../lib/applyAdjustments';
 import { decodeImage } from '../lib/decodeImage';
-import { calculateImageResizeDimensions } from '../lib/imageResize';
 import { useImageEditGuard } from './useImageEditGuard';
 import type { useImageImport } from './useImageImport';
 import type { useImageCanvas } from './useImageCanvas';
@@ -157,7 +156,10 @@ export function useImageEditingActions({
         onWorkspaceReplaced?.();
         if (inputRef.current) inputRef.current.value = '';
     };
-    const resizeCurrentImage = async (percent: number, mode: ResizeMode) => {
+    const resizeCurrentImage = async (
+        target: { width: number; height: number },
+        mode: ResizeMode
+    ) => {
         // A stroke still being saved lands as its own step first, so the resize reads the
         // image its history step is recorded from.
         const preview = canvasPreviewRef.current;
@@ -171,12 +173,9 @@ export function useImageEditingActions({
             sourceUrl = URL.createObjectURL(sourceBlob);
             const img = await decodeImage(sourceUrl);
             if (!img || !current()) return;
-            const target = calculateImageResizeDimensions(
-                img.naturalWidth,
-                img.naturalHeight,
-                percent
-            );
-            if (target.width >= img.naturalWidth && target.height >= img.naturalHeight) return;
+            // Resize only shrinks.
+            if (target.width > img.naturalWidth || target.height > img.naturalHeight) return;
+            if (target.width === img.naturalWidth && target.height === img.naturalHeight) return;
             const source = document.createElement('canvas');
             source.width = img.naturalWidth;
             source.height = img.naturalHeight;

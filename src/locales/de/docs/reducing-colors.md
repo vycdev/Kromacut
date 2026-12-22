@@ -68,8 +68,8 @@ Integrierte Paletten sind schreibgeschützt; klone eine, um sie anzupassen. Eine
 
 | Steuerelement | Vorgehen |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Neue Palette erstellen | Benenne sie und füge mindestens eine aktivierte gültige Farbe hinzu. Sie wird zur einzigen angehakten Palette. |
-| Ausgewählte Palette bearbeiten | Ändert eine eigene Palette, nicht die aktuellen Bildpixel. Wende danach die Quantisierung an. |
+| Neue Palette erstellen | Benenne sie und füge mindestens eine aktivierte gültige Farbe hinzu. Sie wird zur einzigen angehakten Palette. **Aus Bild** fügt die Farben eines Bildes mit höchstens 256 Farben hinzu, die häufigsten zuerst. |
+| Palette bearbeiten | Ändert eine eigene Palette, nicht die aktuellen Bildpixel. Wende danach die Quantisierung an. |
 | Hinzufügen | Fügt Farbwähler, Hex-Feld und optionalen Namen hinzu. Gültig sind `#RGB` oder `#RRGGBB`; ungültige Zeilen werden beim Speichern ausgelassen. |
 | Optionaler Farbname | Beschriftet eine Farbe, etwa mit einem Spulennamen. Beeinflusst die Zuordnung nicht. |
 | Augenschalter | Deaktiviert eine gespeicherte Farbe, ohne sie zu löschen. Mindestens eine gültige Farbe muss aktiviert bleiben. |
@@ -77,10 +77,10 @@ Integrierte Paletten sind schreibgeschützt; klone eine, um sie anzupassen. Eine
 | Klonen | Kopiert eine andere Palette als Automatisch in eine bearbeitbare eigene Palette und erhält Namen sowie Deaktivierungskennzeichen. |
 | Importieren | **Aus Datei…** liest eine `.kpal`-Datei und meldet importierte, überschriebene, doppelte oder umbenannte Einträge. Hakt gegebenenfalls nur die erste importierte Palette an. **Community-Paletten…** lädt eine Herstellerpalette herunter. |
 | Exportieren | Speichert die ausgewählte eigene Palette als `.kpal`, einschließlich Namen und deaktivierter Farben. Klone integrierte Paletten zuerst, um eine bearbeitbare Kopie zu exportieren. |
-| Ausgewählte Palette löschen | Entfernt die gespeicherte Palette und ihr Häkchen; ist sonst nichts angehakt, kehrt Palette zu Automatisch zurück. Löscht keine Bildpixel. |
+| Palette löschen | Entfernt die gespeicherte Palette und ihr Häkchen; ist sonst nichts angehakt, kehrt Palette zu Automatisch zurück. Löscht keine Bildpixel. |
 | Speichern / Abbrechen | Übernimmt oder verwirft den Bearbeitungsentwurf. |
 
-Bearbeiten, Klonen, Exportieren und Löschen wirken auf eine einzelne Palette und stehen daher nur zur Verfügung, solange genau eine Palette angehakt ist. Eine Auswahlbeschriftung wie **Meine Spulen (5/8)** bedeutet fünf aktivierte Farben aus acht gespeicherten Einträgen. Nur aktivierte Farben nehmen teil. Paletten und welche davon angehakt sind, werden lokal gespeichert; exportiere Sicherungen, bevor du App- oder Browserspeicher löschst. Sie sind von [Filamentprofilen](settings-and-controls#filament-profile-files) getrennt.
+Bearbeiten, Klonen, Exportieren und Löschen wirken auf eine einzelne Palette und stehen daher nur zur Verfügung, solange genau eine Palette angehakt ist. Bearbeiten, Exportieren und Löschen findest du im Menü **⋯**. Eine Auswahlbeschriftung wie **Meine Spulen (5/8)** bedeutet fünf aktivierte Farben aus acht gespeicherten Einträgen. Nur aktivierte Farben nehmen teil. Paletten und welche davon angehakt sind, werden lokal gespeichert; exportiere Sicherungen, bevor du App- oder Browserspeicher löschst. Sie sind von [Filamentprofilen](settings-and-controls#filament-profile-files) getrennt.
 
 ## Bildfarben
 
@@ -118,7 +118,7 @@ Referenzfarben sind ungefähre sRGB-Muster aus den Farbkarten der Hersteller, ke
 
 ## Live-Helligkeitsschwellen
 
-Unter **Bildfarben** findest du die Karte **Farbschwellen** mit **Schwellen bearbeiten**. Damit ordnest du die Bildhelligkeit 2–64 Farben zu. Hat das Bild bereits höchstens 8 Farben, beginnt der Editor mit diesen Farben von dunkel nach hell. Noch nicht reduzierte Bilder beginnen mit Schwarz, Grau und Weiß.
+Öffne in der Karte **Werkzeuge** unter **Bildfarben** die **Farbschwellen**, um die Bildhelligkeit 2–64 Farben zuzuordnen. Damit ordnest du die Bildhelligkeit 2–64 Farben zu. Hat das Bild bereits höchstens 8 Farben, beginnt der Editor mit diesen Farben von dunkel nach hell. Noch nicht reduzierte Bilder beginnen mit Schwarz, Grau und Weiß.
 
 Ziehe die zweifarbigen Dreiecke, verschiebe ein fokussiertes Dreieck mit den Pfeiltasten oder gib Grenzwerte von 1 bis 255 ein. Ein Pixel genau auf einer Grenze gehört zum helleren Band. Lege jede Farbe über ihr Farbfeld oder ihren Hex-Wert fest oder wähle unter **Gespeicherte / Marken-Paletten** eine Palette, deren Farben von dunkel nach hell übernommen werden. Erhöhst du die **Anzahl der Farben**, bleiben deine Farben erhalten und neue werden dazwischen gemischt. Verringerst du sie, bleibt die hellste Farbe erhalten und die Farben direkt darunter fallen weg. Eine Änderung der Anzahl oder die Wahl einer Palette mit einer anderen Farbanzahl verteilt die Grenzen wieder gleichmäßig. Eine eingetippte Anzahl wird übernommen, wenn du Enter drückst oder das Feld verlässt; die Pfeile des Felds wirken sofort. **Schwellen gleichmäßig verteilen** setzt die Grenzen zurück, und bei jedem Öffnen des Editors beginnen sie gleichmäßig verteilt.
 

@@ -15,7 +15,7 @@ Cât timp nu ai încă filamente, alege **Răsfoiește profilurile comunității
 
 ## Palete mari și anulare
 
-Timpul de căutare depinde de numărul culorilor țintă distincte, nu doar de dimensiuni. De la 1.024 de culori țintă, potrivirea avansată afișează îndrumări și așteaptă **Pornește colorarea automată**. Pentru fotografii, încearcă mai întâi **2D → Setări de cuantizare → Aplică** cu 16–32 de culori. Dezactivarea **Limitei totale de repetări** sau alegerea **Rapid** și **Compactă** reduce efortul de căutare; aceste opțiuni pot schimba rezultatul. Scurtătura setează toate cele trei opțiuni, apoi așteaptă pornirea. Culorile nu sunt reduse automat. Pragul este o avertizare bazată pe căutări Echilibrat cu repetări măsurate, nu o limită de timp; și paletele mai mici pot fi lente cu o căutare mai aprofundată sau mai multe filamente.
+Timpul de căutare depinde de numărul culorilor țintă distincte, nu doar de dimensiuni. De la 1.024 de culori țintă, potrivirea avansată afișează îndrumări și așteaptă **Pornește colorarea automată**. Pentru fotografii, încearcă mai întâi **2D → Redu culorile → Aplică** cu 16–32 de culori. Dezactivarea **Limitei totale de repetări** sau alegerea **Rapid** și **Compactă** reduce efortul de căutare; aceste opțiuni pot schimba rezultatul. Scurtătura setează toate cele trei opțiuni, apoi așteaptă pornirea. Culorile nu sunt reduse automat. Pragul este o avertizare bazată pe căutări Echilibrat cu repetări măsurate, nu o limită de timp; și paletele mai mici pot fi lente cu o căutare mai aprofundată sau mai multe filamente.
 
 În timpul căutării filamentelor, **Anulează colorarea automată** oprește procesul din fundal. Căutarea rămâne oprită până alegi **Pornește colorarea automată** sau schimbi setările. Schimbarea setărilor sau trecerea la 2D anulează și ele lucrul activ. Progresul este aproximativ, nu o estimare de timp. Anularea nu creează un model nou; previzualizarea anterioară poate rămâne vizibilă. După calcul, alege **Construiește modelul 3D**.
 
@@ -176,13 +176,13 @@ Pentru aceeași sămânță, nivelurile euristice mai înalte păstrează cel ma
 
 ## Vizualizarea rezultatelor
 
-După ce colorarea automată termină calculul, panoul din dreapta afișează un comutator **Model 3D** / **Rezultate**. **Rezultate** se deschide prima dată când apar rezultatele, iar fiecare **Generează modelul 3D** revine la **Model 3D**. Recalcularea păstrează vizualizarea aleasă.
+După ce colorarea automată termină calculul, panoul din dreapta afișează un comutator **Model 3D** / **Rezultate**. **Rezultate** se deschide prima dată când apar rezultatele, iar fiecare **Generează modelul 3D** revine la **Model 3D**. Recalcularea păstrează vizualizarea aleasă. Pe telefoane, **Rezultate** ocupă tot ecranul și se deschid doar când le alegi.
 
 | Secțiune | Ce afișează |
 | -------- | ----------- |
-| **Rezumat** | Un rând despre **Încrederea în rezultat** și cât de sigur este Kromacut pe culori, plus ΔE mediu, certitudinea și înălțimea stivei. |
+| **Rezumat** | Cât de bine se potrivesc culorile și dacă sunt calibrate, plus ΔE mediu, certitudinea și înălțimea stivei. |
 | **Pasul următor** | Ce urmează: imprimă o probă de paletă pentru cele mai mari culori simulate, finalizează o probă de validare sau încearcă alt filament. **Sugerează următorul filament** se află tot aici. |
-| **Culori** | Fiecare culoare a imaginii lângă culoarea de imprimare prezisă, ΔE-ul ei, sursa predicției și ponderea ei în imagine. Cea mai slabă culoare este marcată. |
+| **Culori** | Fiecare culoare a imaginii lângă culoarea de imprimare prezisă, ΔE-ul ei, sursa predicției și ponderea ei în imagine. Cea mai slabă culoare este marcată. Sortează lista după **Suprafața cea mai mare** sau **Cea mai slabă potrivire**. |
 | **Tipic** / **Percentila 95** / **Cel mai slab** | **Tipic** este mediana ΔE după suprafața imaginii. Cel mult 5% din suprafața imaginii cu predicție iese mai rău decât **Percentila 95**. **Cel mai slab** este cea mai slabă culoare individuală. |
 | **Zone de tranziție** și **Detalii** | Restrânse implicit. Detalii conține detalierea separării culorilor, factorii Încrederii rezultatului, modelul de aspect și statisticile optimizatorului descrise mai jos. |
 

@@ -224,7 +224,7 @@
     "runAutoPaint": "Autofärbung starten",
     "cancelAutoPaint": "Autofärbung abbrechen",
     "highTargetCount": "Dieses Bild hat {{colors, number}} verschiedene Zielfarben. Die erweiterte Suche kann Minuten dauern, besonders mit Wiederholungen.",
-    "highTargetGuidance": "Für einen schnelleren Start: 2D → Farbquantisierung → Anwenden mit 16–32 Farben, Wiederholungen ausschalten oder Schnell / Kompakt verwenden. „Autofärbung starten“ setzt mit den aktuellen Einstellungen fort.",
+    "highTargetGuidance": "Für einen schnelleren Start: 2D → Farben reduzieren → Anwenden mit 16–32 Farben, Wiederholungen ausschalten oder Schnell / Kompakt verwenden. „Autofärbung starten“ setzt mit den aktuellen Einstellungen fort.",
     "useFastCompact": "Schnell / Kompakt ohne Wiederholungen",
     "autoPaintCancelled": "Autofärbung abgebrochen. Neu starten oder Einstellungen ändern.",
     "build3DModel": "3D-Modell erstellen",
@@ -235,7 +235,7 @@
     "colorHeightsOrOrderModified": "Farbhöhen oder Reihenfolge geändert",
     "resetAllHeightsAndSortByLuminance": "Alle Höhen zurücksetzen und nach Helligkeit sortieren",
     "resetAllHeightsAndSorting": "Alle Höhen und die Sortierung zurücksetzen",
-    "theImageHasMoreThan64UniqueColorsPlease": "Das Bild enthält mehr als 64 unterschiedliche Farben. Reduziere vor dem Wechsel in den 3D-Modus die Farbanzahl mit den Quantisierungswerkzeugen im 2D-Modus.",
+    "theImageHasMoreThan64UniqueColorsPlease": "Das Bild enthält mehr als 64 unterschiedliche Farben. Nutze vor dem Wechsel in den 3D-Modus „Farben reduzieren“ im 2D-Modus.",
     "printInstructions": "Druckanleitung",
     "noValidAutoPaintModel": "Kein gültiges Autofärbungsmodell",
     "autoPaintDidNotProduceAValidStackResolve": "Die Autofärbung hat keinen gültigen Schichtstapel erzeugt. Behebe den obigen Fehler, bevor du das Modell oder die Druckanleitung erstellst.",
@@ -278,7 +278,19 @@
     "layerRange": "Schichten {{from}}–{{to}} von {{total}}",
     "imageInset": "2D-Bild",
     "showImage": "2D-Bild einblenden",
-    "hideImage": "2D-Bild ausblenden"
+    "hideImage": "2D-Bild ausblenden",
+    "quickViews": "Schnellansichten",
+    "view": {
+      "tilted": "Schräg",
+      "top": "Oben",
+      "front": "Vorne"
+    },
+    "fullScreen": "Vollbild",
+    "exitFullScreen": "Vollbild beenden",
+    "previousLayer": "Eine Schicht zurück",
+    "nextLayer": "Eine Schicht vor",
+    "enlargeImage": "2D-Bild vergrößern",
+    "closeImage": "2D-Bild schließen"
   },
   "printSettingsCard": {
     "3DPrintSettings": "3D-Druckeinstellungen",
@@ -452,12 +464,18 @@
     "rebuild": "Neu erstellen",
     "onThisPage": "Auf dieser Seite",
     "eyebrow": "Autofärbungsergebnis",
-    "headline": {
-      "high": "Ergebniszuverlässigkeit: {{quality}} · hohe Sicherheit",
-      "medium": "Ergebniszuverlässigkeit: {{quality}} · mittlere Sicherheit",
-      "low": "Ergebniszuverlässigkeit: {{quality}} · geringe Sicherheit"
+    "headline": "{{match}} · {{calibration}}",
+    "match": {
+      "excellent": "Ausgezeichnete Übereinstimmung",
+      "good": "Gute Übereinstimmung",
+      "fair": "Mäßige Übereinstimmung",
+      "low": "Schwache Übereinstimmung"
     },
-    "headlineUnknown": "Ergebniszuverlässigkeit: {{quality}}",
+    "calibrated": {
+      "none": "noch nicht kalibriert",
+      "partly": "teilweise kalibriert",
+      "well": "gut kalibriert"
+    },
     "summaryAllSimulated_one": "Die einzige Farbvorhersage ist simuliert. Wie der Druck tatsächlich aussieht, bleibt bis zur Kalibrierung unsicher.",
     "summaryAllSimulated_other": "Alle {{count}} Farbvorhersagen sind simuliert. Wie der Druck tatsächlich aussieht, bleibt bis zur Kalibrierung unsicher.",
     "summarySomeSimulated": "{{simulated}} von {{total}} Farbvorhersagen sind simuliert; die übrigen beruhen auf deinen Messungen.",
@@ -508,6 +526,12 @@
     "turnOn": "Einschalten",
     "turnOnEnhanced": "Verbesserte Farbabstimmung einschalten",
     "colorsHintShort": "Ziel · Vorhersage · Abweichung",
-    "source": "Quelle"
+    "source": "Quelle",
+    "noMeasurements": "Noch keine Messungen. Drucke eine Palettenprobe, um welche hinzuzufügen.",
+    "sortColors": "Farben sortieren",
+    "sort": {
+      "area": "Größte Fläche",
+      "worst": "Größte Abweichung"
+    }
   }
 }

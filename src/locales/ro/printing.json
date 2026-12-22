@@ -246,7 +246,7 @@
     "runAutoPaint": "Pornește colorarea automată",
     "cancelAutoPaint": "Anulează colorarea automată",
     "highTargetCount": "Această imagine are {{colors, number}} culori țintă distincte. Căutarea avansată poate dura minute, mai ales cu repetări.",
-    "highTargetGuidance": "Pentru un început mai rapid, mergi la 2D → Setări de cuantizare → Aplică cu 16–32 de culori, dezactivează repetările sau folosește Rapid / Compactă. Pornește colorarea automată pentru a continua cu setările actuale.",
+    "highTargetGuidance": "Pentru un început mai rapid, mergi la 2D → Redu culorile → Aplică cu 16–32 de culori, dezactivează repetările sau folosește Rapid / Compactă. Pornește colorarea automată pentru a continua cu setările actuale.",
     "useFastCompact": "Folosește Rapid / Compactă, fără repetări",
     "autoPaintCancelled": "Colorare automată anulată. Pornește din nou colorarea automată sau schimbă setările.",
     "build3DModel": "Generează modelul 3D",
@@ -257,7 +257,7 @@
     "colorHeightsOrOrderModified": "Înălțimile sau ordinea culorilor au fost modificate",
     "resetAllHeightsAndSortByLuminance": "Resetează toate înălțimile și sortează după luminanță",
     "resetAllHeightsAndSorting": "Resetează toate înălțimile și sortarea",
-    "theImageHasMoreThan64UniqueColorsPlease": "Imaginea are peste 64 de culori distincte. Redu numărul de culori în modul 2D folosind instrumentele de cuantizare înainte de a trece la modul 3D.",
+    "theImageHasMoreThan64UniqueColorsPlease": "Imaginea are peste 64 de culori distincte. Folosește „Redu culorile” în modul 2D înainte de a trece la modul 3D.",
     "printInstructions": "Instrucțiuni de imprimare",
     "noValidAutoPaintModel": "Niciun model de colorare automată valid",
     "autoPaintDidNotProduceAValidStackResolve": "Colorarea automată nu a generat o succesiune validă de straturi. Rezolvă eroarea de mai sus înainte de a genera modelul sau instrucțiunile de imprimare.",
@@ -302,7 +302,19 @@
     "layerRange": "Straturile {{from}}–{{to}} din {{total}}",
     "imageInset": "Imagine 2D",
     "showImage": "Arată imaginea 2D",
-    "hideImage": "Ascunde imaginea 2D"
+    "hideImage": "Ascunde imaginea 2D",
+    "quickViews": "Vizualizări rapide",
+    "view": {
+      "tilted": "Înclinat",
+      "top": "De sus",
+      "front": "Din față"
+    },
+    "fullScreen": "Ecran complet",
+    "exitFullScreen": "Ieși din ecranul complet",
+    "previousLayer": "Un strat înapoi",
+    "nextLayer": "Un strat înainte",
+    "enlargeImage": "Mărește imaginea 2D",
+    "closeImage": "Închide imaginea 2D"
   },
   "printSettingsCard": {
     "3DPrintSettings": "Setări de imprimare 3D",
@@ -484,12 +496,18 @@
     "rebuild": "Regenerează",
     "onThisPage": "Pe această pagină",
     "eyebrow": "Rezultat de colorare automată",
-    "headline": {
-      "high": "Încrederea în rezultat: {{quality}} · certitudine ridicată",
-      "medium": "Încrederea în rezultat: {{quality}} · certitudine medie",
-      "low": "Încrederea în rezultat: {{quality}} · certitudine scăzută"
+    "headline": "{{match}} · {{calibration}}",
+    "match": {
+      "excellent": "Potrivire excelentă",
+      "good": "Potrivire bună",
+      "fair": "Potrivire acceptabilă",
+      "low": "Potrivire slabă"
     },
-    "headlineUnknown": "Încrederea în rezultat: {{quality}}",
+    "calibrated": {
+      "none": "necalibrată încă",
+      "partly": "calibrată parțial",
+      "well": "bine calibrată"
+    },
     "summaryAllSimulated_one": "Singura predicție de culoare este simulată, deci aspectul real al imprimării rămâne incert până la calibrare.",
     "summaryAllSimulated_few": "Toate cele {{count}} predicții de culoare sunt simulate, deci aspectul real al imprimării rămâne incert până la calibrare.",
     "summaryAllSimulated_other": "Toate cele {{count}} de predicții de culoare sunt simulate, deci aspectul real al imprimării rămâne incert până la calibrare.",
@@ -542,6 +560,12 @@
     "turnOn": "Activează",
     "turnOnEnhanced": "Activează Potrivirea îmbunătățită a culorilor",
     "colorsHintShort": "țintă · prezis · eroare",
-    "source": "Sursă"
+    "source": "Sursă",
+    "noMeasurements": "Încă nu există măsurători. Imprimă o probă de paletă pentru a adăuga.",
+    "sortColors": "Sortează culorile",
+    "sort": {
+      "area": "Suprafața cea mai mare",
+      "worst": "Cea mai slabă potrivire"
+    }
   }
 }

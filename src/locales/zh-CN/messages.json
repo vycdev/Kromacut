@@ -30,7 +30,7 @@
         "mergeSmallColors": "正在合并小颜色",
         "mergeNarrowRegions": "正在合并过窄区域",
         "addBorder": "正在添加描边",
-        "quantize": "正在减色",
+        "quantize": "正在减少颜色",
         "processing": "正在处理",
         "processImage": "正在处理图像",
         "workspace": "正在准备 3D 工作区",

@@ -116,12 +116,15 @@ export function useImageHistory(initial: string | null, onBeforeSet?: () => void
 
     // A new image, the sample or an opened project replaces the whole history: fresh, or the
     // project's saved steps. The retained-URL effect above releases the replaced images.
+    /** Counts opened images and projects, for controls that must start fresh with each. */
+    const [workspaceEpoch, setWorkspaceEpoch] = useState(0);
     const replaceWorkspaceImage = useCallback(
         (next: string, nextPast: string[] = [], nextFuture: string[] = []) => {
             if (onBeforeSet) onBeforeSet();
             setPast(nextPast);
             setFuture(nextFuture);
             setImageSrc(next);
+            setWorkspaceEpoch((epoch) => epoch + 1);
         },
         [onBeforeSet]
     );
@@ -149,6 +152,7 @@ export function useImageHistory(initial: string | null, onBeforeSet?: () => void
         setImage,
         restore,
         replaceWorkspaceImage,
+        workspaceEpoch,
         replaceHistoryEntries,
         removeHistoryEntries,
         clearCurrent,

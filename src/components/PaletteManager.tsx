@@ -1,20 +1,29 @@
 import { useTranslation } from 'react-i18next';
 import { translateMessage } from '../lib/runtimeMessages';
-import React, { useCallback, useMemo, useState } from 'react';
-import {
-    LIBRARY_ACTION,
-    LIBRARY_DELETE,
-    LIBRARY_DIVIDER,
-    LIBRARY_TOOLBAR,
-} from '@/components/ui/library-toolbar';
+import React, { useCallback, useId, useMemo, useRef, useState } from 'react';
+import { LIBRARY_ACTION, LIBRARY_DIVIDER, LIBRARY_TOOLBAR } from '@/components/ui/library-toolbar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { CloudDownload, Copy, Download, Eye, EyeOff, Pencil, Plus, Trash2, X } from 'lucide-react';
+import {
+    CloudDownload,
+    Copy,
+    Download,
+    Ellipsis,
+    Eye,
+    EyeOff,
+    ImageIcon,
+    Pencil,
+    Plus,
+    Trash2,
+    X,
+} from 'lucide-react';
 import { CommunityLibraryDialog } from './CommunityLibraryDialog';
 import { ImportMenu } from './ImportMenu';
 import { communityPaletteFromFile, type CommunityPaletteEntry } from '../lib/communityCatalog';
 import { HexColorPickerBody } from '@/components/ui/localized-color-picker';
+import { cn } from '@/lib/utils';
+import { paletteDisplayName } from '@/lib/paletteNames';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { PaletteManagerState } from '@/hooks/usePaletteManager';
 import {
@@ -29,6 +38,10 @@ import {
 import { CornerClose } from '@/components/ui/corner-close';
 
 interface PaletteManagerProps {
+    /** The Palette field, shown in one row with the buttons. */
+    picker: React.ReactNode;
+    /** The image's colors, most used first; [] without an image. */
+    imageColors: string[];
     paletteManager: PaletteManagerState;
     dialogOpen: boolean;
     onDialogOpenChange: (open: boolean) => void;
@@ -46,14 +59,25 @@ interface EditorColor {
     name: string;
 }
 
+/** The buttons share the Palette field's height. */
+const ACTION = cn(LIBRARY_ACTION, 'h-7');
+const MORE_ITEM =
+    'flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:outline-none';
+/** "From image" takes every color of a reduced image; an unreduced photo has thousands. */
+const MAX_IMAGE_PALETTE_COLORS = 256;
+const NEW_COLOR: EditorColor = { hex: '#FF0000', enabled: true, name: '' };
+
 const ICON_BTN = 'h-7 w-7 text-muted-foreground hover:text-primary cursor-pointer flex-shrink-0';
 
 export const PaletteManager: React.FC<PaletteManagerProps> = ({
+    picker,
+    imageColors,
     paletteManager,
     dialogOpen,
     onDialogOpenChange: setDialogOpen,
 }) => {
     const {
+        allPalettes,
         customPalettes,
         missingSuppliers,
         selectedPaletteIds,
@@ -76,17 +100,27 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
         [importCommunityPalette]
     );
     const { t } = useTranslation('workspace');
+    const imageColorsNoteId = useId();
     const [editingId, setEditingId] = useState<string | null>(null);
     const [editor, setEditor] = useState<{ name: string; colors: EditorColor[] }>({
         name: '',
-        colors: [{ hex: '#FF0000', enabled: true, name: '' }],
+        colors: [NEW_COLOR],
     });
+
+    // Edit, Export and Delete need a saved palette; they sit behind ⋯ so the row keeps its width.
+    const [moreOpen, setMoreOpen] = useState(false);
+    const moreButtonRef = useRef<HTMLButtonElement>(null);
+    const createButtonRef = useRef<HTMLButtonElement>(null);
+    const runMore = (action: () => void) => {
+        setMoreOpen(false);
+        action();
+    };
 
     const isCustomSelected = customPalettes.some((p) => p.id === selectedPalette);
 
     const openCreate = useCallback(() => {
         setEditingId(null);
-        setEditor({ name: '', colors: [{ hex: '#FF0000', enabled: true, name: '' }] });
+        setEditor({ name: '', colors: [NEW_COLOR] });
         setDialogOpen(true);
     }, [setDialogOpen]);
 
@@ -128,61 +162,128 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
         }));
     }, []);
 
+    // Adds the image's colors the palette doesn't have yet, in place of the untouched first row.
+    const addImageColors = () =>
+        setEditor((prev) => {
+            const kept =
+                prev.colors.length === 1 && prev.colors[0] === NEW_COLOR ? [] : prev.colors;
+            const present = new Set(kept.map((c) => normalizeHex(c.hex)));
+            const added = imageColors
+                .map(normalizeHex)
+                .filter((hex) => !present.has(hex))
+                .map((hex) => ({ hex, enabled: true, name: '' }));
+            return { ...prev, colors: [...kept, ...added] };
+        });
+    const tooManyImageColors = imageColors.length > MAX_IMAGE_PALETTE_COLORS;
+
     const validCount = editor.colors.filter((c) => isValidHex(c.hex)).length;
     const enabledValidCount = editor.colors.filter((c) => c.enabled && isValidHex(c.hex)).length;
     const disabledCount = editor.colors.filter((c) => !c.enabled).length;
 
     return (
         <>
-            <div className={`${LIBRARY_TOOLBAR} mt-2`}>
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    className={LIBRARY_ACTION}
-                    title={t('paletteManager.createNewPalette')}
-                    onClick={openCreate}
-                >
-                    <Plus className="w-4 h-4" />
-                </Button>
-                {isCustomSelected && (
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className={LIBRARY_ACTION}
-                        title={t('paletteManager.editSelectedPalette')}
-                        onClick={openEdit}
-                    >
-                        <Pencil className="w-4 h-4" />
-                    </Button>
-                )}
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    className={LIBRARY_ACTION}
-                    title={t('paletteManager.cloneSelectedPaletteIntoAnEditableCustomPalette')}
-                    onClick={() => onClonePalette(selectedPalette)}
-                    disabled={selectedPalette === 'auto'}
-                >
-                    <Copy className="w-4 h-4" />
-                </Button>
-                <input
-                    ref={importInputRef}
-                    type="file"
-                    accept=".kpal,.json"
-                    className="hidden"
-                    data-testid="palette-import-input"
-                    onChange={onImportFile}
-                />
-                <span aria-hidden className={LIBRARY_DIVIDER} />
-                <ImportMenu
-                    title={t('paletteManager.importPalette')}
-                    fileLabel={t('paletteManager.importFromFile')}
-                    communityLabel={t('paletteManager.importFromCommunity')}
-                    onFile={() => importInputRef.current?.click()}
-                    onCommunity={() => setCommunityOpen(true)}
-                    className={LIBRARY_ACTION}
-                    testId="palette-import"
-                />
+            <div className="@container">
+                <div className="flex flex-col gap-2 @min-[16.5rem]:flex-row">
+                    <div className="min-w-0 @min-[16.5rem]:flex-1">{picker}</div>
+                    <div className={cn(LIBRARY_TOOLBAR, 'h-9 shrink-0 flex-nowrap')}>
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            ref={createButtonRef}
+                            className={ACTION}
+                            title={t('paletteManager.createNewPalette')}
+                            onClick={openCreate}
+                        >
+                            <Plus className="w-4 h-4" />
+                        </Button>
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className={ACTION}
+                            title={t(
+                                'paletteManager.cloneSelectedPaletteIntoAnEditableCustomPalette'
+                            )}
+                            onClick={() => {
+                                const palette = allPalettes.find((p) => p.id === selectedPalette);
+                                onClonePalette(
+                                    selectedPalette,
+                                    palette && paletteDisplayName(palette, t)
+                                );
+                            }}
+                            disabled={selectedPalette === 'auto'}
+                        >
+                            <Copy className="w-4 h-4" />
+                        </Button>
+                        <input
+                            ref={importInputRef}
+                            type="file"
+                            accept=".kpal,.json"
+                            className="hidden"
+                            data-testid="palette-import-input"
+                            onChange={onImportFile}
+                        />
+                        <span aria-hidden className={LIBRARY_DIVIDER} />
+                        <ImportMenu
+                            title={t('paletteManager.importPalette')}
+                            fileLabel={t('paletteManager.importFromFile')}
+                            communityLabel={t('paletteManager.importFromCommunity')}
+                            onFile={() => importInputRef.current?.click()}
+                            onCommunity={() => setCommunityOpen(true)}
+                            className={ACTION}
+                            testId="palette-import"
+                        />
+                        {isCustomSelected && (
+                            <Popover open={moreOpen} onOpenChange={setMoreOpen}>
+                                <PopoverTrigger asChild>
+                                    <Button
+                                        ref={moreButtonRef}
+                                        variant="ghost"
+                                        size="icon"
+                                        className={ACTION}
+                                        title={t('paletteManager.moreActions')}
+                                        aria-label={t('paletteManager.moreActions')}
+                                        data-testid="palette-more"
+                                    >
+                                        <Ellipsis className="w-4 h-4" />
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-52 p-1" align="end">
+                                    <button
+                                        type="button"
+                                        className={MORE_ITEM}
+                                        onClick={() => runMore(openEdit)}
+                                    >
+                                        <Pencil className="h-3.5 w-3.5 shrink-0" />
+                                        {t('paletteManager.editPalette')}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={MORE_ITEM}
+                                        onClick={() =>
+                                            runMore(() => onExportPalette(selectedPalette))
+                                        }
+                                    >
+                                        <Download className="h-3.5 w-3.5 shrink-0" />
+                                        {t('paletteManager.exportKpal')}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={cn(
+                                            MORE_ITEM,
+                                            'text-destructive hover:bg-destructive/10 hover:text-destructive focus-visible:bg-destructive/10'
+                                        )}
+                                        onClick={() =>
+                                            runMore(() => onDeletePalette(selectedPalette))
+                                        }
+                                    >
+                                        <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                                        {t('paletteManager.deletePalette')}
+                                    </button>
+                                </PopoverContent>
+                            </Popover>
+                        )}
+                    </div>
+                </div>
                 <CommunityLibraryDialog
                     kind="palettes"
                     open={communityOpen}
@@ -190,29 +291,6 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                     onDownload={handleCommunityDownload}
                     savedIds={savedIds}
                 />
-                {isCustomSelected && (
-                    <>
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className={LIBRARY_ACTION}
-                            title={t('paletteManager.exportSelectedPaletteAsKpalFile')}
-                            onClick={() => onExportPalette(selectedPalette)}
-                        >
-                            <Download className="w-4 h-4" />
-                        </Button>
-                        <span aria-hidden className={LIBRARY_DIVIDER} />
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className={LIBRARY_DELETE}
-                            title={t('paletteManager.deleteSelectedPalette')}
-                            onClick={() => onDeletePalette(selectedPalette)}
-                        >
-                            <Trash2 className="w-4 h-4" />
-                        </Button>
-                    </>
-                )}
             </div>
 
             {missingSuppliers.length > 0 && (
@@ -245,7 +323,15 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
             )}
 
             <AlertDialog open={dialogOpen} onOpenChange={setDialogOpen}>
-                <AlertDialogContent className="max-w-md max-sm:px-3.5">
+                <AlertDialogContent
+                    className="max-w-md max-sm:px-3.5"
+                    onCloseAutoFocus={(event) => {
+                        // The menu item that opened Edit is gone by now, so go back to ⋯.
+                        event.preventDefault();
+                        const opener = editingId ? moreButtonRef.current : null;
+                        (opener ?? createButtonRef.current)?.focus();
+                    }}
+                >
                     <AlertDialogHeader>
                         <AlertDialogTitle>
                             {editingId
@@ -277,8 +363,8 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                         </div>
 
                         <div className="space-y-1.5">
-                            <div className="flex items-center justify-between">
-                                <Label className="text-xs font-medium">
+                            <div className="flex min-h-7 items-center gap-1.5">
+                                <Label className="mr-auto text-xs font-medium">
                                     {disabledCount > 0
                                         ? t('paletteManager.colorsWithDisabled', {
                                               count: validCount,
@@ -286,10 +372,26 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                                           })
                                         : t('paletteManager.colorCount', { count: validCount })}
                                 </Label>
+                                {!editingId && imageColors.length > 0 && (
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        className="h-7 px-2.5 text-xs gap-1 cursor-pointer"
+                                        disabled={tooManyImageColors}
+                                        aria-describedby={
+                                            tooManyImageColors ? imageColorsNoteId : undefined
+                                        }
+                                        onClick={addImageColors}
+                                        data-testid="palette-from-image"
+                                    >
+                                        <ImageIcon className="w-3 h-3" />
+                                        {t('paletteManager.fromImage')}
+                                    </Button>
+                                )}
                                 <Button
                                     variant="ghost"
                                     size="sm"
-                                    className="h-6 text-xs gap-1 cursor-pointer"
+                                    className="h-7 px-2.5 text-xs gap-1 cursor-pointer"
                                     onClick={() =>
                                         setEditor((prev) => ({
                                             ...prev,
@@ -304,6 +406,13 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                                     {t('paletteManager.add')}
                                 </Button>
                             </div>
+                            {!editingId && tooManyImageColors && (
+                                <p id={imageColorsNoteId} className="text-xs text-muted-foreground">
+                                    {t('paletteManager.fromImageTooMany', {
+                                        max: MAX_IMAGE_PALETTE_COLORS,
+                                    })}
+                                </p>
+                            )}
                             <div className="max-h-52 overflow-y-auto space-y-1.5 pr-1">
                                 {editor.colors.map(({ hex: color, enabled, name }, index) => (
                                     <div key={index} className="flex items-center gap-1 sm:gap-2">

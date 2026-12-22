@@ -48,7 +48,7 @@ Wiederholtes Klicken auf Anwenden bereinigt das bereits bereinigte Bild weiter. 
 
 ## Farben bereinigen
 
-Die Karte **Bildfarben** hat unter den Farbfeldern eine Zeile **Farben bereinigen**. Beide Aktionen arbeiten mit dem aktuellen reduzierten Bild, also nach **Farbquantisierung** → **Anwenden**. Sie brauchen höchstens 256 Farben, und jede ist ein einzelner Schritt für **Rückgängig**. Anders als Raster glätten laufen sie nach der Quantisierung.
+Die Karte **Bildfarben** hat unter den Farbfeldern eine Zeile **Farben bereinigen**. Beide Aktionen arbeiten mit dem aktuellen reduzierten Bild, also nach **Farben reduzieren** → **Anwenden**. Sie brauchen höchstens 256 Farben, und jede ist ein einzelner Schritt für **Rückgängig**. Anders als Raster glätten laufen sie nach der Quantisierung.
 
 - **Kanten bereinigen** ordnet Unschärfe- und Kantenglättungstöne der Fläche oder Linie zu, zu der sie gehören. Eine Kontur wird so zu einem durchgehenden Ton statt zu einem Verlauf aus Zwischenfarben. Es verwendet nur Farben, die schon im Bild sind, und dasselbe Bild ergibt immer dasselbe Ergebnis. Der Hinweis unter den Schaltflächen zeigt, wie viele Farben übrig bleiben, aufgeteilt in Flächen- und Linienfarben.
 - **Kleine Farben zusammenführen…** öffnet eine Hilfe, die jede Farbe mit weniger als dem gewählten Bildanteil (Standard **0,5 %**) mit der ähnlichsten verbleibenden Farbe zusammenführt. Vor dem Zusammenführen zeigt sie, wie viele Farben übrig bleiben, und die Schaltfläche, wie viele zusammengeführt werden. Das ⓘ neben „Dünne Linien behalten“ zeigt, warum eine kleine Farbe bleibt: Es gibt nichts Ähnliches, sie ist eine dünne Linie, oder sie hat kleinere Farben aufgenommen und ist über den Schwellenwert gewachsen. Escape schließt die Hilfe. Der Anteil zählt nur deckende Pixel; transparente Bereiche zählen nicht.
@@ -59,7 +59,7 @@ Prüfe die Konturen danach mit starker Vergrößerung. Kanten bereinigen schiebt
 
 ## Düsengrößen-Vorschau
 
-Die Karte **Düsengrößen-Vorschau** im 2D-Modus hat die Schaltfläche **Linienbreiten vergleichen**. Sie zeigt zwei Vorschauen des Bildes in seiner Druckgröße nebeneinander, zu Beginn mit einer Linienbreite von **0,42 mm** und **0,21 mm**. Die Startgröße ist die sichtbare Bildbreite mal **Pixelgröße** aus den [3D-Druckeinstellungen](3d-mode). Die Vorschau ändert nie das Bild, seinen Rückgängig-Verlauf oder die Druckeinstellungen; nur **Schmale Bereiche verschmelzen** (siehe unten) bearbeitet das Bild.
+Öffne im 2D-Modus in der Karte **Werkzeuge** die **Düsengrößen-Vorschau**. Sie zeigt zwei Vorschauen des Bildes in seiner Druckgröße nebeneinander, zu Beginn mit einer Linienbreite von **0,42 mm** und **0,21 mm**. Die Startgröße ist die sichtbare Bildbreite mal **Pixelgröße** aus den [3D-Druckeinstellungen](3d-mode). Die Vorschau ändert nie das Bild, seinen Rückgängig-Verlauf oder die Druckeinstellungen; nur **Schmale Bereiche verschmelzen** (siehe unten) bearbeitet das Bild.
 
 Sie ist eine **geometrische Schätzung**, kein geslicter Werkzeugpfad. Sie berücksichtigt nur die Farbbereiche des Bildes, die Druckgröße und die Linienbreite. Extrusion, Wände, Füllung und das Mischen von Farben werden nicht modelliert, prüfe das Ergebnis also in deinem Slicer.
 

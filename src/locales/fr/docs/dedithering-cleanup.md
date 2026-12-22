@@ -13,21 +13,21 @@ Utilisez-le sur des motifs tramés à couleurs répétées ou sur une image réd
 
 ## Comment un pixel est choisi
 
-![Les huit pixels voisins votent par couleur exacte. Le poids fixe le nombre de voisins identiques nécessaire pour conserver le centre ; chaque passe reprend le résultat précédent.](36_dedither_neighbors.svg)
+![Les huit pixels voisins votent par couleur exacte. L’intensité fixe le nombre de voisins identiques nécessaire pour conserver le centre ; chaque passe reprend le résultat précédent.](36_dedither_neighbors.svg)
 
 Chaque pixel examine ses huit voisins immédiats, diagonales incluses. Si un nombre suffisant possède exactement les mêmes **valeurs RVB et alpha**, il reste inchangé. Sinon, il adopte la couleur différente la plus fréquente parmi ses voisins. Les ex æquo sont départagés selon un motif fixe qui dépend de la position de chaque pixel : la même image avec les mêmes réglages donne donc toujours le même résultat.
 
 Seules les couleurs voisines existantes, y compris les pixels transparents, sont utilisées. Elles ne sont pas moyennées pour créer une nouvelle nuance.
 
-## Poids
+## Intensité
 
-Le **Poids** est le nombre de voisins identiques nécessaire pour conserver le pixel original. Plage : **1 à 9** ; valeur par défaut : **4**.
+L’**Intensité** est le nombre de voisins identiques nécessaire pour conserver le pixel original. Plage : **1 à 9** ; valeur par défaut : **4**.
 
 | Exemple | Résultat |
 | ------------------------------------ | ------------------------------------------------------------ |
-| Aucun voisin identique | Change si une autre couleur voisine existe, même avec un poids de 1. |
-| Trois voisins identiques | Reste avec un poids de 3 ; peut être remplacé avec un poids de 4. |
-| Le centre et les huit voisins sont identiques | Reste même avec un poids de 9, car aucun voisin différent n’existe. |
+| Aucun voisin identique | Change si une autre couleur voisine existe, même avec une intensité de 1. |
+| Trois voisins identiques | Reste avec une intensité de 3 ; peut être remplacé avec une intensité de 4. |
+| Le centre et les huit voisins sont identiques | Reste même avec une intensité de 9, car aucun voisin différent n’existe. |
 
 Les valeurs faibles préservent davantage les détails ; les valeurs élevées rendent davantage de pixels remplaçables. Avec seulement huit voisins, le seuil de conservation de 9 ne peut jamais être atteint. C’est un réglage de bord agressif, pas un rayon plus grand. Les pixels en bordure disposent aussi de moins de voisins.
 
@@ -35,12 +35,12 @@ Les valeurs faibles préservent davantage les détails ; les valeurs élevées r
 
 **Passes** répète le nettoyage de **1 à 10** fois, avec **1** par défaut. Chaque passe lit l’intégralité du résultat précédent. Des passes supplémentaires peuvent retirer des points persistants, mais aussi déplacer des bords, couper des connexions étroites ou supprimer du petit texte.
 
-Les flèches de réinitialisation rétablissent le poids à 4 ou les passes à 1. La réinitialisation du panneau rétablit les deux. Aucune ne restaure l’image précédente ; utilisez Annuler pour cela.
+Les flèches de réinitialisation rétablissent l’intensité à 4 ou les passes à 1. La réinitialisation du panneau rétablit les deux. Aucune ne restaure l’image précédente ; utilisez Annuler pour cela.
 
 ## Appliquer et examiner
 
 1. **Appliquez** d’abord les réglages actifs. Le détramage lit la vue ajustée ; les incorporer d’abord évite de laisser des réglages en direct actifs sur le résultat nettoyé.
-2. Commencez avec une seule passe. Le poids est de 4 par défaut ; essayez des valeurs inférieures si les détails fins sont importants.
+2. Commencez avec une seule passe. L’intensité est de 4 par défaut ; essayez des valeurs inférieures si les détails fins sont importants.
 3. Cliquez sur **Appliquer**, puis examinez les contours, les lettres et les bords transparents avec un fort zoom.
 4. Annulez avant de comparer un autre réglage sur la même image de départ.
 
@@ -48,7 +48,7 @@ Des clics répétés sur Appliquer poursuivent le nettoyage de l’image déjà 
 
 ## Nettoyer les couleurs
 
-La carte **Couleurs de l’image** contient une rangée **Nettoyer les couleurs** sous les pastilles. Les deux actions agissent sur l’image réduite actuelle : utilisez-les après **Paramètres de quantification** → **Appliquer**. Elles demandent 256 couleurs au plus, et chacune correspond à une seule étape **Annuler**. Contrairement au détramage, elles s’exécutent après la quantification.
+La carte **Couleurs de l’image** contient une rangée **Nettoyer les couleurs** sous les pastilles. Les deux actions agissent sur l’image réduite actuelle : utilisez-les après **Réduire les couleurs** → **Appliquer**. Elles demandent 256 couleurs au plus, et chacune correspond à une seule étape **Annuler**. Contrairement au détramage, elles s’exécutent après la quantification.
 
 - **Nettoyer les bords** rattache les tons de flou et d’anticrénelage à la zone ou à la ligne dont ils font partie, si bien qu’un contour devient un ton continu au lieu d’un dégradé de couleurs intermédiaires. L’action n’utilise que des couleurs déjà présentes dans l’image, et la même image donne toujours le même résultat. La note sous les boutons indique combien de couleurs restent, réparties en couleurs de zone et couleurs de ligne.
 - **Fusionner les petites couleurs…** ouvre un assistant qui fusionne chaque couleur couvrant moins que la part choisie de l’image (par défaut **0,5 %**) avec la couleur restante la plus proche. Avant la fusion, il indique combien de couleurs il restera, et le bouton de fusion combien seront fusionnées. Le ⓘ à côté de « Garder les lignes fines » indique pourquoi une petite couleur reste : rien de proche n’existe, c’est une ligne fine, ou elle a absorbé de plus petites couleurs et dépassé le seuil. Échap ferme l’assistant. La part ne compte que les pixels opaques ; les zones transparentes ne comptent pas.
@@ -59,7 +59,7 @@ Vérifiez ensuite les contours avec un fort zoom. Nettoyer les bords place chaqu
 
 ## Aperçu selon la taille de buse
 
-La carte **Aperçu selon la taille de buse** en 2D propose le bouton **Comparer les largeurs de ligne**. Il affiche deux aperçus de l'image à sa taille d'impression, côte à côte, avec au départ une largeur de ligne de **0,42 mm** et de **0,21 mm**. La taille de départ est la largeur visible de l'image multipliée par la **Taille des pixels** des [Paramètres d'impression 3D](3d-mode). L'aperçu ne modifie jamais l'image, son historique d'annulation ni les réglages d'impression ; seul **Fusionner les zones étroites** (ci-dessous) modifie l'image.
+En 2D, ouvrez **Aperçu selon la taille de buse** dans la carte **Outils**. Il affiche deux aperçus de l'image à sa taille d'impression, côte à côte, avec au départ une largeur de ligne de **0,42 mm** et de **0,21 mm**. La taille de départ est la largeur visible de l'image multipliée par la **Taille des pixels** des [Paramètres d'impression 3D](3d-mode). L'aperçu ne modifie jamais l'image, son historique d'annulation ni les réglages d'impression ; seul **Fusionner les zones étroites** (ci-dessous) modifie l'image.
 
 C'est une **estimation géométrique**, pas un parcours d'outil tranché. Elle ne tient compte que des zones de couleur de l'image, de la taille d'impression et de la largeur de ligne. L'extrusion, les parois, le remplissage et le mélange des couleurs ne sont pas modélisés : vérifiez le résultat dans votre trancheur.
 

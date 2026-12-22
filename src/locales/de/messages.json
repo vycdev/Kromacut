@@ -30,7 +30,7 @@
     "mergeSmallColors": "Kleine Farben werden zusammengeführt",
     "mergeNarrowRegions": "Schmale Bereiche werden verschmolzen",
     "addBorder": "Umrandung wird hinzugefügt",
-    "quantize": "Farben werden quantisiert",
+    "quantize": "Farben werden reduziert",
     "processing": "Verarbeitung",
     "processImage": "Bild wird verarbeitet",
     "workspace": "3D-Arbeitsbereich wird vorbereitet",

@@ -27,7 +27,7 @@ Si l’image est bien plus grande que le niveau de détail souhaité à l’impr
 
 ## Réduire les couleurs
 
-Dans **Paramètres de quantification** :
+Dans **Réduire les couleurs** :
 
 1. Laissez **Palette** sur **Auto**, sauf si vous avez déjà une palette précise en tête.
 2. Commencez avec **Nombre de couleurs** réglé sur **16**. Diminuez-le pour réduire le nombre de zones colorées sources, ou augmentez-le si l’aperçu manque de détails. En peinture automatique, ce nombre ne correspond ni au nombre de bobines ni au nombre de changements de filament.
@@ -40,7 +40,7 @@ Examinez le résultat dans le panneau **Couleurs de l’image**. Survolez un éc
 
 Si la réduction des couleurs laisse des points isolés, utilisez **Détramage** comme passe de débruitage. C’est particulièrement utile, car les pixels isolés de l’image 2D peuvent devenir autant de petits éléments géométriques dans le modèle 3D.
 
-Commencez avec les valeurs par défaut de **Poids** et de **Passes**, puis cliquez sur **Appliquer**. N’augmentez le nombre de passes que si une seule passe laisse encore trop de pixels isolés.
+Commencez avec les valeurs par défaut d’**Intensité** et de **Passes**, puis cliquez sur **Appliquer**. N’augmentez le nombre de passes que si une seule passe laisse encore trop de pixels isolés.
 
 Pour vérifier si les traits fins et les petites zones sont assez larges pour être imprimés, ouvrez l’**Aperçu selon la taille de buse**. **Fusionner les zones étroites** y donne une couleur voisine aux zones trop étroites pour la largeur de ligne. Consultez [Aperçu selon la taille de buse](dedithering-cleanup#nozzle-size-preview).
 

@@ -6,9 +6,9 @@ import { dropFile } from './helpers/testImages';
 import {
     currentSize,
     redoButton,
-    resizeApply,
     testAssetPath,
     undoButton,
+    resizeToHalf,
 } from './helpers/workspace';
 
 const source = testAssetPath('rocco__source.png');
@@ -405,7 +405,7 @@ test('@smoke the import error closes when the image changes and does not come ba
     await input.setInputFiles(source);
     await expect(current).toContainText('1000 × 835');
     // A new image starts a fresh history; a resize gives Undo a step to change the image.
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(current).toContainText('500 × 418');
     await input.setInputFiles(CORRUPT_PNG);
     await discardUnsavedChanges(page);
@@ -583,7 +583,7 @@ test('@smoke raster imports share one decode through validation, preview, and sw
     // consumers, and never tries to draw the now-closed validation bitmap. A new
     // image starts a fresh history, so a resize gives Undo the import to return to;
     // it decodes the PNG the preview exports, not the imported file.
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(current).toContainText('1944 × 1458');
     await expect(page.getByText('Updating…', { exact: true })).toHaveCount(0);
     expect(await state()).toEqual({
@@ -718,7 +718,7 @@ test('@smoke image edits made while an import is being checked cancel that impor
     // later import first asks about the unsaved changes.
     await input.setInputFiles(source);
     await expect(current).toContainText('1000 × 835');
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(current).toContainText('500 × 418');
     await hold(true);
     await input.setInputFiles(jpeg);
