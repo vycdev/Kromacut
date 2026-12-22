@@ -12,10 +12,12 @@ import React, {
 import { isAllDefault } from '../lib/applyAdjustments';
 import { useImageEditRenderer } from '../hooks/useImageEditRenderer';
 import { Check, Move, X } from 'lucide-react';
+import CanvasMeasure from './CanvasMeasure';
 import CanvasZoomBar from './CanvasZoomBar';
 import CanvasCompareButton from './CanvasCompareButton';
 import CompareDivider from './CompareDivider';
 import { CropSizeFields } from './CropSizeFields';
+import CanvasMiniMap, { type CanvasMiniMapHandle } from './CanvasMiniMap';
 import {
     brushOutlinePath,
     brushSpans,
@@ -39,6 +41,7 @@ import {
     densestWindow,
     dimOtherColors,
     findColorPixels,
+    rgbaToHex,
     writePixels,
     type PixelWindow,
 } from '../lib/colorMerge';
@@ -64,6 +67,8 @@ import { canvasFont, DEFAULT_TEXT_STYLE, TEXT_FONTS, type TextStyle } from '../l
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { isOverlayOpen, isTyping } from '../hooks/shortcutContext';
 import { usePanKey } from '../hooks/usePanKey';
+import type { CanvasBackground } from '../lib/canvasBackground';
+import { straightEnd, type MeasurePoint } from '../lib/measure';
 import { formatFixed } from '../lib/numberFormat';
 import { opaqueBounds } from '../lib/modelBuild';
 import { nextAnimationFrame } from '@/lib/yield';
@@ -76,7 +81,8 @@ interface Props {
     imageSrc: string | null;
     imageCanvas: HTMLCanvasElement | null;
     isCropMode?: boolean;
-    showCheckerboard?: boolean;
+    /** What shows behind the image; display only. */
+    background?: CanvasBackground;
     adjustments?: Record<string, number>;
     onCropSelectionChange?: (hasValid: boolean) => void;
     /** Proportions the crop selection keeps. */
@@ -85,9 +91,14 @@ interface Props {
     original?: OriginalImage | null;
     /** Print size of the visible area, shown beside the pixel size. */
     printSizeMm?: { width: number; height: number } | null;
+    /** The printed size of one image pixel, for the Measure tool. */
+    pixelSizeMm?: number;
     /** Lines between image pixels, from 800% zoom. */
     pixelGrid?: boolean;
     onPixelGridChange?: (on: boolean) => void;
+    /** The canvas fills the workspace, with the settings hidden. */
+    fullScreen?: boolean;
+    onFullScreenChange?: (fullScreen: boolean) => void;
     /** Active 2D touch-up tool; while set, left-drag edits instead of panning. */
     touchUpTool?: TouchUpTool | null;
     /** Temporarily pause tool input without leaving the tool or baking a text draft. */
@@ -201,6 +212,14 @@ const CROP_ARROWS: Record<string, [number, number]> = {
     ArrowDown: [0, 1],
 };
 
+const BACKGROUNDS: Record<CanvasBackground, string | undefined> = {
+    checkerboard:
+        'repeating-conic-gradient(rgba(255,255,255,0.1) 0% 25%, rgba(0,0,0,0.1) 0% 50%) 50% / 16px 16px',
+    white: '#fff',
+    black: '#000',
+    plain: undefined,
+};
+
 /** Strength of the highlight's dimming: other colors keep 30% of their brightness. */
 const SWATCH_DIM = 0.7;
 /** Shown size of each before/after inset, in CSS pixels. */
@@ -241,14 +260,17 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             imageSrc,
             imageCanvas,
             isCropMode,
-            showCheckerboard,
+            background = 'plain',
             adjustments,
             onCropSelectionChange,
             cropShape = 'free',
             original: originalImage = null,
             printSizeMm = null,
+            pixelSizeMm = 0,
             pixelGrid = false,
             onPixelGridChange,
+            fullScreen = false,
+            onFullScreenChange,
             touchUpTool,
             touchUpDisabled = false,
             touchUpPaused = false,
@@ -287,9 +309,11 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         const panStartOffsetRef = useRef({ x: 0, y: 0 });
         const phone = useMediaQuery('(max-width: 639.98px)');
         // Read while drawing and laying out, which also run outside React's renders.
-        const drawOptionsRef = useRef({ phone, crop: !!isCropMode, pixelGrid });
-        drawOptionsRef.current = { phone, crop: !!isCropMode, pixelGrid };
-        // Crop selection in whole image pixels, and where the image is on screen while cropping.
+        const measuring = touchUpTool === 'measure';
+        const drawOptionsRef = useRef({ phone, crop: !!isCropMode, measuring, pixelGrid });
+        drawOptionsRef.current = { phone, crop: !!isCropMode, measuring, pixelGrid };
+        // Crop selection in whole image pixels, and where the image is on screen while cropping
+        // or measuring.
         const [selection, setSelection] = useState<CropRect | null>(null);
         const selectionRef = useRef(selection);
         selectionRef.current = selection;
@@ -377,6 +401,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         const workerPreview = hasAdjustments || hasReplacements;
         const previewSig = `${adjustmentsSig}|${replacementsSig}`;
 
+        const miniMapRef = useRef<CanvasMiniMapHandle | null>(null);
         const drawToCanvas = useCallback(() => {
             const canvas = canvasRef.current;
             const container = previewContainerRef.current;
@@ -404,7 +429,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             const ih = original?.height || img.height;
             if (!iw || !ih) return;
 
-            const { phone, crop, pixelGrid } = drawOptionsRef.current;
+            const { phone, crop, measuring, pixelGrid } = drawOptionsRef.current;
             const { baseScale, dx, dy } = fitImage(
                 cw,
                 ch,
@@ -428,7 +453,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
 
             const originX = offsetRef.current.x + dx;
             const originY = offsetRef.current.y + dy;
-            if (crop) {
+            if (crop || measuring) {
                 setCropView((shown) =>
                     shown.x === originX && shown.y === originY && shown.scale === totalScale
                         ? shown
@@ -470,6 +495,15 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     ctx.drawImage(compare.canvas, x, y, width, height);
                 }
             };
+            /** The overview shows what is drawn here, except the original while comparing. */
+            const updateMiniMap = (image: HTMLCanvasElement, offsetX = 0, offsetY = 0) =>
+                miniMapRef.current?.update({
+                    image,
+                    left: offsetX - originX / totalScale,
+                    top: offsetY - originY / totalScale,
+                    width: cw / totalScale,
+                    height: ch / totalScale,
+                });
             if (compare && divider === null) {
                 drawOriginal();
             } else if (tool && toolDisplay) {
@@ -480,6 +514,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     toolDisplay.width,
                     toolDisplay.height
                 );
+                updateMiniMap(toolDisplay, tool.offsetX, tool.offsetY);
             } else {
                 const display =
                     swatchCanvas && swatchCanvas.width === iw && swatchCanvas.height === ih
@@ -496,6 +531,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                             )
                           : source;
                 ctx.drawImage(display, 0, 0, iw, ih);
+                updateMiniMap(display);
             }
             if (compare && divider !== null) {
                 // The original left of the divider, in place of the edits.
@@ -801,6 +837,21 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             drawToCanvas();
         };
 
+        /** Moves a point of the drawn image, or of a tool's preview of it, to the middle. */
+        const centerView = (x: number, y: number) => {
+            const layout = computeImageLayout();
+            if (!layout) return;
+            const { dx, dy, cw, ch, baseScale } = layout;
+            const scale = baseScale * (zoomRef.current || 1);
+            const tool = toolPreviewRef.current;
+            offsetRef.current = {
+                x: cw / 2 - dx - (x - (tool?.offsetX ?? 0)) * scale,
+                y: ch / 2 - dy - (y - (tool?.offsetY ?? 0)) * scale,
+            };
+            drawToCanvas();
+            syncTextDraftGeometryRef.current();
+        };
+
         // Touch: two fingers zoom and move the image, and one finger moves it while zoomed in.
         // Otherwise one finger scrolls the page, as phones place the canvas above the controls.
         // While a tool or crop is active, its own handling gets every touch.
@@ -925,15 +976,15 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             if (textDraftRef.current) commitTextDraftRef.current();
         }, [touchUpTool, isCropMode]);
 
-        const clientToImagePixel = (clientX: number, clientY: number) => {
+        const clientToImagePixel = (clientX: number, clientY: number, round = Math.floor) => {
             const container = previewContainerRef.current;
             const layout = computeImageLayout();
             if (!container || !layout) return null;
             const rect = container.getBoundingClientRect();
             const scale = layout.baseScale * (zoomRef.current || 1);
             return {
-                x: Math.floor((clientX - rect.left - (offsetRef.current.x + layout.dx)) / scale),
-                y: Math.floor((clientY - rect.top - (offsetRef.current.y + layout.dy)) / scale),
+                x: round((clientX - rect.left - (offsetRef.current.x + layout.dx)) / scale),
+                y: round((clientY - rect.top - (offsetRef.current.y + layout.dy)) / scale),
                 scale,
             };
         };
@@ -1256,6 +1307,40 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             if (el) el.style.display = 'none';
         };
 
+        // The pixel under a mouse or pen, beside the size label; written straight to the DOM.
+        const pointerRef = useRef<{ x: number; y: number } | null>(null);
+        const pixelInfoRef = useRef<HTMLDivElement | null>(null);
+        const updatePixelInfo = () => {
+            const el = pixelInfoRef.current;
+            if (!el) return;
+            const pointer = pointerRef.current;
+            const pt = pointer && clientToImagePixel(pointer.x, pointer.y);
+            if (!pt || comparing || !isInsideImage(pt.x, pt.y)) {
+                el.style.display = 'none';
+                return;
+            }
+            const stroke = activeTouchStrokeRef.current?.buffer;
+            let rgba: ArrayLike<number> | undefined;
+            if (stroke) {
+                const i = (pt.y * stroke.width + pt.x) * 4;
+                rgba = stroke.data.subarray(i, i + 4);
+            } else {
+                // The shared snapshot is kept for reading. While an edit is still landing there,
+                // the last color stays; the render that brings the new pixels updates it.
+                if (!imageCanvas || pendingTouchUpCommitsRef.current > 0) return;
+                rgba = imageCanvas.getContext('2d')?.getImageData(pt.x, pt.y, 1, 1).data;
+            }
+            if (!rgba) return;
+            const color = rgbaToHex([rgba[0], rgba[1], rgba[2], rgba[3]]);
+            const [swatch, name, position] = el.children as unknown as HTMLElement[];
+            swatch.style.setProperty('--pixel', color);
+            name.textContent = rgba[3] === 0 ? t('swatchesPanel.transparent') : color;
+            position.textContent = `${pt.x}, ${pt.y}`;
+            el.style.display = '';
+        };
+        // Zooming, edits and Undo change the pixel under a still pointer.
+        useEffect(() => updatePixelInfo());
+
         // Stamps one stroke point into the CPU buffer (no canvas readbacks)
         // and grows the pending dirty rect by the stamp's clamped bounding box.
         const stampStrokePoint = (stroke: ActiveTouchStroke, x: number, y: number) => {
@@ -1540,10 +1625,49 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             window.addEventListener('pointerup', onUp);
         };
 
+        // The measured line, between pixel corners. It belongs to one image size.
+        const [measured, setMeasured] = useState<{
+            start: MeasurePoint;
+            end: MeasurePoint;
+            width: number;
+            height: number;
+        } | null>(null);
+        const measurePointerRef = useRef<number | null>(null);
+        if (measured && !measuring) setMeasured(null);
+        const measurePoint = (e: React.PointerEvent): MeasurePoint | null => {
+            const original = originalCanvasRef.current;
+            const point = clientToImagePixel(e.clientX, e.clientY, Math.round);
+            return original && point
+                ? {
+                      x: clamp(point.x, 0, original.width),
+                      y: clamp(point.y, 0, original.height),
+                  }
+                : null;
+        };
+        const measureTo = (e: React.PointerEvent) => {
+            const point = measurePoint(e);
+            if (!point) return;
+            setMeasured((shown) => {
+                if (!shown) return shown;
+                const end = e.shiftKey ? straightEnd(shown.start, point) : point;
+                return end.x === shown.end.x && end.y === shown.end.y ? shown : { ...shown, end };
+            });
+        };
+
         const onTouchUpPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
             const tool = touchUpTool;
             if (!tool || !touchUpActive || panKey || e.button !== 0) return;
             const original = originalCanvasRef.current;
+            if (tool === 'measure') {
+                // A press beside the image starts at its edge.
+                const start = measurePoint(e);
+                if (!start || !original || measurePointerRef.current !== null) return;
+                e.preventDefault();
+                e.currentTarget.setPointerCapture(e.pointerId);
+                measurePointerRef.current = e.pointerId;
+                setMeasured({ start, end: start, width: original.width, height: original.height });
+                return;
+            }
             const octx = original?.getContext('2d');
             if (!original || !octx) return;
             const pt = clientToImagePixel(e.clientX, e.clientY);
@@ -1617,6 +1741,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         const onTouchUpPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
             const { pointerType, clientX, clientY } = e;
             hoverPointRef.current = pointerType === 'touch' ? null : { clientX, clientY };
+            if (measurePointerRef.current === e.pointerId) return measureTo(e);
             const stroke = activeTouchStrokeRef.current;
             if (!stroke || stroke.pointerId !== e.pointerId) return;
             e.preventDefault();
@@ -1634,6 +1759,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         };
 
         const finishTouchUpStroke = (e: React.PointerEvent<HTMLDivElement>) => {
+            if (measurePointerRef.current === e.pointerId) measurePointerRef.current = null;
             const stroke = activeTouchStrokeRef.current;
             if (!stroke || stroke.pointerId !== e.pointerId) return;
 
@@ -1867,7 +1993,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             requestDraw();
         }, [workerPreview, previewSig, invalidatePreview, requestDraw]);
 
-        useEffect(() => requestDraw(), [pixelGrid, phone, requestDraw]);
+        useEffect(() => requestDraw(), [pixelGrid, phone, measuring, requestDraw]);
 
         useEffect(() => {
             mountedRef.current = true;
@@ -1961,6 +2087,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
 
         useImperativeHandle(ref, () => ({
             fitView,
+            zoomBy: zoomFromCenter,
+            zoomTo: zoomToScale,
             redraw: () => drawToCanvas(),
             redrawAsync: async (): Promise<void> => {
                 drawToCanvas();
@@ -2110,6 +2238,17 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             const digits = [0, 1].find((d) => Math.abs(value - Number(value.toFixed(d))) < 5e-3);
             return formatFixed(value, digits ?? 2, i18n.resolvedLanguage);
         };
+        const measuredLabel = (start: MeasurePoint, end: MeasurePoint) => {
+            const pixels = Math.hypot(end.x - start.x, end.y - start.y);
+            return t('canvasPreview.measuredLength', {
+                millimeters: millimeters(pixels * pixelSizeMm),
+                pixels: formatFixed(
+                    pixels,
+                    Number.isInteger(pixels) ? 0 : 1,
+                    i18n.resolvedLanguage
+                ),
+            });
+        };
         const cropBox = selection && {
             left: cropView.x + selection.x * cropView.scale,
             top: cropView.y + selection.y * cropView.scale,
@@ -2126,6 +2265,13 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 left: clamp(box.left + box.width / 2, 90, Math.max(90, cw - 90)),
                 top: below + 32 <= ch ? below : Math.min(below - 52, ch - 40),
             };
+        };
+
+        const leaveImage = () => {
+            if (showBrushOutline) hideBrushOutline();
+            else if (swatchPickActive) hidePickLabel();
+            pointerRef.current = null;
+            updatePixelInfo();
         };
 
         return (
@@ -2150,25 +2296,17 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                         updateLineGuide(e.shiftKey ? linePointerRef.current : null);
                     }
                     if (swatchPickActive) updatePickLabel(e.clientX, e.clientY);
+                    if (e.pointerType === 'touch') return;
+                    pointerRef.current = { x: e.clientX, y: e.clientY };
+                    updatePixelInfo();
                 }}
                 onPointerUp={finishTouchUpStroke}
                 onPointerCancel={finishTouchUpStroke}
-                onPointerLeave={
-                    showBrushOutline
-                        ? hideBrushOutline
-                        : swatchPickActive
-                          ? hidePickLabel
-                          : undefined
-                }
+                onPointerLeave={leaveImage}
                 onMouseDown={startPan}
                 onDragStart={(e) => e.preventDefault()}
                 style={{
-                    ...(showCheckerboard
-                        ? {
-                              background:
-                                  'repeating-conic-gradient(rgba(255,255,255,0.1) 0% 25%, rgba(0,0,0,0.1) 0% 50%) 50% / 16px 16px',
-                          }
-                        : null),
+                    background: BACKGROUNDS[background],
                     ...(touchUpActive
                         ? {
                               cursor: panKey
@@ -2257,6 +2395,21 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                         style={{ display: 'none' }}
                         data-testid="touchup-line-guide"
                         aria-hidden
+                    />
+                ) : null}
+                {touchUpActive &&
+                measured &&
+                measured.width === originalCanvasRef.current?.width &&
+                measured.height === originalCanvasRef.current?.height ? (
+                    <CanvasMeasure
+                        start={measured.start}
+                        end={measured.end}
+                        view={cropView}
+                        canvasSize={{
+                            width: previewContainerRef.current?.clientWidth ?? 0,
+                            height: previewContainerRef.current?.clientHeight ?? 0,
+                        }}
+                        label={measuredLabel(measured.start, measured.end)}
                     />
                 ) : null}
                 {touchUpActive && touchUpTool === 'text' && textDraft ? (
@@ -2352,7 +2505,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 {imageLoaded && committedCanvasRef.current && !overlayCaption ? (
                     <div
                         className={cn(
-                            'pointer-events-none absolute bottom-2 left-2 z-40 flex flex-col rounded-md bg-background/70 px-2 py-1 text-xs font-medium text-muted-foreground tabular-nums sm:bottom-4 sm:left-4 @min-[36rem]:bottom-[1.4rem] @min-[36rem]:flex-row @min-[36rem]:gap-1 @min-[36rem]:rounded-full',
+                            'pointer-events-none absolute bottom-2 left-2 z-40 flex flex-col rounded-md bg-background/90 px-2 py-1 text-xs font-medium text-muted-foreground tabular-nums sm:bottom-4 sm:left-4 @min-[36rem]:bottom-[1.4rem] @min-[36rem]:flex-row @min-[36rem]:gap-1 @min-[36rem]:rounded-full',
                             // The crop box needs the corner of a phone, and the pressed compare
                             // button the width of a narrow pane.
                             isCropMode && 'max-sm:hidden',
@@ -2382,6 +2535,17 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                                 </span>
                             </>
                         ) : null}
+                        {/* The pixel under the pointer: beside the size, or above it without room. */}
+                        <span
+                            ref={pixelInfoRef}
+                            className="absolute bottom-full left-0 mb-1 flex items-center gap-1.5 whitespace-nowrap rounded-md bg-inherit px-2 py-1 @min-[36rem]:rounded-full @min-[46rem]:bottom-0 @min-[46rem]:left-full @min-[46rem]:mb-0 @min-[46rem]:ml-2"
+                            style={{ display: 'none' }}
+                            data-testid="canvas-pixel"
+                        >
+                            <span className="size-3 rounded-[3px] border border-foreground/25 bg-[linear-gradient(var(--pixel),var(--pixel)),repeating-conic-gradient(#fff_0%_25%,#bbb_0%_50%)] bg-[length:auto,6px_6px]" />
+                            <span className="text-foreground" />
+                            <span />
+                        </span>
                     </div>
                 ) : null}
                 {imageLoaded &&
@@ -2397,7 +2561,19 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                         // The canvas pans, paints and picks colors on presses; these are not for it.
                         onPointerDown={(event) => event.stopPropagation()}
                         onMouseDown={(event) => event.stopPropagation()}
+                        // Nor is the pixel under the overview or a button the one pointed at.
+                        onPointerMove={(event) => {
+                            event.stopPropagation();
+                            leaveImage();
+                        }}
                     >
+                        <div className="absolute bottom-full right-0 mb-2">
+                            <CanvasMiniMap
+                                ref={miniMapRef}
+                                size={phone ? 96 : 144}
+                                onCenter={centerView}
+                            />
+                        </div>
                         {canCompare ? (
                             <CanvasCompareButton
                                 active={comparing}
@@ -2418,6 +2594,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                             onFit={fitView}
                             pixelGrid={pixelGrid}
                             onPixelGridChange={onPixelGridChange}
+                            fullScreen={fullScreen}
+                            onFullScreenChange={onFullScreenChange}
                         />
                     </div>
                 ) : null}

@@ -24,10 +24,13 @@ Kromacut empieza sin imagen y las herramientas de imagen aparecen al cargar una.
 | Rueda del ratón | Amplía alrededor del puntero. Solo cambia la vista, no la resolución ni el tamaño de impresión. Los botones de la esquina también cambian el zoom, y **Ajustar la imagen a la vista** vuelve a mostrar la imagen completa. En pantallas táctiles, pellizca para hacer zoom. |
 | Arrastre izquierdo | Desplaza cuando no hay una herramienta de retoque activa. |
 | Arrastre central, o arrastrar con **Espacio** pulsado | Desplaza incluso con una herramienta activa. |
-| Activar cuadriculado | Muestra un patrón detrás de los píxeles transparentes. No forma parte de la imagen ni de la impresión. Se activa solo en imágenes con partes transparentes. |
-| Insignia de tamaño | Muestra las dimensiones en píxeles y el tamaño de impresión de la zona visible con el **Tamaño de píxel** actual. |
+| Fondo | Elige qué se ve detrás de la imagen: cuadriculado, blanco, negro o liso. No forma parte de la imagen ni de la impresión. Las imágenes con partes transparentes reciben el cuadriculado por sí solas. |
+| Insignia de tamaño | Muestra las dimensiones en píxeles y el tamaño de impresión de la zona visible con el **Tamaño de píxel** actual. Al apuntar a la imagen con el ratón, también se ven el color y la posición de ese píxel. |
 | Original | Haz clic para mostrar un separador que puedes arrastrar: a la izquierda la imagen que abriste, a la derecha tus ediciones. Vuelve a hacer clic o pulsa Escape para cerrarlo. Mantén pulsado para ver la imagen que abriste en lugar de tus ediciones. Aparece tras la primera edición y no cambia nada. |
 | Porcentaje de zoom | Abre un menú con valores del 50 % al 400 %, **Ajustar** y **Cuadrícula de píxeles**, que dibuja líneas entre los píxeles desde el 800 % de zoom. |
+| Vista general | Con el zoom ampliado, muestra la imagen completa con un marco alrededor de la parte visible. Arrastra el marco o pulsa las teclas de flecha para desplazar la vista. |
+| Pantalla completa | Oculta los ajustes para que el lienzo ocupe toda la ventana. Pulsa de nuevo el botón o Escape para recuperarlos. |
+| Más herramientas | En pantallas estrechas, reúne las herramientas que no caben en la barra. |
 
 La vista mantiene bordes de píxel nítidos en lugar de suavizarlos. Amplía para encontrar píxeles aislados y detalles estrechos.
 
@@ -69,6 +72,7 @@ Reducir dimensiones en píxeles disminuye el procesamiento y la geometría. Camb
 | Goma | Usa el mismo tamaño, pero escribe píxeles completamente transparentes. | Quita material de la forma y puede crear agujeros o separar piezas. |
 | Relleno | Sustituye la región pulsada que coincida exactamente en RGB y alfa. **Colores similares** incluye también los cercanos: 0 solo el color exacto, 50 el rango más amplio. Las conexiones son por bordes, no diagonales. | Recolorea una región conectada, no todas las apariciones del color. Sube **Colores similares** en fotos y sombreados. |
 | Tomar color de la imagen | Muestrea un píxel original no transparente y cambia al pincel. | Reutiliza un color de la imagen subyacente, no el efecto de un ajuste sin aplicar. |
+| Medir | Arrastra sobre la imagen para leer una distancia en milímetros con el **Tamaño de píxel** actual, y en píxeles. Mantén Mayús para una línea recta o diagonal. | Ninguno; solo mide. |
 | Color de herramienta | Elige de Colores de la imagen, usa el cuentagotas o escribe seis dígitos hexadecimales. Cerrar el cuadro confirma la selección. Los colores más usados de la imagen están al lado para elegirlos con un clic. | Define el color opaco del pincel, relleno o texto. |
 | Tamaño de texto | Tamaño de fuente de 6 a 128 píxeles, con 24 por defecto. | Un texto mayor deja detalles mayores a una escala física fija; no es un valor en milímetros. |
 | Fuente | Sans, Serif, Mono u Oxanium, con o sin negrita. Sans es la fuente estándar de tu dispositivo. | Los trazos en negrita se imprimen mejor. El texto colocado son píxeles, así que al deshacer y en los proyectos guardados se ve igual en cualquier dispositivo. |
@@ -123,9 +127,9 @@ No hay selección automática de sujeto ni eliminación de fondo por IA. Para un
 
 **Deshacer** y **Rehacer** recorren cambios confirmados como recorte, redimensionamiento, aplicación de ajustes, cuantización, eliminación de tramado, ediciones de muestras y retoques. No son un historial de cada ajuste o movimiento de deslizador. Una nueva edición borra la ruta de rehacer, y una imagen nueva inicia un historial nuevo. Kromacut también guarda en este dispositivo una copia de recuperación de la imagen de trabajo y de hasta sus últimos 30 pasos de Deshacer y 30 de Rehacer, que vuelven tras un cierre inesperado o una recarga. Las imágenes muy grandes guardan menos pasos, y las ventanas privadas solo la imagen actual. La copia no es una copia de seguridad y se pierde al borrar los datos de la aplicación o del navegador; descarga la imagen si quieres conservarla. El botón **Historial** de la barra de herramientas 2D muestra cada paso por su nombre; elige uno para volver o avanzar hasta él.
 
-**Descargar imagen** guarda la imagen de trabajo subyacente como PNG a su resolución de píxeles. Excluye zoom, cuadriculado, controles de recorte y borradores de texto. Confirma el texto y **Aplica los ajustes** antes para incluirlos. En escritorio se abre un diálogo de guardado; en navegador depende de los ajustes de descarga.
+**Descargar imagen** guarda la imagen de trabajo subyacente como PNG a su resolución de píxeles. Excluye zoom, cuadriculado, controles de recorte y borradores de texto. Confirma el texto y **Aplica los ajustes** antes para incluirlos. En escritorio se abre un diálogo de guardado; en navegador depende de los ajustes de descarga. **Copiar imagen**, en el mismo menú, pone la misma imagen en el portapapeles para pegarla en otra aplicación.
 
-**Quitar imagen** vacía el espacio de trabajo, no los ajustes, y vuelve a mostrar la zona para soltar. No cuentes con que sea reversible: no añade la imagen borrada como nuevo paso de Deshacer. Descarga una copia antes si necesitas conservarla. Quitar la imagen también borra la copia de recuperación, así que no vuelve a aparecer al abrir Kromacut de nuevo.
+**Quitar imagen** vacía el espacio de trabajo, no los ajustes, y vuelve a mostrar la zona para soltar. Después, un aviso ofrece **Deshacer**, que devuelve la imagen con sus pasos de deshacer. Al cerrar el aviso o cargar otra imagen, la quitada se pierde. Descarga una copia antes si necesitas conservarla. Quitar la imagen también borra la copia de recuperación, así que no vuelve a aparecer al abrir Kromacut de nuevo.
 
 ## Guardar y abrir proyectos
 

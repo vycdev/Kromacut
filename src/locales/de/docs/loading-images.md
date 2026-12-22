@@ -24,10 +24,13 @@ Kromacut startet ohne Bild; die Bildwerkzeuge erscheinen, sobald eines geladen i
 | Mausrad | Zoomt um den Mauszeiger. Das verändert nur die Ansicht, nicht die Bildauflösung oder Druckgröße. Die Schaltflächen in der Ecke zoomen ebenfalls, und **Bild einpassen** zeigt wieder das ganze Bild. Auf Touchscreens zoomst du mit zwei Fingern. |
 | Ziehen mit linker Maustaste | Verschiebt den Ausschnitt, wenn kein Retuschierwerkzeug aktiv ist. |
 | Ziehen mit mittlerer Maustaste oder mit gehaltener **Leertaste** | Verschiebt den Ausschnitt auch bei aktivem Werkzeug. |
-| Schachbrett umschalten | Zeigt ein Muster hinter transparenten Pixeln. Es gehört nicht zum Bild oder Druck. Bei Bildern mit transparenten Bereichen ist es von selbst eingeschaltet. |
-| Bildgrößenanzeige | Zeigt die Pixelabmessungen und die Druckgröße des sichtbaren Bereichs bei der aktuellen **Pixelgröße**. |
+| Hintergrund | Legt fest, was hinter dem Bild zu sehen ist: Schachbrett, Weiß, Schwarz oder Schlicht. Es gehört nicht zum Bild oder Druck. Bilder mit transparenten Bereichen bekommen das Schachbrett von selbst. |
+| Bildgrößenanzeige | Zeigt die Pixelabmessungen und die Druckgröße des sichtbaren Bereichs bei der aktuellen **Pixelgröße**. Zeigst du mit der Maus auf das Bild, siehst du auch Farbe und Position dieses Pixels. |
 | Original | Klicke für einen verschiebbaren Trenner: links das geöffnete Bild, rechts deine Bearbeitungen. Ein weiterer Klick oder Escape schließt ihn. Gedrückt halten, um statt deiner Bearbeitungen das geöffnete Bild zu sehen. Erscheint nach der ersten Bearbeitung und verändert nichts. |
 | Zoom-Prozentwert | Öffnet ein Menü mit 50 % bis 400 %, **Einpassen** und **Pixelraster**, das ab 800 % Zoom Linien zwischen den Pixeln zeichnet. |
+| Übersicht | Zeigt beim Hineinzoomen das ganze Bild mit einem Rahmen um den sichtbaren Ausschnitt. Ziehe den Rahmen oder drücke die Pfeiltasten, um den Ausschnitt zu verschieben. |
+| Vollbild | Blendet die Einstellungen aus, sodass die Bildfläche das ganze Fenster bekommt. Drücke die Schaltfläche erneut oder Escape, um sie wieder einzublenden. |
+| Weitere Werkzeuge | Enthält auf schmalen Bildschirmen die Werkzeuge, die nicht in die Werkzeugleiste passen. |
 
 Die Vorschau stellt Pixelkanten scharf dar, statt sie zu glätten. Vergrößere das Bild, um einzelne Pixel und schmale Details zu finden.
 
@@ -69,6 +72,7 @@ Weniger Pixel verringern Verarbeitungs- und Geometrieaufwand. Eine Änderung der
 | Radierer | Verwendet dieselbe Größensteuerung, schreibt aber vollständig transparente Pixel. | Entfernt Material aus der Form und kann Löcher erzeugen oder Teile voneinander trennen. |
 | Füllen | Ersetzt den angeklickten Bereich mit exakt übereinstimmendem RGB und Alpha. **Ähnliche Farben** nimmt auch nahe Farben dazu: 0 nur die exakte Farbe, 50 den größten Bereich. Verbindungen zählen über Kanten, nicht diagonal. | Färbt einen zusammenhängenden Bereich um, nicht jedes Vorkommen der Farbe. Erhöhe **Ähnliche Farben** für Fotos und Schattierungen. |
 | Farbe aus Bild aufnehmen | Nimmt einen nichttransparenten Quellpixel auf und wechselt zum Pinsel. | Verwendet eine Farbe des zugrunde liegenden Bildes, keinen noch nicht übernommenen Anpassungseffekt. |
+| Messen | Ziehe über das Bild, um einen Abstand in Millimetern bei der aktuellen **Pixelgröße** und in Bildpixeln abzulesen. Halte die Umschalttaste für eine gerade oder diagonale Linie. | Keine; es misst nur. |
 | Werkzeugfarbe | Aus Bildfarben wählen, Farbwähler verwenden oder einen sechsstelligen Hex-Wert eingeben. Das Schließen des Popovers übernimmt die Auswahl. Die häufigsten Bildfarben stehen daneben zur Schnellauswahl. | Legt die undurchsichtige Farbe für Pinsel, Füllen oder Text fest. |
 | Textgröße | Schriftgröße von 6 bis 128 Bildpixeln, Standard 24. | Größerer Text erzeugt bei gleichem physischem Maßstab größere Details; dies ist keine Millimeterangabe. |
 | Schriftart | Sans, Serif, Mono oder Oxanium, mit oder ohne Fett. Sans ist die Standardschrift deines Geräts. | Fette Striche werden zuverlässiger gedruckt. Platzierter Text besteht aus Pixeln und sieht deshalb nach Rückgängig und in gespeicherten Projekten auf jedem Gerät gleich aus. |
@@ -123,9 +127,9 @@ Es gibt keine automatische Motivauswahl oder KI-Hintergrundentfernung. Klicke be
 
 **Rückgängig** und **Wiederholen** durchlaufen übernommene Bildänderungen wie Zuschneiden, Skalieren, übernommene Anpassungen, Quantisierung, Rasterglättung, Farbfeldbearbeitungen und Retuschen. Sie sind kein Verlauf aller Einstellungen oder Reglerbewegungen. Eine neue Bildbearbeitung löscht den Wiederholen-Zweig, und ein neues Bild beginnt einen neuen Verlauf. Kromacut legt außerdem auf diesem Gerät eine Wiederherstellungskopie des Arbeitsbilds und bis zu seiner letzten 30 Rückgängig- und 30 Wiederholen-Schritte an, die nach einem Absturz oder Neuladen zurückkommen. Sehr große Bilder behalten weniger Schritte, und private Fenster behalten nur das aktuelle Bild. Die Kopie ist keine Sicherung und geht verloren, wenn App- oder Browserdaten gelöscht werden; lade das Bild herunter, wenn du es behalten willst. Die Schaltfläche **Verlauf** in der 2D-Werkzeugleiste listet jeden Schritt mit Namen auf; wähle einen aus, um dorthin zurück- oder vorzugehen.
 
-**Bild herunterladen** speichert das zugrunde liegende Arbeitsbild als PNG in Bildpixelauflösung. Zoom, Schachbrett, Zuschnittgriffe und Textentwürfe werden nicht gespeichert. Übernimm Text und **Bildanpassungen** zuerst, damit sie enthalten sind. Die Desktop-App verwendet einen Speicherdialog; im Browser richtet sich der Speicherort nach dessen Download-Einstellungen.
+**Bild herunterladen** speichert das zugrunde liegende Arbeitsbild als PNG in Bildpixelauflösung. Zoom, Schachbrett, Zuschnittgriffe und Textentwürfe werden nicht gespeichert. Übernimm Text und **Bildanpassungen** zuerst, damit sie enthalten sind. Die Desktop-App verwendet einen Speicherdialog; im Browser richtet sich der Speicherort nach dessen Download-Einstellungen. **Bild kopieren** im selben Menü legt dasselbe Bild in die Zwischenablage, damit du es in einer anderen App einfügen kannst.
 
-**Bild entfernen** leert den Arbeitsbereich, nicht die Einstellungen, und zeigt wieder den Ablagebereich. Verlasse dich nicht darauf, diese Aktion rückgängig machen zu können: Das entfernte Bild wird nicht als neuer Rückgängig-Schritt hinzugefügt. Lade vorher eine Kopie herunter, wenn du es erhalten möchtest. Das Entfernen des Bilds löscht auch die Wiederherstellungskopie, sodass es beim nächsten Öffnen von Kromacut nicht zurückkommt.
+**Bild entfernen** leert den Arbeitsbereich, nicht die Einstellungen, und zeigt wieder den Ablagebereich. Ein Hinweis bietet dann **Rückgängig** an und holt das Bild samt seinen Rückgängig-Schritten zurück. Sobald du den Hinweis schließt oder ein anderes Bild lädst, ist das entfernte Bild weg. Lade vorher eine Kopie herunter, wenn du es erhalten möchtest. Das Entfernen des Bilds löscht auch die Wiederherstellungskopie, sodass es beim nächsten Öffnen von Kromacut nicht zurückkommt.
 
 ## Projekte speichern und öffnen
 

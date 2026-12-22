@@ -36,7 +36,7 @@ Os avisos podem incluir texto formatado, ligações e imagens. Ao carregar uma i
 
 ## Modos da área de trabalho
 
-Use **Imagem 2D** e **Modelo 3D** para alternar entre a preparação da imagem e a geração do modelo. Nos telemóveis são abreviados para **2D** e **3D**.
+Use **Imagem 2D** e **Modelo 3D** para alternar entre a preparação da imagem e a geração do modelo. Nos telemóveis são abreviados para **2D** e **3D**. Nos telemóveis, arraste a pega por baixo da imagem para a tornar mais alta ou mais baixa. Toque duas vezes para voltar à altura inicial.
 
 Pode arrastar o separador vertical entre controlos e vista. Alargue o painel esquerdo para definições detalhadas ou a vista para examinar imagem/modelo.
 
@@ -50,7 +50,7 @@ A maioria das secções laterais pode recolher-se pelo título. Recolher esconde
 
 Em 2D, **Ctrl+Z** (**Cmd+Z** no macOS) anula e **Ctrl+Shift+Z** (**Cmd+Shift+Z**) refaz uma edição da imagem. No Windows e no Linux, **Ctrl+Y** também refaz. Os atalhos são ignorados em campos editáveis, caixas de diálogo, painéis emergentes, menus e listas abertas, durante o recorte ou o processamento e em 3D. Consulte [Atalhos do histórico 2D](image-adjustments#2d-history-shortcuts).
 
-Em 2D também funcionam teclas simples: **B** para Pincel, **E** para Borracha, **G** para Preenchimento, **T** para Texto, **I** para recolher uma cor, **C** para Recortar, **[** e **]** para o tamanho da ferramenta e **0** para ajustar a imagem. Prima **?**, ou o botão com o ponto de interrogação no cabeçalho, para a lista de todos os atalhos. Mantenha **Espaço** premido e arraste para mover a imagem com uma ferramenta ativa.
+Em 2D também funcionam teclas simples: **B** para Pincel, **E** para Borracha, **G** para Preenchimento, **T** para Texto, **I** para recolher uma cor, **M** para medir, **C** para Recortar, **[** e **]** para o tamanho da ferramenta, **+** e **-** para o zoom, **1** para 100% e **0** para ajustar a imagem. Prima **?**, ou o botão com o ponto de interrogação no cabeçalho, para a lista de todos os atalhos. Mantenha **Espaço** premido e arraste para mover a imagem com uma ferramenta ativa.
 
 ## Aceleração WebAssembly experimental
 

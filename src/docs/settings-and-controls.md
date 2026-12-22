@@ -36,7 +36,7 @@ Announcements can include formatted text, links and images. Loading an image sha
 
 ## Workspace modes
 
-Use **2D image** and **3D model** to switch between image preparation and model generation. Phones shorten them to **2D** and **3D**.
+Use **2D image** and **3D model** to switch between image preparation and model generation. Phones shorten them to **2D** and **3D**. On phones, drag the handle under the picture to make it taller or shorter. Double-tap it to go back.
 
 The vertical splitter between the controls panel and preview can be dragged. Make the left panel wider when working with detailed settings, or make the preview wider when inspecting the image or model.
 
@@ -50,7 +50,7 @@ Most sidebar sections can be collapsed by their headings. Collapsing hides contr
 
 In 2D, **Ctrl+Z** (**Cmd+Z** on macOS) undoes and **Ctrl+Shift+Z** (**Cmd+Shift+Z**) redoes an image edit. On Windows and Linux, **Ctrl+Y** also redoes. The shortcuts are ignored in editable fields, dialogs, popovers, menus and open lists, while cropping, during processing, and in 3D. See [2D history shortcuts](image-adjustments#2d-history-shortcuts).
 
-Single keys work in 2D too: **B** for Brush, **E** for Eraser, **G** for Fill, **T** for Text, **I** to pick a color, **C** for Crop, **[** and **]** for the tool size, and **0** to fit the image. Press **?**, or the question mark button in the header, for a list of all shortcuts. Hold **Space** and drag to move the image while a tool is active.
+Single keys work in 2D too: **B** for Brush, **E** for Eraser, **G** for Fill, **T** for Text, **I** to pick a color, **M** to measure, **C** for Crop, **[** and **]** for the tool size, **+** and **-** to zoom, **1** for 100%, and **0** to fit the image. Press **?**, or the question mark button in the header, for a list of all shortcuts. Hold **Space** and drag to move the image while a tool is active.
 
 ## Experimental WebAssembly acceleration
 

@@ -24,10 +24,13 @@ Kromacut parte senza immagine e gli strumenti per l’immagine compaiono dopo av
 | Rotella | Ingrandisce attorno al puntatore. Cambia solo la vista, non risoluzione o dimensioni di stampa. Anche i pulsanti nell’angolo cambiano lo zoom, e **Adatta l’immagine alla vista** mostra di nuovo l’immagine intera. Sugli schermi touch, pizzica per ingrandire. |
 | Trascinamento sinistro | Sposta senza strumento di ritocco attivo. |
 | Trascinamento centrale, o con **Spazio** premuto | Sposta anche con uno strumento attivo. |
-| Scacchiera | Mostra un motivo dietro la trasparenza. Non appartiene all’immagine né alla stampa. Si attiva da sola per le immagini con parti trasparenti. |
-| Indicatore dimensioni | Mostra le dimensioni in pixel e la dimensione di stampa dell’area visibile con la **Dimensione pixel** attuale. |
+| Sfondo | Sceglie cosa si vede dietro l’immagine: scacchiera, bianco, nero o neutro. Non appartiene all’immagine né alla stampa. Le immagini con parti trasparenti ricevono la scacchiera da sole. |
+| Indicatore dimensioni | Mostra le dimensioni in pixel e la dimensione di stampa dell’area visibile con la **Dimensione pixel** attuale. Puntando l’immagine con il mouse si vedono anche il colore e la posizione di quel pixel. |
 | Originale | Fai clic per un divisore da trascinare: a sinistra l’immagine aperta, a destra le tue modifiche. Fai di nuovo clic o premi Esc per chiuderlo. Tieni premuto per vedere l’immagine aperta al posto delle modifiche. Compare dopo la prima modifica e non cambia nulla. |
 | Percentuale di zoom | Apre un menu con valori da 50% a 400%, **Adatta** e **Griglia dei pixel**, che traccia linee tra i pixel dall’800% di zoom. |
+| Panoramica | Quando lo zoom è aumentato, mostra l’immagine intera con una cornice attorno alla parte visibile. Trascina la cornice o premi i tasti freccia per spostare la vista. |
+| Schermo intero | Nasconde le impostazioni e lascia tutta la finestra all’area di lavoro. Premi di nuovo il pulsante o Esc per riportarle. |
+| Altri strumenti | Sugli schermi stretti contiene gli strumenti che non entrano nella barra. |
 
 L’anteprima mantiene i bordi netti dei pixel, senza sfumarli. Ingrandisci per trovare pixel isolati e dettagli stretti.
 
@@ -69,6 +72,7 @@ Ridurre pixel diminuisce elaborazione e geometria. Cambiare solo Dimensione pixe
 | Gomma | Stessa dimensione, ma scrive trasparenza completa. | Toglie materiale, potenzialmente creando fori o pezzi separati. |
 | Riempimento | Sostituisce la regione cliccata con RGB e alfa esatti. **Colori simili** prende anche quelli vicini: 0 solo il colore esatto, 50 l’intervallo più ampio. Connessioni per bordi, non diagonali. | Ricolora una regione, non tutte le occorrenze. Aumenta **Colori simili** per foto e sfumature. |
 | Preleva colore dall’immagine | Campiona un pixel sorgente non trasparente e passa al Pennello. | Riusa il colore sottostante, non una regolazione non incorporata. |
+| Misura | Trascina sull’immagine per leggere una distanza in millimetri con la **Dimensione pixel** attuale, e in pixel. Tieni premuto Maiusc per una linea retta o diagonale. | Nessuno; misura soltanto. |
 | Colore strumento | Scegli dai Colori dell’immagine, usa contagocce o sei cifre esadecimali. Chiudere conferma. I colori più usati dell’immagine sono accanto, per sceglierli con un clic. | Imposta il colore opaco di Pennello, Riempimento o Testo. |
 | Dimensione testo | Font da 6 a 128 pixel, predefinito 24. | Testo maggiore lascia dettagli maggiori alla stessa scala; non è in millimetri. |
 | Carattere | Sans, Serif, Mono o Oxanium, con o senza grassetto. Sans è il carattere standard del dispositivo. | I tratti in grassetto si stampano meglio. Il testo inserito è fatto di pixel, quindi con Annulla e nei progetti salvati resta uguale su ogni dispositivo. |
@@ -123,9 +127,9 @@ Non c’è selezione automatica del soggetto o rimozione AI. Per sfondo uniforme
 
 **Annulla** e **Ripeti** percorrono modifiche confermate: ritaglio, ridimensionamento, regolazioni incorporate, quantizzazione, pulizia, campioni e ritocchi. Non registrano ogni impostazione o movimento. Una nuova modifica cancella il percorso di ripetizione, e una nuova immagine avvia una cronologia nuova. Kromacut conserva anche su questo dispositivo una copia di recupero dell’immagine di lavoro e fino ai suoi ultimi 30 passi di Annulla e 30 di Ripeti, che tornano dopo un arresto anomalo o un ricaricamento. Le immagini molto grandi conservano meno passi, e le finestre private solo l’immagine attuale. La copia non è un backup e si perde se cancelli i dati dell’app o del browser; scarica l’immagine per conservarla. Il pulsante **Cronologia** nella barra degli strumenti 2D elenca ogni passaggio per nome; scegline uno per tornare indietro o avanti fino a lì.
 
-**Scarica immagine** salva la sorgente di lavoro come PNG alla risoluzione dei pixel. Esclude zoom, scacchiera, maniglie e bozze di testo. Conferma testo e **Applica regolazioni** prima. Desktop apre una finestra di salvataggio; browser segue le sue impostazioni.
+**Scarica immagine** salva la sorgente di lavoro come PNG alla risoluzione dei pixel. Esclude zoom, scacchiera, maniglie e bozze di testo. Conferma testo e **Applica regolazioni** prima. Desktop apre una finestra di salvataggio; browser segue le sue impostazioni. **Copia immagine**, nello stesso menu, mette la stessa immagine negli appunti per incollarla in un’altra app.
 
-**Rimuovi immagine** svuota l’area, non le impostazioni, e mostra di nuovo l’area di rilascio. Non considerarla reversibile: non aggiunge l’immagine rimossa come nuovo passo Annulla. Scarica prima una copia se serve conservarla. Rimuovere l’immagine elimina anche la copia di recupero, quindi non ricompare alla successiva apertura di Kromacut.
+**Rimuovi immagine** svuota l’area, non le impostazioni, e mostra di nuovo l’area di rilascio. Un avviso offre poi **Annulla azione**, che riporta l’immagine con i suoi passi di annullamento. Quando chiudi l’avviso o carichi un’altra immagine, quella rimossa è persa. Scarica prima una copia se serve conservarla. Rimuovere l’immagine elimina anche la copia di recupero, quindi non ricompare alla successiva apertura di Kromacut.
 
 ## Salvare e aprire progetti
 

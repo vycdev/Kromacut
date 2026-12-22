@@ -31,9 +31,10 @@ export function ShortcutsMenu() {
             [t('project.save'), [command, 'S']],
             [t('project.open'), [command, 'O']],
             [t('shortcuts.paste'), [command, 'V']],
+            [t('canvasPreview.zoom'), ['+', '-']],
+            [t('shortcuts.actualSize'), ['1']],
             [t('shortcuts.fit'), ['0']],
             [t('shortcuts.moveImage'), [t('shortcuts.spaceKey')]],
-            [t('shortcuts.title'), ['?']],
         ],
         [
             [t('previewActions.brush'), [TOOL_KEYS.brush]],
@@ -42,8 +43,10 @@ export function ShortcutsMenu() {
             [t('previewActions.fill'), [TOOL_KEYS.fill]],
             [t('previewActions.text'), [TOOL_KEYS.text]],
             [t('shortcuts.pickColor'), [TOOL_KEYS.picker]],
+            [t('previewActions.measure'), [TOOL_KEYS.measure]],
             [t('previewActions.crop'), [TOOL_KEYS.crop]],
             [t('shortcuts.toolSize'), ['[', ']']],
+            [t('shortcuts.title'), ['?']],
         ],
     ];
 

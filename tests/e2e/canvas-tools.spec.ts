@@ -315,6 +315,60 @@ test('@smoke clicking Original opens a divider between it and the edits', async 
     await expect(divider).toHaveCount(0);
 });
 
+test('@smoke the size label names the color and position under the pointer', async ({ page }) => {
+    const pixel = page.getByTestId('canvas-pixel');
+    await expect(pixel).toBeHidden();
+    const canvas = (await page.getByTestId('canvas-preview').boundingBox())!;
+    const { scale, left, top } = await fittedImage(page, 60, 40);
+    const point = (x: number, y: number) =>
+        page.mouse.move(canvas.x + left + (x + 0.5) * scale, canvas.y + top + (y + 0.5) * scale);
+    await point(35, 7);
+    await expect(pixel).toHaveText('#20202035, 7');
+    await point(36, 7);
+    await expect(pixel).toHaveText('#d8d8d836, 7');
+    // Painting changes the color under a pointer that stays where it is, and Undo brings it back.
+    await page.keyboard.press('b');
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(pixel).toHaveText('#00000036, 7');
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(pixel).toHaveText('#d8d8d836, 7');
+    // Beside the image there is no pixel to name.
+    await point(-3, 7);
+    await expect(pixel).toBeHidden();
+});
+
+test('@smoke the overview shows while zoomed in and moves the view', async ({ page }) => {
+    const map = page.getByTestId('canvas-mini-map');
+    /** The color in the middle of the 2D view. */
+    const middle = () =>
+        page.getByTestId('canvas-preview').evaluate((el) => {
+            const canvas = el.querySelector('canvas')!;
+            const [x, y] = [canvas.width / 2, canvas.height / 2];
+            return [...canvas.getContext('2d')!.getImageData(x, y, 1, 1).data];
+        });
+    await expect(map).toHaveCount(0);
+    for (let step = 0; step < 6; step++)
+        await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+    await expect(map).toBeVisible();
+    expect(await middle()).toEqual([32, 32, 32, 255]);
+    // The frame moves with the pointer, and stops at the image's edge.
+    const box = (await map.boundingBox())!;
+    const pixel = page.getByTestId('canvas-pixel');
+    await page.mouse.move(box.x - 20, box.y);
+    await expect(pixel).toBeVisible();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(pixel).toBeHidden();
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width + 50, box.y + box.height / 2, { steps: 4 });
+    await page.mouse.up();
+    expect(await middle()).toEqual([216, 216, 216, 255]);
+    for (let step = 0; step < 6; step++) await map.press('ArrowLeft');
+    expect(await middle()).toEqual([32, 32, 32, 255]);
+    await page.getByTestId('canvas-zoom-fit').click();
+    await expect(map).toHaveCount(0);
+});
+
 test('@smoke crop shapes keep whole pixels while dragging', async ({ page }) => {
     await crop(page).click();
     const size = page.getByTestId('crop-size');
@@ -450,6 +504,7 @@ test('@smoke single-key shortcuts pick tools, and stay quiet while typing and in
         ['e', 'eraser'],
         ['g', 'fill'],
         ['i', 'picker'],
+        ['m', 'measure'],
         ['b', 'brush'],
     ]) {
         await page.keyboard.press(key);
@@ -475,6 +530,19 @@ test('@smoke single-key shortcuts pick tools, and stay quiet while typing and in
     await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
     await page.keyboard.press('0');
     await expect(page.getByTestId('canvas-zoom-fit')).toBeDisabled();
+    const zoomed = async () =>
+        Number.parseFloat(await page.getByTestId('canvas-zoom-value').innerText());
+    const fitted = await zoomed();
+    await page.keyboard.press('+');
+    await expect.poll(zoomed).toBeCloseTo(fitted * 1.25, -1);
+    // The same key without Shift, on layouts that share it with =.
+    await page.keyboard.press('=');
+    await page.keyboard.press('-');
+    await expect.poll(zoomed).toBeCloseTo(fitted * 1.25, -1);
+    await page.keyboard.press('1');
+    await expect.poll(zoomed).toBe(100);
+    await page.keyboard.press('0');
+    await expect.poll(zoomed).toBe(fitted);
 
     // The list opens with ?, and the keys in it do nothing behind it.
     await page.keyboard.press('?');
@@ -550,16 +618,17 @@ test('@smoke holding Space moves the image while a tool is active', async ({ pag
 test('@smoke the checker pattern follows transparency and the pixel grid is remembered', async ({
     page,
 }) => {
-    const checker = page.getByRole('button', { name: 'Toggle checkerboard', exact: true });
-    await expect(checker).toHaveAttribute('aria-pressed', 'false');
+    const background = (name: string) =>
+        page.getByRole('button', { name: `Background: ${name}`, exact: true });
+    await expect(background('Plain')).toBeVisible();
     await uploadRectsPng(page, 'cutout.png', 60, 40, [[10, 10, 20, 20, '#202020']]);
-    await expect(checker).toHaveAttribute('aria-pressed', 'true');
-    // Off stays off through an edit.
-    await checker.click();
+    // A chosen background stays through an edit, and through the reload below.
+    await background('Checkerboard').click();
+    await page.getByText('White', { exact: true }).click();
     await nudgeAdjustment(page);
     await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
     await expect(undoButton(page)).toHaveAttribute('title', 'Undo Adjustments');
-    await expect(checker).toHaveAttribute('aria-pressed', 'false');
+    await expect(background('White')).toBeVisible();
 
     // At 0.1 mm per pixel only the visible 20 × 20 pixels print.
     await expect(page.getByTestId('canvas-size')).toContainText('2 × 2 mm');
@@ -591,6 +660,7 @@ test('@smoke the checker pattern follows transparency and the pixel grid is reme
     await expect.poll(async () => (await storedImageSession(page))?.record?.past.length).toBe(1);
     await page.reload();
     await expect(canvasSize(page)).toHaveText('60 × 40 px');
+    await expect(background('White')).toBeVisible();
     await expect.poll(linePixel).not.toEqual(plain);
     await zoom.click();
     await expect(grid).toHaveAttribute('aria-checked', 'true');
@@ -639,4 +709,85 @@ test('@smoke Shift+click draws a straight line from the end of the last stroke',
     await page.mouse.move(...at(50, 5));
     await expect(guide).toBeHidden();
     await page.keyboard.up('Shift');
+});
+
+test('@smoke the 2D image downloads as PNG and copies to the clipboard', async ({
+    page,
+    context,
+}) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await uploadRectsPng(page, 'copy.png', 60, 40, [[0, 0, 60, 40, '#c03020']]);
+    const button = page.getByRole('button', { name: 'Download image', exact: true });
+    await button.click();
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download PNG', exact: true }).click();
+    expect((await download).suggestedFilename()).toMatch(/\.png$/);
+
+    await button.click();
+    await page.getByRole('button', { name: 'Copy image', exact: true }).click();
+    await expect(page.getByText('Image copied', { exact: true })).toBeAttached();
+    const copied = await page.evaluate(async () => {
+        const [item] = await navigator.clipboard.read();
+        const image = await createImageBitmap(await item.getType('image/png'));
+        return [image.width, image.height];
+    });
+    expect(copied).toEqual([60, 40]);
+});
+
+test('@smoke Measure reads a distance at the print size, from edge to edge', async ({ page }) => {
+    await uploadRectsPng(page, 'measure.png', 60, 40, [[0, 0, 60, 40, '#c03020']]);
+    await page.keyboard.press('m');
+    const { scale, left, top } = await fittedImage(page, 60, 40);
+    const box = (await page.getByTestId('canvas-preview').boundingBox())!;
+    const at = (x: number, y: number) =>
+        [box.x + left + x * scale, box.y + top + y * scale] as const;
+    const length = page.getByTestId('canvas-measure-length');
+    const drag = async (from: [number, number], to: [number, number]) => {
+        await page.mouse.move(...at(...from));
+        await page.mouse.down();
+        await page.mouse.move(...at(...to), { steps: 4 });
+        await page.mouse.up();
+    };
+    // Starting and ending beside the image measures its whole width: 60 pixels of 0.1 mm.
+    await drag([-0.6, 10], [60.6, 10]);
+    await expect(length).toHaveText('6 mm · 60 px');
+    await drag([10, 10], [13, 14]);
+    await expect(length).toHaveText('0.5 mm · 5 px');
+    await page.keyboard.down('Shift');
+    await drag([10, 10], [30, 12]);
+    await page.keyboard.up('Shift');
+    await expect(length).toHaveText('2 mm · 20 px');
+    // Nothing was edited, and leaving the tool clears the line.
+    await expect(undoButton(page)).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(length).toHaveCount(0);
+});
+
+test('@smoke tools and their menus also work from the More tools menu', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 720 });
+    const more = page.getByTestId('more-tools');
+    await more.click();
+    await page.getByTestId('touchup-tool-measure').click();
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+    // Leaving the canvas clear, with the line drawn on it.
+    const box = (await page.getByTestId('canvas-preview').boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.6, box.y + box.height / 2, { steps: 3 });
+    await page.mouse.up();
+    await expect(page.getByTestId('canvas-measure-length')).toBeVisible();
+
+    await more.click();
+    await page.getByTestId('canvas-background-trigger').click();
+    await page.getByText('White', { exact: true }).click();
+    await expect(page.getByTestId('canvas-preview')).toHaveCSS(
+        'background-color',
+        'rgb(255, 255, 255)'
+    );
+    // A choice leaves More open; saving the image is done, so it closes both.
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download image', exact: true }).click();
+    await page.getByRole('button', { name: 'Download PNG', exact: true }).click();
+    await download;
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
 });

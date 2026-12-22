@@ -735,7 +735,8 @@ test('@smoke image edits made while an import is being checked cancel that impor
     await expect(undo).toBeDisabled();
 
     // Remove image while an import is pending: the preview stays empty and the
-    // history is unchanged. Removing releases the first source, the current image.
+    // history is unchanged. Removing releases the first source, the current image, once its
+    // note is closed.
     await input.setInputFiles(source);
     await discardUnsavedChanges(page);
     await expect.poll(held).toBe(1);
@@ -744,6 +745,10 @@ test('@smoke image edits made while an import is being checked cancel that impor
     await expect(page.getByTestId('image-start-screen')).toBeVisible();
     await expect(removeImage).toHaveCount(0);
     await release();
+    await page
+        .getByTestId('removed-image-note')
+        .getByRole('button', { name: 'Close', exact: true })
+        .click();
     await expect
         .poll(revoked)
         .toEqual(['3888x2916p.jpg', 'rocco__source.png', 'rocco__source.png']);

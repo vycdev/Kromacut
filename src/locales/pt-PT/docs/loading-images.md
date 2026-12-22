@@ -24,10 +24,13 @@ O Kromacut começa sem imagem e as ferramentas de imagem aparecem depois de carr
 | Roda do rato | Amplia em torno do ponteiro. Só altera a vista, não a resolução nem o tamanho de impressão. Os botões no canto também alteram o zoom, e **Ajustar a imagem à vista** volta a mostrar a imagem inteira. Em ecrãs táteis, aproxime ou afaste dois dedos. |
 | Arrastar com botão esquerdo | Desloca quando não há ferramenta de retoque ativa. |
 | Arrastar com botão central ou com **Espaço** premido | Desloca mesmo com uma ferramenta ativa. |
-| Alternar xadrez | Mostra um padrão atrás dos píxeis transparentes. O padrão não faz parte da imagem nem da impressão. Fica ativo por si nas imagens com partes transparentes. |
-| Indicador de tamanho | Mostra as dimensões em píxeis e o tamanho de impressão da área visível com o **Tamanho do píxel** atual. |
+| Fundo | Define o que aparece atrás da imagem: xadrez, branco, preto ou liso. Não faz parte da imagem nem da impressão. As imagens com partes transparentes recebem o xadrez por si. |
+| Indicador de tamanho | Mostra as dimensões em píxeis e o tamanho de impressão da área visível com o **Tamanho do píxel** atual. Ao apontar para a imagem com o rato, também se veem a cor e a posição desse píxel. |
 | Original | Clique para mostrar um divisor que pode arrastar: à esquerda a imagem que abriu, à direita as suas edições. Clique de novo ou prima Escape para o fechar. Mantenha premido para ver a imagem que abriu em vez das suas edições. Aparece após a primeira edição e não altera nada. |
 | Percentagem de zoom | Abre um menu com 50% a 400%, **Ajustar** e **Grelha de píxeis**, que traça linhas entre os píxeis a partir de 800% de zoom. |
+| Vista geral | Com o zoom aumentado, mostra a imagem inteira com uma moldura à volta da parte visível. Arraste a moldura ou prima as teclas de seta para deslocar a vista. |
+| Ecrã inteiro | Oculta as definições para a tela ocupar toda a janela. Prima de novo o botão ou Escape para as repor. |
+| Mais ferramentas | Em ecrãs estreitos, reúne as ferramentas que não cabem na barra. |
 
 A vista mantém os bordos nítidos dos píxeis em vez de os suavizar. Amplie para encontrar píxeis isolados e detalhes estreitos.
 
@@ -69,6 +72,7 @@ Reduzir dimensões em píxeis diminui processamento e geometria. Alterar apenas 
 | Borracha | Usa o mesmo tamanho, mas escreve píxeis totalmente transparentes. | Remove material, podendo criar buracos ou separar peças. |
 | Preencher | Substitui a região clicada com RGB e alfa exatos. **Cores semelhantes** inclui também as próximas: 0 só a cor exata, 50 o intervalo mais largo. Ligações por bordos, não diagonais. | Recolore uma região ligada, não todas as ocorrências. Aumente **Cores semelhantes** em fotos e sombreados. |
 | Escolher cor da imagem | Recolhe um píxel de origem não transparente e muda para Pincel. | Reutiliza a cor subjacente, não o efeito de um ajuste por aplicar. |
+| Medir | Arraste sobre a imagem para ler uma distância em milímetros com o **Tamanho do píxel** atual, e em píxeis. Mantenha Shift para uma linha reta ou diagonal. | Nenhum; apenas mede. |
 | Cor da ferramenta | Escolha nas Cores da imagem, use o conta-gotas ou introduza seis dígitos hexadecimais. Fechar confirma. As cores mais usadas da imagem estão ao lado, para escolha rápida. | Define a cor opaca de Pincel, Preencher ou Texto. |
 | Tamanho do texto | Fonte de 6 a 128 píxeis, predefinição 24. | Texto maior deixa detalhes maiores à mesma escala física; não é um valor em milímetros. |
 | Tipo de letra | Sans, Serif, Mono ou Oxanium, com ou sem negrito. Sans é o tipo de letra padrão do dispositivo. | Os traços a negrito imprimem-se melhor. O texto colocado são píxeis, por isso, ao anular e em projetos guardados, fica igual em qualquer dispositivo. |
@@ -123,9 +127,9 @@ Não há seleção automática do motivo nem remoção por IA. Para um fundo uni
 
 **Anular** e **Refazer** percorrem alterações confirmadas: recorte, redimensionamento, incorporação de ajustes, quantização, limpeza, edições de amostras e retoques. Não são histórico de todas as definições ou movimentos de controlos. Uma nova edição elimina o caminho de refazer, e uma nova imagem começa um novo histórico. O Kromacut também guarda neste dispositivo uma cópia de recuperação da imagem de trabalho e de até aos seus últimos 30 passos de Anular e 30 de Refazer, que voltam após uma falha ou um recarregamento. Imagens muito grandes guardam menos passos, e as janelas privadas só guardam a imagem atual. A cópia não é uma cópia de segurança e perde-se quando os dados da aplicação ou do navegador são apagados; transfira a imagem se a quiser manter. O botão **Histórico** da barra de ferramentas 2D lista cada passo pelo nome; escolha um para recuar ou avançar até ele.
 
-**Transferir imagem** guarda a imagem de trabalho subjacente como PNG à resolução dos píxeis. Exclui zoom, xadrez, pegas de recorte e rascunhos de texto. Confirme o texto e **Aplique os ajustes** primeiro para os incluir. No ambiente de trabalho abre uma janela de gravação; no navegador segue as definições de transferência.
+**Transferir imagem** guarda a imagem de trabalho subjacente como PNG à resolução dos píxeis. Exclui zoom, xadrez, pegas de recorte e rascunhos de texto. Confirme o texto e **Aplique os ajustes** primeiro para os incluir. No ambiente de trabalho abre uma janela de gravação; no navegador segue as definições de transferência. **Copiar imagem**, no mesmo menu, coloca a mesma imagem na área de transferência para a colar noutra aplicação.
 
-**Remover imagem** limpa a área, não as definições, e volta a mostrar a zona para largar. Não conte com reversibilidade: não acrescenta a imagem removida como novo passo de Anular. Transfira uma cópia antes se a quiser preservar. Remover a imagem também apaga a cópia de recuperação, pelo que ela não volta a aparecer quando abrir o Kromacut novamente.
+**Remover imagem** limpa a área, não as definições, e volta a mostrar a zona para largar. Um aviso oferece depois **Anular**, que traz a imagem de volta com os seus passos de anulação. Quando fecha o aviso ou carrega outra imagem, a removida perde-se. Transfira uma cópia antes se a quiser preservar. Remover a imagem também apaga a cópia de recuperação, pelo que ela não volta a aparecer quando abrir o Kromacut novamente.
 
 ## Guardar e abrir projetos
 

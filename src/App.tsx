@@ -77,9 +77,20 @@ import {
     useImageEditingActions,
 } from './hooks/useImageEditingActions';
 import { useImageHistoryShortcuts } from './hooks/useImageHistoryShortcuts';
-import { useCanvasShortcuts } from './hooks/useCanvasShortcuts';
+import { useCanvasShortcuts, ZOOM_STEP } from './hooks/useCanvasShortcuts';
 import { historyStepName, historyTimeline, type HistoryStepName } from './lib/historyTimeline';
+import {
+    loadPhonePreviewHeight,
+    phonePreviewCss,
+    savePhonePreviewHeight,
+} from './lib/phonePreviewHeight';
 import { pixelGridPreference } from './lib/pixelGridPreference';
+import {
+    automaticBackground,
+    loadCanvasBackground,
+    saveCanvasBackground,
+    type CanvasBackground,
+} from './lib/canvasBackground';
 import { BRUSH_SIZE, TEXT_SIZE } from './lib/touchup';
 import { DEFAULT_TEXT_STYLE } from './lib/textFonts';
 import type { CropShape } from './lib/cropBox';
@@ -111,6 +122,8 @@ import {
     scheduleAfterTwoAnimationFrames,
     type CancelDeferredWork,
 } from './lib/threeDWorkLifecycle';
+import PhonePreviewHandle from './components/PhonePreviewHandle';
+import { RemovedImageNote } from './components/RemovedImageNote';
 import { ResizableSplitter } from './components/ResizableSplitter';
 import { ControlsPanel } from './components/ControlsPanel';
 import { usePaletteManager } from './hooks/usePaletteManager';
@@ -275,6 +288,10 @@ function App(): React.ReactElement | null {
         replaceHistoryEntries,
         removeHistoryEntries,
         clearCurrent,
+        canRestoreRemoved,
+        restoreRemoved,
+        forgetRemoved,
+        removedEntries,
         editCount,
         undo: undoImage,
         redo: redoImage,
@@ -289,7 +306,7 @@ function App(): React.ReactElement | null {
         prepareImageCanvas,
         adoptImportedFile,
         importedFileFor,
-    } = useImageCanvas(imageSrc, past, future);
+    } = useImageCanvas(imageSrc, past, future, removedEntries);
     const projectHistory = useProjectHistory({
         imageSrc,
         past,
@@ -307,6 +324,7 @@ function App(): React.ReactElement | null {
         imageSrc,
         past,
         future,
+        removed: removedEntries,
         starterSrc: sampleImage,
         initialSrc: null,
         restore: restoreImageHistory,
@@ -346,24 +364,25 @@ function App(): React.ReactElement | null {
     const downloadMenuButtonRef = useRef<HTMLButtonElement | null>(null);
     // Buttons that load or remove the image disappear with the start screen or the image
     // tools, so focus moves on: to Choose image after Remove, to Choose file after a sample.
-    const pickFileButtonRef = useRef<HTMLButtonElement | null>(null);
+    const pickFileButtonRef = useRef<Pick<HTMLButtonElement, 'focus'> | null>(null);
     const focusToolsAfterLoadRef = useRef(false);
     // The start screen takes focus on first load and after Remove image.
     const [focusStartScreen, setFocusStartScreen] = useState(true);
     const exportOverlayRef = useRef<HTMLDivElement | null>(null);
-    // The checker pattern shows by itself when the image has transparent parts. Turning it on or
-    // off holds until another image starts.
-    const [checkerboardChoice, setCheckerboardChoice] = useState<boolean | null>(null);
+    // The checker pattern shows by itself when the image has transparent parts, until another
+    // background is chosen. Choosing what the image would get anyway follows the image again.
+    const [backgroundChoice, setBackgroundChoice] = useState(loadCanvasBackground);
     const [hasTransparency, setHasTransparency] = useState(false);
     useEffect(() => {
         // Between edits the colors are counted again; the last answer holds until then.
         if (swatchesLoading || swatches.length === 0) return;
         setHasTransparency(swatches.some((swatch) => swatch.a < 255));
     }, [swatches, swatchesLoading]);
-    const showCheckerboard = checkerboardChoice ?? hasTransparency;
-    const resetCheckerboard = () => {
-        setCheckerboardChoice(null);
-        setHasTransparency(false);
+    const canvasBackground = backgroundChoice ?? automaticBackground(hasTransparency);
+    const chooseBackground = (background: CanvasBackground) => {
+        const choice = background === automaticBackground(hasTransparency) ? null : background;
+        setBackgroundChoice(choice);
+        saveCanvasBackground(choice);
     };
     const [pixelGrid, setPixelGrid] = useState(pixelGridPreference.get);
     useEffect(() => pixelGridPreference.subscribe(setPixelGrid), []);
@@ -430,6 +449,9 @@ function App(): React.ReactElement | null {
     const showStartScreen = awaitingImage && mode === '2d';
     // The 3D model fills the workspace, with the settings hidden.
     const [modelFullScreen, setModelFullScreen] = useState(false);
+    // So does the 2D image, until it is removed.
+    const [canvasFullScreen, setCanvasFullScreen] = useState(false);
+    if (canvasFullScreen && awaitingImage) setCanvasFullScreen(false);
     const threeDViewRef = useRef<ThreeDViewHandle | null>(null);
     const [hasMountedThreeDControls, setHasMountedThreeDControls] = useState(false);
     const [, startThreeDControlsTransition] = useTransition();
@@ -438,6 +460,7 @@ function App(): React.ReactElement | null {
         (nextMode: '2d' | '3d') => {
             setMode(nextMode);
             setModelFullScreen(false);
+            setCanvasFullScreen(false);
             if (nextMode === '3d') setShapeEdgeTool(null);
             if (nextMode !== '3d') {
                 cancelThreeDMountRef.current?.();
@@ -518,6 +541,11 @@ function App(): React.ReactElement | null {
     // Right pane in 3D: the model or the Auto-paint Results report (#122).
     // The header is full on phones, so the project title sits above the controls there.
     const phone = useMediaQuery('(max-width: 639.98px)');
+    const [phonePreviewHeight, setPhonePreviewHeight] = useState(loadPhonePreviewHeight);
+    const changePhonePreviewHeight = (percent: number | null) => {
+        setPhonePreviewHeight(percent);
+        savePhonePreviewHeight(percent);
+    };
     // On phones Results take the whole screen, so they open only when asked for.
     const [previewView, setPreviewView] = useState<PreviewPaneView>(phone ? 'model' : 'results');
     const [autoPaintPaneStatus, setAutoPaintPaneStatus] = useState<AutoPaintPaneStatus>({
@@ -595,7 +623,6 @@ function App(): React.ReactElement | null {
         if (!imageSrc) return;
         if (focusToolsAfterLoadRef.current) {
             focusToolsAfterLoadRef.current = false;
-            // Without scrolling: on phones the toolbar row stays at its start (Undo).
             pickFileButtonRef.current?.focus({ preventScroll: true });
         }
     }, [imageSrc]);
@@ -603,9 +630,10 @@ function App(): React.ReactElement | null {
     const resultsShown = previewSwitchShown && previewView === 'results';
     // Results have no full screen; leaving the model for them brings the settings back.
     if (resultsShown && modelFullScreen) setModelFullScreen(false);
-    // Only the preview shows: the model in full screen, or Results on a phone. Phones keep the
-    // project title under it.
-    const previewOnly = mode === '3d' && (modelFullScreen || (phone && resultsShown));
+    // Only the preview shows: the image or model in full screen, or Results on a phone. Phones
+    // keep the project title under it.
+    const previewOnly =
+        mode === '3d' ? modelFullScreen || (phone && resultsShown) : canvasFullScreen;
     const requestRebuild = useCallback(() => setRebuildRequest((n) => n + 1), []);
     const showResults = useCallback(() => setPreviewView('results'), []);
     const [isThreeDBuilding, setIsThreeDBuilding] = useState(false);
@@ -713,6 +741,8 @@ function App(): React.ReactElement | null {
     // A swatch merge or recolor being saved holds the image-edit lock; controls that would start
     // another image edit wait for it, like during processing.
     const [swatchRemapping, setSwatchRemapping] = useState(false);
+    // An opened project's print settings, for taking back Remove image.
+    const removedPrintSettingsRef = useRef(projectPrintSettings);
     const imageActions = useImageEditingActions({
         imageSrc,
         workspaceLock,
@@ -726,7 +756,7 @@ function App(): React.ReactElement | null {
         setImage,
         startImage: (url) => {
             replaceWorkspaceImage(url);
-            resetCheckerboard();
+            setHasTransparency(false);
             // A notice about the previous project's undo steps no longer applies.
             projectHistory.dismissNotice();
             unsavedProject.markReplaced(url, 0, 0);
@@ -735,6 +765,11 @@ function App(): React.ReactElement | null {
         clearCurrent: () => {
             projectHistory.forgetRedoFromCurrent();
             clearCurrent();
+            removedPrintSettingsRef.current = projectPrintSettings;
+        },
+        restoreRemoved: () => {
+            restoreRemoved();
+            setProjectPrintSettings(removedPrintSettingsRef.current);
         },
         resetTouchUp: () => {
             setTouchUpTool(null);
@@ -765,6 +800,11 @@ function App(): React.ReactElement | null {
     };
     // Escape leaves crop like it closes the Border and Round edges tools.
     useEscapeKey(isCropMode, imageActions.cancelCrop);
+    // An open tool closes first.
+    useEscapeKey(
+        canvasFullScreen && !docsOpen && !isCropMode && !touchUpTool && !shapeEdgeTool,
+        () => setCanvasFullScreen(false)
+    );
     const { handleFiles, applyQuantize } = imageActions;
     // A new image, the sample or New project starts a new project. With unsaved changes, it waits
     // until the user saves or discards them.
@@ -922,7 +962,7 @@ function App(): React.ReactElement | null {
                 throw error;
             }
             replaceWorkspaceImage(src, steps.past, steps.future);
-            resetCheckerboard();
+            setHasTransparency(false);
             steps.commit();
             unsavedProject.markReplaced(
                 src,
@@ -1043,6 +1083,8 @@ function App(): React.ReactElement | null {
             else if (tool !== touchUpTool) handleTouchUpToolChange(tool);
         },
         onFit: () => canvasPreviewRef.current?.fitView(),
+        onZoomStep: (step) => canvasPreviewRef.current?.zoomBy(ZOOM_STEP ** step),
+        onActualSize: () => canvasPreviewRef.current?.zoomTo(1),
         onSizeStep: (step) => {
             const clampTo =
                 ({ min, max }: { min: number; max: number }) =>
@@ -1245,6 +1287,7 @@ function App(): React.ReactElement | null {
     const capturePicture = useCallback(() => threeDViewRef.current?.capturePicture() ?? null, []);
     const {
         onExportImage,
+        onCopyImage,
         onSavePicture,
         onExportStl,
         onExport3MF,
@@ -1336,10 +1379,10 @@ function App(): React.ReactElement | null {
                       }
                     : undefined
             }
-            showCheckerboard={showCheckerboard}
+            canvasBackground={canvasBackground}
             onSaveCrop={imageActions.saveCrop}
             onCancelCrop={imageActions.cancelCrop}
-            onToggleCheckerboard={() => setCheckerboardChoice(!showCheckerboard)}
+            onCanvasBackgroundChange={chooseBackground}
             onPickFile={() => inputRef.current?.click()}
             pickFileDisabled={imageEditBusy}
             onClear={() => {
@@ -1347,6 +1390,7 @@ function App(): React.ReactElement | null {
                 imageActions.clearImage();
             }}
             onExportImage={onExportImage}
+            onCopyImage={onCopyImage}
             onExportStl={onExportStl}
             onExport3MF={onExport3MF}
             onOpenInSlicer={isTauri() ? slicerChoice.onOpenInSlicer : undefined}
@@ -1459,7 +1503,13 @@ function App(): React.ReactElement | null {
                         minSize={20}
                         maxSize={50}
                         // On phones the start card needs the room the hidden controls would keep.
-                        className={showStartScreen ? 'max-sm:[&>:first-child]:min-h-0' : ''}
+                        className={
+                            showStartScreen
+                                ? 'max-sm:[&>:first-child]:min-h-0'
+                                : phonePreviewHeight !== null
+                                  ? 'max-sm:[&>:first-child]:min-h-40'
+                                  : ''
+                        }
                         secondOnly={previewOnly}
                     >
                         <aside className="h-full w-full bg-sidebar border-r border-border flex flex-col min-h-0">
@@ -1726,9 +1776,14 @@ function App(): React.ReactElement | null {
                                     !previewOnly && 'max-sm:flex-none',
                                     showStartScreen
                                         ? 'max-sm:[&>[data-testid=canvas-preview]]:hidden'
-                                        : !previewOnly && 'max-sm:h-[45dvh]',
+                                        : !previewOnly && 'max-sm:h-[var(--phone-preview)]',
                                     mode === '2d' && !awaitingImage && 'max-sm:pt-[49px]'
                                 )}
+                                style={
+                                    {
+                                        '--phone-preview': phonePreviewCss(phonePreviewHeight),
+                                    } as React.CSSProperties
+                                }
                             >
                                 {mode === '3d' && !hasMountedThreeDControls && (
                                     <ProgressOverlay
@@ -1745,14 +1800,17 @@ function App(): React.ReactElement | null {
                                             imageSrc={imageSrc}
                                             imageCanvas={imageCanvas}
                                             isCropMode={isCropMode}
-                                            showCheckerboard={showCheckerboard}
+                                            background={canvasBackground}
                                             adjustments={adjustments}
                                             onCropSelectionChange={setHasValidCropSelection}
                                             cropShape={cropShape}
                                             original={originalImage}
                                             printSizeMm={printSizeMm}
+                                            pixelSizeMm={buildSettings.pixelSize}
                                             pixelGrid={pixelGrid}
                                             onPixelGridChange={pixelGridPreference.save}
+                                            fullScreen={canvasFullScreen}
+                                            onFullScreenChange={setCanvasFullScreen}
                                             touchUpTool={touchUpTool}
                                             touchUpDisabled={processingActive || swatchRemapping}
                                             touchUpPaused={imageActions.bakingAdjustments}
@@ -1773,8 +1831,12 @@ function App(): React.ReactElement | null {
                                                     ? null
                                                     : swatchInspector.canvasView
                                             }
+                                            // Image colors, which a pick opens, is hidden in full screen.
                                             swatchPick={
-                                                borderTool.canvasPick ?? swatchInspector.canvasPick
+                                                borderTool.canvasPick ??
+                                                (canvasFullScreen
+                                                    ? null
+                                                    : swatchInspector.canvasPick)
                                             }
                                             colorPreview={filamentMatch.canvasPreview}
                                             toolPreview={
@@ -2028,6 +2090,12 @@ function App(): React.ReactElement | null {
                                     </div>
                                 )}
                             </div>
+                            {phone && !showStartScreen && !previewOnly && (
+                                <PhonePreviewHandle
+                                    value={phonePreviewHeight}
+                                    onChange={changePhonePreviewHeight}
+                                />
+                            )}
                             {!previewSwitchShown && previewActions}
                         </main>
                     </ResizableSplitter>
@@ -2087,6 +2155,14 @@ function App(): React.ReactElement | null {
                         note={downloadNoteShown ? downloadNote : null}
                         onClose={() => setDownloadNote(null)}
                         onShowInstructions={showInstructions}
+                    />
+                    <RemovedImageNote
+                        shown={canRestoreRemoved && !docsOpen}
+                        onUndo={() => {
+                            // The note goes with its button, so focus moves on to the image tools.
+                            if (imageActions.restoreImage()) focusToolsAfterLoadRef.current = true;
+                        }}
+                        onClose={forgetRemoved}
                     />
                     {/* Update checker for Tauri desktop app */}
                     <UpdateChecker />

@@ -24,10 +24,13 @@ Kromacut pornește fără imagine, iar instrumentele pentru imagine apar după c
 | Rotița mouse-ului | Mărește în jurul indicatorului. Schimbă doar vederea, nu rezoluția imaginii sau dimensiunea imprimării. Butoanele din colț schimbă și ele zoomul, iar **Încadrează imaginea** arată din nou toată imaginea. Pe ecrane tactile, apropie sau depărtează două degete. |
 | Tragere cu butonul stâng | Deplasează vederea când nu este activ niciun instrument de retușare. |
 | Tragere cu butonul mijlociu sau cu **Spațiu** apăsat | Deplasează vederea chiar și când este activ un instrument. |
-| Comută tabla de șah | Afișează un model în spatele pixelilor transparenți. Modelul nu face parte din imagine sau imprimare. Se activează singur la imaginile cu părți transparente. |
-| Indicatorul dimensiunii imaginii | Afișează dimensiunile în pixeli și dimensiunea de imprimare a zonei vizibile la **Dimensiunea pixelului** curentă. |
+| Fundal | Stabilește ce se vede în spatele imaginii: tablă de șah, alb, negru sau simplu. Nu face parte din imagine sau imprimare. Imaginile cu părți transparente primesc singure tabla de șah. |
+| Indicatorul dimensiunii imaginii | Afișează dimensiunile în pixeli și dimensiunea de imprimare a zonei vizibile la **Dimensiunea pixelului** curentă. Când indici imaginea cu mouse-ul, apar și culoarea și poziția acelui pixel. |
 | Original | Fă clic pentru un separator pe care îl poți trage: în stânga imaginea deschisă, în dreapta editările tale. Fă clic din nou sau apasă Escape pentru a-l închide. Ține apăsat pentru a vedea imaginea deschisă în locul editărilor tale. Apare după prima editare și nu schimbă nimic. |
 | Procentul de zoom | Deschide un meniu cu 50% până la 400%, **Încadrează** și **Grilă de pixeli**, care trasează linii între pixeli de la zoom 800%. |
+| Vedere de ansamblu | Când ai mărit imaginea, o arată întreagă, cu un cadru în jurul părții vizibile. Trage cadrul sau apasă tastele săgeți pentru a deplasa vederea. |
+| Ecran complet | Ascunde setările, astfel încât pânza ocupă toată fereastra. Apasă din nou butonul sau Escape pentru a le readuce. |
+| Mai multe instrumente | Pe ecranele înguste, conține instrumentele care nu încap în bară. |
 
 Previzualizarea folosește margini clare ale pixelilor, fără netezire. Mărește pentru a găsi pixelii izolați și detaliile înguste.
 
@@ -69,6 +72,7 @@ Reducerea dimensiunilor în pixeli reduce volumul de procesare și geometrie. Sc
 | Radieră | Folosește aceeași comandă de dimensiune, dar scrie pixeli complet transparenți. | Elimină material din formă, putând crea găuri sau separa piese. |
 | Umplere | Înlocuiește regiunea apăsată care are exact același RGB și alfa. **Culori similare** ia și culorile apropiate: 0 doar culoarea exactă, 50 intervalul cel mai larg. Conexiunile sunt prin muchii, nu diagonale. | Recolorează o regiune conectată, nu toate aparițiile culorii. Mărește **Culori similare** pentru fotografii și umbre. |
 | Alege culoarea din imagine | Preia un pixel sursă netransparent și trece la Pensulă. | Refolosește o culoare din imaginea de bază, nu un efect de ajustare neaplicat. |
+| Măsoară | Trage peste imagine pentru a citi o distanță în milimetri la **Dimensiunea pixelului** curentă și în pixeli. Ține apăsat Shift pentru o linie dreaptă sau diagonală. | Niciunul; doar măsoară. |
 | Culoarea instrumentului | Alege din Culorile imaginii, folosește selectorul sau introdu un cod hexazecimal de șase cifre. Închiderea ferestrei confirmă selecția. Cele mai folosite culori ale imaginii sunt alături, pentru alegere rapidă. | Stabilește culoarea opacă pentru Pensulă, Umplere sau Text. |
 | Dimensiunea textului | Mărimea fontului de la 6 la 128 de pixeli ai imaginii, implicit 24. | Textul mai mare produce elemente mai mari la aceeași scară fizică; valoarea nu este în milimetri. |
 | Font | Sans, Serif, Mono sau Oxanium, cu sau fără aldin. Sans este fontul standard al dispozitivului. | Liniile aldine se tipăresc mai sigur. Textul plasat este format din pixeli, deci arată la fel pe orice dispozitiv după anulare și în proiectele salvate. |
@@ -123,9 +127,9 @@ Nu există selecție automată a subiectului sau comandă AI de eliminare a fund
 
 **Anulează** și **Refă** parcurg modificările confirmate ale imaginii: decupare, redimensionare, integrarea ajustărilor, cuantizare, eliminarea ditheringului, editarea mostrelor și retușuri. Nu reprezintă istoricul fiecărei setări sau mișcări de glisor. O editare nouă șterge calea de refacere, iar o imagine nouă pornește un istoric nou. Kromacut păstrează și o copie de recuperare a imaginii de lucru și a până la ultimii 30 de pași de anulare și 30 de refacere pe acest dispozitiv, care revin după o blocare sau o reîncărcare. Imaginile foarte mari păstrează mai puțini pași, iar ferestrele private doar imaginea curentă. Copia nu este o copie de siguranță și se pierde când datele aplicației sau ale browserului sunt șterse; descarcă imaginea dacă vrei să o păstrezi. Butonul **Istoric** din bara de instrumente 2D listează fiecare pas după nume; alege unul pentru a merge înapoi sau înainte la el.
 
-**Descarcă imaginea** salvează imaginea de lucru de bază ca PNG, la rezoluția pixelilor imaginii. Nu include zoomul, tabla de șah, mânerele de decupare sau ciornele de text. Aplică textul și folosește **Aplică ajustările** înainte, pentru a le include. Aplicația desktop folosește un dialog de salvare; în browser, locația urmează setările sale de descărcare.
+**Descarcă imaginea** salvează imaginea de lucru de bază ca PNG, la rezoluția pixelilor imaginii. Nu include zoomul, tabla de șah, mânerele de decupare sau ciornele de text. Aplică textul și folosește **Aplică ajustările** înainte, pentru a le include. Aplicația desktop folosește un dialog de salvare; în browser, locația urmează setările sale de descărcare. **Copiază imaginea**, din același meniu, pune aceeași imagine în clipboard, gata de lipit în altă aplicație.
 
-**Elimină imaginea** golește spațiul de lucru, nu setările, și afișează din nou zona de plasare. Nu te baza pe ea ca editare reversibilă: nu adaugă imaginea eliminată ca pas nou de anulare. Descarcă întâi o copie dacă trebuie să o păstrezi. Eliminarea imaginii șterge și copia de recuperare, deci nu reapare la următoarea deschidere a Kromacut.
+**Elimină imaginea** golește spațiul de lucru, nu setările, și afișează din nou zona de plasare. O notă oferă apoi **Anulează acțiunea**, care readuce imaginea împreună cu pașii ei de anulare. După ce închizi nota sau încarci altă imagine, cea eliminată se pierde. Descarcă întâi o copie dacă trebuie să o păstrezi. Eliminarea imaginii șterge și copia de recuperare, deci nu reapare la următoarea deschidere a Kromacut.
 
 ## Salvarea și deschiderea proiectelor
 

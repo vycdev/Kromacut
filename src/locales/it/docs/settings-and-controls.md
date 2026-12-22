@@ -36,7 +36,7 @@ Gli avvisi possono includere testo formattato, link e immagini. Quando viene car
 
 ## Modalità dell’area di lavoro
 
-Usa **Immagine 2D** e **Modello 3D** per passare dalla preparazione dell’immagine alla generazione del modello. Sui telefoni sono abbreviati in **2D** e **3D**.
+Usa **Immagine 2D** e **Modello 3D** per passare dalla preparazione dell’immagine alla generazione del modello. Sui telefoni sono abbreviati in **2D** e **3D**. Sui telefoni, trascina la maniglia sotto l’immagine per renderla più alta o più bassa. Toccala due volte per tornare all’altezza iniziale.
 
 Il separatore verticale è trascinabile. Allarga il pannello sinistro per dettagli o l’anteprima per l’ispezione.
 
@@ -50,7 +50,7 @@ Molte sezioni laterali si comprimono dal titolo. Nascondere controlli non disatt
 
 In 2D, **Ctrl+Z** (**Cmd+Z** su macOS) annulla una modifica all’immagine e **Ctrl+Maiusc+Z** (**Cmd+Maiusc+Z**) la ripristina. Su Windows e Linux anche **Ctrl+Y** la ripristina. Le scorciatoie vengono ignorate nei campi modificabili, nelle finestre di dialogo, nei popover, nei menu e negli elenchi aperti, durante il ritaglio o l’elaborazione e in 3D. Vedi [Scorciatoie della cronologia 2D](image-adjustments#2d-history-shortcuts).
 
-In 2D funzionano anche i tasti singoli: **B** per Pennello, **E** per Gomma, **G** per Riempimento, **T** per Testo, **I** per prelevare un colore, **C** per Ritaglia, **[** e **]** per la dimensione dello strumento e **0** per adattare l’immagine. Premi **?**, o il pulsante con il punto interrogativo nell’intestazione, per l’elenco di tutte le scorciatoie. Tieni premuto **Spazio** e trascina per spostare l’immagine con uno strumento attivo.
+In 2D funzionano anche i tasti singoli: **B** per Pennello, **E** per Gomma, **G** per Riempimento, **T** per Testo, **I** per prelevare un colore, **M** per misurare, **C** per Ritaglia, **[** e **]** per la dimensione dello strumento, **+** e **-** per lo zoom, **1** per il 100% e **0** per adattare l’immagine. Premi **?**, o il pulsante con il punto interrogativo nell’intestazione, per l’elenco di tutte le scorciatoie. Tieni premuto **Spazio** e trascina per spostare l’immagine con uno strumento attivo.
 
 ## Accelerazione WebAssembly sperimentale
 

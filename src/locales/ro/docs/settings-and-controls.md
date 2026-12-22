@@ -36,7 +36,7 @@ Anunțurile pot include text formatat, linkuri și imagini. La încărcarea unei
 
 ## Modurile spațiului de lucru
 
-Folosește **Imagine 2D** și **Model 3D** pentru a comuta între pregătirea imaginii și generarea modelului. Pe telefoane apar prescurtat ca **2D** și **3D**.
+Folosește **Imagine 2D** și **Model 3D** pentru a comuta între pregătirea imaginii și generarea modelului. Pe telefoane apar prescurtat ca **2D** și **3D**. Pe telefoane, trage mânerul de sub imagine pentru a o face mai înaltă sau mai scundă. Atinge-l de două ori pentru a reveni la înălțimea inițială.
 
 Separatorul vertical dintre panoul de comenzi și previzualizare poate fi tras. Lărgește panoul din stânga când lucrezi cu setări detaliate sau previzualizarea când inspectezi imaginea ori modelul.
 
@@ -50,7 +50,7 @@ Majoritatea secțiunilor laterale pot fi restrânse apăsând titlul. Restrânge
 
 În 2D, **Ctrl+Z** (**Cmd+Z** pe macOS) anulează o editare a imaginii, iar **Ctrl+Shift+Z** (**Cmd+Shift+Z**) o reface. Pe Windows și Linux, o reface și **Ctrl+Y**. Comenzile rapide sunt ignorate în câmpurile editabile, în dialoguri, ferestre pop-up, meniuri și liste deschise, în timpul decupării sau al procesării și în 3D. Consultă [Comenzi rapide pentru istoricul 2D](image-adjustments#2d-history-shortcuts).
 
-În 2D funcționează și taste simple: **B** pentru Pensulă, **E** pentru Radieră, **G** pentru Umplere, **T** pentru Text, **I** pentru a prelua o culoare, **C** pentru Decupează, **[** și **]** pentru dimensiunea instrumentului și **0** pentru a încadra imaginea. Apasă **?** sau butonul cu semnul întrebării din antet pentru lista tuturor comenzilor rapide. Ține apăsat **Spațiu** și trage pentru a muta imaginea când este activ un instrument.
+În 2D funcționează și taste simple: **B** pentru Pensulă, **E** pentru Radieră, **G** pentru Umplere, **T** pentru Text, **I** pentru a prelua o culoare, **M** pentru a măsura, **C** pentru Decupează, **[** și **]** pentru dimensiunea instrumentului, **+** și **-** pentru zoom, **1** pentru 100% și **0** pentru a încadra imaginea. Apasă **?** sau butonul cu semnul întrebării din antet pentru lista tuturor comenzilor rapide. Ține apăsat **Spațiu** și trage pentru a muta imaginea când este activ un instrument.
 
 ## Accelerare WebAssembly experimentală
 

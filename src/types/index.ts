@@ -113,7 +113,7 @@ export type PreviewColorMode = 'simulated' | 'physical';
  * unadjusted source image and commits through the shared image history, so
  * undo/redo treats each stroke, fill, or text stamp as one edit.
  */
-export type TouchUpTool = 'brush' | 'eraser' | 'fill' | 'text' | 'picker';
+export type TouchUpTool = 'brush' | 'eraser' | 'fill' | 'text' | 'picker' | 'measure';
 
 /**
  * 2D shape-edge tools in the preview toolbar: they work on the edge between the image's shape

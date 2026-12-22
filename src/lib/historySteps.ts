@@ -107,7 +107,7 @@ export interface GrownCanvas {
 }
 
 /** The touch-up tools that change pixels. */
-export type TouchUpEditTool = Exclude<TouchUpTool, 'picker'>;
+export type TouchUpEditTool = Exclude<TouchUpTool, 'picker' | 'measure'>;
 
 /** A recorded step: an operation, or the changed pixels pasted at (x, y). */
 export type StepDescriptor =

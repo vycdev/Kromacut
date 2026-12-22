@@ -36,7 +36,7 @@ Mitteilungen können formatierten Text, Links und Bilder enthalten. Beim Laden e
 
 ## Arbeitsbereichsmodi
 
-Mit **2D-Bild** und **3D-Modell** wechselst du zwischen Bildvorbereitung und Modellerzeugung. Auf Smartphones heißen sie kurz **2D** und **3D**.
+Mit **2D-Bild** und **3D-Modell** wechselst du zwischen Bildvorbereitung und Modellerzeugung. Auf Smartphones heißen sie kurz **2D** und **3D**. Ziehe auf Smartphones am Griff unter dem Bild, um es höher oder niedriger zu machen. Doppeltippen stellt die ursprüngliche Höhe wieder her.
 
 Die vertikale Trennlinie zwischen Steuerbereich und Vorschau lässt sich ziehen. Verbreitere den linken Bereich für detaillierte Einstellungen oder die Vorschau zum Untersuchen von Bild oder Modell.
 
@@ -50,7 +50,7 @@ Die meisten Seitenleistenbereiche lassen sich über ihre Überschrift einklappen
 
 Im 2D-Modus macht **Strg+Z** (**Cmd+Z** unter macOS) eine Bildbearbeitung rückgängig, und **Strg+Umschalt+Z** (**Cmd+Umschalt+Z**) stellt sie wieder her. Unter Windows und Linux stellt auch **Strg+Y** sie wieder her. In bearbeitbaren Feldern, Dialogen, Popovers, Menüs und geöffneten Listen, beim Zuschneiden, während der Verarbeitung und im 3D-Modus werden die Kürzel ignoriert. Siehe [Tastenkürzel für den 2D-Verlauf](image-adjustments#2d-history-shortcuts).
 
-In 2D funktionieren auch einzelne Tasten: **B** für Pinsel, **E** für Radierer, **G** für Füllen, **T** für Text, **I** zum Aufnehmen einer Farbe, **C** für Zuschneiden, **[** und **]** für die Werkzeuggröße und **0**, um das Bild einzupassen. Drücke **?** oder die Fragezeichen-Schaltfläche in der Kopfzeile für eine Liste aller Tastenkürzel. Halte die **Leertaste** und ziehe, um das Bild bei aktivem Werkzeug zu verschieben.
+In 2D funktionieren auch einzelne Tasten: **B** für Pinsel, **E** für Radierer, **G** für Füllen, **T** für Text, **I** zum Aufnehmen einer Farbe, **M** zum Messen, **C** für Zuschneiden, **[** und **]** für die Werkzeuggröße, **+** und **-** zum Zoomen, **1** für 100 % und **0**, um das Bild einzupassen. Drücke **?** oder die Fragezeichen-Schaltfläche in der Kopfzeile für eine Liste aller Tastenkürzel. Halte die **Leertaste** und ziehe, um das Bild bei aktivem Werkzeug zu verschieben.
 
 ## Experimentelle WebAssembly-Beschleunigung
 

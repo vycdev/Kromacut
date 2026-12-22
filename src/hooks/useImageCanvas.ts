@@ -5,7 +5,9 @@ import { loadImageCanvas } from '../lib/imageCanvas';
 export function useImageCanvas(
     imageSrc: string | null,
     past: readonly string[],
-    future: readonly string[]
+    future: readonly string[],
+    /** A removed image and its steps, which can still come back. */
+    removed: readonly string[]
 ) {
     // A matching result with no canvas records a failed load, distinct from a
     // load still in progress or an empty workspace.
@@ -67,7 +69,7 @@ export function useImageCanvas(
     }, [imageSrc]);
 
     useEffect(() => {
-        const retained = new Set([...past, ...future]);
+        const retained = new Set([...past, ...future, ...removed]);
         if (imageSrc) retained.add(imageSrc);
         // A prepared import is published in the same batch as its history
         // commit. An older render's effect must not prune that pending file.
@@ -75,7 +77,7 @@ export function useImageCanvas(
         for (const src of importedFilesRef.current.keys()) {
             if (!retained.has(src)) importedFilesRef.current.delete(src);
         }
-    }, [imageSrc, past, future]);
+    }, [imageSrc, past, future, removed]);
 
     return {
         // Never expose pixels belonging to the previous history entry while a

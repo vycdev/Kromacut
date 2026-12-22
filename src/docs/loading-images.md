@@ -24,10 +24,13 @@ Kromacut starts without an image, and image tools appear once one is loaded. **T
 | Mouse wheel         | Zooms around the pointer. This changes only the view, not image resolution or print size. The buttons in the corner also zoom, and **Fit image in view** shows the whole image again. On touch screens, pinch to zoom. |
 | Left-drag           | Pans when no touch-up tool is active.                                                     |
 | Middle-drag, or hold **Space** and drag | Pans even while a tool is active. |
-| Toggle checkerboard | Shows a pattern behind transparent pixels. The pattern is not part of the image or print. On by itself for images with transparent parts. |
-| Image size badge    | Shows pixel dimensions and the print size of the visible area at the current **Pixel size**. |
+| Background | Sets what shows behind the image: a checkerboard, white, black or plain. It is not part of the image or print. Images with transparent parts get the checkerboard by themselves. |
+| Image size badge    | Shows pixel dimensions and the print size of the visible area at the current **Pixel size**. Point at the image with a mouse to also see that pixel's color and position. |
 | Original | Click for a divider you can drag, with the image you opened on its left and your edits on its right. Click again or press Escape to close it. Hold to see the image you opened in place of your edits. Appears after the first edit and changes nothing. |
 | Zoom percentage | Opens a menu with 50% to 400%, **Fit** and **Pixel grid**, which draws lines between pixels from 800% zoom. |
+| Overview | Shows the whole image, with a frame around the part in view, while you are zoomed in. Drag the frame, or press the arrow keys, to move the view. |
+| Full screen | Hides the settings, so the canvas gets the whole window. Press the button again or Escape to bring them back. |
+| More tools | On narrow screens, holds the tools that do not fit in the toolbar. |
 
 The preview uses sharp pixel edges rather than smoothing them. Zoom in to find isolated pixels and narrow details.
 
@@ -69,6 +72,7 @@ Reducing pixel dimensions reduces processing and geometry workload. Changing Pix
 | Eraser                | Uses the same size control but writes fully transparent pixels.                                              | Removes material from the shape, potentially creating holes or disconnecting pieces.                                |
 | Fill                  | Replaces the clicked region matching its exact RGB and alpha. **Similar colors** also takes colors close to it: 0 takes only the exact color, 50 the widest range. Connections are edge-to-edge, not diagonal.    | Recolors one connected region, not every occurrence of the color. Raise **Similar colors** for photos and shading. |
 | Pick color from image | Samples a nontransparent source pixel and switches to Brush.                                                 | Reuses a color from the underlying image, not an unbaked adjustment effect.                                         |
+| Measure | Drag over the image to read a distance in millimeters at the current **Pixel size**, and in image pixels. Hold Shift for a straight or diagonal line. | None; it only measures. |
 | Tool color            | Choose from Image colors, use the picker, or enter six-digit hex. Closing the popover commits the selection. The image's most used colors sit next to it as quick picks. | Sets the opaque Brush, Fill, or Text color.                                                                         |
 | Text size             | Font size from 6 to 128 image pixels, default 24.                                                            | Larger text leaves larger features at a fixed physical scale; this is not a millimeter value.                       |
 | Font                  | Sans, Serif, Mono, or Oxanium, with or without bold. Sans is the standard font of your device.               | Bold strokes print more reliably. Placed text is pixels, so undo and saved projects keep its look on any device.     |
@@ -124,9 +128,9 @@ There is no automatic subject-selection or AI background-removal control. For a 
 
 **Undo** and **Redo** step through committed image changes such as cropping, resizing, baking adjustments, quantization, dedithering, swatch edits, and touch-ups. They are not a history of every setting or slider movement. A new image edit clears the redo path, and a new image starts a fresh history. Kromacut also keeps a recovery copy of the working image and up to its latest 30 Undo and 30 Redo steps on this device, so they come back after a crash or reload. Very large images keep fewer steps, and private windows keep only the current image. The copy is not a backup and is lost when app or browser data is cleared; download the image if you need to keep it. The **History** button in the 2D toolbar lists every step by name; choose one to go back or forward to it.
 
-**Download image** saves the underlying working image as PNG at image-pixel resolution. It excludes zoom, checkerboard, crop handles, and text drafts. Apply text and **Apply adjustments** first to include them. Desktop uses a file-save dialog; browser placement follows browser download settings.
+**Download image** saves the underlying working image as PNG at image-pixel resolution. It excludes zoom, checkerboard, crop handles, and text drafts. Apply text and **Apply adjustments** first to include them. Desktop uses a file-save dialog; browser placement follows browser download settings. **Copy image** in the same menu puts the same picture on the clipboard, ready to paste into another app.
 
-**Remove image** clears the workspace, not the settings, and shows the drop zone again. Do not rely on it as a reversible edit: it does not add the cleared image as a new Undo step. Download a copy first if you need to preserve it. Removing the image also deletes the recovery copy, so it does not reappear when Kromacut opens again.
+**Remove image** clears the workspace, not the settings, and shows the drop zone again. A note then offers **Undo**, which brings the image back with its undo steps. Once you close the note or load another image, the removed one is gone, so download a copy first if you need to keep it. Removing the image also deletes the recovery copy, so it does not reappear when Kromacut opens again.
 
 ## Save and open projects
 
