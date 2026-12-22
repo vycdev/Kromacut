@@ -6,6 +6,7 @@ import {
     exportProfileBlob,
     importableFilaments,
     isNewerBuildProfile,
+    lastFilamentLibrary,
     loadFilamentLibrary,
     parseHueForgeCSV,
     parseProfileFile,
@@ -25,6 +26,7 @@ import {
     type FilamentIdentity,
     type LibraryFilament,
 } from '../lib/filamentLibrary';
+import { subscribeToStoredProfileChanges } from '../lib/profileStorage';
 import { estimateHidingDistanceFromColor } from '../lib/colorUtils';
 import { filamentDisplayName } from '../lib/filamentNames';
 import { deduplicateName } from '../lib/nameUtils';
@@ -44,6 +46,27 @@ interface UseFilamentLibraryOptions {
     /** The working filaments, saved in a profile or not. */
     filaments: Filament[];
     setFilaments: (filaments: Filament[]) => void;
+}
+
+/**
+ * Brings another tab's library edits to the working filaments while the 3D controls, which
+ * otherwise do that, are not open.
+ */
+export function useLibraryEditsWithoutControls(
+    controlsOpen: boolean,
+    filaments: Filament[],
+    setFilaments: (filaments: Filament[]) => void
+) {
+    const filamentsRef = useRef(filaments);
+    filamentsRef.current = filaments;
+    useEffect(() => {
+        if (controlsOpen) return;
+        return subscribeToStoredProfileChanges(() => {
+            const before = lastFilamentLibrary();
+            const working = applyLibraryEdits(filamentsRef.current, before, loadFilamentLibrary());
+            if (working !== filamentsRef.current) setFilaments(working);
+        });
+    }, [controlsOpen, setFilaments]);
 }
 
 /**

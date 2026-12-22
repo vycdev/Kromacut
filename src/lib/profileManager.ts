@@ -323,6 +323,11 @@ export function loadFilamentLibrary(): LibraryFilament[] {
     return cachedLibrary.filaments;
 }
 
+/** The library as this tab last read or saved it, before another tab's changes are loaded. */
+export function lastFilamentLibrary(): LibraryFilament[] {
+    return cachedLibrary.filaments;
+}
+
 /**
  * The profile list as stored: the profiles, then the library's record. An emptied library keeps
  * its record, so a filament another tab adds meanwhile is not taken for one deleted here.

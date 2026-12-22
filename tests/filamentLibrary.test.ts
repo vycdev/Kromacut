@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import type { Filament } from '../src/types/index.ts';
+import { activeFrontlitCalibration } from '../src/lib/calibration.ts';
 import { estimateHidingDistanceFromColor } from '../src/lib/colorUtils.ts';
 import {
     applyLibraryEdit,
@@ -89,9 +90,13 @@ test('a library edit renames and recolors a profile filament but keeps its HD', 
     );
     assert.equal(applyLibraryEdit(others, red, { ...red, name: 'Ruby' }), others);
     // The same color stays as the profile writes it, which its calibration needs.
-    const long: Filament = { id: 'g', name: 'Gray', color: '#EEEEEE', td: 0.3, calibration };
+    const gray = {
+        ...{ id: 'g', name: 'Gray', color: '#EEEEEE', td: 0.31 },
+        calibration: { ...calibration, filamentColor: '#EEEEEE' },
+    };
     const short = { name: 'Gray', color: '#eee' };
-    assert.equal(applyLibraryEdit([long], short, { ...short, name: 'Fog' })[0].color, '#EEEEEE');
+    const [fog] = applyLibraryEdit([gray], short, { ...short, name: 'Fog' });
+    assert.ok(activeFrontlitCalibration(fog));
     // Another tab's edits arrive together, and one can give an entry the name another one had.
     const blood: LibraryFilament = { ...red, id: 'b', name: 'Blood' };
     assert.deepEqual(
