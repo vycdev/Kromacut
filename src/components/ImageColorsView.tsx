@@ -258,7 +258,9 @@ export const SwatchList = memo(function SwatchList({
                         >
                             <span
                                 className="block h-full rounded-full bg-primary"
-                                style={{ width: `${Math.max(bar > 0 ? 3 : 0, bar * 100)}%` }}
+                                // Squared back to linear, so lengths compare like the percentages
+                                // beside them; a color in use keeps a visible dot.
+                                style={{ width: bar > 0 ? `max(4px, ${bar * bar * 100}%)` : 0 }}
                             />
                         </span>
                     </button>
