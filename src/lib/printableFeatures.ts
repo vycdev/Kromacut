@@ -1,4 +1,3 @@
-import { distanceTransformLine } from './distanceTransform.ts';
 import { createCenterEdgeWeight } from './regionWeighting.ts';
 import { MessageError } from './messageError.ts';
 
@@ -74,8 +73,6 @@ interface PrintableFeatureOptions {
     coreMask?: Uint8Array;
 }
 
-const DISTANCE_INFINITY = 1e20;
-
 function sameRgb(data: Uint8ClampedArray, firstPixel: number, secondPixel: number): boolean {
     const first = firstPixel * 4;
     const second = secondPixel * 4;
@@ -109,17 +106,11 @@ interface ColorComponents {
     surrounding: Int32Array;
 }
 
-function regionsDiffer(data: Uint8ClampedArray, first: number, second: number): boolean {
-    const firstOpaque = data[first * 4 + 3] !== 0;
-    const secondOpaque = data[second * 4 + 3] !== 0;
-    return firstOpaque !== secondOpaque || (firstOpaque && !sameRgb(data, first, second));
-}
-
 /**
  * Per-pixel core mask: 1 where a line of `effectiveDiameterPixels` fits inside the pixel's
  * exact-color region, measured against actual pixel edges, including positions between pixel
- * centers. The half-pixel lattice contains each edge's endpoints and midpoint, so its EDT
- * measures exact distance to the raster boundary at every sampled position. This preserves
+ * centers. The half-pixel lattice contains each edge's endpoints and midpoint, so distances on it
+ * are exact distances to the raster boundary at every sampled position. This preserves
  * even-width and diagonal regions that a rounded pixel-center inset loses. Each lattice point
  * belongs to the pixel at `floor(x / 2), floor(y / 2)`; transparent pixels are never cores.
  *
@@ -127,6 +118,11 @@ function regionsDiffer(data: Uint8ClampedArray, first: number, second: number): 
  * corners) contains it instead, so the mask is symmetric. A core point is never on a boundary,
  * so all pixels around it share its color region: both masks give every component a core
  * exactly when it has a core point.
+ *
+ * Only "at least the line's radius away" matters, not the distance itself. So each lattice point
+ * gets the number of rows up and down in which the nearest boundary point of its own row still
+ * leaves no room, and two sweeps, down and up, carry those numbers from row to row. That is a few
+ * integer steps per point along the rows, at one byte per point for lines up to 255 pixels wide.
  */
 export function printableCorePixels(
     data: Uint8ClampedArray,
@@ -144,91 +140,98 @@ export function printableCorePixels(
         return cores;
     }
 
-    const gridWidth = width * 2 + 1;
-    const gridHeight = height * 2 + 1;
-    const maximumLineLength = Math.max(gridWidth, gridHeight);
-    const values = new Float64Array(maximumLineLength);
-    const transformed = new Float64Array(maximumLineLength);
-    const locations = new Int32Array(maximumLineLength);
-    const intersections = new Float64Array(maximumLineLength + 1);
-    // One lattice unit is half a pixel, so the radius in lattice units equals
-    // the requested line diameter in pixels. No integer inset rounding applies.
+    // One lattice unit is half a pixel, so the radius in lattice units equals the requested line
+    // diameter in pixels. No integer inset rounding applies.
     const requiredDistanceSquared = effectiveDiameterPixels * effectiveDiameterPixels;
-    // Only "at least the required distance" matters, so the row pass is capped just above it
-    // and stored in the narrowest integer type that holds the cap (Float32, uncapped, past that). Squared lattice distances are
-    // integers, and capping a row value never moves a column result across the threshold: a
-    // capped term is already at least the cap. This keeps the lattice at 1 or 2 bytes per point
-    // for usual line widths instead of 4.
-    const cap = Math.ceil(requiredDistanceSquared);
-    const rowPass =
-        cap <= 0xff
-            ? new Uint8Array(gridWidth * gridHeight)
-            : cap <= 0xffff
-              ? new Uint16Array(gridWidth * gridHeight)
-              : new Float32Array(gridWidth * gridHeight);
+    const fits = (distanceSquared: number) => distanceSquared + 1e-9 >= requiredDistanceSquared;
+    // No point is farther from the image border than this.
+    const deepest = Math.min(width, height);
+    if (!fits(deepest * deepest)) return cores;
 
-    for (let y = 0; y < gridHeight; y++) {
-        values.fill(DISTANCE_INFINITY, 0, gridWidth);
-        if (y === 0 || y === gridHeight - 1) {
-            values.fill(0, 0, gridWidth);
+    const gridWidth = width * 2 + 1;
+    const lastRow = height * 2;
+    // Row distances from `span` on leave room in every row.
+    const span = Math.ceil(effectiveDiameterPixels);
+    const Rows = span <= 0xff ? Uint8Array : Uint16Array;
+    // For each row distance, how many rows (its own included) have no room.
+    const blocked = new Rows(span + 1);
+    for (let distance = 0, rows = span + 1; distance <= span; distance++) {
+        while (rows > 0 && fits(distance * distance + (rows - 1) * (rows - 1))) rows--;
+        blocked[distance] = rows;
+    }
+    const grid = new Rows(gridWidth * (lastRow + 1));
+    grid.fill(blocked[0], 0, gridWidth);
+    grid.fill(blocked[0], lastRow * gridWidth);
+
+    // Regions as one number per pixel: the color, or 0 where transparent.
+    const readRegions = (y: number, regions: Uint32Array) => {
+        for (let x = 0, at = y * width * 4; x < width; x++, at += 4) {
+            regions[x] =
+                data[at + 3] === 0
+                    ? 0
+                    : 0x1000000 | (data[at] << 16) | (data[at + 1] << 8) | data[at + 2];
+        }
+    };
+    let above = new Uint32Array(width);
+    let below = new Uint32Array(width);
+    readRegions(0, below);
+    // Distance to the nearest boundary point in the row; first only whether the point is one.
+    const distances = new Rows(gridWidth);
+    for (let y = 1; y < lastRow; y++) {
+        distances.fill(0);
+        distances[0] = distances[gridWidth - 1] = 1;
+        if (y % 2 === 1) {
+            for (let x = 1; x < width; x++) {
+                if (below[x - 1] !== below[x]) distances[x * 2] = 1;
+            }
         } else {
-            values[0] = 0;
-            values[gridWidth - 1] = 0;
-            const sourceY = Math.floor(y / 2);
-            if (y % 2 === 0) {
-                // Horizontal boundary segments, including their endpoints.
-                const above = (sourceY - 1) * width;
-                const below = sourceY * width;
-                for (let x = 0; x < width; x++) {
-                    if (!regionsDiffer(data, above + x, below + x)) continue;
-                    values[x * 2] = 0;
-                    values[x * 2 + 1] = 0;
-                    values[x * 2 + 2] = 0;
-                }
-                // Endpoints of vertical segments arriving from either row.
-                for (let x = 1; x < width; x++) {
-                    if (
-                        regionsDiffer(data, above + x - 1, above + x) ||
-                        regionsDiffer(data, below + x - 1, below + x)
-                    ) {
-                        values[x * 2] = 0;
-                    }
-                }
-            } else {
-                const sourceRow = sourceY * width;
-                for (let x = 1; x < width; x++) {
-                    if (regionsDiffer(data, sourceRow + x - 1, sourceRow + x)) {
-                        values[x * 2] = 0;
-                    }
-                }
+            [above, below] = [below, above];
+            readRegions(y / 2, below);
+            // Horizontal boundary segments with their endpoints, and the endpoints of vertical
+            // segments arriving from either row.
+            let previousAbove = above[0];
+            let previousBelow = below[0];
+            if (previousAbove !== previousBelow) distances[1] = 1;
+            for (let x = 1; x < width; x++) {
+                const a = above[x];
+                const b = below[x];
+                if (a !== b) distances[x * 2 + 1] = 1;
+                if (a !== b || a !== previousAbove || b !== previousBelow) distances[x * 2] = 1;
+                previousAbove = a;
+                previousBelow = b;
             }
         }
-        distanceTransformLine(values, transformed, locations, intersections, gridWidth);
+        let distance = span;
+        for (let x = 0; x < gridWidth; x++) {
+            distance = distances[x] ? 0 : distance < span ? distance + 1 : span;
+            distances[x] = distance;
+        }
         const row = y * gridWidth;
-        // Float32 rounds large integers, so its values stay uncapped as before.
-        if (cap <= 0xffff) {
-            for (let x = 0; x < gridWidth; x++) rowPass[row + x] = Math.min(cap, transformed[x]);
-        } else {
-            for (let x = 0; x < gridWidth; x++) rowPass[row + x] = transformed[x];
+        for (let x = gridWidth - 1; x >= 0; x--) {
+            if (distances[x] <= distance) distance = distances[x];
+            else distance++;
+            const own = blocked[distance];
+            const carried = grid[row - gridWidth + x] - 1;
+            grid[row + x] = carried > own ? carried : own;
         }
     }
 
-    for (let x = 1; x < gridWidth - 1; x++) {
-        for (let y = 0; y < gridHeight; y++) values[y] = rowPass[y * gridWidth + x];
-        distanceTransformLine(values, transformed, locations, intersections, gridHeight);
-        const sourceX = Math.floor(x / 2);
-        // In closed-cell mode an even (edge) column also belongs to the pixel on its left.
-        const firstX = closedCells && x % 2 === 0 ? sourceX - 1 : sourceX;
-        for (let y = 1; y < gridHeight - 1; y++) {
-            if (transformed[y] + 1e-9 < requiredDistanceSquared) continue;
-            const sourceY = Math.floor(y / 2);
-            const firstY = closedCells && y % 2 === 0 ? sourceY - 1 : sourceY;
-            for (let py = Math.max(0, firstY); py <= Math.min(height - 1, sourceY); py++) {
-                for (let px = Math.max(0, firstX); px <= Math.min(width - 1, sourceX); px++) {
-                    const pixel = py * width + px;
-                    if (data[pixel * 4 + 3] !== 0) cores[pixel] = 1;
-                }
-            }
+    for (let y = lastRow - 1; y > 0; y--) {
+        const row = y * gridWidth;
+        const pixelRow = (y >> 1) * width;
+        // In closed-cell mode a point on an edge also belongs to the pixels above and to the left.
+        const alsoAbove = closedCells && y % 2 === 0;
+        for (let x = 0; x < gridWidth; x++) {
+            const carried = grid[row + gridWidth + x] - 1;
+            if (carried > grid[row + x]) grid[row + x] = carried;
+            if (grid[row + x] > 0) continue;
+            const pixel = pixelRow + (x >> 1);
+            if (data[pixel * 4 + 3] === 0) continue;
+            cores[pixel] = 1;
+            const alsoLeft = closedCells && x % 2 === 0;
+            if (alsoLeft) cores[pixel - 1] = 1;
+            if (alsoAbove) cores[pixel - width] = 1;
+            if (alsoLeft && alsoAbove) cores[pixel - width - 1] = 1;
         }
     }
     return cores;
@@ -260,7 +263,9 @@ function stableFingerprint(
         hash = Math.imul(hash ^ value, 0x01000193) >>> 0;
     };
 
-    for (const value of data) update(value);
+    for (let index = 0; index < data.length; index++) {
+        hash = Math.imul(hash ^ data[index], 0x01000193);
+    }
     const metadata = `${width}:${height}:${pixelSizeMm}:${lineWidthMm}:${omitAtRiskPixels ? 1 : 0}:v3`;
     for (let index = 0; index < metadata.length; index++) update(metadata.charCodeAt(index));
     return `printable-v1-${hash.toString(16).padStart(8, '0')}`;

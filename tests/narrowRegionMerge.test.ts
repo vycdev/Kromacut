@@ -316,9 +316,16 @@ test('the "Merged" preview view shows the same merge Apply makes', async () => {
 
 /**
  * Brute-force core mask: a pixel is a core when a half-pixel lattice point inside it is at
- * least the line diameter (in lattice units) from every region boundary point.
+ * least the line diameter (in lattice units) from every region boundary point. With `closed`, a
+ * point on an edge or corner counts for every pixel it touches.
  */
-function bruteForceCores(data: Uint8ClampedArray, width: number, height: number, d: number) {
+function bruteForceCores(
+    data: Uint8ClampedArray,
+    width: number,
+    height: number,
+    d: number,
+    closed: boolean
+) {
     const differs = (a: number, b: number) => {
         const opaqueA = data[a * 4 + 3] !== 0;
         const opaqueB = data[b * 4 + 3] !== 0;
@@ -352,25 +359,49 @@ function bruteForceCores(data: Uint8ClampedArray, width: number, height: number,
                 nearest = Math.min(nearest, (gx - bx) ** 2 + (gy - by) ** 2);
             }
             if (nearest + 1e-9 < d * d) continue;
-            const pixel = Math.floor(gy / 2) * width + Math.floor(gx / 2);
-            if (data[pixel * 4 + 3] !== 0) cores[pixel] = 1;
+            for (let y = closed ? Math.ceil(gy / 2) - 1 : gy >> 1; y <= gy >> 1; y++) {
+                for (let x = closed ? Math.ceil(gx / 2) - 1 : gx >> 1; x <= gx >> 1; x++) {
+                    if (data[(y * width + x) * 4 + 3] !== 0) cores[y * width + x] = 1;
+                }
+            }
         }
     }
     return cores;
 }
 
-test('the compact core lattice gives exact results for every storage width', () => {
-    // Diameters whose squared value fits 1 byte, 2 bytes, and neither.
-    for (const d of [1.5, 3, 4.2, 15.9, 16.5, 40, 260]) {
+test('the core lattice gives exact results for every line width', () => {
+    for (const d of [Math.SQRT2, 1.5, 2, 3, 4.2, Math.sqrt(20), 6, 8.5, 40]) {
         for (let seed = 1; seed <= 6; seed++) {
             const width = 10 + seed;
             const height = 9 + ((seed * 3) % 5);
             const data = blobs(seed * 17, width, height);
-            assert.deepEqual(
-                [...printableCorePixels(data, width, height, d)],
-                [...bruteForceCores(data, width, height, d)],
-                `diameter ${d}, seed ${seed}`
-            );
+            for (const closed of [false, true]) {
+                assert.deepEqual(
+                    [...printableCorePixels(data, width, height, d, closed)],
+                    [...bruteForceCores(data, width, height, d, closed)],
+                    `diameter ${d}, seed ${seed}, closed ${closed}`
+                );
+            }
         }
     }
+});
+
+test('the core lattice is exact for lines too wide for one byte per point', () => {
+    // In one flat region only the image border limits the line, so the cores are the pixels with
+    // a lattice point at least the diameter from all four sides.
+    const width = 300;
+    const height = 280;
+    const data = new Uint8ClampedArray(width * height * 4).fill(255);
+    for (const d of [254.5, 255, 255.5, 256, 270.25]) {
+        const cores = printableCorePixels(data, width, height, d);
+        const inside = (pixel: number, side: number) =>
+            [2 * pixel, 2 * pixel + 1].some((g) => g >= d && 2 * side - g >= d);
+        for (let y = 0; y < height; y++) {
+            for (let x = 0; x < width; x++) {
+                const expected = inside(x, width) && inside(y, height) ? 1 : 0;
+                if (cores[y * width + x] !== expected) assert.fail(`diameter ${d} at ${x},${y}`);
+            }
+        }
+    }
+    assert.ok(!printableCorePixels(data, width, height, 280.5).includes(1));
 });

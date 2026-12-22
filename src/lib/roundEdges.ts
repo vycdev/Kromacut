@@ -25,12 +25,12 @@
  *   enclosed, in the inner one, and are never filled; a hole right at a trimmed corner can
  *   still open up.
  *
- * The work is a few exact Euclidean distance transforms (Felzenszwalb–Huttenlocher), a weighted
- * one for the disks of thin parts, and a few connected-component passes, all linear in the pixel
- * count. Pure and deterministic: no randomness, and every tie resolves by scan order.
+ * The work is a few exact Euclidean distance transforms, capped just above the radius, a few
+ * connected-component passes and work on the pixels the passes remove, close to linear in the
+ * pixel count. Pure and deterministic: no randomness, and every tie resolves by scan order.
  */
 
-import { buildDistanceEnvelope, distanceTransformLine } from './distanceTransform.ts';
+import { squaredDistance } from './distanceTransform.ts';
 import { STORAGE_KEYS } from './storageKeys.ts';
 import { readStorage, writeJsonStorage } from './storedPreference.ts';
 
@@ -61,7 +61,6 @@ interface RoundEdgesStats {
 
 type RoundEdgesProgress = (fraction: number) => void;
 
-const INF = 1 << 30;
 /**
  * A removed region whose half-width reaches this share of the radius (plus half a pixel) is a
  * tab or lobe, not a corner chip. A corner of angle α leaves a chip of half-width at most
@@ -81,89 +80,94 @@ const SPECK_SIZE = 3;
 const smallArea = (r: number) => Math.max(SPECK_SIZE + 1, Math.min((r * r) / 4, 16));
 
 /**
- * Exact squared Euclidean distance from every pixel to the nearest site, and with `withFeature`
- * the index of that site. Sites are the pixels where `site[p]` is 1. Without any site, every
- * distance is INF and every feature is -1. Ties go to the site above, then to the left.
+ * Finds the nearest site of a pixel by exact Euclidean distance; sites are the pixels where
+ * `site[p]` is 1. Ties go to the leftmost site, then to the one above. The columns are prepared
+ * once and each lookup then searches the columns around the pixel, which suits a few pixels that
+ * are close to a site. A lookup without any site returns -1.
  */
-export function distanceTransform(
-    site: Uint8Array,
-    width: number,
-    height: number,
-    withFeature = false
-): { dist2: Int32Array; feature: Int32Array | null } {
-    const w = width;
-    const h = height;
-    const n = w * h;
-    // Column pass: vertical distance to the nearest site in the same column (-1: none), and its
-    // row. The row pass then overwrites both arrays in place, one row at a time.
-    const dist2 = new Int32Array(n);
-    const feature = withFeature ? new Int32Array(n) : null;
-    for (let x = 0; x < w; x++) {
-        let last = -1;
-        for (let y = 0; y < h; y++) {
-            const p = y * w + x;
-            if (site[p]) last = y;
-            dist2[p] = last < 0 ? -1 : y - last;
-            if (feature) feature[p] = last;
-        }
-        last = -1;
-        for (let y = h - 1; y >= 0; y--) {
-            const p = y * w + x;
-            if (site[p]) last = y;
-            if (last >= 0 && (dist2[p] < 0 || last - y < dist2[p])) {
-                dist2[p] = last - y;
-                if (feature) feature[p] = last;
+export function nearestSites(site: Uint8Array, w: number): (p: number) => number {
+    const n = site.length;
+    // The nearest site in the same column, or -1.
+    const inColumn = new Int32Array(n);
+    for (let p = 0; p < n; p++) inColumn[p] = site[p] ? p : p < w ? -1 : inColumn[p - w];
+    for (let p = n - w - 1; p >= 0; p--) {
+        const below = inColumn[p + w];
+        const own = inColumn[p];
+        if (below > p && (own < 0 || below - p < p - own)) inColumn[p] = below;
+    }
+    return (p) => {
+        const x = p % w;
+        const row = p - x;
+        let best = -1;
+        let bestD2 = Infinity;
+        for (let dx = 0; dx < w && dx * dx <= bestD2; dx++) {
+            for (const c of dx ? [x - dx, x + dx] : [x]) {
+                if (c < 0 || c >= w) continue;
+                const s = inColumn[row + c];
+                if (s < 0) continue;
+                const dy = (s - (row + c)) / w;
+                const d2 = dx * dx + dy * dy;
+                if (d2 > bestD2 || (d2 === bestD2 && c > best % w)) continue;
+                best = s;
+                bestD2 = d2;
             }
         }
-    }
-    // Row pass: lower envelope of parabolas over the columns that have a site.
-    const v = new Int32Array(w);
-    const z = new Float64Array(w + 1);
-    const f = new Float64Array(w);
-    const siteRow = feature ? new Int32Array(w) : null;
-    for (let y = 0; y < h; y++) {
-        const row = y * w;
-        for (let q = 0; q < w; q++) {
-            const d = dist2[row + q];
-            f[q] = d < 0 ? Infinity : d * d;
-            if (siteRow) siteRow[q] = feature![row + q];
-        }
-        if (!buildDistanceEnvelope(f, v, z, w)) {
-            dist2.fill(INF, row, row + w);
-            feature?.fill(-1, row, row + w);
-            continue;
-        }
-        let j = 0;
-        for (let q = 0; q < w; q++) {
-            while (z[j + 1] < q) j++;
-            const r = v[j];
-            const dx = q - r;
-            dist2[row + q] = dx * dx + f[r];
-            if (feature) feature[row + q] = siteRow![r] * w + r;
-        }
-    }
-    return { dist2, feature };
+        return best;
+    };
 }
 
+/** Squared distances at or above this one are never told apart when rounding with radius r. */
+const distanceCap = (r: number) => (r + 3) * (r + 3);
+
 /**
- * g(p) = min over pixels c of |p − c|² + f(c), with f = Infinity where nothing is centered.
- * Separable: a column pass, then a row pass, each a lower envelope of parabolas. Overwrites
- * and returns `f`.
+ * Sets `keep` for every solid pixel inside a disk around one of the `centers`, of radius D − ½
+ * where D² is the center's `dist2`. Each disk adds one span per row, as a step up and a step down
+ * that are summed along the row afterwards.
  */
-function lowerEnvelope2d(f: Float64Array, width: number, height: number): Float64Array {
-    const size = Math.max(width, height);
-    const v = new Int32Array(size);
-    const z = new Float64Array(size + 1);
-    const line = new Float64Array(size);
-    const out = new Float64Array(size);
-    const pass = (count: number, start: number, step: number) => {
-        for (let q = 0; q < count; q++) line[q] = f[start + q * step];
-        distanceTransformLine(line, out, v, z, count);
-        for (let q = 0; q < count; q++) f[start + q * step] = out[q];
-    };
-    for (let x = 0; x < width; x++) pass(height, x, width);
-    for (let y = 0; y < height; y++) pass(width, y * width, 1);
-    return f;
+function coverDisks(
+    centers: readonly number[],
+    dist2: Uint16Array,
+    roots: Float64Array,
+    solid: Uint8Array,
+    w: number,
+    h: number,
+    keep: Uint8Array
+) {
+    // At most one center per row and radius starts a span at a given pixel, so 16 bits hold it.
+    const steps = new Int16Array(w * h);
+    // Half the span of each row of the disk, from its middle row out, by D².
+    const spans: (number[] | undefined)[] = [];
+    for (const c of centers) {
+        const d2 = dist2[c];
+        let half = spans[d2];
+        if (!half) {
+            half = [];
+            const rho = roots[d2] - 0.5;
+            const inside = (dx: number, dy: number) => dx * dx + dy * dy - rho * rho <= 1e-9;
+            for (let dy = 0; inside(0, dy); dy++) {
+                let dx = 0;
+                while (inside(dx + 1, dy)) dx++;
+                half.push(dx);
+            }
+            spans[d2] = half;
+        }
+        const x = c % w;
+        const y = (c - x) / w;
+        for (let dy = 1 - half.length; dy < half.length; dy++) {
+            if (y + dy < 0 || y + dy >= h) continue;
+            const dx = half[dy < 0 ? -dy : dy];
+            const row = (y + dy) * w;
+            steps[row + (x > dx ? x - dx : 0)]++;
+            if (x + dx + 1 < w) steps[row + x + dx + 1]--;
+        }
+    }
+    for (let row = 0; row < steps.length; row += w) {
+        let open = 0;
+        for (let p = row; p < row + w; p++) {
+            open += steps[p];
+            if (open > 0 && solid[p]) keep[p] = 1;
+        }
+    }
 }
 
 /** Calls `visit` for each in-grid neighbor of p, with the 3-4 chamfer cost of the step. */
@@ -187,28 +191,40 @@ function forNeighbors(
     }
 }
 
+/** The indices of the pixels where `mask` is 1, in scan order. */
+function pixelsOf(mask: Uint8Array): Int32Array {
+    let count = 0;
+    for (let p = 0; p < mask.length; p++) count += mask[p];
+    const list = new Int32Array(count);
+    count = 0;
+    for (let p = 0; p < mask.length; p++) if (mask[p]) list[count++] = p;
+    return list;
+}
+
 /**
- * Labels the connected components of the pixels where `mask` is 1 (8- or 4-connected), calling
- * `component` with the pixels of each in turn. `label` and `stack` are scratch arrays of the
- * grid's size; the members passed to `component` share `stack`'s memory.
+ * Finds the connected components of the pixels where `mask` is 1 (8- or 4-connected), calling
+ * `component` with the pixels of each in turn. `pixels` lists those pixels in scan order, so the
+ * work depends on how many there are, not on the grid. `label` is a scratch array of the grid's
+ * size, all 0 before and after; the members passed to `component` are only valid during the call.
  */
 function forComponents(
     mask: Uint8Array,
+    pixels: Int32Array,
     w: number,
-    n: number,
     conn8: boolean,
     label: Uint8Array,
-    stack: Int32Array,
     component: (members: Int32Array, count: number) => void
 ) {
-    label.fill(0);
-    for (let s = 0; s < n; s++) {
-        if (label[s] || !mask[s]) continue;
+    const n = mask.length;
+    const stack = new Int32Array(pixels.length);
+    for (let i = 0; i < pixels.length; i++) {
+        const s = pixels[i];
+        if (label[s]) continue;
         label[s] = 1;
         // The fill grows from the front of `stack` and the members from its back; together they
-        // never hold more than n pixels.
+        // never hold more than all the pixels.
         let top = 0;
-        let tail = n;
+        let tail = stack.length;
         stack[top++] = s;
         while (top > 0) {
             const p = stack[--top];
@@ -252,8 +268,79 @@ function forComponents(
                 stack[top++] = p + w + 1;
             }
         }
-        component(stack.subarray(tail), n - tail);
+        component(stack.subarray(tail), stack.length - tail);
     }
+    for (let i = 0; i < pixels.length; i++) label[pixels[i]] = 0;
+}
+
+/**
+ * Labels the connected components of the pixels where `mask` equals `value` (8- or 4-connected):
+ * a component number from 1 per pixel, 0 elsewhere, and the pixel count of each. Two passes over
+ * the grid in scan order with a union-find, for masks that cover much of it.
+ */
+function labelComponents(
+    mask: Uint8Array,
+    value: number,
+    w: number,
+    conn8: boolean
+): { label: Int32Array; size: Int32Array } {
+    const n = mask.length;
+    const label = new Int32Array(n);
+    let parent = new Int32Array(1024);
+    let count = 0;
+    const find = (a: number) => {
+        while (parent[a] !== a) a = parent[a] = parent[parent[a]];
+        return a;
+    };
+    // The older label stays the root, so a root is never above its members.
+    const union = (a: number, b: number) => {
+        a = find(a);
+        b = find(b);
+        if (a < b) parent[b] = a;
+        else parent[a] = b;
+    };
+    for (let row = 0; row < n; row += w) {
+        let left = 0;
+        for (let x = 0; x < w; x++) {
+            const p = row + x;
+            if (mask[p] !== value) {
+                left = 0;
+                continue;
+            }
+            const up = row > 0 ? label[p - w] : 0;
+            let own = up;
+            if (conn8 && !up && row > 0) {
+                // The pixel above would connect these two; without it they may be separate.
+                const upRight = x < w - 1 ? label[p - w + 1] : 0;
+                const upLeft = left || (x > 0 ? label[p - w - 1] : 0);
+                own = upRight || upLeft;
+                if (upRight && upLeft && upRight !== upLeft) union(upRight, upLeft);
+            } else if (!conn8 && left && up && left !== up && !label[p - w - 1]) {
+                union(left, up);
+            }
+            own ||= left;
+            if (!own) {
+                own = ++count;
+                if (own === parent.length) {
+                    const grown = new Int32Array(parent.length * 2);
+                    grown.set(parent);
+                    parent = grown;
+                }
+                parent[own] = own;
+            }
+            label[p] = left = own;
+        }
+    }
+    // Number the roots in order; a root comes before its members.
+    let components = 0;
+    for (let a = 1; a <= count; a++) {
+        parent[a] = parent[a] === a ? ++components : parent[parent[a]];
+    }
+    const size = new Int32Array(components + 1);
+    for (let p = 0; p < n; p++) {
+        if (label[p]) size[(label[p] = parent[label[p]])]++;
+    }
+    return { label, size };
 }
 
 /**
@@ -279,7 +366,7 @@ function forComponents(
  */
 function roundedKeep(
     solid: Uint8Array,
-    dist2: Int32Array,
+    dist2: Uint16Array,
     w: number,
     h: number,
     r: number,
@@ -292,56 +379,55 @@ function roundedKeep(
     const opened = new Uint8Array(n);
     {
         const center = new Uint8Array(n);
-        for (let p = 0; p < n; p++) if (solid[p] && dist2[p] > r2) center[p] = 1;
-        const reach = distanceTransform(center, w, h).dist2;
+        for (let p = 0; p < n; p++) if (dist2[p] > r2) center[p] = 1;
+        const reach = squaredDistance(center, w, h, r2 + 1);
         for (let p = 0; p < n; p++) if (solid[p] && reach[p] <= r2) opened[p] = 1;
     }
     if (!protectThin) return opened;
     const removedMask = new Uint8Array(n);
     for (let p = 0; p < n; p++) removedMask[p] = solid[p] & (1 - opened[p]);
-    const removed = (q: number) => removedMask[q] === 1;
+    const removed = pixelsOf(removedMask);
 
     // Ridge pixels: the distance to the edge grows by less than half a pixel per pixel towards
     // every neighbor. A square corner grows by 1/√2 along its diagonal, so it has none.
-    // Candidates are within r + 1 of the edge, so a table of square roots covers most lookups.
-    const roots = Float64Array.from({ length: (r + 3) * (r + 3) + 1 }, (_, k) => Math.sqrt(k));
-    const dist = (p: number) => {
-        if (!solid[p]) return 0;
-        const d2 = dist2[p];
-        return d2 < roots.length ? roots[d2] : Math.sqrt(d2);
-    };
+    // Candidates are within r of the edge, so their neighbors are never capped.
+    const roots = Float64Array.from({ length: distanceCap(r) + 1 }, (_, k) => Math.sqrt(k));
+    const diagonal = 0.5 * Math.SQRT2;
     const ridge = new Uint8Array(n);
     for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
             const p = y * w + x;
-            if (!solid[p] || dist2[p] > r2) continue;
-            const d = dist(p);
-            let isRidge = true;
-            for (let dy = -1; dy <= 1 && isRidge; dy++) {
-                const yy = y + dy;
-                if (yy < 0 || yy >= h) continue;
-                for (let dx = -1; dx <= 1; dx++) {
-                    const xx = x + dx;
-                    if ((dx === 0 && dy === 0) || xx < 0 || xx >= w) continue;
-                    const step = dx !== 0 && dy !== 0 ? Math.SQRT2 : 1;
-                    if (dist(yy * w + xx) - d >= 0.5 * step) {
-                        isRidge = false;
-                        break;
-                    }
-                }
+            const d2 = dist2[p];
+            if (d2 === 0 || d2 > r2) continue;
+            const d = roots[d2];
+            const left = x > 0;
+            const right = x < w - 1;
+            if (left && roots[dist2[p - 1]] - d >= 0.5) continue;
+            if (right && roots[dist2[p + 1]] - d >= 0.5) continue;
+            if (y > 0) {
+                const q = p - w;
+                if (roots[dist2[q]] - d >= 0.5) continue;
+                if (left && roots[dist2[q - 1]] - d >= diagonal) continue;
+                if (right && roots[dist2[q + 1]] - d >= diagonal) continue;
             }
-            if (isRidge) ridge[p] = 1;
+            if (y < h - 1) {
+                const q = p + w;
+                if (roots[dist2[q]] - d >= 0.5) continue;
+                if (left && roots[dist2[q - 1]] - d >= diagonal) continue;
+                if (right && roots[dist2[q + 1]] - d >= diagonal) continue;
+            }
+            ridge[p] = 1;
         }
     }
 
     const label = new Uint8Array(n);
-    const stack = new Int32Array(n);
     // Removed regions in the pass's own connectivity, and whether each touches the opened shape
     // in it. A transparent region that meets the opened outside only at a diagonal (the counter
-    // of a pixel-font O) is a separate hole, not part of the outside's corner.
+    // of a pixel-font O) is a separate hole, not part of the outside's corner. A region that
+    // doesn't touch it is a whole part of `solid` that the opening misses.
     const removedRegion = new Int32Array(n).fill(-1);
     const touches: number[] = [];
-    forComponents(removedMask, w, n, conn8, label, stack, (members, count) => {
+    forComponents(removedMask, removed, w, conn8, label, (members, count) => {
         let touching = false;
         for (let k = 0; k < count; k++) {
             removedRegion[members[k]] = touches.length;
@@ -361,26 +447,23 @@ function roundedKeep(
     const depth = new Uint8Array(n).fill(255);
     {
         const buckets: number[][] = Array.from({ length: limit + 1 }, () => []);
-        for (let p = 0; p < n; p++) {
-            if (!opened[p]) continue;
+        for (let i = 0; i < removed.length; i++) {
+            const p = removed[i];
+            if (!touches[removedRegion[p]]) continue;
+            let first = 255;
             forNeighbors(p, w, n, true, (q, cost) => {
-                if (removed(q) && touches[removedRegion[q]] && cost < depth[q]) {
-                    depth[q] = cost;
-                    buckets[cost].push(q);
-                }
+                if (opened[q] && cost < first) first = cost;
             });
+            if (first === 255) continue;
+            depth[p] = first;
+            buckets[first].push(p);
         }
         for (let d = 0; d <= limit; d++) {
             for (const p of buckets[d]) {
                 if (depth[p] !== d) continue;
                 forNeighbors(p, w, n, true, (q, cost) => {
                     const next = d + cost;
-                    if (
-                        next <= limit &&
-                        removed(q) &&
-                        removedRegion[q] === removedRegion[p] &&
-                        next < depth[q]
-                    ) {
+                    if (next <= limit && removedRegion[q] === removedRegion[p] && next < depth[q]) {
                         depth[q] = next;
                         buckets[next].push(q);
                     }
@@ -397,83 +480,60 @@ function roundedKeep(
     //   areas of the other side (a part nearly closing on itself around a hole or gap: trimming
     //   would join or close them). A pinhole or speck beside a corner splits its arc too, but is
     //   small, so the corner still rounds through it.
-    const part = new Int32Array(n).fill(-1);
-    {
-        let id = 0;
-        forComponents(opened, w, n, conn8, label, stack, (members, count) => {
-            for (let k = 0; k < count; k++) part[members[k]] = id;
-            id++;
-        });
-    }
-    const other = new Uint8Array(n);
-    for (let p = 0; p < n; p++) other[p] = 1 - solid[p];
-    const otherArea = new Int32Array(n);
-    const otherId = new Int32Array(n).fill(-1);
-    {
-        let id = 0;
-        forComponents(other, w, n, !conn8, label, stack, (members, count) => {
-            for (let k = 0; k < count; k++) {
-                otherArea[members[k]] = count;
-                otherId[members[k]] = id;
-            }
-            id++;
-        });
-    }
+    // The components of the opened shape and of the other side are only labeled when a region
+    // needs them: most are plain corner chips.
+    let parts: Int32Array | null = null;
+    let others: ReturnType<typeof labelComponents> | null = null;
     const largeArea = smallArea(r);
     const border = new Uint8Array(n);
-    const queue = new Int32Array(n);
     const bridges = (members: Int32Array, count: number) => {
-        let found = 0;
-        let firstPart = -1;
-        let twoParts = false;
+        const found: number[] = [];
         for (let k = 0; k < count; k++) {
             forNeighbors(members[k], w, n, conn8, (q) => {
-                if (!opened[q]) return;
-                if (firstPart < 0) firstPart = part[q];
-                else if (part[q] !== firstPart) twoParts = true;
-                if (!border[q]) {
-                    border[q] = 1;
-                    queue[found++] = q;
-                }
+                if (!opened[q] || border[q]) return;
+                border[q] = 1;
+                found.push(q);
             });
         }
         let arcs = 0;
-        for (let i = 0; i < found && arcs < 2 && !twoParts; i++) {
-            const s = queue[i];
-            if (border[s] !== 1) continue;
+        const todo: number[] = [];
+        for (let i = 0; i < found.length && arcs < 2; i++) {
+            if (border[found[i]] !== 1) continue;
             arcs++;
-            const stackStart = found;
-            let top = stackStart;
-            queue[top++] = s;
-            border[s] = 2;
-            while (top > stackStart) {
-                const p = queue[--top];
-                forNeighbors(p, w, n, true, (q) => {
+            todo.push(found[i]);
+            border[found[i]] = 2;
+            while (todo.length > 0) {
+                forNeighbors(todo.pop()!, w, n, true, (q) => {
                     if (border[q] === 1) {
                         border[q] = 2;
-                        queue[top++] = q;
+                        todo.push(q);
                     }
                 });
             }
         }
-        for (let i = 0; i < found; i++) border[queue[i]] = 0;
-        if (twoParts) return true;
+        for (const q of found) border[q] = 0;
+        // One 8-connected arc lies on one 8-connected part.
+        if (arcs === 0 || (arcs === 1 && conn8)) return false;
+        const part = (parts ??= labelComponents(opened, 1, w, conn8).label);
+        if (found.some((q) => part[q] !== part[found[0]])) return true;
         if (arcs < 2) return false;
         // Two or more large areas of the other side next to the region.
-        let firstArea = -1;
+        const other = (others ??= labelComponents(solid, 0, w, !conn8));
+        let firstArea = 0;
         let twoAreas = false;
         for (let k = 0; k < count && !twoAreas; k++) {
             forNeighbors(members[k], w, n, true, (q) => {
-                if (!other[q] || otherArea[q] < largeArea) return;
-                if (firstArea < 0) firstArea = otherId[q];
-                else if (otherId[q] !== firstArea) twoAreas = true;
+                const area = other.label[q];
+                if (area === 0 || other.size[area] < largeArea) return;
+                if (firstArea === 0) firstArea = area;
+                else if (area !== firstArea) twoAreas = true;
             });
         }
         return twoAreas;
     };
     // Thin parts.
     const thin = new Uint8Array(n);
-    forComponents(removedMask, w, n, conn8, label, stack, (members, count) => {
+    forComponents(removedMask, removed, w, conn8, label, (members, count) => {
         // A part apart from the opened shape (a dot, a lone line) is thin whatever its form.
         // Otherwise it needs a ridge, not just the single ridge pixel at the tip of a wedge.
         let joined = false;
@@ -502,30 +562,19 @@ function roundedKeep(
     // middle of a narrow channel, whose disks keep the channel's sides from being filled).
     // Short ridge runs inside the opened shape are discretization noise near a corner, and
     // would bring the trimmed corner back, so they get none.
-    const centered = new Uint8Array(n);
-    for (let p = 0; p < n; p++) if (ridge[p] && thin[p]) centered[p] = 1;
+    const thinPixels = removed.filter((p) => thin[p] === 1);
+    const centers: number[] = [];
+    for (let i = 0; i < thinPixels.length; i++)
+        if (ridge[thinPixels[i]]) centers.push(thinPixels[i]);
     {
-        const openedRidge = new Uint8Array(n);
-        for (let p = 0; p < n; p++) openedRidge[p] = ridge[p] & opened[p];
-        forComponents(openedRidge, w, n, true, label, stack, (members, count) => {
+        const openedRidge = ridge;
+        for (let p = 0; p < n; p++) openedRidge[p] &= opened[p];
+        forComponents(openedRidge, pixelsOf(openedRidge), w, true, label, (members, count) => {
             if (count < RIDGE_RUN) return;
-            for (let k = 0; k < count; k++) centered[members[k]] = 1;
+            for (let k = 0; k < count; k++) centers.push(members[k]);
         });
     }
-    // Every pixel inside one of those disks: min over their centers c of |p − c|² − ρ(c)² ≤ 0,
-    // one weighted distance transform instead of drawing each disk.
-    let any = false;
-    for (let p = 0; p < n && !any; p++) any = centered[p] === 1;
-    if (any) {
-        const disk = new Float64Array(n).fill(Infinity);
-        for (let p = 0; p < n; p++) {
-            if (!centered[p]) continue;
-            const rho = dist(p) - 0.5;
-            disk[p] = -rho * rho;
-        }
-        const cover = lowerEnvelope2d(disk, w, h);
-        for (let p = 0; p < n; p++) if (solid[p] && cover[p] <= 1e-9) keep[p] = 1;
-    }
+    if (centers.length > 0) coverDisks(centers, dist2, roots, solid, w, h, keep);
 
     // Repair thin parts whose disks left gaps. A piece of a few pixels cut off from the rest is
     // a speck of a trimmed end and goes. If a larger piece is cut off (from the opened shape, or
@@ -533,6 +582,7 @@ function roundedKeep(
     // irregular part: keep the whole part as it is rather than erase or split it.
     {
         const seen = new Uint8Array(n);
+        const order = new Int32Array(thinPixels.length);
         const touchesOpened = (p: number) => {
             let touches = false;
             forNeighbors(p, w, n, conn8, (q) => {
@@ -540,9 +590,8 @@ function roundedKeep(
             });
             return touches;
         };
-        forComponents(thin, w, n, conn8, label, stack, (members, count) => {
+        forComponents(thin, thinPixels, w, conn8, label, (members, count) => {
             const pieces: { start: number; size: number; touches: boolean }[] = [];
-            const order = queue;
             let filled = 0;
             for (let k = 0; k < count; k++) {
                 const s = members[k];
@@ -590,43 +639,43 @@ function roundedKeep(
     // a speck of a trimmed corner. In a region it does not reach (a dot, a lone thin line, a
     // small hole), the largest piece is the part itself; pieces of a few pixels beside it are
     // specks of its trimmed ends.
-    const region = new Int32Array(n).fill(-1);
-    const regionOpened: number[] = [];
-    forComponents(solid, w, n, conn8, label, stack, (members, count) => {
-        let has = 0;
-        for (let k = 0; k < count && !has; k++) has = opened[members[k]];
-        for (let k = 0; k < count; k++) region[members[k]] = regionOpened.length;
-        regionOpened.push(has);
+    const kept = new Uint8Array(n);
+    for (let i = 0; i < removed.length; i++) kept[removed[i]] = keep[removed[i]];
+    const keptPixels = removed.filter((p) => kept[p] === 1);
+    // The kept pieces without an opened pixel; one that touches the opened shape has some.
+    const apart = (visit: (members: Int32Array, count: number, region: number) => void) =>
+        forComponents(kept, keptPixels, w, conn8, label, (members, count) => {
+            const region = removedRegion[members[0]];
+            if (touches[region]) {
+                let joined = false;
+                for (let k = 0; k < count && !joined; k++)
+                    forNeighbors(members[k], w, n, conn8, (q) => {
+                        if (opened[q]) joined = true;
+                    });
+                if (joined) return;
+            }
+            visit(members, count, region);
+        });
+    const largest = new Int32Array(touches.length);
+    apart((_, count, region) => {
+        if (count > largest[region]) largest[region] = count;
     });
-    const largest = new Int32Array(regionOpened.length);
-    forComponents(keep, w, n, conn8, label, stack, (members, count) => {
-        const id = region[members[0]];
-        if (count > largest[id]) largest[id] = count;
-    });
-    forComponents(keep, w, n, conn8, label, stack, (members, count) => {
-        const id = region[members[0]];
-        if (regionOpened[id]) {
-            for (let k = 0; k < count; k++) if (opened[members[k]]) return;
-        } else if (count === largest[id] || count > SPECK_SIZE) {
-            return;
-        }
+    apart((members, count, region) => {
+        if (!touches[region] && (count === largest[region] || count > SPECK_SIZE)) return;
         for (let k = 0; k < count; k++) keep[members[k]] = 0;
     });
     return keep;
 }
 
 /**
- * The pieces of `mask` on the padded grid smaller than `area`, 8- or 4-connected. A transparent
- * area that reaches the image border joins the transparent padding, so it is the outside and
- * always far larger than `area`, never a pinhole.
+ * The pieces of the pixels where `mask` equals `value`, on the padded grid, that are smaller than
+ * `area`, 8- or 4-connected. A transparent area that reaches the image border joins the
+ * transparent padding, so it is the outside and always far larger than `area`, never a pinhole.
  */
-function smallPieces(mask: Uint8Array, W: number, H: number, conn8: boolean, area: number) {
-    const N = W * H;
-    const small = new Uint8Array(N);
-    forComponents(mask, W, N, conn8, new Uint8Array(N), new Int32Array(N), (members, count) => {
-        if (count >= area) return;
-        for (let k = 0; k < count; k++) small[members[k]] = 1;
-    });
+function smallPieces(mask: Uint8Array, value: number, W: number, conn8: boolean, area: number) {
+    const { label, size } = labelComponents(mask, value, W, conn8);
+    const small = new Uint8Array(mask.length);
+    for (let q = 0; q < small.length; q++) if (label[q] && size[label[q]] < area) small[q] = 1;
     return small;
 }
 
@@ -729,13 +778,7 @@ export function roundEdges(
     // outlines neither change nor affect the rest. Removed pixels become transparent black.
     // Pinholes too small to round count as shape, so a corner rounds past them and they stay as
     // they are.
-    const pinhole = smallPieces(
-        shape.map((v) => 1 - v),
-        W,
-        H,
-        false,
-        smallArea(r)
-    );
+    const pinhole = smallPieces(shape, 0, W, false, smallArea(r));
     {
         const solid = new Uint8Array(N);
         const sites = new Uint8Array(N);
@@ -743,7 +786,7 @@ export function roundEdges(
             solid[q] = shape[q] || pinhole[q] || (hole && hole[q]) ? 1 : 0;
             sites[q] = 1 - solid[q];
         }
-        const edge = distanceTransform(sites, W, H).dist2;
+        const edge = squaredDistance(sites, W, H, distanceCap(r));
         onProgress?.(0.2);
         const keep = roundedKeep(solid, edge, W, H, r, protectThin, true);
         onProgress?.(fillInner ? 0.45 : 0.95);
@@ -764,40 +807,30 @@ export function roundEdges(
         // Specks too small to round count as transparent, so an inner corner fills past them
         // (the specks themselves stay, and no fill joins them to the shape). Pinholes still
         // enclosed count as shape; pinholes are never filled.
-        const speck = smallPieces(shape, W, H, true, smallArea(r));
+        const speck = smallPieces(shape, 1, W, true, smallArea(r));
         const solid = new Uint8Array(N);
+        const sites = new Uint8Array(N);
         // A pinhole the outer pass opened up is part of the outside now.
-        const enclosed = smallPieces(
-            shape.map((v) => 1 - v),
-            W,
-            H,
-            false,
-            smallArea(r)
-        );
+        const enclosed = smallPieces(shape, 0, W, false, smallArea(r));
         // Likewise, with holes left alone, a hole the outer pass opened up no longer blocks the
         // inner pass, though it is still never filled.
         const holeNow = hole ? holeMask(shape, W, H, P) : null;
-        for (let q = 0; q < N; q++)
+        for (let q = 0; q < N; q++) {
             solid[q] =
                 (shape[q] && !speck[q]) ||
                 (pinhole[q] && enclosed[q]) ||
                 (hole && hole[q] && holeNow![q])
                     ? 0
                     : 1;
-        const edge = distanceTransform(
-            solid.map((v) => 1 - v),
-            W,
-            H
-        ).dist2;
-        // The nearest pixel of the shape inside the image, not a speck, whose color a filled
-        // pixel copies.
-        const sites = new Uint8Array(N);
-        for (let y = 0; y < h; y++)
-            for (let x = 0; x < w; x++) sites[at(x, y)] = shape[at(x, y)] & (1 - speck[at(x, y)]);
-        const nearest = distanceTransform(sites, W, H, true).feature!;
+            sites[q] = 1 - solid[q];
+        }
+        const edge = squaredDistance(sites, W, H, distanceCap(r));
         onProgress?.(0.6);
         const keep = roundedKeep(solid, edge, W, H, r, protectThin, false);
         onProgress?.(0.95);
+        // The nearest pixel of the shape inside the image, not a speck, whose color a filled
+        // pixel copies.
+        let nearest: ((q: number) => number) | null = null;
         for (let y = 0; y < h; y++) {
             for (let x = 0; x < w; x++) {
                 const q = at(x, y);
@@ -809,7 +842,11 @@ export function roundEdges(
                     if (speck[o]) besideSpeck = true;
                 });
                 if (besideSpeck) continue;
-                const f = nearest[q];
+                if (!nearest) {
+                    for (let k = 0; k < N; k++) sites[k] = shape[k] & (1 - speck[k]);
+                    nearest = nearestSites(sites, W);
+                }
+                const f = nearest(q);
                 const fx = (f % W) - P;
                 const fy = (f - fx - P) / W - P;
                 const i = (y * w + x) * 4;
@@ -822,61 +859,83 @@ export function roundEdges(
         }
     }
 
+    // Count against the original shape: a pixel trimmed and then filled again is neither.
+    const now = new Uint8Array(n);
+    const cleared = new Uint8Array(n);
+    const filled = new Uint8Array(n);
+    for (let p = 0, y = 0; y < h; y++) {
+        for (let q = at(0, y), end = q + w; q < end; q++, p++) {
+            const visible = data[p * 4 + 3] > 0 ? 1 : 0;
+            now[p] = visible;
+            if (original[q] === visible) continue;
+            if (visible) {
+                filled[p] = 1;
+                stats.added++;
+            } else {
+                cleared[p] = 1;
+                stats.removed++;
+            }
+        }
+    }
+
     // The passes can leave a new pinhole (pixels only the outer pass cleared, enclosed by the
     // shape), a new island (pixels only the inner pass filled), or a speck of a few pixels cut
     // off a larger piece of the shape (a sliver of a hole's wall). Revert the first two and
     // clear the speck.
-    {
-        const now = new Uint8Array(n);
-        const empty = new Uint8Array(n);
-        for (let p = 0; p < n; p++) {
-            now[p] = data[p * 4 + 3] > 0 ? 1 : 0;
-            empty[p] = 1 - now[p];
+    const label = new Uint8Array(n);
+    const clearedPixels = pixelsOf(cleared);
+    forComponents(cleared, clearedPixels, w, false, label, (members, count) => {
+        for (let k = 0; k < count; k++) {
+            const p = members[k];
+            const x = p % w;
+            // A cleared area at the image border opens onto the outside, so it is no pinhole.
+            if (x === 0 || x === w - 1 || p < w || p >= n - w) return;
+            // Nor is one next to a pixel that was transparent before.
+            if (
+                (!now[p - 1] && !cleared[p - 1]) ||
+                (!now[p + 1] && !cleared[p + 1]) ||
+                (!now[p - w] && !cleared[p - w]) ||
+                (!now[p + w] && !cleared[p + w])
+            )
+                return;
         }
-        const was = (p: number) => original[at(p % w, (p - (p % w)) / w)] === 1;
-        const label = new Uint8Array(n);
-        const stack = new Int32Array(n);
-        // A cleared area at the image border opens onto the outside, so it is no pinhole.
-        forComponents(empty, w, n, false, label, stack, (members, count) => {
-            for (let k = 0; k < count; k++) {
-                const p = members[k];
-                const x = p % w;
-                const y = (p - x) / w;
-                if (!was(p) || x === 0 || y === 0 || x === w - 1 || y === h - 1) return;
-            }
-            for (let k = 0; k < count; k++) {
-                const i = members[k] * 4;
-                data.set(source.subarray(i, i + 4), i);
-            }
-        });
-        // The size of the original piece of the shape each pixel belonged to.
-        const pieceSize = new Int32Array(n);
-        const before = new Uint8Array(n);
-        for (let p = 0; p < n; p++) before[p] = was(p) ? 1 : 0;
-        forComponents(before, w, n, true, label, stack, (members, count) => {
-            for (let k = 0; k < count; k++) pieceSize[members[k]] = count;
-        });
-        forComponents(now, w, n, true, label, stack, (members, count) => {
-            let filled = true;
-            let cutOff = count <= SPECK_SIZE;
-            for (let k = 0; k < count; k++) {
-                const p = members[k];
-                if (was(p)) filled = false;
-                if (!was(p) || pieceSize[p] <= count) cutOff = false;
-            }
-            if (!filled && !cutOff) return;
-            for (let k = 0; k < count; k++) data.fill(0, members[k] * 4, members[k] * 4 + 4);
-        });
-    }
-
-    // Count against the original shape: a pixel trimmed and then filled again is neither.
-    for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
-            const was = original[at(x, y)];
-            const now = data[(y * w + x) * 4 + 3] > 0;
-            if (was && !now) stats.removed++;
-            else if (!was && now) stats.added++;
+        for (let k = 0; k < count; k++) {
+            const i = members[k] * 4;
+            data.set(source.subarray(i, i + 4), i);
         }
+        stats.removed -= count;
+    });
+    forComponents(filled, pixelsOf(filled), w, true, label, (members, count) => {
+        let island = true;
+        for (let k = 0; k < count && island; k++)
+            forNeighbors(members[k], w, n, true, (q) => {
+                if (now[q] && !filled[q]) island = false;
+            });
+        if (!island) return;
+        for (let k = 0; k < count; k++) data.fill(0, members[k] * 4, members[k] * 4 + 4);
+        stats.added -= count;
+    });
+    // A piece cut off by the outer pass lies next to a pixel it cleared. `label` marks the pixels
+    // already looked at.
+    for (let i = 0; i < clearedPixels.length; i++) {
+        forNeighbors(clearedPixels[i], w, n, true, (s) => {
+            if (!now[s] || label[s]) return;
+            label[s] = 1;
+            const piece = [s];
+            let whole = true;
+            for (let k = 0; k < piece.length && whole; k++)
+                forNeighbors(piece[k], w, n, true, (q) => {
+                    if (!now[q] || piece.includes(q)) return;
+                    piece.push(q);
+                    if (piece.length > SPECK_SIZE) whole = false;
+                });
+            if (!whole || piece.some((p) => filled[p])) return;
+            for (const p of piece) {
+                label[p] = 1;
+                data.fill(0, p * 4, p * 4 + 4);
+            }
+            stats.removed += piece.length;
+        });
     }
     onProgress?.(1);
     return stats;
