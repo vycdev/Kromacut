@@ -239,6 +239,19 @@ test('@smoke the 3D view jumps, steps, enlarges the image, saves a picture and f
     await page.getByTestId('fit-3d-view').click();
     await expect(view('Top')).toHaveAttribute('aria-pressed', 'true');
 
+    // Double-clicking the model moves closer; double-clicking beside it fits it again.
+    const widthLine = async () => {
+        const line = page.getByTestId('model-size-labels').locator('path').first();
+        return (await line.getAttribute('d'))!.replace(/\.\d+/g, '');
+    };
+    const fitted = await widthLine();
+    await page.mouse.dblclick(x, y);
+    await expect.poll(widthLine).not.toBe(fitted);
+    // The small print now fills the pane, so step back to have a spot beside it.
+    await page.mouse.wheel(0, 3000);
+    await page.mouse.dblclick(canvas.x + 6, y);
+    await expect.poll(widthLine).toBe(fitted);
+
     const layer = page.getByTestId('layer-preview-layer');
     const before = (await layer.textContent())!;
     const forward = view('One layer forward');

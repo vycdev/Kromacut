@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
+    createCameraApproach,
     currentCameraView,
     framePerspectiveCamera,
     keepCameraOutsideBounds,
@@ -14,6 +15,9 @@ import {
 } from '../lib/cameraProjection.ts';
 import { createPrintBed, PRINT_BED_NAME } from '../lib/printBed.ts';
 import type { PictureOptions } from '../lib/pictureOptions.ts';
+
+/** How much of what was in view a double-click leaves, and how long it takes to get there. */
+const APPROACH = { scale: 0.4, ms: 300 };
 
 /** The app's `--canvas` colour behind the model. */
 const canvasColor = (dark: boolean) => (dark ? 0x0b0c0d : 0xeceff3);
@@ -68,6 +72,8 @@ export function useThreeScene(
     }, []);
     /** Fits the model again, in the view chosen last. */
     const fitView = useCallback(() => showView(chosenViewRef.current), [showView]);
+    const fitViewRef = useRef(fitView);
+    fitViewRef.current = fitView;
     /** The 3D view as it is on screen, without the controls over it. */
     const capturePicture = useCallback(
         (options: Pick<PictureOptions, 'transparent' | 'bed' | 'double'>) => {
@@ -229,10 +235,53 @@ export function useThreeScene(
                     keepCameraOutsideBounds(cam, ctrl.target, bounds, persp.fov);
                 };
 
+                // A double-click on the model moves closer to that spot; one beside it fits the
+                // model again. Turning, panning or zooming by hand takes over on the way.
+                let approach: { startedAt: number; show: (progress: number) => void } | null = null;
+                const stepApproach = (finish = false) => {
+                    if (!approach) return;
+                    const progress = finish
+                        ? 1
+                        : Math.min(1, (performance.now() - approach.startedAt) / APPROACH.ms);
+                    approach.show(progress * (2 - progress));
+                    if (progress === 1) approach = null;
+                };
+                controls.addEventListener('start', () => {
+                    approach = null;
+                });
+                const raycaster = new THREE.Raycaster();
+                const onDoubleClick = (event: MouseEvent) => {
+                    const cam = cameraRef.current;
+                    if (!cam || !controls.enabled || !cameraBoundsRef.current) return;
+                    const pane = renderer.domElement.getBoundingClientRect();
+                    raycaster.setFromCamera(
+                        new THREE.Vector2(
+                            ((event.clientX - pane.left) / pane.width) * 2 - 1,
+                            1 - ((event.clientY - pane.top) / pane.height) * 2
+                        ),
+                        cam
+                    );
+                    // Rays also hit hidden meshes, such as the layers above the previewed ones.
+                    const shown = modelGroup.children.filter((part) => part.visible);
+                    const hit = raycaster.intersectObjects(shown)[0];
+                    if (!hit) {
+                        fitViewRef.current();
+                        return;
+                    }
+                    approach = {
+                        startedAt: performance.now(),
+                        show: createCameraApproach(cam, controls.target, hit.point, APPROACH.scale),
+                    };
+                    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+                        stepApproach(true);
+                };
+                renderer.domElement.addEventListener('dblclick', onDoubleClick);
+
                 const shownCamera = new THREE.Matrix4();
                 const cameraMatrix = new THREE.Matrix4();
                 const requestRender = () => {
                     if (!rendererRef.current || !sceneRef.current || !cameraRef.current) return;
+                    stepApproach();
                     updateControls();
                     if (cameraBoundsRef.current)
                         setCameraView(currentCameraView(cameraRef.current, controls.target));
@@ -261,6 +310,7 @@ export function useThreeScene(
                     const ctrl = controlsRef.current;
                     if (!cam || !persp || !ctrl) return;
 
+                    stepApproach(true);
                     if (isOrtho && cam instanceof THREE.PerspectiveCamera) {
                         const ortho = orthographicFromPerspective(cam, ctrl.target, paneAspect);
                         cameraRef.current = ortho;
@@ -283,6 +333,7 @@ export function useThreeScene(
                     const ctrl = controlsRef.current;
                     if (!cam || !persp || !ctrl || model.isEmpty()) return;
 
+                    approach = null;
                     // The resize handler updates only the active camera, so set the pane's aspect here.
                     if (el.clientWidth > 0 && el.clientHeight > 0) {
                         paneAspect = el.clientWidth / el.clientHeight;
@@ -309,6 +360,7 @@ export function useThreeScene(
                     // Hidden behind 2D or the guides: keep the view for when the pane is back.
                     if (w <= 0 || h <= 0) return;
                     rendererRef.current.setSize(w, h);
+                    stepApproach(true);
                     refitCameraToAspect(
                         cameraRef.current,
                         controls.target,
@@ -357,6 +409,7 @@ export function useThreeScene(
                     controls.dispose();
                     material.dispose();
                     bed.dispose();
+                    renderer.domElement.removeEventListener('dblclick', onDoubleClick);
                     renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
                     renderer.domElement.removeEventListener(
                         'webglcontextrestored',
