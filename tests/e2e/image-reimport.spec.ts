@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { currentSize, resizeApply, testAssetPath } from './helpers/workspace';
+import { currentSize, testAssetPath, resizeToHalf } from './helpers/workspace';
 
 test('@smoke the same source file can be reloaded after resizing', async ({ page }) => {
     await page.addInitScript(() => localStorage.clear());
@@ -8,7 +8,7 @@ test('@smoke the same source file can be reloaded after resizing', async ({ page
     const source = testAssetPath('1024x1024p.png');
     await input.setInputFiles(source);
     await expect(currentSize(page)).toContainText('1024 × 1024');
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(currentSize(page)).toContainText('512 × 512');
     // Playwright dispatches change even for repeated setInputFiles calls. Check
     // that the native input is empty too, so selecting the same path in a real

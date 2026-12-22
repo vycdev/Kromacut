@@ -22,8 +22,10 @@ Kromacut pornește fără imagine, iar instrumentele pentru imagine apar după c
 | Rotița mouse-ului | Mărește în jurul indicatorului. Schimbă doar vederea, nu rezoluția imaginii sau dimensiunea imprimării. Butoanele din colț schimbă și ele zoomul, iar **Încadrează imaginea** arată din nou toată imaginea. Pe ecrane tactile, apropie sau depărtează două degete. |
 | Tragere cu butonul stâng | Deplasează vederea când nu este activ niciun instrument de retușare. |
 | Tragere cu butonul mijlociu | Deplasează vederea chiar și când este activ un instrument de retușare. |
-| Comută tabla de șah | Afișează un model în spatele pixelilor transparenți. Modelul nu face parte din imagine sau imprimare. |
-| Indicatorul dimensiunii imaginii | Afișează dimensiunile în pixeli. La decupare, arată și dimensiunile propuse ale decupajului. |
+| Comută tabla de șah | Afișează un model în spatele pixelilor transparenți. Modelul nu face parte din imagine sau imprimare. Se activează singur la imaginile cu părți transparente. |
+| Indicatorul dimensiunii imaginii | Afișează dimensiunile în pixeli și dimensiunea de imprimare a zonei vizibile la **Dimensiunea pixelului** curentă. |
+| Original | Ține apăsat pentru a vedea imaginea deschisă în locul editărilor tale. Apare după prima editare și nu schimbă nimic. |
+| Procentul de zoom | Deschide un meniu cu 50% până la 400%, **Încadrează** și **Grilă de pixeli**, care trasează linii între pixeli de la zoom 800%. |
 
 Previzualizarea folosește margini clare ale pixelilor, fără netezire. Mărește pentru a găsi pixelii izolați și detaliile înguste.
 
@@ -35,13 +37,13 @@ _Dimensiunile schematice ilustrează relația, nu o dimensiune recomandată de i
 
 ### Decupare
 
-Apasă **Decupează**, trage selecția sau mânerele colțurilor și marginilor, apoi alege **Salvează decupajul**. **Anulează decuparea** sau **Escape** lasă imaginea neschimbată. Salvarea păstrează dreptunghiul selectat la rezoluția pixelilor imaginii.
+Apasă **Decupează**, alege o formă (**Liber**, **1:1**, **4:3**, **16:9** sau **3:4**) și trage selecția sau mânerele colțurilor și marginilor. Dimensiunea de lângă selecție este cea pe care o vei obține. Apoi alege **Aplică decupajul**. **Anulează** sau **Escape** lasă imaginea neschimbată. Decuparea păstrează dreptunghiul selectat la rezoluția pixelilor imaginii.
 
 Decupează marginile nedorite înainte de reducerea culorilor, ca să nu concureze cu subiectul pentru paletă. Decuparea este dreptunghiulară; pentru un fundal neregulat folosește transparența.
 
 ### Redimensionarea imaginii
 
-**Scară** variază de la **1% la 100%**, implicit **50%**. **Curent** și **După redimensionare** arată dimensiunile înainte de confirmare. Apasă **Aplică** pentru micșorare. 100%, sau o valoare care se rotunjește la aceleași dimensiuni, nu face nimic. Săgeata de resetare resetează procentul, nu imaginea.
+**Scară** variază de la **1% la 100%** și pornește de la **100%**, care nu schimbă nimic. Poți introduce și o **Lățime** sau o **Înălțime** în pixeli; cealaltă latură se adaptează. Linia de deasupra butonului **Aplică** arată dimensiunea înainte și după. Apasă **Aplică** pentru micșorare. Săgeata de resetare revine la 100%, nu restabilește imaginea.
 
 Alege cum se combină pixelii. **Fin**, opțiunea implicită, amestecă pixelii vecini. Se potrivește fotografiilor, dar poate introduce culori amestecate pe margini și transparență parțială, așa că redimensionează înainte de cuantizare sau redu din nou culorile după aceea. **Clar** dă fiecărui pixel nou cea mai frecventă culoare exactă din zona pe care o acoperă, deci nu adaugă niciodată o culoare. Folosește-l pentru imagini cu culorile deja reduse; fotografiile ies mai zimțate. Kromacut ține minte alegerea pe acest dispozitiv, iar ambele metode funcționează la fel în orice browser. Aplicările repetate redimensionează imaginea deja redimensionată: două aplicări de 50% păstrează 25% din lățimea și înălțimea originale. Folosește Anulează pentru a recupera detaliile, nu încerca să mărești imaginea aici.
 
@@ -59,7 +61,7 @@ Reducerea dimensiunilor în pixeli reduce volumul de procesare și geometrie. Sc
 
 | Instrument sau câmp | Cum funcționează | Efect asupra imprimării |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Pensulă | Trage pentru a picta pixeli opaci. Dimensiunea este un diametru de 1–64 pixeli ai imaginii, implicit 4. | Repară contururi, unește regiuni sau îngroașă detalii. Cursorul îi arată amprenta. |
+| Pensulă | Trage pentru a picta pixeli opaci. Dimensiunea este un diametru de 1–64 pixeli ai imaginii, implicit 4. Tastează dimensiunea sau apasă **[** și **]** pentru a o schimba. | Repară contururi, unește regiuni sau îngroașă detalii. Cursorul îi arată amprenta. |
 | Radieră | Folosește aceeași comandă de dimensiune, dar scrie pixeli complet transparenți. | Elimină material din formă, putând crea găuri sau separa piese. |
 | Umplere | Înlocuiește regiunea apăsată care are exact același RGB și alfa. Conexiunile sunt prin muchii, nu diagonale. | Recolorează o regiune conectată, nu toate aparițiile culorii. Nu există o toleranță fotografică a culorii. |
 | Alege culoarea din imagine | Preia un pixel sursă netransparent și trece la Pensulă. | Refolosește o culoare din imaginea de bază, nu un efect de ajustare neaplicat. |
@@ -78,7 +80,7 @@ Fiecare trasare, umplere sau plasare de text care schimbă imaginea este un pas 
 
 **Contur**, lângă **Decupează** în bara de instrumente a previzualizării, desenează un contur de o singură culoare de-a lungul marginii formei: oriunde un pixel colorat întâlnește unul complet transparent. Urmează contururi neregulate și contururile găurilor. Tot ce se află în afara imaginii contează ca transparent, așa că o imagine fără transparență primește o ramă.
 
-Cât timp Contur este deschis, imaginea arată o previzualizare a rezultatului și încă nu se schimbă nimic. Butonul cu bifă aplică conturul ca un singur pas de anulare și închide instrumentul; X sau **Escape** îl închide fără modificări. Contur, Decupează și instrumentele de retuș se folosesc pe rând.
+Cât timp Contur este deschis, imaginea arată o previzualizare a rezultatului și încă nu se schimbă nimic. **Aplică** aplică conturul ca un singur pas de anulare și închide instrumentul; **Anulează** sau **Escape** îl închide fără modificări. Contur, Decupează și instrumentele de retuș se folosesc pe rând.
 
 | Setare | Cum funcționează | Efect asupra printului |
 | --- | --- | --- |
@@ -95,7 +97,7 @@ Contur lucrează pe imaginea de bază, nu pe ajustările neaplicate, și conside
 
 **Rotunjește marginile**, în bara de instrumente a previzualizării după **Contur**, rotunjește colțurile și treptele de-a lungul marginii formei: oriunde un pixel colorat întâlnește unul complet transparent. Tot ce se află în afara imaginii contează ca transparent, așa că o imagine fără transparență își rotunjește cele patru colțuri, iar o formă care atinge marginea imaginii se rotunjește acolo unde o întâlnește. Pânza nu crește niciodată.
 
-Cât timp Rotunjește marginile este deschis, imaginea previzualizează rezultatul și încă nu se schimbă nimic. Butonul de bifă îl aplică drept un singur pas de Anulare și închide instrumentul; X sau **Escape** îl închide fără modificări. Rotunjește marginile, Contur, Decupează și instrumentele de retușare se folosesc pe rând.
+Cât timp Rotunjește marginile este deschis, imaginea previzualizează rezultatul și încă nu se schimbă nimic. **Aplică** îl aplică drept un singur pas de Anulare și închide instrumentul; **Anulează** sau **Escape** îl închide fără modificări. Rotunjește marginile, Contur, Decupează și instrumentele de retușare se folosesc pe rând.
 
 | Setare | Cum funcționează | Efect asupra printului |
 | --- | --- | --- |
@@ -114,7 +116,7 @@ Nu există selecție automată a subiectului sau comandă AI de eliminare a fund
 
 ## Anulare, descărcare și golire
 
-**Anulează** și **Refă** parcurg modificările confirmate ale imaginii: decupare, redimensionare, integrarea ajustărilor, cuantizare, eliminarea ditheringului, editarea mostrelor și retușuri. Nu reprezintă istoricul fiecărei setări sau mișcări de glisor. O editare nouă șterge calea de refacere, iar o imagine nouă pornește un istoric nou. Kromacut păstrează și o copie de recuperare a imaginii de lucru și a până la ultimii 30 de pași de anulare și 30 de refacere pe acest dispozitiv, care revin după o blocare sau o reîncărcare. Imaginile foarte mari păstrează mai puțini pași, iar ferestrele private doar imaginea curentă. Copia nu este o copie de siguranță și se pierde când datele aplicației sau ale browserului sunt șterse; descarcă imaginea dacă vrei să o păstrezi.
+**Anulează** și **Refă** parcurg modificările confirmate ale imaginii: decupare, redimensionare, integrarea ajustărilor, cuantizare, eliminarea ditheringului, editarea mostrelor și retușuri. Nu reprezintă istoricul fiecărei setări sau mișcări de glisor. O editare nouă șterge calea de refacere, iar o imagine nouă pornește un istoric nou. Kromacut păstrează și o copie de recuperare a imaginii de lucru și a până la ultimii 30 de pași de anulare și 30 de refacere pe acest dispozitiv, care revin după o blocare sau o reîncărcare. Imaginile foarte mari păstrează mai puțini pași, iar ferestrele private doar imaginea curentă. Copia nu este o copie de siguranță și se pierde când datele aplicației sau ale browserului sunt șterse; descarcă imaginea dacă vrei să o păstrezi. Butonul **Istoric** din bara de instrumente 2D listează fiecare pas după nume; alege unul pentru a merge înapoi sau înainte la el.
 
 **Descarcă imaginea** salvează imaginea de lucru de bază ca PNG, la rezoluția pixelilor imaginii. Nu include zoomul, tabla de șah, mânerele de decupare sau ciornele de text. Aplică textul și folosește **Aplică ajustările** înainte, pentru a le include. Aplicația desktop folosește un dialog de salvare; în browser, locația urmează setările sale de descărcare.
 

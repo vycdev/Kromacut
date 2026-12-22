@@ -221,7 +221,7 @@
         "runAutoPaint": "运行自动配色",
         "cancelAutoPaint": "取消自动配色",
         "highTargetCount": "此图像有 {{colors, number}} 种不同的目标颜色。增强搜索可能需要数分钟，尤其是在启用重复时。",
-        "highTargetGuidance": "要更快开始，请在 2D → 减色设置 → 应用中使用 16–32 色，关闭重复，或使用快速 / 精简。运行自动配色可按当前设置继续。",
+        "highTargetGuidance": "要更快开始，请在 2D → 减少颜色 → 应用中使用 16–32 色，关闭重复，或使用快速 / 精简。运行自动配色可按当前设置继续。",
         "useFastCompact": "使用快速 / 精简并关闭重复",
         "autoPaintCancelled": "自动配色已取消。请重新运行自动配色或更改设置。",
         "build3DModel": "构建3D模型",
@@ -232,7 +232,7 @@
         "colorHeightsOrOrderModified": "颜色高度或顺序已修改",
         "resetAllHeightsAndSortByLuminance": "重置所有高度并按亮度排序",
         "resetAllHeightsAndSorting": "重置所有高度与排序",
-        "theImageHasMoreThan64UniqueColorsPlease": "图像含有超过64种不同颜色。请先在2D模式中使用量化工具减少颜色，再切换到3D模式。",
+        "theImageHasMoreThan64UniqueColorsPlease": "图像含有超过64种不同颜色。请先在2D模式中使用“减少颜色”，再切换到3D模式。",
         "printInstructions": "打印说明",
         "noValidAutoPaintModel": "没有有效的自动配色模型",
         "autoPaintDidNotProduceAValidStackResolve": "自动配色未生成有效叠层。请先解决上方错误，再构建模型或生成打印说明。",
@@ -275,7 +275,19 @@
         "layerRange": "第{{from}}–{{to}}层，共{{total}}层",
         "imageInset": "2D图像",
         "showImage": "显示2D图像",
-        "hideImage": "隐藏2D图像"
+        "hideImage": "隐藏2D图像",
+        "quickViews": "快速视图",
+        "view": {
+            "tilted": "倾斜",
+            "top": "顶部",
+            "front": "正面"
+        },
+        "fullScreen": "全屏",
+        "exitFullScreen": "退出全屏",
+        "previousLayer": "后退一层",
+        "nextLayer": "前进一层",
+        "enlargeImage": "放大2D图像",
+        "closeImage": "关闭2D图像"
     },
     "printSettingsCard": {
         "3DPrintSettings": "3D打印设置",
@@ -448,12 +460,18 @@
         "rebuild": "重新构建",
         "onThisPage": "本页内容",
         "eyebrow": "自动配色结果",
-        "headline": {
-            "high": "结果置信度：{{quality}}，确定性高",
-            "medium": "结果置信度：{{quality}}，确定性中等",
-            "low": "结果置信度：{{quality}}，确定性低"
+        "headline": "{{match}}，{{calibration}}",
+        "match": {
+            "excellent": "匹配极佳",
+            "good": "匹配良好",
+            "fair": "匹配一般",
+            "low": "匹配较差"
         },
-        "headlineUnknown": "结果置信度：{{quality}}",
+        "calibrated": {
+            "none": "尚未校准",
+            "partly": "部分校准",
+            "well": "校准充分"
+        },
         "summaryAllSimulated_other": "全部{{count}}个颜色预测均为模拟，因此在校准之前，实际打印效果尚不确定。",
         "summarySomeSimulated": "{{total}}个颜色预测中有{{simulated}}个为模拟；其余基于您的测量。",
         "summaryMeasured": "所有颜色预测均基于您的测量。",
@@ -502,7 +520,13 @@
         "turnOn": "开启",
         "turnOnEnhanced": "开启增强颜色匹配",
         "colorsHintShort": "目标 · 预测 · 误差",
-        "source": "来源"
+        "source": "来源",
+        "noMeasurements": "尚无测量数据。打印配色校样即可添加。",
+        "sortColors": "颜色排序",
+        "sort": {
+            "area": "面积最大",
+            "worst": "匹配最差"
+        }
     },
     "downloadSteps": {
         "title": "{{file}} 已保存",

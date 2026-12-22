@@ -9,7 +9,7 @@ description: Todos los controles de tono y color, su efecto en los colores objet
 
 Los ajustes cambian la imagen objetivo antes de reducir colores. No calibran el filamento, no cambian la distancia de ocultación ni garantizan que un color mostrado sea físicamente imprimible.
 
-Mueve un deslizador para previsualizar su efecto; la vista se actualiza al terminar la interacción. Todos empiezan en cero. Las flechas individuales restablecen un deslizador; el restablecimiento del panel recupera todos.
+Mueve un deslizador para previsualizar su efecto; la vista se actualiza al terminar la interacción. Todos empiezan en cero. Las flechas individuales restablecen un deslizador; el restablecimiento del panel recupera todos. Haz clic en un valor para escribirlo; Intro confirma y Escape cancela. **Auto** ajusta la exposición y el contraste según la imagen para que sus tonos se repartan más entre el negro y el blanco; los demás deslizadores no cambian. Si la imagen ya usa todo el rango, ambos quedan en cero.
 
 ## Controles de tono y color
 

@@ -22,8 +22,10 @@ Kromacut empieza sin imagen y las herramientas de imagen aparecen al cargar una.
 | Rueda del ratón | Amplía alrededor del puntero. Solo cambia la vista, no la resolución ni el tamaño de impresión. Los botones de la esquina también cambian el zoom, y **Ajustar la imagen a la vista** vuelve a mostrar la imagen completa. En pantallas táctiles, pellizca para hacer zoom. |
 | Arrastre izquierdo | Desplaza cuando no hay una herramienta de retoque activa. |
 | Arrastre central | Desplaza incluso con una herramienta de retoque activa. |
-| Activar cuadriculado | Muestra un patrón detrás de los píxeles transparentes. No forma parte de la imagen ni de la impresión. |
-| Insignia de tamaño | Muestra dimensiones en píxeles. Durante el recorte, también muestra las dimensiones propuestas. |
+| Activar cuadriculado | Muestra un patrón detrás de los píxeles transparentes. No forma parte de la imagen ni de la impresión. Se activa solo en imágenes con partes transparentes. |
+| Insignia de tamaño | Muestra las dimensiones en píxeles y el tamaño de impresión de la zona visible con el **Tamaño de píxel** actual. |
+| Original | Mantén pulsado para ver la imagen que abriste en lugar de tus ediciones. Aparece tras la primera edición y no cambia nada. |
+| Porcentaje de zoom | Abre un menú con valores del 50 % al 400 %, **Ajustar** y **Cuadrícula de píxeles**, que dibuja líneas entre los píxeles desde el 800 % de zoom. |
 
 La vista mantiene bordes de píxel nítidos en lugar de suavizarlos. Amplía para encontrar píxeles aislados y detalles estrechos.
 
@@ -35,13 +37,13 @@ _Las dimensiones esquemáticas ilustran la relación, no un tamaño recomendado 
 
 ### Recortar
 
-Haz clic en **Recortar**, arrastra la selección o sus controles de esquina y borde y elige **Guardar recorte**. **Cancelar recorte** o **Escape** deja la imagen intacta. Guardar conserva el rectángulo seleccionado a la resolución de píxeles de la imagen.
+Haz clic en **Recortar**, elige una forma (**Libre**, **1:1**, **4:3**, **16:9** o **3:4**) y arrastra la selección o sus controles de esquina y borde. El tamaño junto a la selección es el que obtendrás. Después elige **Aplicar recorte**. **Cancelar** o **Escape** deja la imagen intacta. El recorte conserva el rectángulo seleccionado a la resolución de píxeles de la imagen.
 
 Recorta márgenes innecesarios antes de reducir colores para que no compitan con el sujeto por la paleta. El recorte es rectangular; usa transparencia para un fondo irregular.
 
 ### Redimensionar imagen
 
-La **Escala** va del **1 % al 100 %**, con **50 %** por defecto. **Actual** y **Después de redimensionar** muestran las dimensiones antes de confirmar. Haz clic en **Aplicar** para reducir. El 100 %, o un valor que redondea a las mismas dimensiones, no hace nada. La flecha restablece el porcentaje, no la imagen.
+La **Escala** va del **1 % al 100 %** y empieza en el **100 %**, que no cambia nada. También puedes escribir un **Ancho** o un **Alto** en píxeles; el otro lado se ajusta solo. La línea sobre **Aplicar** muestra el tamaño antes y después. Haz clic en **Aplicar** para reducir. La flecha vuelve al 100 %; no restaura la imagen.
 
 Elige cómo se combinan los píxeles. **Suave**, el predeterminado, mezcla píxeles vecinos. Va bien con fotos, pero puede introducir colores mezclados de borde y transparencia parcial, así que redimensiona antes de cuantizar o vuelve a reducir colores después. **Nítido** da a cada píxel nuevo el color exacto más frecuente del área que cubre, así que nunca añade un color. Úsalo en imágenes con los colores ya reducidos; las fotos quedan más dentadas. Kromacut recuerda la elección en este dispositivo, y ambos funcionan igual en cualquier navegador. Las aplicaciones repetidas reducen la imagen ya reducida: dos aplicaciones al 50 % dejan el 25 % de la anchura y altura originales. Usa Deshacer para recuperar detalle en vez de intentar ampliarlo aquí.
 
@@ -59,7 +61,7 @@ Reducir dimensiones en píxeles disminuye el procesamiento y la geometría. Camb
 
 | Herramienta o campo | Funcionamiento | Efecto en la impresión |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Pincel | Arrastra para pintar píxeles opacos. El tamaño es un diámetro de 1 a 64 píxeles, con 4 por defecto. | Repara contornos, une regiones o engrosa detalles. El cursor muestra su superficie. |
+| Pincel | Arrastra para pintar píxeles opacos. El tamaño es un diámetro de 1 a 64 píxeles, con 4 por defecto. Escribe el tamaño o pulsa **[** y **]** para cambiarlo. | Repara contornos, une regiones o engrosa detalles. El cursor muestra su superficie. |
 | Goma | Usa el mismo tamaño, pero escribe píxeles completamente transparentes. | Quita material de la forma y puede crear agujeros o separar piezas. |
 | Relleno | Sustituye la región pulsada que coincida exactamente en RGB y alfa. Las conexiones son por bordes, no diagonales. | Recolorea una región conectada, no todas las apariciones del color. No hay tolerancia fotográfica de color. |
 | Tomar color de la imagen | Muestrea un píxel original no transparente y cambia al pincel. | Reutiliza un color de la imagen subyacente, no el efecto de un ajuste sin aplicar. |
@@ -78,7 +80,7 @@ Cada trazo modificado, relleno o colocación de texto constituye un paso del his
 
 **Contorno**, junto a **Recortar** en la barra de herramientas de la vista previa, dibuja un contorno de un solo color a lo largo del borde de la forma: allí donde un píxel con color toca uno totalmente transparente. Sigue siluetas irregulares y las siluetas de los huecos. Todo lo que queda fuera de la imagen cuenta como transparente, así que una imagen sin transparencia recibe un marco.
 
-Mientras Contorno está abierto, la imagen muestra una vista previa del resultado y todavía no cambia nada. El botón de marca aplica el contorno como un único paso de deshacer y cierra la herramienta; X o **Escape** la cierra sin cambios. Contorno, Recortar y las herramientas de retoque se usan de una en una.
+Mientras Contorno está abierto, la imagen muestra una vista previa del resultado y todavía no cambia nada. **Aplicar** aplica el contorno como un único paso de deshacer y cierra la herramienta; **Cancelar** o **Escape** la cierra sin cambios. Contorno, Recortar y las herramientas de retoque se usan de una en una.
 
 | Ajuste | Cómo funciona | Efecto en la impresión |
 | --- | --- | --- |
@@ -95,7 +97,7 @@ Contorno trabaja sobre la imagen subyacente, no sobre ajustes sin aplicar, y tra
 
 **Redondear bordes**, en la barra de herramientas de la vista previa después de **Contorno**, redondea las esquinas y los escalones a lo largo del borde de la forma: allí donde un píxel de color toca uno totalmente transparente. Todo lo que queda fuera de la imagen cuenta como transparente, así que a una imagen sin transparencia se le redondean las cuatro esquinas, y una forma que toca el borde de la imagen se redondea donde se encuentra con él. El lienzo nunca crece.
 
-Mientras Redondear bordes está abierto, la imagen muestra una vista previa del resultado y todavía no cambia nada. El botón de verificación lo aplica como un solo paso de Deshacer y cierra la herramienta; X o **Escape** la cierran sin cambios. Redondear bordes, Contorno, Recortar y las herramientas de retoque se usan de una en una.
+Mientras Redondear bordes está abierto, la imagen muestra una vista previa del resultado y todavía no cambia nada. **Aplicar** lo aplica como un solo paso de Deshacer y cierra la herramienta; **Cancelar** o **Escape** la cierran sin cambios. Redondear bordes, Contorno, Recortar y las herramientas de retoque se usan de una en una.
 
 | Ajuste | Cómo funciona | Efecto en la impresión |
 | --- | --- | --- |
@@ -114,7 +116,7 @@ No hay selección automática de sujeto ni eliminación de fondo por IA. Para un
 
 ## Deshacer, descargar y borrar
 
-**Deshacer** y **Rehacer** recorren cambios confirmados como recorte, redimensionamiento, aplicación de ajustes, cuantización, eliminación de tramado, ediciones de muestras y retoques. No son un historial de cada ajuste o movimiento de deslizador. Una nueva edición borra la ruta de rehacer, y una imagen nueva inicia un historial nuevo. Kromacut también guarda en este dispositivo una copia de recuperación de la imagen de trabajo y de hasta sus últimos 30 pasos de Deshacer y 30 de Rehacer, que vuelven tras un cierre inesperado o una recarga. Las imágenes muy grandes guardan menos pasos, y las ventanas privadas solo la imagen actual. La copia no es una copia de seguridad y se pierde al borrar los datos de la aplicación o del navegador; descarga la imagen si quieres conservarla.
+**Deshacer** y **Rehacer** recorren cambios confirmados como recorte, redimensionamiento, aplicación de ajustes, cuantización, eliminación de tramado, ediciones de muestras y retoques. No son un historial de cada ajuste o movimiento de deslizador. Una nueva edición borra la ruta de rehacer, y una imagen nueva inicia un historial nuevo. Kromacut también guarda en este dispositivo una copia de recuperación de la imagen de trabajo y de hasta sus últimos 30 pasos de Deshacer y 30 de Rehacer, que vuelven tras un cierre inesperado o una recarga. Las imágenes muy grandes guardan menos pasos, y las ventanas privadas solo la imagen actual. La copia no es una copia de seguridad y se pierde al borrar los datos de la aplicación o del navegador; descarga la imagen si quieres conservarla. El botón **Historial** de la barra de herramientas 2D muestra cada paso por su nombre; elige uno para volver o avanzar hasta él.
 
 **Descargar imagen** guarda la imagen de trabajo subyacente como PNG a su resolución de píxeles. Excluye zoom, cuadriculado, controles de recorte y borradores de texto. Confirma el texto y **Aplica los ajustes** antes para incluirlos. En escritorio se abre un diálogo de guardado; en navegador depende de los ajustes de descarga.
 

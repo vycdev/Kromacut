@@ -49,13 +49,15 @@ La mayoría de las secciones laterales se pliegan desde sus títulos. Plegar ocu
 
 En 2D, **Ctrl+Z** (**Cmd+Z** en macOS) deshace y **Ctrl+Mayús+Z** (**Cmd+Mayús+Z**) rehace una edición de imagen. En Windows y Linux, **Ctrl+Y** también rehace. Los atajos se ignoran en campos editables, cuadros de diálogo, paneles emergentes, menús y listas abiertas, al recortar, durante el procesamiento y en 3D. Consulta [Atajos del historial 2D](image-adjustments#2d-history-shortcuts).
 
+En 2D también funcionan teclas sueltas: **B** para Pincel, **E** para Borrador, **G** para Relleno, **T** para Texto, **I** para tomar un color, **C** para Recortar, **[** y **]** para el tamaño de la herramienta y **0** para ajustar la imagen. Pulsa **?**, o el botón con el signo de interrogación del encabezado, para ver la lista de todos los atajos.
+
 ## Modo multiplaca experimental
 
 La opción **Modo multiplaca** de Ajustes es un flujo sin terminar. Recuerda la preferencia y puede reproducir una animación, pero aún no divide la imagen, crea mosaicos, distribuye objetos entre placas ni cambia la geometría exportada. Déjala desactivada para impresión normal. No sirve para encajar un modelo demasiado grande en la cama.
 
 ## Aceleración WebAssembly experimental
 
-La opción **Aceleración WebAssembly** de Ajustes ejecuta **Eliminar tramado** y la reducción de colores de **Aplicar** en **Ajustes de cuantización** con versiones WebAssembly más rápidas de los mismos pasos. La reducción de colores es la que más gana con fotos grandes. Está desactivada por defecto. El resultado es idéntico píxel a píxel, así que puedes activarla o desactivarla en cualquier momento. Si la versión WebAssembly no se puede cargar o ejecutar, la versión estándar toma el relevo y el paso termina igualmente. Las demás herramientas aún no cambian.
+La opción **Aceleración WebAssembly** de Ajustes ejecuta **Eliminar tramado** y la reducción de colores de **Aplicar** en **Reducir colores** con versiones WebAssembly más rápidas de los mismos pasos. La reducción de colores es la que más gana con fotos grandes. Está desactivada por defecto. El resultado es idéntico píxel a píxel, así que puedes activarla o desactivarla en cualquier momento. Si la versión WebAssembly no se puede cargar o ejecutar, la versión estándar toma el relevo y el paso termina igualmente. Las demás herramientas aún no cambian.
 
 ## Ajustes de impresión guardados
 

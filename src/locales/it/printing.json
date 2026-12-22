@@ -245,7 +245,7 @@
     "runAutoPaint": "Avvia pittura automatica",
     "cancelAutoPaint": "Annulla pittura automatica",
     "highTargetCount": "Questa immagine ha {{colors, number}} colori di destinazione distinti. La ricerca avanzata può richiedere minuti, soprattutto con ripetizioni.",
-    "highTargetGuidance": "Per iniziare più rapidamente, vai a 2D → Impostazioni di quantizzazione → Applica con 16–32 colori, disattiva le ripetizioni o usa Veloce / Compatto. Avvia pittura automatica per proseguire con le impostazioni attuali.",
+    "highTargetGuidance": "Per iniziare più rapidamente, vai a 2D → Riduci i colori → Applica con 16–32 colori, disattiva le ripetizioni o usa Veloce / Compatto. Avvia pittura automatica per proseguire con le impostazioni attuali.",
     "useFastCompact": "Usa Veloce / Compatto senza ripetizioni",
     "autoPaintCancelled": "Pittura automatica annullata. Riavvia la pittura automatica o cambia le impostazioni.",
     "build3DModel": "Crea modello 3D",
@@ -256,7 +256,7 @@
     "colorHeightsOrOrderModified": "Altezze o ordine dei colori modificati",
     "resetAllHeightsAndSortByLuminance": "Ripristina tutte le altezze e ordina per luminanza",
     "resetAllHeightsAndSorting": "Ripristina tutte le altezze e l'ordinamento",
-    "theImageHasMoreThan64UniqueColorsPlease": "L'immagine contiene più di 64 colori distinti. Prima di passare alla modalità 3D, riduci i colori con gli strumenti di quantizzazione in modalità 2D.",
+    "theImageHasMoreThan64UniqueColorsPlease": "L'immagine contiene più di 64 colori distinti. Prima di passare alla modalità 3D, usa «Riduci i colori» in modalità 2D.",
     "printInstructions": "Istruzioni di stampa",
     "noValidAutoPaintModel": "Nessun modello valido della pittura automatica",
     "autoPaintDidNotProduceAValidStackResolve": "La pittura automatica non ha prodotto una pila di strati valida. Risolvi l'errore indicato sopra prima di creare il modello o le istruzioni di stampa.",
@@ -301,7 +301,19 @@
     "layerRange": "Strati {{from}}–{{to}} di {{total}}",
     "imageInset": "Immagine 2D",
     "showImage": "Mostra l’immagine 2D",
-    "hideImage": "Nascondi l’immagine 2D"
+    "hideImage": "Nascondi l’immagine 2D",
+    "quickViews": "Viste rapide",
+    "view": {
+      "tilted": "Inclinata",
+      "top": "Dall'alto",
+      "front": "Frontale"
+    },
+    "fullScreen": "Schermo intero",
+    "exitFullScreen": "Esci da schermo intero",
+    "previousLayer": "Uno strato indietro",
+    "nextLayer": "Uno strato avanti",
+    "enlargeImage": "Ingrandisci l’immagine 2D",
+    "closeImage": "Chiudi l’immagine 2D"
   },
   "printSettingsCard": {
     "3DPrintSettings": "Impostazioni di stampa 3D",
@@ -482,12 +494,18 @@
     "rebuild": "Ricrea",
     "onThisPage": "In questa pagina",
     "eyebrow": "Risultato della pittura automatica",
-    "headline": {
-      "high": "Affidabilità del risultato: {{quality}} · certezza alta",
-      "medium": "Affidabilità del risultato: {{quality}} · certezza media",
-      "low": "Affidabilità del risultato: {{quality}} · certezza bassa"
+    "headline": "{{match}} · {{calibration}}",
+    "match": {
+      "excellent": "Corrispondenza eccellente",
+      "good": "Buona corrispondenza",
+      "fair": "Corrispondenza discreta",
+      "low": "Corrispondenza bassa"
     },
-    "headlineUnknown": "Affidabilità del risultato: {{quality}}",
+    "calibrated": {
+      "none": "non ancora calibrata",
+      "partly": "calibrata in parte",
+      "well": "ben calibrata"
+    },
     "summaryAllSimulated_one": "L’unica previsione di colore è simulata, quindi l’aspetto reale della stampa resta incerto finché non calibri.",
     "summaryAllSimulated_many": "Tutte le {{count}} previsioni di colore sono simulate, quindi l’aspetto reale della stampa resta incerto finché non calibri.",
     "summaryAllSimulated_other": "Tutte le {{count}} previsioni di colore sono simulate, quindi l’aspetto reale della stampa resta incerto finché non calibri.",
@@ -540,7 +558,13 @@
     "turnOn": "Attiva",
     "turnOnEnhanced": "Attiva la corrispondenza colori avanzata",
     "colorsHintShort": "obiettivo · previsto · errore",
-    "source": "Origine"
+    "source": "Origine",
+    "noMeasurements": "Ancora nessuna misura. Stampa una prova di tavolozza per aggiungerne.",
+    "sortColors": "Ordina i colori",
+    "sort": {
+      "area": "Area maggiore",
+      "worst": "Scarto maggiore"
+    }
   },
   "downloadSteps": {
     "title": "{{file}} salvato",

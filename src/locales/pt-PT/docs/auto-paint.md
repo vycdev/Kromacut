@@ -15,7 +15,7 @@ Sem filamentos, escolha **Explorar perfis da comunidade** para transferir um [pe
 
 ## Paletas grandes e cancelamento
 
-O tempo de pesquisa depende das cores de destino distintas, não apenas das dimensões. A partir de 1024 cores, a correspondência melhorada apresenta orientações e aguarda **Iniciar pintura automática**. Para fotografias, experimente primeiro **2D → Definições de quantização → Aplicar** com 16–32 cores. Desativar o **Limite total de repetições** ou escolher **Rápido** e **Compacto** também reduz o trabalho; estas escolhas podem alterar o resultado. O atalho configura as três opções e aguarda o início. As cores não são reduzidas automaticamente. O limiar é um aviso baseado em pesquisas Equilibrado com repetições medidas, não um limite de tempo; paletas mais pequenas também podem ser lentas com pesquisas mais profundas ou mais filamentos.
+O tempo de pesquisa depende das cores de destino distintas, não apenas das dimensões. A partir de 1024 cores, a correspondência melhorada apresenta orientações e aguarda **Iniciar pintura automática**. Para fotografias, experimente primeiro **2D → Reduzir cores → Aplicar** com 16–32 cores. Desativar o **Limite total de repetições** ou escolher **Rápido** e **Compacto** também reduz o trabalho; estas escolhas podem alterar o resultado. O atalho configura as três opções e aguarda o início. As cores não são reduzidas automaticamente. O limiar é um aviso baseado em pesquisas Equilibrado com repetições medidas, não um limite de tempo; paletas mais pequenas também podem ser lentas com pesquisas mais profundas ou mais filamentos.
 
 Durante a pesquisa de filamentos, **Cancelar pintura automática** termina o processo em segundo plano. A pesquisa fica parada até **Iniciar pintura automática** ou uma alteração das definições. Alterar as definições ou mudar para 2D também cancela o trabalho ativo. O progresso é aproximado, não uma estimativa de tempo. O cancelamento não cria um modelo novo; a pré-visualização anterior pode continuar visível. Após o cálculo, escolha **Gerar modelo 3D**.
 
@@ -176,13 +176,13 @@ Com a mesma semente, níveis heurísticos superiores conservam o melhor inferior
 
 ## Vista de resultados
 
-Depois de a Pintura automática concluir o cálculo, o painel direito mostra um seletor **Modelo 3D** / **Resultados**. **Resultados** abre na primeira vez que surgem resultados, e cada **Gerar modelo 3D** volta a **Modelo 3D**. Recalcular mantém a vista que escolheu.
+Depois de a Pintura automática concluir o cálculo, o painel direito mostra um seletor **Modelo 3D** / **Resultados**. **Resultados** abre na primeira vez que surgem resultados, e cada **Gerar modelo 3D** volta a **Modelo 3D**. Recalcular mantém a vista que escolheu. Nos telemóveis, os **Resultados** ocupam todo o ecrã e só abrem quando os escolhe.
 
 | Secção | O que mostra |
 | ------ | ------------ |
-| **Resumo** | Uma linha sobre a **Confiança no resultado** e a segurança do Kromacut quanto às cores, mais ΔE médio, certeza e altura do empilhamento. |
+| **Resumo** | Quão bem as cores correspondem e se estão calibradas, além de ΔE médio, certeza e altura da pilha. |
 | **Próximo passo** | O que fazer a seguir: imprimir uma Prova de paleta para as maiores cores simuladas, concluir uma prova de validação ou experimentar outro filamento. **Sugerir o próximo filamento** também está aqui. |
-| **Cores** | Cada cor da imagem ao lado da cor de impressão prevista, o seu ΔE, a origem da previsão e a sua parte da imagem. A pior cor fica assinalada. |
+| **Cores** | Cada cor da imagem ao lado da cor de impressão prevista, o seu ΔE, a origem da previsão e a sua parte da imagem. A pior cor fica assinalada. Ordene a lista por **Maior área** ou **Pior correspondência**. |
 | **Típico** / **Percentil 95** / **Pior** | **Típico** é a mediana do ΔE por área da imagem. No máximo, 5% da área da imagem com previsão está pior do que o **Percentil 95**. **Pior** é a pior cor individual. |
 | **Zonas de transição** e **Detalhes** | Recolhidos por predefinição. Detalhes contém a análise da separação de cores, os fatores da Confiança do resultado, o modelo de aparência e as estatísticas do otimizador descritas abaixo. |
 

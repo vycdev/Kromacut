@@ -30,7 +30,7 @@
     "mergeSmallColors": "Unione dei colori piccoli",
     "mergeNarrowRegions": "Unione delle zone strette",
     "addBorder": "Aggiunta del contorno",
-    "quantize": "Quantizzazione dei colori",
+    "quantize": "Riduzione dei colori in corso",
     "processing": "Elaborazione",
     "processImage": "Elaborazione dell’immagine",
     "workspace": "Preparazione dell’area di lavoro 3D",

@@ -16,6 +16,7 @@ import {
     TrendingUp,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import type { AutoPaintResult, TransitionZone } from '../lib/autoPaint';
 import {
@@ -24,10 +25,20 @@ import {
     type ResultNextStep,
     type ResultPredictionBasis,
 } from '../lib/autoPaintResultSummary';
-import { confidenceLabelMessage } from '../lib/calibration';
+import {
+    confidenceLabelMessage,
+    getConfidenceLevel,
+    sanitizeFrontlitCalibration,
+} from '../lib/calibration';
 import { translateMessage } from '../lib/runtimeMessages';
 import { formatColorSeparationStatus } from '../lib/colorSeparationStatus';
 import type { MessageTranslator } from '../lib/messageCode';
+import {
+    loadResultsColorSort,
+    saveResultsColorSort,
+    type ResultsColorSort,
+} from '../lib/previewPrefs';
+import { SEGMENT_GROUP, segmentClass } from '@/components/ui/segmented';
 import { PREVIEW_PANE_IDS, RESULTS_SEPARATION_ID } from '../lib/previewPane';
 import { scrollToTopWithin } from '../lib/scrollWithin';
 import { useNextBestColorWorker } from '../hooks/useNextBestColorWorker';
@@ -192,48 +203,75 @@ function AppearanceModelStat({ result }: { result: AutoPaintResult }) {
     const evidenceActive =
         model.applied || physicalFitApplied || exactAnchorCount > 0 || localEvidenceCount > 0;
 
+    // Counts of zero say nothing, so they are left out.
+    const evidence = [
+        [model.sourceProofIds.length, 'evidenceSets'],
+        [model.distinctStackCount, 'comparedStacks'],
+        [proofAnchorCount, 'exactAnchors'],
+        [localEvidenceCount, 'localNeighborhoods'],
+        [matrixLutSampleCount, 'matrixRecipes'],
+        [model.noneCount, 'noMatches'],
+    ] as const;
+    const training = [
+        [model.trainingObservationCount, 'trainingChoices'],
+        [model.trainingDistinctStackCount, 'trainingStacks'],
+        [model.heldOutCount, 'heldOutChoices'],
+        [model.heldOutDistinctStackCount, 'heldOutStacks'],
+    ] as const;
+    const countLine = (counts: ReadonlyArray<(typeof evidence | typeof training)[number]>) => {
+        const shown = counts.filter(([count]) => count > 0);
+        if (shown.length === 0) return null;
+        return (
+            <div className="text-muted-foreground">
+                {shown.map(([count, key]) => t(`autoPaintTab.${key}`, { count })).join(' / ')}
+            </div>
+        );
+    };
+    const hasMeasurements =
+        evidenceActive ||
+        (effectiveOptics?.sampleCount ?? 0) > 0 ||
+        [...evidence, ...training].some(([count]) => count > 0);
+
     return (
         <div className="space-y-1 text-xs" data-testid="autopaint-results-appearance-model">
             <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold">{t('autoPaintTab.appearanceModel')}</span>
-                <span
-                    className={
-                        evidenceActive ? 'font-medium text-primary' : 'text-muted-foreground'
-                    }
-                >
-                    {physicalFitApplied
-                        ? t('autoPaintTab.matrixPhysicalFit', {
-                              percentage: fixed((effectiveOptics?.confidence ?? 0) * 100, 0),
-                          })
-                        : model.applied
-                          ? localEvidenceCount > 0
-                              ? t('autoPaintTab.globalLocalFit', {
-                                    percentage: fixed(model.confidence * 100, 0),
-                                })
-                              : t('autoPaintTab.fittedEstimate', {
-                                    percentage: fixed(model.confidence * 100, 0),
-                                })
-                          : localEvidenceCount > 0
-                            ? exactAnchorCount > 0 || matrixLutSampleCount > 0
-                                ? t('autoPaintTab.measuredLocalEvidenceActive')
-                                : t('autoPaintTab.localPaletteProofEvidenceActive')
-                            : exactAnchorCount > 0 || matrixLutSampleCount > 0
-                              ? matrixAnchorCount > 0 && proofAnchorCount === 0
-                                  ? t('autoPaintTab.stackMatrixLUTActive')
-                                  : t('autoPaintTab.measuredAnchorsActive')
-                              : model.observationCount > 0 || model.noneCount > 0
-                                ? t('autoPaintTab.evidenceGatheredFitGated')
-                                : t('autoPaintTab.estimatedOnly')}
-                </span>
+                {hasMeasurements && (
+                    <span
+                        className={
+                            evidenceActive ? 'font-medium text-primary' : 'text-muted-foreground'
+                        }
+                    >
+                        {physicalFitApplied
+                            ? t('autoPaintTab.matrixPhysicalFit', {
+                                  percentage: fixed((effectiveOptics?.confidence ?? 0) * 100, 0),
+                              })
+                            : model.applied
+                              ? localEvidenceCount > 0
+                                  ? t('autoPaintTab.globalLocalFit', {
+                                        percentage: fixed(model.confidence * 100, 0),
+                                    })
+                                  : t('autoPaintTab.fittedEstimate', {
+                                        percentage: fixed(model.confidence * 100, 0),
+                                    })
+                              : localEvidenceCount > 0
+                                ? exactAnchorCount > 0 || matrixLutSampleCount > 0
+                                    ? t('autoPaintTab.measuredLocalEvidenceActive')
+                                    : t('autoPaintTab.localPaletteProofEvidenceActive')
+                                : exactAnchorCount > 0 || matrixLutSampleCount > 0
+                                  ? matrixAnchorCount > 0 && proofAnchorCount === 0
+                                      ? t('autoPaintTab.stackMatrixLUTActive')
+                                      : t('autoPaintTab.measuredAnchorsActive')
+                                  : model.observationCount > 0 || model.noneCount > 0
+                                    ? t('autoPaintTab.evidenceGatheredFitGated')
+                                    : t('autoPaintTab.estimatedOnly')}
+                    </span>
+                )}
             </div>
-            <div className="text-muted-foreground">
-                {t('autoPaintTab.evidenceSets', { count: model.sourceProofIds.length })} {' / '}
-                {t('autoPaintTab.comparedStacks', { count: model.distinctStackCount })} {' / '}
-                {t('autoPaintTab.exactAnchors', { count: proofAnchorCount })} {' / '}
-                {t('autoPaintTab.localNeighborhoods', { count: localEvidenceCount })} {' / '}
-                {t('autoPaintTab.matrixRecipes', { count: matrixLutSampleCount })} {' / '}
-                {t('autoPaintTab.noMatches', { count: model.noneCount })}
-            </div>
+            {!hasMeasurements && (
+                <div className="text-muted-foreground">{t('autoPaintResults.noMeasurements')}</div>
+            )}
+            {countLine(evidence)}
             {effectiveOptics && effectiveOptics.sampleCount > 0 && (
                 <div className="text-muted-foreground">
                     {t('autoPaintTab.physicalFitSamples', { count: effectiveOptics.sampleCount })}{' '}
@@ -274,14 +312,7 @@ function AppearanceModelStat({ result }: { result: AutoPaintResult }) {
                     ))}
                 </div>
             )}
-            <div className="text-muted-foreground">
-                {t('autoPaintTab.trainingChoices', { count: model.trainingObservationCount })}{' '}
-                {' / '}
-                {t('autoPaintTab.trainingStacks', { count: model.trainingDistinctStackCount })}{' '}
-                {' / '}
-                {t('autoPaintTab.heldOutChoices', { count: model.heldOutCount })} {' / '}
-                {t('autoPaintTab.heldOutStacks', { count: model.heldOutDistinctStackCount })}
-            </div>
+            {countLine(training)}
             {(model.applied || physicalFitApplied || localEvidenceCount > 0) && (
                 <div className="text-muted-foreground">
                     {t('autoPaintTab.evidenceCoverage', {
@@ -878,7 +909,18 @@ function ResultsNavigation({ onNavigate }: { onNavigate: (id: string) => void })
             if (atEnd && target && target.getBoundingClientRect().top >= top - 8) {
                 setCurrent(target.id);
             } else if (atEnd && pane.scrollTop > 0) {
-                setCurrent(SECTION_IDS.details);
+                // The last sections cannot reach the top, so the one that fills the most counts.
+                const view = pane.getBoundingClientRect();
+                let most = 0;
+                let fullest: string = SECTION_IDS.details;
+                for (const section of sections) {
+                    const { top: start, bottom } = section.getBoundingClientRect();
+                    const shown = Math.min(bottom, view.bottom) - Math.max(start, view.top);
+                    if (shown <= most) continue;
+                    most = shown;
+                    fullest = section.id;
+                }
+                setCurrent(fullest);
             } else {
                 const active = sections.find(
                     (section) => section.getBoundingClientRect().top <= top
@@ -965,10 +1007,34 @@ export default function AutoPaintResults({
     const methods = new Set(summary.colors.map((color) => color.method ?? 'unknown'));
     const [sharedMethod] = summary.colors.length > 1 && methods.size === 1 ? methods : [];
 
+    // Measured predictions, or filaments with a measured hiding distance, are a start.
+    const calibrated =
+        simulatedCount < knownMethodCount ||
+        filaments.some((filament) => sanitizeFrontlitCalibration(filament.calibration));
+    const match = t(`autoPaintResults.match.${getConfidenceLevel(result.confidence)}`);
     const headline =
         summary.certaintyBand === null
-            ? t('autoPaintResults.headlineUnknown', { quality: qualityLabel })
-            : t(`autoPaintResults.headline.${summary.certaintyBand}`, { quality: qualityLabel });
+            ? match
+            : t('autoPaintResults.headline', {
+                  match,
+                  calibration: t(
+                      `autoPaintResults.calibrated.${
+                          !calibrated
+                              ? 'none'
+                              : summary.certaintyBand === 'high'
+                                ? 'well'
+                                : 'partly'
+                      }`
+                  ),
+              });
+    const [colorSort, setColorSort] = React.useState<ResultsColorSort>(loadResultsColorSort);
+    const sortedColors = React.useMemo(
+        () =>
+            colorSort === 'worst'
+                ? [...summary.colors].sort((a, b) => b.deltaE - a.deltaE)
+                : summary.colors,
+        [summary.colors, colorSort]
+    );
     const evidenceSentence =
         knownMethodCount === 0
             ? null
@@ -1108,7 +1174,7 @@ export default function AutoPaintResults({
                     </section>
 
                     <section id={SECTION_IDS.colors} className="scroll-mt-4 space-y-2">
-                        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                             <h3 className="text-base font-semibold">
                                 {t('autoPaintResults.sectionColors')}
                             </h3>
@@ -1119,6 +1185,35 @@ export default function AutoPaintResults({
                                         : 'autoPaintResults.colorsHint'
                                 )}
                             </span>
+                            {summary.colors.length > 1 && (
+                                <div
+                                    role="group"
+                                    aria-label={t('autoPaintResults.sortColors')}
+                                    className={cn(
+                                        SEGMENT_GROUP,
+                                        'ml-auto flex gap-0.5 p-[3px] @max-[32rem]:w-full'
+                                    )}
+                                >
+                                    {(['area', 'worst'] as const).map((sort) => (
+                                        <button
+                                            key={sort}
+                                            type="button"
+                                            aria-pressed={colorSort === sort}
+                                            onClick={() => {
+                                                setColorSort(sort);
+                                                saveResultsColorSort(sort);
+                                            }}
+                                            data-testid={`autopaint-results-sort-${sort}`}
+                                            className={segmentClass(
+                                                colorSort === sort,
+                                                'h-7 flex-1 cursor-pointer whitespace-nowrap px-2.5 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring'
+                                            )}
+                                        >
+                                            {t(`autoPaintResults.sort.${sort}`)}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
                         </div>
                         <div
                             className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
@@ -1165,7 +1260,7 @@ export default function AutoPaintResults({
                             )}
                         </div>
                         <ul>
-                            {summary.colors.map((color) => (
+                            {sortedColors.map((color) => (
                                 <ColorRow
                                     key={color.id}
                                     color={color}

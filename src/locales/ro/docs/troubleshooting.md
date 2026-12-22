@@ -11,7 +11,7 @@ description: Probleme frecvente și ce să încerci mai întâi.
 
 ## Colorarea automată este lentă pentru o fotografie mică
 
-O fotografie mică necuantizată poate conține mii de culori distincte, evaluate pentru multe stive candidate. Redu culorile în **2D → Setări de cuantizare → Aplică** (începe cu 16–32), dezactivează repetările sau alege **Rapid / Compactă**. De la 1.024 de culori țintă, potrivirea avansată afișează îndrumări și așteaptă **Pornește colorarea automată**. Folosește **Anulează colorarea automată** pentru a opri căutarea; repornește-o sau schimbă setările. Procentul nu estimează timpul rămas. Vezi [Colorare automată](auto-paint).
+O fotografie mică necuantizată poate conține mii de culori distincte, evaluate pentru multe stive candidate. Redu culorile în **2D → Redu culorile → Aplică** (începe cu 16–32), dezactivează repetările sau alege **Rapid / Compactă**. De la 1.024 de culori țintă, potrivirea avansată afișează îndrumări și așteaptă **Pornește colorarea automată**. Folosește **Anulează colorarea automată** pentru a opri căutarea; repornește-o sau schimbă setările. Procentul nu estimează timpul rămas. Vezi [Colorare automată](auto-paint).
 
 ## O Imagine Nu Se Deschide
 
@@ -31,7 +31,7 @@ Setările 3D nu se aplică până când nu apeși **Generează modelul 3D**. Mod
 
 ## Instrucțiunile de schimbare sunt dezactivate
 
-În modul Manual, imaginile cu peste 64 de culori dezactivează instrucțiunile de schimbare. Revino la **2D**, folosește **Setări de cuantizare** și redu imaginea la cel mult 64 de culori. Colorarea plană nu are intenționat o secvență de schimbări manuale, deoarece fiecare strat imprimat poate conține mai multe filamente.
+În modul Manual, imaginile cu peste 64 de culori dezactivează instrucțiunile de schimbare. Revino la **2D**, folosește **Redu culorile** și redu imaginea la cel mult 64 de culori. Colorarea plană nu are intenționat o secvență de schimbări manuale, deoarece fiecare strat imprimat poate conține mai multe filamente.
 
 ## Modelul este prea înalt
 
@@ -101,7 +101,7 @@ Pentru 3MF, verifică atribuirile materialelor sau filamentelor în slicer. Krom
 
 Pentru STL, fișierul nu conține atribuiri de culori ale filamentelor. Folosește **Instrucțiunile de imprimare** pentru schimbările de filament.
 
-Vederea Simulate din colorarea automată arată amestecuri estimate; slicerele afișează de obicei culorile fizice ale filamentelor. Comută Kromacut pe **Fizice** pentru verificarea atribuirilor, apoi inspectează maparea reală a rolelor. Niciuna dintre vederi nu dovedește culoarea imprimată finală.
+Vederea **Culori amestecate** din colorarea automată arată amestecuri estimate; slicerele afișează de obicei culorile fizice ale filamentelor. Comută Kromacut pe **Culorile filamentelor** pentru verificarea atribuirilor, apoi inspectează maparea reală a rolelor. Niciuna dintre vederi nu dovedește culoarea imprimată finală.
 
 ## Slicerul nu se deschide
 

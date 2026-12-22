@@ -4,8 +4,16 @@ import { formatFixed } from '../lib/numberFormat';
 import { messageCode } from '../lib/messageCode.ts';
 import { errorMessage } from '../lib/messageError.ts';
 import { translateMessage } from '../lib/runtimeMessages';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useImperativeHandle,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
+import type { KeyboardEvent, PointerEvent, ReactNode, Ref } from 'react';
 import * as THREE from 'three';
 import * as SliderPrimitive from '@radix-ui/react-slider';
 import { useThreeScene } from '../hooks/useThreeScene';
@@ -64,15 +72,36 @@ import type {
     PrintableFeaturePixelSnapshot,
 } from '../types';
 import type { FinalPrintableStackSnapshot } from '../types/appearance';
-import { Box, Maximize, Pause, Play } from 'lucide-react';
+import {
+    Box,
+    ChevronLeft,
+    ChevronRight,
+    Maximize,
+    Maximize2,
+    Minimize2,
+    Pause,
+    Play,
+} from 'lucide-react';
+import { useEscapeKey } from '../hooks/canvasTools';
+import { cn } from '../lib/utils';
+import LayerSwapNumbers from './LayerSwapNumbers';
+import ModelSizeLabels from './ModelSizeLabels';
 import type { FillerModel } from '../lib/fillerFilament';
 import type { FillerSummary } from '../types';
 import ProgressOverlay from './ProgressOverlay';
 import { printableFirstLayerHeight, printLayerStartingAt } from '../lib/colorSliceHeight';
 import { nextAnimationFrame } from '@/lib/yield';
 import { Button } from '@/components/ui/button';
+import { segmentClass } from '@/components/ui/segmented';
+
+/** What the parent's toolbar can ask of the 3D view. */
+export interface ThreeDViewHandle {
+    /** The model as it is on screen, without the controls; null when nothing can be drawn. */
+    capturePicture: () => HTMLCanvasElement | null;
+}
 
 interface ThreeDViewProps {
+    handleRef?: Ref<ThreeDViewHandle>;
     imageSrc?: string | null;
     imageCanvas: HTMLCanvasElement | null;
     layerHeight: number; // mm (granularity)
@@ -121,6 +150,11 @@ interface ThreeDViewProps {
     filler?: FillerModel;
     /** Reports what the built filler does, or null when the build has none. */
     onFillerSummary?: (summary: FillerSummary | null) => void;
+    /** The preview toolbar floats over the top corner, so labels on a narrow pane move below it. */
+    floatingToolbar?: boolean;
+    /** The settings are hidden, and the model has the whole workspace. */
+    fullScreen?: boolean;
+    onFullScreenChange?: (fullScreen: boolean) => void;
 }
 
 interface LayerPreviewSegment {
@@ -131,6 +165,9 @@ interface LayerPreviewSegment {
     isBase: boolean;
 }
 
+const VIEW_BTN = 'h-8 w-8 border-border bg-card shadow-sm hover:border-border hover:bg-muted';
+const STEP_BTN =
+    'h-8 w-7 bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground';
 const LAYER_PREVIEW_THUMB_SIZE_PX = 16;
 /** Play runs about this long, whatever the layer count, within the step limits. */
 const LAYER_PLAY_MS = 5000;
@@ -412,6 +449,10 @@ export default function ThreeDView({
     onModelReadyChange,
     filler,
     onFillerSummary,
+    handleRef,
+    floatingToolbar = false,
+    fullScreen = false,
+    onFullScreenChange,
 }: ThreeDViewProps) {
     // Build on the printable first layer, so geometry, the layer slider and the
     // transition list share the grid that the exported 3MF gives the slicer (#195).
@@ -489,15 +530,30 @@ export default function ThreeDView({
 
     const {
         sceneRef,
+        cameraRef,
         controlsRef,
         modelGroupRef,
         requestRender,
         switchCamera,
         frameModel,
         fitView,
+        cameraView,
+        showView,
+        capturePicture,
+        cameraBoundsRef,
+        onViewChangeRef,
         sceneReady,
         previewFailure,
     } = useThreeScene(mountRef, setIsBuilding, discardModel, active);
+
+    useImperativeHandle(handleRef, () => ({ capturePicture }), [capturePicture]);
+
+    const fullScreenButtonRef = useRef<HTMLButtonElement>(null);
+    const leaveFullScreen = useCallback(() => {
+        onFullScreenChange?.(false);
+        fullScreenButtonRef.current?.focus();
+    }, [onFullScreenChange]);
+    useEscapeKey(fullScreen && active, leaveFullScreen);
 
     const ensureWireframeOverlay = useCallback(() => {
         const existing = wireframeOverlayRef.current;
@@ -704,6 +760,12 @@ export default function ThreeDView({
             setPreviewHeight(flatPreviewHeights[Math.min(bottomLayer, layerCount)]);
         }
         setPlayingLayers(!playingLayers);
+    };
+    const stepTopLayer = (step: -1 | 1) => {
+        setPlayingLayers(false);
+        setPreviewHeight(
+            flatPreviewHeights[Math.max(bottomLayer, Math.min(layerCount, topLayer + step))]
+        );
     };
 
     const snapPreviewHeight = (value: number): number =>
@@ -1215,6 +1277,12 @@ export default function ThreeDView({
         meshWorker,
     ]);
 
+    const fullScreenLabel = t(fullScreen ? 'threeDView.exitFullScreen' : 'threeDView.fullScreen');
+    /** "100 mm" or "83.5 mm", in the app language. */
+    const sizeLabel = (millimeters: number) => {
+        const digits = Number(millimeters.toFixed(1)) % 1 === 0 ? 0 : 1;
+        return `${formatFixed(millimeters, digits, i18n.resolvedLanguage)} mm`;
+    };
     const currentBuildOverlayStep =
         buildOverlayStep ?? getBuildOverlayStep(buildProgress, colorOrder.length, autoPaintEnabled);
     const previewHeightLabel =
@@ -1237,13 +1305,21 @@ export default function ThreeDView({
     )} 0 ${sliderCenterPercentCss(previewSelectionLeft)})`;
 
     return (
-        <div className="w-full h-full relative">
+        <div className="@container w-full h-full relative">
             {/* The camera already leaves about 14% clear below a fitted model. On short
                 panes reserve the missing space for the layer control and a small gap. */}
-            <div
-                ref={mountRef}
-                className="absolute inset-x-0 top-0 bottom-[clamp(0px,6rem_-_16%,50%)]"
-            />
+            <div className="absolute inset-x-0 top-0 bottom-[clamp(0px,6rem_-_16%,50%)]">
+                <div ref={mountRef} className="absolute inset-0" />
+                {modelReady && modelDimensions && (
+                    <ModelSizeLabels
+                        width={sizeLabel(modelDimensions.width)}
+                        depth={sizeLabel(modelDimensions.height)}
+                        cameraRef={cameraRef}
+                        boundsRef={cameraBoundsRef}
+                        onViewChangeRef={onViewChangeRef}
+                    />
+                )}
+            </div>
             {previewFailure && (
                 <div
                     role="alert"
@@ -1300,10 +1376,19 @@ export default function ThreeDView({
                 </div>
             )}
             {(modelDimensions || topLeftAccessory) && (
-                <div className="pointer-events-none absolute top-2 left-2 right-2 z-10 flex items-start gap-2">
+                <div
+                    className={cn(
+                        'pointer-events-none absolute top-2 left-2 right-2 z-10 flex items-start gap-2',
+                        floatingToolbar && '@max-[38rem]:top-[4.25rem]'
+                    )}
+                >
                     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                         {modelDimensions && (
-                            <div className="rounded-full bg-background/70 px-2 py-1 text-xs font-medium text-muted-foreground tabular-nums">
+                            <div
+                                className="rounded-full bg-background/85 px-2 py-1 text-xs font-medium text-muted-foreground tabular-nums"
+                                data-covers-model
+                                data-testid="model-size"
+                            >
                                 {t('threeDView.modelDimensions', {
                                     width: formatFixed(
                                         modelDimensions.width,
@@ -1326,56 +1411,148 @@ export default function ThreeDView({
                             </div>
                         )}
                         {topLeftAccessory && (
-                            <div className="pointer-events-auto">{topLeftAccessory}</div>
+                            <div className="pointer-events-auto" data-covers-model>
+                                {topLeftAccessory}
+                            </div>
                         )}
                     </div>
                     {modelReady && topRightAccessory && (
-                        <div className="pointer-events-auto shrink-0">{topRightAccessory}</div>
+                        <div
+                            className={cn(
+                                'pointer-events-auto shrink-0',
+                                floatingToolbar && 'mr-2 @min-[38rem]:mt-14'
+                            )}
+                            data-covers-model
+                        >
+                            {topRightAccessory}
+                        </div>
                     )}
                 </div>
             )}
-            {modelReady && (
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    onClick={fitView}
-                    title={t('threeDView.fitView')}
-                    aria-label={t('threeDView.fitView')}
-                    data-testid="fit-3d-view"
-                    className="absolute bottom-20 right-4 z-10 h-8 w-8 border-border bg-card shadow-sm hover:border-border hover:bg-muted"
+            {(modelReady || fullScreen) && (
+                <div
+                    className="absolute bottom-20 right-4 z-10 flex h-8 items-stretch gap-2 @max-[26rem]:gap-1.5"
+                    data-covers-model
                 >
-                    <Maximize className="h-4 w-4" aria-hidden />
-                </Button>
+                    {modelReady && (
+                        <>
+                            <div
+                                role="group"
+                                aria-label={t('threeDView.quickViews')}
+                                className="flex gap-0.5 rounded-md border border-border bg-muted p-[3px] shadow-sm"
+                            >
+                                {(['tilted', 'top', 'front'] as const).map((view) => (
+                                    <button
+                                        key={view}
+                                        type="button"
+                                        aria-pressed={cameraView === view}
+                                        onClick={() => showView(view)}
+                                        data-testid={`3d-view-${view}`}
+                                        className={segmentClass(
+                                            cameraView === view,
+                                            'cursor-pointer px-2.5 text-xs @max-[26rem]:px-1.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring'
+                                        )}
+                                    >
+                                        {t(`threeDView.view.${view}`)}
+                                    </button>
+                                ))}
+                            </div>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                onClick={fitView}
+                                title={t('threeDView.fitView')}
+                                aria-label={t('threeDView.fitView')}
+                                data-testid="fit-3d-view"
+                                className={VIEW_BTN}
+                            >
+                                <Maximize className="h-4 w-4" aria-hidden />
+                            </Button>
+                        </>
+                    )}
+                    {onFullScreenChange && (
+                        <Button
+                            ref={fullScreenButtonRef}
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            onClick={() => onFullScreenChange(!fullScreen)}
+                            title={fullScreenLabel}
+                            aria-label={fullScreenLabel}
+                            data-testid="full-screen-3d-view"
+                            className={VIEW_BTN}
+                        >
+                            {fullScreen ? (
+                                <Minimize2 className="h-4 w-4" aria-hidden />
+                            ) : (
+                                <Maximize2 className="h-4 w-4" aria-hidden />
+                            )}
+                        </Button>
+                    )}
+                </div>
             )}
             {/* Layer Preview Slider */}
             {!isBuilding && maxModelHeight > 0 && previewHeight !== null && (
                 <div
                     role="group"
                     aria-label={t('threeDView.layerPreview')}
+                    data-covers-model
                     className="absolute bottom-2 left-4 right-4 bg-background/90 backdrop-blur-sm border border-border/50 rounded-md px-3 py-1.5 shadow-lg z-10"
                 >
-                    <div className="flex items-center gap-3">
-                        <Button
-                            type="button"
-                            size="icon"
-                            onClick={toggleLayerPlayback}
-                            disabled={!canPlayLayers}
-                            title={t(
-                                playingLayers ? 'threeDView.pauseLayers' : 'threeDView.playLayers'
-                            )}
-                            aria-label={t(
-                                playingLayers ? 'threeDView.pauseLayers' : 'threeDView.playLayers'
-                            )}
-                            data-testid="layer-preview-play"
-                            className="h-8 w-8 shrink-0 rounded-full"
-                        >
-                            {playingLayers ? (
-                                <Pause className="h-3.5 w-3.5 fill-current" aria-hidden />
-                            ) : (
-                                <Play className="h-3.5 w-3.5 fill-current" aria-hidden />
-                            )}
-                        </Button>
+                    <div className="flex items-center gap-2 sm:gap-3">
+                        <div className="-ml-1.5 flex shrink-0 items-center gap-0.5">
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => stepTopLayer(-1)}
+                                disabled={!canPlayLayers || topLayer <= bottomLayer}
+                                title={t('threeDView.previousLayer')}
+                                aria-label={t('threeDView.previousLayer')}
+                                data-testid="layer-preview-back"
+                                className={STEP_BTN}
+                            >
+                                <ChevronLeft aria-hidden />
+                            </Button>
+                            <Button
+                                type="button"
+                                size="icon"
+                                onClick={toggleLayerPlayback}
+                                disabled={!canPlayLayers}
+                                title={t(
+                                    playingLayers
+                                        ? 'threeDView.pauseLayers'
+                                        : 'threeDView.playLayers'
+                                )}
+                                aria-label={t(
+                                    playingLayers
+                                        ? 'threeDView.pauseLayers'
+                                        : 'threeDView.playLayers'
+                                )}
+                                data-testid="layer-preview-play"
+                                className="h-8 w-8 shrink-0 rounded-full"
+                            >
+                                {playingLayers ? (
+                                    <Pause className="h-3.5 w-3.5 fill-current" aria-hidden />
+                                ) : (
+                                    <Play className="h-3.5 w-3.5 fill-current" aria-hidden />
+                                )}
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => stepTopLayer(1)}
+                                disabled={!canPlayLayers || topLayer >= layerCount}
+                                title={t('threeDView.nextLayer')}
+                                aria-label={t('threeDView.nextLayer')}
+                                data-testid="layer-preview-forward"
+                                className={STEP_BTN}
+                            >
+                                <ChevronRight aria-hidden />
+                            </Button>
+                        </div>
                         <div className="min-w-0 flex-1 space-y-1">
                             <div className="flex items-center justify-between gap-3 text-xs leading-none">
                                 <span
@@ -1401,7 +1578,7 @@ export default function ThreeDView({
                                                 style={{ backgroundColor: topSegment.color }}
                                                 aria-hidden
                                             />
-                                            <span className="font-normal text-muted-foreground max-[375px]:sr-only">
+                                            <span className="font-normal text-muted-foreground max-[430px]:sr-only">
                                                 {topSegment.color.toLowerCase()}
                                             </span>
                                         </>
@@ -1635,18 +1812,18 @@ export default function ThreeDView({
                                     />
                                 </SliderPrimitive.Root>
                             </div>
-                            <div className="flex justify-between text-[11px] leading-none text-muted-foreground">
-                                <span>{t('threeDView.base0')}</span>
-                                <span>
-                                    {t('threeDView.topHeight', {
-                                        height: formatFixed(
-                                            maxModelHeight,
-                                            2,
-                                            i18n.resolvedLanguage
-                                        ),
-                                    })}
-                                </span>
-                            </div>
+                            <LayerSwapNumbers
+                                base={t('threeDView.base0')}
+                                top={t('threeDView.topHeight', {
+                                    height: formatFixed(maxModelHeight, 2, i18n.resolvedLanguage),
+                                })}
+                                swaps={layerPreviewSegments.slice(1).map((segment) => ({
+                                    layer: segment.transitionLayer,
+                                    left: sliderCenterPercentCss(
+                                        heightToPercent(segment.startHeight, maxModelHeight)
+                                    ),
+                                }))}
+                            />
                         </div>
                     </div>
                 </div>

@@ -245,7 +245,7 @@
     "runAutoPaint": "Lancer la peinture automatique",
     "cancelAutoPaint": "Annuler la peinture automatique",
     "highTargetCount": "Cette image contient {{colors, number}} couleurs cibles distinctes. La recherche améliorée peut prendre plusieurs minutes, surtout avec les répétitions.",
-    "highTargetGuidance": "Pour démarrer plus vite, passez à 2D → Paramètres de quantification → Appliquer avec 16–32 couleurs, désactivez les répétitions ou utilisez Rapide / Compact. Lancez la peinture automatique pour conserver les réglages actuels.",
+    "highTargetGuidance": "Pour démarrer plus vite, passez à 2D → Réduire les couleurs → Appliquer avec 16–32 couleurs, désactivez les répétitions ou utilisez Rapide / Compact. Lancez la peinture automatique pour conserver les réglages actuels.",
     "useFastCompact": "Utiliser Rapide / Compact, sans répétitions",
     "autoPaintCancelled": "Peinture automatique annulée. Relancez la peinture automatique ou modifiez les réglages.",
     "build3DModel": "Générer le modèle 3D",
@@ -256,7 +256,7 @@
     "colorHeightsOrOrderModified": "Hauteurs ou ordre des couleurs modifiés",
     "resetAllHeightsAndSortByLuminance": "Réinitialiser toutes les hauteurs et trier par luminance",
     "resetAllHeightsAndSorting": "Réinitialiser toutes les hauteurs et le tri",
-    "theImageHasMoreThan64UniqueColorsPlease": "L’image contient plus de 64 couleurs distinctes. Réduisez le nombre de couleurs en mode 2D avec les outils de quantification avant de passer en mode 3D.",
+    "theImageHasMoreThan64UniqueColorsPlease": "L’image contient plus de 64 couleurs distinctes. Utilisez « Réduire les couleurs » en mode 2D avant de passer en mode 3D.",
     "printInstructions": "Instructions d’impression",
     "noValidAutoPaintModel": "Aucun modèle de peinture automatique valide",
     "autoPaintDidNotProduceAValidStackResolve": "La peinture automatique n’a pas produit d’empilement valide. Corrigez l’erreur ci-dessus avant de générer le modèle ou les instructions d’impression.",
@@ -301,7 +301,19 @@
     "layerRange": "Couches {{from}}–{{to}} sur {{total}}",
     "imageInset": "Image 2D",
     "showImage": "Afficher l’image 2D",
-    "hideImage": "Masquer l’image 2D"
+    "hideImage": "Masquer l’image 2D",
+    "quickViews": "Vues rapides",
+    "view": {
+      "tilted": "Inclinée",
+      "top": "Dessus",
+      "front": "Avant"
+    },
+    "fullScreen": "Plein écran",
+    "exitFullScreen": "Quitter le plein écran",
+    "previousLayer": "Une couche en arrière",
+    "nextLayer": "Une couche en avant",
+    "enlargeImage": "Agrandir l’image 2D",
+    "closeImage": "Fermer l’image 2D"
   },
   "printSettingsCard": {
     "3DPrintSettings": "Paramètres d’impression 3D",
@@ -482,12 +494,18 @@
     "rebuild": "Régénérer",
     "onThisPage": "Sur cette page",
     "eyebrow": "Résultat de peinture automatique",
-    "headline": {
-      "high": "Confiance dans le résultat : {{quality}} · certitude élevée",
-      "medium": "Confiance dans le résultat : {{quality}} · certitude moyenne",
-      "low": "Confiance dans le résultat : {{quality}} · certitude faible"
+    "headline": "{{match}} · {{calibration}}",
+    "match": {
+      "excellent": "Excellente correspondance",
+      "good": "Bonne correspondance",
+      "fair": "Correspondance moyenne",
+      "low": "Correspondance faible"
     },
-    "headlineUnknown": "Confiance dans le résultat : {{quality}}",
+    "calibrated": {
+      "none": "pas encore étalonnée",
+      "partly": "partiellement étalonnée",
+      "well": "bien étalonnée"
+    },
     "summaryAllSimulated_one": "La seule prédiction de couleur est simulée : le rendu réel de l’impression reste incertain tant que vous n’avez pas étalonné.",
     "summaryAllSimulated_many": "Les {{count}} prédictions de couleur sont toutes simulées : le rendu réel de l’impression reste incertain tant que vous n’avez pas étalonné.",
     "summaryAllSimulated_other": "Les {{count}} prédictions de couleur sont toutes simulées : le rendu réel de l’impression reste incertain tant que vous n’avez pas étalonné.",
@@ -540,7 +558,13 @@
     "turnOn": "Activer",
     "turnOnEnhanced": "Activer la correspondance des couleurs améliorée",
     "colorsHintShort": "cible · prédite · écart",
-    "source": "Source"
+    "source": "Source",
+    "noMeasurements": "Aucune mesure pour l’instant. Imprimez une épreuve de palette pour en ajouter.",
+    "sortColors": "Trier les couleurs",
+    "sort": {
+      "area": "Plus grande surface",
+      "worst": "Plus grand écart"
+    }
   },
   "downloadSteps": {
     "title": "{{file}} enregistré",

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { build3DModel } from './helpers/model3d';
 import { uploadRectsPng } from './helpers/testImages';
@@ -196,4 +197,113 @@ test('@smoke Results turn on Enhanced color matching and name a shared source on
     await expect(results.getByTestId('autopaint-results-basis-note')).toHaveCount(0, {
         timeout: 60_000,
     });
+});
+
+test('@smoke the 3D view jumps, steps, enlarges the image, saves a picture and fills the screen', async ({
+    page,
+}) => {
+    await openWithModel(page);
+    const view = (name: string) => page.getByRole('button', { name, exact: true });
+    await expect(view('Tilted')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('model-size-width')).toHaveText('6 mm');
+    await expect(page.getByTestId('model-size-depth')).toHaveText('4 mm');
+    await expect(page.getByTestId('model-size-width')).toBeVisible();
+    await view('Top').click();
+    await expect(view('Top')).toHaveAttribute('aria-pressed', 'true');
+
+    // Turning the print by hand leaves the chosen view, and Fit returns to it.
+    const canvas = (await page.locator('#preview-pane-model canvas').first().boundingBox())!;
+    const [x, y] = [canvas.x + canvas.width / 2, canvas.y + canvas.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 80, y, { steps: 4 });
+    await page.mouse.up();
+    await expect(page.locator('[data-testid^="3d-view-"][aria-pressed="true"]')).toHaveCount(0);
+    await page.getByTestId('fit-3d-view').click();
+    await expect(view('Top')).toHaveAttribute('aria-pressed', 'true');
+
+    const layer = page.getByTestId('layer-preview-layer');
+    const before = (await layer.textContent())!;
+    const forward = view('One layer forward');
+    await expect(forward).toBeDisabled();
+    await view('One layer back').click();
+    await expect(layer).not.toHaveText(before);
+    await forward.click();
+    await expect(layer).toHaveText(before);
+    await expect(page.getByTestId('layer-preview-swap').first()).toBeVisible();
+
+    const enlarge = view('Enlarge 2D image');
+    await enlarge.click();
+    const enlarged = page.getByRole('dialog', { name: '2D image' });
+    await expect(enlarged).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(enlarged).toHaveCount(0);
+    await expect(enlarge).toBeFocused();
+
+    // The picture holds the drawn model, not an empty frame.
+    const saved = page.waitForEvent('download');
+    await view('Save a picture').click();
+    const download = await saved;
+    expect(download.suggestedFilename()).toMatch(/^kromacut-3d-.*\.png$/);
+    const png = readFileSync(await download.path()).toString('base64');
+    const colors = await page.evaluate(async (data) => {
+        const image = await createImageBitmap(
+            await (await fetch(`data:image/png;base64,${data}`)).blob()
+        );
+        const canvas = new OffscreenCanvas(image.width, image.height);
+        const context = canvas.getContext('2d')!;
+        context.drawImage(image, 0, 0);
+        const { data: pixels } = context.getImageData(0, 0, image.width, image.height);
+        return new Set(new Uint32Array(pixels.buffer)).size;
+    }, png);
+    expect(colors).toBeGreaterThan(2);
+
+    const sidebar = page.getByTestId('workspace-sidebar');
+    const width = async () =>
+        (await page.locator('#preview-pane-model canvas').first().boundingBox())!.width;
+    const narrow = await width();
+    await view('Full screen').click();
+    await expect(sidebar).toBeHidden();
+    await expect.poll(width).toBeGreaterThan(narrow + 100);
+    await page.keyboard.press('Escape');
+    await expect(sidebar).toBeVisible();
+    await expect(view('Full screen')).toBeFocused();
+    await expect.poll(width).toBe(narrow);
+});
+
+test('@smoke phones open Results on request, with the whole screen for them', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openWithImage(page);
+    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByTestId('autopaint-profile-import-input').setInputFiles(TWO_COLOR_PROFILE_PATH);
+    await expect(page.getByTestId('preview-view-results')).toBeVisible({ timeout: 90_000 });
+    // The settings and the build button stay in view when the first result arrives.
+    await expect(page.getByTestId('autopaint-results')).toBeHidden();
+    await build3DModel(page, { timeout: 60_000 });
+
+    await page.getByTestId('preview-view-results').click();
+    const pane = (await page.getByTestId('autopaint-results-pane').boundingBox())!;
+    expect(pane.height).toBeGreaterThan(600);
+    await expect(page.getByTestId('project-menu')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByTestId('download-3d-model')).toBeInViewport({ ratio: 1 });
+    // View buttons are for the model only.
+    await expect(page.getByTestId('preview-render-mode-trigger')).toHaveCount(0);
+    await page.getByTestId('preview-view-model').click();
+    await expect(page.getByTestId('build-3d-model')).toBeVisible();
+});
+
+test('@smoke Results colors sort by the worst match and remember it', async ({ page }) => {
+    await openWithModel(page);
+    await page.getByTestId('preview-view-results').click();
+    const errors = async () =>
+        (await page.getByTestId('autopaint-results-color').allInnerTexts()).map((text) =>
+            Number(/ΔE ([\d.]+)/.exec(text)![1])
+        );
+    const worst = page.getByRole('button', { name: 'Worst match', exact: true });
+    await worst.click();
+    const sorted = await errors();
+    expect(sorted).toEqual([...sorted].sort((a, b) => b - a));
+    await page.reload();
+    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await expect(worst).toHaveAttribute('aria-pressed', 'true', { timeout: 90_000 });
 });

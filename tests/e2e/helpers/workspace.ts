@@ -48,18 +48,46 @@ export function collectPageErrors(page: Page): string[] {
     return errors;
 }
 
-export const currentSize = (page: Page) => page.getByText('Current', { exact: true }).locator('..');
+/** The image's size in the Resize image card, without the size after a pending resize. */
+export const currentSize = (page: Page) => page.getByTestId('image-resize-current');
+
+/** Enabled whenever the 2D image tools are: no import, crop or other edit is running. */
+export const imageToolsApply = (page: Page) => page.getByTestId('quantize-apply');
 
 // Resize image can show the same dimensions, even while the canvas caption is hidden.
 export const canvasSize = (page: Page, text: string | RegExp = /^\d+ × \d+ px$/) =>
-    page.getByTestId('canvas-preview').getByText(text, { exact: true });
+    page.getByTestId('canvas-size').getByText(text, { exact: true });
 
-export const resizeApply = (page: Page) =>
-    page
-        .getByTestId('image-resize-percent-slider')
-        .locator('..')
-        .locator('..')
-        .getByRole('button', { name: 'Apply', exact: true });
+/**
+ * Where a `width`×`height` image sits in the 2D preview when it is fitted: its corner relative to
+ * the preview, and the screen pixels per image pixel. Desktop sizes only.
+ */
+export async function fittedImage(page: Page, width: number, height: number) {
+    const box = (await page.getByTestId('canvas-preview').boundingBox())!;
+    // The space kept for the toolbar and the zoom bar (`fitInsets` in CanvasPreview).
+    const scale = Math.min((box.width - 2 * 24) / width, (box.height - 2 * 68) / height);
+    return {
+        box,
+        scale,
+        left: (box.width - width * scale) / 2,
+        top: (box.height - height * scale) / 2,
+    };
+}
+
+export const resizeApply = (page: Page) => page.getByTestId('image-resize-apply');
+
+/** Sets Resize image to 50%. Every image starts at 100%, where Apply is disabled. */
+export async function scaleToHalf(page: Page): Promise<void> {
+    const slider = page.getByRole('slider', { name: 'Resize percentage', exact: true });
+    await slider.focus();
+    for (let i = 0; i < 5; i++) await slider.press('PageDown');
+    await expect(slider).toHaveAttribute('aria-valuenow', '50');
+}
+
+export async function resizeToHalf(page: Page): Promise<void> {
+    await scaleToHalf(page);
+    await resizeApply(page).click();
+}
 
 export const undoButton = (page: Page) => page.getByRole('button', { name: 'Undo', exact: true });
 export const redoButton = (page: Page) => page.getByRole('button', { name: 'Redo', exact: true });
@@ -171,4 +199,10 @@ export async function renameProject(page: Page, name: string): Promise<void> {
     await field.fill(name);
     await field.press('Enter');
     await expect(page.getByTestId('project-menu')).toContainText(name);
+}
+
+/** Chooses Edit, Export or Delete from the ⋯ menu beside the Palette field. */
+export async function choosePaletteAction(page: Page, name: string): Promise<void> {
+    await page.getByTestId('palette-more').click();
+    await page.getByRole('button', { name, exact: true }).click();
 }

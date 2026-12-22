@@ -13,7 +13,7 @@ Este guia percorre um projeto habitual, do carregamento da imagem à exportaçã
 
 Sem nenhuma imagem carregada, a vista 2D mostra uma zona para largar. Arraste uma imagem para lá ou clique em **Escolher imagem**. Para explorar primeiro, clique em **Experimentar um exemplo** para carregar o logótipo do Kromacut. Mais tarde, o botão **Escolher ficheiro** na barra da pré-visualização inicia um novo projeto com outra imagem. Se a imagem atual ou o seu histórico de anulação tiver alterações por guardar, o Kromacut pergunta primeiro se pretende **Guardar projeto…**, **Não guardar** ou **Cancelar**.
 
-Depois, use a roda do rato para ampliar e arraste a pré-visualização para a deslocar. Se houver transparência, o botão de xadrez ajuda a distinguir as zonas transparentes.
+Depois, use a roda do rato para ampliar e arraste a pré-visualização para a deslocar. Se houver transparência, aparece um padrão de xadrez por trás. O botão de xadrez mostra-o ou oculta-o.
 
 ## Ajustar a imagem
 
@@ -27,7 +27,7 @@ Se a imagem for muito maior do que o detalhe a imprimir, use **Redimensionar ima
 
 ## Reduzir cores
 
-Em **Definições de quantização**:
+Em **Reduzir cores**:
 
 1. Deixe **Paleta** em **Auto**, salvo se já tiver uma paleta específica em mente.
 2. Comece com **Número de cores** em **16**. Diminua para menos regiões de origem ou aumente se faltar detalhe. Na pintura automática, este número não corresponde a bobinas nem a trocas.
@@ -40,7 +40,7 @@ Examine o resultado em **Cores da imagem**. Passe o ponteiro sobre uma amostra p
 
 Se a redução deixar pontos isolados, use **Remover pontilhamento** como passagem de limpeza. É particularmente útil porque píxeis soltos na imagem 2D podem tornar-se pequenos elementos geométricos individuais em 3D.
 
-Comece com **Peso** e **Passagens** predefinidos e clique em **Aplicar**. Aumente as passagens apenas se uma deixar demasiados píxeis isolados.
+Comece com **Intensidade** e **Passagens** predefinidas e clique em **Aplicar**. Aumente as passagens apenas se uma deixar demasiados píxeis isolados.
 
 Para verificar se as linhas finas e as zonas pequenas são suficientemente largas para imprimir, abra a **Pré-visualização por tamanho do bico**. Aí, **Juntar zonas estreitas** atribui uma cor vizinha às zonas demasiado estreitas para a largura de linha. Consulte [Pré-visualização por tamanho do bico](dedithering-cleanup#nozzle-size-preview).
 

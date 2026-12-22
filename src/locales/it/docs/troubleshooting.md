@@ -11,7 +11,7 @@ Parti da qui se un risultato è errato o un controllo disattivato.
 
 ## La pittura automatica è lenta con una piccola foto
 
-Una piccola foto non quantizzata può contenere migliaia di colori distinti, valutati per molte pile candidate. Riduci i colori in **2D → Impostazioni di quantizzazione → Applica** (inizia con 16–32), disattiva le ripetizioni o scegli **Veloce / Compatto**. Da 1.024 colori di destinazione, la corrispondenza avanzata mostra indicazioni e attende **Avvia pittura automatica**. Usa **Annulla pittura automatica** per interrompere la ricerca; riavvia o modifica le impostazioni. La percentuale non indica il tempo restante. Vedi [Pittura automatica](auto-paint).
+Una piccola foto non quantizzata può contenere migliaia di colori distinti, valutati per molte pile candidate. Riduci i colori in **2D → Riduci i colori → Applica** (inizia con 16–32), disattiva le ripetizioni o scegli **Veloce / Compatto**. Da 1.024 colori di destinazione, la corrispondenza avanzata mostra indicazioni e attende **Avvia pittura automatica**. Usa **Annulla pittura automatica** per interrompere la ricerca; riavvia o modifica le impostazioni. La percentuale non indica il tempo restante. Vedi [Pittura automatica](auto-paint).
 
 ## Un’Immagine Non Si Apre
 
@@ -31,7 +31,7 @@ Le impostazioni vengono applicate solo facendo clic su **Genera modello 3D**. Mo
 
 ## Istruzioni cambi disattivate
 
-In Manuale, oltre 64 colori disattivano le istruzioni. Torna a **2D**, usa **Impostazioni di quantizzazione** e riduci a 64 o meno. La pittura piatta non ha cambi manuali perché uno strato può contenere diversi filamenti.
+In Manuale, oltre 64 colori disattivano le istruzioni. Torna a **2D**, usa **Riduci i colori** e riduci a 64 o meno. La pittura piatta non ha cambi manuali perché uno strato può contenere diversi filamenti.
 
 ## Il modello è troppo alto
 
@@ -101,7 +101,7 @@ Con 3MF verifica materiali o filamenti nello slicer. Kromacut conserva le inform
 
 STL non contiene assegnazioni cromatiche. Usa le **Istruzioni di stampa** per i cambi.
 
-La vista Simulati mostra miscele stimate; gli slicer mostrano normalmente colori fisici. Passa a **Fisici** per confrontare e verifica bobine reali. Nessuna vista prova il colore finale.
+La vista **Colori fusi** mostra miscele stimate; gli slicer mostrano normalmente colori fisici. Passa a **Colori dei filamenti** per confrontare e verifica bobine reali. Nessuna vista prova il colore finale.
 
 ## Lo slicer non si apre
 

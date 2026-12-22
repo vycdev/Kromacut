@@ -49,13 +49,15 @@ Die meisten Seitenleistenbereiche lassen sich über ihre Überschrift einklappen
 
 Im 2D-Modus macht **Strg+Z** (**Cmd+Z** unter macOS) eine Bildbearbeitung rückgängig, und **Strg+Umschalt+Z** (**Cmd+Umschalt+Z**) stellt sie wieder her. Unter Windows und Linux stellt auch **Strg+Y** sie wieder her. In bearbeitbaren Feldern, Dialogen, Popovers, Menüs und geöffneten Listen, beim Zuschneiden, während der Verarbeitung und im 3D-Modus werden die Kürzel ignoriert. Siehe [Tastenkürzel für den 2D-Verlauf](image-adjustments#2d-history-shortcuts).
 
+In 2D funktionieren auch einzelne Tasten: **B** für Pinsel, **E** für Radierer, **G** für Füllen, **T** für Text, **I** zum Aufnehmen einer Farbe, **C** für Zuschneiden, **[** und **]** für die Werkzeuggröße und **0**, um das Bild einzupassen. Drücke **?** oder die Fragezeichen-Schaltfläche in der Kopfzeile für eine Liste aller Tastenkürzel.
+
 ## Experimenteller Mehrplattenmodus
 
 Der Schalter **Mehrplattenmodus** in den Einstellungen gehört zu einem unfertigen Ablauf. Er merkt sich die Auswahl und kann eine Vorschauanimation abspielen, teilt das Bild derzeit aber nicht auf, erstellt keine Kacheln, verteilt keine Objekte auf Druckplatten und verändert keine Exportgeometrie. Lass ihn für normale Drucke ausgeschaltet. Er ist keine Möglichkeit, ein zu großes Modell auf das Druckbett zu bringen.
 
 ## Experimentelle WebAssembly-Beschleunigung
 
-Der Schalter **WebAssembly-Beschleunigung** in den Einstellungen führt **Raster glätten** und die Farbreduktion hinter **Anwenden** in der **Farbquantisierung** mit schnelleren WebAssembly-Versionen derselben Schritte aus. Die Farbreduktion gewinnt bei großen Fotos am meisten. Der Schalter ist standardmäßig aus. Das Ergebnis ist Pixel für Pixel identisch, du kannst ihn also jederzeit ein- oder ausschalten. Lässt sich die WebAssembly-Version nicht laden oder ausführen, übernimmt die Standardversion und der Schritt wird trotzdem fertig. Andere Werkzeuge sind noch nicht betroffen.
+Der Schalter **WebAssembly-Beschleunigung** in den Einstellungen führt **Raster glätten** und die Farbreduktion hinter **Anwenden** unter **Farben reduzieren** mit schnelleren WebAssembly-Versionen derselben Schritte aus. Die Farbreduktion gewinnt bei großen Fotos am meisten. Der Schalter ist standardmäßig aus. Das Ergebnis ist Pixel für Pixel identisch, du kannst ihn also jederzeit ein- oder ausschalten. Lässt sich die WebAssembly-Version nicht laden oder ausführen, übernimmt die Standardversion und der Schritt wird trotzdem fertig. Andere Werkzeuge sind noch nicht betroffen.
 
 ## Gespeicherte Druckeinstellungen
 

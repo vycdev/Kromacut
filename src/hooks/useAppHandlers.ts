@@ -25,6 +25,8 @@ interface UseAppHandlersParams {
     beginExclusiveEdit: () => (() => boolean) | null;
     endExclusiveEdit: () => void;
     canvasPreviewRef: RefObject<CanvasPreviewHandle | null>;
+    /** The 3D view as it is on screen; null when it cannot be drawn. */
+    capturePicture: () => HTMLCanvasElement | null;
     imageSrc?: string | null;
     invalidate: () => void;
     setImage: (url: string, push?: boolean) => void;
@@ -141,9 +143,9 @@ function createPercentStepThrottler(onStep: (percent: number) => void) {
     };
 }
 
-function exportFileName(extension: string) {
+function exportFileName(extension: string, name = 'kromacut') {
     const timestamp = new Date().toISOString().slice(0, 10);
-    return `kromacut-${timestamp}.${extension}`;
+    return `${name}-${timestamp}.${extension}`;
 }
 
 export function useAppHandlers(params: UseAppHandlersParams) {
@@ -151,6 +153,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         beginExclusiveEdit,
         endExclusiveEdit,
         canvasPreviewRef,
+        capturePicture,
         imageSrc,
         invalidate,
         setImage,
@@ -204,6 +207,25 @@ export function useAppHandlers(params: UseAppHandlersParams) {
             alertFailure('messages:files.imageFailed', err);
         }
     }, [canvasPreviewRef]);
+
+    const onSavePicture = useCallback(async () => {
+        try {
+            const picture = capturePicture();
+            const blob = picture && (await canvasToPngBlob(picture));
+            if (!blob) {
+                alert(translate('messages:files.modelNotReady'));
+                return;
+            }
+            await saveBlobToFile(blob, {
+                defaultFileName: exportFileName('png', 'kromacut-3d'),
+                extension: 'png',
+                filterName: messageCode('messages:files.png'),
+            });
+        } catch (err) {
+            console.warn('3D picture could not be saved', err);
+            alertFailure('messages:files.imageFailed', err);
+        }
+    }, [capturePicture]);
 
     const runModelExport = useCallback(
         async (destination: ThreeMFDestination | 'stl') => {
@@ -486,6 +508,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
 
     return {
         onExportImage,
+        onSavePicture,
         onExportStl,
         onExport3MF,
         onOpenInSlicer,

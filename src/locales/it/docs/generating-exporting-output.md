@@ -42,7 +42,7 @@ Apri il menu di download 3D e scegli:
 
 Il 3MF preserva quando possibile i colori fisici della pittura automatica. Verifica comunque le assegnazioni prima di stampare.
 
-L’anteprima può mostrare decine di miscele con poche bobine. Il 3MF assegna i filamenti reali agli strati, non un materiale per miscela. La vista colori dello slicer può quindi differire da **Simulati** senza essere errata. Confronta con **Fisici** quando controlli le assegnazioni.
+L’anteprima può mostrare decine di miscele con poche bobine. Il 3MF assegna i filamenti reali agli strati, non un materiale per miscela. La vista colori dello slicer può quindi differire da **Colori fusi** senza essere errata. Confronta con **Colori dei filamenti** quando controlli le assegnazioni.
 
 STL non contiene colori né assegnazioni automatiche. Usa il piano copiato con i controlli cambio colore dello slicer. 3MF è comunque un modello, non G-code eseguibile: scegli stampante, ugello, profili, temperature e velocità, poi esegui slicing. Un modello molto dettagliato, come una foto grande con molti colori, può essere troppo dettagliato per l’STL; scarica invece il 3MF.
 

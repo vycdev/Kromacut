@@ -28,7 +28,7 @@ import {
 } from './types';
 import { messageCode, type MessageTranslator } from './lib/messageCode.ts';
 import { failureText } from './lib/failureMessage.ts';
-import ThreeDView from './components/ThreeDView';
+import ThreeDView, { type ThreeDViewHandle } from './components/ThreeDView';
 import ImageStartScreen from './components/ImageStartScreen';
 // The Kromacut logo doubles as the start screen's sample image; sessions refer to it but never store its bytes.
 import sampleImage from './assets/logo.png';
@@ -42,9 +42,11 @@ import { RoundEdgesToolOptions } from './components/RoundEdgesToolOptions';
 import { useColorCleanup } from './hooks/useColorCleanup';
 import { useBorderTool } from './hooks/useBorderTool';
 import { useRoundEdgesTool } from './hooks/useRoundEdgesTool';
-import { useEscapeKey } from './hooks/canvasTools';
+import { sampleCanvasPixels, useEscapeKey } from './hooks/canvasTools';
+import { autoLight } from './lib/autoLight';
 import { AdjustmentsPanel } from './components/AdjustmentsPanel';
 import { DeditherPanel } from './components/DeditherPanel';
+import { ToolsCard } from './components/ToolsCard';
 import { NozzlePreviewPanel } from './components/NozzlePreviewPanel';
 import { ImageResizePanel } from './components/ImageResizePanel';
 import { ADJUSTMENT_DEFAULTS } from './lib/applyAdjustments';
@@ -54,7 +56,14 @@ import { useMediaQuery } from './hooks/useMediaQuery';
 import { useProjectWorkspace } from './hooks/useProjectWorkspace';
 import { useProjectHistory, type HistoryNotice } from './hooks/useProjectHistory';
 import { useUnsavedProject } from './hooks/useUnsavedProject';
-import { recordHistoryOp, type HistoryOp } from './lib/historySteps';
+import {
+    grownCanvasFor,
+    historyStepFor,
+    isPendingStep,
+    pendingStep,
+    recordHistoryOp,
+    type HistoryOp,
+} from './lib/historySteps';
 import { fitsProjectImage } from './lib/projectFile';
 import { UnsavedProjectDialog } from './components/UnsavedProjectDialog';
 import { savePrintSettingsToStorage, type PrintSettings } from './lib/printSettingsStorage';
@@ -67,6 +76,11 @@ import {
     useImageEditingActions,
 } from './hooks/useImageEditingActions';
 import { useImageHistoryShortcuts } from './hooks/useImageHistoryShortcuts';
+import { useCanvasShortcuts } from './hooks/useCanvasShortcuts';
+import { historyStepName, historyTimeline, type HistoryStepName } from './lib/historyTimeline';
+import { pixelGridPreference } from './lib/pixelGridPreference';
+import { BRUSH_SIZE, TEXT_SIZE } from './lib/touchup';
+import type { CropShape } from './lib/cropBox';
 import { useImageCanvas } from './hooks/useImageCanvas';
 import { useImageSessionRecovery } from './hooks/useImageSessionRecovery';
 import { useImageImport, type ImageImportError } from './hooks/useImageImport';
@@ -262,6 +276,7 @@ function App(): React.ReactElement | null {
         setImage,
         restore: restoreImageHistory,
         replaceWorkspaceImage,
+        workspaceEpoch,
         replaceHistoryEntries,
         removeHistoryEntries,
         clearCurrent,
@@ -311,6 +326,18 @@ function App(): React.ReactElement | null {
     const needsImage = `space-y-4 transition-opacity ${awaitingImage ? 'opacity-50' : ''}`;
     const { swatches, swatchesLoading, imageDimensions, invalidate, immediateOverride } =
         useSwatches(imageCanvas, imageCanvasLoading);
+    // For a new palette: the visible colors, most used first.
+    const imageColorsByUse = useMemo(
+        () => [
+            ...new Set(
+                swatches
+                    .filter((swatch) => swatch.a > 0 && !swatch.isTransparent)
+                    .sort((a, b) => b.count - a.count)
+                    .map((swatch) => swatch.hex)
+            ),
+        ],
+        [swatches]
+    );
     // adjustments managed locally inside AdjustmentsPanel now
     const inputRef = useRef<HTMLInputElement | null>(null);
     const canvasPreviewRef = useRef<CanvasPreviewHandle | null>(null);
@@ -330,8 +357,24 @@ function App(): React.ReactElement | null {
     // The start screen takes focus on first load and after Remove image.
     const [focusStartScreen, setFocusStartScreen] = useState(true);
     const exportOverlayRef = useRef<HTMLDivElement | null>(null);
-    const [showCheckerboard, setShowCheckerboard] = useState<boolean>(false);
+    // The checker pattern shows by itself when the image has transparent parts. Turning it on or
+    // off holds until another image starts.
+    const [checkerboardChoice, setCheckerboardChoice] = useState<boolean | null>(null);
+    const [hasTransparency, setHasTransparency] = useState(false);
+    useEffect(() => {
+        // Between edits the colors are counted again; the last answer holds until then.
+        if (swatchesLoading || swatches.length === 0) return;
+        setHasTransparency(swatches.some((swatch) => swatch.a < 255));
+    }, [swatches, swatchesLoading]);
+    const showCheckerboard = checkerboardChoice ?? hasTransparency;
+    const resetCheckerboard = () => {
+        setCheckerboardChoice(null);
+        setHasTransparency(false);
+    };
+    const [pixelGrid, setPixelGrid] = useState(pixelGridPreference.get);
+    useEffect(() => pixelGridPreference.subscribe(setPixelGrid), []);
     const [isCropMode, setIsCropMode] = useState(false);
+    const [cropShape, setCropShape] = useState<CropShape>('free');
     const [hasValidCropSelection, setHasValidCropSelection] = useState(false);
     // 2D touch-up tools are session-only; image changes still use shared history.
     const [touchUpTool, setTouchUpTool] = useState<TouchUpTool | null>(null);
@@ -388,12 +431,16 @@ function App(): React.ReactElement | null {
     adjustmentsEpochRef.current = adjustmentsEpoch;
     // UI mode toggles (2D / 3D) - UI only for now
     const [mode, setMode] = useState<'2d' | '3d'>('2d');
+    // The 3D model fills the workspace, with the settings hidden.
+    const [modelFullScreen, setModelFullScreen] = useState(false);
+    const threeDViewRef = useRef<ThreeDViewHandle | null>(null);
     const [hasMountedThreeDControls, setHasMountedThreeDControls] = useState(false);
     const [, startThreeDControlsTransition] = useTransition();
     const cancelThreeDMountRef = useRef<CancelDeferredWork | null>(null);
     const handleModeChange = useCallback(
         (nextMode: '2d' | '3d') => {
             setMode(nextMode);
+            setModelFullScreen(false);
             if (nextMode === '3d') setShapeEdgeTool(null);
             if (nextMode !== '3d') {
                 cancelThreeDMountRef.current?.();
@@ -472,7 +519,10 @@ function App(): React.ReactElement | null {
     }, [completedPaletteFileId, finishDesktopFile]);
     const [isOrtho, setIsOrtho] = useState(loadCameraMode);
     // Right pane in 3D: the model or the Auto-paint Results report (#122).
-    const [previewView, setPreviewView] = useState<PreviewPaneView>('results');
+    // The header is full on phones, so the project title sits above the controls there.
+    const phone = useMediaQuery('(max-width: 639.98px)');
+    // On phones Results take the whole screen, so they open only when asked for.
+    const [previewView, setPreviewView] = useState<PreviewPaneView>(phone ? 'model' : 'results');
     const [autoPaintPaneStatus, setAutoPaintPaneStatus] = useState<AutoPaintPaneStatus>({
         autoPaintActive: false,
         available: false,
@@ -526,7 +576,8 @@ function App(): React.ReactElement | null {
         if (resultsOpenedFor !== null) setResultsOpenedFor(null);
     } else if (autoPaintPaneStatus.available && resultsOpenedFor !== resultsKey) {
         setResultsOpenedFor(resultsKey);
-        setPreviewView('results');
+        // Not on phones, where full-height Results would hide the settings.
+        setPreviewView(phone ? 'model' : 'results');
     }
     const [lastBuildSignal, setLastBuildSignal] = useState(threeDBuildSignal);
     if (threeDBuildSignal !== lastBuildSignal) {
@@ -543,6 +594,11 @@ function App(): React.ReactElement | null {
     }, [imageSrc]);
     const previewSwitchShown = mode === '3d' && autoPaintPaneStatus.available;
     const resultsShown = previewSwitchShown && previewView === 'results';
+    // Results have no full screen; leaving the model for them brings the settings back.
+    if (resultsShown && modelFullScreen) setModelFullScreen(false);
+    // Only the preview shows: the model in full screen, or Results on a phone. Phones keep the
+    // project title under it.
+    const previewOnly = mode === '3d' && (modelFullScreen || (phone && resultsShown));
     const requestRebuild = useCallback(() => setRebuildRequest((n) => n + 1), []);
     const showResults = useCallback(() => setPreviewView('results'), []);
     const [isThreeDBuilding, setIsThreeDBuilding] = useState(false);
@@ -658,6 +714,7 @@ function App(): React.ReactElement | null {
         setImage,
         startImage: (url) => {
             replaceWorkspaceImage(url);
+            resetCheckerboard();
             // A notice about the previous project's undo steps no longer applies.
             projectHistory.dismissNotice();
             unsavedProject.markReplaced(url, 0, 0);
@@ -708,16 +765,24 @@ function App(): React.ReactElement | null {
         imageReady: boolean;
         save: () => Promise<boolean>;
         requestNewImage: (next: NewImage) => void;
+        jumpTo: (src: string) => void;
     } | null>(null);
     /**
-     * Lets brush strokes still being saved land as steps first, and waits for the image they
-     * made; true when there were any, so the caller resumes from `settledRef`.
+     * Lets brush strokes still being saved land as steps first, also ones drawn meanwhile, and
+     * waits for the image they made; true when there were any, so the caller resumes from `settledRef`.
      */
     const settleTouchUps = async () => {
-        const preview = canvasPreviewRef.current;
-        if (!preview?.hasPendingTouchUps?.()) return false;
-        await settleTouchUpsBeforeCapture(preview);
-        for (let wait = 0; wait < 300 && !settledRef.current?.imageReady; wait++) {
+        const pendingPreview = () => {
+            const preview = canvasPreviewRef.current;
+            return preview?.hasPendingTouchUps?.() ? preview : null;
+        };
+        if (!pendingPreview()) return false;
+        // A stroke still being drawn is waited for as long as it takes; the image is not.
+        for (let wait = 0; wait < 300; ) {
+            const preview = pendingPreview();
+            if (preview) await settleTouchUpsBeforeCapture(preview);
+            else if (settledRef.current?.imageReady) break;
+            else wait++;
             await delay(16);
         }
         return true;
@@ -733,6 +798,11 @@ function App(): React.ReactElement | null {
     // The pixel size a 3D build would use now. The settings store holds the opened project's or
     // the saved print settings before the 3D controls first mount.
     const getPrintPixelSizeMm = () => buildSettings.pixelSize;
+    // Transparent margins are not printed, so the size covers the visible area, as in 3D.
+    const printSizeMm = imageDimensions && {
+        width: imageDimensions.opaqueWidth * buildSettings.pixelSize,
+        height: imageDimensions.opaqueHeight * buildSettings.pixelSize,
+    };
     // Apply renders in the background; image edits wait until it lands.
     const imageEditBusy = processingActive || swatchRemapping || imageActions.bakingAdjustments;
     // A fully transparent image has nothing to build; say so instead of a silent empty model.
@@ -804,13 +874,15 @@ function App(): React.ReactElement | null {
                     createBuildSettings(settings.working3D, settings.print)
                 );
                 resetBuild();
-                prepareImageCanvas(src, canvas, file);
+                // Without the placeholder file name, which would show in the history list.
+                prepareImageCanvas(src, canvas, new Blob([file], { type: file.type }));
                 invalidate();
             } catch (error) {
                 steps.discard();
                 throw error;
             }
             replaceWorkspaceImage(src, steps.past, steps.future);
+            resetCheckerboard();
             steps.commit();
             unsavedProject.markReplaced(src, steps.past.length, steps.future.length);
         },
@@ -820,8 +892,26 @@ function App(): React.ReactElement | null {
             imageReady: !!imageCanvas,
             save: project.saveToFile,
             requestNewImage: decideNewImage,
+            jumpTo: (src) => {
+                const undoIndex = past.lastIndexOf(src);
+                const redoIndex = future.lastIndexOf(src);
+                const offset =
+                    undoIndex >= 0
+                        ? undoIndex - past.length
+                        : redoIndex >= 0
+                          ? future.length - redoIndex
+                          : 0;
+                if (offset && imageActions.beginEdit()) void projectHistory.jump(offset);
+            },
         };
     });
+    /** Goes to another step. Brush strokes still being saved land as steps of their own first. */
+    const jumpInHistory = async (offset: number) => {
+        const target = offset < 0 ? past.at(offset) : future.at(-offset);
+        if (!offset || !target) return;
+        await settleTouchUps();
+        settledRef.current?.jumpTo(target);
+    };
     /** Saves the project with every brush stroke made so far. */
     const saveProject = async () =>
         (await settleTouchUps()) && settledRef.current
@@ -878,6 +968,67 @@ function App(): React.ReactElement | null {
         disabled: mode !== '2d' || docsOpen || isCropMode || imageEditBusy,
         beginEdit: imageActions.beginEdit,
     });
+
+    const enterCrop = () => {
+        if (!imageSrc || !imageActions.beginEdit()) return;
+        setTouchUpTool(null);
+        setShapeEdgeTool(null);
+        setCropShape('free');
+        setIsCropMode(true);
+    };
+    useCanvasShortcuts({
+        enabled: mode === '2d' && !docsOpen && !!imageSrc,
+        toolsEnabled: !isCropMode && !imageEditBusy,
+        onTool: (tool) => {
+            if (tool === 'crop') enterCrop();
+            else if (tool !== touchUpTool) handleTouchUpToolChange(tool);
+        },
+        onFit: () => canvasPreviewRef.current?.fitView(),
+        onSizeStep: (step) => {
+            const clampTo =
+                ({ min, max }: { min: number; max: number }) =>
+                (size: number) =>
+                    Math.min(max, Math.max(min, size + step));
+            if (touchUpTool === 'brush' || touchUpTool === 'eraser')
+                setTouchUpBrushSize(clampTo(BRUSH_SIZE));
+            else if (touchUpTool === 'text') setTouchUpTextSize(clampTo(TEXT_SIZE));
+        },
+    });
+
+    // The history list and the names Undo and Redo show.
+    const openedAs = (src: string): HistoryStepName => {
+        if (src === sampleImage) return { kind: 'sample' };
+        const file = importedFileFor(src);
+        if (!file) return { kind: 'start' };
+        return file instanceof File && file.name
+            ? { kind: 'opened', values: { name: file.name } }
+            : { kind: 'openedImage' };
+    };
+    const historyRows = () => historyTimeline({ past, current: imageSrc, future, openedAs });
+    /** The edit between two neighboring images, when it is known. */
+    const editName = (src: string | null | undefined, previous: string | null | undefined) => {
+        if (!src || !previous) return undefined;
+        const { kind } = historyStepName(src, previous);
+        return kind === 'edit' ? undefined : t(`workspace:history.action.${kind}`);
+    };
+    // The image history starts from, for the compare button. Only the preview reads it.
+    const originalSrc = past[0];
+    const originalImage = useMemo(() => {
+        if (!originalSrc || isPendingStep(originalSrc) || !imageSrc) return null;
+        const sequence = [...past, imageSrc];
+        return {
+            src: originalSrc,
+            file: importedFileFor(originalSrc),
+            steps: sequence
+                .slice(1)
+                .map(
+                    (src, index) =>
+                        grownCanvasFor(src) ??
+                        pendingStep(src)?.step ??
+                        historyStepFor(src, sequence[index])
+                ),
+        };
+    }, [originalSrc, past, imageSrc, importedFileFor]);
 
     const historyNoticeMessage = (notice: HistoryNotice) => {
         if (notice.kind === 'unreadable')
@@ -997,8 +1148,10 @@ function App(): React.ReactElement | null {
         enabled: mode === '2d' && !imageEditBusy,
         onFile: (file) => void requestNewImage({ kind: 'file', file }),
     });
+    const capturePicture = useCallback(() => threeDViewRef.current?.capturePicture() ?? null, []);
     const {
         onExportImage,
+        onSavePicture,
         onExportStl,
         onExport3MF,
         onOpenInSlicer,
@@ -1009,6 +1162,7 @@ function App(): React.ReactElement | null {
         beginExclusiveEdit: imageActions.beginProcessingEdit,
         endExclusiveEdit: imageActions.endProcessingEdit,
         canvasPreviewRef,
+        capturePicture,
         imageSrc,
         invalidate,
         setImage,
@@ -1035,8 +1189,6 @@ function App(): React.ReactElement | null {
     // In 3D with Results, the actions join the view switch in a header row that wraps,
     // instead of floating over it.
     const modeTabs = <ModeTabs mode={mode} onChange={handleModeChange} />;
-    // The header is full on phones, so the project title sits above the controls there.
-    const phone = useMediaQuery('(max-width: 639.98px)');
     const projectMenu = (
         <ProjectMenu
             placement={phone ? 'sidebar' : 'header'}
@@ -1068,15 +1220,17 @@ function App(): React.ReactElement | null {
             onRedo={() => {
                 if (imageActions.beginEdit()) redo();
             }}
-            onEnterCrop={() => {
-                if (!imageSrc || !imageActions.beginEdit()) return;
-                setTouchUpTool(null);
-                setShapeEdgeTool(null);
-                setIsCropMode(true);
-            }}
+            undoName={editName(imageSrc, past.at(-1))}
+            redoName={editName(future.at(-1), imageSrc)}
+            historyRows={historyRows}
+            onHistoryJump={(offset) => void jumpInHistory(offset)}
+            onEnterCrop={enterCrop}
+            cropShape={cropShape}
+            onCropShapeChange={setCropShape}
+            showCheckerboard={showCheckerboard}
             onSaveCrop={imageActions.saveCrop}
             onCancelCrop={imageActions.cancelCrop}
-            onToggleCheckerboard={() => setShowCheckerboard((s) => !s)}
+            onToggleCheckerboard={() => setCheckerboardChoice(!showCheckerboard)}
             onPickFile={() => inputRef.current?.click()}
             pickFileDisabled={imageEditBusy}
             onClear={() => {
@@ -1095,6 +1249,9 @@ function App(): React.ReactElement | null {
             onChooseSlicer={slicerChoice.preference ? slicerChoice.onChooseSlicer : undefined}
             downloadMenuButtonRef={downloadMenuButtonRef}
             pickFileButtonRef={pickFileButtonRef}
+            onSavePicture={onSavePicture}
+            pictureDisabled={!modelReady || threeDBuildBusy}
+            resultsShown={resultsShown}
             stlUnavailable={builtModelStlUnavailable}
             modelExportDisabled={!builtModelValid || threeDBuildBusy}
             inert={mode === '3d' && threeDBuildBusy}
@@ -1183,7 +1340,12 @@ function App(): React.ReactElement | null {
                     className={`${docsOpen ? 'hidden' : 'flex'} flex-1 min-h-0 w-full`}
                     ref={layoutRef}
                 >
-                    <ResizableSplitter defaultSize={30} minSize={20} maxSize={50}>
+                    <ResizableSplitter
+                        defaultSize={30}
+                        minSize={20}
+                        maxSize={50}
+                        secondOnly={previewOnly}
+                    >
                         <aside className="h-full w-full bg-card border-r border-border flex flex-col min-h-0">
                             <div className="hidden border-b border-border p-4 pr-[25px] sm:block">
                                 {modeTabs}
@@ -1192,7 +1354,7 @@ function App(): React.ReactElement | null {
                             {/* Anchor absolute screen-reader labels inside the scroller so they
                                 cannot extend the document below the workspace. */}
                             <div
-                                className="relative flex-1 overflow-auto p-4"
+                                className={`relative flex-1 overflow-auto p-4 ${previewOnly ? 'hidden' : ''}`}
                                 data-testid="workspace-sidebar"
                             >
                                 {/* Always mounted, so 3D's Choose image can open it too. */}
@@ -1219,7 +1381,7 @@ function App(): React.ReactElement | null {
                                     <>
                                         {/* Until an image is loaded, the panels that need one are faded
                                         and out of the Tab order, so focus goes to Choose image.
-                                        Quantization settings stays usable for managing palettes. */}
+                                        Reduce colors stays usable for managing palettes. */}
                                         <fieldset
                                             className="space-y-4 min-w-0"
                                             disabled={imageEditBusy}
@@ -1251,8 +1413,15 @@ function App(): React.ReactElement | null {
                                                         );
                                                     }}
                                                     onBake={imageActions.bakeAdjustments}
+                                                    getAutoLight={() => {
+                                                        const pixels =
+                                                            imageCanvas &&
+                                                            sampleCanvasPixels(imageCanvas, 512);
+                                                        return pixels && autoLight(pixels);
+                                                    }}
                                                 />
                                                 <ImageResizePanel
+                                                    key={workspaceEpoch}
                                                     imageDimensions={imageDimensions}
                                                     disabled={imageToolDisabled}
                                                     onApply={imageActions.resizeCurrentImage}
@@ -1299,6 +1468,7 @@ function App(): React.ReactElement | null {
                                                     setKeepDetail(false);
                                                 }}
                                                 paletteManager={paletteManager}
+                                                imageColors={imageColorsByUse}
                                                 paletteEditorOpen={paletteEditorOpen}
                                                 onPaletteEditorOpenChange={setPaletteEditorOpen}
                                             />
@@ -1332,40 +1502,46 @@ function App(): React.ReactElement | null {
                                                 >
                                                     <ColorCleanupActions cleanup={colorCleanup} />
                                                 </SwatchesPanel>
-                                                <ThresholdPanel
-                                                    open={thresholdEditorOpen}
-                                                    onOpenChange={setThresholdEditorOpen}
-                                                    disabled={
-                                                        isCropMode || imageEditBusy || isImporting
-                                                    }
-                                                    imageSrc={imageSrc}
-                                                    imageLoading={imageCanvasLoading}
-                                                    imageColors={swatches
-                                                        .filter(
-                                                            (swatch) =>
-                                                                swatch.a > 0 &&
-                                                                !swatch.isTransparent
-                                                        )
-                                                        .map((swatch) => swatch.hex)}
-                                                    imageColorsLoading={swatchesLoading}
-                                                    capture={imageActions.captureThresholdSnapshot}
-                                                    render={renderThreshold}
-                                                    palettes={allPalettes}
-                                                    onApply={imageActions.commitAdjustedImage}
-                                                />
-                                                <NozzlePreviewPanel
-                                                    canvasRef={canvasPreviewRef}
-                                                    imageSrc={imageSrc}
-                                                    adjustments={adjustments}
-                                                    getPixelSizeMm={getPrintPixelSizeMm}
-                                                    imageSize={imageDimensions}
-                                                    disabled={imageToolDisabled}
-                                                    onApplyMerge={(settings) =>
-                                                        void imageActions.mergeNarrowRegions(
-                                                            settings
-                                                        )
-                                                    }
-                                                />
+                                                <ToolsCard>
+                                                    <ThresholdPanel
+                                                        open={thresholdEditorOpen}
+                                                        onOpenChange={setThresholdEditorOpen}
+                                                        disabled={
+                                                            isCropMode ||
+                                                            imageEditBusy ||
+                                                            isImporting
+                                                        }
+                                                        imageSrc={imageSrc}
+                                                        imageLoading={imageCanvasLoading}
+                                                        imageColors={swatches
+                                                            .filter(
+                                                                (swatch) =>
+                                                                    swatch.a > 0 &&
+                                                                    !swatch.isTransparent
+                                                            )
+                                                            .map((swatch) => swatch.hex)}
+                                                        imageColorsLoading={swatchesLoading}
+                                                        capture={
+                                                            imageActions.captureThresholdSnapshot
+                                                        }
+                                                        render={renderThreshold}
+                                                        palettes={allPalettes}
+                                                        onApply={imageActions.commitAdjustedImage}
+                                                    />
+                                                    <NozzlePreviewPanel
+                                                        canvasRef={canvasPreviewRef}
+                                                        imageSrc={imageSrc}
+                                                        adjustments={adjustments}
+                                                        getPixelSizeMm={getPrintPixelSizeMm}
+                                                        imageSize={imageDimensions}
+                                                        disabled={imageToolDisabled}
+                                                        onApplyMerge={(settings) =>
+                                                            void imageActions.mergeNarrowRegions(
+                                                                settings
+                                                            )
+                                                        }
+                                                    />
+                                                </ToolsCard>
                                             </div>
                                         </fieldset>
                                     </>
@@ -1422,7 +1598,7 @@ function App(): React.ReactElement | null {
                             </div>
                         </aside>
                         <main
-                            className="relative h-full w-full bg-background flex flex-col min-h-0 max-sm:h-auto"
+                            className={`relative h-full w-full bg-background flex flex-col min-h-0 ${previewOnly ? '' : 'max-sm:h-auto'}`}
                             data-testid="image-dropzone"
                             aria-busy={isImporting}
                             onDrop={dropzone.onDrop}
@@ -1431,7 +1607,7 @@ function App(): React.ReactElement | null {
                         >
                             <div
                                 // Keep the phone preview the same height when tool settings open below it.
-                                className={`flex-1 relative min-h-0 w-full max-sm:h-[45dvh] max-sm:flex-none ${dropzone.dragOver ? 'bg-primary/20' : ''} ${mode === '2d' && (imageSrc || recoveringImage) ? 'max-sm:pt-[49px]' : ''}`}
+                                className={`flex-1 relative min-h-0 w-full ${previewOnly ? '' : 'max-sm:h-[45dvh] max-sm:flex-none'} ${dropzone.dragOver ? 'bg-primary/20' : ''} ${mode === '2d' && (imageSrc || recoveringImage) ? 'max-sm:pt-[49px]' : ''}`}
                             >
                                 {mode === '3d' && !hasMountedThreeDControls && (
                                     <ProgressOverlay
@@ -1451,6 +1627,11 @@ function App(): React.ReactElement | null {
                                             showCheckerboard={showCheckerboard}
                                             adjustments={adjustments}
                                             onCropSelectionChange={setHasValidCropSelection}
+                                            cropShape={cropShape}
+                                            original={originalImage}
+                                            printSizeMm={printSizeMm}
+                                            pixelGrid={pixelGrid}
+                                            onPixelGridChange={pixelGridPreference.save}
                                             touchUpTool={touchUpTool}
                                             touchUpDisabled={processingActive || swatchRemapping}
                                             touchUpPaused={imageActions.bakingAdjustments}
@@ -1592,7 +1773,7 @@ function App(): React.ReactElement | null {
                                     >
                                         {previewSwitchShown && (
                                             <div
-                                                className="@container flex flex-shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-background px-4 py-3 max-[375px]:gap-x-1.5 max-[375px]:px-2 max-[350px]:px-1"
+                                                className="@container flex flex-shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-background px-4 py-3 max-[420px]:gap-x-1.5 max-[375px]:px-2 max-[350px]:px-1"
                                                 data-testid="preview-view-switch"
                                             >
                                                 <PreviewPaneSwitch
@@ -1622,6 +1803,11 @@ function App(): React.ReactElement | null {
                                             >
                                                 <ThreeDView
                                                     {...builtModelSettings}
+                                                    handleRef={threeDViewRef}
+                                                    // Manual mode has no header row for the toolbar.
+                                                    floatingToolbar={!previewSwitchShown}
+                                                    fullScreen={modelFullScreen && !docsOpen}
+                                                    onFullScreenChange={setModelFullScreen}
                                                     imageSrc={builtModelValid ? imageSrc : null}
                                                     imageCanvas={
                                                         builtModelValid ? imageCanvas : null
@@ -1644,18 +1830,10 @@ function App(): React.ReactElement | null {
                                                     onModelReadyChange={setModelReady}
                                                     topRightAccessory={
                                                         imageCanvas ? (
-                                                            // Manual mode's toolbar floats over this corner.
-                                                            <div
-                                                                className={
-                                                                    previewSwitchShown
-                                                                        ? undefined
-                                                                        : 'mt-14 mr-2'
-                                                                }
-                                                            >
-                                                                <ModelImageInset
-                                                                    image={imageCanvas}
-                                                                />
-                                                            </div>
+                                                            <ModelImageInset
+                                                                image={imageCanvas}
+                                                                belowToolbar={!previewSwitchShown}
+                                                            />
                                                         ) : undefined
                                                     }
                                                     onFillerSummary={setBuiltFillerSummary}

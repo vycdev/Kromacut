@@ -42,7 +42,7 @@ Ein neu berechneter Stapel der Autofärbung ist nicht dasselbe wie ein neu erste
 
 Der 3MF-Export erhält in der Autofärbung möglichst die tatsächlichen Filamentfarben. Prüfe vor dem Drucken trotzdem die Zuweisungen im Slicer.
 
-Eine Vorschau der Autofärbung kann Dutzende Mischfarben aus nur wenigen tatsächlichen Spulen zeigen. Die 3MF-Datei weist den physischen Schichten diese echten Filamente zu, nicht je ein Material pro vorhergesagter Mischung. Deshalb kann die normale Filamentfarbansicht eines Slicers anders aussehen als Kromacuts Ansicht **Simuliert**, ohne dass Materialzuweisungen falsch sind. Vergleiche zur Kontrolle der Zuweisungen mit den **physischen** Farben.
+Eine Vorschau der Autofärbung kann Dutzende Mischfarben aus nur wenigen tatsächlichen Spulen zeigen. Die 3MF-Datei weist den physischen Schichten diese echten Filamente zu, nicht je ein Material pro vorhergesagter Mischung. Deshalb kann die normale Filamentfarbansicht eines Slicers anders aussehen als Kromacuts Ansicht **Mischfarben**, ohne dass Materialzuweisungen falsch sind. Vergleiche zur Kontrolle der Zuweisungen mit den **Filamentfarben**.
 
 STL enthält keine Filamentfarben oder automatischen Spulenzuweisungen. Verwende den kopierten Wechselplan mit den Farbwechselfunktionen des Slicers. Auch eine 3MF-Datei ist weiterhin ein Modell und kein direkt ausführbarer G-Code: Wähle Drucker, Düse, Filamentprofile, Temperaturen und Geschwindigkeiten selbst und slice das Modell anschließend. Ein sehr detailreiches Modell, etwa ein großes Foto mit vielen Farben, kann für STL zu detailreich sein; lade stattdessen 3MF herunter.
 

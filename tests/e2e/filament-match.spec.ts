@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openWithSample } from './helpers/sampleImage';
 import { uploadRectsPng } from './helpers/testImages';
-import { currentSize } from './helpers/workspace';
+import { currentSize, fittedImage } from './helpers/workspace';
 import { downloadedPalette } from './helpers/community';
 
 /** Every supplier palette, as if downloaded from Community palettes: the matcher's catalog. */
@@ -32,10 +32,9 @@ const swatchTitles = (page: Page) =>
 /** RGBA shown on the 2D canvas at image pixel (x, y) of the fitted, unzoomed 40×10 image. */
 async function shownPixel(page: Page, x: number, y: number) {
     const preview = page.getByTestId('canvas-preview');
-    const box = (await preview.boundingBox())!;
-    const scale = Math.min(box.width / 40, box.height / 10);
-    const px = box.x + (box.width - 40 * scale) / 2 + (x + 0.5) * scale;
-    const py = box.y + (box.height - 10 * scale) / 2 + (y + 0.5) * scale;
+    const { box, scale, left, top } = await fittedImage(page, 40, 10);
+    const px = box.x + left + (x + 0.5) * scale;
+    const py = box.y + top + (y + 0.5) * scale;
     return preview.evaluate(
         (el, { px, py }) => {
             const canvas = el.querySelector('canvas')!;
@@ -327,7 +326,10 @@ test('@smoke Closest filaments says how to get suggestions when no supplier pale
         [24, 0, 16, 10, 'rgb(240, 240, 240)'],
     ]);
     await expect(currentSize(page)).toContainText('40 × 10');
-    await page.getByTestId('swatch-grid').getByTitle(/^#c83228 /).click();
+    await page
+        .getByTestId('swatch-grid')
+        .getByTitle(/^#c83228 /)
+        .click();
     await page.getByTestId('swatch-filaments').click();
     const panel = page.getByTestId('filament-match');
     await expect(panel.getByTestId('filament-suggestion')).toHaveCount(0);

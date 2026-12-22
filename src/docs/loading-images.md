@@ -22,8 +22,10 @@ Kromacut starts without an image, and image tools appear once one is loaded. **T
 | Mouse wheel         | Zooms around the pointer. This changes only the view, not image resolution or print size. The buttons in the corner also zoom, and **Fit image in view** shows the whole image again. On touch screens, pinch to zoom. |
 | Left-drag           | Pans when no touch-up tool is active.                                                     |
 | Middle-drag         | Pans even while a touch-up tool is active.                                                |
-| Toggle checkerboard | Shows a pattern behind transparent pixels. The pattern is not part of the image or print. |
-| Image size badge    | Shows pixel dimensions. During cropping, it also shows proposed crop dimensions.          |
+| Toggle checkerboard | Shows a pattern behind transparent pixels. The pattern is not part of the image or print. On by itself for images with transparent parts. |
+| Image size badge    | Shows pixel dimensions and the print size of the visible area at the current **Pixel size**. |
+| Original | Hold to see the image you opened in place of your edits. Appears after the first edit and changes nothing. |
+| Zoom percentage | Opens a menu with 50% to 400%, **Fit** and **Pixel grid**, which draws lines between pixels from 800% zoom. |
 
 The preview uses sharp pixel edges rather than smoothing them. Zoom in to find isolated pixels and narrow details.
 
@@ -35,13 +37,13 @@ _Schematic dimensions illustrate the relationship, not a recommended print size.
 
 ### Crop
 
-Click **Crop**, drag the selection or its corner and edge handles, then choose **Save crop**. **Cancel crop** or **Escape** leaves the image unchanged. Saving keeps the selected rectangle at image-pixel resolution.
+Click **Crop**, choose a shape (**Free**, **1:1**, **4:3**, **16:9** or **3:4**), and drag the selection or its corner and edge handles. The size next to the selection is what you will get. Then choose **Apply crop**. **Cancel** or **Escape** leaves the image unchanged. The crop keeps the selected rectangle at image-pixel resolution.
 
 Crop out unwanted margins before reducing colors so they do not compete with the subject for the palette. Crop is rectangular; use transparency for an irregular background.
 
 ### Resize image
 
-**Scale** runs from **1% to 100%**, default **50%**. **Current** and **After resize** show dimensions before you commit. Click **Apply** to downscale. 100%, or a value that rounds to the same dimensions, does nothing. The reset arrow resets the percentage, not the image.
+**Scale** runs from **1% to 100%** and starts at **100%**, which changes nothing. You can also type a **Width** or **Height** in pixels; the other side follows. The line above **Apply** shows the size before and after. Click **Apply** to downscale. The reset arrow returns to 100%; it does not restore the image.
 
 Choose how pixels are combined. **Smooth**, the default, blends neighboring pixels. It suits photos, but it can introduce blended edge colors and partial transparency, so resize before quantization or reduce colors again afterward. **Sharp** gives each new pixel the most common exact color in the area it covers, so it never adds a color. Use it on images whose colors are already reduced; photos come out more jagged. Kromacut remembers the choice on this device, and both work the same way in every browser. Repeated applications resize the already-resized image: two 50% applications leave 25% of the original width and height. Use Undo to restore detail rather than trying to enlarge it here.
 
@@ -59,7 +61,7 @@ Reducing pixel dimensions reduces processing and geometry workload. Changing Pix
 
 | Tool or field         | How it works                                                                                                 | Effect on the print                                                                                                 |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Brush                 | Drag to paint opaque pixels. Size is a diameter from 1 to 64 image pixels, default 4.                        | Repairs outlines, joins regions, or thickens details. The cursor shows its footprint.                               |
+| Brush                 | Drag to paint opaque pixels. Size is a diameter from 1 to 64 image pixels, default 4. Type the size, or press **[** and **]** to change it. | Repairs outlines, joins regions, or thickens details. The cursor shows its footprint.                               |
 | Eraser                | Uses the same size control but writes fully transparent pixels.                                              | Removes material from the shape, potentially creating holes or disconnecting pieces.                                |
 | Fill                  | Replaces the clicked region matching its exact RGB and alpha. Connections are edge-to-edge, not diagonal.    | Recolors one connected region, not every occurrence of the color. There is no photographic color-tolerance setting. |
 | Pick color from image | Samples a nontransparent source pixel and switches to Brush.                                                 | Reuses a color from the underlying image, not an unbaked adjustment effect.                                         |
@@ -78,7 +80,7 @@ Each changed stroke, fill, or text placement is one image-history step. A 1-pixe
 
 **Border**, next to **Crop** in the preview toolbar, draws a one-color border along the edge of the shape: wherever a colored pixel meets a fully transparent one. It follows irregular outlines and the outlines of holes. Everything beyond the image counts as transparent, so an image without transparency gets a frame.
 
-While Border is open, the image previews the result and nothing changes yet. The check button applies the border as one Undo step and closes the tool; X or **Escape** closes it without changes. Border, Crop, and the touch-up tools are used one at a time.
+While Border is open, the image previews the result and nothing changes yet. **Apply** saves the border as one Undo step and closes the tool; **Cancel** or **Escape** closes it without changes. Border, Crop, and the touch-up tools are used one at a time.
 
 | Setting          | How it works                                                                                                                                                                                                                                                                                                                                                                                   | Effect on the print                                                                                                |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -96,7 +98,7 @@ Border works on the underlying image, not on unbaked adjustments, and treats par
 
 **Round edges**, in the preview toolbar after **Border**, rounds the corners and jagged steps along the edge of the shape: wherever a colored pixel meets a fully transparent one. Everything beyond the image counts as transparent, so an image without transparency gets its four corners rounded, and a shape that touches the image edge rounds where it meets it. The canvas never grows.
 
-While Round edges is open, the image previews the result and nothing changes yet. The check button applies it as one Undo step and closes the tool; X or **Escape** closes it without changes. Round edges, Border, Crop, and the touch-up tools are used one at a time.
+While Round edges is open, the image previews the result and nothing changes yet. **Apply** saves it as one Undo step and closes the tool; **Cancel** or **Escape** closes it without changes. Round edges, Border, Crop, and the touch-up tools are used one at a time.
 
 | Setting            | How it works                                                                                                                                                                                                                                                                               | Effect on the print                                              |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
@@ -115,7 +117,7 @@ There is no automatic subject-selection or AI background-removal control. For a 
 
 ## Undo, download, and clear
 
-**Undo** and **Redo** step through committed image changes such as cropping, resizing, baking adjustments, quantization, dedithering, swatch edits, and touch-ups. They are not a history of every setting or slider movement. A new image edit clears the redo path, and a new image starts a fresh history. Kromacut also keeps a recovery copy of the working image and up to its latest 30 Undo and 30 Redo steps on this device, so they come back after a crash or reload. Very large images keep fewer steps, and private windows keep only the current image. The copy is not a backup and is lost when app or browser data is cleared; download the image if you need to keep it.
+**Undo** and **Redo** step through committed image changes such as cropping, resizing, baking adjustments, quantization, dedithering, swatch edits, and touch-ups. They are not a history of every setting or slider movement. A new image edit clears the redo path, and a new image starts a fresh history. Kromacut also keeps a recovery copy of the working image and up to its latest 30 Undo and 30 Redo steps on this device, so they come back after a crash or reload. Very large images keep fewer steps, and private windows keep only the current image. The copy is not a backup and is lost when app or browser data is cleared; download the image if you need to keep it. The **History** button in the 2D toolbar lists every step by name; choose one to go back or forward to it.
 
 **Download image** saves the underlying working image as PNG at image-pixel resolution. It excludes zoom, checkerboard, crop handles, and text drafts. Apply text and **Apply adjustments** first to include them. Desktop uses a file-save dialog; browser placement follows browser download settings.
 
