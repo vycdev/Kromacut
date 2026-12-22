@@ -81,14 +81,14 @@ test('@smoke swaps of a Manual model are unticked when a rebuild changes only a 
     await swaps.first().click();
     await expect(swaps.first()).toBeChecked();
     // The last color ends the print, so its height changes no swap.
-    const plan = await swaps.evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')));
-    const slider = page.getByRole('slider', { name: /^Layer height for #/ }).last();
+    const plan = page.getByText(/^at layer \d+/);
+    const before = await plan.allTextContents();
+    expect(before.length).toBeGreaterThan(0);
+    const slider = page.getByRole('slider', { name: /^Height of #/ }).last();
     await slider.focus();
     await slider.press('ArrowRight');
     await build3DModel(page);
-    expect(
-        await swaps.evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')))
-    ).toEqual(plan);
+    expect(await plan.allTextContents()).toEqual(before);
     await expect(swaps.first()).not.toBeChecked();
 });
 
