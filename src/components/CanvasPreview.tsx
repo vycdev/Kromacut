@@ -40,8 +40,8 @@ import type { CanvasPreviewHandle } from '../types/workspace';
 import {
     densestWindow,
     dimOtherColors,
-    findColorPixels,
     rgbaToHex,
+    findPixelsOfColors,
     writePixels,
     type PixelWindow,
 } from '../lib/colorMerge';
@@ -1140,7 +1140,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 } else {
                     const key = `${view.from.join(',')}|${adjustmentsSig}`;
                     if (entry.merge?.key !== key) {
-                        const pixels = findColorPixels(raw.data, view.from);
+                        const pixels = findPixelsOfColors(raw.data, view.from);
                         // A zoomed before/after of where the merged color is densest.
                         const side = Math.max(12, Math.min(64, Math.round(Math.min(w, h) / 24)));
                         const win = densestWindow(pixels, w, h, side);

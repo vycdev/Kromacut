@@ -4,7 +4,7 @@
  * workers for dedither, cleanup and shape edges, and the shared functions for the rest.
  */
 import { isAllDefault } from '../lib/applyAdjustments';
-import { mergeColor } from '../lib/colorMerge';
+import { mergeColor, mergeColors } from '../lib/colorMerge';
 import { decodeImage } from '../lib/decodeImage';
 import { cropPixels, pastePixels, type StepDescriptor } from '../lib/historySteps';
 import { createImageEditingClient } from '../lib/imageEditingClient';
@@ -220,6 +220,11 @@ export async function replayHistoryStep(
         case 'remapColor': {
             const data = readCanvasPixels(previous);
             mergeColor(data, op.from, op.to);
+            return encode(data, width, height);
+        }
+        case 'mergeColors': {
+            const data = readCanvasPixels(previous);
+            mergeColors(data, op.from, op.to);
             return encode(data, width, height);
         }
         case 'replaceColors':

@@ -344,7 +344,7 @@ export function useImageEditingActions({
         if (text) recordTextTouchUp(url, text);
         return url;
     };
-    const applyQuantize: Params['quantize'] = async (canvasRef) => {
+    const applyQuantize: Params['quantize'] = async (canvasRef, chosenAlgorithm) => {
         const current = beginProcessingEdit();
         if (!current) return;
         processing.setIsQuantizing(true);
@@ -359,7 +359,7 @@ export function useImageEditingActions({
         processing.setProcessingIndeterminate(false);
         try {
             await nextAnimationFrame();
-            if (current()) await quantize(canvasRef);
+            if (current()) await quantize(canvasRef, chosenAlgorithm);
         } catch (error) {
             console.warn('Quantize failed', error);
             if (current()) alert(failureText(t('app.quantizeFailed'), error, t));

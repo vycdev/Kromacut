@@ -85,6 +85,14 @@ test('every history operation reads back exactly, and damaged ones are refused',
             rule: 'similar',
         },
         { type: 'remapColor', from: [1, 2, 3, 255], to: [4, 5, 6, 128] },
+        {
+            type: 'mergeColors',
+            from: [
+                [1, 2, 3, 255],
+                [0, 0, 0, 0],
+            ],
+            to: [4, 5, 6, 128],
+        },
         { type: 'replaceColors', replacements: { '#112233': '#445566' } },
         // Filament replacements key exact RGBA colors.
         { type: 'replaceColors', replacements: { '#112233ff': '#445566', '#AABBCC': '#ddeeff' } },
@@ -119,6 +127,8 @@ test('every history operation reads back exactly, and damaged ones are refused',
         { type: 'adjust', adjustments: { unknownSlider: 1 } },
         { type: 'threshold', adjustments: {}, boundaries: [1, 2], colors: ['#000000', '#FFFFFF'] },
         { type: 'remapColor', from: [1, 2, 3], to: [4, 5, 6, 7] },
+        { type: 'mergeColors', from: [], to: [4, 5, 6, 7] },
+        { type: 'mergeColors', from: [[1, 2, 3, 4], [5]], to: [4, 5, 6, 7] },
         { type: 'replaceColors', replacements: { red: '#000000' } },
         // Beyond the tools' own ranges.
         { type: 'dedither', adjustments: {}, weight: 4, passes: 11 },

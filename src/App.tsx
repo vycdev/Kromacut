@@ -1226,7 +1226,8 @@ function App(): React.ReactElement | null {
         busy: swatchRemapping || swatchesLoading,
         previewPaused: !!(touchUpTool || shapeEdgeTool),
     });
-    const swatchInspectorBusy = swatchInspector.pickActive || !!swatchInspector.selected;
+    const swatchInspectorBusy =
+        swatchInspector.pickActive || !!swatchInspector.selected || !!swatchInspector.group;
     const resetSwatchInspector = swatchInspector.reset;
     // Touch-up tools and Image colors picking both take left clicks on the canvas: one at a time.
     // So do the shape-edge tools, which also show their own preview on the canvas.
@@ -1544,8 +1545,10 @@ function App(): React.ReactElement | null {
                             </div>
                             {/* Anchor absolute screen-reader labels inside the scroller so they
                                 cannot extend the document below the workspace. */}
+                            {/* No scroll anchoring while over the image colors: their readout comes and
+                                goes below them, and anchoring moved them from under the pointer. */}
                             <div
-                                className={`relative flex-1 overflow-auto p-4 ${previewOnly ? 'hidden' : ''}`}
+                                className={`relative flex-1 overflow-auto p-4 has-[[data-swatch-anchor]:hover]:[overflow-anchor:none] ${previewOnly ? 'hidden' : ''}`}
                                 data-testid="workspace-sidebar"
                                 ref={sidebarRef}
                             >
@@ -1641,7 +1644,10 @@ function App(): React.ReactElement | null {
                                                 }}
                                                 algorithm={algorithm}
                                                 setAlgorithm={setAlgorithm}
-                                                onApply={() => applyQuantize(canvasPreviewRef)}
+                                                onApply={(chosen) =>
+                                                    applyQuantize(canvasPreviewRef, chosen)
+                                                }
+                                                compareImage={imageCanvas}
                                                 disabled={imageToolDisabled}
                                                 applying={isQuantizing}
                                                 checkedPaletteColors={checkedPaletteColors}

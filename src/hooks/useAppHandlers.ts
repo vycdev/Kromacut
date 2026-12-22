@@ -14,7 +14,7 @@ import { openModelInSlicer, type SlicerApp } from '../lib/desktopSlicer';
 import type * as THREE from 'three';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 import { recordHistoryOp } from '../lib/historySteps';
-import { mergeColor, parseRgbaHex, swatchRgba, type Rgba } from '../lib/colorMerge';
+import { mergeColors, parseRgbaHex, swatchRgba, type Rgba } from '../lib/colorMerge';
 import { delay, nextAnimationFrame } from '../lib/yield';
 
 interface UseAppHandlersParams {
@@ -388,8 +388,8 @@ export function useAppHandlers(params: UseAppHandlersParams) {
      * Move every pixel of one swatch color to another, as exact RGBA, as one Undo step. Only that
      * color's pixels change; nothing is requantized, and other pixels keep their alpha.
      */
-    const remapSwatchColor = useCallback(
-        (from: Rgba, to: Rgba): boolean => {
+    const remapSwatchColors = useCallback(
+        (from: readonly Rgba[], to: Rgba): boolean => {
             const preview = canvasPreviewRef.current;
             // One remap at a time, and never while a touch-up is still being saved: taking the
             // lock then would refuse that stroke's own Undo step. The caller keeps its popover
@@ -414,7 +414,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
             onSwatchRemapBusyChange?.(true);
             void (async () => {
                 try {
-                    if (mergeColor(data.data, from, to).length === 0) return;
+                    if (mergeColors(data.data, from, to).length === 0) return;
                     const c = document.createElement('canvas');
                     c.width = data.width;
                     c.height = data.height;
@@ -424,7 +424,13 @@ export function useAppHandlers(params: UseAppHandlersParams) {
                     const outBlob = await canvasToPngBlob(c);
                     if (!outBlob || !current()) return;
                     const url = createHistoryImageUrl(outBlob);
-                    recordHistoryOp(url, imageSrc, { type: 'remapColor', from, to });
+                    recordHistoryOp(
+                        url,
+                        imageSrc,
+                        from.length === 1
+                            ? { type: 'remapColor', from: from[0], to }
+                            : { type: 'mergeColors', from: [...from], to }
+                    );
                     invalidate();
                     setImage(url, true);
                 } catch (err) {
@@ -508,18 +514,21 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         ]
     );
 
-    /** Merge one image color into another color already in the image. */
+    /** Merge image colors into another color already in the image. */
     const onSwatchMerge = useCallback(
-        (from: SwatchEntry, to: SwatchEntry) =>
-            remapSwatchColor(swatchRgba(from.hex, from.a), swatchRgba(to.hex, to.a)),
-        [remapSwatchColor]
+        (from: readonly SwatchEntry[], to: SwatchEntry) =>
+            remapSwatchColors(
+                from.map((s) => swatchRgba(s.hex, s.a)),
+                swatchRgba(to.hex, to.a)
+            ),
+        [remapSwatchColors]
     );
 
     /** Recolor: replace one image color with any RGBA color ("#rrggbb" or "#rrggbbaa"). */
     const onSwatchApply = useCallback(
         (original: SwatchEntry, newHex: string) =>
-            remapSwatchColor(swatchRgba(original.hex, original.a), parseRgbaHex(newHex)),
-        [remapSwatchColor]
+            remapSwatchColors([swatchRgba(original.hex, original.a)], parseRgbaHex(newHex)),
+        [remapSwatchColors]
     );
 
     return {

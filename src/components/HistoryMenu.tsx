@@ -49,6 +49,7 @@ const ICONS: Record<HistoryStepKind, LucideIcon> = {
     dedither: Droplets,
     narrowMerge: Merge,
     remapColor: SwatchBook,
+    mergeColors: Merge,
     replaceColors: SwatchBook,
     cleanEdges: WandSparkles,
     mergeSmallColors: Merge,

@@ -64,6 +64,8 @@ export type HistoryOp =
       }
     /** Swatch merge or recolor: every pixel of one exact color becomes another. */
     | { type: 'remapColor'; from: Rgba; to: Rgba }
+    /** Several exact colors merged into one. */
+    | { type: 'mergeColors'; from: Rgba[]; to: Rgba }
     /** Filament color replacements, exact hex to hex. */
     | { type: 'replaceColors'; replacements: Record<string, string> }
     | { type: 'cleanEdges' }
@@ -280,6 +282,19 @@ export function readHistoryOp(value: unknown): HistoryOp | null {
             return {
                 type: 'remapColor',
                 from: from as unknown as Rgba,
+                to: to as unknown as Rgba,
+            };
+        }
+        case 'mergeColors': {
+            if (!Array.isArray(op.from) || op.from.length === 0 || op.from.length > 4096) {
+                return null;
+            }
+            const from = op.from.map((color) => bytes(color, 4));
+            const to = bytes(op.to, 4);
+            if (!to || from.includes(null)) return null;
+            return {
+                type: 'mergeColors',
+                from: from as unknown as Rgba[],
                 to: to as unknown as Rgba,
             };
         }

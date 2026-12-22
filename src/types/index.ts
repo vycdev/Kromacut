@@ -138,7 +138,7 @@ export interface CanvasToolPreview {
  */
 export type SwatchCanvasView =
     | { kind: 'dim'; color: Rgba }
-    | { kind: 'merge'; from: Rgba; to: Rgba; caption: string };
+    | { kind: 'merge'; from: Rgba[]; to: Rgba; caption: string };
 
 /** While set, a left click on the 2D canvas reports the clicked pixel's color instead of panning. */
 export interface SwatchCanvasPick {

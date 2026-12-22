@@ -5,6 +5,7 @@ import { Check, Loader, SlidersHorizontal } from 'lucide-react';
 import {
     MAX_THRESHOLD_COLORS,
     MIN_THRESHOLD_COLORS,
+    brightnessHistogram,
     evenThresholds,
     resizeBandColors,
     seedThresholdColors,
@@ -187,6 +188,56 @@ function BandColorField({
     );
 }
 
+/**
+ * The image's brightness curve on the slider's own scale, with a line at each boundary. A pixel
+ * on a boundary joins the brighter band, so the column of brightness n starts at position n.
+ */
+function BrightnessCurve({
+    source,
+    boundaries,
+}: {
+    source: HTMLCanvasElement | null;
+    boundaries: readonly number[];
+}) {
+    const path = useMemo(() => {
+        const context = source?.getContext('2d');
+        if (!source || !context) return '';
+        const counts = brightnessHistogram(
+            context.getImageData(0, 0, source.width, source.height).data
+        );
+        // Square roots keep small peaks visible next to one large background color.
+        const top = Math.sqrt(counts.reduce((max, count) => Math.max(max, count), 1));
+        const columns = Array.from(counts, (count) => {
+            const y = Math.round((1 - Math.sqrt(count) / top) * 1000) / 1000;
+            return `V${y}h1`;
+        });
+        return `M0 1${columns.join('')}V1Z`;
+    }, [source]);
+    return (
+        <svg
+            aria-hidden
+            data-testid="threshold-curve"
+            viewBox="1 0 254 1"
+            preserveAspectRatio="none"
+            className="absolute inset-x-2.5 bottom-full h-12 w-[calc(100%-1.25rem)] overflow-visible pb-0.5"
+        >
+            {/* Takes clicks above the curve too: the slider moves the nearest triangle. */}
+            <rect width="256" height="1" fill="transparent" />
+            <path d={path} className="fill-muted-foreground/50" />
+            {boundaries.map((value, i) => (
+                <line
+                    key={i}
+                    x1={value}
+                    x2={value}
+                    y2="1"
+                    vectorEffect="non-scaling-stroke"
+                    className="stroke-foreground/60"
+                />
+            ))}
+        </svg>
+    );
+}
+
 export default function ThresholdPanel({
     open,
     onOpenChange,
@@ -329,7 +380,7 @@ export default function ThresholdPanel({
                                     {t('threshold.original')}
                                 </Label>
                             </div>
-                            <div className="mt-6 px-3 pb-9">
+                            <div className="mt-15 px-3 pb-9">
                                 <Slider.Root
                                     min={1}
                                     max={255}
@@ -340,6 +391,10 @@ export default function ThresholdPanel({
                                     data-testid="threshold-slider"
                                     className="relative flex h-10 w-full touch-none select-none items-center"
                                 >
+                                    <BrightnessCurve
+                                        source={session.source}
+                                        boundaries={boundaries}
+                                    />
                                     {/* Radix keeps each thumb inside the track. The first and last
                                         bands extend half a thumb beyond the range of its center. */}
                                     <span
