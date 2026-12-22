@@ -1,15 +1,18 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 
 import {
     clampRoundEdgesRadius,
     DEFAULT_ROUND_EDGES_PREFS,
-    distanceTransform,
+    nearestSites,
     parseRoundEdgesPrefs,
     roundEdges,
     type RoundEdgesOptions,
 } from '../src/lib/roundEdges.ts';
+import { squaredDistance } from '../src/lib/distanceTransform.ts';
 import { runShapeEdgesJob, type ShapeEdgesJobResponse } from '../src/lib/shapeEdgesJob.ts';
+import { randomShape, seededRandom } from './helpers/randomShapes.ts';
 
 const RED = [214, 69, 65, 255];
 const BLUE = [52, 101, 164, 255];
@@ -56,34 +59,69 @@ function changed(before: Uint8ClampedArray, after: Uint8ClampedArray, width: num
     return out;
 }
 
-test('distance transform matches brute force, with nearest sites', () => {
-    let seed = 7;
-    const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+test('distances and nearest sites match brute force', () => {
+    const random = seededRandom(7);
     for (let t = 0; t < 150; t++) {
-        const w = 1 + Math.floor(random() * 13);
-        const h = 1 + Math.floor(random() * 13);
-        const site = new Uint8Array(w * h).map(() => (random() < 0.15 ? 1 : 0));
-        const { dist2, feature } = distanceTransform(site, w, h, true);
+        const w = 1 + random.below(13);
+        const h = 1 + random.below(13);
+        const site = new Uint8Array(w * h).map(() => (random.next() < 0.15 ? 1 : 0));
+        const cap = 1 + random.below(90);
+        const dist2 = squaredDistance(site, w, h, cap);
+        const nearest = nearestSites(site, w);
         for (let p = 0; p < w * h; p++) {
-            let best = 1 << 30;
-            for (let q = 0; q < w * h; q++) {
-                if (!site[q]) continue;
-                const dx = (p % w) - (q % w);
-                const dy = Math.floor(p / w) - Math.floor(q / w);
-                best = Math.min(best, dx * dx + dy * dy);
+            let best = Infinity;
+            let bestSite = -1;
+            // Column by column from the top, so ties keep the leftmost site, then the one above.
+            for (let x = 0; x < w; x++) {
+                for (let y = 0; y < h; y++) {
+                    if (!site[y * w + x]) continue;
+                    const d2 = (x - (p % w)) ** 2 + (y - Math.floor(p / w)) ** 2;
+                    if (d2 >= best) continue;
+                    best = d2;
+                    bestSite = y * w + x;
+                }
             }
-            assert.equal(dist2[p], best);
-            if (best === 1 << 30) {
-                assert.equal(feature![p], -1);
-                continue;
-            }
-            const q = feature![p];
-            assert.equal(site[q], 1);
-            const dx = (p % w) - (q % w);
-            const dy = Math.floor(p / w) - Math.floor(q / w);
-            assert.equal(dx * dx + dy * dy, best);
+            assert.equal(dist2[p], Math.min(best, cap));
+            assert.equal(nearest(p), bestSite);
         }
     }
+});
+
+test('nearest sites stay exact on rows whose sites are far away or missing', () => {
+    // Looked up from end to end, each row searches enough columns to be solved at once.
+    const w = 90;
+    const h = 7;
+    for (const sites of [[], [4], [3 * w + 89], [2, 6 * w + 2, 80, 5 * w + 41]]) {
+        const site = new Uint8Array(w * h);
+        for (const s of sites) site[s] = 1;
+        const nearest = nearestSites(site, w);
+        // Leftmost first, then from the top, as ties go.
+        sites.sort((a, b) => (a % w) - (b % w) || a - b);
+        for (let p = 0; p < w * h; p++) {
+            const d2 = (s: number) =>
+                ((s % w) - (p % w)) ** 2 + (Math.floor(s / w) - Math.floor(p / w)) ** 2;
+            const best = Math.min(...sites.map(d2));
+            assert.equal(nearest(p), sites.find((s) => d2(s) === best) ?? -1, `pixel ${p}`);
+        }
+    }
+});
+
+test('random shapes round to the pinned result, with any settings', () => {
+    // Taken from the first version of the tool, before its passes were made faster.
+    const random = seededRandom(68);
+    const hash = createHash('sha256');
+    for (let i = 0; i < 600; i++) {
+        const { width, height, data } = randomShape(random, 60);
+        const { removed, added } = roundEdges(data, width, height, {
+            radius: random.next() < 0.6 ? random.below(9) : random.below(65),
+            fillInner: random.next() < 0.7,
+            holes: random.next() < 0.6,
+            protectThin: random.next() < 0.8,
+        });
+        hash.update(data);
+        hash.update(`${removed},${added};`);
+    }
+    assert.equal(hash.digest('hex').slice(0, 16), 'fb0f892a3dcbe3d4');
 });
 
 test('a square gets four equal rounded corners and keeps its straight sides', () => {

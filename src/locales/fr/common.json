@@ -52,7 +52,7 @@
     "slicerForget": "Oublier",
     "experimental": "Expérimental",
     "wasm": "Accélération WebAssembly",
-    "wasmDescription": "Exécute le détramage et la réduction des couleurs (Appliquer dans « Réduire les couleurs ») avec des noyaux WebAssembly plus rapides. Les résultats sont identiques ; s’ils ne peuvent pas être chargés, la version standard s’exécute.",
+    "wasmDescription": "Exécute le détramage, la réduction des couleurs (Appliquer dans « Réduire les couleurs ») et « Nettoyer les couleurs » avec des noyaux WebAssembly plus rapides. Les résultats sont identiques ; s’ils ne peuvent pas être chargés, la version standard s’exécute.",
     "wasmEnable": "Activer l’accélération WebAssembly expérimentale"
   },
   "diagnostics": {

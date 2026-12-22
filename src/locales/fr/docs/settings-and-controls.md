@@ -54,7 +54,7 @@ Des touches seules fonctionnent aussi en 2D : **B** pour Pinceau, **E** pour Gom
 
 ## Accélération WebAssembly expérimentale
 
-L’option **Accélération WebAssembly** des paramètres exécute le **Détramage**, ainsi que la réduction des couleurs derrière **Appliquer** dans **Réduire les couleurs**, avec des versions WebAssembly plus rapides des mêmes étapes. C’est la réduction des couleurs qui gagne le plus sur les grandes photos. L’option est désactivée par défaut. Le résultat est identique pixel par pixel : vous pouvez donc l’activer ou la désactiver à tout moment. Si la version WebAssembly ne peut pas être chargée ou exécutée, la version standard prend le relais et l’étape se termine quand même. Les autres outils ne sont pas encore concernés.
+L’option **Accélération WebAssembly** des paramètres exécute le **Détramage**, ainsi que la réduction des couleurs derrière **Appliquer** dans **Réduire les couleurs**, avec des versions WebAssembly plus rapides des mêmes étapes. Elle exécute aussi **Nettoyer les bords** et **Fusionner les petites couleurs** sur les images d’environ 512 × 512 pixels et plus. C’est la réduction des couleurs qui gagne le plus sur les grandes photos. L’option est activée par défaut. Le résultat est identique pixel par pixel : vous pouvez donc l’activer ou la désactiver à tout moment. Si la version WebAssembly ne peut pas être chargée ou exécutée, la version standard prend le relais et l’étape se termine quand même. Les autres outils ne sont pas encore concernés.
 
 ## Paramètres d’impression enregistrés
 
