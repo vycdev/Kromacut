@@ -67,12 +67,15 @@ export default function ModelSpotTip({
         pane.addEventListener('pointerdown', hide);
         pane.addEventListener('pointerleave', hide);
         pane.addEventListener('wheel', hide, { passive: true });
+        // The view keys move the model from under a mouse that stays put.
+        window.addEventListener('keydown', hide);
         return () => {
             hide();
             pane.removeEventListener('pointermove', move);
             pane.removeEventListener('pointerdown', hide);
             pane.removeEventListener('pointerleave', hide);
             pane.removeEventListener('wheel', hide);
+            window.removeEventListener('keydown', hide);
         };
     }, [paneRef, pickSpot]);
 

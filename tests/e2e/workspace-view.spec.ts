@@ -239,6 +239,14 @@ test('@smoke the 3D view jumps, steps, enlarges the image, saves a picture and f
     await expect(layer).toHaveText(before);
     await expect(page.getByTestId('layer-preview-swap').first()).toBeVisible();
 
+    // Resting the mouse on the print names the spot, until a key turns the view.
+    const model = (await page.locator('#preview-pane-model canvas').first().boundingBox())!;
+    const spot = page.getByTestId('model-spot');
+    await page.mouse.move(model.x + model.width / 2, model.y + model.height * 0.45, { steps: 3 });
+    await expect(spot).toContainText(/Layer \d+ of \d+/);
+    await page.keyboard.press('1');
+    await expect(spot).toHaveCount(0);
+
     // One layer at a time: both handles stay around the layer the arrows step through.
     const range = () =>
         page
