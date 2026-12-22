@@ -4,6 +4,7 @@ import LanguageSetting from './LanguageSetting';
 import { ShortcutsMenu } from './ShortcutsMenu';
 import SettingsDialog, { SECTION_START } from './SettingsDialog';
 import { Button } from '@/components/ui/button';
+import { DeleteDataDialog, YourDataSetting } from './YourData';
 import { SEGMENT_GROUP, segmentClass } from '@/components/ui/segmented';
 import {
     AlertCircle,
@@ -69,6 +70,8 @@ interface SlicerSetting {
 
 interface Props {
     modeTabs: React.ReactNode;
+    /** Saves the open project before its data is deleted; undefined while it can't be saved. */
+    saveProject?: () => Promise<boolean>;
     /** The project title and its menu; hidden while the guides are open. */
     project?: React.ReactNode;
     notifications: { enabled: boolean; change: (enabled: boolean) => void };
@@ -249,6 +252,7 @@ function ProjectFolderSection({ folder, problem, choose, forget }: ProjectFolder
 
 export const Header: React.FC<Props> = ({
     modeTabs,
+    saveProject,
     project,
     docsOpen,
     onBackToApp,
@@ -261,6 +265,7 @@ export const Header: React.FC<Props> = ({
     const { t, i18n } = useTranslation('common');
     const [themeMode, setTheme] = useThemeMode();
     const [settingsOpen, setSettingsOpen] = React.useState(false);
+    const [deletingData, setDeletingData] = React.useState(false);
     const isDesktopApp = isDesktopUpdateSupported();
     const [checkOnStartup, setStartupUpdateChecks] = useStoredToggle(
         getUpdateCheckOnStartup,
@@ -649,6 +654,15 @@ export const Header: React.FC<Props> = ({
                             </section>
                         )}
 
+                        <YourDataSetting
+                            onDelete={() => {
+                                // The dialog returns focus here once it closes.
+                                settingsButtonRef.current?.focus();
+                                setSettingsOpen(false);
+                                setDeletingData(true);
+                            }}
+                        />
+
                         {isDesktopApp && (
                             <section
                                 data-section="advanced"
@@ -949,6 +963,12 @@ export const Header: React.FC<Props> = ({
                         </div>
                     </SettingsDialog>
                 </div>
+            )}
+            {deletingData && (
+                <DeleteDataDialog
+                    saveProject={saveProject}
+                    onClose={() => setDeletingData(false)}
+                />
             )}
         </header>
     );

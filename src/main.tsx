@@ -10,9 +10,13 @@ import LandingPage from './components/LandingPage.tsx';
 import { QuickTips } from './components/QuickTips.tsx';
 import NotFoundPage from './components/NotFoundPage.tsx';
 import { AppErrorBoundary } from './components/AppErrorBoundary.tsx';
+import { finishRequestedDeletion } from './lib/storedData';
 import { applyThemeMode, getStoredThemeMode } from './lib/theme';
 import { applyAppSeo, applyHomeSeo } from './lib/seo';
 import { hasLaunched, selectRoute, shouldRedirectHomeToApp } from './lib/routes';
+
+// A deletion asked for in Settings ends here, before anything reads what is stored.
+const deletion = finishRequestedDeletion();
 
 // Apply the saved theme preference before React paints.
 applyThemeMode(getStoredThemeMode());
@@ -46,7 +50,7 @@ function syncEntrySeo() {
     else if (currentRoute === 'app') applyAppSeo();
 }
 
-void initializeAppLanguage().then(() => {
+void Promise.all([initializeAppLanguage(), deletion]).then(() => {
     syncEntrySeo();
     subscribeToLanguagePreference();
     i18n.on('languageChanged', syncEntrySeo);

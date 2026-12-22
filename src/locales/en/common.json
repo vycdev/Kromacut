@@ -69,6 +69,21 @@
         "wasmDescription": "Runs Dedither, color reduction (Apply in Reduce colors) and Clean up colors with faster WebAssembly kernels. Results are identical; if they cannot load, the standard version runs.",
         "wasmEnable": "Enable experimental WebAssembly acceleration"
     },
+    "yourData": {
+        "title": "Your data",
+        "size": "{{size}} on this device",
+        "delete": "Delete…",
+        "confirmTitle": "Delete all Kromacut data?",
+        "confirmDescription": "Kromacut then starts again as if new. This can't be undone. Close other Kromacut tabs first.",
+        "image": "Open image and its undo steps",
+        "profiles": "Filament profiles ({{number}})",
+        "palettes": "Custom palettes ({{number}})",
+        "settings": "All settings and the current filaments",
+        "save": "Save…",
+        "filesStay": "Files you saved or exported stay.",
+        "confirm": "Delete all",
+        "deleteFailed": "Could not delete the data. Close other Kromacut tabs and try again."
+    },
     "diagnostics": {
         "title": "Diagnostics",
         "description": "Capture reproducible Auto-paint decisions for investigation.",

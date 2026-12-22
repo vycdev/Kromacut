@@ -70,6 +70,8 @@ Remembered settings are local to the current browser/site or desktop app. They a
 
 Filament profiles, with their calibration and appearance evidence, are kept in the browser's larger IndexedDB storage rather than the few megabytes of ordinary site storage. Profiles saved by earlier versions move there automatically the first time this version opens, unchanged. If IndexedDB is unavailable, as in some private windows, profiles stay in ordinary site storage, where very large calibration sets can fail to save. The recovery copy of the working image is kept in IndexedDB too; see [Undo, download, and clear](loading-images#undo-download-and-clear).
 
+**Your data** in Settings shows about how much Kromacut stores in this browser or desktop app. **Delete…** removes all of it: the open image with its undo steps, filament profiles with their calibration, custom palettes, the current filaments, and every setting. You can save the project, profiles, and palettes to files first, and import them again later. Close other Kromacut tabs before you delete, because an open tab can save its work again. Files you saved or exported stay, and so do the desktop app's slicer choice and diagnostics files.
+
 ## Saved Auto-paint state
 
 Auto-paint settings are preserved across sessions, including:

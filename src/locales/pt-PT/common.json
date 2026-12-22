@@ -69,6 +69,21 @@
     "wasmDescription": "Executa «Remover pontilhamento», a redução de cores (Aplicar em «Reduzir cores») e «Limpar cores» com núcleos WebAssembly mais rápidos. Os resultados são idênticos; se não for possível carregá-los, é usada a versão normal.",
     "wasmEnable": "Ativar a aceleração WebAssembly experimental"
   },
+  "yourData": {
+    "title": "Os seus dados",
+    "size": "{{size}} neste dispositivo",
+    "delete": "Eliminar…",
+    "confirmTitle": "Eliminar todos os dados do Kromacut?",
+    "confirmDescription": "O Kromacut recomeça depois como novo. Não é possível anular. Feche primeiro os outros separadores do Kromacut.",
+    "image": "Imagem aberta e os seus passos de anular",
+    "profiles": "Perfis de filamentos ({{number}})",
+    "palettes": "Paletas personalizadas ({{number}})",
+    "settings": "Todas as definições e os filamentos atuais",
+    "save": "Guardar…",
+    "filesStay": "Os ficheiros guardados ou exportados mantêm-se.",
+    "confirm": "Eliminar tudo",
+    "deleteFailed": "Não foi possível eliminar os dados. Feche os outros separadores do Kromacut e tente novamente."
+  },
   "diagnostics": {
     "title": "Diagnóstico",
     "description": "Registe as decisões reproduzíveis da pintura automática para análise.",

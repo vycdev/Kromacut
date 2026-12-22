@@ -69,6 +69,21 @@
     "wasmDescription": "Führt „Raster glätten“, die Farbreduktion („Anwenden“ unter „Farben reduzieren“) und „Farben bereinigen“ mit schnelleren WebAssembly-Kernen aus. Die Ergebnisse sind identisch; lassen sie sich nicht laden, läuft die Standardversion.",
     "wasmEnable": "Experimentelle WebAssembly-Beschleunigung aktivieren"
   },
+  "yourData": {
+    "title": "Deine Daten",
+    "size": "{{size}} auf diesem Gerät",
+    "delete": "Löschen…",
+    "confirmTitle": "Alle Kromacut-Daten löschen?",
+    "confirmDescription": "Kromacut startet danach wie neu. Das lässt sich nicht rückgängig machen. Schließe zuerst andere Kromacut-Tabs.",
+    "image": "Geöffnetes Bild und seine Rückgängig-Schritte",
+    "profiles": "Filamentprofile ({{number}})",
+    "palettes": "Eigene Paletten ({{number}})",
+    "settings": "Alle Einstellungen und die aktuellen Filamente",
+    "save": "Speichern…",
+    "filesStay": "Gespeicherte und exportierte Dateien bleiben erhalten.",
+    "confirm": "Alles löschen",
+    "deleteFailed": "Die Daten konnten nicht gelöscht werden. Schließe andere Kromacut-Tabs und versuche es erneut."
+  },
   "diagnostics": {
     "title": "Diagnose",
     "description": "Reproduzierbare Entscheidungen der Autofärbung zur Untersuchung aufzeichnen.",
