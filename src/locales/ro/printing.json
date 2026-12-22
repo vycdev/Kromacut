@@ -287,8 +287,6 @@
     "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
     "swapLayer": "Stratul de schimbare {{layer}}",
     "height": "Înălțime: {{height}} mm",
-    "startSegment": "Început: {{color}} ({{height}} mm)",
-    "swapSegment": "Schimbare la stratul {{layer}}: {{color}} ({{height}} mm)",
     "topHeight": "Vârf ({{height}})",
     "previewUnavailable": "Previzualizarea 3D nu este disponibilă",
     "webglUnavailable": "Acest browser nu a putut porni WebGL. Activează accelerarea hardware sau încearcă alt browser.",

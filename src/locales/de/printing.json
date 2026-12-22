@@ -263,8 +263,6 @@
     "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
     "swapLayer": "Wechselschicht {{layer}}",
     "height": "Höhe: {{height}} mm",
-    "startSegment": "Start: {{color}} ({{height}} mm)",
-    "swapSegment": "Wechsel bei Schicht {{layer}}: {{color}} ({{height}} mm)",
     "topHeight": "Oberkante ({{height}})",
     "previewUnavailable": "3D-Vorschau nicht verfügbar",
     "webglUnavailable": "Dieser Browser konnte WebGL nicht starten. Schalte die Hardwarebeschleunigung ein oder probiere einen anderen Browser.",

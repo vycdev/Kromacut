@@ -151,6 +151,7 @@ test('@smoke Layer preview plays the print, and the 2D image can be hidden', asy
     const shown = async () => Number((await layer.innerText()).match(label)![1]);
     expect(total).toBeGreaterThan(2);
     expect(await shown()).toBe(total);
+    await expect(page.getByTestId('layer-preview-filament')).toHaveText('White');
 
     await play.click();
     await expect(play).toHaveAccessibleName('Pause');

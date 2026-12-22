@@ -15,3 +15,20 @@ export function suggestedFilamentName(color: string): string {
 export function filamentDisplayName(filament: Pick<Filament, 'name' | 'color'>): string {
     return filament.name?.trim() || suggestedFilamentName(filament.color);
 }
+
+/**
+ * The name of the filament printing `color`, for a build that knows only colors. Filaments that
+ * share a color under different names get the plain color name, and so do Manual mode's colors.
+ */
+export function filamentNameForColor(
+    color: string,
+    filaments: ReadonlyArray<Pick<Filament, 'name' | 'color'>> = []
+): string {
+    const key = color.toLowerCase();
+    const names = new Set(
+        filaments
+            .filter((filament) => filament.color.toLowerCase() === key)
+            .map((filament) => filamentDisplayName(filament))
+    );
+    return names.size === 1 ? [...names][0] : suggestedFilamentName(color);
+}

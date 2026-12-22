@@ -287,8 +287,6 @@
     "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
     "swapLayer": "Cambio en la capa {{layer}}",
     "height": "Altura: {{height}} mm",
-    "startSegment": "Inicio: {{color}} ({{height}} mm)",
-    "swapSegment": "Cambio en la capa {{layer}}: {{color}} ({{height}} mm)",
     "topHeight": "Parte superior ({{height}})",
     "previewUnavailable": "Vista previa 3D no disponible",
     "webglUnavailable": "Este navegador no pudo iniciar WebGL. Activa la aceleración por hardware o prueba otro navegador.",

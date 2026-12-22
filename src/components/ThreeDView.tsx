@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import * as SliderPrimitive from '@radix-ui/react-slider';
 import { useThreeScene } from '../hooks/useThreeScene';
 import { normalizeHexColor as normalizeHexColorValue } from '../lib/colorUtils';
+import { filamentNameForColor } from '../lib/filamentNames';
 import {
     exportObjectTo3MFBlob,
     KROMACUT_BUILD_EXPORT_MESHES,
@@ -66,6 +67,7 @@ import {
     syncPreviewWireframeOverlayVisibility as syncPreviewWireframeVisibility,
 } from '../lib/previewWireframe';
 import type {
+    Filament,
     MultiHeadRoutingPlan,
     PreviewColorMode,
     PreviewRenderMode,
@@ -110,6 +112,8 @@ interface ThreeDViewProps {
     colorOrder: number[]; // ordering (indices into swatches)
     swatches: { hex: string; a: number }[]; // filtered (non-transparent) swatches in original order
     filamentSwatches?: { hex: string; a: number }[]; // physical filament colors for preview/export overlays
+    /** The built model's Auto-paint filaments, whose names the layer bar shows. */
+    filaments?: Filament[];
     pixelSize?: number; // mm per pixel horizontally (X & Z). Default 0.01 => 100px = 1mm
     heightScale?: number; // vertical exaggeration (1 = real scale)
     rebuildSignal?: number;
@@ -420,6 +424,7 @@ export default function ThreeDView({
     colorOrder,
     swatches,
     filamentSwatches,
+    filaments,
     pixelSize = 0.01,
     heightScale = 1,
     rebuildSignal = 0,
@@ -1578,8 +1583,12 @@ export default function ThreeDView({
                                                 style={{ backgroundColor: topSegment.color }}
                                                 aria-hidden
                                             />
-                                            <span className="font-normal text-muted-foreground max-[430px]:sr-only">
-                                                {topSegment.color.toLowerCase()}
+                                            <span
+                                                className="min-w-0 shrink-[999] truncate font-normal text-muted-foreground"
+                                                title={topSegment.color.toLowerCase()}
+                                                data-testid="layer-preview-filament"
+                                            >
+                                                {filamentNameForColor(topSegment.color, filaments)}
                                             </span>
                                         </>
                                     )}
@@ -1610,14 +1619,22 @@ export default function ThreeDView({
                                                 ),
                                             })}
                                         </div>
-                                        <div className="mt-1 flex items-center gap-1.5 font-mono text-[11px] font-semibold">
+                                        <div className="mt-1 flex items-center gap-1.5 text-[11px] font-semibold">
                                             <span
-                                                className="h-2.5 w-2.5 rounded-full border border-border/70 shadow-sm"
+                                                className="h-2.5 w-2.5 shrink-0 rounded-full border border-border/70 shadow-sm"
                                                 style={{
                                                     backgroundColor: hoveredSegment.segment.color,
                                                 }}
                                             />
-                                            <span>{hoveredSegment.segment.color}</span>
+                                            <span className="max-w-40 truncate">
+                                                {filamentNameForColor(
+                                                    hoveredSegment.segment.color,
+                                                    filaments
+                                                )}
+                                            </span>
+                                            <span className="font-mono font-normal text-muted-foreground">
+                                                {hoveredSegment.segment.color.toLowerCase()}
+                                            </span>
                                         </div>
                                         <div className="absolute left-1/2 top-full h-2 w-2 -translate-x-1/2 -translate-y-1/2 rotate-45 border-b border-r border-border/70 bg-popover" />
                                     </div>
@@ -1683,24 +1700,6 @@ export default function ThreeDView({
                                                                           opacity: 0.45,
                                                                       }),
                                                             }}
-                                                            title={
-                                                                active
-                                                                    ? undefined
-                                                                    : t(
-                                                                          segment.isBase
-                                                                              ? 'threeDView.startSegment'
-                                                                              : 'threeDView.swapSegment',
-                                                                          {
-                                                                              layer: segment.transitionLayer,
-                                                                              color: segment.color,
-                                                                              height: formatFixed(
-                                                                                  segment.startHeight,
-                                                                                  2,
-                                                                                  i18n.resolvedLanguage
-                                                                              ),
-                                                                          }
-                                                                      )
-                                                            }
                                                             onPointerEnter={
                                                                 active
                                                                     ? undefined
