@@ -53,6 +53,11 @@ test('@smoke Image colors sort by share or hue, switch to a list, and remember b
         .toEqual(['#0000ff', '#00ff00', '#ffffff', '#ff0000']);
     await expect(list.getByRole('button').first()).toContainText('30%');
     await expect(list.getByRole('button').last()).toContainText('50%');
+    // Bars are as long as the percentages say: 30% is three fifths of 50%.
+    const bars = await list
+        .locator('.bg-primary')
+        .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
+    expect(bars[0] / bars[3]).toBeCloseTo(0.6, 2);
 
     // Both choices survive a reload, for the next image too.
     await page.reload();
