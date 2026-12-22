@@ -211,6 +211,10 @@ test('filaments of one color each keep their settings, or none where they share 
     // An id can end in another one.
     const acme = { ...pla, id: 'acme:pla', slicer: { nozzleTemp: 215 } };
     assert.deepEqual(slicerSettingsForSlots(slots, [pla, petg, acme]), [petg.slicer, acme.slicer]);
+    // Uniform Flat Paint keys hold a color, which is not the filament that has it as its id.
+    const flat = [{ color: 'FF0000', materialKey: 'flat-paint:filament:#FF0000' }];
+    const trap = { ...blue, id: '#FF0000', slicer: { nozzleTemp: 260 } };
+    assert.deepEqual(slicerSettingsForSlots(flat, [trap, pla]), [pla.slicer]);
     const shared = [{ color: 'FF0000' }, { color: '0000FF' }, { color: undefined }];
     assert.deepEqual(slicerSettingsForSlots(shared, [pla, petg, blue]), Array(3).fill(undefined));
     assert.deepEqual(slicerSettingsForSlots(shared, [pla, { ...pla, id: 'same' }])[0], pla.slicer);

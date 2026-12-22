@@ -29,6 +29,7 @@ import { estimateHidingDistanceFromColor } from '../lib/colorUtils';
 import { filamentDisplayName } from '../lib/filamentNames';
 import { deduplicateName } from '../lib/nameUtils';
 import { messageCode } from '../lib/messageCode.ts';
+import { randomUuid } from '../lib/uuid.ts';
 import { saveBlobToFile } from './saveBlobToFile';
 
 const NEW_FILAMENT_COLOR = '#808080';
@@ -90,13 +91,11 @@ export function useFilamentLibrary({
     );
 
     useEffect(() => {
-        // An opened project can be older than the library, so it never changes an entry's settings.
+        // Only an import gives an entry settings. A project, or a profile a newer build saved, can
+        // still hold the ones an entry had before they were cleared.
         const next = withFilaments(
-            withFilaments(
-                libraryRef.current,
-                profiles.map((profile) => profile.filaments)
-            ),
-            [filaments],
+            libraryRef.current,
+            [...profiles.map((profile) => profile.filaments), filaments],
             false
         );
         if (next !== libraryRef.current) {
@@ -174,10 +173,7 @@ export function useFilamentLibrary({
                 (other) =>
                     sameFilament(other, filament) && !working.some(({ id }) => id === other.id)
             );
-            setFilaments([
-                ...working,
-                saved ? { ...saved } : { ...filament, id: crypto.randomUUID() },
-            ]);
+            setFilaments([...working, saved ? { ...saved } : { ...filament, id: randomUuid() }]);
         },
         [setFilaments]
     );
@@ -200,7 +196,7 @@ export function useFilamentLibrary({
             existing && !lists.flat().some((filament) => sameFilament(filament, existing))
                 ? existing
                 : null;
-        const entry: LibraryFilament = reused ?? { id: crypto.randomUUID(), ...gray };
+        const entry: LibraryFilament = reused ?? { id: randomUuid(), ...gray };
         if (existing && !reused) {
             entry.name = deduplicateName(
                 filamentDisplayName(gray),
@@ -219,7 +215,7 @@ export function useFilamentLibrary({
             if (!source) return null;
             const copy: LibraryFilament = {
                 ...source,
-                id: crypto.randomUUID(),
+                id: randomUuid(),
                 name: deduplicateName(
                     `${filamentDisplayName(source)} (copy)`,
                     libraryRef.current.map(filamentDisplayName)

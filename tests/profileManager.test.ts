@@ -64,6 +64,7 @@ test('OS-opened profile duplicates resolve to the saved item while preserving im
     assert.equal(result.imported.length, 0);
     assert.equal(result.resolved[0], saved);
     assert.equal(result.profiles.length, 1);
+    assert.deepEqual(result.accepted[0].filaments, duplicate.filaments);
     const overwritten = importProfiles([saved], [{ ...saved, name: 'Updated profile' }]);
     assert.equal(overwritten.resolved[0], overwritten.imported[0]);
     assert.equal(overwritten.resolved[0].name, 'Updated profile');

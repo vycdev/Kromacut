@@ -585,8 +585,8 @@ export function importableFilaments(incoming: readonly AutoPaintProfile[]): Fila
 
 export interface ImportResult extends ImportSummary<AutoPaintProfile> {
     profiles: AutoPaintProfile[];
-    /** Accepted profiles not added because a saved one has the same content. */
-    duplicates: AutoPaintProfile[];
+    /** Every usable profile in file order, also those skipped because a saved one is the same. */
+    accepted: AutoPaintProfile[];
 }
 
 /**
@@ -605,7 +605,7 @@ export function importProfiles(
 ): ImportResult {
     const result: ImportResult = {
         profiles: [...existing],
-        duplicates: [],
+        accepted: [],
         imported: [],
         resolved: [],
         skipped: [],
@@ -696,7 +696,7 @@ export function importProfiles(
                 // Two newer records can differ only in what this build cannot read.
                 (!newerRecord || newerRecordsEqual(newerProfileRecords.get(saved), newerRecord))
         );
-        if (!result.imported.includes(profile)) result.duplicates.push(profile);
+        result.accepted.push(profile);
         if (newerRecord && result.imported.includes(profile)) {
             newerProfileRecords.set(profile, {
                 ...structuredClone(newerRecord),

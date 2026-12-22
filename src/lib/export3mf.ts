@@ -45,6 +45,7 @@ import type * as THREE from 'three';
 import type { Filament, PrintProfileSettings, SmoothMeshingStrength } from '../types';
 import { applyFilamentSlicerSettings, slicerSettingsForSlots } from './filamentSlicerSettings.ts';
 import { applyPrintProfile } from './printProfileSlicerSettings.ts';
+import { FLAT_PAINT_CARRIER_GROUP } from './flatPaint.ts';
 import { applySlicerPresetLinks } from './slicerPresetLinks.ts';
 import { yieldToEventLoop } from './yield.ts';
 
@@ -401,7 +402,11 @@ export async function exportModelTo3MFBlob(
     const slots =
         N >= 2
             ? Array.from({ length: N }, (_, k) => ({ color: nozzleRepColor.get(k + 1) }))
-            : exportColors.map((color, index) => ({ color, materialKey: colorKeys[index] }));
+            : exportColors.map((color, index) => ({
+                  // The carrier prints in clear filament, whatever filament shares its preview color.
+                  color: colorKeys[index] === FLAT_PAINT_CARRIER_GROUP ? undefined : color,
+                  materialKey: colorKeys[index],
+              }));
     applySlicerPresetLinks(projectSettings, {
         process: presetLinks.process,
         printer: presetLinks.printer,
