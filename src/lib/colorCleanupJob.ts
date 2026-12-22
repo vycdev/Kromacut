@@ -17,6 +17,7 @@ import {
     wasmMergeSmallColors,
     type EdgeCleanWasm,
 } from './edgeCleanWasm.ts';
+import { WASM_MIN_PIXELS } from './experimentalFeatures.ts';
 import {
     mergeColorStats,
     mergeSmallColors,
@@ -72,12 +73,6 @@ export type ColorCleanupJobResponse =
       };
 
 const PROGRESS_STEP = 0.02;
-
-/**
- * Smaller images stay in JavaScript: each job runs in a new worker, and loading the WebAssembly
- * module there takes longer than it saves.
- */
-export const COLOR_CLEANUP_WASM_MIN_PIXELS = 1 << 18;
 
 type JobResult =
     | { kind: 'cleanEdges'; stats: EdgeCleanStats }
@@ -152,7 +147,7 @@ export async function runColorCleanupJob(
         if (data.length !== width * height * 4) throw new Error('pixel buffer size mismatch');
         let result: JobResult | null | undefined;
         let fallbackReason: string | undefined;
-        if (request.backend === 'wasm' && width * height >= COLOR_CLEANUP_WASM_MIN_PIXELS) {
+        if (request.backend === 'wasm' && width * height >= WASM_MIN_PIXELS) {
             try {
                 const wasm = await loadWasm();
                 if (!wasm) throw new Error('this build has no WebAssembly kernels');
