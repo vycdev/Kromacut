@@ -13,7 +13,7 @@ export const STORAGE_KEYS = {
     autoPaintProfilesInIndexedDb: 'kromacut.autopaint.profilesInIndexedDB',
     autoPaintProfilesSource: 'kromacut.autopaint.profiles.source',
     autoPaintLastProfileId: 'kromacut.autopaint.lastProfileId',
-    /** Filaments the last opened project brought that are not in the library (`projectFilaments.ts`). */
+    /** Filaments opened projects brought that are not in the library (`projectFilaments.ts`). */
     autoPaintProjectFilaments: 'kromacut.autopaint.projectFilaments.v1',
     /** Custom palettes and the checked palettes (`paletteManager.ts`). */
     palettes: 'kromacut.palettes',

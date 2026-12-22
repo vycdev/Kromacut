@@ -70,12 +70,14 @@ export async function previewPlan(
     );
     const finalStack = plan.result.finalStack;
     const schedule = state.multiHeadMode ? buildStateHeadSchedule(state) : null;
+    // Region stacks and head loads print in place of the shared stack.
+    const printed = regionStackPlan
+        ? regionStackPlan.stacks.flatMap(({ runs }) => runs)
+        : schedule
+          ? schedule.flatMap(({ nozzles }) => nozzles.filter((nozzle) => !nozzle.empty))
+          : finalStack.layers;
     const used = new Set([
-        ...finalStack.layers.map((layer) => layer.filamentId),
-        ...(schedule ?? []).flatMap(({ nozzles }) =>
-            nozzles.filter((nozzle) => !nozzle.empty).map((nozzle) => nozzle.filamentId)
-        ),
-        ...(regionStackPlan?.stacks ?? []).flatMap(({ runs }) => runs.map((run) => run.filamentId)),
+        ...printed.map(({ filamentId }) => filamentId),
         ...(state.builtFiller ? [state.builtFiller.filamentId] : []),
     ]);
     return {

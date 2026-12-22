@@ -4,6 +4,7 @@
  * the library. Only their identities are kept, so a project's own filaments stay as they are.
  */
 import type { Filament } from '../types';
+import { loadAutoPaintPersisted } from './autoPaintStorage.ts';
 import { filamentKey } from './filamentLibrary.ts';
 import { loadFilamentLibrary, loadProfiles } from './profileManager.ts';
 import { STORAGE_KEYS } from './storageKeys.ts';
@@ -41,11 +42,18 @@ export function loadProjectFilaments(): ProjectFilaments {
 
 /** Call when a project opens, before its filaments become the working ones. */
 export function noteProjectFilaments(filaments: readonly Filament[]) {
-    const owned = [...loadFilamentLibrary(), ...loadProfiles().flatMap((p) => p.filaments)];
-    const ownedKeys = new Set(owned.map(filamentKey));
+    const before = loadProjectFilaments();
+    // The saved working list joins the library only once the 3D controls open.
+    const working = (loadAutoPaintPersisted()?.filaments ?? []).filter(
+        (filament) => !before.keys.includes(filamentKey(filament))
+    );
+    const ownedKeys = new Set(
+        [...loadFilamentLibrary(), ...loadProfiles().flatMap((p) => p.filaments), ...working].map(
+            filamentKey
+        )
+    );
     const missing = filaments.map(filamentKey).filter((key) => !ownedKeys.has(key));
     // Another tab, or the saved defaults, can still work with an earlier project's filaments.
-    const before = loadProjectFilaments();
     save({
         keys: [...new Set([...before.keys.filter((key) => !ownedKeys.has(key)), ...missing])],
         dismissed: before.dismissed.filter((key) => !ownedKeys.has(key) && !missing.includes(key)),

@@ -217,8 +217,12 @@ export function useFilamentLibrary({
             color: NEW_FILAMENT_COLOR,
             td: estimateHidingDistanceFromColor(NEW_FILAMENT_COLOR),
         };
-        // While a project is open, the saved working list can hold filaments the library lacks.
-        const known = [...libraryRef.current, ...(loadAutoPaintPersisted()?.filaments ?? [])];
+        // An opened project's filaments, and the saved working list meanwhile, can lack an entry.
+        const known = [
+            ...libraryRef.current,
+            ...filamentsRef.current,
+            ...(loadAutoPaintPersisted()?.filaments ?? []),
+        ];
         if (known.some((filament) => sameFilament(filament, entry))) {
             entry.name = deduplicateName(
                 filamentDisplayName(entry),

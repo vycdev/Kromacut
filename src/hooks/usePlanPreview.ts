@@ -9,8 +9,6 @@ import type { RuntimeMessage } from '../types';
 const PICTURE_SIDE = 1200;
 
 export interface PreviewedPlan extends Omit<PlanPreview, 'picture'> {
-    /** Names the inputs it was planned from. */
-    key: string;
     picture: { src: string; width: number; height: number };
 }
 
@@ -75,7 +73,7 @@ export function usePlanPreview(
                 });
                 const shown = await pictureUrl(picture);
                 if (signal.aborted) URL.revokeObjectURL(shown.src);
-                else setPlans((all) => new Map(all).set(key, { ...rest, key, picture: shown }));
+                else setPlans((all) => new Map(all).set(key, { ...rest, picture: shown }));
             } catch (error) {
                 if (signal.aborted) return;
                 console.error('[planPreview] error:', error);

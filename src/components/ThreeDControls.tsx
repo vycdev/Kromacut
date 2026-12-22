@@ -20,6 +20,7 @@ import {
 import { DEFAULT_BUILD_SETTINGS } from '../lib/buildSettings';
 import { sameBuildRequest, sameNumbers } from '../lib/buildFreshness';
 import { useBuildSettings } from '../hooks/useBuildSettings';
+import { findLibraryFilament } from '../lib/filamentLibrary';
 import { replacementOptions, type ReplacedFilaments } from '../lib/filamentReplacement';
 import { ReplaceFilamentDialog, type AcceptedReplacement } from './ReplaceFilamentDialog';
 import { useProfileManager } from '../hooks/useProfileManager';
@@ -380,9 +381,13 @@ export default function ThreeDControls({
         after: ReplacedFilaments;
         before: ReplacedFilaments;
         beforePlan?: { result: AutoPaintResult; key: string };
+        /** The replaced filament had a library entry. */
+        owned: boolean;
     } | null>(null);
     const canUndoReplacement =
         !!replacement &&
+        // Renamed or deleted in the library since, it would come back as an entry of its own.
+        (!replacement.owned || !!findLibraryFilament(library, replacement.from)) &&
         replacement.after.filaments === filaments &&
         replacement.after.baseFilamentId === baseFilamentId &&
         replacement.after.fillerFilamentId === fillerFilamentId;
@@ -393,6 +398,7 @@ export default function ThreeDControls({
             to,
             after,
             before: { filaments, baseFilamentId, fillerFilamentId },
+            owned: !!findLibraryFilament(library, replacing),
             beforePlan: autoPaintResult && { result: autoPaintResult, key: autoPaintKeyFor() },
         });
         // The plan the user saw becomes the plan in place; a new search could find another one.

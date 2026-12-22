@@ -229,7 +229,7 @@ for (const [mode, changes] of MODES) {
         // The accepted result, planned again as the current one, is the same build.
         const again = await previewPlan({ image, filtered, settings, result: preview.result });
         assert.deepEqual(again, preview);
-        const { state, simulation } = planAutoPaintBuild({
+        const { state, simulation, regionStackPlan } = planAutoPaintBuild({
             ...headlessSettingsFromBuildSettings(settings),
             image,
             filtered,
@@ -264,6 +264,13 @@ for (const [mode, changes] of MODES) {
                 preview.swaps,
                 swaps.reduce((sum, event) => sum + event.swapCount, 0)
             );
+        }
+        if (mode === 'per-region stacks') {
+            // The shared stack's filaments don't count when every region has a stack of its own.
+            const printed = new Set(
+                regionStackPlan!.stacks.flatMap(({ runs }) => runs.map((run) => run.filamentId))
+            );
+            assert.deepEqual(new Set(preview.filamentIds), printed);
         }
     });
 }

@@ -39,7 +39,7 @@ export interface AcceptedReplacement {
     settings: ReplacedFilaments;
     replacement: Filament;
     /** The Auto-paint result shown, and the key of the inputs it belongs to. */
-    plan?: Pick<PreviewedPlan, 'result' | 'key'>;
+    plan?: { result: AutoPaintResult; key: string };
 }
 
 interface ReplaceFilamentDialogProps {
@@ -123,12 +123,15 @@ export function ReplaceFilamentDialog({
     // Without a plan in place, one is worked out here too, so there is always a picture to compare.
     const plansNow =
         !!currentResult || (!currentPending && (largeSearchColors === null || startedFor.size > 0));
+    // The Auto-paint key leaves the filler out, since it only changes the build.
+    const previewKey = (key: string, { fillerFilamentId }: ReplacedFilaments) =>
+        JSON.stringify([key, fillerFilamentId]);
     const now = usePlanPreview(
-        canCompare && plansNow ? keyFor() : null,
+        canCompare && plansNow ? previewKey(keyFor(), settings) : null,
         request(settings, currentResult)
     );
     const then = usePlanPreview(
-        canCompare && !waitsForStart ? nextKey : null,
+        canCompare && !waitsForStart && next && nextKey ? previewKey(nextKey, next) : null,
         request({ ...settings, ...next })
     );
 
@@ -312,6 +315,7 @@ export function ReplaceFilamentDialog({
                                                         hd: number(filament.td, 2),
                                                     }
                                                 )}
+                                                {filament.brand && ` · ${filament.brand}`}
                                             </span>
                                         </span>
                                     </button>
@@ -396,7 +400,10 @@ export function ReplaceFilamentDialog({
                             onAccept({
                                 settings: next,
                                 replacement: option.filament,
-                                plan: then.plan,
+                                plan:
+                                    then.plan && nextKey
+                                        ? { result: then.plan.result, key: nextKey }
+                                        : undefined,
                             });
                         }}
                     >
