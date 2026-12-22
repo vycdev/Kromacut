@@ -920,8 +920,9 @@ export default function ThreeDView({
     });
     const showToLayer = (layer: number | 'all') => {
         setPlayingLayers(false);
+        setSingleLayer(false);
         // A lower cutoff above the chosen layer would hide it again.
-        if (layer === 'all' || layer < bottomLayer) setPreviewMinHeight(0);
+        if (singleLayer || layer === 'all' || layer < bottomLayer) setPreviewMinHeight(0);
         setPreviewHeight(layer === 'all' ? maxModelHeight : flatPreviewHeights[layer]);
     };
 
