@@ -101,6 +101,7 @@
         "imageTooLargeNoImage": "「{{name}}」は {{width}}×{{height}} ピクセルで、大きすぎるため開けません。{{maxSize}} ピクセル以下に縮小してから、もう一度お試しください。",
         "dismissImageImportError": "画像エラーを閉じる",
         "preparingControls": "3D 操作パネルを準備中…",
+        "tabReady": "完了",
         "performanceWarning": "処理負荷の警告",
         "slowBuild": "次の理由により、3D モデルの生成に時間がかかる場合があります：",
         "continue": "続行しますか？",

@@ -27,7 +27,7 @@ Zeigt Kromacut eine **Leistungswarnung**, kann die Erstellung wegen Bildgröße,
 
 Klicke auf **3D-Modell erstellen**, wenn Vorschau und Exportgeometrie die aktuellen 3D-Einstellungen widerspiegeln sollen.
 
-Während der Erstellung zeigt Kromacut Fortschritte wie das Einlesen von Bildfarbschichten, Zuordnen von Bildfarben oder Erstellen von Farbschichten. Die Exportfunktionen sind wieder sinnvoll nutzbar, sobald die Fortschrittsanzeige verschwindet und das aktualisierte Modell geprüft werden kann.
+Während der Erstellung zeigt Kromacut Fortschritte wie das Einlesen von Bildfarbschichten, Zuordnen von Bildfarben oder Erstellen von Farbschichten. Die Exportfunktionen sind wieder sinnvoll nutzbar, sobald die Fortschrittsanzeige verschwindet und das aktualisierte Modell geprüft werden kann. Auch der Browser-Tab zeigt den Prozentwert und meldet **Fertig**, wenn du beim Abschluss in einem anderen Fenster warst.
 
 Ein neu berechneter Stapel der Autofärbung ist nicht dasselbe wie ein neu erstelltes Netz. Der Export verwendet das zuletzt erstellte Modell; die Druckanweisungen bleiben an diesen Modellstand gebunden. Warte nach Bildänderungen, Profilwechseln, gespeicherter Kalibrierung oder geänderten Druckeinstellungen auf die aktuelle Berechnung und erstelle das Modell vor dem Export erneut. Eine ältere Vorschau kann sichtbar bleiben, während neue Einstellungen berechnet oder verworfen werden. Ihre Anzeige beweist nicht, dass die neuen Einstellungen erfolgreich waren.
 

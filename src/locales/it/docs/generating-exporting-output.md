@@ -27,7 +27,7 @@ Un **Avviso prestazioni** indica possibile lentezza per dimensioni, pixel, strat
 
 Fai clic su **Genera modello 3D** quando vuoi che vista e geometria esportata riflettano le impostazioni correnti.
 
-Durante la generazione compaiono progressi come lettura degli strati di colore, mappatura e costruzione. L’export torna utile quando la sovrapposizione scompare e il modello aggiornato è pronto.
+Durante la generazione compaiono progressi come lettura degli strati di colore, mappatura e costruzione. L’export torna utile quando la sovrapposizione scompare e il modello aggiornato è pronto. Anche la scheda del browser mostra la percentuale e indica **Pronto** se eri in un’altra finestra quando la generazione è finita.
 
 Calcolare una nuova pila della pittura automatica non equivale a generare una nuova mesh. L’export usa l’ultimo modello generato e le istruzioni restano collegate a esso. Dopo modifiche a immagine, profilo, calibrazione o stampa, attendi il calcolo e rigenera prima di esportare. Una vecchia vista può rimanere durante calcolo o rifiuto delle nuove impostazioni; non ne prova il successo.
 

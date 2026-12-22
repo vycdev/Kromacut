@@ -101,6 +101,7 @@
     "imageTooLargeNoImage": "«{{name}}» misura {{width}}×{{height}} pixel ed è troppo grande per essere aperta. Ridimensionala a {{maxSize}} pixel o meno e riprova.",
     "dismissImageImportError": "Chiudi errore immagine",
     "preparingControls": "Preparazione dei controlli 3D…",
+    "tabReady": "Pronto",
     "performanceWarning": "Avviso sulle prestazioni",
     "slowBuild": "La creazione del modello 3D potrebbe essere lenta per i seguenti motivi:",
     "continue": "Vuoi continuare?",

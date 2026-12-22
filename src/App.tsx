@@ -115,6 +115,7 @@ import { useFilamentMatch } from './hooks/useFilamentMatch';
 import { useDesktopFileOpen } from './hooks/useDesktopFileOpen';
 import { useSlicerChoice } from './hooks/useSlicerChoice';
 import { useExportFocus } from './hooks/useExportFocus';
+import { useTabTitle } from './hooks/useTabTitle';
 import { DesktopFileDialog } from './components/DesktopFileDialog';
 import { SlicerChooserDialog } from './components/SlicerChooserDialog';
 import { UpdateChecker } from './components/UpdateChecker';
@@ -917,6 +918,12 @@ function App(): React.ReactElement | null {
                 openedSettings
             );
         },
+    });
+    const reportBuildPercent = useTabTitle({
+        active: !docsOpen,
+        name: project.name,
+        building: threeDBuildBusy,
+        modelReady,
     });
     useEffect(() => {
         settledRef.current = {
@@ -1904,6 +1911,7 @@ function App(): React.ReactElement | null {
                                                     previewColorMode={previewColorMode}
                                                     onBuildStarted={handleBuildStarted}
                                                     onBuildingChange={setIsThreeDBuilding}
+                                                    onBuildPercent={reportBuildPercent}
                                                     onModelReadyChange={setModelReady}
                                                     topRightAccessory={
                                                         imageCanvas ? (

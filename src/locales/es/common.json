@@ -101,6 +101,7 @@
     "imageTooLargeNoImage": "«{{name}}» mide {{width}}×{{height}} píxeles y es demasiado grande para abrirla. Redúcela a {{maxSize}} píxeles o menos y vuelve a intentarlo.",
     "dismissImageImportError": "Cerrar error de imagen",
     "preparingControls": "Preparando los controles 3D…",
+    "tabReady": "Listo",
     "performanceWarning": "Aviso de rendimiento",
     "slowBuild": "La creación del modelo 3D puede ser lenta por estos motivos:",
     "continue": "¿Quieres continuar?",
