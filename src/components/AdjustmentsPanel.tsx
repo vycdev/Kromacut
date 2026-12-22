@@ -201,6 +201,7 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
                                 )}
                                 <SliderRow
                                     centered
+                                    trackColors={s.trackColors}
                                     label={setting}
                                     unit={s.unitKey ? t(s.unitKey) : s.unit}
                                     disabled={disabled}
