@@ -59,7 +59,7 @@ Verifică apoi contururile la zoom mare. Curăță marginile mută fiecare pixel
 
 ## Previzualizare după diametrul duzei
 
-În 2D, deschide **Previzualizare după diametrul duzei** în cardul **Instrumente**. Arată două previzualizări ale imaginii la dimensiunea de imprimare, alăturate, pornind de la o lățime de linie de **0,42 mm** și de **0,21 mm**. Dimensiunea de pornire este lățimea vizibilă a imaginii înmulțită cu **Dimensiunea pixelului** din [Setări de imprimare 3D](3d-mode). Previzualizarea nu modifică niciodată imaginea, istoricul de anulare sau setările de imprimare; doar **Unește zonele înguste** (mai jos) modifică imaginea.
+În 2D, deschide **Previzualizare după diametrul duzei** în cardul **Instrumente**. Arată două previzualizări ale imaginii la dimensiunea de imprimare, alăturate, pornind de la o lățime de linie de **0,42 mm** și de **0,21 mm**. Dimensiunea de pornire este lățimea vizibilă a imaginii înmulțită cu **Dimensiunea pixelului** din [Setări de imprimare 3D](3d-mode). Previzualizarea nu modifică niciodată imaginea, istoricul de anulare sau setările de imprimare; doar **Unește zonele înguste** (mai jos) modifică imaginea. Dacă [profilul de imprimare](3d-mode#print-profiles) ales setează o lățime a liniei, prima previzualizare începe cu ea.
 
 Este o **estimare geometrică**, nu un traseu generat de slicer. Ține cont doar de zonele de culoare ale imaginii, de dimensiunea de imprimare și de lățimea liniei. Extrudarea, pereții, umplerea și amestecul culorilor nu sunt modelate, așa că verifică rezultatul în slicer.
 

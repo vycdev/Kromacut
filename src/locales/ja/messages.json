@@ -62,6 +62,7 @@
         "stl": "STL モデル",
         "threeMf": "3MF モデル",
         "profile": "フィラメントプロファイル",
+        "printProfile": "印刷プロファイル",
         "palette": "カラーパレット",
         "project": "Kromacut プロジェクト",
         "noImage": "ダウンロードできる画像がありません",
@@ -81,6 +82,12 @@
         "groupColorMissing": "書き出しグループ「{{name}}」に kromacutFilamentHex がありません",
         "groupColorsMixed": "書き出しグループ「{{name}}」に複数のフィラメント色が含まれています",
         "stlTooDetailed": "モデルが STL には細かすぎます。画像サイズか色数を減らしてください。"
+    },
+    "printProfiles": {
+        "saveFailed": "印刷プロファイルを保存できませんでした。ブラウザーの保存領域がいっぱいか、ブロックされています。",
+        "invalidFile": "印刷プロファイルのファイルではありません。",
+        "newerFile": "この印刷プロファイルは新しいバージョンの Kromacut で保存されています。",
+        "exportFailed": "印刷プロファイルを書き出せませんでした。もう一度お試しください。"
     },
     "workers": {
         "autoPaintFailed": "自動ペイントのバックグラウンド処理に失敗しました",
@@ -261,7 +268,7 @@
         "title": "3D 印刷手順",
         "layerHeight": "積層ピッチ：{{height}} mm",
         "firstLayerHeight": "初層高さ：{{height}} mm",
-        "recommended": "推奨：外周数 1、インフィル 100%",
+        "recommended": "推奨：外周数 {{walls}}、インフィル {{infill}}%",
         "flatFaceUp": "フラット印刷モード（表向き、透明層なし）：",
         "flatFaceDown": "フラット印刷モード（透明支持層付きの裏向き印刷）：",
         "export3mf": "- 3MF として書き出します。モデルにはフィラメントごとに1つのオブジェクトが含まれます。",

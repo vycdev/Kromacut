@@ -62,6 +62,7 @@
     "stl": "STL-Modell",
     "threeMf": "3MF-Modell",
     "profile": "Filamentprofil",
+    "printProfile": "Druckprofil",
     "palette": "Farbpalette",
     "project": "Kromacut-Projekt",
     "noImage": "Kein Bild zum Herunterladen verfügbar",
@@ -81,6 +82,12 @@
     "groupColorMissing": "Exportgruppe „{{name}}“ fehlt kromacutFilamentHex",
     "groupColorsMixed": "Exportgruppe „{{name}}“ enthält mehrere Filamentfarben",
     "stlTooDetailed": "Das Modell ist zu detailreich für STL. Verkleinere das Bild oder verringere die Anzahl der Farben."
+  },
+  "printProfiles": {
+    "saveFailed": "Druckprofil nicht gespeichert. Der Browserspeicher ist voll oder blockiert.",
+    "invalidFile": "Das ist keine Druckprofildatei.",
+    "newerFile": "Dieses Druckprofil wurde mit einer neueren Kromacut-Version gespeichert.",
+    "exportFailed": "Druckprofil konnte nicht exportiert werden. Versuche es erneut."
   },
   "workers": {
     "autoPaintFailed": "Hintergrundprozess der Autofärbung fehlgeschlagen",
@@ -234,7 +241,7 @@
     "title": "3D-Druckanleitung",
     "layerHeight": "Schichthöhe: {{height}} mm",
     "firstLayerHeight": "Höhe der ersten Schicht: {{height}} mm",
-    "recommended": "Empfohlen: Wandschleifen: 1; Füllung: 100 %",
+    "recommended": "Empfohlen: Wandschleifen: {{walls}}; Füllung: {{infill}} %",
     "flatFaceUp": "Flachdruckmodus (Bildseite oben, ohne transparente Schicht):",
     "flatFaceDown": "Flachdruckmodus (Bildseite unten mit transparentem Träger):",
     "export3mf": "- Als 3MF exportieren: Das Modell enthält ein Objekt pro Filament.",

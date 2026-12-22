@@ -54,7 +54,7 @@ Single keys work in 2D too: **B** for Brush, **E** for Eraser, **G** for Fill, *
 
 ## Experimental WebAssembly acceleration
 
-The **WebAssembly acceleration** switch in Settings runs **Dedither**, and the color reduction behind **Apply** in **Reduce colors**, with faster WebAssembly versions of the same steps. Color reduction gains the most on large photos. The switch is off by default. The result is identical pixel for pixel, so you can switch it on or off at any time. If the WebAssembly version cannot load or run, the standard version takes over and the step still finishes. Other tools are not affected yet.
+The **WebAssembly acceleration** switch in Settings runs **Dedither**, and the color reduction behind **Apply** in **Reduce colors**, with faster WebAssembly versions of the same steps. It also runs **Clean edges** and **Merge small colors** on images of about 512 × 512 pixels and up. Color reduction gains the most on large photos. The switch is on by default. The result is identical pixel for pixel, so you can switch it on or off at any time. If the WebAssembly version cannot load or run, the standard version takes over and the step still finishes. Other tools are not affected yet.
 
 ## Saved print settings
 
