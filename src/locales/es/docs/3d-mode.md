@@ -54,7 +54,7 @@ Los campos aceptan intervalos amplios: 0,01–10 mm/píxel para Tamaño de píxe
 
 ## Modo Manual
 
-**Grosores de color** enumera los **Colores de la imagen** no transparentes. Cada fila tiene un control de arrastre, muestra, deslizador de grosor y valor en milímetros. El valor es el grosor de la secuencia de color, no su altura superior absoluta. Una secuencia puede abarcar varias capas del laminador.
+**Grosores de color** enumera los **Colores de la imagen** no transparentes. Cada fila tiene un control de arrastre, muestra, deslizador de grosor y el grosor en capas y milímetros. El valor es el grosor de la secuencia de color, no su altura superior absoluta. Una secuencia puede abarcar varias capas del laminador.
 
 ![Tres secuencias manuales forman alturas acumuladas; aumentar una inferior eleva todas las superficies posteriores.](11_manual_layers.svg)
 

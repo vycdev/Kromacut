@@ -406,6 +406,8 @@
         "dragToReorder": "拖动以调整顺序",
         "colorSwatch": "色块：{{hex}}",
         "heightSlider": "{{hex}} 的高度",
+        "layerCount_one": "{{count, number}}层",
+        "layerCount_other": "{{count, number}}层",
         "typeHeight": "{{hex}} 的高度（mm）"
     },
     "runtime": {

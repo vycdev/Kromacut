@@ -54,7 +54,7 @@ Os campos aceitam gamas amplas: 0,01–10 mm/píxel para tamanho, 0,01–10 mm p
 
 ## Modo Manual
 
-**Espessuras de cor** lista as **Cores da imagem** não transparentes. Cada linha tem pega, amostra, controlo de espessura e leitura em mm. O valor é a espessura da sequência, não a altura absoluta do topo. Pode abranger várias camadas do laminador.
+**Espessuras de cor** lista as **Cores da imagem** não transparentes. Cada linha tem pega, amostra, controlo de espessura e a espessura em camadas e mm. O valor é a espessura da sequência, não a altura absoluta do topo. Pode abranger várias camadas do laminador.
 
 ![Três sequências formam alturas acumuladas; aumentar uma inferior eleva todas as superfícies seguintes.](11_manual_layers.svg)
 

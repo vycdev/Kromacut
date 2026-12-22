@@ -472,6 +472,10 @@
     "dragToReorder": "Перетягніть для зміни порядку",
     "colorSwatch": "Зразок кольору: {{hex}}",
     "heightSlider": "Висота для {{hex}}",
+    "layerCount_one": "{{count, number}} шар",
+    "layerCount_other": "{{count, number}} шару",
+    "layerCount_few": "{{count, number}} шари",
+    "layerCount_many": "{{count, number}} шарів",
     "typeHeight": "Висота для {{hex}} у мм"
   },
   "runtime": {

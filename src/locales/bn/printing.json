@@ -408,6 +408,8 @@
         "dragToReorder": "ক্রম বদলাতে টানুন",
         "colorSwatch": "রঙের নমুনা: {{hex}}",
         "heightSlider": "{{hex}}-এর উচ্চতা",
+        "layerCount_one": "{{count, number}}টি স্তর",
+        "layerCount_other": "{{count, number}}টি স্তর",
         "typeHeight": "{{hex}}-এর উচ্চতা, mm-এ"
     },
     "runtime": {

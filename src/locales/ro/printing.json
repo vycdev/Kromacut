@@ -440,6 +440,9 @@
     "dragToReorder": "Trage pentru reordonare",
     "colorSwatch": "Mostră de culoare: {{hex}}",
     "heightSlider": "Înălțimea pentru {{hex}}",
+    "layerCount_one": "{{count, number}} strat",
+    "layerCount_other": "{{count, number}} de straturi",
+    "layerCount_few": "{{count, number}} straturi",
     "typeHeight": "Înălțimea pentru {{hex}} în mm"
   },
   "runtime": {

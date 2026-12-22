@@ -54,7 +54,7 @@ The fields accept broad application ranges: 0.01–10 mm/pixel for Pixel size, 0
 
 ## Manual mode
 
-**Color slice heights** lists nontransparent **Image colors**. Each row has a drag handle, color swatch, thickness slider, and millimetre readout. That value is the color run's thickness, not its absolute top height. One run can span several slicer layers.
+**Color slice heights** lists nontransparent **Image colors**. Each row has a drag handle, color swatch, thickness slider, and the thickness in layers and millimetres. That value is the color run's thickness, not its absolute top height. One run can span several slicer layers.
 
 ![Three manual runs form cumulative heights; increasing a lower run raises every later surface.](11_manual_layers.svg)
 

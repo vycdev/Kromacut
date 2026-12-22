@@ -5,7 +5,11 @@ import { GripVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { NumberInput } from '@/components/ui/input';
 import { SortableItem, SortableItemHandle } from '@/components/ui/sortable';
-import { MAX_COLOR_SLICE_HEIGHT, snapColorSliceHeight } from '../lib/colorSliceHeight';
+import {
+    MAX_COLOR_SLICE_HEIGHT,
+    printLayerStartingAt,
+    snapColorSliceHeight,
+} from '../lib/colorSliceHeight';
 import { trimDecimals } from '../lib/numberFormat';
 
 /** Two decimals, or up to four when the height needs them. */
@@ -56,6 +60,9 @@ function ThreeDColorRowInner({ fi, hex, value, layerHeight, minHeight, onChange 
         else applyHeight(typed);
     };
 
+    // The first color's lowest height is one first layer; every other step is one regular layer.
+    const layers = printLayerStartingAt(tempValue, layerHeight, minHeight ?? layerHeight) - 1;
+
     return (
         <SortableItem value={String(fi)} asChild>
             <div className="flex gap-2 items-center px-1 py-1.5 rounded-lg transition-all duration-200 group hover:bg-primary/5 data-dragging:bg-primary/15 data-dragging:shadow-lg border border-border/0 hover:border-border/50 hover:shadow-sm">
@@ -92,6 +99,17 @@ function ThreeDColorRowInner({ fi, hex, value, layerHeight, minHeight, onChange 
                         onValueCommit={handleValueCommit}
                         className="cursor-pointer"
                     />
+                </div>
+
+                {/* An unseen two-digit count reserves the width, so the sliders end in line. */}
+                <div
+                    data-testid="color-layer-count"
+                    className="grid shrink-0 text-right text-xs tabular-nums text-muted-foreground *:col-start-1 *:row-start-1"
+                >
+                    <span className="invisible" aria-hidden>
+                        {t('threeDColorRow.layerCount', { count: 88 })}
+                    </span>
+                    <span>{t('threeDColorRow.layerCount', { count: layers })}</span>
                 </div>
 
                 {/* The unit is part of the field, so a click on it starts typing too. */}

@@ -408,6 +408,8 @@
         "dragToReorder": "क्रम बदलने के लिए खींचें",
         "colorSwatch": "रंग नमूना: {{hex}}",
         "heightSlider": "{{hex}} की ऊँचाई",
+        "layerCount_one": "{{count, number}} परत",
+        "layerCount_other": "{{count, number}} परतें",
         "typeHeight": "{{hex}} की ऊँचाई, mm में"
     },
     "runtime": {

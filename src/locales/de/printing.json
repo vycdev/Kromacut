@@ -408,6 +408,8 @@
     "dragToReorder": "Zum Umordnen ziehen",
     "colorSwatch": "Farbmuster: {{hex}}",
     "heightSlider": "Höhe von {{hex}}",
+    "layerCount_one": "{{count, number}} Schicht",
+    "layerCount_other": "{{count, number}} Schichten",
     "typeHeight": "Höhe von {{hex}} in mm"
   },
   "runtime": {

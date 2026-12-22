@@ -440,6 +440,9 @@
     "dragToReorder": "Arraste para reordenar",
     "colorSwatch": "Amostra de cor: {{hex}}",
     "heightSlider": "Altura de {{hex}}",
+    "layerCount_one": "{{count, number}} camada",
+    "layerCount_other": "{{count, number}} camadas",
+    "layerCount_many": "{{count, number}} camadas",
     "typeHeight": "Altura de {{hex}} em mm"
   },
   "runtime": {

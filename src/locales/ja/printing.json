@@ -406,6 +406,8 @@
         "dragToReorder": "ドラッグで並べ替え",
         "colorSwatch": "色見本：{{hex}}",
         "heightSlider": "{{hex}} の高さ",
+        "layerCount_one": "{{count, number}}レイヤー",
+        "layerCount_other": "{{count, number}}レイヤー",
         "typeHeight": "{{hex}} の高さ（mm）"
     },
     "runtime": {
