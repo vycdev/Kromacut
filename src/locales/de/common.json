@@ -14,6 +14,7 @@
     "hue": "Farbton",
     "color": "Farbe",
     "alpha": "Deckkraft",
+    "recent": "Zuletzt verwendet",
     "saturationBrightness": "Sättigung {{saturation}} %, Helligkeit {{brightness}} %"
   },
   "language": {

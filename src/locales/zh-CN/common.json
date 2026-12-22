@@ -14,6 +14,7 @@
         "hue": "色相",
         "color": "颜色",
         "alpha": "不透明度",
+        "recent": "最近使用",
         "saturationBrightness": "饱和度{{saturation}}%，明度{{brightness}}%"
     },
     "language": {

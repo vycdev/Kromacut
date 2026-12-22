@@ -70,6 +70,8 @@ Réduire les dimensions en pixels allège les calculs et la géométrie. Modifie
 | Couleur de l’outil | Choisissez dans Couleurs de l’image, utilisez la pipette ou saisissez un code hexadécimal à six chiffres. Fermer la fenêtre valide le choix. | Définit la couleur opaque du pinceau, du remplissage ou du texte. |
 | Taille du texte | Taille de police de 6 à 128 pixels de l’image, avec 24 par défaut. | Un texte plus grand laisse des détails plus grands à échelle physique constante ; la valeur n’est pas en millimètres. |
 
+Chaque sélecteur de couleur affiche aussi, sous **Récentes**, les huit dernières couleurs que vous avez utilisées.
+
 ### Placer du texte
 
 Sélectionnez Texte, cliquez sur l’image et saisissez votre texte. Entrée ajoute une ligne. Faites glisser la poignée au-dessus du cadre pour le déplacer, ou celle du bord droit pour régler le retour à la ligne. La taille et la couleur mettent à jour le brouillon.

@@ -70,6 +70,8 @@ Ridurre pixel diminuisce elaborazione e geometria. Cambiare solo Dimensione pixe
 | Colore strumento | Scegli dai Colori dell’immagine, usa contagocce o sei cifre esadecimali. Chiudere conferma. | Imposta il colore opaco di Pennello, Riempimento o Testo. |
 | Dimensione testo | Font da 6 a 128 pixel, predefinito 24. | Testo maggiore lascia dettagli maggiori alla stessa scala; non è in millimetri. |
 
+Ogni selettore di colore mostra anche, in **Recenti**, gli ultimi otto colori usati.
+
 ### Posizionare testo
 
 Seleziona Testo, fai clic e scrivi. Invio aggiunge una riga. Trascina la maniglia superiore per spostare o quella destra per cambiare il ritorno a capo. Dimensione e colore aggiornano la bozza.

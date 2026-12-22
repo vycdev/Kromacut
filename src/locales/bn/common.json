@@ -14,6 +14,7 @@
         "hue": "বর্ণ",
         "color": "রং",
         "alpha": "অস্বচ্ছতা",
+        "recent": "সাম্প্রতিক",
         "saturationBrightness": "সম্পৃক্ততা {{saturation}}%, উজ্জ্বলতা {{brightness}}%"
     },
     "language": {
