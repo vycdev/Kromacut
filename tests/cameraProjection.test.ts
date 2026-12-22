@@ -567,7 +567,7 @@ test('dragging sideways turns the print around its bed in both projections', () 
 
 test('every quick view shows the whole model and is recognized', () => {
     const model = createSlab();
-    for (const view of ['tilted', 'top', 'front'] as const) {
+    for (const view of ['tilted', 'top', 'front', 'bottom'] as const) {
         const camera = createPreviewCamera();
         const target = new THREE.Vector3();
         framePerspectiveCamera(camera, model, target, view);

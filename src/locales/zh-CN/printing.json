@@ -279,7 +279,8 @@
         "view": {
             "tilted": "倾斜",
             "top": "顶部",
-            "front": "正面"
+            "front": "正面",
+            "bottom": "底部"
         },
         "fullScreen": "全屏",
         "exitFullScreen": "退出全屏",

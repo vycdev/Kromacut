@@ -1485,7 +1485,7 @@ export default function ThreeDView({
                                 aria-label={t('threeDView.quickViews')}
                                 className="flex gap-0.5 rounded-md border border-border bg-muted p-[3px] shadow-sm"
                             >
-                                {(['tilted', 'top', 'front'] as const).map((view) => (
+                                {(['tilted', 'top', 'front', 'bottom'] as const).map((view) => (
                                     <button
                                         key={view}
                                         type="button"

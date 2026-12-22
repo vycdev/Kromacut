@@ -281,7 +281,8 @@
     "view": {
       "tilted": "Schräg",
       "top": "Oben",
-      "front": "Vorne"
+      "front": "Vorne",
+      "bottom": "Unten"
     },
     "fullScreen": "Vollbild",
     "exitFullScreen": "Vollbild beenden",

@@ -281,7 +281,8 @@
         "view": {
             "tilted": "Tilted",
             "top": "Top",
-            "front": "Front"
+            "front": "Front",
+            "bottom": "Bottom"
         },
         "fullScreen": "Full screen",
         "exitFullScreen": "Exit full screen",
