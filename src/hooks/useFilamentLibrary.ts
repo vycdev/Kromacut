@@ -7,6 +7,7 @@ import {
     importableFilaments,
     isNewerBuildProfile,
     loadFilamentLibrary,
+    loadStartupFilamentLibrary,
     parseHueForgeCSV,
     parseProfileFile,
     profileFileName,
@@ -90,7 +91,16 @@ export function useFilamentLibrary({
         [setLibrary, setProfiles]
     );
 
+    // The 3D controls mount late. Another tab's edits until then reach the working filaments too.
+    const [opening] = useState(() => ({
+        filaments,
+        current: applyLibraryEdits(filaments, loadStartupFilamentLibrary(), library),
+    }));
     useEffect(() => {
+        if (filaments === opening.filaments && filaments !== opening.current) {
+            setFilaments(opening.current);
+            return;
+        }
         const next = withFilaments(libraryRef.current, [
             ...profiles.map((profile) => profile.filaments),
             filaments,
@@ -99,7 +109,7 @@ export function useFilamentLibrary({
         setLibrary(next);
         // A failed save loses nothing: these entries come from the filaments again next time.
         saveFilamentLibrary(next);
-    }, [profiles, filaments, setLibrary]);
+    }, [profiles, filaments, opening, setLibrary, setFilaments]);
 
     /**
      * Another tab saved the library, together with the profiles just reloaded. Its edits reach

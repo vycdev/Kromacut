@@ -323,6 +323,13 @@ export function loadFilamentLibrary(): LibraryFilament[] {
     return cachedLibrary.filaments;
 }
 
+let startupLibrary: LibraryFilament[] | null = null;
+
+/** The library as it was when the app started, which the restored working filaments match. */
+export function loadStartupFilamentLibrary(): LibraryFilament[] {
+    return startupLibrary ?? loadFilamentLibrary();
+}
+
 /**
  * The profile list as stored: the profiles, then the library's record. An emptied library keeps
  * its record, so a filament another tab adds meanwhile is not taken for one deleted here.
@@ -352,6 +359,7 @@ function storedProfileListText(
  */
 export function prewarmAutoPaintProfiles(): void {
     const profiles = loadProfiles();
+    startupLibrary ??= cachedLibrary.filaments;
     const activeProfileId = loadLastProfileId();
     const activeProfile = profiles.find((profile) => profile.id === activeProfileId);
     if (activeProfile) {
