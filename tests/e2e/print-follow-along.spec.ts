@@ -44,7 +44,7 @@ test('@smoke a 3MF download says what to do next, and swaps can be ticked off', 
     await expect(note(page)).toContainText(`${download.suggestedFilename()} saved`);
     await expect(note(page).getByRole('listitem')).toHaveText([
         'Open it in your slicer',
-        /^Start with #[0-9a-f]{6}$/i,
+        /^Start with [A-Z][a-z ]+ #[0-9a-f]{6}$/,
         /^Swap filament at layer \d+$/,
     ]);
     // Suggested names are only shown: the unnamed filaments export as before.
@@ -54,10 +54,19 @@ test('@smoke a 3MF download says what to do next, and swaps can be ticked off', 
 
     await note(page).getByRole('button', { name: 'See instructions' }).click();
     await expect(note(page)).toHaveCount(0);
-    const swap = page.getByRole('checkbox', { name: /^Swap to #[0-9a-f]{6} at layer \d+/i });
+    const swap = page.getByRole('checkbox', {
+        name: /^Swap to [A-Z][a-z ]+ #[0-9a-f]{6} at layer \d+/,
+    });
     await expect(swap).toBeInViewport();
     await swap.focus();
     await page.keyboard.press('Space');
+    await expect(swap).toBeChecked();
+
+    // The rest of the row shows the print up to that swap, and leaves the tick alone.
+    const showSwap = page.getByRole('button', { name: /^Swap to .+ at layer \d+/ });
+    const layer = (await showSwap.locator('xpath=..').innerText()).match(/at layer (\d+)/)![1];
+    await showSwap.click();
+    await expect(page.getByTestId('layer-preview-layer')).toContainText(`Layer ${layer} of `);
     await expect(swap).toBeChecked();
 
     // Ticks belong to the built plan: a rebuild of the same model keeps them, another clears them.
@@ -97,6 +106,8 @@ test('@smoke swaps of a Manual model are unticked when a rebuild changes only a 
     const swaps = page.getByRole('checkbox', { name: /^Swap to / });
     await swaps.first().click();
     await expect(swaps.first()).toBeChecked();
+    await expect(page.getByText(`1 of ${await swaps.count()} done`)).toBeVisible();
+    await expect(swaps.nth(1)).toHaveAttribute('aria-current', 'step');
     // The last color ends the print, so its height changes no swap.
     const plan = page.getByText(/^at layer \d+/);
     const before = await plan.allTextContents();

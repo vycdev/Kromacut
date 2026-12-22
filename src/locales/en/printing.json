@@ -234,6 +234,16 @@
         "colorHeightsOrOrderModified": "Color heights or order modified",
         "resetAllHeightsAndSortByLuminance": "Reset all heights and sort by luminance",
         "resetAllHeightsAndSorting": "Reset all heights and sorting",
+        "layersPerColor": "Layers per color",
+        "fewerLayers": "One layer less for every color",
+        "moreLayers": "One layer more for every color",
+        "mixedLayers": "Mixed",
+        "sortColors": "Sort colors",
+        "sort": {
+            "darkFirst": "Dark to light",
+            "lightFirst": "Light to dark",
+            "mostUsed": "Most used first"
+        },
         "theImageHasMoreThan64UniqueColorsPlease": "The image has more than 64 unique colors. Use Reduce colors in 2D mode before switching to 3D mode.",
         "printInstructions": "Print instructions",
         "noValidAutoPaintModel": "No valid Auto-paint model",
@@ -388,6 +398,12 @@
         "fillerShare": "It fills {{share}}% and is never visible.",
         "fillerPartlyNoFreeHead": "Some hidden layers keep their own filament, because no head is free for the filler there.",
         "baseTitle": "Base layer",
+        "filamentEstimate": "Filament estimate",
+        "filamentInfill": "100% infill",
+        "filamentEstimateTip": "Assumes 100% infill and {{diameter}} mm PLA at {{density}} g/cm³. Purging, filament changes and supports come on top.",
+        "filamentAmount": "{{grams}} g · {{meters}} m",
+        "filamentCarrier": "Clear filament",
+        "filamentTotal": "Total",
         "baseBottom": "<swatch></swatch> {{name}} prints the {{thickness}} mm base layer under the whole model.",
         "baseBack": "<swatch></swatch> {{name}} prints the base layer on the back of the slab, behind the whole image.",
         "noClearOrTransparentCarrierObjectIsIncluded": "No clear or transparent carrier object is included.",
@@ -399,6 +415,7 @@
         "startWithColor": "Start with color",
         "colorSwapPlan": "Color swap plan",
         "pausesInFile": "The 3MF pauses at each swap. Keep the layer heights above in your slicer.",
+        "swapsDone": "{{done}} of {{total}} done",
         "onlyOneColorConfiguredNoSwapsNeeded": "Only one color configured — no swaps needed.",
         "swapTo": "Swap to",
         "heightsAreApproximateAlwaysConfirmInYourSlicerBefore": "Heights are approximate. Always confirm in your slicer before printing.",
@@ -413,7 +430,8 @@
         "tooManyColors_one": "Swap instructions are disabled for very large palettes ({{count, number}} color). Reduce the image to 64 colors or fewer in 2D mode first.",
         "tooManyColors_other": "Swap instructions are disabled for very large palettes ({{count, number}} colors). Reduce the image to 64 colors or fewer in 2D mode first.",
         "swapToColor": "Swap to <color>{{color}}</color>",
-        "atLayer": "at layer <layer>{{layer}}</layer> (~<height>{{height}} mm</height>)"
+        "atLayer": "at layer <layer>{{layer}}</layer> (~<height>{{height}} mm</height>)",
+        "showSwap": "Show in 3D"
     },
     "printableFeaturePreview": {
         "printableDetail": "Printable detail",
@@ -469,7 +487,10 @@
         "reorderColorDragHandle": "Reorder color - drag handle",
         "dragToReorder": "Drag to reorder",
         "colorSwatch": "Color swatch: {{hex}}",
-        "heightSlider": "Height of {{hex}}"
+        "heightSlider": "Height of {{hex}}",
+        "layerCount_one": "{{count, number}} layer",
+        "layerCount_other": "{{count, number}} layers",
+        "typeHeight": "Height of {{hex}} in mm"
     },
     "runtime": {
         "preparingMeshInputs": "Preparing mesh inputs",

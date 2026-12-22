@@ -60,10 +60,11 @@ Il pannello fornisce:
 
 - Pareti, riempimento, altezza strato e primo strato consigliati.
 - **Inizia con il colore**.
-- **Piano cambi colore** con numeri di strato e altezze approssimative. Dopo la generazione, spunta ogni cambio mentre stampi; le spunte si cancellano quando il piano cambia.
+- **Piano cambi colore** con numeri di strato e altezze approssimative. Dopo la generazione, spunta ogni cambio mentre stampi; le spunte si cancellano quando il piano cambia. Fai clic su un cambio per vedere il modello fino a quello strato.
 - **Copia** per tutto il piano in testo semplice.
 - Un riquadro **Strato di base** che indica il filamento della base, quando la pittura automatica usa uno [strato di base](auto-paint#base-layer).
 - Un riquadro **Filamento nascosto** che indica il filamento nascosto, quando la pittura automatica usa un [filamento nascosto](auto-paint#filler-for-hidden-material). Nella pittura piatta e con le pile per regione il suo oggetto 3MF si chiama Filler, oppure condivide un oggetto con un filamento visibile dello stesso tipo. Con la sequenza di cambi condivisa non c’è nessun riquadro: il piano dei cambi include il filamento nascosto.
+- Una **Stima del filamento** dopo la creazione: grammi e metri per filamento con riempimento al 100%, per PLA da 1,75 mm. Spurgo, cambi di filamento e supporti non sono inclusi.
 
 Usa il piano accanto all’anteprima dello slicer. I numeri dipendono da **Altezza strato** e **Primo strato**: mantieni coerenza. Dopo il download di un 3MF, una breve nota elenca i primi passi e **Vedi istruzioni** apre questo pannello.
 

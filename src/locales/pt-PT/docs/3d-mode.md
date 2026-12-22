@@ -69,7 +69,7 @@ Escolher um perfil também define **Altura de camada**, **Primeira camada** e **
 
 ## Modo Manual
 
-**Espessuras de cor** lista as **Cores da imagem** não transparentes. Cada linha tem pega, amostra, controlo de espessura e leitura em mm. O valor é a espessura da sequência, não a altura absoluta do topo. Pode abranger várias camadas do laminador.
+**Espessuras de cor** lista as **Cores da imagem** não transparentes. Cada linha tem pega, amostra, controlo de espessura e a espessura em camadas e mm. O valor é a espessura da sequência, não a altura absoluta do topo. Pode abranger várias camadas do laminador.
 
 ![Três sequências formam alturas acumuladas; aumentar uma inferior eleva todas as superfícies seguintes.](11_manual_layers.svg)
 
@@ -79,13 +79,13 @@ Por exemplo, preto **0,20 mm**, vermelho **0,16 mm** e branco **0,08 mm**, com c
 
 ### Reordenar cores
 
-Arraste linhas de cima para baixo pela ordem de impressão. A primeira começa na placa. As seguintes imprimem sobre anteriores só onde necessário, formando relevo. Mover uma cor muda suporte, altura de superfície e trocas. Ao passar para primeiro lugar, sobe ao mínimo inicial se preciso.
+Arraste linhas de cima para baixo pela ordem de impressão. A primeira começa na placa. As seguintes imprimem sobre anteriores só onde necessário, formando relevo. Mover uma cor muda suporte, altura de superfície e trocas. Ao passar para primeiro lugar, sobe ao mínimo inicial se preciso. O botão de ordenação coloca todas as cores do escuro ao claro, do claro ao escuro ou por uso, e mantém o número de camadas de cada uma.
 
 Vista e exportação manuais usam cores da imagem, não o modelo HD. Vermelho fino sobre preto pode imprimir mais escuro que a amostra, mesmo que a vista seja vermelha. Escolha materiais e espessuras em conformidade.
 
 ### Ajustar e repor espessuras
 
-Arraste e solte para confirmar. Sequências posteriores avançam por **Altura de camada**. A primeira parte do mínimo e acrescenta passos normais. Aumentar uma inferior eleva todas as superfícies e trocas seguintes, não apenas zonas onde a cor continua visível.
+Arraste e solte para confirmar. Ou clique na altura e escreva-a: ajusta-se a camadas inteiras. Sequências posteriores avançam por **Altura de camada**. A primeira parte do mínimo e acrescenta passos normais. Aumentar uma inferior eleva todas as superfícies e trocas seguintes, não apenas zonas onde a cor continua visível. **Camadas por cor**, no topo, dá a todas as cores o mesmo número de camadas.
 
 Repor **Espessuras de cor** ordena do escuro ao claro por luminância e atribui mínimos. Difere de repor **Definições de impressão 3D**, que também altera parâmetros físicos mas preserva a ordem.
 

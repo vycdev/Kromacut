@@ -69,7 +69,7 @@ Scegliere un profilo imposta anche **Altezza dello strato**, **Primo strato** e 
 
 ## Modalità manuale
 
-**Altezze degli strati colore** elenca i **Colori dell’immagine** non trasparenti. Ogni riga contiene una maniglia di trascinamento, un campione colore, un cursore dello spessore e il valore in millimetri. Questo valore è lo spessore della sequenza di quel colore, non l’altezza assoluta della sua sommità. Una sequenza può occupare più strati dello slicer.
+**Altezze degli strati colore** elenca i **Colori dell’immagine** non trasparenti. Ogni riga contiene una maniglia di trascinamento, un campione colore, un cursore dello spessore e lo spessore in strati e millimetri. Questo valore è lo spessore della sequenza di quel colore, non l’altezza assoluta della sua sommità. Una sequenza può occupare più strati dello slicer.
 
 ![Tre sequenze manuali formano altezze cumulative; aumentare una sequenza inferiore alza ogni superficie successiva.](11_manual_layers.svg)
 
@@ -79,13 +79,13 @@ Per esempio, imposta il nero a **0,20 mm**, il rosso a **0,16 mm** e il bianco a
 
 ### Riordinare i colori
 
-Trascina le righe dall’alto verso il basso nell’ordine di stampa. La prima riga parte dal piatto. Le righe successive si stampano sopra le precedenti solo dove l’immagine lo richiede, formando un rilievo a gradini. Spostare un colore cambia il materiale sottostante, l’altezza della superficie e la sequenza dei cambi. Una riga spostata al primo posto viene alzata al minimo del primo strato quando necessario.
+Trascina le righe dall’alto verso il basso nell’ordine di stampa. La prima riga parte dal piatto. Le righe successive si stampano sopra le precedenti solo dove l’immagine lo richiede, formando un rilievo a gradini. Spostare un colore cambia il materiale sottostante, l’altezza della superficie e la sequenza dei cambi. Una riga spostata al primo posto viene alzata al minimo del primo strato quando necessario. Il pulsante di ordinamento dispone tutti i colori dal più scuro al più chiaro, dal più chiaro al più scuro o per uso, e mantiene il numero di strati di ciascuno.
 
 L’anteprima e l’esportazione manuali usano i colori dell’immagine, non il modello HD della pittura automatica. Uno strato sottile di rosso sul nero può risultare più scuro del campione anche se l’anteprima manuale appare rossa. Scegli materiali e spessori di conseguenza.
 
 ### Regolare e reimpostare gli spessori
 
-Trascina un cursore e rilascialo per confermare. Le sequenze successive avanzano per passi pari a **Altezza dello strato**. La prima parte dal proprio minimo e aggiunge passi regolari. Aumentare una sequenza inferiore alza tutte le superfici successive e sposta i loro cambi, non solo le regioni dove il colore inferiore resta visibile.
+Trascina un cursore e rilascialo per confermare. Oppure fai clic sull’altezza e digitala: si allinea a strati interi. Le sequenze successive avanzano per passi pari a **Altezza dello strato**. La prima parte dal proprio minimo e aggiunge passi regolari. Aumentare una sequenza inferiore alza tutte le superfici successive e sposta i loro cambi, non solo le regioni dove il colore inferiore resta visibile. **Strati per colore**, in alto, assegna a ogni colore lo stesso numero di strati.
 
 La reimpostazione di **Altezze degli strati colore** ordina dal più scuro al più chiaro per luminanza e assegna gli spessori minimi. È diversa dalla reimpostazione delle **Impostazioni di stampa 3D**, che modifica anche i parametri fisici di stampa ma conserva l’ordine.
 

@@ -150,6 +150,7 @@ import { StarPrompt } from './components/StarPrompt';
 import { AppNotificationCard } from './components/AppNotificationCard';
 import { DownloadNote, type DownloadNoteContent } from './components/DownloadNote';
 import { downloadSteps } from './lib/downloadSteps';
+import type { FilamentVolume } from './lib/filamentUse';
 import { cn } from './lib/utils';
 import { useNotificationPreference } from './hooks/useAppNotifications';
 import { claimStarPrompt } from './lib/starPrompt';
@@ -672,6 +673,10 @@ function App(): React.ReactElement | null {
         mode === '3d' ? modelFullScreen || (phone && resultsShown) : canvasFullScreen;
     const requestRebuild = useCallback(() => setRebuildRequest((n) => n + 1), []);
     const showResults = useCallback(() => setPreviewView('results'), []);
+    const showLayer = useCallback((layer: number) => {
+        setPreviewView('model');
+        threeDViewRef.current?.showToLayer(layer);
+    }, []);
     const [isThreeDBuilding, setIsThreeDBuilding] = useState(false);
     // Multi-head and per-region stacks are analyzed before the model itself builds.
     const [buildAnalyzing, setBuildAnalyzing] = useState(false);
@@ -699,6 +704,7 @@ function App(): React.ReactElement | null {
     const builtRegionStackPlan = builtModelSettings.regionStackPlan;
     // What the built model's filler does, reported by the preview when it builds.
     const [builtFillerSummary, setBuiltFillerSummary] = useState<FillerSummary | null>(null);
+    const [builtFilamentVolumes, setBuiltFilamentVolumes] = useState<FilamentVolume[] | null>(null);
     // The note after a 3MF download describes the built model, so another build closes it.
     const [downloadNote, setDownloadNote] = useState<DownloadNoteContent | null>(null);
     useEffect(() => setDownloadNote(null), [builtThreeDState]);
@@ -710,9 +716,10 @@ function App(): React.ReactElement | null {
                 // The desktop save dialog gives a full path.
                 fileName: downloaded3mf.split(/[\\/]/).pop() || downloaded3mf,
                 steps: downloadSteps(builtModelState, builtFillerSummary),
+                filaments: builtModelAutoPaint ? builtModelState.filaments : undefined,
             });
         },
-        [builtModelState, builtFillerSummary]
+        [builtModelState, builtModelAutoPaint, builtFillerSummary]
     );
     useEffect(() => {
         if (!starPromptDue || downloadNote !== null) return;
@@ -730,6 +737,7 @@ function App(): React.ReactElement | null {
     // A rebuild, or a build that fails, must not keep the last build's numbers.
     const handleBuildStarted = useCallback(() => {
         setBuiltFillerSummary(null);
+        setBuiltFilamentVolumes(null);
         markBuildStarted();
     }, [markBuildStarted]);
     // These models are built from parts that only 3MF keeps apart.
@@ -1919,6 +1927,7 @@ function App(): React.ReactElement | null {
                                             imageDimensions={imageDimensions}
                                             builtState={builtThreeDState}
                                             builtFillerSummary={builtFillerSummary}
+                                            builtFilamentVolumes={builtFilamentVolumes}
                                             onChange={handleThreeDStateChange}
                                             persisted={threeDState}
                                             desktopProfileFile={
@@ -1950,6 +1959,7 @@ function App(): React.ReactElement | null {
                                             onDownload3mf={onExport3MF}
                                             exporting={exportingSTL}
                                             instructionsRequest={instructionsRequest}
+                                            onShowLayer={showLayer}
                                             onAnalyzingChange={setBuildAnalyzing}
                                             forgetColorHeights={newProjects}
                                         />
@@ -2240,6 +2250,7 @@ function App(): React.ReactElement | null {
                                                         ) : undefined
                                                     }
                                                     onFillerSummary={setBuiltFillerSummary}
+                                                    onFilamentVolumes={setBuiltFilamentVolumes}
                                                     active={mode === '3d' && !resultsShown}
                                                     topLeftAccessory={
                                                         previewSwitchShown &&

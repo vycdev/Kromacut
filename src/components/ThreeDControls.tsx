@@ -3,6 +3,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom';
 import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
 import ThreeDColorRow from './ThreeDColorRow';
+import { SliceSortMenu } from './SliceSortMenu';
+import { AllColorLayers } from './AllColorLayers';
 import { Sortable, SortableContent, SortableOverlay } from '@/components/ui/sortable';
 import { Button } from '@/components/ui/button';
 import { Check, ImagePlus, Download, Loader2, RotateCw } from 'lucide-react';
@@ -40,6 +42,8 @@ import type {
 } from '../types';
 import PrintSettingsCard from './PrintSettingsCard';
 import PrintInstructions from './PrintInstructions';
+import { FilamentUseBox } from './FilamentUseBox';
+import type { FilamentVolume } from '../lib/filamentUse';
 import AutoPaintTab from './AutoPaintTab';
 import AutoPaintResults, { type ResultOpenSections } from './AutoPaintResults';
 import { RESULTS_SEPARATION_ID } from '../lib/previewPane';
@@ -72,6 +76,8 @@ interface ThreeDControlsProps {
     builtState?: ThreeDControlsStateShape | null;
     /** What the built model's filler does, as the preview reported it. */
     builtFillerSummary?: FillerSummary | null;
+    /** How much of each filament the built model takes, as the preview reported it. */
+    builtFilamentVolumes?: FilamentVolume[] | null;
     onChange?: (state: ThreeDControlsStateShape) => void;
     /**
      * The last build request over the current settings. Its manual color heights and order
@@ -105,6 +111,8 @@ interface ThreeDControlsProps {
     exporting?: boolean;
     /** Changes when Print Instructions should open and scroll into view. */
     instructionsRequest?: number;
+    /** Shows the print up to a layer in the 3D view. */
+    onShowLayer?: (layer: number) => void;
     /** Whether a requested build is still being analyzed, before the model builds. */
     onAnalyzingChange?: (analyzing: boolean) => void;
     /** Each new value makes the next image start with default color heights and order. */
@@ -131,6 +139,7 @@ export default function ThreeDControls({
     imageDimensions,
     builtState = null,
     builtFillerSummary = null,
+    builtFilamentVolumes = null,
     onChange,
     persisted,
     desktopProfileFile = null,
@@ -151,6 +160,7 @@ export default function ThreeDControls({
     onDownload3mf,
     exporting = false,
     instructionsRequest = 0,
+    onShowLayer,
     onAnalyzingChange,
     forgetColorHeights = 0,
 }: ThreeDControlsProps) {
@@ -265,6 +275,8 @@ export default function ThreeDControls({
         handleResetHeights,
         resetHeightsToValues,
         handleColorOrderChange,
+        sortColors,
+        setAllLayers,
         isResetState,
     } = useColorSlicing({
         swatches,
@@ -1119,12 +1131,23 @@ export default function ThreeDControls({
                             </>
                         }
                     >
+                        {displayOrder.length > 1 && displayOrder.length <= 256 && (
+                            <AllColorLayers
+                                heights={colorSliceHeights}
+                                order={displayOrder}
+                                layerHeight={layerHeight}
+                                firstLayerHeight={slicerFirstLayerHeight}
+                                onChange={setAllLayers}
+                            >
+                                <SliceSortMenu onSort={sortColors} disabled={filtered.length < 2} />
+                            </AllColorLayers>
+                        )}
                         <Sortable
                             value={displayOrder.map(String)}
                             onValueChange={handleColorOrderChange}
                         >
                             <SortableContent asChild>
-                                <div>
+                                <div className="@container">
                                     {displayOrder.length > 256 ? (
                                         <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-md text-sm text-destructive-foreground">
                                             <p className="font-semibold mb-2">
@@ -1176,6 +1199,11 @@ export default function ThreeDControls({
             {instructionAvailable ? (
                 <PrintInstructions
                     swapPlan={swapPlan}
+                    filaments={
+                        instructionPaintMode === 'autopaint'
+                            ? instructionSettings.filaments
+                            : undefined
+                    }
                     multiHeadPlan={multiHeadPlan}
                     multiHeadMode={instructionMultiHeadMode}
                     layerHeight={instructionLayerHeight}
@@ -1192,10 +1220,23 @@ export default function ThreeDControls({
                     }
                     filler={instructionFiller}
                     baseLayer={instructionBaseLayer}
+                    filamentUse={
+                        builtFilamentVolumes?.length && !isInstructionOverLimit ? (
+                            <FilamentUseBox
+                                volumes={builtFilamentVolumes}
+                                filaments={
+                                    instructionPaintMode === 'autopaint'
+                                        ? instructionSettings.filaments
+                                        : undefined
+                                }
+                            />
+                        ) : null
+                    }
                     pausesInFile={instructionSettings.filamentSwaps === 'by-hand'}
                     strength={recommendedStrength(printProfile?.settings)}
                     builtPlanKey={builtPlanKey}
                     openRequest={instructionsRequest}
+                    onShowLayer={modelReady ? onShowLayer : undefined}
                 />
             ) : (
                 <CollapsibleCard

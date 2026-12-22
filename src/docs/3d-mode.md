@@ -69,7 +69,7 @@ Choosing a profile also sets **Layer height**, **First layer** and **Line width*
 
 ## Manual mode
 
-**Color slice heights** lists nontransparent **Image colors**. Each row has a drag handle, color swatch, thickness slider, and millimetre readout. That value is the color run's thickness, not its absolute top height. One run can span several slicer layers.
+**Color slice heights** lists nontransparent **Image colors**. Each row has a drag handle, color swatch, thickness slider, and the thickness in layers and millimetres. That value is the color run's thickness, not its absolute top height. One run can span several slicer layers.
 
 ![Three manual runs form cumulative heights; increasing a lower run raises every later surface.](11_manual_layers.svg)
 
@@ -79,13 +79,13 @@ For example, set black to **0.20 mm**, red to **0.16 mm**, and white to **0.08 m
 
 ### Reorder colors
 
-Drag rows top to bottom in printing order. The top row starts on the plate. Later rows print on earlier ones only where the image needs them, forming stepped relief. Moving a color changes its backing material, surface height, and swap sequence. A row moved into first place is raised to the first-layer minimum when needed.
+Drag rows top to bottom in printing order. The top row starts on the plate. Later rows print on earlier ones only where the image needs them, forming stepped relief. Moving a color changes its backing material, surface height, and swap sequence. A row moved into first place is raised to the first-layer minimum when needed. The sort button puts all colors dark to light, light to dark, or most used first, and keeps each color's number of layers.
 
 Manual preview and export use image colors, not the Auto-paint HD model. Thin red over black can print darker than its swatch even when the manual preview looks red. Choose materials and thicknesses accordingly.
 
 ### Adjust and reset thicknesses
 
-Drag a slider and release to commit. Later runs step by **Layer height**. The first starts at its minimum and adds regular steps. Increasing a lower run raises all later surfaces and moves their swaps, not just regions where the lower color remains visible.
+Drag a slider and release to commit. Or click the height and type one: it snaps to whole layers. Later runs step by **Layer height**. The first starts at its minimum and adds regular steps. Increasing a lower run raises all later surfaces and moves their swaps, not just regions where the lower color remains visible. **Layers per color** at the top gives every color the same number of layers.
 
 The **Color slice heights** reset sorts dark to light by luminance and assigns minimum thicknesses. It differs from resetting **3D print settings**, which also changes physical print parameters but preserves order.
 

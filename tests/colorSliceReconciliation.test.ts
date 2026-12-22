@@ -3,9 +3,14 @@ import assert from 'node:assert/strict';
 import {
     isResetSliceState,
     luminanceSliceOrder,
+    maxSliceLayers,
     reconcileColorSlices,
+    reorderSliceHeights,
     resetSliceHeights,
+    sliceLayerCounts,
     snapDisplayedSliceHeights,
+    sortedSliceOrder,
+    uniformSliceHeights,
 } from '../src/lib/colorSliceReconciliation.ts';
 
 const black = { hex: '#000000', a: 255 };
@@ -145,4 +150,44 @@ test('reset state means dark-to-light order at minimum heights', () => {
     // Missing heights count as one layer.
     assert.equal(isResetSliceState([black, white], [0, 1], [0.2], 0.2, 0.2), true);
     assert.equal(isResetSliceState([], [], [], 0.2, 0.2), true);
+});
+
+test('sort orders are dark first, light first and most used first', () => {
+    const colors = [
+        { ...white, count: 5 },
+        { ...black, count: 5 },
+        { ...gray, count: 9 },
+    ];
+    assert.deepEqual(sortedSliceOrder(colors, 'darkFirst'), [1, 2, 0]);
+    assert.deepEqual(sortedSliceOrder(colors, 'lightFirst'), [0, 2, 1]);
+    // Equal counts keep the dark-first order.
+    assert.deepEqual(sortedSliceOrder(colors, 'mostUsed'), [2, 1, 0]);
+});
+
+test('sorting keeps every layer count, so sorting back restores the heights', () => {
+    // 0.12 mm layers on a 0.2 mm first layer: 1, 2 and 3 layers.
+    const heights = [0.2, 0.24, 0.36];
+    const there = reorderSliceHeights(heights, [0, 1, 2], [2, 1, 0], 0.12, 0.2);
+    assert.deepEqual(there, [0.12, 0.24, 0.44]);
+    assert.equal(snapDisplayedSliceHeights(there, [2, 1, 0], 0.12, 0.2), there);
+    assert.deepEqual(reorderSliceHeights(there, [2, 1, 0], [0, 1, 2], 0.12, 0.2), heights);
+});
+
+test('one layer count for every color stays on both grids and under the height limit', () => {
+    const order = [2, 0, 1];
+    const three = uniformSliceHeights([0.12, 0.48, 0.2], order, 3, 0.12, 0.2);
+    assert.deepEqual(three, [0.36, 0.36, 0.44]);
+    assert.equal(snapDisplayedSliceHeights(three, order, 0.12, 0.2), three);
+    assert.deepEqual(sliceLayerCounts(three, order, 0.12, 0.2), [3, 3, 3]);
+    assert.deepEqual(sliceLayerCounts([0.12, 0.48, 0.2], order, 0.12, 0.2), [1, 1, 4]);
+    for (const [layer, first] of [
+        [0.12, 0.2],
+        [0.08, 0.08],
+        [0.3, 0.1],
+    ]) {
+        const limit = maxSliceLayers(layer, first);
+        const top = uniformSliceHeights([0, 0], [0, 1], limit, layer, first);
+        assert.deepEqual(sliceLayerCounts(top, [0, 1], layer, first), [limit, limit]);
+        assert.ok(Math.max(...top) <= 10);
+    }
 });

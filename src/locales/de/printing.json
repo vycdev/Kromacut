@@ -234,6 +234,16 @@
     "colorHeightsOrOrderModified": "Farbhöhen oder Reihenfolge geändert",
     "resetAllHeightsAndSortByLuminance": "Alle Höhen zurücksetzen und nach Helligkeit sortieren",
     "resetAllHeightsAndSorting": "Alle Höhen und die Sortierung zurücksetzen",
+    "layersPerColor": "Schichten je Farbe",
+    "fewerLayers": "Eine Schicht weniger für jede Farbe",
+    "moreLayers": "Eine Schicht mehr für jede Farbe",
+    "mixedLayers": "Gemischt",
+    "sortColors": "Farben sortieren",
+    "sort": {
+      "darkFirst": "Dunkel nach hell",
+      "lightFirst": "Hell nach dunkel",
+      "mostUsed": "Häufigste zuerst"
+    },
     "theImageHasMoreThan64UniqueColorsPlease": "Das Bild enthält mehr als 64 unterschiedliche Farben. Nutze vor dem Wechsel in den 3D-Modus „Farben reduzieren“ im 2D-Modus.",
     "printInstructions": "Druckanleitung",
     "noValidAutoPaintModel": "Kein gültiges Autofärbungsmodell",
@@ -388,6 +398,12 @@
     "fillerShare": "Sie füllt {{share}} % und ist nie sichtbar.",
     "fillerPartlyNoFreeHead": "Einige verdeckte Schichten behalten ihr eigenes Filament, weil dort kein Kopf für die Füllung frei ist.",
     "baseTitle": "Basisschicht",
+    "filamentEstimate": "Filamentschätzung",
+    "filamentInfill": "100 % Fülldichte",
+    "filamentEstimateTip": "Geht von 100 % Fülldichte und {{diameter}}-mm-PLA mit {{density}} g/cm³ aus. Spülen, Filamentwechsel und Stützen kommen hinzu.",
+    "filamentAmount": "{{grams}} g · {{meters}} m",
+    "filamentCarrier": "Klares Filament",
+    "filamentTotal": "Gesamt",
     "baseBottom": "<swatch></swatch> {{name}} druckt die {{thickness}} mm dicke Basisschicht unter dem ganzen Modell.",
     "baseBack": "<swatch></swatch> {{name}} druckt die Basisschicht auf der Rückseite der Platte, hinter dem ganzen Bild.",
     "noClearOrTransparentCarrierObjectIsIncluded": "Es ist kein klares oder transparentes Trägerobjekt enthalten.",
@@ -399,6 +415,7 @@
     "startWithColor": "Mit dieser Farbe beginnen",
     "colorSwapPlan": "Farbwechselplan",
     "pausesInFile": "Die 3MF-Datei pausiert bei jedem Wechsel. Behalte im Slicer die Schichthöhen von oben bei.",
+    "swapsDone": "{{done}} von {{total}} erledigt",
     "onlyOneColorConfiguredNoSwapsNeeded": "Nur eine Farbe eingerichtet — keine Wechsel erforderlich.",
     "swapTo": "Wechseln zu",
     "heightsAreApproximateAlwaysConfirmInYourSlicerBefore": "Die Höhen sind Näherungswerte. Vor dem Drucken immer im Slicer prüfen.",
@@ -413,7 +430,8 @@
     "tooManyColors_one": "Wechselanweisungen sind für sehr große Paletten deaktiviert ({{count, number}} Farbe). Reduziere das Bild zuerst im 2D-Modus auf höchstens 64 Farben.",
     "tooManyColors_other": "Wechselanweisungen sind für sehr große Paletten deaktiviert ({{count, number}} Farben). Reduziere das Bild zuerst im 2D-Modus auf höchstens 64 Farben.",
     "swapToColor": "Wechseln zu <color>{{color}}</color>",
-    "atLayer": "bei Schicht <layer>{{layer}}</layer> (~<height>{{height}} mm</height>)"
+    "atLayer": "bei Schicht <layer>{{layer}}</layer> (~<height>{{height}} mm</height>)",
+    "showSwap": "In 3D zeigen"
   },
   "printableFeaturePreview": {
     "printableDetail": "Druckbare Details",
@@ -469,7 +487,10 @@
     "reorderColorDragHandle": "Farbreihenfolge ändern – Ziehgriff",
     "dragToReorder": "Zum Umordnen ziehen",
     "colorSwatch": "Farbmuster: {{hex}}",
-    "heightSlider": "Höhe von {{hex}}"
+    "heightSlider": "Höhe von {{hex}}",
+    "layerCount_one": "{{count, number}} Schicht",
+    "layerCount_other": "{{count, number}} Schichten",
+    "typeHeight": "Höhe von {{hex}} in mm"
   },
   "runtime": {
     "preparingMeshInputs": "Netzeingaben werden vorbereitet",
