@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 import {
     isResetSliceState,
     luminanceSliceOrder,
+    maxSliceLayers,
     reconcileColorSlices,
     resetSliceHeights,
+    sliceLayerCounts,
     snapDisplayedSliceHeights,
+    uniformSliceHeights,
 } from '../src/lib/colorSliceReconciliation.ts';
 
 const black = { hex: '#000000', a: 255 };
@@ -145,4 +148,23 @@ test('reset state means dark-to-light order at minimum heights', () => {
     // Missing heights count as one layer.
     assert.equal(isResetSliceState([black, white], [0, 1], [0.2], 0.2, 0.2), true);
     assert.equal(isResetSliceState([], [], [], 0.2, 0.2), true);
+});
+
+test('one layer count for every color stays on both grids and under the height limit', () => {
+    const order = [2, 0, 1];
+    const three = uniformSliceHeights([0.12, 0.48, 0.2], order, 3, 0.12, 0.2);
+    assert.deepEqual(three, [0.36, 0.36, 0.44]);
+    assert.equal(snapDisplayedSliceHeights(three, order, 0.12, 0.2), three);
+    assert.deepEqual(sliceLayerCounts(three, order, 0.12, 0.2), [3, 3, 3]);
+    assert.deepEqual(sliceLayerCounts([0.12, 0.48, 0.2], order, 0.12, 0.2), [1, 1, 4]);
+    for (const [layer, first] of [
+        [0.12, 0.2],
+        [0.08, 0.08],
+        [0.3, 0.1],
+    ]) {
+        const limit = maxSliceLayers(layer, first);
+        const top = uniformSliceHeights([0, 0], [0, 1], limit, layer, first);
+        assert.deepEqual(sliceLayerCounts(top, [0, 1], layer, first), [limit, limit]);
+        assert.ok(Math.max(...top) <= 10);
+    }
 });

@@ -7,6 +7,7 @@ import {
     reconcileColorSlices,
     resetSliceHeights,
     snapDisplayedSliceHeights,
+    uniformSliceHeights,
 } from '../lib/colorSliceReconciliation';
 
 interface UseColorSlicingOptions {
@@ -216,6 +217,20 @@ export function useColorSlicing({
         prevOrderRef.current = newColorOrder.slice();
     }, []);
 
+    const setAllLayers = useCallback(
+        (layers: number) =>
+            setColorSliceHeights((prev) =>
+                uniformSliceHeights(
+                    prev,
+                    displayOrderRef.current,
+                    layers,
+                    layerHeight,
+                    slicerFirstLayerHeight
+                )
+            ),
+        [layerHeight, slicerFirstLayerHeight]
+    );
+
     // Ensure the currently-first color in display order cannot be below the slicer first layer height
     // AND all colors stay aligned with valid layer boundaries.
     useEffect(() => {
@@ -252,6 +267,7 @@ export function useColorSlicing({
         handleResetHeights,
         resetHeightsToValues,
         handleColorOrderChange,
+        setAllLayers,
         isResetState,
     };
 }

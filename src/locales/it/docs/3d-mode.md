@@ -70,7 +70,7 @@ L’anteprima e l’esportazione manuali usano i colori dell’immagine, non il 
 
 ### Regolare e reimpostare gli spessori
 
-Trascina un cursore e rilascialo per confermare. Le sequenze successive avanzano per passi pari a **Altezza dello strato**. La prima parte dal proprio minimo e aggiunge passi regolari. Aumentare una sequenza inferiore alza tutte le superfici successive e sposta i loro cambi, non solo le regioni dove il colore inferiore resta visibile.
+Trascina un cursore e rilascialo per confermare. Le sequenze successive avanzano per passi pari a **Altezza dello strato**. La prima parte dal proprio minimo e aggiunge passi regolari. Aumentare una sequenza inferiore alza tutte le superfici successive e sposta i loro cambi, non solo le regioni dove il colore inferiore resta visibile. **Strati per colore**, in alto, assegna a ogni colore lo stesso numero di strati.
 
 La reimpostazione di **Altezze degli strati colore** ordina dal più scuro al più chiaro per luminanza e assegna gli spessori minimi. È diversa dalla reimpostazione delle **Impostazioni di stampa 3D**, che modifica anche i parametri fisici di stampa ma conserva l’ordine.
 

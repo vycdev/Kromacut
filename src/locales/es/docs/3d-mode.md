@@ -70,7 +70,7 @@ La vista y exportación manuales usan colores de imagen, no el modelo HD. Una ca
 
 ### Ajustar y restablecer grosores
 
-Arrastra y suelta un deslizador para confirmar. Las secuencias posteriores avanzan por **Altura de capa**. La primera empieza en su mínimo y añade pasos normales. Aumentar una inferior eleva todas las superficies siguientes y mueve sus cambios, no solo las regiones donde sigue visible ese color.
+Arrastra y suelta un deslizador para confirmar. Las secuencias posteriores avanzan por **Altura de capa**. La primera empieza en su mínimo y añade pasos normales. Aumentar una inferior eleva todas las superficies siguientes y mueve sus cambios, no solo las regiones donde sigue visible ese color. **Capas por color**, arriba, da a todos los colores el mismo número de capas.
 
 Restablecer **Grosores de color** ordena de oscuro a claro por luminancia y asigna mínimos. Es distinto de restablecer **Ajustes de impresión 3D**, que también cambia parámetros físicos pero conserva el orden.
 
