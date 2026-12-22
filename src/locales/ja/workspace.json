@@ -375,14 +375,7 @@
         "model": "3Dモデル"
     },
     "progressOverlay": {
-        "elapsed": "経過時間",
-        "eta": "残り時間の目安",
-        "step": "工程",
-        "stepOfTotal": "{{total}} 中 {{step}}",
-        "overallProgress": "{{title}}：全体の進捗",
-        "stepProgress": "{{title}}：{{step}}",
-        "estimating": "計算中",
-        "finishing": "仕上げ中"
+        "timeLeft": "残り {{time}}"
     },
     "adjustments": {
         "exposure": "露出",

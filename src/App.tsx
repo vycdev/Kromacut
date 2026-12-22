@@ -1815,11 +1815,6 @@ function App(): React.ReactElement | null {
                                             <ProgressOverlay
                                                 title={t('workspace:history.rebuildingTitle')}
                                                 stepLabel={t('workspace:history.rebuildingStep')}
-                                                stepIndex={Math.min(
-                                                    projectHistory.replayProgress.done + 1,
-                                                    projectHistory.replayProgress.total
-                                                )}
-                                                stepCount={projectHistory.replayProgress.total}
                                                 progress={
                                                     projectHistory.replayProgress.done /
                                                     projectHistory.replayProgress.total
@@ -1835,9 +1830,6 @@ function App(): React.ReactElement | null {
                                                     processingLabel ??
                                                     PROCESSING_LABEL
                                                 }
-                                                stepIndex={processingStep.stepIndex}
-                                                stepCount={processingStep.stepCount}
-                                                stepProgress={processingStep.stepProgress}
                                                 progress={processingProgress}
                                                 indeterminate={processingIndeterminate}
                                             />
@@ -1968,9 +1960,6 @@ function App(): React.ReactElement | null {
                                                     focusRef={exportOverlayRef}
                                                     title={exportStep.title}
                                                     stepLabel={exportStep.stepLabel}
-                                                    stepIndex={exportStep.stepIndex}
-                                                    stepCount={exportStep.stepCount}
-                                                    stepProgress={exportStep.stepProgress}
                                                     progress={exportProgress}
                                                     indeterminate={exportProgress <= 0}
                                                 />

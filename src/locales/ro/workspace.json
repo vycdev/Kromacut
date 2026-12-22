@@ -379,14 +379,7 @@
     "model": "Model 3D"
   },
   "progressOverlay": {
-    "elapsed": "Timp scurs",
-    "eta": "Timp rămas",
-    "step": "Pas",
-    "stepOfTotal": "{{step}} din {{total}}",
-    "overallProgress": "{{title}}: progres general",
-    "stepProgress": "{{title}}: {{step}}",
-    "estimating": "se estimează",
-    "finishing": "se finalizează"
+    "timeLeft": "încă {{time}}"
   },
   "adjustments": {
     "exposure": "Expunere",
