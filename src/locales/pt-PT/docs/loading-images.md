@@ -28,6 +28,7 @@ O Kromacut começa sem imagem e as ferramentas de imagem aparecem depois de carr
 | Indicador de tamanho | Mostra as dimensões em píxeis e o tamanho de impressão da área visível com o **Tamanho do píxel** atual. |
 | Original | Mantenha premido para ver a imagem que abriu em vez das suas edições. Aparece após a primeira edição e não altera nada. |
 | Percentagem de zoom | Abre um menu com 50% a 400%, **Ajustar** e **Grelha de píxeis**, que traça linhas entre os píxeis a partir de 800% de zoom. |
+| Mais ferramentas | Em ecrãs estreitos, reúne as ferramentas que não cabem na barra. |
 
 A vista mantém os bordos nítidos dos píxeis em vez de os suavizar. Amplie para encontrar píxeis isolados e detalhes estreitos.
 

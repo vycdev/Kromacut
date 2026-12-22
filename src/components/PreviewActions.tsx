@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { InfoTip } from '@/components/ui/info-tip';
 import { NumberInput } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
+import { MenuSeparator } from '@/components/ui/menu-item';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import { TOOL_KEYS } from '../hooks/useCanvasShortcuts';
@@ -17,8 +18,7 @@ import { HistoryMenu } from './HistoryMenu';
 import type { PreviewColorMode, PreviewRenderMode, ShapeEdgeTool, TouchUpTool } from '@/types';
 import {
     ChevronDown,
-    ChevronLeft,
-    ChevronRight,
+    Ellipsis,
     RotateCcw,
     RotateCw,
     Crop,
@@ -91,7 +91,8 @@ interface PreviewActionsProps {
     /** Receives the download menu button, so the slicer chooser can return focus to it. */
     downloadMenuButtonRef?: React.Ref<HTMLButtonElement>;
     /** The 2D Choose file button, which takes focus after Try a sample. */
-    pickFileButtonRef?: React.Ref<HTMLButtonElement>;
+    /** Focuses Choose file, or the menu it is in. */
+    pickFileButtonRef?: React.Ref<Pick<HTMLButtonElement, 'focus'>>;
     /** Saves the 3D view as a PNG, without the controls. */
     onSavePicture?: () => Promise<void>;
     /** There is no finished model to take a picture of. */
@@ -172,125 +173,153 @@ const CheckerIcon = () => (
     </svg>
 );
 
+type ToolbarGroup = Array<[key: string, node: React.ReactNode]>;
+
+/** A toolbar button as a menu row: its accessible name becomes the words beside its icon. */
+const MORE_ROWS_CLS =
+    '[&_button]:h-9 [&_button]:w-full [&_button]:justify-start [&_button]:gap-2 [&_button]:px-2 [&_button]:text-sm [&_button]:font-normal [&_button]:after:content-[attr(aria-label)]';
+
+/** The tools in one bar. Those that don't fit are in the More menu at its end. */
 function PreviewToolbar({
     fullWidth,
     aboveCanvas,
-    children,
-}: React.PropsWithChildren<{ fullWidth: boolean; aboveCanvas: boolean }>) {
+    groups,
+    moreRef,
+}: {
+    fullWidth: boolean;
+    aboveCanvas: boolean;
+    groups: ToolbarGroup[];
+    moreRef: React.Ref<HTMLButtonElement>;
+}) {
     const { t } = useTranslation('workspace');
     const barRef = React.useRef<HTMLDivElement>(null);
-    const scrollRef = React.useRef<HTMLDivElement>(null);
-    const toolsRef = React.useRef<HTMLDivElement>(null);
-    const [left, setLeft] = React.useState(false);
-    const [right, setRight] = React.useState(false);
+    const [open, setOpen] = React.useState(false);
+    // How many tools the bar has room for; null while all of them are laid out to be measured.
+    const [room, setRoom] = React.useState<number | null>(null);
+    const tools = groups.flatMap((group, groupIndex) =>
+        group.flatMap(([key, node]) =>
+            React.Children.toArray(node).map((tool, index) => ({
+                key: `${key}-${index}`,
+                group: groupIndex,
+                tool,
+            }))
+        )
+    );
+    const shownKeys = tools.map(({ key }) => key).join();
 
-    // The left arrow changes the viewport offset even when the bar stays the same size.
     React.useLayoutEffect(() => {
+        // The bar shrinks to its tools, so the room for more is its container's.
+        const container = barRef.current!.parentElement!.parentElement!;
+        let width = container.clientWidth;
+        const observer = new ResizeObserver(() => {
+            if (container.clientWidth === width) return;
+            width = container.clientWidth;
+            setRoom(null);
+        });
+        observer.observe(container);
+        return () => observer.disconnect();
+    }, []);
+    React.useLayoutEffect(() => setRoom(null), [shownKeys]);
+    React.useLayoutEffect(() => {
+        if (room !== null) return;
         const bar = barRef.current!;
-        const viewport = scrollRef.current!;
-        const tools = toolsRef.current!;
-        const update = () => {
-            // Compare against the whole bar so the arrows can't keep themselves visible.
-            const overflow = tools.offsetWidth > bar.clientWidth;
-            const atStart = viewport.scrollLeft <= 1;
-            const showLeft = overflow && !atStart;
-            // Hide the end arrow once the remaining tools fit in the space it frees.
-            const available = bar.clientWidth - viewport.offsetLeft;
-            const showRight =
-                overflow && (atStart || viewport.scrollLeft + available < tools.offsetWidth - 1);
-            // Hand keyboard focus to the revealed edge before removing its arrow.
-            if (!showLeft && viewport.previousElementSibling?.matches(':focus-visible')) {
-                tools
-                    .querySelector<HTMLButtonElement>('button:enabled')
-                    ?.focus({ preventScroll: true });
-            } else if (!showRight && viewport.nextElementSibling?.matches(':focus-visible')) {
-                const buttons = tools.querySelectorAll<HTMLButtonElement>('button:enabled');
-                buttons[buttons.length - 1]?.focus({ preventScroll: true });
-            }
-            setLeft(showLeft);
-            setRight(showRight);
+        const buttons = [...bar.querySelectorAll<HTMLElement>('[data-tool]')];
+        const more = bar.querySelector<HTMLElement>('[data-more]')!;
+        const limit = bar.clientWidth - parseFloat(getComputedStyle(bar).paddingRight);
+        const right = (element: HTMLElement) => element.offsetLeft + element.offsetWidth;
+        const fits = (reserved: number) => {
+            const first = buttons.findIndex((button) => right(button) > limit - reserved);
+            return first < 0 ? buttons.length : first;
         };
-        const observer = new ResizeObserver(update);
-        observer.observe(bar);
-        observer.observe(tools);
-        viewport.addEventListener('scroll', update, { passive: true });
-        update();
-        return () => {
-            viewport.removeEventListener('scroll', update);
-            observer.disconnect();
-        };
-    }, [left]);
+        const all = fits(0);
+        const next = all === buttons.length ? all : fits(more.offsetWidth + 2);
+        // Focus follows a tool into the menu.
+        if (buttons.slice(next).some((tool) => tool.contains(document.activeElement))) more.focus();
+        setRoom(next);
+    }, [room, shownKeys]);
 
-    const arrow = (direction: -1 | 1) => {
-        const Icon = direction === -1 ? ChevronLeft : ChevronRight;
-        const label =
-            direction === -1
-                ? t('previewActions.scrollToolsLeft')
-                : t('previewActions.scrollToolsRight');
-        return (
-            <Button
-                variant="ghost"
-                size="icon"
-                className="mx-1 h-8 w-8 shrink-0 border bg-card shadow-sm"
-                aria-label={label}
-                title={label}
-                onClick={() => {
-                    const viewport = scrollRef.current!;
-                    viewport.scrollBy({
-                        left: direction * Math.max(40, viewport.clientWidth - 80),
-                    });
-                }}
-            >
-                <Icon />
-            </Button>
-        );
-    };
-
+    const separator = (
+        <span
+            aria-hidden
+            className={cn('mx-1 h-5 w-px shrink-0 bg-border', !fullWidth && '@max-[26rem]:mx-0.5')}
+        />
+    );
+    const shown = tools.slice(0, room ?? undefined);
+    const hidden = room === null ? tools : tools.slice(room);
+    const active = hidden.some(
+        ({ tool }) =>
+            React.isValidElement<{ className?: string }>(tool) &&
+            tool.props.className === TOOL_BTN_ACTIVE
+    );
     return (
         <div
             ref={barRef}
+            data-testid="preview-toolbar"
             className={cn(
-                'relative flex min-w-0 max-w-full items-center rounded-lg border border-border bg-card/95 shadow-md backdrop-blur-sm',
-                fullWidth &&
-                    'max-sm:w-full max-sm:rounded-none max-sm:border-x-0 max-sm:border-t-0 max-sm:shadow-none',
-                aboveCanvas && 'max-sm:absolute max-sm:top-0 max-sm:z-40'
+                'relative flex min-w-0 max-w-full items-center gap-0.5 overflow-hidden rounded-lg border border-border bg-card/95 p-1 shadow-md backdrop-blur-sm',
+                fullWidth
+                    ? 'max-sm:w-full max-sm:rounded-none max-sm:border-x-0 max-sm:border-t-0 max-sm:px-3 max-sm:py-2 max-sm:shadow-none'
+                    : // In the 3D header row, so every tool fits beside the view switch.
+                      '@max-[26rem]:gap-px max-[350px]:[&_button]:w-7 max-[350px]:[&_button]:px-1.5',
+                aboveCanvas && 'max-sm:absolute max-sm:top-0 max-sm:z-40',
+                // As wide as the canvas allows, with More at its end.
+                hidden.length > 0 && 'w-screen'
             )}
         >
-            {left && arrow(-1)}
-            <div
-                ref={scrollRef}
-                data-testid="preview-toolbar"
-                className="min-w-0 flex-auto overflow-x-auto motion-safe:scroll-smooth"
-                onFocus={({ currentTarget, target }) => {
-                    // The initial focus can arrive before the overflow arrows are in place.
-                    requestAnimationFrame(() => {
-                        if (!target.matches(':focus-visible') || !currentTarget.contains(target))
-                            return;
-                        const viewport = currentTarget.getBoundingClientRect();
-                        const tool = target.getBoundingClientRect();
-                        if (tool.left < viewport.left + 2 || tool.right > viewport.right - 2) {
-                            currentTarget.scrollBy({
-                                left: tool.left - viewport.left - (viewport.width - tool.width) / 2,
-                                behavior: 'instant',
-                            });
-                        }
-                    });
-                }}
-            >
-                <div
-                    ref={toolsRef}
-                    className={cn(
-                        'flex w-max items-center gap-0.5 p-1',
-                        fullWidth
-                            ? 'max-sm:px-3 max-sm:py-2'
-                            : // In the 3D header row, so every tool fits beside the view switch.
-                              '@max-[26rem]:gap-px max-[350px]:[&_button]:w-7 max-[350px]:[&_button]:px-1.5'
-                    )}
-                >
-                    {children}
-                </div>
-            </div>
-            {right && arrow(1)}
+            {shown.map(({ key, group, tool }, index) => (
+                <React.Fragment key={key}>
+                    {index > 0 && group !== shown[index - 1].group && separator}
+                    <span data-tool className="flex shrink-0 gap-[inherit]">
+                        {tool}
+                    </span>
+                </React.Fragment>
+            ))}
+            {hidden.length > 0 && (
+                <Popover open={open} onOpenChange={setOpen}>
+                    <PopoverTrigger asChild>
+                        <Button
+                            ref={moreRef}
+                            data-more
+                            size="icon"
+                            title={t('previewActions.moreTools')}
+                            aria-label={t('previewActions.moreTools')}
+                            data-testid="more-tools"
+                            className={cn(
+                                active ? TOOL_BTN_ACTIVE : TOOL_BTN,
+                                'ml-auto',
+                                room === null && 'opacity-0'
+                            )}
+                        >
+                            <Ellipsis className="w-4 h-4" />
+                        </Button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                        align="end"
+                        collisionPadding={8}
+                        className={cn(
+                            'flex max-h-[var(--radix-popover-content-available-height)] w-auto min-w-48 flex-col gap-0.5 overflow-y-auto p-1',
+                            MORE_ROWS_CLS
+                        )}
+                        onClick={(event) => {
+                            const button = (event.target as Element).closest('button');
+                            if (button && !button.hasAttribute('aria-haspopup')) setOpen(false);
+                        }}
+                    >
+                        {hidden.map(({ key, group, tool }, index) => (
+                            <React.Fragment key={key}>
+                                {index > 0 && group !== hidden[index - 1].group && (
+                                    <MenuSeparator />
+                                )}
+                                {/* The tip would only repeat the words. */}
+                                {React.isValidElement<{ title?: string }>(tool) &&
+                                tool.type === Button
+                                    ? React.cloneElement(tool, { title: undefined })
+                                    : tool}
+                            </React.Fragment>
+                        ))}
+                    </PopoverContent>
+                </Popover>
+            )}
         </div>
     );
 }
@@ -643,9 +672,22 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
         picker: t('previewActions.clickTheImageToPickAColor'),
     };
 
+    const uploadButtonRef = React.useRef<HTMLButtonElement>(null);
+    const moreButtonRef = React.useRef<HTMLButtonElement>(null);
+    React.useImperativeHandle(
+        pickFileButtonRef,
+        () => ({
+            // Once the toolbar has settled which tools fit.
+            focus: (options) =>
+                queueMicrotask(() =>
+                    (uploadButtonRef.current ?? moreButtonRef.current)?.focus(options)
+                ),
+        }),
+        []
+    );
     // The buttons sit in one bar, split into groups by thin separators.
     const extras2d = mode === '2d' && hasImage;
-    const allToolbarGroups: Array<Array<[string, React.ReactNode]>> = [
+    const allToolbarGroups: ToolbarGroup[] = [
         [
             [
                 'render-mode',
@@ -939,7 +981,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                 'upload',
                 extras2d && (
                     <Button
-                        ref={pickFileButtonRef}
+                        ref={uploadButtonRef}
                         size="icon"
                         title={t('previewActions.chooseFile')}
                         aria-label={t('previewActions.chooseFile')}
@@ -1004,24 +1046,9 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                 <PreviewToolbar
                     fullWidth={placement === 'overlay' && mode === '2d'}
                     aboveCanvas={!!toolPanel}
-                >
-                    {toolbarGroups.map((group, index) => (
-                        <React.Fragment key={group[0][0]}>
-                            {index > 0 && (
-                                <span
-                                    aria-hidden
-                                    className={cn(
-                                        'mx-1 h-5 w-px shrink-0 bg-border',
-                                        placement === 'inline' && '@max-[26rem]:mx-0.5'
-                                    )}
-                                />
-                            )}
-                            {group.map(([key, node]) => (
-                                <React.Fragment key={key}>{node}</React.Fragment>
-                            ))}
-                        </React.Fragment>
-                    ))}
-                </PreviewToolbar>
+                    groups={toolbarGroups}
+                    moreRef={moreButtonRef}
+                />
             )}
             {toolPanel && <div className="w-full flex justify-end">{toolPanel}</div>}
             {showTouchUpTools && touchUpTool && imageAvailable && (

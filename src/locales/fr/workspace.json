@@ -292,8 +292,7 @@
     "pixelGridHint": "À partir de 800 %"
   },
   "previewActions": {
-    "scrollToolsLeft": "Faire défiler les outils vers la gauche",
-    "scrollToolsRight": "Faire défiler les outils vers la droite",
+    "moreTools": "Autres outils",
     "colorAccurate": "Couleurs fidèles",
     "wireframe": "Fil de fer",
     "transparent": "Transparent",

@@ -288,8 +288,7 @@
         "pixelGridHint": "800% ज़ूम से"
     },
     "previewActions": {
-        "scrollToolsLeft": "टूल बाईं ओर स्क्रॉल करें",
-        "scrollToolsRight": "टूल दाईं ओर स्क्रॉल करें",
+        "moreTools": "और टूल",
         "colorAccurate": "सटीक रंग",
         "wireframe": "वायरफ़्रेम",
         "transparent": "पारदर्शी",

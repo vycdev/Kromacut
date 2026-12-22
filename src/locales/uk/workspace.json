@@ -296,8 +296,7 @@
     "pixelGridHint": "Від масштабу 800%"
   },
   "previewActions": {
-    "scrollToolsLeft": "Прокрутити інструменти ліворуч",
-    "scrollToolsRight": "Прокрутити інструменти праворуч",
+    "moreTools": "Інші інструменти",
     "colorAccurate": "Точні кольори",
     "wireframe": "Каркас",
     "transparent": "Прозорий",

@@ -288,8 +288,7 @@
         "pixelGridHint": "৮০০% জুম থেকে"
     },
     "previewActions": {
-        "scrollToolsLeft": "টুলগুলো বামে স্ক্রল করুন",
-        "scrollToolsRight": "টুলগুলো ডানে স্ক্রল করুন",
+        "moreTools": "আরও টুল",
         "colorAccurate": "নির্ভুল রঙ",
         "wireframe": "তারজাল",
         "transparent": "স্বচ্ছ",

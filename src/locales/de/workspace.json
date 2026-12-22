@@ -288,8 +288,7 @@
     "pixelGridHint": "Ab 800 % Zoom"
   },
   "previewActions": {
-    "scrollToolsLeft": "Werkzeuge nach links scrollen",
-    "scrollToolsRight": "Werkzeuge nach rechts scrollen",
+    "moreTools": "Weitere Werkzeuge",
     "colorAccurate": "Farbgetreu",
     "wireframe": "Drahtgitter",
     "transparent": "Transparent",

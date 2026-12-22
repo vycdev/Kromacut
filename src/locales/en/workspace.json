@@ -288,8 +288,7 @@
         "pixelGridHint": "From 800% zoom"
     },
     "previewActions": {
-        "scrollToolsLeft": "Scroll tools left",
-        "scrollToolsRight": "Scroll tools right",
+        "moreTools": "More tools",
         "colorAccurate": "Color accurate",
         "wireframe": "Wireframe",
         "transparent": "Transparent",

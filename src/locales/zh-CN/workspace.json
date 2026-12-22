@@ -288,8 +288,7 @@
         "pixelGridHint": "缩放至 800% 起显示"
     },
     "previewActions": {
-        "scrollToolsLeft": "向左滚动工具栏",
-        "scrollToolsRight": "向右滚动工具栏",
+        "moreTools": "更多工具",
         "colorAccurate": "准确颜色",
         "wireframe": "线框",
         "transparent": "透明",

@@ -28,6 +28,7 @@ Kromacut starts without an image, and image tools appear once one is loaded. **T
 | Image size badge    | Shows pixel dimensions and the print size of the visible area at the current **Pixel size**. |
 | Original | Hold to see the image you opened in place of your edits. Appears after the first edit and changes nothing. |
 | Zoom percentage | Opens a menu with 50% to 400%, **Fit** and **Pixel grid**, which draws lines between pixels from 800% zoom. |
+| More tools | On narrow screens, holds the tools that do not fit in the toolbar. |
 
 The preview uses sharp pixel edges rather than smoothing them. Zoom in to find isolated pixels and narrow details.
 
