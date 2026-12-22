@@ -49,6 +49,8 @@ export interface BuildSettingsStore {
     hasWorkingStateRef: { current: boolean };
     /** What `loadStartupFilaments` loaded: like saved settings, not a change the user made. */
     startupFilaments: Filament[] | null;
+    /** Off while a project is open, whose settings leave the saved ones alone. */
+    persistAutoPaint: boolean;
 }
 
 export interface UseBuildSettingsStoreOptions {
@@ -194,8 +196,8 @@ export function useBuildSettingsStore({
     ]);
 
     return useMemo(
-        () => ({ settings, actions, hasWorkingStateRef, startupFilaments }),
-        [settings, actions, startupFilaments]
+        () => ({ settings, actions, hasWorkingStateRef, startupFilaments, persistAutoPaint }),
+        [settings, actions, startupFilaments, persistAutoPaint]
     );
 }
 
