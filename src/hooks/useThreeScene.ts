@@ -2,11 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
+    currentCameraView,
     framePerspectiveCamera,
     keepCameraOutsideBounds,
     matchOrthographicToPerspective,
     orthographicFromPerspective,
+    PREVIEW_CAMERA_UP,
+    refitCameraToAspect,
     syncPerspectiveFromOrthographic,
+    type CameraView,
 } from '../lib/cameraProjection.ts';
 import { createPrintBed } from '../lib/printBed.ts';
 
@@ -32,21 +36,47 @@ export function useThreeScene(
     const [sceneReady, setSceneReady] = useState(false);
     /** The preview cannot draw: WebGL did not start, or the browser took its context away. */
     const [previewFailure, setPreviewFailure] = useState<'unavailable' | 'lost' | null>(null);
+    /** The quick view the camera shows, or null once it was turned by hand. */
+    const [cameraView, setCameraView] = useState<CameraView | null>('tilted');
+    // The view chosen last, which Fit returns to.
+    const chosenViewRef = useRef<CameraView>('tilted');
+    /** Called after a frame that moved the camera or changed the pane's size. */
+    const onViewChangeRef = useRef<(() => void) | null>(null);
     const activeRef = useRef(active);
     activeRef.current = active;
 
     const requestRenderRef = useRef<(() => void) | null>(null);
     const switchCameraRef = useRef<((isOrtho: boolean) => void) | null>(null);
-    const frameModelRef = useRef<((model: THREE.Box3) => void) | null>(null);
+    const frameModelRef = useRef<((model: THREE.Box3, view: CameraView) => void) | null>(null);
     const requestRender = useCallback(() => requestRenderRef.current?.(), []);
     const switchCamera = useCallback((isOrtho: boolean) => switchCameraRef.current?.(isOrtho), []);
-    const frameModel = useCallback((model: THREE.Box3) => frameModelRef.current?.(model), []);
-    /** Returns the camera to the first view of the current model. */
-    const fitView = useCallback(() => {
+    const showView = useCallback((view: CameraView) => {
         const model = cameraBoundsRef.current;
         if (!model) return;
-        frameModelRef.current?.(model);
+        chosenViewRef.current = view;
+        frameModelRef.current?.(model, view);
         requestRenderRef.current?.();
+    }, []);
+    /** Shows a newly built model in its first view. */
+    const frameModel = useCallback((model: THREE.Box3) => {
+        chosenViewRef.current = 'tilted';
+        frameModelRef.current?.(model, 'tilted');
+    }, []);
+    /** Fits the model again, in the view chosen last. */
+    const fitView = useCallback(() => showView(chosenViewRef.current), [showView]);
+    /** The 3D view as it is on screen, without the controls over it. */
+    const capturePicture = useCallback((): HTMLCanvasElement | null => {
+        const renderer = rendererRef.current;
+        if (!renderer || renderer.getContext().isContextLost()) return null;
+        const picture = document.createElement('canvas');
+        picture.width = renderer.domElement.width;
+        picture.height = renderer.domElement.height;
+        const context = picture.getContext('2d');
+        if (!context) return null;
+        // The drawing buffer lasts only until the browser shows the frame, so copy it right away.
+        requestRenderRef.current?.();
+        context.drawImage(renderer.domElement, 0, 0);
+        return picture;
     }, []);
 
     useEffect(() => {
@@ -104,7 +134,9 @@ export function useThreeScene(
                     0.1,
                     1000
                 );
-                camera.position.set(0, 0.9, 1.8);
+                // Before OrbitControls, which reads the axis to turn around only once.
+                camera.up.copy(PREVIEW_CAMERA_UP);
+                camera.position.set(0, -0.9, 1.8);
                 perspCameraRef.current = camera;
                 cameraRef.current = camera;
 
@@ -169,31 +201,44 @@ export function useThreeScene(
                     keepCameraOutsideBounds(cam, ctrl.target, bounds, persp.fov);
                 };
 
+                const shownCamera = new THREE.Matrix4();
+                const cameraMatrix = new THREE.Matrix4();
                 const requestRender = () => {
                     if (!rendererRef.current || !sceneRef.current || !cameraRef.current) return;
                     updateControls();
+                    if (cameraBoundsRef.current)
+                        setCameraView(currentCameraView(cameraRef.current, controls.target));
                     bed.object.visible =
                         cameraBoundsRef.current !== null &&
                         modelGroup.children.length > 0 &&
                         // Seen from below, the grid would cover the print's face.
                         cameraRef.current.position.z > cameraBoundsRef.current.min.z;
                     rendererRef.current.render(sceneRef.current, cameraRef.current);
+                    cameraMatrix.multiplyMatrices(
+                        cameraRef.current.projectionMatrix,
+                        cameraRef.current.matrixWorldInverse
+                    );
+                    if (cameraMatrix.equals(shownCamera)) return;
+                    shownCamera.copy(cameraMatrix);
+                    onViewChangeRef.current?.();
                 };
                 requestRenderRef.current = requestRender;
+
+                // The aspect ratio the current view was framed or refitted for.
+                let paneAspect = el.clientWidth / el.clientHeight;
 
                 const switchCamera = (isOrtho: boolean) => {
                     const cam = cameraRef.current;
                     const persp = perspCameraRef.current;
                     const ctrl = controlsRef.current;
-                    if (!cam || !persp || !ctrl || !el) return;
-                    const aspect = el.clientWidth / el.clientHeight;
+                    if (!cam || !persp || !ctrl) return;
 
                     if (isOrtho && cam instanceof THREE.PerspectiveCamera) {
-                        const ortho = orthographicFromPerspective(cam, ctrl.target, aspect);
+                        const ortho = orthographicFromPerspective(cam, ctrl.target, paneAspect);
                         cameraRef.current = ortho;
                         ctrl.object = ortho as unknown as THREE.Camera;
                     } else if (!isOrtho && cam instanceof THREE.OrthographicCamera) {
-                        syncPerspectiveFromOrthographic(persp, cam, ctrl.target, aspect);
+                        syncPerspectiveFromOrthographic(persp, cam, ctrl.target, paneAspect);
                         cameraRef.current = persp;
                         ctrl.object = persp as unknown as THREE.Camera;
                     }
@@ -202,23 +247,26 @@ export function useThreeScene(
                 };
                 switchCameraRef.current = switchCamera;
 
-                // Frames a newly built model in perspective terms. An active orthographic camera takes the
+                // Frames the model in perspective terms. An active orthographic camera takes the
                 // same framing, so rebuilding frames the model identically in both projections.
-                const frameModel = (model: THREE.Box3) => {
+                const frameModel = (model: THREE.Box3, view: CameraView) => {
                     const cam = cameraRef.current;
                     const persp = perspCameraRef.current;
                     const ctrl = controlsRef.current;
                     if (!cam || !persp || !ctrl || model.isEmpty()) return;
 
                     // The resize handler updates only the active camera, so set the pane's aspect here.
-                    if (el && el.clientWidth > 0 && el.clientHeight > 0) {
-                        persp.aspect = el.clientWidth / el.clientHeight;
+                    if (el.clientWidth > 0 && el.clientHeight > 0) {
+                        paneAspect = el.clientWidth / el.clientHeight;
                     }
-                    framePerspectiveCamera(persp, model, ctrl.target);
+                    persp.aspect = paneAspect;
+                    // Drop what is left of a drag's glide, so it cannot turn the new view.
+                    ctrl.enableDamping = false;
+                    ctrl.update();
+                    ctrl.enableDamping = true;
+                    framePerspectiveCamera(persp, model, ctrl.target, view);
                     if (cam instanceof THREE.OrthographicCamera) {
-                        // Keep the aspect ratio the resize handler maintains for this camera.
-                        const aspect = (cam.right - cam.left) / (cam.top - cam.bottom);
-                        matchOrthographicToPerspective(cam, persp, ctrl.target, aspect);
+                        matchOrthographicToPerspective(cam, persp, ctrl.target, paneAspect);
                     }
                     cameraBoundsRef.current = model.clone();
                     bed.place(model);
@@ -230,18 +278,20 @@ export function useThreeScene(
                     if (!el || !cameraRef.current || !rendererRef.current) return;
                     const w = el.clientWidth;
                     const h = el.clientHeight;
+                    // Hidden behind 2D or the guides: keep the view for when the pane is back.
+                    if (w <= 0 || h <= 0) return;
                     rendererRef.current.setSize(w, h);
-                    const cam = cameraRef.current;
-                    if (cam instanceof THREE.PerspectiveCamera) {
-                        cam.aspect = w / h;
-                    } else if (cam instanceof THREE.OrthographicCamera) {
-                        const viewH = cam.top - cam.bottom;
-                        const viewW = viewH * (w / h);
-                        cam.left = -viewW / 2;
-                        cam.right = viewW / 2;
-                    }
-                    cam.updateProjectionMatrix();
+                    refitCameraToAspect(
+                        cameraRef.current,
+                        controls.target,
+                        cameraBoundsRef.current,
+                        paneAspect,
+                        w / h,
+                        camera.fov
+                    );
+                    paneAspect = w / h;
                     requestRender();
+                    onViewChangeRef.current?.();
                 };
                 const ro = new ResizeObserver(resize);
                 ro.observe(el);
@@ -323,6 +373,11 @@ export function useThreeScene(
         switchCamera,
         frameModel,
         fitView,
+        cameraView,
+        showView,
+        capturePicture,
+        cameraBoundsRef,
+        onViewChangeRef,
         sceneReady,
         previewFailure,
     } as const;

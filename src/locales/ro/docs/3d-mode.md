@@ -151,7 +151,9 @@ Fotografiază o placă de rețete salvată, verifică alinierea și salvează cu
 
 ## Comenzi de previzualizare
 
-Trage cu butonul principal al mouse-ului pentru orbitare, folosește rotița pentru zoom și trage cu butonul secundar pentru deplasare. Mișcarea camerei nu schimbă niciodată dimensiunile fizice. **Încadrează modelul** revine la prima vedere. Grila de sub model are pătrate de 10 mm la imprimări de până la 400 mm. Lângă model se află o versiune mică a imaginii 2D; închide-o cu **✕** și readu-o din același colț.
+Trage cu butonul principal al mouse-ului pentru orbitare, folosește rotița pentru zoom și trage cu butonul secundar pentru deplasare. Mișcarea camerei nu schimbă niciodată dimensiunile fizice. Grila de sub model are pătrate de 10 mm la imprimări de până la 400 mm. Lângă model se află o versiune mică a imaginii 2D; închide-o cu **✕** și readu-o din același colț.
+
+**Înclinat**, **De sus** și **Din față** trec direct la o vedere. Tragerea în lateral rotește imprimarea pe patul ei. **Încadrează modelul** încadrează ultima vedere aleasă. Lățimea și adâncimea sunt scrise de-a lungul marginilor imprimării. **Ecran complet** ascunde setările; apasă Escape ca să revină. Dă clic pe imaginea mică pentru a vedea imaginea 2D mare peste model.
 
 Camera rămâne imediat în afara modelului în ambele proiecții. Zoomul ortografic este limitat astfel încât camera să rămână în exterior și la trecerea în perspectivă.
 
@@ -161,16 +163,17 @@ Camera rămâne imediat în afara modelului în ambele proiecții. Zoomul ortogr
 | **Umbrire** | Inspectează relieful și forma iluminate. | Doar previzualizare; iluminarea schimbă culoarea aparentă. |
 | **Transparent** | Vezi straturile suprapuse. | Doar previzualizare; nu face filamentul transparent. |
 | **Schelet** | Inspectează muchiile elementelor colorate pe straturi. | Doar previzualizare; nu sunt trasee de extrudare. |
-| **Culori de previzualizare** | Comută între amestecurile simulate de colorarea automată și culorile fizice ale filamentelor. | Doar previzualizare. Exporturile păstrează atribuirile reale de material. |
+| **Culori de previzualizare** | Alege între **Culori amestecate**, simulate de colorarea automată, și **Culorile filamentelor** reale. | Doar previzualizare. Exporturile păstrează atribuirile reale de material. |
 | **Comutator cameră** | Adâncime în perspectivă sau aliniere ortografică fără scurtare perspectivă. | Doar previzualizare. Unghiul de vizualizare și zoomul se păstrează între moduri. |
 | **Anulează / Refă** | Parcurge istoricul comun al editării imaginii. | Nu este un istoric de anulare pentru câmpuri 3D sau editări de filament. Regenerează după schimbarea imaginii. |
+| **Salvează o imagine** | Descarcă vederea 3D ca PNG, fără controale. | Niciunul. |
 | **Descarcă** | Exportă STL sau 3MF generat. | Folosește ultimul model generat, nu setări laterale neaplicate. |
 
 Modul de vizualizare și alegerile simulate/fizice sunt memorate. **Culori de previzualizare** apare doar pentru un model de colorare automată generat.
 
 ## Previzualizarea straturilor
 
-Trage mânerele inferior și superior ale barei de jos pentru a izola un interval de înălțime. Pozițiile se aliniază la grila straturilor. Treci cursorul peste segmentele de material pentru informații despre început sau schimbare. **Redă straturile** construiește imprimarea strat cu strat, iar bara arată stratul curent și filamentul lui.
+Trage mânerele inferior și superior ale barei de jos pentru a izola un interval de înălțime. Pozițiile se aliniază la grila straturilor. Treci cursorul peste segmentele de material pentru informații despre început sau schimbare. **Redă straturile** construiește imprimarea strat cu strat, iar bara arată stratul curent și filamentul lui. Numerele de sub bară sunt straturile la care se schimbă filamentul. Săgețile de lângă redare mută cu un strat.
 
 Selectează un mâner și folosește săgețile pentru a avansa câte un strat imprimat. Shift+săgeată sau Page Up/Down mută zece straturi; Home/End duce la limita intervalului. Mânerele nu se pot intersecta.
 

@@ -10,6 +10,7 @@ All notable changes to Kromacut are documented in this file.
 - **Play layers.** Layer preview can build the print up one layer at a time. It also shows the layer number and the filament printing it.
 - **2D image beside the model.** A small picture of the edited image sits next to the 3D model for comparison. It can be hidden, and starts hidden on phones.
 - **Zoom controls.** The 2D canvas has zoom buttons, a percentage and **Fit image in view**. Touch screens zoom by pinching.
+- **3D view.** Dragging sideways turns the print on its bed, like in a slicer. **Tilted**, **Top** and **Front** jump to a view, **Full screen** hides the settings, and the print's width and depth are written along its edges. **Save a picture** downloads the view as a PNG. Click the small 2D image to enlarge it. Layer preview shows the layer numbers where the filament changes and steps one layer at a time.
 - **Search in the guides.** Search all guides in the current language and jump to the matching section.
 - **More ways to start.** Paste an image with Ctrl+V (⌘V on a Mac), open a project from the start screen, or drop an image, project or filament profile anywhere in the window, in 2D and 3D. The start screen shows the three steps that follow, and phones show only the start card until there is an image. **New project** in the project menu starts over without an image. The header has a **Guides** button.
 - **Landing page.** The hero shows today's 3D preview building up layer by layer, once, and stays still with reduced motion. The four steps have new pictures. New sections cover multi-head printers and common questions, and **Made something with Kromacut?** links to Discord, Reddit and GitHub.
@@ -23,7 +24,8 @@ All notable changes to Kromacut are documented in this file.
 - **Overview guide.** The main workflow is shown as five picture cards that open their guides. On phones, the landing page shows one **Open Kromacut** button at a time.
 - **Download after a build.** Once a model is built, **Download 3MF** becomes the main button, with **Rebuild** beside it. Changing a setting brings **Build 3D model** back.
 - **Shorter Adjustments.** Each slider sits on one line with its name and value. Narrow sidebars keep two lines.
-- **Results.** The note about Enhanced color matching has a **Turn on** button. A source shared by every color is shown once instead of on every row.
+- **Results.** The headline says how well the colors match and whether they are calibrated. Colors can be sorted by largest area or worst match. The note about Enhanced color matching has a **Turn on** button, a source shared by every color is shown once, and empty statistics are left out. On phones, Results fill the screen and open only when you choose them.
+- **3D toolbar.** The view and color menus name the current choice where there is room. Over Results, only Undo, Redo and Download stay. The Simulated and Physical colors are now called **Blended colors** and **Filament colors**.
 
 - **Palette and filament controls.** The palette menu opens at the checked palette. On phones, swatches move below long names. A full-width button opens Community palettes when a palette is missing. Unnamed filament rows show the hex code. **Max height** shows its unit inside the field, and **Base layer** and **Hidden material** sit together.
 - **Preview and calibration.** Nozzle size preview keeps its title and close button in view. Phones show each line width beside its preview number and larger color choices in Palette Proof. A check marks chosen colors. Model thickness now uses the same two decimal places as Layer preview.
@@ -33,6 +35,10 @@ All notable changes to Kromacut are documented in this file.
 - **3D framing.** The first view of a new model fits the pane's width as well as its height, so a tall, narrow pane no longer cuts off the model's sides.
 - **Public pages.** Awards, Privacy and Terms use the landing page's **Open Kromacut →** button. The Awards page drops its repeated intro and centers the award on phones. On phones, Privacy and Terms collapse **On this page** into one row. On tablets, the landing header keeps one row with the menu, and the community showcase shows four prints with **Show all**.
 - **Repository layout.** The command-line launcher moved from `bin/kromacut.mjs` to `cli/kromacut.mjs`; `npm run cli` works as before. If you linked the CLI with `npm link`, run `npm link` again. TypeScript and Playwright configs, images and tool settings moved out of the repository root.
+
+### Fixed
+
+- On phones in Manual mode, the 3D toolbar no longer covers the model size. **On this page** in Results marks the section you see at the end of the report, and resizing the 3D pane keeps the whole model in view.
 
 ## v4.5.0 - 2026-12-19
 

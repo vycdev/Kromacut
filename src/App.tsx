@@ -28,7 +28,7 @@ import {
 } from './types';
 import { messageCode, type MessageTranslator } from './lib/messageCode.ts';
 import { failureText } from './lib/failureMessage.ts';
-import ThreeDView from './components/ThreeDView';
+import ThreeDView, { type ThreeDViewHandle } from './components/ThreeDView';
 import ImageStartScreen from './components/ImageStartScreen';
 // The Kromacut logo doubles as the start screen's sample image; sessions refer to it but never store its bytes.
 import sampleImage from './assets/logo.png';
@@ -380,12 +380,16 @@ function App(): React.ReactElement | null {
     // UI mode toggles (2D / 3D) - UI only for now
     const [mode, setMode] = useState<'2d' | '3d'>('2d');
     const showStartScreen = awaitingImage && mode === '2d';
+    // The 3D model fills the workspace, with the settings hidden.
+    const [modelFullScreen, setModelFullScreen] = useState(false);
+    const threeDViewRef = useRef<ThreeDViewHandle | null>(null);
     const [hasMountedThreeDControls, setHasMountedThreeDControls] = useState(false);
     const [, startThreeDControlsTransition] = useTransition();
     const cancelThreeDMountRef = useRef<CancelDeferredWork | null>(null);
     const handleModeChange = useCallback(
         (nextMode: '2d' | '3d') => {
             setMode(nextMode);
+            setModelFullScreen(false);
             if (nextMode === '3d') setShapeEdgeTool(null);
             if (nextMode !== '3d') {
                 cancelThreeDMountRef.current?.();
@@ -464,7 +468,10 @@ function App(): React.ReactElement | null {
     }, [completedPaletteFileId, finishDesktopFile]);
     const [isOrtho, setIsOrtho] = useState(loadCameraMode);
     // Right pane in 3D: the model or the Auto-paint Results report (#122).
-    const [previewView, setPreviewView] = useState<PreviewPaneView>('results');
+    // The header is full on phones, so the project title sits above the controls there.
+    const phone = useMediaQuery('(max-width: 639.98px)');
+    // On phones Results take the whole screen, so they open only when asked for.
+    const [previewView, setPreviewView] = useState<PreviewPaneView>(phone ? 'model' : 'results');
     const [autoPaintPaneStatus, setAutoPaintPaneStatus] = useState<AutoPaintPaneStatus>({
         autoPaintActive: false,
         available: false,
@@ -528,7 +535,8 @@ function App(): React.ReactElement | null {
         if (resultsOpenedFor !== null) setResultsOpenedFor(null);
     } else if (autoPaintPaneStatus.available && resultsOpenedFor !== resultsKey) {
         setResultsOpenedFor(resultsKey);
-        setPreviewView('results');
+        // Not on phones, where full-height Results would hide the settings.
+        setPreviewView(phone ? 'model' : 'results');
     }
     const [lastBuildSignal, setLastBuildSignal] = useState(threeDBuildSignal);
     if (threeDBuildSignal !== lastBuildSignal) {
@@ -545,6 +553,11 @@ function App(): React.ReactElement | null {
     }, [imageSrc]);
     const previewSwitchShown = mode === '3d' && autoPaintPaneStatus.available;
     const resultsShown = previewSwitchShown && previewView === 'results';
+    // Results have no full screen; leaving the model for them brings the settings back.
+    if (resultsShown && modelFullScreen) setModelFullScreen(false);
+    // Only the preview shows: the model in full screen, or Results on a phone. Phones keep the
+    // project title under it.
+    const previewOnly = mode === '3d' && (modelFullScreen || (phone && resultsShown));
     const requestRebuild = useCallback(() => setRebuildRequest((n) => n + 1), []);
     const showResults = useCallback(() => setPreviewView('results'), []);
     const [isThreeDBuilding, setIsThreeDBuilding] = useState(false);
@@ -1015,8 +1028,10 @@ function App(): React.ReactElement | null {
     });
     useImagePaste({ enabled: filesEnabled, onFile: openImageFile });
     usePreventFileNavigation();
+    const capturePicture = useCallback(() => threeDViewRef.current?.capturePicture() ?? null, []);
     const {
         onExportImage,
+        onSavePicture,
         onExportStl,
         onExport3MF,
         onOpenInSlicer,
@@ -1027,6 +1042,7 @@ function App(): React.ReactElement | null {
         beginExclusiveEdit: imageActions.beginProcessingEdit,
         endExclusiveEdit: imageActions.endProcessingEdit,
         canvasPreviewRef,
+        capturePicture,
         imageSrc,
         invalidate,
         setImage,
@@ -1052,8 +1068,6 @@ function App(): React.ReactElement | null {
     // In 3D with Results, the actions join the view switch in a header row that wraps,
     // instead of floating over it.
     const modeTabs = <ModeTabs mode={mode} onChange={handleModeChange} />;
-    // The header is full on phones, so the project title sits above the controls there.
-    const phone = useMediaQuery('(max-width: 639.98px)');
     const projectMenu = (
         <ProjectMenu
             ref={projectMenuRef}
@@ -1114,6 +1128,9 @@ function App(): React.ReactElement | null {
             onChooseSlicer={slicerChoice.preference ? slicerChoice.onChooseSlicer : undefined}
             downloadMenuButtonRef={downloadMenuButtonRef}
             pickFileButtonRef={pickFileButtonRef}
+            onSavePicture={onSavePicture}
+            pictureDisabled={!modelReady || threeDBuildBusy}
+            resultsShown={resultsShown}
             stlUnavailable={builtModelStlUnavailable}
             modelExportDisabled={!builtModelValid || threeDBuildBusy}
             inert={mode === '3d' && threeDBuildBusy}
@@ -1208,6 +1225,7 @@ function App(): React.ReactElement | null {
                         maxSize={50}
                         // On phones the start card needs the room the hidden controls would keep.
                         className={showStartScreen ? 'max-sm:[&>:first-child]:min-h-0' : ''}
+                        secondOnly={previewOnly}
                     >
                         <aside className="h-full w-full bg-sidebar border-r border-border flex flex-col min-h-0">
                             <div className="hidden border-b border-border p-4 pr-[25px] sm:block">
@@ -1217,7 +1235,7 @@ function App(): React.ReactElement | null {
                             {/* Anchor absolute screen-reader labels inside the scroller so they
                                 cannot extend the document below the workspace. */}
                             <div
-                                className="relative flex-1 overflow-auto p-4"
+                                className={`relative flex-1 overflow-auto p-4 ${previewOnly ? 'hidden' : ''}`}
                                 data-testid="workspace-sidebar"
                             >
                                 {/* Always mounted, so 3D's Choose image can open it too. */}
@@ -1443,14 +1461,14 @@ function App(): React.ReactElement | null {
                             </div>
                         </aside>
                         <main
-                            className="relative h-full w-full bg-canvas flex flex-col min-h-0 max-sm:h-auto"
+                            className={`relative h-full w-full bg-canvas flex flex-col min-h-0 ${previewOnly ? '' : 'max-sm:h-auto'}`}
                             data-testid="image-dropzone"
                             aria-busy={isImporting}
                         >
                             <div
                                 // Keep the phone preview the same height when tool settings open below it.
                                 // The start card has its own height; an empty canvas would push it down.
-                                className={`flex-1 relative min-h-0 w-full max-sm:flex-none ${showStartScreen ? 'max-sm:[&>[data-testid=canvas-preview]]:hidden' : 'max-sm:h-[45dvh]'} ${mode === '2d' && !awaitingImage ? 'max-sm:pt-[49px]' : ''}`}
+                                className={`flex-1 relative min-h-0 w-full ${previewOnly ? '' : `max-sm:flex-none ${showStartScreen ? 'max-sm:[&>[data-testid=canvas-preview]]:hidden' : 'max-sm:h-[45dvh]'}`} ${mode === '2d' && !awaitingImage ? 'max-sm:pt-[49px]' : ''}`}
                             >
                                 {mode === '3d' && !hasMountedThreeDControls && (
                                     <ProgressOverlay
@@ -1614,7 +1632,7 @@ function App(): React.ReactElement | null {
                                     >
                                         {previewSwitchShown && (
                                             <div
-                                                className="@container flex flex-shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-background px-4 py-3 max-[375px]:gap-x-1.5 max-[375px]:px-2 max-[350px]:px-1"
+                                                className="@container flex flex-shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-background px-4 py-3 max-[420px]:gap-x-1.5 max-[375px]:px-2 max-[350px]:px-1"
                                                 data-testid="preview-view-switch"
                                             >
                                                 <PreviewPaneSwitch
@@ -1644,6 +1662,11 @@ function App(): React.ReactElement | null {
                                             >
                                                 <ThreeDView
                                                     {...builtModelSettings}
+                                                    handleRef={threeDViewRef}
+                                                    // Manual mode has no header row for the toolbar.
+                                                    floatingToolbar={!previewSwitchShown}
+                                                    fullScreen={modelFullScreen && !docsOpen}
+                                                    onFullScreenChange={setModelFullScreen}
                                                     imageSrc={builtModelValid ? imageSrc : null}
                                                     imageCanvas={
                                                         builtModelValid ? imageCanvas : null
@@ -1666,18 +1689,10 @@ function App(): React.ReactElement | null {
                                                     onModelReadyChange={setModelReady}
                                                     topRightAccessory={
                                                         imageCanvas ? (
-                                                            // Manual mode's toolbar floats over this corner.
-                                                            <div
-                                                                className={
-                                                                    previewSwitchShown
-                                                                        ? undefined
-                                                                        : 'mt-14 mr-2'
-                                                                }
-                                                            >
-                                                                <ModelImageInset
-                                                                    image={imageCanvas}
-                                                                />
-                                                            </div>
+                                                            <ModelImageInset
+                                                                image={imageCanvas}
+                                                                belowToolbar={!previewSwitchShown}
+                                                            />
                                                         ) : undefined
                                                     }
                                                     onFillerSummary={setBuiltFillerSummary}

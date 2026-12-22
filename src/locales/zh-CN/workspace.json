@@ -259,10 +259,6 @@
         "clickTheImageAndStartTyping": "点击图像并开始输入文字",
         "clickTheImageToPickAColor": "点击图像拾取颜色",
         "3dPreviewView": "3D 预览视图",
-        "showingPhysicalFilamentColorsSwitchToSimulatedColors": "正在显示实际耗材颜色 — 切换到模拟颜色",
-        "showingSimulatedColorsSwitchToPhysicalFilamentColors": "正在显示模拟颜色 — 切换到实际耗材颜色",
-        "switchPreviewToSimulatedColors": "将预览切换为模拟颜色",
-        "switchPreviewToPhysicalFilamentColors": "将预览切换为实际耗材颜色",
         "switchToPerspectiveCamera": "切换到透视相机",
         "switchToOrthographicCamera": "切换到正交相机",
         "undo": "撤销",
@@ -296,7 +292,12 @@
         "exportingProgress": "正在导出… {{percent}}%",
         "useColor": "使用颜色 {{color}}",
         "pixelSize": "{{size}} px",
-        "border": "描边"
+        "border": "描边",
+        "blendedColors": "混合颜色",
+        "filamentColors": "耗材颜色",
+        "previewColors": "预览颜色",
+        "previewColorsTitle": "预览颜色：{{colors}}",
+        "savePicture": "保存图片"
     },
     "slicerChooser": {
         "title": "在切片软件中打开",

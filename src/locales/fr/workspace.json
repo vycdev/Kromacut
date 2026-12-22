@@ -263,10 +263,6 @@
     "clickTheImageAndStartTyping": "Cliquez sur l’image et commencez à saisir",
     "clickTheImageToPickAColor": "Cliquez sur l’image pour prélever une couleur",
     "3dPreviewView": "Mode d’aperçu 3D",
-    "showingPhysicalFilamentColorsSwitchToSimulatedColors": "Couleurs réelles des filaments affichées — passer aux couleurs simulées",
-    "showingSimulatedColorsSwitchToPhysicalFilamentColors": "Couleurs simulées affichées — passer aux couleurs réelles des filaments",
-    "switchPreviewToSimulatedColors": "Afficher les couleurs simulées dans l’aperçu",
-    "switchPreviewToPhysicalFilamentColors": "Afficher les couleurs réelles des filaments dans l’aperçu",
     "switchToPerspectiveCamera": "Passer à la caméra en perspective",
     "switchToOrthographicCamera": "Passer à la caméra orthographique",
     "undo": "Annuler",
@@ -300,7 +296,12 @@
     "exportingProgress": "Exportation… {{percent}} %",
     "useColor": "Utiliser la couleur {{color}}",
     "pixelSize": "{{size}} px",
-    "border": "Bordure"
+    "border": "Bordure",
+    "blendedColors": "Couleurs mélangées",
+    "filamentColors": "Couleurs des filaments",
+    "previewColors": "Couleurs de l’aperçu",
+    "previewColorsTitle": "Couleurs de l’aperçu : {{colors}}",
+    "savePicture": "Enregistrer une image"
   },
   "slicerChooser": {
     "title": "Ouvrir dans le logiciel de découpe",

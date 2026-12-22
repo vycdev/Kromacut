@@ -259,10 +259,6 @@
         "clickTheImageAndStartTyping": "चित्र पर क्लिक करके लिखना शुरू करें",
         "clickTheImageToPickAColor": "रंग चुनने के लिए चित्र पर क्लिक करें",
         "3dPreviewView": "3D पूर्वावलोकन दृश्य",
-        "showingPhysicalFilamentColorsSwitchToSimulatedColors": "वास्तविक फ़िलामेंट रंग दिख रहे हैं — सिम्युलेट किए गए रंगों पर जाएँ",
-        "showingSimulatedColorsSwitchToPhysicalFilamentColors": "सिम्युलेट किए गए रंग दिख रहे हैं — वास्तविक फ़िलामेंट रंगों पर जाएँ",
-        "switchPreviewToSimulatedColors": "पूर्वावलोकन में सिम्युलेट किए गए रंग दिखाएँ",
-        "switchPreviewToPhysicalFilamentColors": "पूर्वावलोकन में वास्तविक फ़िलामेंट रंग दिखाएँ",
         "switchToPerspectiveCamera": "परिप्रेक्ष्य कैमरे पर जाएँ",
         "switchToOrthographicCamera": "ऑर्थोग्राफ़िक कैमरे पर जाएँ",
         "undo": "पूर्ववत करें",
@@ -296,7 +292,12 @@
         "exportingProgress": "निर्यात हो रहा है… {{percent}}%",
         "useColor": "रंग {{color}} इस्तेमाल करें",
         "pixelSize": "{{size}} px",
-        "border": "बॉर्डर"
+        "border": "बॉर्डर",
+        "blendedColors": "मिश्रित रंग",
+        "filamentColors": "फ़िलामेंट रंग",
+        "previewColors": "पूर्वावलोकन के रंग",
+        "previewColorsTitle": "पूर्वावलोकन के रंग: {{colors}}",
+        "savePicture": "चित्र सहेजें"
     },
     "slicerChooser": {
         "title": "स्लाइसर में खोलें",

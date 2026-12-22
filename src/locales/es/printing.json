@@ -302,7 +302,19 @@
     "layerRange": "Capas {{from}}–{{to}} de {{total}}",
     "imageInset": "Imagen 2D",
     "showImage": "Mostrar la imagen 2D",
-    "hideImage": "Ocultar la imagen 2D"
+    "hideImage": "Ocultar la imagen 2D",
+    "quickViews": "Vistas rápidas",
+    "view": {
+      "tilted": "Inclinada",
+      "top": "Superior",
+      "front": "Frontal"
+    },
+    "fullScreen": "Pantalla completa",
+    "exitFullScreen": "Salir de pantalla completa",
+    "previousLayer": "Una capa atrás",
+    "nextLayer": "Una capa adelante",
+    "enlargeImage": "Ampliar la imagen 2D",
+    "closeImage": "Cerrar la imagen 2D"
   },
   "printSettingsCard": {
     "3DPrintSettings": "Ajustes de impresión 3D",
@@ -484,12 +496,18 @@
     "rebuild": "Regenerar",
     "onThisPage": "En esta página",
     "eyebrow": "Resultado de Pintura automática",
-    "headline": {
-      "high": "Confianza del resultado: {{quality}} · certeza alta",
-      "medium": "Confianza del resultado: {{quality}} · certeza media",
-      "low": "Confianza del resultado: {{quality}} · certeza baja"
+    "headline": "{{match}} · {{calibration}}",
+    "match": {
+      "excellent": "Coincidencia excelente",
+      "good": "Buena coincidencia",
+      "fair": "Coincidencia aceptable",
+      "low": "Coincidencia baja"
     },
-    "headlineUnknown": "Confianza del resultado: {{quality}}",
+    "calibrated": {
+      "none": "aún sin calibrar",
+      "partly": "calibrada en parte",
+      "well": "bien calibrada"
+    },
     "summaryAllSimulated_one": "La única predicción de color es simulada, así que el aspecto real de la impresión es incierto hasta que calibres.",
     "summaryAllSimulated_many": "Las {{count}} predicciones de color son simuladas, así que el aspecto real de la impresión es incierto hasta que calibres.",
     "summaryAllSimulated_other": "Las {{count}} predicciones de color son simuladas, así que el aspecto real de la impresión es incierto hasta que calibres.",
@@ -542,6 +560,12 @@
     "turnOn": "Activar",
     "turnOnEnhanced": "Activar la correspondencia de colores mejorada",
     "colorsHintShort": "objetivo · previsto · error",
-    "source": "Origen"
+    "source": "Origen",
+    "noMeasurements": "Aún no hay mediciones. Imprime una Prueba de paleta para añadirlas.",
+    "sortColors": "Ordenar los colores",
+    "sort": {
+      "area": "Mayor área",
+      "worst": "Peor coincidencia"
+    }
   }
 }

@@ -42,7 +42,7 @@ Abre el menú de descarga 3D y elige:
 
 La exportación 3MF conserva los colores físicos de los filamentos en pintura automática siempre que sea posible. Revisa igualmente las asignaciones antes de imprimir.
 
-Una vista automática puede mostrar docenas de mezclas hechas con pocas bobinas reales. El 3MF asigna esos filamentos reales a las capas físicas, no un material por mezcla prevista. Por eso, la vista habitual de colores del laminador puede diferir de la vista **Simulados** de Kromacut sin que las asignaciones estén mal. Compara con colores **Físicos** al comprobarlas.
+Una vista automática puede mostrar docenas de mezclas hechas con pocas bobinas reales. El 3MF asigna esos filamentos reales a las capas físicas, no un material por mezcla prevista. Por eso, la vista habitual de colores del laminador puede diferir de la vista **Colores mezclados** de Kromacut sin que las asignaciones estén mal. Compara con **Colores de filamento** al comprobarlas.
 
 STL no contiene colores de filamento ni asignaciones automáticas de bobinas. Usa el plan copiado con los controles de cambio de color del laminador. Un 3MF sigue siendo un modelo, no G-code listo para ejecutar: elige impresora, boquilla, perfiles, temperaturas y velocidades, y después lamina. Un modelo con mucho detalle, como una foto grande con muchos colores, puede tener demasiado detalle para STL; descarga 3MF en su lugar.
 
