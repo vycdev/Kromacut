@@ -388,14 +388,7 @@
     "model": "3D-модель"
   },
   "progressOverlay": {
-    "elapsed": "Минуло",
-    "eta": "Залишилося",
-    "step": "Крок",
-    "stepOfTotal": "{{step}} із {{total}}",
-    "overallProgress": "{{title}}: загальний перебіг",
-    "stepProgress": "{{title}}: {{step}}",
-    "estimating": "оцінювання",
-    "finishing": "завершення"
+    "timeLeft": "залишилося {{time}}"
   },
   "adjustments": {
     "exposure": "Експозиція",

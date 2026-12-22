@@ -380,14 +380,7 @@
         "model": "3D मॉडल"
     },
     "progressOverlay": {
-        "elapsed": "बीता समय",
-        "eta": "अनुमानित शेष समय",
-        "step": "चरण",
-        "stepOfTotal": "{{total}} में से {{step}}",
-        "overallProgress": "{{title}}: कुल प्रगति",
-        "stepProgress": "{{title}}: {{step}}",
-        "estimating": "अनुमान लग रहा है",
-        "finishing": "पूरा हो रहा है"
+        "timeLeft": "{{time}} शेष"
     },
     "adjustments": {
         "exposure": "एक्सपोज़र",

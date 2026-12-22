@@ -384,14 +384,7 @@
     "model": "Modello 3D"
   },
   "progressOverlay": {
-    "elapsed": "Trascorso",
-    "eta": "Tempo stimato",
-    "step": "Passaggio",
-    "stepOfTotal": "{{step}} di {{total}}",
-    "overallProgress": "{{title}}: avanzamento complessivo",
-    "stepProgress": "{{title}}: {{step}}",
-    "estimating": "stima in corso",
-    "finishing": "completamento"
+    "timeLeft": "{{time}} rimanenti"
   },
   "adjustments": {
     "exposure": "Esposizione",

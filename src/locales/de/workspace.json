@@ -380,14 +380,7 @@
     "model": "3D-Modell"
   },
   "progressOverlay": {
-    "elapsed": "Vergangen",
-    "eta": "Restzeit",
-    "step": "Schritt",
-    "stepOfTotal": "{{step}} von {{total}}",
-    "overallProgress": "{{title}}: Gesamtfortschritt",
-    "stepProgress": "{{title}}: {{step}}",
-    "estimating": "wird geschätzt",
-    "finishing": "wird abgeschlossen"
+    "timeLeft": "noch {{time}}"
   },
   "adjustments": {
     "exposure": "Belichtung",

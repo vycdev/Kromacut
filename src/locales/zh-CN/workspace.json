@@ -380,14 +380,7 @@
         "model": "3D模型"
     },
     "progressOverlay": {
-        "elapsed": "已用时间",
-        "eta": "预计剩余时间",
-        "step": "步骤",
-        "stepOfTotal": "{{step}} / {{total}}",
-        "overallProgress": "{{title}}：总体进度",
-        "stepProgress": "{{title}}：{{step}}",
-        "estimating": "正在估算",
-        "finishing": "即将完成"
+        "timeLeft": "剩余 {{time}}"
     },
     "adjustments": {
         "exposure": "曝光",

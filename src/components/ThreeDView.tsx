@@ -1463,9 +1463,6 @@ export default function ThreeDView({
                             : t('threeDView.generatingMesh')
                     }
                     stepLabel={currentBuildOverlayStep.stepLabel}
-                    stepIndex={currentBuildOverlayStep.stepIndex}
-                    stepCount={currentBuildOverlayStep.stepCount}
-                    stepProgress={currentBuildOverlayStep.stepProgress}
                     progress={buildProgress}
                     onCancel={cancelBuild}
                 />
