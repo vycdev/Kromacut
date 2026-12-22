@@ -223,7 +223,7 @@ export const PalettePicker: React.FC<Props> = ({
             <div
                 className={cn('flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1', TRIGGER_CHIPS)}
             >
-                <span className={cn('whitespace-normal text-left', TRIGGER_LINE)}>
+                <span className={cn('max-w-full whitespace-normal text-left', TRIGGER_LINE)}>
                     {t('controlsPanel.paletteCount', { count: checkedPalettes.length })}
                     {' · '}
                     {t('controlsPanel.colorCount', { count: checkedPaletteColors.length })}
