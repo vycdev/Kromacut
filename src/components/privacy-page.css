@@ -160,6 +160,68 @@
     min-height: 2.75rem;
 }
 
+/* Wide screens keep the contents beside the text, in view while it scrolls. */
+@media (min-width: 70rem) {
+    .privacy-shell:has(.privacy-contents) {
+        width: 66rem;
+    }
+
+    .privacy-article:has(.privacy-contents) {
+        position: relative;
+        width: 48rem;
+    }
+
+    .privacy-contents {
+        position: absolute;
+        top: 4rem;
+        bottom: 4rem;
+        left: calc(100% + 4rem);
+        width: 14rem;
+        padding: 0;
+        border: 0;
+        background: none;
+        line-height: 1.4;
+    }
+
+    .privacy-contents-list {
+        position: sticky;
+        top: 2rem;
+        max-height: calc(100dvh - 4rem);
+        overflow-y: auto;
+    }
+
+    .privacy-article .privacy-contents ul {
+        grid-template-columns: minmax(0, 1fr);
+        margin-top: 0.75rem;
+    }
+
+    .privacy-article .privacy-contents a {
+        display: block;
+        min-height: 0;
+        padding: 0.375rem 0.75rem;
+        border-left: 2px solid transparent;
+        color: var(--muted-foreground);
+        text-decoration: none;
+    }
+
+    .privacy-article .privacy-contents a:hover {
+        border-color: var(--border);
+        background: var(--muted);
+        color: var(--foreground);
+    }
+
+    .privacy-article .privacy-contents a[aria-current] {
+        border-color: var(--primary);
+        background: var(--muted);
+        color: var(--primary);
+        font-weight: 600;
+    }
+
+    .privacy-article .privacy-contents a:focus-visible {
+        outline-offset: -3px;
+    }
+}
+
 @media (max-width: 36rem) {
     .privacy-article .privacy-contents ul {
         grid-template-columns: minmax(0, 1fr);
