@@ -62,7 +62,7 @@ Nach erfolgreicher Erstellung zeigt die Vorschau die zugewiesene simulierte Farb
 
 ![Drei Köpfe behalten unveränderte Filamente zwischen Phasen; nur geänderte Belegungen erfordern manuelles Nachladen.](02_nozzle_swap_schedule.svg)
 
-Verwende einen kompatiblen Mehrkopfdrucker. Die 3MF enthält nur ein allgemeines Druckerprofil. Wähle daher vor dem Slicen deinen eigenen Drucker im Slicer, zum Beispiel **Snapmaker U1** in Snapmaker Orca. Prüfe vor dem Druck die Kopfzuordnung, erste und reguläre Schichthöhen sowie die Pausenbehandlung im Slicer. Ein Kontrollpunkt kann das Nachladen mehrerer Köpfe erfordern.
+Verwende einen kompatiblen Mehrkopfdrucker. Die 3MF enthält nur ein allgemeines Druckerprofil. Wähle daher vor dem Slicen deinen eigenen Drucker im Slicer, zum Beispiel **Snapmaker U1** in Snapmaker Orca. Prüfe vor dem Druck die Kopfzuordnung, erste und reguläre Schichthöhen sowie die Pausenbehandlung im Slicer. Ein Kontrollpunkt kann das Nachladen mehrerer Köpfe erfordern. Ein [Druckprofil](3d-mode#print-profiles) kann das für dich übernehmen.
 
 Kalibrierdrucke verwenden dieselbe Kopfanzahl. Unter [Kalibrierabläufe](calibration-workflows) findest du die Deckdistanz-Chargen, den Druckkopfplan der Palettenprobe und das Filamentlimit der Stapelmatrix.
 
