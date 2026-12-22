@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/select';
 import { TEXT_FONTS, type TextFont, type TextStyle } from '../lib/textFonts';
 
-/** Font and Bold of the Text tool; under the other options in a narrow preview. */
+/** Font and Bold of the Text tool. */
 export function TextStyleOptions({
     value,
     onChange,
@@ -26,14 +26,14 @@ export function TextStyleOptions({
         oxanium: 'Oxanium',
     };
     return (
-        <div className="order-last flex basis-full gap-2 @min-[28rem]:order-none @min-[28rem]:basis-auto">
+        <div className="flex min-w-30 gap-2">
             <Select
                 value={value.font}
                 onValueChange={(font) => onChange({ ...value, font: font as TextFont })}
             >
                 <SelectTrigger
                     aria-label={t('previewActions.textFont')}
-                    className="h-8 min-w-0 px-2 @min-[28rem]:w-28"
+                    className="h-8 w-28 min-w-20 px-2"
                     data-testid="touchup-text-font"
                 >
                     <SelectValue />

@@ -450,7 +450,7 @@ function PixelSizeSlider({
                 step={1}
                 onValueChange={([v]) => onChange(v)}
                 aria-label={ariaLabel}
-                className="w-28 cursor-pointer"
+                className="w-28 min-w-10 grow cursor-pointer"
             />
             <div className="relative shrink-0">
                 <NumberInput
@@ -1069,125 +1069,140 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                     <div
                         className={cn(
                             'flex min-w-0 items-center gap-2 p-2 rounded-md border border-border/40 bg-card shadow-md',
-                            touchUpColorRelevant && 'flex-wrap'
+                            // The colors and the settings each keep to one row where both do not
+                            // fit side by side, and the settings of Text never do.
+                            touchUpColorRelevant &&
+                                touchUpTool !== 'picker' &&
+                                'flex-col items-stretch max-sm:w-full',
+                            (touchUpTool === 'brush' || touchUpTool === 'fill') &&
+                                '@min-[34rem]:flex-row @min-[34rem]:flex-wrap @min-[34rem]:items-center @min-[34rem]:gap-x-3'
                         )}
                         data-testid="touchup-options"
                     >
-                        {touchUpColorRelevant && onTouchUpColorChange && (
-                            <Popover
-                                open={colorPopoverOpen}
-                                onOpenChange={(open) => {
-                                    setColorPopoverOpen(open);
-                                    if (open) {
-                                        setDraftColor(touchUpColor);
-                                    } else if (draftColor !== touchUpColor) {
-                                        onTouchUpColorChange(draftColor);
-                                    }
-                                }}
-                            >
-                                <PopoverTrigger asChild>
-                                    <button
-                                        type="button"
-                                        title={t('previewActions.changeToolColor')}
-                                        aria-label={t('previewActions.changeToolColor')}
-                                        data-testid="touchup-color-chip"
-                                        className="w-8 h-8 rounded-full border-2 border-border shadow-sm flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-transform hover:scale-105 cursor-pointer"
-                                        style={{ backgroundColor: shownTouchUpColor }}
-                                    />
-                                </PopoverTrigger>
-                                <PopoverContent
-                                    className="w-auto p-3"
-                                    align="end"
-                                    onEscapeKeyDown={(e) => e.stopPropagation()}
-                                >
-                                    <HexColorPickerBody
-                                        title={t('previewActions.pickColor')}
-                                        color={draftColor}
-                                        onPickerChange={setDraftColor}
-                                        onHexChange={setDraftColor}
-                                        hexLabel={t('previewActions.hex')}
-                                        paletteColors={paletteColors}
-                                        paletteLabel={t('previewActions.imageColors')}
-                                        paletteChipLabel={(hex) =>
-                                            t('previewActions.useColor', { color: hex })
+                        <div className="flex min-w-0 items-center gap-2">
+                            {touchUpColorRelevant && onTouchUpColorChange && (
+                                <Popover
+                                    open={colorPopoverOpen}
+                                    onOpenChange={(open) => {
+                                        setColorPopoverOpen(open);
+                                        if (open) {
+                                            setDraftColor(touchUpColor);
+                                        } else if (draftColor !== touchUpColor) {
+                                            onTouchUpColorChange(draftColor);
                                         }
+                                    }}
+                                >
+                                    <PopoverTrigger asChild>
+                                        <button
+                                            type="button"
+                                            title={t('previewActions.changeToolColor')}
+                                            aria-label={t('previewActions.changeToolColor')}
+                                            data-testid="touchup-color-chip"
+                                            className="w-8 h-8 rounded-full border-2 border-border shadow-sm flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-transform hover:scale-105 cursor-pointer"
+                                            style={{ backgroundColor: shownTouchUpColor }}
+                                        />
+                                    </PopoverTrigger>
+                                    <PopoverContent
+                                        className="w-auto p-3"
+                                        align="end"
+                                        onEscapeKeyDown={(e) => e.stopPropagation()}
+                                    >
+                                        <HexColorPickerBody
+                                            title={t('previewActions.pickColor')}
+                                            color={draftColor}
+                                            onPickerChange={setDraftColor}
+                                            onHexChange={setDraftColor}
+                                            hexLabel={t('previewActions.hex')}
+                                            paletteColors={paletteColors}
+                                            paletteLabel={t('previewActions.imageColors')}
+                                            paletteChipLabel={(hex) =>
+                                                t('previewActions.useColor', { color: hex })
+                                            }
+                                        />
+                                    </PopoverContent>
+                                </Popover>
+                            )}
+                            {touchUpColorRelevant && onTouchUpColorChange && (
+                                <ToolColorChips
+                                    colors={mostUsedColors}
+                                    value={touchUpColor}
+                                    onChange={onTouchUpColorChange}
+                                />
+                            )}
+                            {touchUpTool === 'eraser' && (
+                                <div
+                                    title={t('previewActions.theEraserPaintsTransparentPixels')}
+                                    aria-label={t('previewActions.eraserColorTransparent')}
+                                    className="w-8 h-8 rounded-full border-2 border-border shadow-sm flex-shrink-0"
+                                    style={{
+                                        background:
+                                            'repeating-conic-gradient(rgba(255,255,255,0.35) 0% 25%, rgba(90,90,90,0.35) 0% 50%) 50% / 10px 10px',
+                                    }}
+                                />
+                            )}
+                        </div>
+                        <div className="flex min-w-0 grow items-center gap-2">
+                            {(touchUpTool === 'brush' || touchUpTool === 'eraser') &&
+                                onTouchUpBrushSizeChange && (
+                                    <PixelSizeSlider
+                                        value={touchUpBrushSize}
+                                        min={BRUSH_SIZE.min}
+                                        max={BRUSH_SIZE.max}
+                                        ariaLabel={t('previewActions.brushSize')}
+                                        onChange={onTouchUpBrushSizeChange}
                                     />
-                                </PopoverContent>
-                            </Popover>
-                        )}
-                        {touchUpColorRelevant && onTouchUpColorChange && (
-                            <ToolColorChips
-                                colors={mostUsedColors}
-                                value={touchUpColor}
-                                onChange={onTouchUpColorChange}
-                            />
-                        )}
-                        {touchUpTool === 'eraser' && (
-                            <div
-                                title={t('previewActions.theEraserPaintsTransparentPixels')}
-                                aria-label={t('previewActions.eraserColorTransparent')}
-                                className="w-8 h-8 rounded-full border-2 border-border shadow-sm flex-shrink-0"
-                                style={{
-                                    background:
-                                        'repeating-conic-gradient(rgba(255,255,255,0.35) 0% 25%, rgba(90,90,90,0.35) 0% 50%) 50% / 10px 10px',
-                                }}
-                            />
-                        )}
-                        {(touchUpTool === 'brush' || touchUpTool === 'eraser') &&
-                            onTouchUpBrushSizeChange && (
+                                )}
+                            {touchUpTool === 'fill' && onTouchUpFillToleranceChange && (
+                                <>
+                                    <span className="text-xs text-muted-foreground" aria-hidden>
+                                        {t('previewActions.similarColors')}
+                                    </span>
+                                    <PixelSizeSlider
+                                        value={touchUpFillTolerance}
+                                        min={FILL_TOLERANCE.min}
+                                        max={FILL_TOLERANCE.max}
+                                        unit=""
+                                        ariaLabel={t('previewActions.similarColors')}
+                                        onChange={onTouchUpFillToleranceChange}
+                                    />
+                                </>
+                            )}
+                            {touchUpTool === 'text' && onTouchUpTextSizeChange && (
                                 <PixelSizeSlider
-                                    value={touchUpBrushSize}
-                                    min={BRUSH_SIZE.min}
-                                    max={BRUSH_SIZE.max}
-                                    ariaLabel={t('previewActions.brushSize')}
-                                    onChange={onTouchUpBrushSizeChange}
+                                    value={touchUpTextSize}
+                                    min={TEXT_SIZE.min}
+                                    max={TEXT_SIZE.max}
+                                    ariaLabel={t('previewActions.textSize')}
+                                    onChange={onTouchUpTextSizeChange}
                                 />
                             )}
-                        {touchUpTool === 'fill' && onTouchUpFillToleranceChange && (
-                            <>
-                                <span className="text-xs text-muted-foreground" aria-hidden>
-                                    {t('previewActions.similarColors')}
-                                </span>
-                                <PixelSizeSlider
-                                    value={touchUpFillTolerance}
-                                    min={FILL_TOLERANCE.min}
-                                    max={FILL_TOLERANCE.max}
-                                    unit=""
-                                    ariaLabel={t('previewActions.similarColors')}
-                                    onChange={onTouchUpFillToleranceChange}
-                                />
-                            </>
-                        )}
-                        {touchUpTool === 'text' && onTouchUpTextSizeChange && (
-                            <PixelSizeSlider
-                                value={touchUpTextSize}
-                                min={TEXT_SIZE.min}
-                                max={TEXT_SIZE.max}
-                                ariaLabel={t('previewActions.textSize')}
-                                onChange={onTouchUpTextSizeChange}
-                            />
-                        )}
-                        {touchUpTool === 'text' && touchUpTextStyle && onTouchUpTextStyleChange && (
-                            <TextStyleOptions
-                                value={touchUpTextStyle}
-                                onChange={onTouchUpTextStyleChange}
-                            />
-                        )}
-                        <span
-                            className={cn(
-                                'hidden text-xs text-muted-foreground',
-                                !touchUpColorRelevant && '@min-[28rem]:inline'
-                            )}
-                        >
-                            {touchUpHints[touchUpTool]}
-                        </span>
-                        <span
-                            className={cn('flex', !touchUpColorRelevant && '@min-[28rem]:hidden')}
-                        >
-                            <InfoTip key={touchUpTool} label={touchUpHints[touchUpTool]}>
+                            {touchUpTool === 'text' &&
+                                touchUpTextStyle &&
+                                onTouchUpTextStyleChange && (
+                                    <TextStyleOptions
+                                        value={touchUpTextStyle}
+                                        onChange={onTouchUpTextStyleChange}
+                                    />
+                                )}
+                            <span
+                                className={cn(
+                                    'hidden text-xs text-muted-foreground',
+                                    !touchUpColorRelevant && '@min-[28rem]:inline'
+                                )}
+                            >
                                 {touchUpHints[touchUpTool]}
-                            </InfoTip>
-                        </span>
+                            </span>
+                            <span
+                                className={cn(
+                                    'flex',
+                                    !touchUpColorRelevant && '@min-[28rem]:hidden'
+                                )}
+                            >
+                                <InfoTip key={touchUpTool} label={touchUpHints[touchUpTool]}>
+                                    {touchUpHints[touchUpTool]}
+                                </InfoTip>
+                            </span>
+                        </div>
                     </div>
                 </div>
             )}

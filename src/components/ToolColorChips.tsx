@@ -12,9 +12,8 @@ export function ToolColorChips({
 }) {
     const { t } = useTranslation('workspace');
     if (colors.length === 0) return null;
-    // Under the other options where they do not all fit in one row.
     return (
-        <div className="order-last flex basis-full items-center gap-1.5 @min-[34rem]:order-none @min-[34rem]:mr-1 @min-[34rem]:basis-auto">
+        <div className="flex min-w-0 items-center gap-1.5 max-sm:flex-1">
             {colors.map((hex) => (
                 <button
                     key={hex}
@@ -23,7 +22,7 @@ export function ToolColorChips({
                     aria-label={t('previewActions.useColor', { color: hex })}
                     aria-pressed={value.toLowerCase() === hex}
                     onClick={() => onChange(hex)}
-                    className={`h-6 w-6 shrink-0 rounded-md border border-border shadow-sm cursor-pointer transition-transform hover:scale-110 max-sm:h-8 max-sm:w-8 ${
+                    className={`h-6 w-6 rounded-md border border-border shadow-sm cursor-pointer transition-transform hover:scale-110 max-sm:h-8 max-sm:max-w-9 max-sm:flex-1 ${
                         value.toLowerCase() === hex
                             ? 'ring-2 ring-ring ring-offset-1 ring-offset-background'
                             : ''
