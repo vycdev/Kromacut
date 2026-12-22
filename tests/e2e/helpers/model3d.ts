@@ -74,6 +74,14 @@ export async function read3mfModelXml(bytes: Buffer | Uint8Array): Promise<strin
     return zip.file('3D/3dmodel.model')!.async('string');
 }
 
+/** The slicer settings a 3MF carries. */
+export async function read3mfProjectSettings(
+    bytes: Buffer | Uint8Array
+): Promise<Record<string, unknown>> {
+    const zip = await JSZip.loadAsync(bytes);
+    return JSON.parse(await zip.file('Metadata/project_settings.config')!.async('string'));
+}
+
 export function parse3mfMeshXml(meshXml: string): { positions: Float32Array; indices: number[] } {
     const positions = Float32Array.from(
         [...meshXml.matchAll(/<vertex x="([^"]+)" y="([^"]+)" z="([^"]+)"\s*\/>/g)].flatMap(
