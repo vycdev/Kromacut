@@ -148,8 +148,11 @@ export function useProjectWorkspace({
         if (!file) return null;
         if (!replaced()) {
             ownFile.current = { folder: into, file };
-            // A numbered file names the project too, unless it was renamed meanwhile.
-            setName((current) => (current === name ? file.projectName : current));
+            // A numbered file names the project too, unless it was renamed meanwhile. A file that
+            // could not be renamed keeps its old name, and the project its new one.
+            if (file.projectName !== own?.projectName) {
+                setName((current) => (current === name ? file.projectName : current));
+            }
         }
         return { folder: into.shelf.label };
     };

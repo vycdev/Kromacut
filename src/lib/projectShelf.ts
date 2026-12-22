@@ -187,7 +187,8 @@ export async function saveToShelf(
                 const { problem } = shelfError(error);
                 if (problem === 'changed' || problem === 'notFound') throw error;
                 console.warn('The project was saved but its file could not be renamed', error);
-                return { entry: written, projectName };
+                // Still under its old name, so the next save tries again.
+                return { entry: written, projectName: file.projectName };
             }
         }
     }
@@ -356,18 +357,19 @@ export function folderHandleShelf(folder: FolderHandle): ProjectShelf {
                 const handle = (await folder.getFileHandle(from)) as FileSystemFileHandle & {
                     move?: (name: string) => Promise<void>;
                 };
-                const caseOnly = clashKey(from) === clashKey(to);
-                if (!caseOnly && (await find(to))) throw new ShelfError('exists');
-                if (caseOnly && !handle.move) return entryOf(await handle.getFile());
+                const target = await find(to);
+                if (target && clashKey(from) !== clashKey(to)) throw new ShelfError('exists');
                 if (handle.move) {
                     try {
                         await handle.move(to);
                         return entryOf(await (await folder.getFileHandle(to)).getFile());
                     } catch (error) {
                         // Some browsers have `move` only for their private file system.
-                        if (caseOnly || !(await find(from))) throw error;
+                        if (target || !(await find(from))) throw error;
                     }
                 }
+                // Only the case changes and both names are one file, which a copy would replace.
+                if (target) throw new ShelfError('failed');
                 const entry = await shelf.write(to, await handle.getFile(), null);
                 // Another program may have written either file since.
                 const copy = await find(to);

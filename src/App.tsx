@@ -781,7 +781,6 @@ function App(): React.ReactElement | null {
         if (next.kind === 'empty') {
             if (!imageActions.startEmptyProject()) return;
             project.setName('');
-            project.startNewProject();
             resetBuild();
             setNewProjects((n) => n + 1);
             setFocusStartScreen(true);
