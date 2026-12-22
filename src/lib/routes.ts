@@ -8,6 +8,12 @@ export const PRIVACY_PATH = '/privacy';
 export const TERMS_PATH = '/terms';
 export const AWARDS_PATH = '/awards';
 
+/**
+ * The Projects page (#329). A hash of the workspace's own route: it covers the open project, so it
+ * needs no page of its own on the website.
+ */
+export const PROJECTS_HASH = '#projects';
+
 export const HAS_LAUNCHED_STORAGE_KEY = STORAGE_KEYS.hasLaunched;
 
 type AppRoute = 'landing' | 'app' | 'docs' | 'privacy' | 'terms' | 'awards' | 'not-found';

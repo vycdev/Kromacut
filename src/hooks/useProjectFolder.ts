@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
     chooseProjectFolder,
     forgetProjectFolder,
@@ -21,13 +21,21 @@ export interface ProjectFolderSetting {
     /** False when the user cancels or the folder cannot be used. */
     choose: () => Promise<boolean>;
     forget: () => Promise<void>;
+    dismissProblem: () => void;
 }
+
+/** Why a folder could not be used, as a `common` key. */
+export const folderProblemKey = (problem: ShelfProblem) =>
+    problem === 'readOnly' || problem === 'denied'
+        ? 'common:settings.folderNotWritable'
+        : 'common:settings.folderFailed';
 
 export function useProjectFolder(): ProjectFolderSetting {
     const [supported] = useState(supportsProjectFolder);
     const [folder, setFolder] = useState<ProjectFolder | null>(null);
     const [loading, setLoading] = useState(supported);
     const [problem, setProblem] = useState<ShelfProblem | null>(null);
+    const dismissProblem = useCallback(() => setProblem(null), []);
     useEffect(() => {
         let current = true;
         void loadProjectFolder().then((saved) => {
@@ -45,6 +53,7 @@ export function useProjectFolder(): ProjectFolderSetting {
         folder,
         loading,
         problem,
+        dismissProblem,
         choose: async () => {
             setProblem(null);
             try {
