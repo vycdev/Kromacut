@@ -232,6 +232,8 @@
     "insetBefore": "Antes",
     "insetMerged": "Fusionado",
     "mergeDialogLabel": "Fusionar {{color}} con otro color",
+    "copyHex": "Copiar {{color}}",
+    "copiedHex": "Copiado",
     "mergeSourceShare": "{{share}} de la imagen",
     "pixelCount": "{{count}} px",
     "mergeInto": "Fusionar con…",

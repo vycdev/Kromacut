@@ -228,6 +228,8 @@
         "insetBefore": "之前",
         "insetMerged": "合并后",
         "mergeDialogLabel": "将 {{color}} 合并到另一种颜色",
+        "copyHex": "复制 {{color}}",
+        "copiedHex": "已复制",
         "mergeSourceShare": "占图像的{{share}}",
         "pixelCount": "{{count}} 像素",
         "mergeInto": "合并到…",

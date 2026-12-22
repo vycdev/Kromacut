@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import React, { useRef } from 'react';
-import { Blend, Merge, Pipette, SwatchBook, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Blend, Check, Copy, Merge, Pipette, SwatchBook, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PopoverContent } from '@/components/ui/popover';
 import { formatShare, swatchKey } from '@/lib/swatchView';
@@ -34,6 +34,51 @@ function keepsPopoverOpen(target: EventTarget | null) {
         !!target.closest('[data-testid="canvas-preview"], [data-swatch-anchor]')
     );
 }
+
+/**
+ * Copies a hex code, then says so for a moment in place of the color's name. The code beside it
+ * stays selectable text.
+ */
+const CopyHexButton: React.FC<{ hex: string; colorName: string }> = ({ hex, colorName }) => {
+    const { t } = useTranslation('workspace');
+    const [copied, setCopied] = useState(false);
+    useEffect(() => {
+        if (!copied) return;
+        const timer = window.setTimeout(() => setCopied(false), 1500);
+        return () => window.clearTimeout(timer);
+    }, [copied]);
+    const label = t('swatchesPanel.copyHex', { color: hex });
+    return (
+        <>
+            <button
+                type="button"
+                aria-label={label}
+                title={label}
+                onClick={() => {
+                    // No clipboard, or refused: nothing is copied, so don't say it was.
+                    navigator.clipboard?.writeText(hex).then(
+                        () => setCopied(true),
+                        () => setCopied(false)
+                    );
+                }}
+                className="-my-0.5 h-6 w-6 shrink-0 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted/50 cursor-pointer"
+                data-testid="swatch-copy-hex"
+            >
+                {copied ? (
+                    <Check className="h-3.5 w-3.5 text-primary" aria-hidden />
+                ) : (
+                    <Copy className="h-3.5 w-3.5" aria-hidden />
+                )}
+            </button>
+            {copied ? null : (
+                <span className="min-w-0 truncate text-sm text-muted-foreground">{colorName}</span>
+            )}
+            <span role="status" className="text-sm text-muted-foreground">
+                {copied ? t('swatchesPanel.copiedHex') : null}
+            </span>
+        </>
+    );
+};
 
 /**
  * "Merge into…" for one image color: suggested targets (the closest colors by ΔE and those
@@ -119,6 +164,11 @@ export const SwatchMergePopover: React.FC<Props> = ({
                 // Dismissed by a click or focus elsewhere: that control keeps the focus.
                 else dismissedOutside.current = true;
             }}
+            onOpenAutoFocus={(e) => {
+                // Not the copy button, whose tip would cover the popover it just opened.
+                e.preventDefault();
+                closeRef.current?.focus();
+            }}
             onCloseAutoFocus={(e) => {
                 e.preventDefault();
                 if (!dismissedOutside.current) onReturnFocus();
@@ -130,12 +180,14 @@ export const SwatchMergePopover: React.FC<Props> = ({
                     className="h-7 w-7 shrink-0 rounded border border-border/70"
                 />
                 <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-baseline gap-x-2">
+                    <div className="flex items-center gap-1">
                         <span className="font-mono text-sm font-semibold">{name(swatch)}</span>
                         {swatch.a === 0 ? null : (
-                            <span className="text-sm text-muted-foreground">
-                                {suggestedFilamentName(swatch.hex)}
-                            </span>
+                            <CopyHexButton
+                                key={swatchKey(swatch)}
+                                hex={name(swatch)}
+                                colorName={suggestedFilamentName(swatch.hex)}
+                            />
                         )}
                     </div>
                     <div className="text-xs text-muted-foreground">

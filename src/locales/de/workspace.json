@@ -228,6 +228,8 @@
     "insetBefore": "Vorher",
     "insetMerged": "Zusammengeführt",
     "mergeDialogLabel": "{{color}} mit einer anderen Farbe zusammenführen",
+    "copyHex": "{{color}} kopieren",
+    "copiedHex": "Kopiert",
     "mergeSourceShare": "{{share}} des Bildes",
     "pixelCount": "{{count}} px",
     "mergeInto": "Zusammenführen mit…",

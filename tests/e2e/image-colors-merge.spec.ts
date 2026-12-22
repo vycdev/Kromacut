@@ -189,6 +189,10 @@ test('@smoke The merge popover works in the list view and keeps Recolor', async 
     await expect(popover.getByTestId('merge-suggestions').getByTestId('merge-target')).toHaveCount(
         4
     );
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await popover.getByRole('button', { name: 'Copy #ffffff', exact: true }).click();
+    await expect(popover.getByRole('status')).toHaveText('Copied');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('#ffffff');
 
     // Escape closes the popover and returns focus to the color it opened from.
     await page.keyboard.press('Escape');

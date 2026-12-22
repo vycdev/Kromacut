@@ -232,6 +232,8 @@
     "insetBefore": "Antes",
     "insetMerged": "Fundido",
     "mergeDialogLabel": "Fundir {{color}} noutra cor",
+    "copyHex": "Copiar {{color}}",
+    "copiedHex": "Copiado",
     "mergeSourceShare": "{{share}} da imagem",
     "pixelCount": "{{count}} px",
     "mergeInto": "Fundir em…",

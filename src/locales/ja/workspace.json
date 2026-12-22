@@ -228,6 +228,8 @@
         "insetBefore": "変更前",
         "insetMerged": "統合後",
         "mergeDialogLabel": "{{color}}を別の色に統合",
+        "copyHex": "{{color}} をコピー",
+        "copiedHex": "コピーしました",
         "mergeSourceShare": "画像の{{share}}",
         "pixelCount": "{{count}} px",
         "mergeInto": "統合先…",

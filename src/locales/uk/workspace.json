@@ -236,6 +236,8 @@
     "insetBefore": "До",
     "insetMerged": "Після об’єднання",
     "mergeDialogLabel": "Об’єднати {{color}} з іншим кольором",
+    "copyHex": "Копіювати {{color}}",
+    "copiedHex": "Скопійовано",
     "mergeSourceShare": "{{share}} зображення",
     "pixelCount": "{{count}} пкс",
     "mergeInto": "Об’єднати з…",
