@@ -160,8 +160,14 @@ export function useBuildSettingsStore({
         saveAutoPaintPersisted(saved);
     }, [persistAutoPaint, settings]);
 
-    const { layerHeight, slicerFirstLayerHeight, pixelSize, smoothMeshingStrength, printProfile } =
-        settings;
+    const {
+        layerHeight,
+        slicerFirstLayerHeight,
+        pixelSize,
+        smoothMeshingStrength,
+        filamentSwaps,
+        printProfile,
+    } = settings;
     useEffect(() => {
         if (!persistPrintSettings) return;
         savePrintSettingsToStorage({
@@ -169,6 +175,7 @@ export function useBuildSettingsStore({
             slicerFirstLayerHeight,
             pixelSize,
             smoothMeshingStrength,
+            filamentSwaps,
             printProfile,
         });
     }, [
@@ -177,6 +184,7 @@ export function useBuildSettingsStore({
         slicerFirstLayerHeight,
         pixelSize,
         smoothMeshingStrength,
+        filamentSwaps,
         printProfile,
     ]);
 

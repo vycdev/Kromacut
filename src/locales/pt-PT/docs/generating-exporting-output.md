@@ -79,6 +79,17 @@ Um relevo com **Pilhas por região** também não tem plano de trocas: exporte e
 
 Com o **Modo multicabeças**, uma geração bem-sucedida mostra um **Plano das cabeças** em vez da cor inicial e do plano de trocas: antes de imprimir, carregue os filamentos indicados nas respetivas cabeças numeradas, deixe sem utilização as cabeças marcadas como **VAZIA** e recarregue apenas as cabeças assinaladas em cada ponto de controlo de camada. Se a geração tiver recorrido a um modelo de uma só cabeça, aparecem a cor inicial e o plano de trocas normais. Consulte [Impressão multicabeças](multi-head-printing#head-schedule-and-export).
 
+## Pausas para trocas à mão
+
+Se a sua impressora tem um só bico e não tem AMS nem trocador de ferramentas, defina **Trocas de filamento** como **À mão** em **Definições de impressão 3D**. O 3MF faz então uma pausa em cada troca indicada nas **Instruções de impressão**, sem ter de acrescentar pausas no laminador. Aplica-se a modelos manuais e à pintura automática normal. A pintura plana, as pilhas por região e os modelos multicabeças mantêm **Automático**. Os ficheiros STL não têm pausas.
+
+1. Transfira o 3MF e abra-o como projeto. Se o PrusaSlicer perguntar, mantenha **Open as project**.
+2. Escolha a sua impressora e o seu filamento. O Bambu Studio e os laminadores baseados no Orca usam o comando de pausa dessa impressora. O PrusaSlicer usa o comando de mudança de cor, normalmente `M600`.
+3. Defina a altura da primeira camada indicada nas **Instruções de impressão**. A altura de camada normal fica guardada com o modelo.
+4. Lamine e verifique as paragens no controlo de camadas da pré-visualização.
+
+Carregue o filamento inicial antes de imprimir e, em cada paragem, o filamento indicado. O ficheiro tem um só filamento, por isso o laminador pode mostrar todo o modelo numa cor. Se não aparecerem paragens, o perfil da impressora não tem comando de pausa: acrescente o que a sua impressora suporta, por exemplo `M600` ou `M25`.
+
 ## Configuração recomendada do laminador
 
 O Kromacut recomenda:

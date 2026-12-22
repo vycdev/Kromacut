@@ -314,7 +314,12 @@
         "smoothingMinimal": "Minimal",
         "smoothingMedium": "Medium",
         "smoothingAggressive": "Aggressive",
-        "smoothingHelp": "Softens model outlines in preview and exports. Medium matches the original smoothing. Rebuild to apply."
+        "smoothingHelp": "Softens model outlines in preview and exports. Medium matches the original smoothing. Rebuild to apply.",
+        "filamentSwaps": "Filament swaps",
+        "aboutFilamentSwaps": "About filament swaps",
+        "filamentSwapsHelp": "Choose By hand for a printer with one nozzle and no AMS or toolchanger: the 3MF then pauses at every swap. Several filaments in one layer need Automatic.",
+        "swapsAutomatic": "Automatic",
+        "swapsByHand": "By hand"
     },
     "printProfile": {
         "choose": "Print profile",
@@ -394,6 +399,7 @@
         "afterPrintingFlipThePieceOverToViewThe": "After printing, flip the piece over to view the image.",
         "startWithColor": "Start with color",
         "colorSwapPlan": "Color swap plan",
+        "pausesInFile": "The 3MF pauses at each swap. Keep the layer heights above in your slicer.",
         "onlyOneColorConfiguredNoSwapsNeeded": "Only one color configured — no swaps needed.",
         "swapTo": "Swap to",
         "heightsAreApproximateAlwaysConfirmInYourSlicerBefore": "Heights are approximate. Always confirm in your slicer before printing.",

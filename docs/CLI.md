@@ -88,15 +88,18 @@ Runs the 2D steps and writes a PNG. Steps run in this order, each one only when 
 1. **Resize:** `--resize <percent>` (1–100, as in the Resize dialog) or `--max-size <px>` for the longer
    side. Only shrinks. `--resize-mode smooth|sharp` picks the Resize dialog's method (default
    `smooth`); both give the same pixels as the app.
-2. **Dedither:** `--dedither`, with `--dedither-weight <1-9>` (default 4) and
+2. **Style:** `--style black-and-white|high-contrast|sepia|warm|cool|two-colors`, the style presets of
+   the Adjustments panel. `--style-strength <1-100>` (default 100) sets the strength, and
+   `--style-colors <#dark,#light>` the colors of `two-colors`. Quote the colors, or leave out the `#`.
+3. **Dedither:** `--dedither`, with `--dedither-weight <1-9>` (default 4) and
    `--dedither-passes <1-10>` (default 1).
-3. **Quantize:**
+4. **Quantize:**
     - `--colors <n>` with `--algorithm kmeans|wu|median-cut|octree|posterize|none` (default `kmeans`)
       reduces to an Auto palette.
     - `--palette <id|file.kpal,...>` maps colors to those palettes instead. Add `--keep-detail` to keep
       touching colors distinct where the palette allows.
-4. **Clean edges:** `--clean-edges`.
-5. **Merge small colors:** `--merge-small <percent>` (the app's default is 0.5). Add
+5. **Clean edges:** `--clean-edges`.
+6. **Merge small colors:** `--merge-small <percent>` (the app's default is 0.5). Add
    `--no-keep-thin-lines` to merge thin lines too.
 
 Clean edges and merge small colors need an image with 256 colors or fewer, so reduce it first.
@@ -129,6 +132,9 @@ Plans filament stacks for an image or project, as the 3D panel's Apply does.
     - `--preserve-separation`, with `--separation-max-de` and `--allow-separation-merge`.
 - **Printable detail:** `--line-width`, `--omit-at-risk-pixels` and `--weighting`.
 - **Print:** `--layer-height`, `--first-layer-height`, `--pixel-size` and `--smoothing`.
+    - `--filament-swaps by-hand` is for a printer with one nozzle and no AMS or toolchanger: the 3MF
+      has one filament and pauses at every swap in the print instructions. It changes nothing in
+      Flat Paint, per-region and multi-head files.
 - **Print profile:** `--print-profile <file.kprint|file.3mf|none>` writes a print profile into the 3MF. A
   3MF your slicer saved gives its printer and process presets, nozzle and layer heights, with 1 wall loop
   and 100% infill. `--print-profile-name` picks one profile in a file that holds several, and `none`

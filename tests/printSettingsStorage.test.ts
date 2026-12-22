@@ -109,12 +109,15 @@ test('print settings are saved with a version, and unversioned records read unch
             smoothMeshingStrength: 'minimal',
         } as const;
         data.set(PRINT_SETTINGS_STORAGE_KEY, JSON.stringify(unversioned));
-        assert.deepEqual(loadPrintSettingsFromStorage(), unversioned);
+        // Saved before filament swaps could be by hand.
+        const loaded = { ...unversioned, filamentSwaps: 'automatic' } as const;
+        assert.deepEqual(loadPrintSettingsFromStorage(), loaded);
 
-        savePrintSettingsToStorage(unversioned);
+        const byHand = { ...unversioned, filamentSwaps: 'by-hand' } as const;
+        savePrintSettingsToStorage(byHand);
         const saved = JSON.parse(data.get(PRINT_SETTINGS_STORAGE_KEY)!);
-        assert.deepEqual(saved, { version: PRINT_SETTINGS_VERSION, ...unversioned });
-        assert.deepEqual(loadPrintSettingsFromStorage(), unversioned);
+        assert.deepEqual(saved, { version: PRINT_SETTINGS_VERSION, ...byHand });
+        assert.deepEqual(loadPrintSettingsFromStorage(), byHand);
     });
 });
 
@@ -126,6 +129,7 @@ test("a newer build's print settings keep their version and unknown fields when 
             slicerFirstLayerHeight: 0.2,
             pixelSize: 0.1,
             smoothMeshingStrength: 'none',
+            filamentSwaps: 'by-hand',
             nozzleDiameter: 0.6,
         };
         data.set(PRINT_SETTINGS_STORAGE_KEY, JSON.stringify(newer));
@@ -145,6 +149,7 @@ test("a newer build's print settings keep their version and unknown fields when 
             slicerFirstLayerHeight: 0.2,
             pixelSize: 0.1,
             smoothMeshingStrength: 'ultra',
+            filamentSwaps: 'by-hand',
         };
         data.set(PRINT_SETTINGS_STORAGE_KEY, JSON.stringify(newer));
         const loaded = loadPrintSettingsFromStorage()!;

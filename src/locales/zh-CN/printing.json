@@ -312,7 +312,12 @@
         "smoothingMinimal": "轻度",
         "smoothingMedium": "中度",
         "smoothingAggressive": "强度",
-        "smoothingHelp": "平滑预览和导出模型的轮廓。中度保留原有的平滑效果。重新构建后应用。"
+        "smoothingHelp": "平滑预览和导出模型的轮廓。中度保留原有的平滑效果。重新构建后应用。",
+        "filamentSwaps": "更换耗材",
+        "aboutFilamentSwaps": "关于更换耗材",
+        "filamentSwapsHelp": "如果打印机只有一个喷嘴，且没有AMS或换头系统，请选择“手动”：3MF会在每次更换时暂停。同一层使用多种耗材时需要“自动”。",
+        "swapsAutomatic": "自动",
+        "swapsByHand": "手动"
     },
     "printProfile": {
         "choose": "打印配置",
@@ -392,6 +397,7 @@
         "afterPrintingFlipThePieceOverToViewThe": "打印后将作品翻过来查看图案。",
         "startWithColor": "起始颜色",
         "colorSwapPlan": "颜色更换计划",
+        "pausesInFile": "3MF会在每次更换时暂停。请在切片软件中保持上述层高。",
         "onlyOneColorConfiguredNoSwapsNeeded": "只配置了一种颜色，无需换料。",
         "swapTo": "更换为",
         "heightsAreApproximateAlwaysConfirmInYourSlicerBefore": "高度为近似值。打印前请务必在切片软件中确认。",

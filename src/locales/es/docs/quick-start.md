@@ -17,7 +17,7 @@ Después de cargarla, usa la rueda del ratón para ampliar y arrastra la vista p
 
 ## Ajustar la imagen
 
-En **2D**, usa **Ajustes** antes de reducir colores. Exposición, contraste, altas luces, sombras, blancos, negros, saturación, intensidad, matiz, temperatura, tinte y claridad pueden cambiar los colores que encuentran las herramientas de paleta.
+En **2D**, usa **Ajustes** antes de reducir colores. Exposición, contraste, altas luces, sombras, blancos, negros, saturación, intensidad, matiz, temperatura, tinte y claridad pueden cambiar los colores que encuentran las herramientas de paleta. Un **Estilo** de la parte superior, como **Sepia**, recolorea toda la imagen con un clic.
 
 Haz clic en **Aplicar** en el panel Ajustes para incorporar los ajustes actuales a la imagen antes de reducir colores, generar geometría 3D o descargarla. Los ajustes en directo son solo una vista previa, no una imagen original actualizada. Consulta [Ajustes de imagen](image-adjustments) para ver ejemplos antes/después y el funcionamiento del restablecimiento.
 

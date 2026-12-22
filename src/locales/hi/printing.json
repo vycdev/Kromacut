@@ -314,7 +314,12 @@
         "smoothingMinimal": "न्यूनतम",
         "smoothingMedium": "मध्यम",
         "smoothingAggressive": "तीव्र",
-        "smoothingHelp": "पूर्वावलोकन और निर्यात में मॉडल की रूपरेखा को चिकना करता है। मध्यम पुराने चिकनेपन को बनाए रखता है। लागू करने के लिए फिर से बनाएँ।"
+        "smoothingHelp": "पूर्वावलोकन और निर्यात में मॉडल की रूपरेखा को चिकना करता है। मध्यम पुराने चिकनेपन को बनाए रखता है। लागू करने के लिए फिर से बनाएँ।",
+        "filamentSwaps": "फ़िलामेंट बदलाव",
+        "aboutFilamentSwaps": "फ़िलामेंट बदलाव के बारे में",
+        "filamentSwapsHelp": "एक नोज़ल वाले और बिना AMS या टूलचेंजर के प्रिंटर के लिए ‘हाथ से’ चुनें: तब 3MF हर बदलाव पर रुकता है। एक ही परत में कई फ़िलामेंट हों, तो ‘स्वचालित’ चाहिए।",
+        "swapsAutomatic": "स्वचालित",
+        "swapsByHand": "हाथ से"
     },
     "printProfile": {
         "choose": "प्रिंट प्रोफ़ाइल",
@@ -394,6 +399,7 @@
         "afterPrintingFlipThePieceOverToViewThe": "प्रिंट के बाद चित्र देखने के लिए टुकड़ा पलटें।",
         "startWithColor": "इस रंग से शुरू करें",
         "colorSwapPlan": "रंग बदलाव योजना",
+        "pausesInFile": "3MF हर बदलाव पर रुकता है। स्लाइसर में ऊपर दी गई परत की ऊँचाइयाँ न बदलें।",
         "onlyOneColorConfiguredNoSwapsNeeded": "केवल एक रंग चुना गया है — बदलाव नहीं चाहिए।",
         "swapTo": "इसमें बदलें",
         "heightsAreApproximateAlwaysConfirmInYourSlicerBefore": "ऊँचाइयाँ अनुमानित हैं। प्रिंट करने से पहले हमेशा स्लाइसर में पुष्टि करें।",

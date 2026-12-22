@@ -338,7 +338,12 @@
     "smoothingMinimal": "Minima",
     "smoothingMedium": "Media",
     "smoothingAggressive": "Intensa",
-    "smoothingHelp": "Ammorbidisce i contorni del modello nell’anteprima e nelle esportazioni. Media mantiene la levigatura originale. Ricostruisci per applicare."
+    "smoothingHelp": "Ammorbidisce i contorni del modello nell’anteprima e nelle esportazioni. Media mantiene la levigatura originale. Ricostruisci per applicare.",
+    "filamentSwaps": "Cambi filamento",
+    "aboutFilamentSwaps": "Informazioni sui cambi filamento",
+    "filamentSwapsHelp": "Scegli A mano per una stampante con un solo ugello e senza AMS o cambio utensile: il 3MF fa allora una pausa a ogni cambio. Più filamenti nello stesso strato richiedono Automatico.",
+    "swapsAutomatic": "Automatico",
+    "swapsByHand": "A mano"
   },
   "printProfile": {
     "choose": "Profilo di stampa",
@@ -418,6 +423,7 @@
     "afterPrintingFlipThePieceOverToViewThe": "Dopo la stampa, capovolgi il pezzo per vedere l'immagine.",
     "startWithColor": "Inizia con il colore",
     "colorSwapPlan": "Piano dei cambi colore",
+    "pausesInFile": "Il 3MF fa una pausa a ogni cambio. Mantieni nello slicer le altezze degli strati indicate sopra.",
     "onlyOneColorConfiguredNoSwapsNeeded": "È configurato un solo colore: non servono cambi.",
     "swapTo": "Passa a",
     "heightsAreApproximateAlwaysConfirmInYourSlicerBefore": "Le altezze sono approssimative. Verifica sempre nello slicer prima di stampare.",

@@ -338,7 +338,12 @@
     "smoothingMinimal": "Mínima",
     "smoothingMedium": "Média",
     "smoothingAggressive": "Intensa",
-    "smoothingHelp": "Suaviza os contornos do modelo na pré-visualização e nas exportações. Média mantém a suavização original. Reconstrua para aplicar."
+    "smoothingHelp": "Suaviza os contornos do modelo na pré-visualização e nas exportações. Média mantém a suavização original. Reconstrua para aplicar.",
+    "filamentSwaps": "Trocas de filamento",
+    "aboutFilamentSwaps": "Sobre as trocas de filamento",
+    "filamentSwapsHelp": "Escolha À mão para uma impressora com um só bico e sem AMS nem sistema de troca de ferramentas: o 3MF faz então uma pausa em cada troca. Vários filamentos na mesma camada exigem Automático.",
+    "swapsAutomatic": "Automático",
+    "swapsByHand": "À mão"
   },
   "printProfile": {
     "choose": "Perfil de impressão",
@@ -418,6 +423,7 @@
     "afterPrintingFlipThePieceOverToViewThe": "Após a impressão, vire a peça para ver a imagem.",
     "startWithColor": "Começar com a cor",
     "colorSwapPlan": "Plano de trocas de cor",
+    "pausesInFile": "O 3MF faz uma pausa em cada troca. Mantenha no laminador as alturas de camada acima.",
     "onlyOneColorConfiguredNoSwapsNeeded": "Só está configurada uma cor — não são necessárias trocas.",
     "swapTo": "Trocar para",
     "heightsAreApproximateAlwaysConfirmInYourSlicerBefore": "As alturas são aproximadas. Confirme sempre no laminador antes de imprimir.",

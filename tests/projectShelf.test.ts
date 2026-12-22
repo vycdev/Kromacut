@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+    duplicateOnShelf,
     folderHandleShelf,
     freeFileName,
     openedProjectName,
+    renameOnShelf,
     saveToShelf,
     shelfEntryFor,
     shelfError,
@@ -313,4 +315,36 @@ test('backend errors become problems the app can explain', () => {
     assert.equal(projectProblem(new ShelfError('failed')), null);
     assert.equal(projectProblem(new Error('version')), 'version');
     assert.equal(projectProblem(new Error('other')), null);
+});
+
+test('the Projects page renames, duplicates and deletes without touching other files', async () => {
+    const { shelf, add, texts } = memoryFolder();
+    add('Fox.kproj', 'fox');
+    add('Fox (2).kproj', 'fox 2');
+    add('Owl.kproj', 'owl');
+    const seen = async (name: string) =>
+        (await shelf.list()).find((entry) => entry.name === name) ?? { name, modified: 0, size: 0 };
+    // A numbered copy is counted on, not numbered again.
+    assert.equal((await duplicateOnShelf(shelf, 'Fox (2).kproj')).name, 'Fox (3).kproj');
+    assert.equal(
+        (await renameOnShelf(shelf, await seen('Fox.kproj'), 'Owl')).name,
+        'Owl (2).kproj'
+    );
+    // Names a file cannot have, or that leave nothing, keep the file.
+    assert.equal((await renameOnShelf(shelf, await seen('Owl.kproj'), '...')).name, 'Owl.kproj');
+    assert.equal((await renameOnShelf(shelf, await seen('Owl.kproj'), 'a/b')).name, 'a_b.kproj');
+    await assert.rejects(
+        renameOnShelf(shelf, await seen('Gone.kproj'), 'x'),
+        rejectsWith('notFound')
+    );
+    const fox2 = await seen('Fox (2).kproj');
+    // Only the version the user saw is renamed or deleted.
+    await assert.rejects(renameOnShelf(shelf, { ...fox2, size: 1 }, 'x'), rejectsWith('changed'));
+    await assert.rejects(shelf.remove({ ...fox2, size: 1 }), rejectsWith('changed'));
+    await shelf.remove(fox2);
+    assert.deepEqual(await texts(), {
+        'a_b.kproj': 'owl',
+        'Owl (2).kproj': 'fox',
+        'Fox (3).kproj': 'fox 2',
+    });
 });
