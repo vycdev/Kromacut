@@ -107,7 +107,8 @@ export function useFilamentLibrary({
         // An older project or profile can hold slicer settings from before a library edit.
         const current = withLibrarySlicerSettings(filaments, next);
         if (current !== filaments) setFilaments(current);
-    }, [profiles, filaments, setLibrary, setFilaments]);
+        // `library` is here for settings an import just gave it.
+    }, [profiles, filaments, library, setLibrary, setFilaments]);
 
     /**
      * Another tab saved the library, together with the profiles just reloaded. Its edits reach

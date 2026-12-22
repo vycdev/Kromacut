@@ -155,6 +155,10 @@ test('@smoke adding to an empty library starts a new filament', async ({ page })
     await field(page, 'Starting HD').fill('0.09');
     await field(page, 'Starting HD').press('Enter');
     await expect(row(page, 'Coal')).toBeVisible();
+    // Closing returns the keyboard focus, also when the library opened with a new filament.
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Add filament', exact: true })).toBeFocused();
+    await names(page).first().click();
 
     // The same name, brand and color again becomes a numbered name instead of a double.
     await library(page).getByRole('button', { name: 'Duplicate', exact: true }).click();
@@ -323,6 +327,8 @@ test('@smoke slicer settings reach the 3MF without a rebuild, and only the ones 
     await expect
         .poll(async () => (await storedLibrary(page))[0].slicer)
         .toEqual({ nozzleTemp: 215 });
+    const imported = await read3mfProjectSettings((await downloadModelFile(page, '3mf')).bytes);
+    expect((imported.nozzle_temperature as string[])[slot]).toBe('215');
 });
 
 test('@smoke a library edit in another tab reaches this tab’s filaments', async ({
