@@ -536,6 +536,8 @@
         "colorsHintShort": "target · predicted · error",
         "source": "Source",
         "noMeasurements": "No measurements yet. Print a Palette Proof to add some.",
+        "showAllColors": "Show all {{total}}",
+        "showFewerColors": "Show fewer",
         "sortColors": "Sort colors",
         "sort": {
             "area": "Largest area",

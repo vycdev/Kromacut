@@ -570,6 +570,8 @@
     "colorsHintShort": "țintă · prezis · eroare",
     "source": "Sursă",
     "noMeasurements": "Încă nu există măsurători. Imprimă o probă de paletă pentru a adăuga.",
+    "showAllColors": "Arată toate ({{total}})",
+    "showFewerColors": "Arată mai puține",
     "sortColors": "Sortează culorile",
     "sort": {
       "area": "Suprafața cea mai mare",

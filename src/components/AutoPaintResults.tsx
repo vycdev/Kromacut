@@ -84,6 +84,8 @@ interface AutoPaintResultsProps {
 }
 
 export interface ResultOpenSections {
+    /** Every row of a long Colors list. */
+    allColors: boolean;
     zones: boolean;
     details: boolean;
 }
@@ -123,6 +125,10 @@ const MIN_FULL_BAR_DELTA_E = 10;
 
 const NUMBER_COLUMNS = { 1: 'grid-cols-1', 2: 'grid-cols-2', 4: 'grid-cols-4' } as const;
 
+/** Rows a long Colors list starts with, and the length from which it counts as long. */
+const FIRST_COLORS = 10;
+const LONG_COLOR_LIST = 13;
+
 const SECTION_IDS = {
     summary: 'autopaint-results-summary',
     nextStep: 'autopaint-results-next-step',
@@ -130,6 +136,8 @@ const SECTION_IDS = {
     zones: 'autopaint-results-transition-zones',
     details: 'autopaint-results-details',
 } as const;
+
+const COLOR_LIST_ID = 'autopaint-results-color-list';
 
 /** Percentage stat tile with a slim progress bar. */
 function ConfidenceStat({ label, value }: { label: string; value: number }) {
@@ -1177,6 +1185,9 @@ export default function AutoPaintResults({
                 : summary.colors,
         [summary.colors, colorSort]
     );
+    const colorCount = summary.colors.length + summary.unmappedColors.length;
+    const longColorList = colorCount >= LONG_COLOR_LIST;
+    const shownColors = longColorList && !openSections.allColors ? FIRST_COLORS : colorCount;
     const evidenceSentence =
         knownMethodCount === 0
             ? null
@@ -1429,8 +1440,8 @@ export default function AutoPaintResults({
                                 </span>
                             )}
                         </div>
-                        <ul>
-                            {sortedColors.map((color) => (
+                        <ul id={COLOR_LIST_ID}>
+                            {sortedColors.slice(0, shownColors).map((color) => (
                                 <ColorRow
                                     key={color.id}
                                     color={color}
@@ -1445,15 +1456,41 @@ export default function AutoPaintResults({
                                     )}
                                 />
                             ))}
-                            {summary.unmappedColors.map((color) => (
-                                <UnmappedColorRow
-                                    key={color.hex}
-                                    hex={color.hex}
-                                    share={color.share}
-                                    spotlight={spotlightFor(color.hex)}
-                                />
-                            ))}
+                            {summary.unmappedColors
+                                .slice(0, Math.max(0, shownColors - sortedColors.length))
+                                .map((color) => (
+                                    <UnmappedColorRow
+                                        key={color.hex}
+                                        hex={color.hex}
+                                        share={color.share}
+                                        spotlight={spotlightFor(color.hex)}
+                                    />
+                                ))}
                         </ul>
+                        {longColorList && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="w-full border-border bg-background hover:border-border hover:bg-muted"
+                                aria-expanded={openSections.allColors}
+                                aria-controls={COLOR_LIST_ID}
+                                data-testid="autopaint-results-all-colors"
+                                onClick={() => {
+                                    const allColors = !openSections.allColors;
+                                    onOpenSectionsChange({ ...openSections, allColors });
+                                    if (allColors) return;
+                                    // The list shrinks from below, so go back to its start. An
+                                    // open picture may be in the part that goes away.
+                                    setSpotlightHex(null);
+                                    scrollTo(SECTION_IDS.colors);
+                                }}
+                            >
+                                {openSections.allColors
+                                    ? t('autoPaintResults.showFewerColors')
+                                    : t('autoPaintResults.showAllColors', { total: colorCount })}
+                            </Button>
+                        )}
                     </section>
 
                     <FoldSection

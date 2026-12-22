@@ -532,6 +532,8 @@
         "colorsHintShort": "目標 · 予測 · 誤差",
         "source": "根拠",
         "noMeasurements": "まだ測定値がありません。配色見本を印刷すると追加できます。",
+        "showAllColors": "すべて表示（{{total}}）",
+        "showFewerColors": "一部だけ表示",
         "sortColors": "色の並べ替え",
         "sort": {
             "area": "面積が大きい順",

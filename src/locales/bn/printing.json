@@ -536,6 +536,8 @@
         "colorsHintShort": "লক্ষ্য · পূর্বানুমান · ত্রুটি",
         "source": "উৎস",
         "noMeasurements": "এখনও কোনো মাপ নেই। যোগ করতে রঙের প্রুফ প্রিন্ট করুন।",
+        "showAllColors": "সব {{total}}টি দেখান",
+        "showFewerColors": "কম দেখান",
         "sortColors": "রং সাজান",
         "sort": {
             "area": "সবচেয়ে বড় এলাকা",
