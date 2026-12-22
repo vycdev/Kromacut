@@ -44,6 +44,7 @@ import {
     PaintBucket,
     Palette,
     Pipette,
+    Ruler,
     SquareRoundCorner,
     SquareSquare,
     Type,
@@ -607,6 +608,12 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
             icon: <Pipette className="w-4 h-4" />,
             shortcut: TOOL_KEYS.picker,
         },
+        {
+            value: 'measure',
+            label: t('previewActions.measure'),
+            icon: <Ruler className="w-4 h-4" />,
+            shortcut: TOOL_KEYS.measure,
+        },
     ];
     const showImageTools = mode !== '2d' || hasImage;
     // Undo and Redo stay while there is history to step through.
@@ -641,6 +648,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
         fill: t('previewActions.clickAColorRegionToFillIt'),
         text: t('previewActions.clickTheImageAndStartTyping'),
         picker: t('previewActions.clickTheImageToPickAColor'),
+        measure: t('previewActions.dragOverTheImageToMeasure'),
     };
 
     // The buttons sit in one bar, split into groups by thin separators.

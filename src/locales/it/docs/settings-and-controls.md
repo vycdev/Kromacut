@@ -50,7 +50,7 @@ Molte sezioni laterali si comprimono dal titolo. Nascondere controlli non disatt
 
 In 2D, **Ctrl+Z** (**Cmd+Z** su macOS) annulla una modifica all’immagine e **Ctrl+Maiusc+Z** (**Cmd+Maiusc+Z**) la ripristina. Su Windows e Linux anche **Ctrl+Y** la ripristina. Le scorciatoie vengono ignorate nei campi modificabili, nelle finestre di dialogo, nei popover, nei menu e negli elenchi aperti, durante il ritaglio o l’elaborazione e in 3D. Vedi [Scorciatoie della cronologia 2D](image-adjustments#2d-history-shortcuts).
 
-In 2D funzionano anche i tasti singoli: **B** per Pennello, **E** per Gomma, **G** per Riempimento, **T** per Testo, **I** per prelevare un colore, **C** per Ritaglia, **[** e **]** per la dimensione dello strumento e **0** per adattare l’immagine. Premi **?**, o il pulsante con il punto interrogativo nell’intestazione, per l’elenco di tutte le scorciatoie.
+In 2D funzionano anche i tasti singoli: **B** per Pennello, **E** per Gomma, **G** per Riempimento, **T** per Testo, **I** per prelevare un colore, **M** per misurare, **C** per Ritaglia, **[** e **]** per la dimensione dello strumento e **0** per adattare l’immagine. Premi **?**, o il pulsante con il punto interrogativo nell’intestazione, per l’elenco di tutte le scorciatoie.
 
 ## Accelerazione WebAssembly sperimentale
 

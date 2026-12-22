@@ -67,6 +67,7 @@ Reducing pixel dimensions reduces processing and geometry workload. Changing Pix
 | Eraser                | Uses the same size control but writes fully transparent pixels.                                              | Removes material from the shape, potentially creating holes or disconnecting pieces.                                |
 | Fill                  | Replaces the clicked region matching its exact RGB and alpha. Connections are edge-to-edge, not diagonal.    | Recolors one connected region, not every occurrence of the color. There is no photographic color-tolerance setting. |
 | Pick color from image | Samples a nontransparent source pixel and switches to Brush.                                                 | Reuses a color from the underlying image, not an unbaked adjustment effect.                                         |
+| Measure | Drag over the image to read a distance in millimeters at the current **Pixel size**, and in image pixels. Hold Shift for a straight or diagonal line. | None; it only measures. |
 | Tool color            | Choose from Image colors, use the picker, or enter six-digit hex. Closing the popover commits the selection. | Sets the opaque Brush, Fill, or Text color.                                                                         |
 | Text size             | Font size from 6 to 128 image pixels, default 24.                                                            | Larger text leaves larger features at a fixed physical scale; this is not a millimeter value.                       |
 

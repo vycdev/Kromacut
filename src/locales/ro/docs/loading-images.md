@@ -67,6 +67,7 @@ Reducerea dimensiunilor în pixeli reduce volumul de procesare și geometrie. Sc
 | Radieră | Folosește aceeași comandă de dimensiune, dar scrie pixeli complet transparenți. | Elimină material din formă, putând crea găuri sau separa piese. |
 | Umplere | Înlocuiește regiunea apăsată care are exact același RGB și alfa. Conexiunile sunt prin muchii, nu diagonale. | Recolorează o regiune conectată, nu toate aparițiile culorii. Nu există o toleranță fotografică a culorii. |
 | Alege culoarea din imagine | Preia un pixel sursă netransparent și trece la Pensulă. | Refolosește o culoare din imaginea de bază, nu un efect de ajustare neaplicat. |
+| Măsoară | Trage peste imagine pentru a citi o distanță în milimetri la **Dimensiunea pixelului** curentă și în pixeli. Ține apăsat Shift pentru o linie dreaptă sau diagonală. | Niciunul; doar măsoară. |
 | Culoarea instrumentului | Alege din Culorile imaginii, folosește selectorul sau introdu un cod hexazecimal de șase cifre. Închiderea ferestrei confirmă selecția. | Stabilește culoarea opacă pentru Pensulă, Umplere sau Text. |
 | Dimensiunea textului | Mărimea fontului de la 6 la 128 de pixeli ai imaginii, implicit 24. | Textul mai mare produce elemente mai mari la aceeași scară fizică; valoarea nu este în milimetri. |
 

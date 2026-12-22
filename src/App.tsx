@@ -1704,6 +1704,7 @@ function App(): React.ReactElement | null {
                                             cropShape={cropShape}
                                             original={originalImage}
                                             printSizeMm={printSizeMm}
+                                            pixelSizeMm={buildSettings.pixelSize}
                                             pixelGrid={pixelGrid}
                                             onPixelGridChange={pixelGridPreference.save}
                                             touchUpTool={touchUpTool}

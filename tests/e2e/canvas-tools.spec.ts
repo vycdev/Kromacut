@@ -239,6 +239,7 @@ test('@smoke single-key shortcuts pick tools, and stay quiet while typing and in
         ['e', 'eraser'],
         ['g', 'fill'],
         ['i', 'picker'],
+        ['m', 'measure'],
         ['b', 'brush'],
     ]) {
         await page.keyboard.press(key);
@@ -334,4 +335,33 @@ test('@smoke the checker pattern follows transparency and the pixel grid is reme
     await expect.poll(linePixel).not.toEqual(plain);
     await zoom.click();
     await expect(grid).toHaveAttribute('aria-checked', 'true');
+});
+
+test('@smoke Measure reads a distance at the print size, from edge to edge', async ({ page }) => {
+    await uploadRectsPng(page, 'measure.png', 60, 40, [[0, 0, 60, 40, '#c03020']]);
+    await page.keyboard.press('m');
+    const { scale, left, top } = await fittedImage(page, 60, 40);
+    const box = (await page.getByTestId('canvas-preview').boundingBox())!;
+    const at = (x: number, y: number) =>
+        [box.x + left + x * scale, box.y + top + y * scale] as const;
+    const length = page.getByTestId('canvas-measure-length');
+    const drag = async (from: [number, number], to: [number, number]) => {
+        await page.mouse.move(...at(...from));
+        await page.mouse.down();
+        await page.mouse.move(...at(...to), { steps: 4 });
+        await page.mouse.up();
+    };
+    // Starting and ending beside the image measures its whole width: 60 pixels of 0.1 mm.
+    await drag([-0.6, 10], [60.6, 10]);
+    await expect(length).toHaveText('6 mm · 60 px');
+    await drag([10, 10], [13, 14]);
+    await expect(length).toHaveText('0.5 mm · 5 px');
+    await page.keyboard.down('Shift');
+    await drag([10, 10], [30, 12]);
+    await page.keyboard.up('Shift');
+    await expect(length).toHaveText('2 mm · 20 px');
+    // Nothing was edited, and leaving the tool clears the line.
+    await expect(undoButton(page)).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(length).toHaveCount(0);
 });

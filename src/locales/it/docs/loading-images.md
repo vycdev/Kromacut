@@ -67,6 +67,7 @@ Ridurre pixel diminuisce elaborazione e geometria. Cambiare solo Dimensione pixe
 | Gomma | Stessa dimensione, ma scrive trasparenza completa. | Toglie materiale, potenzialmente creando fori o pezzi separati. |
 | Riempimento | Sostituisce la regione cliccata con RGB e alfa esatti. Connessioni per bordi, non diagonali. | Ricolora una regione, non tutte le occorrenze. Nessuna tolleranza fotografica. |
 | Preleva colore dall’immagine | Campiona un pixel sorgente non trasparente e passa al Pennello. | Riusa il colore sottostante, non una regolazione non incorporata. |
+| Misura | Trascina sull’immagine per leggere una distanza in millimetri con la **Dimensione pixel** attuale, e in pixel. Tieni premuto Maiusc per una linea retta o diagonale. | Nessuno; misura soltanto. |
 | Colore strumento | Scegli dai Colori dell’immagine, usa contagocce o sei cifre esadecimali. Chiudere conferma. | Imposta il colore opaco di Pennello, Riempimento o Testo. |
 | Dimensione testo | Font da 6 a 128 pixel, predefinito 24. | Testo maggiore lascia dettagli maggiori alla stessa scala; non è in millimetri. |
 

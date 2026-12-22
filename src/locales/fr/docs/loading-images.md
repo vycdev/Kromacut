@@ -67,6 +67,7 @@ Réduire les dimensions en pixels allège les calculs et la géométrie. Modifie
 | Gomme | Utilise le même réglage de taille, mais écrit des pixels entièrement transparents. | Retire de la matière de la forme et peut créer des trous ou séparer des morceaux. |
 | Remplissage | Remplace la zone cliquée correspondant exactement à ses valeurs RVB et alpha. Les connexions se font par les bords, pas les diagonales. | Recolore une seule zone connectée, pas toutes les occurrences de la couleur. Aucun réglage de tolérance photographique. |
 | Prélever une couleur dans l’image | Prélève un pixel source non transparent et active le pinceau. | Réutilise une couleur de l’image sous-jacente, pas l’effet d’un réglage non appliqué. |
+| Mesurer | Faites glisser sur l’image pour lire une distance en millimètres selon la **Taille des pixels** actuelle, et en pixels. Maintenez Maj pour une ligne droite ou diagonale. | Aucun ; l’outil ne fait que mesurer. |
 | Couleur de l’outil | Choisissez dans Couleurs de l’image, utilisez la pipette ou saisissez un code hexadécimal à six chiffres. Fermer la fenêtre valide le choix. | Définit la couleur opaque du pinceau, du remplissage ou du texte. |
 | Taille du texte | Taille de police de 6 à 128 pixels de l’image, avec 24 par défaut. | Un texte plus grand laisse des détails plus grands à échelle physique constante ; la valeur n’est pas en millimètres. |
 
