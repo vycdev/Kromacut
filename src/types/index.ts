@@ -344,7 +344,7 @@ export interface BuildSettings {
     regionStacks: boolean;
     regionStacksMaxFilaments: number;
     optimizerAlgorithm: 'fast' | 'balanced' | 'thorough' | 'deep' | 'exact';
-    /** Unset picks a fresh seed for each run. */
+    /** Unset derives the seed from the inputs, so the same inputs give the same plan. */
     optimizerSeed: number | undefined;
     regionWeightingMode: 'uniform' | 'center' | 'edge';
     multiHeadMode: boolean;
@@ -363,6 +363,8 @@ export interface ThreeDControlsStateShape {
      * falls back, so checks for later changes compare these.
      */
     requestedSettings?: BuildSettings;
+    /** The filament profile selected for the build, whose calibration shaped the plan. */
+    requestedProfileId?: string | null;
     layerHeight: number;
     slicerFirstLayerHeight: number;
     calibrationLayerHeight?: number;

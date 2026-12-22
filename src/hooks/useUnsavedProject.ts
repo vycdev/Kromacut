@@ -7,6 +7,8 @@ interface ProjectState {
     past: readonly string[];
     future: readonly string[];
     settings: BuildSettings;
+    /** Results set aside to compare, which a project keeps. */
+    kept: readonly unknown[];
     /** Filaments of the last profile, loaded in place of an empty list when 3D first opens. */
     startupFilaments: Filament[] | null;
 }
@@ -18,23 +20,29 @@ interface ProjectMarker {
     /** New steps made so far; an edit after Undo replaces the redo steps with others. */
     edits: number;
     settings: BuildSettings;
+    kept: readonly unknown[];
 }
 
+const NOTHING_KEPT: readonly unknown[] = [];
+const sameItems = (a: readonly unknown[], b: readonly unknown[]) =>
+    a.length === b.length && a.every((item, index) => item === b[index]);
+
 /**
- * Tracks whether the image, its history or the 3D settings changed since the project was last
- * saved or opened, or since a new image started it. Every edit, Undo and Redo changes the current
- * image, so the current image and the history lengths tell a change apart from rebuilding saved
- * steps.
+ * Tracks whether the image, its history, the 3D settings or the kept results changed since the
+ * project was last saved or opened, or since a new image started it. Every edit, Undo and Redo
+ * changes the current image, so the current image and the history lengths tell a change apart from
+ * rebuilding saved steps.
  */
 export function useUnsavedProject(
-    { imageSrc, past, future, settings, startupFilaments }: ProjectState,
+    { imageSrc, past, future, settings, kept, startupFilaments }: ProjectState,
     editCount: () => number
 ) {
-    const latest = useRef({ imageSrc, past: past.length, future: future.length, settings });
+    const latest = useRef({ imageSrc, past: past.length, future: future.length, settings, kept });
     // null: never saved, so any history is unsaved.
-    const clean = useRef<Omit<ProjectMarker, 'settings'> | null>(null);
+    const clean = useRef<Omit<ProjectMarker, 'settings' | 'kept'> | null>(null);
     // The settings a start loads are saved defaults, so they count as saved from the beginning.
     const cleanSettings = useRef(settings);
+    const cleanKept = useRef(NOTHING_KEPT);
     /** `hasUnsavedChanges`, for display. */
     const [unsaved, setUnsaved] = useState(false);
 
@@ -43,6 +51,7 @@ export function useUnsavedProject(
         const marker = clean.current;
         // Without an image there is no project to save, and the settings stay in use.
         if (now.imageSrc && !sameBuildSettings(cleanSettings.current, now.settings)) return true;
+        if (now.imageSrc && !sameItems(cleanKept.current, now.kept)) return true;
         if (!marker) return now.past > 0 || now.future > 0;
         const sameSteps =
             marker.past === now.past &&
@@ -59,9 +68,9 @@ export function useUnsavedProject(
         }
     }, [startupFilaments]);
     useEffect(() => {
-        latest.current = { imageSrc, past: past.length, future: future.length, settings };
+        latest.current = { imageSrc, past: past.length, future: future.length, settings, kept };
         setUnsaved(hasUnsavedChanges());
-    }, [imageSrc, past, future, settings, startupFilaments, hasUnsavedChanges]);
+    }, [imageSrc, past, future, settings, kept, startupFilaments, hasUnsavedChanges]);
 
     /** The state a save starts from; pass it to `markClean` when the save lands. */
     const snapshot = useCallback(
@@ -72,9 +81,10 @@ export function useUnsavedProject(
     const markClean = useCallback(
         (marker: unknown) => {
             if (marker && typeof marker === 'object') {
-                const { settings, ...steps } = marker as ProjectMarker;
+                const { settings, kept, ...steps } = marker as ProjectMarker;
                 clean.current = steps;
                 cleanSettings.current = settings;
+                cleanKept.current = kept;
             }
             setUnsaved(hasUnsavedChanges());
         },
@@ -82,17 +92,19 @@ export function useUnsavedProject(
     );
     /**
      * A workspace just replaced with this image and step counts is the saved state, with the
-     * settings an opened project brought or the ones in use.
+     * settings and kept results an opened project brought, or the settings in use and none kept.
      */
     const markReplaced = useCallback(
         (
             imageSrc: string | null,
             past: number,
             future: number,
-            settings: BuildSettings = latest.current.settings
+            settings: BuildSettings = latest.current.settings,
+            kept: readonly unknown[] = NOTHING_KEPT
         ) => {
             clean.current = { imageSrc, past, future, edits: editCount() };
             cleanSettings.current = settings;
+            cleanKept.current = kept;
         },
         [editCount]
     );

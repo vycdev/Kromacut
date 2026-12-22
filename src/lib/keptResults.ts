@@ -1,0 +1,169 @@
+/**
+ * Kept results: builds the user set aside to compare with later ones. A kept result holds the
+ * settings that made it, a small picture of what it prints and its numbers, never the model;
+ * choosing it builds the model again from the settings. React-free.
+ */
+import type {
+    BuildSettings,
+    Filament,
+    FillerSummary,
+    ThreeDControlsStateShape,
+} from '../types/index.ts';
+import type { BuiltPictureSummary } from './builtPicture.ts';
+import { BUILD_SETTING_KEYS } from './buildSettings.ts';
+import { toHex6 } from './colorUtils.ts';
+import {
+    instructionHeadSchedule,
+    instructionSwapPlan,
+    printInstructionSettingsFromState,
+} from './printInstructionSettings.ts';
+
+/** Most results kept at once. */
+export const MAX_KEPT_RESULTS = 4;
+/** Longest side of a kept picture; larger ones are scaled down. */
+export const KEPT_PICTURE_MAX_SIDE = 1024;
+
+export interface KeptResultStats {
+    /** Printed-area average CIEDE2000 against the 2D image; null when nothing prints. */
+    averageDeltaE: number | null;
+    /** The part of the image that prints nothing, 0–1. */
+    unprintedShare: number;
+    /** Height of the built model, which can be lower than the planned stack. */
+    heightMm: number;
+    /** Filament changes by hand; null when the printer changes filaments within layers. */
+    swaps: number | null;
+    filaments: { color: string; name?: string }[];
+}
+
+export interface KeptResult {
+    id: string;
+    /** Every setting the build was asked for. */
+    settings: BuildSettings;
+    /** The filament profile selected for the build; its calibration shapes the plan too. */
+    profileId: string | null;
+    /** Checksum of the 2D image it was built from (`pixelChecksum`). */
+    imageChecksum: string;
+    /** Fingerprint of the Auto-paint plan, to check a rebuild against. */
+    planFingerprint: string;
+    picture: { png: Blob; width: number; height: number };
+    stats: KeptResultStats;
+}
+
+/** Settings to build with, and the filament profile selected with them. */
+export type RestorePoint = Pick<KeptResult, 'settings' | 'profileId'>;
+
+/** Asks the 3D panel to put settings back and build once Auto-paint has a plan for them. */
+export interface RestoreRequest extends RestorePoint {
+    id: number;
+}
+
+/** The size a kept picture is stored at. */
+export function keptPictureSize(width: number, height: number): { width: number; height: number } {
+    const scale = Math.min(1, KEPT_PICTURE_MAX_SIDE / Math.max(width, height));
+    return {
+        width: Math.max(1, Math.round(width * scale)),
+        height: Math.max(1, Math.round(height * scale)),
+    };
+}
+
+/** Filaments the build loads, in the working list's order. */
+function builtFilaments(state: ThreeDControlsStateShape): Filament[] {
+    const used = new Set<string>();
+    const heads = instructionHeadSchedule(printInstructionSettingsFromState(state));
+    if (state.regionStackPlan) {
+        for (const stack of state.regionStackPlan.stacks) {
+            for (const run of stack.runs) used.add(run.filamentId);
+        }
+    } else if (heads) {
+        for (const { nozzles } of heads) {
+            for (const nozzle of nozzles) if (!nozzle.empty) used.add(nozzle.filamentId);
+        }
+    } else {
+        for (const layer of state.autoPaintResult?.finalStack?.layers ?? []) {
+            used.add(layer.filamentId);
+        }
+    }
+    if (state.builtFiller) used.add(state.builtFiller.filamentId);
+    return state.filaments.filter((filament) => used.has(filament.id));
+}
+
+/** The numbers a built Auto-paint state is compared by. */
+export function keptResultStats(
+    state: ThreeDControlsStateShape,
+    picture: Pick<BuiltPictureSummary, 'averageDeltaE' | 'unprintedShare'>,
+    heightMm: number,
+    fillerSummary?: FillerSummary | null
+): KeptResultStats {
+    const settings = printInstructionSettingsFromState(state, fillerSummary);
+    let swaps: number | null = null;
+    if (!settings.flatPaint && !settings.regionStacks) {
+        const heads = instructionHeadSchedule(settings);
+        swaps = heads
+            ? heads.reduce((sum, event) => sum + (event.isPrePrint ? 0 : event.swapCount), 0)
+            : instructionSwapPlan(settings).filter((entry) => entry.type === 'swap').length;
+    }
+    return {
+        averageDeltaE: picture.averageDeltaE,
+        unprintedShare: picture.unprintedShare,
+        heightMm,
+        swaps,
+        filaments: builtFilaments(state).map(({ color, name }) => ({
+            color,
+            ...(name ? { name } : {}),
+        })),
+    };
+}
+
+/** Options that do nothing until the setting they belong to is on. */
+const DEPENDS_ON: Partial<Record<keyof BuildSettings, keyof BuildSettings>> = {
+    separationMaxDeltaE: 'preserveSeparation',
+    failOnSeparationError: 'preserveSeparation',
+    flatPaintFaceUp: 'flatPaint',
+    regionStacksMaxFilaments: 'regionStacks',
+    multiHeadCount: 'multiHeadMode',
+    multiHeadSearchDepth: 'multiHeadMode',
+    multiHeadColorMode: 'multiHeadMode',
+};
+/** The calibration wedge's own layer height never reaches a build. */
+const NOT_BUILT = new Set<keyof BuildSettings>(['calibrationLayerHeight']);
+
+/** Whether two filaments are the same; an opened project has its colors in capitals. */
+export function sameFilament(a: Filament, b: Filament): boolean {
+    const values = (filament: Filament) => [
+        filament.id,
+        toHex6(filament.color) ?? filament.color,
+        filament.td,
+        filament.name ?? '',
+        filament.brand ?? '',
+        filament.calibration ?? null,
+    ];
+    return a === b || JSON.stringify(values(a)) === JSON.stringify(values(b));
+}
+
+/** Settings that make two builds different, in panel order. */
+export function differentBuildSettings(
+    a: BuildSettings,
+    b: BuildSettings
+): (keyof BuildSettings)[] {
+    return BUILD_SETTING_KEYS.filter((key) => {
+        if (NOT_BUILT.has(key)) return false;
+        const parent = DEPENDS_ON[key];
+        if (parent && !a[parent] && !b[parent]) return false;
+        return key === 'filaments'
+            ? a.filaments.length !== b.filaments.length ||
+                  a.filaments.some((filament, index) => !sameFilament(filament, b.filaments[index]))
+            : !Object.is(a[key], b[key]);
+    });
+}
+
+/** Whether a build made with `settings` on the same image and profile is this kept result. */
+export function isKeptBuild(
+    kept: Pick<KeptResult, 'settings' | 'planFingerprint' | 'imageChecksum'>,
+    built: Pick<KeptResult, 'settings' | 'planFingerprint' | 'imageChecksum'>
+): boolean {
+    return (
+        kept.imageChecksum === built.imageChecksum &&
+        kept.planFingerprint === built.planFingerprint &&
+        differentBuildSettings(kept.settings, built.settings).length === 0
+    );
+}

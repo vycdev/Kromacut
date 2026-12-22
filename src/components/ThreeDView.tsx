@@ -144,8 +144,11 @@ interface ThreeDViewProps {
     topLeftAccessory?: ReactNode;
     /** Shown in the top-right corner while there is a model. */
     topRightAccessory?: ReactNode;
-    /** Reports whether a finished model is on screen, so the parent can offer its download. */
-    onModelReadyChange?: (ready: boolean) => void;
+    /**
+     * Reports whether a finished model is on screen, so the parent can offer its download, and
+     * its height as the size label shows it.
+     */
+    onModelReadyChange?: (ready: boolean, heightMm: number) => void;
     /** Filler filament for hidden Auto-paint material (#275). */
     filler?: FillerModel;
     /** Reports what the built filler does, or null when the build has none. */
@@ -705,8 +708,8 @@ export default function ThreeDView({
     }, [onBuildingChange, isBuilding]);
     const modelReady = !!modelDimensions && maxModelHeight > 0 && !isBuilding && !buildError;
     useLayoutEffect(() => {
-        onModelReadyChange?.(modelReady);
-    }, [onModelReadyChange, modelReady]);
+        onModelReadyChange?.(modelReady, modelDimensions?.depth ?? 0);
+    }, [onModelReadyChange, modelReady, modelDimensions?.depth]);
 
     // Update mesh visibility based on preview height slider
     useEffect(() => {

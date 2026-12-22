@@ -1,12 +1,22 @@
 import { unzipSync } from 'fflate';
-import type { CustomPalette } from '../types/index.ts';
+import type { BuildSettings, CustomPalette } from '../types/index.ts';
 import { toHex6 } from './colorUtils.ts';
 import {
     normalizeColorNames,
     normalizeDisabledColors,
     normalizeSupplierInfo,
 } from './paletteManager.ts';
-import { readStoredBuildSettings, type StoredBuildSettings } from './buildSettings.ts';
+import {
+    createBuildSettings,
+    readStoredBuildSettings,
+    type StoredBuildSettings,
+} from './buildSettings.ts';
+import {
+    KEPT_PICTURE_MAX_SIDE,
+    MAX_KEPT_RESULTS,
+    type KeptResult,
+    type KeptResultStats,
+} from './keptResults.ts';
 import {
     DEFAULT_PRINT_SETTINGS,
     normalizeSmoothMeshingStrength,
@@ -39,6 +49,15 @@ const HISTORY_VERSION = 1;
 const HISTORY_MAX_BYTES = 16 * 1024 * 1024;
 /** Undo and redo steps a project keeps per side, nearest the current image first. */
 export const MAX_PROJECT_HISTORY = 30;
+/**
+ * Kept results live in their own entries for the same reasons: older builds open the project
+ * without them, and their filament lists do not count against the manifest limit.
+ */
+const KEPT_ENTRY = 'kept.json';
+const KEPT_FORMAT = 'kromacut-kept-results';
+const KEPT_VERSION = 1;
+const KEPT_MAX_BYTES = 16 * 1024 * 1024;
+const KEPT_PICTURE_MAX_BYTES = 8 * 1024 * 1024;
 // ZIP headers per stored image, with room to spare.
 const IMAGE_ENTRY_OVERHEAD = 1024;
 // The archive's other headers.
@@ -95,9 +114,12 @@ export interface ProjectFile {
     image: Blob;
     /** Missing: the project opens with a fresh history. */
     history?: ProjectHistory;
+    /** Builds set aside to compare with later ones. */
+    kept?: KeptResult[];
 }
 
 const historyImagePath = (index: number) => `images/${index}.png`;
+const keptPicturePath = (index: number) => `kept/${index}.png`;
 
 function asRecord(value: unknown): Record<string, unknown> {
     return value && typeof value === 'object' && !Array.isArray(value)
@@ -138,12 +160,30 @@ function paletteFrom(value: unknown): CustomPalette | undefined {
     };
 }
 
+function readPrintSettings(value: unknown): PrintSettings {
+    const print = asRecord(value);
+    return {
+        layerHeight: bounded(print.layerHeight, 0.01, 10, DEFAULT_PRINT_SETTINGS.layerHeight),
+        slicerFirstLayerHeight: bounded(
+            print.slicerFirstLayerHeight,
+            0,
+            10,
+            DEFAULT_PRINT_SETTINGS.slicerFirstLayerHeight
+        ),
+        pixelSize: bounded(print.pixelSize, 0.01, 10, DEFAULT_PRINT_SETTINGS.pixelSize),
+        smoothMeshingStrength: normalizeSmoothMeshingStrength(print.smoothMeshingStrength),
+    };
+}
+
+/** Each setting is read on its own; a missing or invalid one is left out. */
+function readWorking3D(value: unknown): Working3D {
+    return readStoredBuildSettings(value, { maxFilaments: 256, normalizeFilamentColors: true });
+}
+
 /** Read supported fields independently, with defaults for fields introduced later. */
 export function readProjectState(value: unknown): ProjectState {
     const state = asRecord(value);
     const preferences = asRecord(state.quantize);
-    const print = asRecord(state.print ?? state.threeD);
-    const input = asRecord(state.working3D ?? state.threeD);
     const rawAdjustments = asRecord(state.adjustments);
     const adjustments = Object.fromEntries(
         SLIDER_DEFS.map(({ key, min, max, default: initial }) => [
@@ -151,12 +191,6 @@ export function readProjectState(value: unknown): ProjectState {
             bounded(rawAdjustments[key], min, max, initial),
         ])
     );
-    // Each setting is read on its own; a missing or invalid one keeps the app's current value.
-    const working3D: Working3D = readStoredBuildSettings(input, {
-        maxFilaments: 256,
-        normalizeFilamentColors: true,
-    });
-
     const algorithm = text(preferences.algorithm, 'kmeans');
     // Version 1 files from before multi-palette select store one `paletteId` and `palette`.
     // Unusable snapshots are ignored, so the IDs and other fields still load.
@@ -204,18 +238,8 @@ export function readProjectState(value: unknown): ProjectState {
             paletteIds,
             palettes,
         },
-        print: {
-            layerHeight: bounded(print.layerHeight, 0.01, 10, DEFAULT_PRINT_SETTINGS.layerHeight),
-            slicerFirstLayerHeight: bounded(
-                print.slicerFirstLayerHeight,
-                0,
-                10,
-                DEFAULT_PRINT_SETTINGS.slicerFirstLayerHeight
-            ),
-            pixelSize: bounded(print.pixelSize, 0.01, 10, DEFAULT_PRINT_SETTINGS.pixelSize),
-            smoothMeshingStrength: normalizeSmoothMeshingStrength(print.smoothMeshingStrength),
-        },
-        working3D,
+        print: readPrintSettings(state.print ?? state.threeD),
+        working3D: readWorking3D(state.working3D ?? state.threeD),
     };
 }
 
@@ -271,7 +295,9 @@ export async function inspectProjectImage(image: Blob) {
         throw new Error('invalid');
     }
     const view = new DataView(header.buffer);
-    if (!fitsProjectImage(view.getUint32(16), view.getUint32(20))) throw new Error('tooLarge');
+    const size = { width: view.getUint32(16), height: view.getUint32(20) };
+    if (!fitsProjectImage(size.width, size.height)) throw new Error('tooLarge');
+    return size;
 }
 
 /** Projects hold images up to 16.7 megapixels and 32768 pixels on a side. */
@@ -378,7 +404,108 @@ function fitHistory(history: ProjectHistory, budget: number) {
     }
 }
 
-export async function encodeProject({ state, image, history }: ProjectFile): Promise<Blob> {
+/** The kept results as written; each picture is an entry of its own, by index. */
+function serializeKept(kept: readonly KeptResult[]) {
+    const results = kept.slice(0, MAX_KEPT_RESULTS);
+    const json = JSON.stringify({
+        format: KEPT_FORMAT,
+        version: KEPT_VERSION,
+        results: results.map((result, index) => ({
+            ...result,
+            picture: index,
+        })),
+    });
+    const jsonBytes = new Blob([json]).size;
+    const pictures = results.map((result) => result.picture.png);
+    const bytes = pictures.reduce(
+        (sum, picture) => sum + picture.size + IMAGE_ENTRY_OVERHEAD,
+        jsonBytes
+    );
+    return { json, jsonBytes, pictures, bytes };
+}
+
+/** Room `kept` takes in a project file, which its undo history then cannot use. */
+export function keptResultsBytes(kept: readonly KeptResult[]): number {
+    return kept.length ? serializeKept(kept).bytes : 0;
+}
+
+function readKeptStats(value: unknown): KeptResultStats | null {
+    const stats = asRecord(value);
+    const heightMm = bounded(stats.heightMm, 0, 100_000, -1);
+    if (heightMm < 0) return null;
+    const swaps = bounded(stats.swaps, 0, 1_000_000, -1);
+    const averageDeltaE = bounded(stats.averageDeltaE, 0, 1000, -1);
+    return {
+        averageDeltaE: averageDeltaE < 0 ? null : averageDeltaE,
+        unprintedShare: bounded(stats.unprintedShare, 0, 1, 0),
+        heightMm,
+        swaps: swaps < 0 ? null : Math.round(swaps),
+        filaments: (Array.isArray(stats.filaments) ? stats.filaments.slice(0, 256) : []).flatMap(
+            (entry) => {
+                const { color, name } = asRecord(entry);
+                const hex = typeof color === 'string' ? toHex6(color) : null;
+                return hex ? [{ color: hex, ...(name ? { name: text(name, '') } : {}) }] : [];
+            }
+        ),
+    };
+}
+
+/**
+ * Every setting of a kept result, or null when it is not an Auto-paint one with usable filaments.
+ * Colors stay as they were written: an unset seed is derived from them, so `#2040c0` read back as
+ * `#2040C0` could give another plan.
+ */
+function readKeptSettings(value: unknown): BuildSettings | null {
+    const working3D = readStoredBuildSettings(value, { maxFilaments: 256 });
+    const settings = createBuildSettings(working3D, readPrintSettings(value));
+    const usable =
+        settings.paintMode === 'autopaint' &&
+        settings.filaments.length > 0 &&
+        settings.filaments.every((filament) => toHex6(filament.color));
+    return usable ? settings : null;
+}
+
+/** Reads the kept results; one that is damaged or unknown to this build is left out. */
+async function readKeptResults(archive: ProjectArchive): Promise<KeptResult[]> {
+    if (!archive.has(KEPT_ENTRY)) return [];
+    let saved: Record<string, unknown>;
+    try {
+        saved = asRecord(JSON.parse(await archive.read(KEPT_ENTRY, KEPT_MAX_BYTES).text()));
+    } catch {
+        return [];
+    }
+    if (saved.format !== KEPT_FORMAT || saved.version !== KEPT_VERSION) return [];
+    const kept: KeptResult[] = [];
+    const list = Array.isArray(saved.results) ? saved.results.slice(0, MAX_KEPT_RESULTS) : [];
+    for (const [index, raw] of list.entries()) {
+        const result = asRecord(raw);
+        const settings = readKeptSettings(result.settings);
+        const stats = readKeptStats(result.stats);
+        if (!settings || !stats || !isChecksum(result.imageChecksum)) continue;
+        try {
+            const png = archive.read(
+                keptPicturePath(Number(result.picture)),
+                KEPT_PICTURE_MAX_BYTES
+            );
+            const size = await inspectProjectImage(png);
+            if (Math.max(size.width, size.height) > KEPT_PICTURE_MAX_SIDE) continue;
+            kept.push({
+                id: `saved-${index}`,
+                settings,
+                profileId: typeof result.profileId === 'string' ? text(result.profileId, '') : null,
+                imageChecksum: result.imageChecksum,
+                planFingerprint: text(result.planFingerprint, ''),
+                picture: { png: new Blob([png], { type: 'image/png' }), ...size },
+                stats,
+            });
+        } catch {
+            continue;
+        }
+    }
+    return kept;
+}
+
+export async function encodeProject({ state, image, history, kept }: ProjectFile): Promise<Blob> {
     if (image.size > PROJECT_MAX_BYTES) throw new Error('tooLarge');
     await inspectProjectImage(image);
     const manifest = JSON.stringify({
@@ -388,22 +515,39 @@ export async function encodeProject({ state, image, history }: ProjectFile): Pro
     });
     const manifestBytes = new Blob([manifest]).size;
     if (manifestBytes > MANIFEST_MAX_BYTES) throw new Error('tooLarge');
-    // History fills what the current image and settings leave, so older builds, which refuse
-    // larger files, still open the project.
+    const results = kept?.length ? serializeKept(kept) : null;
+    if (results && results.jsonBytes > KEPT_MAX_BYTES) throw new Error('tooLarge');
+    // History fills what the current image, settings and kept results leave, so older builds,
+    // which refuse larger files, still open the project.
     const usable = history && (await withStorableImages(history));
-    const kept =
+    const steps =
         usable &&
-        fitHistory(usable, PROJECT_MAX_BYTES - image.size - manifestBytes - ARCHIVE_OVERHEAD);
+        fitHistory(
+            usable,
+            PROJECT_MAX_BYTES -
+                image.size -
+                manifestBytes -
+                (results?.bytes ?? 0) -
+                ARCHIVE_OVERHEAD
+        );
     // Entries are stored as they are: PNG is already compressed.
     const archive = new StreamingZipWriter();
     archive.addFile('project.json', manifest, { store: true });
     archive.addFile(CURRENT_IMAGE, new Uint8Array(await image.arrayBuffer()), { store: true });
-    if (kept) {
-        archive.addFile(HISTORY_ENTRY, kept.json, { store: true });
+    if (steps) {
+        archive.addFile(HISTORY_ENTRY, steps.json, { store: true });
         // The folder entry keeps the layout earlier versions wrote.
-        if (kept.images.length) archive.addDirectory('images/');
-        for (const [index, blob] of kept.images.entries()) {
+        if (steps.images.length) archive.addDirectory('images/');
+        for (const [index, blob] of steps.images.entries()) {
             archive.addFile(historyImagePath(index), new Uint8Array(await blob.arrayBuffer()), {
+                store: true,
+            });
+        }
+    }
+    if (results) {
+        archive.addFile(KEPT_ENTRY, results.json, { store: true });
+        for (const [index, blob] of results.pictures.entries()) {
+            archive.addFile(keptPicturePath(index), new Uint8Array(await blob.arrayBuffer()), {
                 store: true,
             });
         }
@@ -587,7 +731,10 @@ async function readProjectHistory(archive: ProjectArchive): Promise<ProjectHisto
     };
 }
 
-/** `history: false` skips the undo history, for callers that use only the current image. */
+/**
+ * `history: false` skips the undo history and the kept results, for callers that use only the
+ * current image and settings.
+ */
 export async function decodeProject(
     file: Blob,
     { history = true }: { history?: boolean } = {}
@@ -625,9 +772,11 @@ export async function decodeProject(
     const image = archive.read(entry, PROJECT_MAX_BYTES);
     await inspectProjectImage(image);
     const savedHistory = history ? await readProjectHistory(archive) : undefined;
+    const kept = history ? await readKeptResults(archive) : [];
     return {
         state: readProjectState(manifest.state),
         image: new Blob([image], { type: 'image/png' }),
         ...(savedHistory ? { history: savedHistory } : {}),
+        ...(kept.length ? { kept } : {}),
     };
 }

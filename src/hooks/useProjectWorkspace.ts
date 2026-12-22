@@ -7,10 +7,12 @@ import {
     encodeProject,
     fitsProjectImage,
     inspectProjectImage,
+    keptResultsBytes,
     type ProjectFile,
     type ProjectHistory,
     type ProjectState,
 } from '../lib/projectFile';
+import type { KeptResult } from '../lib/keptResults';
 
 interface Options {
     blocked: boolean;
@@ -18,8 +20,10 @@ interface Options {
     untitled: string;
     imageCanvas: HTMLCanvasElement | null;
     captureSettings: () => ProjectState;
-    /** The undo history to save, or undefined for none. */
-    captureHistory: (imageBytes: number) => Promise<ProjectHistory | undefined>;
+    /** The results set aside to compare, saved with the project. */
+    captureKept: () => readonly KeptResult[];
+    /** The undo history to save beside this many bytes, or undefined for none. */
+    captureHistory: (otherBytes: number) => Promise<ProjectHistory | undefined>;
     cancelImport: () => void;
     /** True while opening, or while saving reads the image and its history; edits wait. */
     onRestoringChange: (restoring: boolean) => void;
@@ -28,7 +32,8 @@ interface Options {
         src: string,
         canvas: HTMLCanvasElement,
         file: File,
-        history: ProjectHistory | undefined
+        history: ProjectHistory | undefined,
+        kept: KeptResult[]
     ) => void;
     /** A save finished; `startedWith` is what `onSaveStart` returned. */
     onSaved?: (startedWith: unknown) => void;
@@ -51,6 +56,7 @@ export function useProjectWorkspace({
     untitled,
     imageCanvas,
     captureSettings,
+    captureKept,
     captureHistory,
     cancelImport,
     onRestoringChange,
@@ -68,11 +74,12 @@ export function useProjectWorkspace({
             throw new Error('imageTooLarge');
         }
         const state = { ...captureSettings(), name };
+        const kept = [...captureKept()];
         const image = await canvasToPngBlob(imageCanvas);
         if (!image) throw new Error('image');
         await inspectProjectImage(image);
-        const history = await captureHistory(image.size);
-        return { state, image, ...(history ? { history } : {}) };
+        const history = await captureHistory(image.size + keptResultsBytes(kept));
+        return { state, image, kept, ...(history ? { history } : {}) };
     };
 
     /** Saves the project to a file the user picks. False when they cancel. */
@@ -99,7 +106,7 @@ export function useProjectWorkspace({
         return !!saved;
     };
 
-    const restore = async ({ state, image, history }: ProjectFile) => {
+    const restore = async ({ state, image, history, kept = [] }: ProjectFile) => {
         if (blocked || inFlight.current) throw new Error('busy');
         inFlight.current = true;
         onRestoringChange(true);
@@ -111,7 +118,7 @@ export function useProjectWorkspace({
             let canvas: HTMLCanvasElement | undefined;
             try {
                 canvas = createImageCanvas(decoded.image);
-                commit(state, decoded.url, canvas, decoded.sourceFile, history);
+                commit(state, decoded.url, canvas, decoded.sourceFile, history, kept);
                 setName(state.name);
             } catch (error) {
                 URL.revokeObjectURL(decoded.url);

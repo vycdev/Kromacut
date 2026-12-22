@@ -220,7 +220,7 @@ export const DEFAULT_BUILD_SETTINGS: Readonly<BuildSettings> = Object.freeze({
     regionStacks: false,
     regionStacksMaxFilaments: DEFAULT_MAX_FILAMENTS_PER_LAYER,
     optimizerAlgorithm: 'balanced',
-    // Unset picks a fresh seed for each run.
+    // Unset derives the seed from the inputs, so the same inputs give the same plan.
     optimizerSeed: undefined,
     regionWeightingMode: 'uniform',
     multiHeadMode: false,

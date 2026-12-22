@@ -53,6 +53,7 @@ import {
     shouldApplyInitialProfileFilaments,
 } from '../lib/threeDWorkLifecycle';
 import type { DesktopFileRequest } from '../lib/desktopFileInbox';
+import type { RestorePoint, RestoreRequest } from '../lib/keptResults';
 import { printInstructionSettings } from '../lib/printInstructionSettings';
 import { DesktopProfileImport } from './DesktopProfileImport';
 
@@ -91,6 +92,10 @@ interface ThreeDControlsProps {
     onAutoPaintStatusChange?: (status: AutoPaintPaneStatus) => void;
     /** Incremented by the right pane's Rebuild action. */
     rebuildRequest?: number;
+    /** Settings to put back and build, from a kept result or its Undo. */
+    restoreRequest?: RestoreRequest | null;
+    /** Reports the settings a restore request is about to replace. */
+    onRestoreStart?: (before: RestorePoint) => void;
     /** Switches the right pane to the Auto-paint Results report. */
     onShowResults?: () => void;
     /** Opens the image file picker. Without an image, the build button does this instead. */
@@ -143,6 +148,8 @@ export default function ThreeDControls({
     resultsContainer = null,
     onAutoPaintStatusChange,
     rebuildRequest = 0,
+    restoreRequest = null,
+    onRestoreStart,
     onShowResults,
     onChooseImage,
     modelReady = false,
@@ -194,6 +201,7 @@ export default function ThreeDControls({
         showRenamePopover: profileRenameOpen,
         setShowRenamePopover: onProfileRenameOpenChange,
     });
+    const { activeProfileId, restoreActiveProfile } = profileManager;
     const [profileReady, setProfileReady] = useState(false);
     const editingFilaments = useRef(new Set<string>());
     const handleFilamentEditingChange = useCallback(
@@ -285,6 +293,7 @@ export default function ThreeDControls({
         simulation: printableFeatureSimulation,
         printableSwatches,
         isComputing: isPrintableFeatureComputing,
+        isSettled: isPrintableFeatureSettled,
         error: printableFeatureError,
     } = usePrintableFeatureSimulation({
         active,
@@ -302,6 +311,7 @@ export default function ThreeDControls({
         autoPaintResult,
         imageSwatches: autoPaintImageSwatches,
         isComputing: isOptimizerComputing,
+        isSettled: isAutoPaintSettled,
         progress: optimizerProgress,
         error: optimizerError,
         needsSearchGuidance,
@@ -677,7 +687,11 @@ export default function ThreeDControls({
                     heads: multiHeadCount,
                 });
             }
-            onChange({ ...snapshot, requestedSettings: settings });
+            onChange({
+                ...snapshot,
+                requestedSettings: settings,
+                requestedProfileId: activeProfileId,
+            });
             return;
         }
 
@@ -697,6 +711,7 @@ export default function ThreeDControls({
         imageCanvas,
         buildRevision,
         settings,
+        activeProfileId,
         multiHeadAnalysisCache,
         resolvedFillerId,
         colorSliceHeights,
@@ -792,6 +807,58 @@ export default function ThreeDControls({
         handledRebuildRequestRef.current = rebuildRequest;
         if (paneStatus.canRebuild) void handleApply();
     }, [rebuildRequest, paneStatus.canRebuild, handleApply]);
+
+    // A restore puts the settings and the profile back in one step, then builds once Auto-paint
+    // has the plan for them. Changing a setting or cancelling Auto-paint meanwhile stops it.
+    const [restoring, setRestoring] = useState<RestoreRequest | null>(null);
+    const handledRestoreRef = useRef(restoreRequest?.id);
+    const restoreStartedAutoPaintRef = useRef(false);
+    useEffect(() => {
+        if (!restoreRequest || restoreRequest.id === handledRestoreRef.current) return;
+        handledRestoreRef.current = restoreRequest.id;
+        restoreStartedAutoPaintRef.current = false;
+        onRestoreStart?.({ settings, profileId: activeProfileId });
+        actions.replace(restoreRequest.settings);
+        restoreActiveProfile(restoreRequest.profileId);
+        setRestoring(restoreRequest);
+    }, [restoreRequest, onRestoreStart, settings, activeProfileId, actions, restoreActiveProfile]);
+    useEffect(() => {
+        if (!restoring) return;
+        if (settings !== restoring.settings || !imageCanvas) {
+            setRestoring(null);
+            return;
+        }
+        if (!isPrintableFeatureSettled) return;
+        if (isAwaitingStart) {
+            if (restoreStartedAutoPaintRef.current && isAutoPaintCancelled) setRestoring(null);
+            else if (!restoreStartedAutoPaintRef.current && printableFeatureSimulation) {
+                restoreStartedAutoPaintRef.current = true;
+                startAutoPaint();
+            }
+            return;
+        }
+        if (autoPaintError && (printableFeatureError || isAutoPaintSettled)) {
+            setRestoring(null);
+            return;
+        }
+        if (!isAutoPaintSettled || !paneStatus.canRebuild) return;
+        setRestoring(null);
+        void handleApply();
+    }, [
+        restoring,
+        settings,
+        imageCanvas,
+        isPrintableFeatureSettled,
+        isAwaitingStart,
+        isAutoPaintCancelled,
+        printableFeatureSimulation,
+        printableFeatureError,
+        startAutoPaint,
+        autoPaintError,
+        isAutoPaintSettled,
+        paneStatus.canRebuild,
+        handleApply,
+    ]);
 
     const [calibrationInitialSurface, setCalibrationInitialSurface] = useState<
         CalibrationSurface | undefined

@@ -14,6 +14,8 @@ import { translateMessage } from './lib/runtimeMessages';
 import ThreeDControls, { type AutoPaintPaneStatus } from './components/ThreeDControls';
 import ModelImageInset from './components/ModelImageInset';
 import ModelOutdatedChip from './components/ModelOutdatedChip';
+import CompareResults from './components/CompareResults';
+import { KeepResultChip, RestoredResultChip } from './components/KeepResultChip';
 import PreviewPaneSwitch from './components/PreviewPaneSwitch';
 import { PREVIEW_PANE_IDS, PREVIEW_TAB_IDS, type PreviewPaneView } from './lib/previewPane';
 import {
@@ -57,6 +59,8 @@ import { useMediaQuery } from './hooks/useMediaQuery';
 import { useProjectWorkspace } from './hooks/useProjectWorkspace';
 import { useProjectHistory, type HistoryNotice } from './hooks/useProjectHistory';
 import { useUnsavedProject } from './hooks/useUnsavedProject';
+import { useKeptResults } from './hooks/useKeptResults';
+import type { KeptResult } from './lib/keptResults';
 import {
     grownCanvasFor,
     historyStepFor,
@@ -537,16 +541,6 @@ function App(): React.ReactElement | null {
         persistPrintSettings: hasMountedThreeDControls && !projectPrintSettings,
     });
     const buildSettings = buildSettingsStore.settings;
-    const unsavedProject = useUnsavedProject(
-        {
-            imageSrc,
-            past,
-            future,
-            settings: buildSettings,
-            startupFilaments: buildSettingsStore.startupFilaments,
-        },
-        editCount
-    );
 
     // 3D printing shared state
     const {
@@ -584,7 +578,8 @@ function App(): React.ReactElement | null {
     const [lastBuildSignal, setLastBuildSignal] = useState(threeDBuildSignal);
     if (threeDBuildSignal !== lastBuildSignal) {
         setLastBuildSignal(threeDBuildSignal);
-        setPreviewView('model');
+        // Compare shows the new build next to the kept one, so it stays open.
+        if (previewView !== 'compare') setPreviewView('model');
     }
     useEffect(() => {
         if (!imageSrc) return;
@@ -595,18 +590,17 @@ function App(): React.ReactElement | null {
         }
     }, [imageSrc]);
     const previewSwitchShown = mode === '3d' && autoPaintPaneStatus.available;
-    const resultsShown = previewSwitchShown && previewView === 'results';
-    // Results have no full screen; leaving the model for them brings the settings back.
-    if (resultsShown && modelFullScreen) setModelFullScreen(false);
-    // Only the preview shows: the model in full screen, or Results on a phone. Phones keep the
-    // project title under it.
-    const previewOnly = mode === '3d' && (modelFullScreen || (phone && resultsShown));
     const requestRebuild = useCallback(() => setRebuildRequest((n) => n + 1), []);
     const showResults = useCallback(() => setPreviewView('results'), []);
     const [isThreeDBuilding, setIsThreeDBuilding] = useState(false);
     // Multi-head and per-region stacks are analyzed before the model itself builds.
     const [buildAnalyzing, setBuildAnalyzing] = useState(false);
     const [modelReady, setModelReady] = useState(false);
+    const [modelHeightMm, setModelHeightMm] = useState(0);
+    const handleModelReadyChange = useCallback((ready: boolean, heightMm: number) => {
+        setModelReady(ready);
+        setModelHeightMm(heightMm);
+    }, []);
     // While building, the preview actions are inert: the build overlays cover only the preview,
     // and never block keyboard or screen-reader access on their own.
     const threeDBuildBusy = isBuildStarting || isThreeDBuilding;
@@ -623,6 +617,42 @@ function App(): React.ReactElement | null {
     const builtRegionStackPlan = builtModelSettings.regionStackPlan;
     // What the built model's filler does, reported by the preview when it builds.
     const [builtFillerSummary, setBuiltFillerSummary] = useState<FillerSummary | null>(null);
+    const keptResults = useKeptResults({
+        imageSrc,
+        imageCanvas,
+        builtState: builtThreeDState,
+        builtSettings: builtModelSettings,
+        modelHeightMm: modelReady && !threeDBuildBusy ? modelHeightMm : null,
+        fillerSummary: builtFillerSummary,
+        comparing: previewSwitchShown && previewView === 'compare',
+    });
+    const unsavedProject = useUnsavedProject(
+        {
+            imageSrc,
+            past,
+            future,
+            settings: buildSettings,
+            kept: keptResults.kept,
+            startupFilaments: buildSettingsStore.startupFilaments,
+        },
+        editCount
+    );
+    const selectedKept = keptResults.selected;
+    // Removing the last kept result closes Compare.
+    if (previewView === 'compare' && !selectedKept) setPreviewView('model');
+    const resultsShown = previewSwitchShown && previewView === 'results';
+    const compareShown = previewSwitchShown && previewView === 'compare' && !!selectedKept;
+    /** Something other than the model fills the pane. */
+    const reportShown = resultsShown || compareShown;
+    // Results and Compare have no full screen; leaving the model for them brings the settings back.
+    if (reportShown && modelFullScreen) setModelFullScreen(false);
+    // Only the preview shows: the model in full screen, or a report on a phone. Phones keep the
+    // project title under it.
+    const previewOnly = mode === '3d' && (modelFullScreen || (phone && reportShown));
+    const applyKeptResult = (result: KeptResult) => {
+        keptResults.apply(result);
+        setPreviewView('model');
+    };
     // The note after a 3MF download describes the built model, so another build closes it.
     const [downloadNote, setDownloadNote] = useState<DownloadNoteContent | null>(null);
     useEffect(() => setDownloadNote(null), [builtThreeDState]);
@@ -724,6 +754,7 @@ function App(): React.ReactElement | null {
             resetCheckerboard();
             // A notice about the previous project's undo steps no longer applies.
             projectHistory.dismissNotice();
+            keptResults.replaceAll([]);
             unsavedProject.markReplaced(url, 0, 0);
         },
         adjustments,
@@ -873,6 +904,7 @@ function App(): React.ReactElement | null {
             },
             working3D: buildSettings,
         }),
+        captureKept: () => keptResults.kept,
         captureHistory: projectHistory.captureHistory,
         onSaveStart: unsavedProject.snapshot,
         onSaved: unsavedProject.markClean,
@@ -881,7 +913,7 @@ function App(): React.ReactElement | null {
             projectRestoreLock.current = restoring;
             setRestoringProject(restoring);
         },
-        commit: (settings, src, canvas, file, history) => {
+        commit: (settings, src, canvas, file, history, kept) => {
             const steps = projectHistory.adoptHistory(history, src);
             const openedSettings = createBuildSettings(settings.working3D, settings.print);
             try {
@@ -908,13 +940,15 @@ function App(): React.ReactElement | null {
                 throw error;
             }
             replaceWorkspaceImage(src, steps.past, steps.future);
+            keptResults.replaceAll(kept);
             resetCheckerboard();
             steps.commit();
             unsavedProject.markReplaced(
                 src,
                 steps.past.length,
                 steps.future.length,
-                openedSettings
+                openedSettings,
+                kept
             );
         },
     });
@@ -1319,7 +1353,7 @@ function App(): React.ReactElement | null {
             pickFileButtonRef={pickFileButtonRef}
             onSavePicture={onSavePicture}
             pictureDisabled={!modelReady || threeDBuildBusy}
-            resultsShown={resultsShown}
+            resultsShown={reportShown}
             stlUnavailable={builtModelStlUnavailable}
             modelExportDisabled={!builtModelValid || threeDBuildBusy}
             inert={mode === '3d' && threeDBuildBusy}
@@ -1370,6 +1404,36 @@ function App(): React.ReactElement | null {
             }
         />
     );
+
+    const { restoreNote } = keptResults;
+    const modelOutdated = autoPaintPaneStatus.modelOutdated;
+    const modelChips =
+        previewSwitchShown && (modelOutdated || restoreNote || keptResults.canKeep) ? (
+            <div className="flex flex-wrap items-center gap-2">
+                {modelOutdated && (
+                    <ModelOutdatedChip
+                        canRebuild={autoPaintPaneStatus.canRebuild}
+                        onRebuild={requestRebuild}
+                    />
+                )}
+                {restoreNote ? (
+                    <RestoredResultChip
+                        planChanged={restoreNote.planChanged}
+                        onUndo={keptResults.undoApply}
+                    />
+                ) : (
+                    keptResults.canKeep && (
+                        <KeepResultChip
+                            kept={!!keptResults.currentKept}
+                            keeping={keptResults.keeping}
+                            failed={keptResults.keepFailed}
+                            full={keptResults.full}
+                            onKeep={() => void keptResults.keep()}
+                        />
+                    )
+                )}
+            </div>
+        ) : undefined;
 
     return (
         <BuildSettingsContext.Provider value={buildSettingsStore}>
@@ -1647,6 +1711,8 @@ function App(): React.ReactElement | null {
                                             resultsContainer={resultsHost}
                                             onAutoPaintStatusChange={setAutoPaintPaneStatus}
                                             rebuildRequest={rebuildRequest}
+                                            restoreRequest={keptResults.restoreRequest}
+                                            onRestoreStart={keptResults.onRestoreStart}
                                             onShowResults={showResults}
                                             onChooseImage={
                                                 recoveringImage
@@ -1859,6 +1925,7 @@ function App(): React.ReactElement | null {
                                                     modelOutdated={
                                                         autoPaintPaneStatus.modelOutdated
                                                     }
+                                                    compareAvailable={!!selectedKept}
                                                 />
                                                 {previewActions}
                                             </div>
@@ -1875,8 +1942,8 @@ function App(): React.ReactElement | null {
                                                         ? PREVIEW_TAB_IDS.model
                                                         : undefined
                                                 }
-                                                inert={resultsShown}
-                                                aria-hidden={resultsShown || undefined}
+                                                inert={reportShown}
+                                                aria-hidden={reportShown || undefined}
                                             >
                                                 <ThreeDView
                                                     {...builtModelSettings}
@@ -1904,7 +1971,7 @@ function App(): React.ReactElement | null {
                                                     previewColorMode={previewColorMode}
                                                     onBuildStarted={handleBuildStarted}
                                                     onBuildingChange={setIsThreeDBuilding}
-                                                    onModelReadyChange={setModelReady}
+                                                    onModelReadyChange={handleModelReadyChange}
                                                     topRightAccessory={
                                                         imageCanvas ? (
                                                             <ModelImageInset
@@ -1914,18 +1981,8 @@ function App(): React.ReactElement | null {
                                                         ) : undefined
                                                     }
                                                     onFillerSummary={setBuiltFillerSummary}
-                                                    active={mode === '3d' && !resultsShown}
-                                                    topLeftAccessory={
-                                                        previewSwitchShown &&
-                                                        autoPaintPaneStatus.modelOutdated ? (
-                                                            <ModelOutdatedChip
-                                                                canRebuild={
-                                                                    autoPaintPaneStatus.canRebuild
-                                                                }
-                                                                onRebuild={requestRebuild}
-                                                            />
-                                                        ) : undefined
-                                                    }
+                                                    active={mode === '3d' && !reportShown}
+                                                    topLeftAccessory={modelChips}
                                                 />
                                                 {noVisiblePixels && (
                                                     <div
@@ -1955,6 +2012,45 @@ function App(): React.ReactElement | null {
                                                 data-testid="autopaint-results-pane"
                                                 className={`absolute inset-0 z-30 overflow-y-auto bg-background ${resultsShown ? '' : 'hidden'}`}
                                             />
+                                            {compareShown && (
+                                                <div
+                                                    id={PREVIEW_PANE_IDS.compare}
+                                                    role="tabpanel"
+                                                    aria-labelledby={PREVIEW_TAB_IDS.compare}
+                                                    className="absolute inset-0 z-30 overflow-y-auto bg-background"
+                                                >
+                                                    <CompareResults
+                                                        kept={keptResults.kept}
+                                                        selected={selectedKept}
+                                                        onSelect={keptResults.select}
+                                                        current={keptResults.current}
+                                                        currentKept={keptResults.currentKept}
+                                                        fromOtherImage={keptResults.fromOtherImage}
+                                                        settings={buildSettings}
+                                                        outdated={
+                                                            modelOutdated
+                                                                ? {
+                                                                      canRebuild:
+                                                                          autoPaintPaneStatus.canRebuild,
+                                                                      onRebuild: requestRebuild,
+                                                                  }
+                                                                : null
+                                                        }
+                                                        building={threeDBuildBusy || buildAnalyzing}
+                                                        keeping={keptResults.keeping}
+                                                        full={keptResults.full}
+                                                        onKeep={() => void keptResults.keep()}
+                                                        canUse={
+                                                            !threeDBuildBusy &&
+                                                            !buildAnalyzing &&
+                                                            !exportingSTL &&
+                                                            !!imageCanvas
+                                                        }
+                                                        onUse={applyKeptResult}
+                                                        onRemove={keptResults.remove}
+                                                    />
+                                                </div>
+                                            )}
                                             {isBuildStarting && (
                                                 <ProgressOverlay
                                                     title={BUILD_START_PROGRESS.title}
