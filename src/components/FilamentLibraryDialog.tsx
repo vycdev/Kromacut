@@ -367,12 +367,13 @@ export function FilamentLibraryDialog({
     const { t, i18n } = useTranslation('printing');
     const [query, setQuery] = useState('');
     const [createdId, setCreatedId] = useState<string | null>(null);
-    // An edit can move the entry in the list, and the details have to stay with it. Selecting it
-    // instead would undo the tap that closed its color picker.
-    const [editedId, setEditedId] = useState<string | null>(null);
+    // The entry last edited, or left on a phone. The details and the focus stay with it when an edit
+    // moves it in the list. Selecting it instead would undo the tap that closed its color picker.
+    const [lastId, setLastId] = useState<string | null>(null);
     const importRef = useRef<HTMLInputElement>(null);
     const contentRef = useRef<HTMLDivElement>(null);
     const listRef = useRef<HTMLDivElement>(null);
+    const searchRef = useRef<HTMLInputElement>(null);
     const backRef = useRef<HTMLButtonElement>(null);
     const openerRef = useRef<Element | null>(null);
     const { library: entries, feedback, finish, edit } = library;
@@ -381,7 +382,7 @@ export function FilamentLibraryDialog({
         if (open) return;
         setQuery('');
         setCreatedId(null);
-        setEditedId(null);
+        setLastId(null);
         finish();
     }, [open, finish]);
 
@@ -397,11 +398,11 @@ export function FilamentLibraryDialog({
         return groupByBrand(matches, i18n.resolvedLanguage);
     }, [entries, query, i18n.resolvedLanguage]);
     const chosen = entries.find((entry) => entry.id === selectedId);
-    const shown = chosen ?? entries.find((entry) => entry.id === editedId) ?? groups[0]?.[1][0];
+    const shown = chosen ?? entries.find((entry) => entry.id === lastId) ?? groups[0]?.[1][0];
     const onEdit = useMemo<LibraryEdit>(
         () => (changes) => {
             if (!shown?.id) return;
-            setEditedId(shown.id);
+            setLastId(shown.id);
             edit(shown.id, changes);
         },
         [edit, shown?.id]
@@ -536,6 +537,7 @@ export function FilamentLibraryDialog({
                                 aria-hidden
                             />
                             <Input
+                                ref={searchRef}
                                 type="search"
                                 value={query}
                                 onChange={(event) => setQuery(event.target.value)}
@@ -656,11 +658,14 @@ export function FilamentLibraryDialog({
                             ref={backRef}
                             className="-ml-2 mb-3 h-8 bg-transparent px-2 md:hidden"
                             onClick={() => {
+                                if (shown) setLastId(shown.id);
                                 onSelect(null);
-                                focusWhenShown(() =>
-                                    listRef.current?.querySelector<HTMLElement>(
-                                        '[aria-current="true"]'
-                                    )
+                                // The search can hide an entry once it is renamed.
+                                focusWhenShown(
+                                    () =>
+                                        listRef.current?.querySelector<HTMLElement>(
+                                            '[aria-current="true"]'
+                                        ) ?? searchRef.current
                                 );
                             }}
                         >
