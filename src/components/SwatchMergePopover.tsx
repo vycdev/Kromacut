@@ -4,6 +4,7 @@ import { Blend, Merge, Pipette, SwatchBook, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PopoverContent } from '@/components/ui/popover';
 import { formatShare, swatchKey } from '@/lib/swatchView';
+import { suggestedFilamentName } from '@/lib/filamentNames';
 import { rgbaToHex, swatchRgba } from '@/lib/colorMerge';
 import { SwatchChip, type PanelSwatch } from '@/components/ImageColorsView';
 import type { MergeSuggestion } from '@/types/workspace';
@@ -129,7 +130,14 @@ export const SwatchMergePopover: React.FC<Props> = ({
                     className="h-7 w-7 shrink-0 rounded border border-border/70"
                 />
                 <div className="min-w-0 flex-1">
-                    <div className="font-mono text-sm font-semibold">{name(swatch)}</div>
+                    <div className="flex flex-wrap items-baseline gap-x-2">
+                        <span className="font-mono text-sm font-semibold">{name(swatch)}</span>
+                        {swatch.a === 0 ? null : (
+                            <span className="text-sm text-muted-foreground">
+                                {suggestedFilamentName(swatch.hex)}
+                            </span>
+                        )}
+                    </div>
                     <div className="text-xs text-muted-foreground">
                         {swatch.a === 0 ? (
                             t('swatchesPanel.transparentReadout', {

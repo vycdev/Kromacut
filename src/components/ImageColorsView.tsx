@@ -3,6 +3,7 @@ import React, { memo } from 'react';
 import { LayoutGrid, List } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { segmentClass } from '@/components/ui/segmented';
+import { suggestedFilamentName } from '@/lib/filamentNames';
 import {
     formatShare,
     swatchKey,
@@ -34,6 +35,9 @@ function swatchBackground(s: PanelSwatch): React.CSSProperties {
     return { background: s.hex };
 }
 
+/** Above this, the image isn't reduced yet: naming thousands of photo colors is slow and no help. */
+const MAX_NAMED_COLORS = 256;
+
 /** A color chip with the same checkerboard for transparency as the swatches. */
 export const SwatchChip: React.FC<{ swatch: PanelSwatch; className: string }> = ({
     swatch,
@@ -58,8 +62,8 @@ interface SwatchHandlers {
     onFocusSwatch: (key: string | null) => void;
     /** Legacy tooltip text (hex, alpha, count); other tools and tests rely on it. */
     title: (s: PanelSwatch) => string;
-    /** Full accessible name: hex, alpha, share, and pixel count. */
-    label: (s: PanelSwatch, share: number) => string;
+    /** Full accessible name: hex, color name where shown, alpha, share, and pixel count. */
+    label: (s: PanelSwatch, share: number, name?: string) => string;
     locale?: string;
     /** The swatch whose "Merge into…" popover is open. */
     selectedKey?: string | null;
@@ -200,7 +204,7 @@ export const SwatchGrid = memo(function SwatchGrid({
     );
 });
 
-/** One row per color: chip, then hex and percentage, with the share bar on a second line. */
+/** One row per color: chip, hex, name and percentage, with the share bar on a second line. */
 export const SwatchList = memo(function SwatchList({
     entries,
     onPick,
@@ -220,6 +224,10 @@ export const SwatchList = memo(function SwatchList({
         >
             {entries.map(({ swatch: s, share, bar }) => {
                 const key = swatchKey(s);
+                const name =
+                    s.a !== 0 && entries.length <= MAX_NAMED_COLORS
+                        ? suggestedFilamentName(s.hex)
+                        : undefined;
                 return (
                     <button
                         key={key}
@@ -230,7 +238,7 @@ export const SwatchList = memo(function SwatchList({
                         onFocus={(e) => onFocusSwatch(keyboardFocus(e) ? key : null)}
                         onBlur={() => onFocusSwatch(null)}
                         title={title(s)}
-                        aria-label={label(s, share)}
+                        aria-label={label(s, share, name)}
                         aria-haspopup={chosenKeys ? undefined : 'dialog'}
                         aria-expanded={chosenKeys ? undefined : key === selectedKey}
                         aria-pressed={chosenKeys?.has(key)}
@@ -245,8 +253,15 @@ export const SwatchList = memo(function SwatchList({
                             style={swatchBackground(s)}
                             aria-hidden
                         />
-                        <span className="min-w-0 truncate font-mono">
-                            {s.a === 0 ? t('swatchesPanel.transparent') : s.hex}
+                        <span className="flex h-4 min-w-0 items-baseline gap-2">
+                            <span className="truncate font-mono">
+                                {s.a === 0 ? t('swatchesPanel.transparent') : s.hex}
+                            </span>
+                            {name ? (
+                                <span className="min-w-0 truncate text-muted-foreground">
+                                    {name}
+                                </span>
+                            ) : null}
                         </span>
                         <span className="text-right font-medium tabular-nums text-muted-foreground">
                             {s.a === 0 ? '' : formatShare(share, locale)}
@@ -275,7 +290,7 @@ interface ReadoutProps {
     locale?: string;
 }
 
-/** The hex and share of the hovered or focused color; its tooltip has the pixel count. */
+/** The hex, name and share of the hovered or focused color; its tooltip has the pixel count. */
 export const SwatchReadout: React.FC<ReadoutProps> = ({ shown, locale }) => {
     const { t } = useTranslation('workspace');
     const { swatch: s, share } = shown;
@@ -286,7 +301,7 @@ export const SwatchReadout: React.FC<ReadoutProps> = ({ shown, locale }) => {
                       count: s.count.toLocaleString(locale),
                   })
                 : t('swatchesPanel.colorReadout', {
-                      color: s.hex,
+                      color: `${s.hex} · ${suggestedFilamentName(s.hex)}`,
                       share: formatShare(share, locale),
                   })}
         </p>

@@ -234,13 +234,13 @@ export const SwatchesPanel: React.FC<Props> = ({
         [t]
     );
     const label = useCallback(
-        (s: PanelSwatch, share: number) =>
+        (s: PanelSwatch, share: number, name?: string) =>
             s.a === 0
                 ? t('swatchesPanel.transparentAccessibleName', {
                       count: s.count.toLocaleString(locale),
                   })
                 : t('swatchesPanel.swatchAccessibleName', {
-                      color: s.hex,
+                      color: name ? `${s.hex} ${name}` : s.hex,
                       alpha: s.a,
                       share: formatShare(share, locale),
                       count: s.count.toLocaleString(locale),

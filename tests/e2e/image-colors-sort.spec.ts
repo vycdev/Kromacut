@@ -29,12 +29,14 @@ test('@smoke Image colors sort by share or hue, switch to a list, and remember b
         .poll(() => order(page, 'swatch-grid'))
         .toEqual(['#ff0000', '#0000ff', '#00ff00', '#ffffff']);
 
-    // Hovering a swatch shows its hex and share.
+    // Hovering a swatch shows its hex, name and share.
     await page
         .getByTestId('swatch-grid')
         .getByTitle(/^#0000ff /)
         .hover();
-    await expect(page.getByTestId('swatch-readout')).toHaveText('#0000ff · 30% of the image');
+    await expect(page.getByTestId('swatch-readout')).toHaveText(
+        '#0000ff · Blue · 30% of the image'
+    );
 
     await hue.click();
     await expect(hue).toHaveAttribute('aria-pressed', 'true');
@@ -49,7 +51,7 @@ test('@smoke Image colors sort by share or hue, switch to a list, and remember b
     await expect
         .poll(() => order(page, 'swatch-list'))
         .toEqual(['#0000ff', '#00ff00', '#ffffff', '#ff0000']);
-    await expect(list.getByRole('button').first()).toContainText('30%');
+    await expect(list.getByRole('button').first()).toContainText('#0000ffBlue30%');
     await expect(list.getByRole('button').last()).toContainText('50%');
     // Bars are as long as the percentages say: 30% is three fifths of 50%.
     const bars = await list
