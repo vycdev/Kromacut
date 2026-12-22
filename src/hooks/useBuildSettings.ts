@@ -80,6 +80,11 @@ export function useBuildSettingsStore({
     });
     const [settings, dispatch] = useReducer(buildSettingsReducer, initial.settings);
     const hasWorkingStateRef = useRef(initial.saved !== null);
+    const settingsRef = useRef(settings);
+    settingsRef.current = settings;
+    // Turning enhanced matching off clears these two, and the panel then hides them. Turning it
+    // back on in the same session brings them back.
+    const clearedWithEnhancedRef = useRef<Partial<BuildSettings>>({});
 
     const actions = useMemo<BuildSettingsActions>(() => {
         const change = (changes: Partial<BuildSettings>) => dispatch({ type: 'change', changes });
@@ -92,6 +97,21 @@ export function useBuildSettingsStore({
         return {
             ...setters,
             change,
+            setEnhancedColorMatch: (enhancedColorMatch) => {
+                if (enhancedColorMatch === settingsRef.current.enhancedColorMatch) return;
+                if (enhancedColorMatch) {
+                    change({ enhancedColorMatch, ...clearedWithEnhancedRef.current });
+                    return;
+                }
+                const { preserveSeparation, heightDithering } = settingsRef.current;
+                // They exclude each other, so at most one was on.
+                clearedWithEnhancedRef.current = preserveSeparation
+                    ? { preserveSeparation }
+                    : heightDithering
+                      ? { heightDithering }
+                      : {};
+                change({ enhancedColorMatch });
+            },
             setFilaments: (filaments) => dispatch({ type: 'setFilaments', filaments }),
             addFilament: () => {
                 const color = '#808080';
@@ -111,6 +131,7 @@ export function useBuildSettingsStore({
             resetPrintSettings: () => dispatch({ type: 'resetPrintSettings' }),
             replace: (next) => {
                 hasWorkingStateRef.current = true;
+                clearedWithEnhancedRef.current = {};
                 dispatch({ type: 'replace', settings: next });
             },
         };

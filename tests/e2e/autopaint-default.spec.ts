@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { trySample } from './helpers/sampleImage';
-import { initAppStorage } from './helpers/workspace';
+import { chooseProfileAction, initAppStorage } from './helpers/workspace';
 import { routeCommunityCatalog } from './helpers/community';
 import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 
@@ -125,8 +125,7 @@ test('@smoke a downloaded Snapmaker U1 profile uses its measured stacks and keep
     await openFresh(page);
     await trySample(page);
     await open3D(page);
-    await page.getByTestId('autopaint-profile-import').click();
-    await page.getByRole('button', { name: 'Community profiles…' }).click();
+    await chooseProfileAction(page, 'Community profiles…');
     const dialog = page.getByTestId('community-profiles-dialog');
     const u1 = dialog.getByTestId('community-entry').filter({ hasText: 'Snapmaker U1' });
     await expect(u1).toContainText('Measured');
@@ -202,8 +201,7 @@ test('@smoke the community list can be retried after a failed download', async (
     await routeCommunityCatalog(page, { failIndex: 1 });
     await openFresh(page);
     await open3D(page);
-    await page.getByTestId('autopaint-profile-import').click();
-    await page.getByRole('button', { name: 'Community profiles…' }).click();
+    await chooseProfileAction(page, 'Community profiles…');
     const dialog = page.getByTestId('community-profiles-dialog');
     await expect(dialog.getByRole('alert')).toContainText("Couldn't load the list");
     await dialog.getByRole('button', { name: 'Try again' }).click();

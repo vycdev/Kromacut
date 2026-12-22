@@ -11,7 +11,7 @@ Kromacut-Nutzer teilen gemessene Filamentprofile und Filament-Farbkarten über d
 
 ## Ein Profil herunterladen
 
-1. Öffne in der Autofärbung das Menü **Importieren** in der Filamentwerkzeugleiste und wähle **Community-Profile…**. Bei leerer Filamentliste öffnet **Community-Profile durchsuchen** dieselbe Liste.
+1. Öffne in der Autofärbung das Menü **⋯** neben dem Profil und wähle **Community-Profile…**. Bei leerer Filamentliste öffnet **Community-Profile durchsuchen** dieselbe Liste.
 2. Suche ein Profil nach Marke, Produktlinie, Farbe oder Drucker.
 3. Wähle **Herunterladen**. Kromacut speichert es in deinen Profilen und wählt es aus.
 
@@ -52,7 +52,7 @@ Ein Community-Profil ist ein guter Anfang, aber keine Garantie. Kalibriere deine
 
 ## Eigene Messungen teilen
 
-Jeder kann ein Profil oder eine Palette beitragen. Exportiere das Profil mit dem Herunterladen-Symbol in der Filamentwerkzeugleiste und folge dann dem [Leitfaden für Beitragende](https://github.com/vycdev/Kromacut/blob/develop/community/README.md): Er erklärt, welche Messdetails du festhalten solltest und wie du einen Pull Request öffnest. Kannst du keinen Pull Request öffnen, verwende auf GitHub das Issue-Formular **Community filament profile** und hänge die Datei dort an.
+Jeder kann ein Profil oder eine Palette beitragen. Exportiere das Profil mit **Als .kfil-Datei exportieren** im Menü **⋯** und folge dann dem [Leitfaden für Beitragende](https://github.com/vycdev/Kromacut/blob/develop/community/README.md): Er erklärt, welche Messdetails du festhalten solltest und wie du einen Pull Request öffnest. Kannst du keinen Pull Request öffnen, verwende auf GitHub das Issue-Formular **Community filament profile** und hänge die Datei dort an.
 
 Jede Einreichung wird vor der Prüfung automatisch auf eine lesbare Datei, vollständige Messdetails, plausible Werte und Duplikate kontrolliert. Sobald eine Einreichung übernommen wurde, erscheint sie ohne App-Update in der App.
 

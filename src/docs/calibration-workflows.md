@@ -36,14 +36,14 @@ A filament row describes a real spool, not a desired image color.
 | Convert from TD…               | In the status chip menu, converts a conventional backlit/lithophane TD to HD using approximately TD × 0.1 | Enter a conventional TD here, not in the HD field. The converted value is an estimate and replaces the wedge calibration.             |
 | Add filament / Remove filament | Adds or removes a spool from the working set                                                              | The available physical colors and evidence compatibility can change.                                                                  |
 
-Use the profile toolbar under **Filaments** to keep a named, unchanged set before recording appearance evidence:
+Use the profile menu, **Save** and the **⋯** menu under **Filaments** to keep a named, unchanged set before recording appearance evidence:
 
 - **Profile dropdown:** loads a saved set into the working filaments. Loading another set replaces the current working list, so save any edits you want to keep first.
-- **Save selected profile:** overwrites its filament list with the working values. Existing proof and matrix records are retained, but incompatible records no longer apply to the changed set.
+- **Save:** overwrites its filament list with the working values. Existing proof and matrix records are retained, but incompatible records no longer apply to the changed set.
 - **Save as new profile:** creates a separate named filament set. It copies the filament rows and their wedge measurements, not the old profile's proof and matrix history.
 - **Rename:** changes the profile label without changing its measurements.
 - **Import:** loads filament files. **Export** backs up a clean named profile, including its proof judgments and matrix measurements, as `.kfil`. Desktop export opens Save As; web export follows the browser's download behavior.
-- **Delete selected profile:** removes the saved profile and its evidence. Export a backup first if you may need it again.
+- **Delete profile:** removes the saved profile and its evidence. Export a backup first if you may need it again.
 
 An **unsaved changes** indicator means the working set differs from the selected profile. Save or overwrite it before creating a matrix or recording proof results. Exporting while dirty creates an “unsaved edits” profile without the old appearance history; it is not a full backup of that history. See [profile file formats and import handling](settings-and-controls#filament-profile-files).
 

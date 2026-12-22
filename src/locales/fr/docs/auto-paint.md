@@ -40,17 +40,17 @@ Le comportement mesuré des canaux affecte à la fois la couleur prédite et l�
 
 ## Profils de filaments
 
-Charger un profil enregistré remplace le jeu de filaments de travail. **Modifications non enregistrées** signifie que le jeu actuel diffère du profil sélectionné.
+Charger un profil enregistré remplace le jeu de filaments de travail. **Modifications non enregistrées** signifie que le jeu actuel diffère du profil sélectionné. **Enregistrer** se trouve à côté du menu des profils ; le bouton **⋯** contient les autres actions.
 
 | Action | Résultat |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Enregistrer les modifications du profil actuel** | Remplace le profil sélectionné par le jeu actuel. Désactivé sans changement ou sans profil sélectionné. |
+| **Enregistrer**                                    | Remplace le profil sélectionné par le jeu actuel. Désactivé sans changement. Sans profil sélectionné, il demande un nom et enregistre un nouveau profil. |
 | **Enregistrer comme nouveau profil** | Saisissez un nom non vide pour enregistrer le jeu actuel comme profil distinct. |
-| **Renommer le profil sélectionné** | Change son étiquette sans modifier les filaments. Indisponible sans profil sélectionné. |
+| **Renommer le profil**             | Change son étiquette sans modifier les filaments. Indisponible sans profil sélectionné. |
 | **Importer → Depuis un fichier…** | Lit les formats natifs `.kfil`, anciens `.kapp`, JSON ou CSV/TSV de bobines HueForge pris en charge. |
 | **Importer → Profils de la communauté…** | Télécharge un profil partagé par d’autres utilisateurs. Consultez [Profils de la communauté](#community-profiles). |
-| **Exporter les filaments actuels en fichier .kfil** | Exporte le jeu actuel. Sur ordinateur, ouvre Enregistrer sous ; dans le navigateur, suit le téléchargement habituel. Annuler ne change pas l’étalonnage. |
-| **Supprimer le profil sélectionné** | Retire le profil enregistré. Exportez une sauvegarde d’abord si nécessaire. |
+| **Exporter en fichier .kfil**                       | Exporte le jeu actuel. Sur ordinateur, ouvre Enregistrer sous ; dans le navigateur, suit le téléchargement habituel. Annuler ne change pas l’étalonnage. |
+| **Supprimer le profil**             | Retire le profil enregistré. Exportez une sauvegarde d’abord si nécessaire. |
 
 Les observations d’apparence appartiennent à une configuration exacte de filaments. Tant qu’un profil sélectionné comporte des modifications non enregistrées, ses observations d’apparence sauvegardées ne sont pas transmises à la peinture automatique. Exporter ces modifications crée un profil nommé séparément, sans les observations incompatibles de l’ancien jeu. L’étalonnage HD actif par filament est distinct des observations de matrice et d’épreuve au niveau du profil. Consultez la [compatibilité des profils et la gestion des imports](settings-and-controls#filament-profile-files).
 
@@ -103,7 +103,7 @@ Utilisez **Aperçu** pour examiner :
 
 - **À risque :** l’orange marque les zones étroites de couleur source proches de couleurs plus larges ; le rose marque les zones fines sans voisin plus large. Les autres pixels sont assombris. Ce sont des avertissements, pas la prédiction qu’un détail ne peut pas être imprimé.
 - **Résultat :** les pixels reçus par la peinture automatique après le nettoyage facultatif. Ce n’est ni un aperçu de découpe ni une garantie d’imprimabilité.
-- **Signalés / admissibles / omis :** la proportion d’avertissements de largeur, les pixels respectant les règles de points isolés et le nombre réellement remplacé. **Pixels signalés conservés** compte explicitement les avertissements qui ne modifient pas l’image.
+- **Trop fins / admissibles / omis :** la part de l’image qui reste partout plus étroite que la largeur de ligne, les pixels respectant les règles de points isolés et le nombre réellement remplacé. **Pixels signalés conservés** compte explicitement les avertissements qui ne modifient pas l’image.
 
 Lorsque des couleurs de points admissibles sont omises, la peinture automatique utilise l’image nettoyée pour compter les couleurs cibles et préparer l’empilement. Supprimer une couleur cible entière peut modifier les choix de correspondance ailleurs : examinez donc le résultat régénéré. Un pourcentage d’avertissement non nul avec **0 pixel omis** signifie que le nettoyage a conservé tous les détails sources.
 

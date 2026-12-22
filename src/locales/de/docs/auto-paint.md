@@ -40,17 +40,17 @@ Gemessenes Kanalverhalten beeinflusst sowohl die vorhergesagte Farbe als auch di
 
 ## Filamentprofile
 
-Das Laden eines gespeicherten Profils ersetzt das Arbeits-Filamentset. **Ungespeicherte Änderungen** bedeutet, dass das aktuelle Set vom ausgewählten Profil abweicht.
+Das Laden eines gespeicherten Profils ersetzt das Arbeits-Filamentset. **Ungespeicherte Änderungen** bedeutet, dass das aktuelle Set vom ausgewählten Profil abweicht. **Speichern** steht neben dem Profilmenü; die Schaltfläche **⋯** enthält die übrigen Aktionen.
 
 | Aktion | Ergebnis |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Änderungen im aktuellen Profil speichern** | Überschreibt das ausgewählte Profil mit dem aktuellen Set. Deaktiviert ohne Änderungen oder ohne ausgewähltes Profil. |
+| **Speichern**                                | Überschreibt das ausgewählte Profil mit dem aktuellen Set. Deaktiviert ohne Änderungen. Ohne ausgewähltes Profil fragt es nach einem Namen und speichert ein neues. |
 | **Als neues Profil speichern** | Einen nichtleeren Namen eingeben, um das aktuelle Set als separates Profil zu speichern. |
-| **Ausgewähltes Profil umbenennen** | Ändert die Bezeichnung, nicht die Filamente. Ohne ausgewähltes Profil nicht verfügbar. |
+| **Profil umbenennen**              | Ändert die Bezeichnung, nicht die Filamente. Ohne ausgewähltes Profil nicht verfügbar. |
 | **Importieren → Aus Datei…** | Natives `.kfil`, älteres `.kapp`, JSON oder unterstützte HueForge-Spulen-CSV/TSV einlesen. |
 | **Importieren → Community-Profile…** | Ein von anderen Nutzern geteiltes Profil herunterladen. Siehe [Community-Profile](#community-profiles). |
-| **Aktuelle Filamente als .kfil-Datei exportieren** | Exportiert das aktuelle Set. Desktop öffnet Speichern unter, Browser nutzt seinen Downloadablauf. Abbrechen ändert keine Kalibrierung. |
-| **Ausgewähltes Profil löschen** | Entfernt das gespeicherte Profil. Bei Bedarf zuerst eine Sicherung exportieren. |
+| **Als .kfil-Datei exportieren**                    | Exportiert das aktuelle Set. Desktop öffnet Speichern unter, Browser nutzt seinen Downloadablauf. Abbrechen ändert keine Kalibrierung. |
+| **Profil löschen**              | Entfernt das gespeicherte Profil. Bei Bedarf zuerst eine Sicherung exportieren. |
 
 Erscheinungsdaten gehören zu einer exakten Filamentkonfiguration. Solange ein ausgewähltes Profil ungespeicherte Änderungen hat, werden seine gespeicherten Erscheinungsdaten nicht an die Autofärbung übergeben. Der Export dieser Änderungen erstellt ein separat benanntes Profil ohne inkompatible Erscheinungsdaten des alten Sets. Aktive HD-Kalibrierung je Filament ist von Matrix- und Probendaten auf Profilebene getrennt. Siehe [Profilkompatibilität und Importverhalten](settings-and-controls#filament-profile-files).
 
@@ -103,7 +103,7 @@ Mit **Vorschau** kannst du Folgendes prüfen:
 
 - **Gefährdet:** Gelborange markiert schmale Quellfarbbereiche neben breiteren Farben; Rosa markiert schmale Bereiche ohne breiteren Nachbarn. Andere Pixel werden abgedunkelt. Dies sind Warnungen, keine Vorhersage, dass ein Detail nicht gedruckt werden kann.
 - **Ergebnis:** Die Pixel, die die Autofärbung nach der optionalen Bereinigung erhält. Keine Slicer-Vorschau und keine Druckbarkeitsgarantie.
-- **Markiert / geeignet / ausgelassen:** Der Anteil mit Breitenwarnung, die Pixel, die die Regeln für isolierte Punkte erfüllen, und die tatsächlich ersetzte Anzahl. **Markierte Pixel erhalten** zählt ausdrücklich Warnungen, die das Bild nicht verändern.
+- **Zu dünn / geeignet / ausgelassen:** Der Anteil des Bildes, der überall noch schmaler als die Linienbreite ist, die Pixel, die die Regeln für isolierte Punkte erfüllen, und die tatsächlich ersetzte Anzahl. **Markierte Pixel erhalten** zählt ausdrücklich Warnungen, die das Bild nicht verändern.
 
 Werden geeignete Punktfarben ausgelassen, zählt die Autofärbung die Zielfarben und plant den Stapel anhand des bereinigten Bildes. Das Entfernen einer ganzen Zielfarbe kann die Zuordnung anderswo verändern; prüfe daher das neu erstellte Ergebnis. Ein Warnungsanteil größer null bei **0 ausgelassenen Pixeln** bedeutet, dass die Bereinigung sämtliche Quelldetails erhalten hat.
 

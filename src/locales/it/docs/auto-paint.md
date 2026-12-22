@@ -40,17 +40,17 @@ Il comportamento misurato dei canali influenza sia il colore previsto sia lo spe
 
 ## Profili filamenti
 
-Caricare un profilo salvato sostituisce il set di filamenti di lavoro. **Modifiche non salvate** significa che il set attuale differisce dal profilo selezionato.
+Caricare un profilo salvato sostituisce il set di filamenti di lavoro. **Modifiche non salvate** significa che il set attuale differisce dal profilo selezionato. **Salva** si trova accanto al menu dei profili; il pulsante **⋯** contiene le altre azioni.
 
 | Azione | Risultato |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Salva le modifiche nel profilo attuale** | Sovrascrive il profilo selezionato con il set attuale. Disabilitato se non ci sono modifiche o non è selezionato un profilo. |
+| **Salva**                                  | Sovrascrive il profilo selezionato con il set attuale. Disabilitato se non ci sono modifiche. Senza un profilo selezionato, chiede un nome e ne salva uno nuovo. |
 | **Salva come nuovo profilo** | Inserisci un nome non vuoto per salvare il set attuale come profilo separato. |
-| **Rinomina il profilo selezionato** | Cambia l’etichetta senza modificare i filamenti. Non disponibile senza un profilo selezionato. |
+| **Rinomina profilo**                | Cambia l’etichetta senza modificare i filamenti. Non disponibile senza un profilo selezionato. |
 | **Importa → Da file…** | Legge `.kfil` nativi, `.kapp` precedenti, JSON o CSV/TSV di bobine HueForge supportati. |
 | **Importa → Profili della community…** | Scarica un profilo condiviso da altri utenti. Vedi [Profili della community](#community-profiles). |
-| **Esporta i filamenti attuali come file .kfil** | Esporta il set attuale. La versione desktop apre Salva con nome; il browser usa il proprio flusso di download. Annullare non modifica la calibrazione. |
-| **Elimina il profilo selezionato** | Rimuove il profilo salvato. Esporta prima una copia di sicurezza, se necessaria. |
+| **Esporta come file .kfil**                     | Esporta il set attuale. La versione desktop apre Salva con nome; il browser usa il proprio flusso di download. Annullare non modifica la calibrazione. |
+| **Elimina profilo**                | Rimuove il profilo salvato. Esporta prima una copia di sicurezza, se necessaria. |
 
 I dati di aspetto appartengono a una configurazione esatta dei filamenti. Finché un profilo selezionato ha modifiche non salvate, i suoi dati di aspetto salvati non vengono passati alla pittura automatica. Esportare queste modifiche crea un profilo con un nome separato, senza i dati di aspetto incompatibili del vecchio set. La calibrazione HD attiva per singolo filamento è distinta dai dati di matrici e prove a livello di profilo. Vedi [compatibilità dei profili e gestione dell’importazione](settings-and-controls#filament-profile-files).
 
@@ -103,7 +103,7 @@ Usa **Anteprima** per esaminare:
 
 - **A rischio:** l’ambra indica regioni sottili dei colori sorgente vicine a colori più ampi; il rosa indica regioni sottili senza un vicino più ampio. Gli altri pixel sono attenuati. Sono avvisi, non previsioni che il dettaglio non possa essere stampato.
 - **Risultato:** i pixel ricevuti dalla pittura automatica dopo la pulizia facoltativa. Non è un’anteprima dello slicer né una garanzia di stampabilità.
-- **Segnalati / idonei / esclusi:** la quota di avvisi di larghezza, i pixel che soddisfano le regole dei puntini isolati e il numero effettivamente sostituito. **Pixel segnalati mantenuti** conta esplicitamente gli avvisi che non modificano l’immagine.
+- **Troppo sottili / idonei / esclusi:** la quota dell’immagine che resta ovunque più stretta della larghezza della linea, i pixel che soddisfano le regole dei puntini isolati e il numero effettivamente sostituito. **Pixel segnalati mantenuti** conta esplicitamente gli avvisi che non modificano l’immagine.
 
 Quando vengono esclusi colori di puntini idonei, la pittura automatica usa l’immagine ripulita per contare i colori obiettivo e pianificare la pila. Rimuovere un intero colore obiettivo può cambiare le scelte di corrispondenza altrove, quindi esamina il risultato rigenerato. Una percentuale di avvisi non nulla con **0 pixel esclusi** significa che la pulizia ha conservato tutti i dettagli sorgente.
 

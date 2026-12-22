@@ -206,7 +206,7 @@ export default function PaletteProofImageTargetPicker({
                     <p className="text-xs text-destructive">{translateMessage(loadError)}</p>
                 )}
             </div>
-            <p className="text-xs text-muted-foreground sm:text-[9px]">
+            <p className="text-xs text-muted-foreground">
                 {selectedTargetIds.length > 0
                     ? t('picker.selectedColorsStayBrightAllOtherImageColors')
                     : t(
@@ -216,7 +216,7 @@ export default function PaletteProofImageTargetPicker({
                       )}
             </p>
             <div className="space-y-1">
-                <p className="text-xs font-medium text-foreground sm:text-[9px]">
+                <p className="text-xs font-medium text-foreground">
                     {t('picker.chooseByColor')}
                     <span className="ml-1 font-normal text-muted-foreground">
                         {t('picker.keyboardAccessible')}
@@ -235,7 +235,7 @@ export default function PaletteProofImageTargetPicker({
                             <button
                                 key={target.id}
                                 type="button"
-                                className="flex h-8 items-center justify-between gap-0.5 rounded border border-foreground/30 px-2 text-xs font-semibold shadow-sm outline-none ring-offset-background aria-pressed:px-1 aria-pressed:ring-1 aria-pressed:ring-foreground aria-pressed:ring-offset-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-40 sm:text-[9px]"
+                                className="flex h-8 items-center justify-between gap-0.5 rounded border border-foreground/30 px-2 text-xs font-semibold shadow-sm outline-none ring-offset-background aria-pressed:px-1 aria-pressed:ring-1 aria-pressed:ring-foreground aria-pressed:ring-offset-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-40"
                                 style={{
                                     backgroundColor: target.targetColor.hex,
                                     color: swatchTextColor(target.targetColor.rgb),
@@ -268,7 +268,7 @@ export default function PaletteProofImageTargetPicker({
                 data-testid="palette-proof-selected-targets"
             >
                 {selectedTargets.length === 0 ? (
-                    <span className="text-xs text-muted-foreground sm:text-[10px]">
+                    <span className="text-xs text-muted-foreground">
                         {t('picker.noImageColorsSelectedAllTargetsWillBe')}
                     </span>
                 ) : (
@@ -276,7 +276,7 @@ export default function PaletteProofImageTargetPicker({
                         <button
                             key={target.id}
                             type="button"
-                            className="inline-flex h-7 items-center gap-1.5 rounded border border-foreground/60 px-2 text-[11px] font-semibold shadow-sm sm:text-[9px]"
+                            className="inline-flex h-7 items-center gap-1.5 rounded border border-foreground/60 px-2 text-xs font-semibold shadow-sm"
                             style={{
                                 backgroundColor: target.targetColor.hex,
                                 color: swatchTextColor(target.targetColor.rgb),
@@ -297,7 +297,7 @@ export default function PaletteProofImageTargetPicker({
                 )}
             </div>
             {selectionMessage && (
-                <p className="text-xs text-muted-foreground sm:text-[9px]">
+                <p className="text-xs text-muted-foreground">
                     {translateMessage(selectionMessage)}
                 </p>
             )}

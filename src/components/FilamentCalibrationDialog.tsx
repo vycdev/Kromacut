@@ -1,5 +1,6 @@
 import { Trans, useTranslation } from 'react-i18next';
 import { i18n, translate } from '@/lib/i18n';
+import { suggestedFilamentName } from '@/lib/filamentNames';
 import { translateMessage } from '@/lib/runtimeMessages';
 /**
  * Frontlit Filament Calibration Dialog
@@ -69,10 +70,17 @@ import {
     generateCalibrationStl,
     generateCalibration3mf,
     calibrationBaseHeight,
+    calibrationStripSize,
     DEFAULT_CALIBRATION_PRINT_OPTIONS,
     type CalibrationPrintOptions,
     type CalibrationTile,
 } from '@/lib/generateCalibrationPrint';
+import {
+    calculatePaletteProofFootprint,
+    PALETTE_PROOF_DEFAULT_TARGETS,
+    PALETTE_PROOF_MAX_CANDIDATES,
+} from '@/lib/paletteProof';
+import { plannedStackMatrixSize, STACK_MATRIX_DEFAULT_SAMPLES } from '@/lib/stackMatrixCalibration';
 import { batchCalibrationTiles } from '@/lib/calibrationHeadPlan';
 import { printableFirstLayerHeight } from '@/lib/colorSliceHeight';
 
@@ -122,21 +130,75 @@ interface CalibrationPrintPlan {
     maxLayers: number;
 }
 
+const STEPS: ReadonlyArray<readonly [Step, string]> = [
+    ['select', 'hd.stepSelect'],
+    ['base', 'hd.base'],
+    ['print', 'hd.stepPrint'],
+    ['measure', 'hd.stepResults'],
+];
+
+const PALETTE_PROOF_SIZE = calculatePaletteProofFootprint(
+    PALETTE_PROOF_DEFAULT_TARGETS,
+    PALETTE_PROOF_MAX_CANDIDATES
+);
+const STACK_MATRIX_SIZE = plannedStackMatrixSize(STACK_MATRIX_DEFAULT_SAMPLES);
+
 const MIN_MAX_LAYERS = 4;
 const MAX_MAX_LAYERS = 40;
 const MAX_BASES_PER_FILAMENT = 3;
 
 function filamentLabel(filament: Filament): string {
-    return (
-        filament.name ||
-        filament.brand ||
-        translate('calibration:hd.filamentColor', { color: filament.color })
-    );
+    return filament.name || filament.brand || suggestedFilamentName(filament.color);
 }
 
 // Exported names remain stable across UI language changes.
 function exportFilamentLabel(filament: Filament): string {
     return filament.name || filament.brand || `Filament ${filament.color}`;
+}
+
+/** Where the Hiding distance flow is: Select, Base, Print, Results. */
+function CalibrationSteps({ step }: { step: Step }) {
+    const { t } = useTranslation('calibration');
+    const current = STEPS.findIndex(([value]) => value === step);
+    return (
+        <ol
+            aria-label={t('hd.stepsLabel')}
+            data-testid="calibration-steps"
+            className="flex shrink-0 items-center gap-2 text-xs font-medium sm:gap-3 sm:text-sm"
+        >
+            {STEPS.map(([value, labelKey], index) => (
+                <li
+                    key={value}
+                    aria-current={index === current ? 'step' : undefined}
+                    className={cn(
+                        'flex min-w-0 items-center gap-1.5 sm:gap-2',
+                        index > current ? 'text-muted-foreground' : 'text-foreground'
+                    )}
+                >
+                    {index > 0 && (
+                        <span aria-hidden className="mr-1 h-px w-5 shrink-0 bg-border sm:w-9" />
+                    )}
+                    <span
+                        aria-hidden
+                        className={cn(
+                            'flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] tabular-nums sm:size-6 sm:text-xs',
+                            index === current
+                                ? 'bg-primary text-primary-foreground'
+                                : index < current
+                                  ? 'bg-primary/15 text-primary'
+                                  : 'border border-border'
+                        )}
+                    >
+                        {index + 1}
+                    </span>
+                    {/* A phone has room for the current step's name only. */}
+                    <span className={index === current ? undefined : 'max-sm:sr-only'}>
+                        {t(labelKey)}
+                    </span>
+                </li>
+            ))}
+        </ol>
+    );
 }
 
 function rgbCss(rgb: [number, number, number]): string {
@@ -244,6 +306,7 @@ export function FilamentCalibrationDialog({
     const [savedBatchKeys, setSavedBatchKeys] = useState<ReadonlySet<string>>(() => new Set());
     const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
     const headBatchIdPrefix = useId();
+    const surfaceIdPrefix = useId();
     const wasOpenRef = useRef(open);
     const closeResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -905,6 +968,7 @@ export function FilamentCalibrationDialog({
                                 type="button"
                                 onClick={() => toggleFilament(filament.id)}
                                 aria-pressed={selected}
+                                title={filament.color}
                                 className={cn(
                                     'flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors',
                                     selected
@@ -956,13 +1020,11 @@ export function FilamentCalibrationDialog({
 
     const renderBase = () => (
         <>
-            <AlertDialogHeader>
+            <AlertDialogHeader className="text-left">
                 <AlertDialogTitle>{t('hd.pickBaseLayers')}</AlertDialogTitle>
             </AlertDialogHeader>
             <div className="space-y-4">
-                <p className="text-sm text-muted-foreground">
-                    {t('hd.quickModeUsesOneBasePerFilamentAccurate')}
-                </p>
+                <p className="text-sm text-muted-foreground">{t('hd.baseHelp')}</p>
                 <div className="grid grid-cols-2 gap-2">
                     {(
                         [
@@ -1005,7 +1067,16 @@ export function FilamentCalibrationDialog({
                                         </div>
                                     </div>
                                 </div>
-                                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                                <div
+                                    className={cn(
+                                        'grid grid-cols-2 gap-1.5',
+                                        // Four per row, or three when four would leave one alone.
+                                        filaments.length % 4 === 1 && filaments.length % 3 !== 1
+                                            ? 'sm:grid-cols-3'
+                                            : 'sm:grid-cols-4'
+                                    )}
+                                    data-testid="calibration-base-choices"
+                                >
                                     {filaments.map((base) => {
                                         const selected = baseIds.includes(base.id);
                                         return (
@@ -1015,6 +1086,8 @@ export function FilamentCalibrationDialog({
                                                 onClick={() =>
                                                     toggleBaseChoice(filament.id, base.id)
                                                 }
+                                                aria-pressed={selected}
+                                                title={base.color}
                                                 className={cn(
                                                     'flex min-w-0 items-center gap-2 rounded-md border px-2 py-1.5 text-left text-xs transition-colors',
                                                     selected
@@ -1130,7 +1203,7 @@ export function FilamentCalibrationDialog({
 
     const renderPrint = () => (
         <>
-            <AlertDialogHeader>
+            <AlertDialogHeader className="text-left">
                 <AlertDialogTitle>{t('hd.printTheCalibrationWedge')}</AlertDialogTitle>
             </AlertDialogHeader>
             <div className="space-y-4">
@@ -1301,7 +1374,7 @@ export function FilamentCalibrationDialog({
 
     const renderMeasure = () => (
         <>
-            <AlertDialogHeader>
+            <AlertDialogHeader className="text-left">
                 <AlertDialogTitle>{t('hd.enterOpacityLayers')}</AlertDialogTitle>
             </AlertDialogHeader>
             <div className="space-y-3">
@@ -1579,6 +1652,39 @@ export function FilamentCalibrationDialog({
         </>
     );
 
+    const surfaceSize = (key: string, width: number, height: number) =>
+        t(key, { width: Math.round(width), height: Math.round(height) });
+    const stripSize = calibrationStripSize(printOptions);
+    const surfaces = [
+        {
+            value: 'hiding-distance',
+            label: t('hd.hidingDistance'),
+            Icon: FlaskConical,
+            use: t('hd.useHd'),
+            size: surfaceSize('hd.sizeHd', stripSize.width, stripSize.height),
+        },
+        {
+            value: 'palette-proof',
+            label: t('hd.paletteProof'),
+            Icon: Palette,
+            use: t('hd.useProof'),
+            size: surfaceSize(
+                'hd.sizeProof',
+                PALETTE_PROOF_SIZE.widthMm,
+                PALETTE_PROOF_SIZE.heightMm
+            ),
+        },
+        {
+            value: 'stack-matrix',
+            label: t('hd.stackMatrix'),
+            Icon: Grid3X3,
+            use: t('hd.useMatrix'),
+            size: surfaceSize('hd.sizeMatrix', STACK_MATRIX_SIZE.width, STACK_MATRIX_SIZE.height),
+        },
+    ];
+    const activeSurface =
+        surfaces.find((surface) => surface.value === calibrationSurface) ?? surfaces[0];
+
     const renderEmbeddedSurface = (
         icon: React.ReactNode,
         title: string,
@@ -1638,25 +1744,32 @@ export function FilamentCalibrationDialog({
                         className="grid h-auto w-full grid-cols-3 items-stretch"
                         data-testid="calibration-surface-tabs"
                     >
-                        {(
-                            [
-                                ['hiding-distance', t('hd.hidingDistance'), FlaskConical],
-                                ['palette-proof', t('hd.paletteProof'), Palette],
-                                ['stack-matrix', t('hd.stackMatrix'), Grid3X3],
-                            ] as const
-                        ).map(([value, label, Icon]) => (
+                        {surfaces.map(({ value, label, Icon, use, size }) => (
                             <TabsTrigger
                                 key={value}
                                 value={value}
-                                className="min-w-0 gap-1.5 text-balance whitespace-normal [overflow-wrap:anywhere] max-sm:min-h-9 max-sm:px-1.5 max-sm:text-xs max-sm:leading-tight"
+                                aria-labelledby={`${surfaceIdPrefix}-${value}`}
+                                aria-describedby={`${surfaceIdPrefix}-${value}-about`}
+                                className="min-w-0 flex-col gap-1 text-balance whitespace-normal [overflow-wrap:anywhere] max-sm:min-h-9 max-sm:px-0.5 max-sm:text-xs max-sm:leading-tight sm:justify-start sm:px-2 sm:py-2.5"
                                 disabled={isDownloading}
                             >
-                                <Icon className="h-4 w-4 shrink-0 max-sm:hidden" />
-                                {label}
+                                <Icon className="h-4 w-4 shrink-0 max-sm:hidden" aria-hidden />
+                                <span id={`${surfaceIdPrefix}-${value}`}>{label}</span>
+                                <span
+                                    id={`${surfaceIdPrefix}-${value}-about`}
+                                    className="text-xs font-normal text-muted-foreground max-sm:hidden"
+                                >
+                                    <span className="block">{use}</span>
+                                    <span className="block">{size}</span>
+                                </span>
                             </TabsTrigger>
                         ))}
                     </TabsList>
                 </Tabs>
+                {/* Three columns are too narrow for the descriptions on phones. */}
+                <p aria-hidden className="-mt-2 text-xs text-muted-foreground sm:hidden">
+                    {activeSurface.use} {activeSurface.size}
+                </p>
                 {calibrationSurface === 'palette-proof' ? (
                     renderEmbeddedSurface(
                         <Palette className="h-5 w-5 text-primary" />,
@@ -1685,6 +1798,7 @@ export function FilamentCalibrationDialog({
                     )
                 ) : (
                     <>
+                        <CalibrationSteps step={step} />
                         {step === 'select' && renderSelect()}
                         {step === 'base' && renderBase()}
                         {step === 'print' && renderPrint()}

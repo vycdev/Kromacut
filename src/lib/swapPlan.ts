@@ -11,6 +11,7 @@ import type {
 } from '../types/index.ts';
 import { baseLayerInstructionKey } from './baseLayer.ts';
 import type { MessageTranslator } from './messageCode.ts';
+import { trimDecimals } from './numberFormat.ts';
 import type { MultiHeadScheduleEvent } from './multiHeadSchedule.ts';
 import { printableFirstLayerHeight, printLayerStartingAt } from './colorSliceHeight.ts';
 import {
@@ -157,6 +158,10 @@ export interface PrintInstructionsTranslator {
     t: MessageTranslator;
 }
 
+/** Print heights as set (0.2, 0.125, 0.03125); the limit only drops floating-point noise. */
+export const INSTRUCTION_HEIGHT_DECIMALS = 6;
+const heightText = (height: number) => trimDecimals(height, INSTRUCTION_HEIGHT_DECIMALS);
+
 const INSTRUCTIONS_RULE = '---------------------';
 const SWATCH_TAG = /<swatch><\/swatch>\s*|<swatch\s*\/>\s*/g;
 
@@ -190,8 +195,8 @@ export function buildPrintInstructionsText(
 
     say('title');
     lines.push(INSTRUCTIONS_RULE);
-    say('layerHeight', { height: layerHeight.toFixed(3) });
-    say('firstLayerHeight', { height: firstLayerHeight.toFixed(3) });
+    say('layerHeight', { height: heightText(layerHeight) });
+    say('firstLayerHeight', { height: heightText(firstLayerHeight) });
     const strength = smoothMeshingStrength;
     const strengthKeys = {
         none: 'printing:printSettingsCard.smoothingNone',
@@ -210,7 +215,7 @@ export function buildPrintInstructionsText(
         lines.push(`${t('printing:printInstructions.baseTitle')}:`);
         const line = t(`printing:${baseLayerInstructionKey(flatPaint && !flatPaintFaceUp)}`, {
             name: baseLayer.name,
-            thickness: baseLayer.thickness.toFixed(2),
+            thickness: heightText(baseLayer.thickness),
         });
         lines.push(`- ${line.replace(SWATCH_TAG, '')}`);
     };
@@ -313,7 +318,7 @@ export function buildPrintInstructionsText(
                         step: index + 1,
                         color: entry.swatch.hex,
                         layer: entry.layer,
-                        height: entry.height.toFixed(3),
+                        height: heightText(entry.height),
                     });
                 }
             });

@@ -7,7 +7,12 @@ import {
     type FakeDesktopWindow,
 } from './helpers/fakeDesktop';
 import { storedAutoPaint } from './helpers/appStorage';
-import { canvasSize, choosePaletteAction, collectPageErrors } from './helpers/workspace';
+import {
+    canvasSize,
+    choosePaletteAction,
+    chooseProfileAction,
+    collectPageErrors,
+} from './helpers/workspace';
 import { uploadRectsPng } from './helpers/testImages';
 
 const legacyContent = readFileSync('tests/assets/filament-profiles/2_Colors.kapp', 'utf8');
@@ -311,18 +316,14 @@ for (const ownerChange of ['unchanged', 'renamed', 'replaced', 'deleted'] as con
         }
         await dialog.getByRole('button', { name: 'Close calibration dialog', exact: true }).click();
         if (ownerChange === 'renamed') {
-            await page
-                .getByRole('button', { name: 'Rename selected profile', exact: true })
-                .click();
+            await chooseProfileAction(page, 'Rename profile');
             const name = page.getByPlaceholder('Profile name...', { exact: true });
             await name.fill('Renamed proof owner');
             await name.press('Enter');
             await expect(name).not.toBeVisible();
             await openFiles(page, [incoming]);
         } else if (ownerChange === 'deleted') {
-            await page
-                .getByRole('button', { name: 'Delete selected profile', exact: true })
-                .click();
+            await chooseProfileAction(page, 'Delete profile');
             await expect.poll(() => profiles(page)).toEqual([]);
             await openFiles(page, [incoming]);
             await page
@@ -715,12 +716,10 @@ for (const editor of ['Rename', 'Save New'] as const) {
         }) => {
             await mockDesktop(page, [currentFile]);
             await expect.poll(() => lastProfileId(page)).toBe('new-profile');
-            await page
-                .getByRole('button', {
-                    name: editor === 'Rename' ? 'Rename selected profile' : 'Save as new profile',
-                    exact: true,
-                })
-                .click();
+            await chooseProfileAction(
+                page,
+                editor === 'Rename' ? 'Rename profile' : 'Save as new profile'
+            );
             const draft = page.getByPlaceholder('Profile name...', { exact: true });
             const draftName = `${editor} original spools`;
             await draft.fill(draftName);

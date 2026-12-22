@@ -4,11 +4,18 @@ import { Input, NumberInput } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Trash2, Wand2, ArrowRightLeft, ChevronDown, FlaskConical } from 'lucide-react';
 import { HexColorPickerBody } from '@/components/ui/localized-color-picker';
+import {
+    MenuItem,
+    MenuSeparator,
+    focusMenuItem,
+    handleMenuKeyDown,
+} from '@/components/ui/menu-item';
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import type { Filament } from '../types';
 import { estimateHidingDistanceFromColor } from '../lib/colorUtils';
 import { colorEditUpdateForFilament } from '../lib/filamentUpdates';
+import { suggestedFilamentName } from '../lib/filamentNames';
 import { translateMessage } from '../lib/runtimeMessages';
 import {
     activeFrontlitCalibration,
@@ -38,39 +45,6 @@ interface FilamentRowProps {
     onCalibrate: (id: string) => void;
 }
 
-function MenuItem({
-    icon,
-    onSelect,
-    children,
-    destructive = false,
-    title,
-}: {
-    icon: React.ReactNode;
-    onSelect: () => void;
-    children: React.ReactNode;
-    destructive?: boolean;
-    title?: string;
-}) {
-    return (
-        <button
-            type="button"
-            role="menuitem"
-            tabIndex={-1}
-            onClick={onSelect}
-            title={title}
-            className={cn(
-                'flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none transition-colors cursor-pointer [&_svg]:h-4 [&_svg]:w-4 [&_svg]:flex-shrink-0',
-                destructive
-                    ? 'text-destructive hover:bg-destructive/10 focus-visible:bg-destructive/10 [&_svg]:text-destructive'
-                    : 'text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground [&_svg]:text-muted-foreground'
-            )}
-        >
-            {icon}
-            <span className="min-w-0 flex-1">{children}</span>
-        </button>
-    );
-}
-
 const FilamentRow = React.memo(function FilamentRow({
     filament,
     onUpdate,
@@ -83,7 +57,8 @@ const FilamentRow = React.memo(function FilamentRow({
     const [localTd, setLocalTd] = useState<string>(hdText(filament.td));
     // Local state for color to allow smooth dragging without frequent parent updates
     const [localColor, setLocalColor] = useState<string>(filament.color);
-    // The hex fallback follows the swatch without becoming a saved name.
+    // The suggested name follows the swatch without becoming a saved name.
+    const shownName = filament.name || suggestedFilamentName(localColor);
     const [nameDraft, setNameDraft] = useState<string | null>(null);
 
     // Calculate confidence for this filament. A calibration only counts while
@@ -162,7 +137,7 @@ const FilamentRow = React.memo(function FilamentRow({
         if (nameDraft === null) return;
         const trimmed = nameDraft.trim();
         setNameDraft(null);
-        if (trimmed === (filament.name || localColor)) return;
+        if (trimmed === shownName) return;
         onUpdate(filament.id, { name: trimmed || undefined });
     };
 
@@ -203,44 +178,6 @@ const FilamentRow = React.memo(function FilamentRow({
         onUpdate(filament.id, { td: hd, calibration: undefined });
         setConvertDraft('');
         setConvertOpen(false);
-    };
-
-    const menuItems = () =>
-        Array.from(
-            menuListRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []
-        );
-
-    const focusMenuItem = (index: number) => {
-        const items = menuItems();
-        if (items.length === 0) return;
-        items[(index + items.length) % items.length].focus();
-    };
-
-    const handleMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-        const items = menuItems();
-        const current = items.indexOf(document.activeElement as HTMLButtonElement);
-        switch (event.key) {
-            case 'ArrowDown':
-                event.preventDefault();
-                focusMenuItem(current + 1);
-                break;
-            case 'ArrowUp':
-                event.preventDefault();
-                focusMenuItem(current < 0 ? items.length - 1 : current - 1);
-                break;
-            case 'Home':
-                event.preventDefault();
-                focusMenuItem(0);
-                break;
-            case 'End':
-                event.preventDefault();
-                focusMenuItem(items.length - 1);
-                break;
-            case 'Tab':
-                event.preventDefault();
-                setMenuOpen(false);
-                break;
-        }
     };
 
     // Closing the menu returns focus to the chip; follow-up surfaces open after
@@ -313,11 +250,13 @@ const FilamentRow = React.memo(function FilamentRow({
                 {/* Name Input */}
                 <Input
                     type="text"
-                    value={nameDraft ?? (filament.name || localColor)}
+                    value={nameDraft ?? shownName}
                     onChange={(e) => setNameDraft(e.target.value)}
                     onBlur={handleNameBlur}
                     onKeyDown={handleNameKeyDown}
                     placeholder={t('filamentRow.name')}
+                    aria-label={t('filamentRow.name')}
+                    title={localColor}
                     className="h-8 text-sm flex-1 min-w-0 text-ellipsis @max-[21rem]:px-1.5"
                 />
             </div>
@@ -339,7 +278,7 @@ const FilamentRow = React.memo(function FilamentRow({
                         step={0.01}
                         data-testid="filament-hd-input"
                         aria-label={t('filamentRow.hdInputLabel', {
-                            name: filament.name?.trim() || filament.color,
+                            name: filament.name?.trim() || shownName,
                         })}
                         value={localTd}
                         onChange={(e) => setLocalTd(e.target.value)}
@@ -405,10 +344,10 @@ const FilamentRow = React.memo(function FilamentRow({
                                             }
                                         }}
                                         className={cn(
-                                            'flex h-8 w-[5rem] items-center justify-center gap-1 rounded-md px-1 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer',
+                                            'flex h-8 w-[5.5rem] items-center justify-center gap-1 rounded-md px-1 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer',
                                             isCalibrated
                                                 ? `bg-muted/50 hover:bg-muted @max-[21rem]:w-auto @max-[21rem]:min-w-16 @max-[21rem]:gap-0.5 @max-[21rem]:px-0.5 ${confidenceColorClass}`
-                                                : 'border border-dashed border-border/60 text-muted-foreground/70 hover:border-border hover:text-muted-foreground @max-[21rem]:w-10.5 @max-[21rem]:border-border @max-[21rem]:text-muted-foreground'
+                                                : 'border border-dashed border-border text-foreground hover:border-muted-foreground/50 hover:bg-muted/40 @max-[21rem]:w-10.5'
                                         )}
                                     >
                                         {!isCalibrated && (
@@ -419,7 +358,7 @@ const FilamentRow = React.memo(function FilamentRow({
                                         )}
                                         <span
                                             className={cn(
-                                                'min-w-0 truncate text-[10px] font-medium',
+                                                'min-w-0 truncate text-xs font-medium',
                                                 !isCalibrated && '@max-[21rem]:hidden'
                                             )}
                                         >
@@ -438,7 +377,10 @@ const FilamentRow = React.memo(function FilamentRow({
                                     className="w-56 p-1"
                                     onOpenAutoFocus={(event) => {
                                         event.preventDefault();
-                                        focusMenuItem(focusLastOnOpenRef.current ? -1 : 0);
+                                        focusMenuItem(
+                                            menuListRef.current,
+                                            focusLastOnOpenRef.current ? -1 : 0
+                                        );
                                         focusLastOnOpenRef.current = false;
                                     }}
                                     onCloseAutoFocus={(event) => {
@@ -453,7 +395,11 @@ const FilamentRow = React.memo(function FilamentRow({
                                         chipRef.current?.focus();
                                         action();
                                     }}
-                                    onKeyDown={handleMenuKeyDown}
+                                    onKeyDown={(event) =>
+                                        handleMenuKeyDown(event, menuListRef.current, () =>
+                                            setMenuOpen(false)
+                                        )
+                                    }
                                 >
                                     <div ref={menuListRef} className="flex flex-col">
                                         <MenuItem
@@ -491,10 +437,7 @@ const FilamentRow = React.memo(function FilamentRow({
                                             {t('filamentRow.convertFromTdMenu')}
                                         </MenuItem>
                                         {/* Remove lives here, so the name field keeps the row's room. */}
-                                        <div
-                                            role="separator"
-                                            className="-mx-1 my-1 h-px bg-border"
-                                        />
+                                        <MenuSeparator />
                                         <MenuItem
                                             icon={<Trash2 />}
                                             destructive

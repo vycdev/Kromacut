@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import {calibrationBaseHeight, generateCalibration3mf, generateCalibrationStl} from '../src/lib/generateCalibrationPrint.ts';
+import {
+    calibrationBaseHeight,
+    calibrationStripSize,
+    DEFAULT_CALIBRATION_PRINT_OPTIONS,
+    generateCalibration3mf,
+    generateCalibrationStl,
+} from '../src/lib/generateCalibrationPrint.ts';
 import { load3mfZip, read3mfArchive } from './helpers/archive3mf.ts';
 import { assertValidXml10Members } from './helpers/xml.ts';
 
@@ -28,6 +34,27 @@ test('generateCalibrationStl writes one closed shell per base/wedge/reference pa
     assert.ok(triangleCount > (2 + baseOptions.maxLayers + 1) * 12, 'non-trivial mesh');
     assert.equal(triangleCount % 4, 0, 'prisms contribute triangles in multiples of 4');
     assert.equal(buffer.byteLength, 84 + triangleCount * 50);
+});
+
+test('the calibration dialog states the size the strip really prints at', async () => {
+    const buffer = await generateCalibrationStl(DEFAULT_CALIBRATION_PRINT_OPTIONS).arrayBuffer();
+    const view = new DataView(buffer);
+    const min = [Infinity, Infinity];
+    const max = [-Infinity, -Infinity];
+    for (let triangle = 0; triangle < view.getUint32(80, true); triangle++) {
+        for (let vertex = 0; vertex < 3; vertex++) {
+            for (const axis of [0, 1]) {
+                const offset = 84 + triangle * 50 + 12 + vertex * 12 + axis * 4;
+                const value = view.getFloat32(offset, true);
+                min[axis] = Math.min(min[axis], value);
+                max[axis] = Math.max(max[axis], value);
+            }
+        }
+    }
+    const size = calibrationStripSize(DEFAULT_CALIBRATION_PRINT_OPTIONS);
+    assert.ok(Math.abs(size.width - (max[0] - min[0])) < 1e-3);
+    assert.ok(Math.abs(size.height - (max[1] - min[1])) < 1e-3);
+    assert.deepEqual([Math.round(size.width), Math.round(size.height)], [130, 15]);
 });
 
 test('calibration base and patch tops align to the first-layer-aware slicer grid', () => {

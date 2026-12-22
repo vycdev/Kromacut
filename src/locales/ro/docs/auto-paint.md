@@ -40,17 +40,17 @@ Comportamentul măsurat al canalelor influențează atât culoarea prezisă, câ
 
 ## Profiluri de filamente
 
-Încărcarea unui profil salvat înlocuiește setul de filamente de lucru. **Modificări nesalvate** înseamnă că setul curent diferă de profilul selectat.
+Încărcarea unui profil salvat înlocuiește setul de filamente de lucru. **Modificări nesalvate** înseamnă că setul curent diferă de profilul selectat. **Salvează** se află lângă meniul de profiluri; butonul **⋯** conține celelalte acțiuni.
 
 | Acțiune | Rezultat |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Salvează modificările în profilul curent** | Suprascrie profilul selectat cu setul curent. Dezactivat dacă nu există modificări sau nu este selectat un profil. |
+| **Salvează**                                 | Suprascrie profilul selectat cu setul curent. Dezactivat dacă nu există modificări. Fără profil selectat, cere un nume și salvează unul nou. |
 | **Salvează ca profil nou** | Introdu un nume nevid pentru a salva setul curent ca profil separat. |
-| **Redenumește profilul selectat** | Schimbă eticheta fără a schimba filamentele. Indisponibil fără profil selectat. |
+| **Redenumește profilul**          | Schimbă eticheta fără a schimba filamentele. Indisponibil fără profil selectat. |
 | **Importă profil → Din fișier…** | Citește `.kfil` nativ, `.kapp` vechi, JSON sau CSV/TSV de role HueForge acceptat. |
 | **Importă profil → Profiluri ale comunității…** | Descarcă un profil distribuit de alți utilizatori. Consultă [Profiluri ale comunității](#community-profiles). |
-| **Exportă filamentele curente ca fișier .kfil** | Exportă setul curent. Desktop deschide Salvează ca; browserul folosește fluxul său de descărcare. Anularea nu schimbă calibrarea. |
-| **Șterge profilul selectat** | Elimină profilul salvat. Exportă mai întâi o copie de siguranță dacă este necesar. |
+| **Exportă ca fișier .kfil**                     | Exportă setul curent. Desktop deschide Salvează ca; browserul folosește fluxul său de descărcare. Anularea nu schimbă calibrarea. |
+| **Șterge profilul**          | Elimină profilul salvat. Exportă mai întâi o copie de siguranță dacă este necesar. |
 
 Datele de aspect aparțin unei configurații exacte de filamente. Cât timp profilul selectat are editări nesalvate, datele sale de aspect nu sunt transmise către colorarea automată. Exportarea editărilor creează un profil denumit separat, fără date de aspect incompatibile din vechiul set. Calibrarea HD activă pentru fiecare filament este separată de datele matricelor și probelor la nivel de profil. Consultă [compatibilitatea profilurilor și gestionarea importului](settings-and-controls#filament-profile-files).
 
@@ -103,7 +103,7 @@ Folosește **Previzualizare** pentru a inspecta:
 
 - **La risc:** chihlimbariul marchează regiuni înguste de culoare sursă lângă culori mai late; rozul marchează regiuni înguste fără vecin mai lat. Ceilalți pixeli sunt estompați. Sunt avertismente, nu predicții că detaliul nu se poate imprima.
 - **Rezultat:** pixelii primiți de colorarea automată după curățarea opțională. Nu este o previzualizare de slicer sau o garanție a imprimabilității.
-- **Semnalați / eligibili / omiși:** proporția cu avertisment de lățime, pixelii care respectă regulile punctelor izolate și numărul efectiv înlocuit. **Pixeli semnalați păstrați** numără explicit avertismentele care nu schimbă imaginea.
+- **Prea subțiri / eligibili / omiși:** partea din imagine care rămâne peste tot mai îngustă decât lățimea liniei, pixelii care respectă regulile punctelor izolate și numărul efectiv înlocuit. **Pixeli semnalați păstrați** numără explicit avertismentele care nu schimbă imaginea.
 
 Când sunt omise culori de puncte eligibile, colorarea automată folosește imaginea curățată pentru a număra culorile țintă și a planifica stiva. Eliminarea unei culori țintă întregi poate schimba alegerile de potrivire în alte părți, deci inspectează rezultatul regenerat. Un procent nenul de avertismente cu **0 pixeli omiși** înseamnă că curățarea a păstrat toate detaliile sursă.
 

@@ -114,6 +114,12 @@ export async function importFilamentProfile(
     await expect(page.getByText(/1 imported|1 overwritten/)).toBeVisible(options);
 }
 
+/** Chooses an action of the ⋯ menu beside the Auto-paint profile. */
+export async function chooseProfileAction(page: Page, name: string): Promise<void> {
+    await page.getByTestId('autopaint-profile-menu').click();
+    await page.getByRole('menuitem', { name, exact: true }).click();
+}
+
 interface EncodedDigestsWindow {
     encodedDigests: Promise<string>[];
 }

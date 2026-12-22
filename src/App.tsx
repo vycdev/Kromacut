@@ -117,6 +117,9 @@ import { SlicerChooserDialog } from './components/SlicerChooserDialog';
 import { UpdateChecker } from './components/UpdateChecker';
 import { StarPrompt } from './components/StarPrompt';
 import { AppNotificationCard } from './components/AppNotificationCard';
+import { DownloadNote, type DownloadNoteContent } from './components/DownloadNote';
+import { downloadSteps } from './lib/downloadSteps';
+import { cn } from './lib/utils';
 import { useNotificationPreference } from './hooks/useAppNotifications';
 import { claimStarPrompt } from './lib/starPrompt';
 import ProgressOverlay from './components/ProgressOverlay';
@@ -183,9 +186,6 @@ function App(): React.ReactElement | null {
     const [printing, setPrinting] = useState(false);
     const [starPromptOpen, setStarPromptOpen] = useState(false);
     const notifications = useNotificationPreference();
-    const handleModelExported = useCallback(() => {
-        if (claimStarPrompt()) setStarPromptOpen(true);
-    }, []);
 
     useEffect(() => {
         return subscribeToMultiPlateEnabled((enabled) => {
@@ -619,6 +619,29 @@ function App(): React.ReactElement | null {
     const builtRegionStackPlan = builtModelSettings.regionStackPlan;
     // What the built model's filler does, reported by the preview when it builds.
     const [builtFillerSummary, setBuiltFillerSummary] = useState<FillerSummary | null>(null);
+    // The note after a 3MF download describes the built model, so another build closes it.
+    const [downloadNote, setDownloadNote] = useState<DownloadNoteContent | null>(null);
+    useEffect(() => setDownloadNote(null), [builtThreeDState]);
+    const handleModelExported = useCallback(
+        (downloaded3mf: string | null) => {
+            if (claimStarPrompt()) setStarPromptOpen(true);
+            if (downloaded3mf === null) return;
+            setDownloadNote({
+                // The desktop save dialog gives a full path.
+                fileName: downloaded3mf.split(/[\\/]/).pop() || downloaded3mf,
+                steps: downloadSteps(builtModelState, builtFillerSummary),
+            });
+        },
+        [builtModelState, builtFillerSummary]
+    );
+    const [instructionsRequest, setInstructionsRequest] = useState(0);
+    const showInstructions = useCallback(() => {
+        setDownloadNote(null);
+        // The settings that hold them are hidden in full screen, and behind Results on phones.
+        setModelFullScreen(false);
+        if (phone) setPreviewView('model');
+        setInstructionsRequest((n) => n + 1);
+    }, [phone]);
     // A rebuild, or a build that fails, must not keep the last build's numbers.
     const handleBuildStarted = useCallback(() => {
         setBuiltFillerSummary(null);
@@ -1162,6 +1185,7 @@ function App(): React.ReactElement | null {
         onModelExported: handleModelExported,
         onSwatchRemapBusyChange: setSwatchRemapping,
     });
+    const downloadNoteShown = downloadNote !== null && mode === '3d' && !docsOpen;
     const slicerChoice = useSlicerChoice(onOpenInSlicer);
     useExportFocus(exportingSTL, exportOverlayRef, downloadMenuButtonRef);
 
@@ -1570,6 +1594,7 @@ function App(): React.ReactElement | null {
                                             }
                                             onDownload3mf={onExport3MF}
                                             exporting={exportingSTL}
+                                            instructionsRequest={instructionsRequest}
                                         />
                                     </div>
                                 )}
@@ -1926,9 +1951,20 @@ function App(): React.ReactElement | null {
                     />
                 )}
                 {/* Bottom-right notices stack instead of covering each other. */}
-                <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex max-h-dvh flex-col items-end gap-3 overflow-y-auto overscroll-contain p-4 sm:left-auto [&>*]:shrink-0">
+                <div
+                    className={cn(
+                        'pointer-events-none fixed inset-x-0 bottom-0 z-50 flex max-h-dvh flex-col items-end gap-3 overflow-y-auto overscroll-contain p-4 sm:left-auto [&>*]:shrink-0',
+                        // Clear of the 3D pane's Layer preview and fit button.
+                        downloadNoteShown && 'sm:pb-28'
+                    )}
+                >
                     {notifications.enabled && !docsOpen && <AppNotificationCard />}
                     {starPromptOpen && <StarPrompt onClose={() => setStarPromptOpen(false)} />}
+                    <DownloadNote
+                        note={downloadNoteShown ? downloadNote : null}
+                        onClose={() => setDownloadNote(null)}
+                        onShowInstructions={showInstructions}
+                    />
                     {/* Update checker for Tauri desktop app */}
                     <UpdateChecker />
                 </div>

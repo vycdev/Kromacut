@@ -47,8 +47,11 @@ interface UseAppHandlersParams {
         onProgress?: (p: number) => void,
         onZipProgress?: (progress: { percent: number; currentFile?: string | null }) => void
     ) => Promise<Blob>;
-    /** Called after a model export reaches its destination (not when a save is cancelled). */
-    onModelExported?: () => void;
+    /**
+     * Called after a model export reaches its destination (not when a save is cancelled), with
+     * the saved file's name or path for a 3MF download.
+     */
+    onModelExported?: (downloaded3mf: string | null) => void;
     /** A swatch merge or recolor is being encoded; another must wait until it lands. */
     onSwatchRemapBusyChange?: (busy: boolean) => void;
 }
@@ -118,6 +121,8 @@ function compressionStepLabel(percent: number): MessageCode {
 
 /** Where a finished 3MF goes: a saved file, or the desktop's default 3MF app. */
 interface ThreeMFDestination {
+    /** Saves a file, rather than handing the model to a slicer. */
+    download?: boolean;
     stepLabel: MessageCode;
     /** Resolves to null when the user cancels, such as closing the desktop save dialog. */
     deliver: (blob: Blob, fileName: string) => Promise<string | null>;
@@ -252,7 +257,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
             setExportProgress(0);
             const overlayStartedAt = performance.now();
             let delivering = false;
-            let exported = false;
+            let savedAs: string | null = null;
             try {
                 await waitForOverlayPaint();
                 let blob: Blob;
@@ -290,14 +295,13 @@ export function useAppHandlers(params: UseAppHandlersParams) {
                 );
                 setExportProgress(1);
                 delivering = true;
-                const saved = stl
+                savedAs = stl
                     ? await saveBlobToFile(blob, {
                           defaultFileName: exportFileName('stl'),
                           extension: 'stl',
                           filterName: messageCode('messages:files.stl'),
                       })
                     : await destination.deliver(blob, exportFileName('3mf'));
-                exported = saved !== null;
             } catch (err) {
                 if (stl) {
                     console.warn('STL export failed', err);
@@ -319,7 +323,8 @@ export function useAppHandlers(params: UseAppHandlersParams) {
                 setExportingSTL(false);
                 scheduleExportReset();
             }
-            if (exported) onModelExported?.();
+            if (savedAs === null) return;
+            onModelExported?.(!stl && destination.download ? savedAs : null);
         },
         [
             exportingSTL,
@@ -340,6 +345,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
     const onExport3MF = useCallback(
         () =>
             runModelExport({
+                download: true,
                 stepLabel: messageCode('messages:progress.save3mf'),
                 deliver: (blob, fileName) =>
                     saveBlobToFile(blob, {

@@ -36,14 +36,14 @@ Una riga di filamento descrive una bobina reale, non un colore desiderato dell�
 | Converti da TD… | Nel menu del chip di stato, converte un TD convenzionale per retroilluminazione/litofanie in HD usando circa TD × 0,1 | Inserisci qui un TD convenzionale, non nel campo HD. Il valore convertito è una stima e sostituisce la calibrazione a cuneo. |
 | Aggiungi filamento / Rimuovi filamento | Aggiunge o rimuove una bobina dall’insieme di lavoro | Possono cambiare i colori fisici disponibili e la compatibilità dei dati. |
 
-Usa la barra dei profili sotto **Filamenti** per conservare un insieme con nome e senza modifiche prima di registrare dati sull’aspetto:
+Usa il menu dei profili, **Salva** e il menu **⋯** sotto **Filamenti** per conservare un insieme con nome e senza modifiche prima di registrare dati sull’aspetto:
 
 - **Menu a discesa dei profili:** carica un insieme salvato nei filamenti di lavoro. Caricare un altro insieme sostituisce l’elenco di lavoro attuale, quindi salva prima le modifiche che vuoi conservare.
-- **Salva profilo selezionato:** sovrascrive il suo elenco di filamenti con i valori di lavoro. Le registrazioni esistenti di prove e matrici vengono conservate, ma quelle incompatibili non si applicano più all’insieme modificato.
+- **Salva:** sovrascrive il suo elenco di filamenti con i valori di lavoro. Le registrazioni esistenti di prove e matrici vengono conservate, ma quelle incompatibili non si applicano più all’insieme modificato.
 - **Salva come nuovo profilo:** crea un insieme separato di filamenti con nome. Copia le righe dei filamenti e le loro misure a cuneo, non la cronologia di prove e matrici del vecchio profilo.
 - **Rinomina:** cambia l’etichetta del profilo senza modificarne le misure.
 - **Importa:** carica file di filamenti. **Esporta** crea una copia di sicurezza di un profilo con nome e senza modifiche, comprese le valutazioni delle prove e le misure delle matrici, in formato `.kfil`. L’esportazione desktop apre Salva con nome; quella web segue il comportamento di download del browser.
-- **Elimina profilo selezionato:** rimuove il profilo salvato e i suoi dati. Esporta prima una copia di sicurezza se potresti averne ancora bisogno.
+- **Elimina profilo:** rimuove il profilo salvato e i suoi dati. Esporta prima una copia di sicurezza se potresti averne ancora bisogno.
 
 L’indicatore **modifiche non salvate** significa che l’insieme di lavoro differisce dal profilo selezionato. Salvalo o sovrascrivilo prima di creare una matrice o registrare i risultati di una prova. Esportare con modifiche non salvate crea un profilo di “modifiche non salvate” senza la precedente cronologia dell’aspetto: non è una copia completa di quella cronologia. Consulta [formati dei file dei profili e gestione delle importazioni](settings-and-controls#filament-profile-files).
 

@@ -60,12 +60,12 @@ Panoul **Instrucțiuni de imprimare** oferă:
 
 - Recomandări pentru numărul de pereți, umplere, înălțimea stratului și a primului strat.
 - **Începe cu culoarea**.
-- **Plan de schimbare a culorilor**, cu numere de strat și înălțimi aproximative.
+- **Plan de schimbare a culorilor**, cu numere de strat și înălțimi aproximative. După generare, bifează fiecare schimbare în timp ce imprimi; bifele dispar când se schimbă planul.
 - Un buton **Copiază** pentru întregul plan în text simplu.
 - O casetă **Strat de bază** care numește filamentul bazei, când colorarea automată folosește un [strat de bază](auto-paint#base-layer).
 - O casetă **Filament ascuns** care numește filamentul ascuns, când colorarea automată folosește un [filament ascuns](auto-paint#filler-for-hidden-material). În colorarea plană și cu stive pe regiune, obiectul său 3MF se numește Filler sau împarte un obiect cu un filament vizibil de același fel. Cu secvența comună de schimbări nu există casetă: planul de schimbări include filamentul ascuns.
 
-Folosește planul copiat lângă previzualizarea slicerului. Numerele straturilor depind de **Înălțimea stratului** și **Primul strat**, așa că păstrează aceste valori consecvente.
+Folosește planul copiat lângă previzualizarea slicerului. Numerele straturilor depind de **Înălțimea stratului** și **Primul strat**, așa că păstrează aceste valori consecvente. După descărcarea unui 3MF, o notă scurtă enumeră primii pași, iar **Vezi instrucțiunile** deschide acest panou.
 
 ![Un prim strat de 0,10 mm urmat de straturi de 0,04 mm. O schimbare înainte de stratul 4 se află la limita de material de 0,18 mm, iar stratul nou se termină la 0,22 mm.](41_swap_layers.svg)
 

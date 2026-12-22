@@ -36,14 +36,14 @@ Une ligne de filament décrit une vraie bobine, pas une couleur d’image souhai
 | Convertir depuis TD… | Dans le menu de la pastille d’état, convertit une TD conventionnelle de rétroéclairage/lithophanie en HD avec environ TD × 0,1 | Saisissez la TD ici, pas dans le champ HD. La valeur convertie est une estimation et remplace l’étalonnage d’éprouvette. |
 | Ajouter un filament / Retirer le filament | Ajoute ou retire une bobine du jeu de travail | Les couleurs physiques disponibles et la compatibilité des observations peuvent changer. |
 
-Utilisez la barre des profils sous **Filaments** pour conserver un jeu nommé et inchangé avant d’enregistrer des observations d’apparence :
+Utilisez le menu des profils, **Enregistrer** et le menu **⋯** sous **Filaments** pour conserver un jeu nommé et inchangé avant d’enregistrer des observations d’apparence :
 
 - **Liste des profils :** charge un jeu enregistré dans les filaments de travail. Charger un autre jeu remplace la liste actuelle ; sauvegardez d’abord les modifications à conserver.
-- **Enregistrer le profil sélectionné :** remplace sa liste de filaments par les valeurs de travail. Les épreuves et matrices existantes sont conservées, mais les enregistrements incompatibles ne s’appliquent plus au jeu modifié.
+- **Enregistrer :** remplace sa liste de filaments par les valeurs de travail. Les épreuves et matrices existantes sont conservées, mais les enregistrements incompatibles ne s’appliquent plus au jeu modifié.
 - **Enregistrer comme nouveau profil :** crée un jeu nommé distinct. Copie les lignes de filaments et leurs mesures d’éprouvette, pas l’historique d’épreuves et de matrices de l’ancien profil.
 - **Renommer :** change l’étiquette du profil sans modifier ses mesures.
 - **Importer :** charge des fichiers de filaments. **Exporter** sauvegarde en `.kfil` un profil nommé sans modifications en attente, y compris ses évaluations d’épreuve et mesures de matrice. Sur ordinateur, ouvre Enregistrer sous ; sur le web, suit le téléchargement du navigateur.
-- **Supprimer le profil sélectionné :** retire le profil enregistré et ses observations. Exportez une sauvegarde d’abord si vous pourriez en avoir besoin.
+- **Supprimer le profil :** retire le profil enregistré et ses observations. Exportez une sauvegarde d’abord si vous pourriez en avoir besoin.
 
 L’indicateur **modifications non enregistrées** signifie que le jeu de travail diffère du profil sélectionné. Enregistrez ou remplacez-le avant de créer une matrice ou de consigner des résultats d’épreuve. Exporter dans cet état crée un profil « modifications non enregistrées » sans l’ancien historique d’apparence ; ce n’est pas une sauvegarde complète de cet historique. Consultez [Formats des profils et gestion des imports](settings-and-controls#filament-profile-files).
 

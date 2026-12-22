@@ -102,7 +102,7 @@ Use paletas personalizadas para corresponder a filamentos conhecidos ou a uma co
 
 Os perfis são conjuntos nomeados que pode guardar, carregar, importar e exportar. Usam `.kfil` e guardam cores, nomes, HD, calibração, provas e avaliações, e planos limitados de matrizes e cores medidas quando disponíveis. Antigos `.kapp` continuam importáveis. Perfis antigos guardavam valores não calibrados na escala TD convencional; são convertidos automaticamente (×0,1) ao carregar/importar.
 
-Use o **ícone de carregamento** na barra de perfis e escolha **De um ficheiro…** para importar um ficheiro, ou **Perfis da comunidade…** para [transferir um perfil partilhado](community-profiles). Um ficheiro antigo com o mesmo ID sem aparência entra como cópia renomeada em vez de apagar evidências novas; uma falha de armazenamento mantém a lista e mostra erro. Use o **ícone de transferência** para exportar o conjunto atual. A extensão predefinida é `.kfil`. Com edições por guardar, a exportação cria um perfil de «edições por guardar» sem evidências ligadas às identidades antigas.
+Abra o menu **⋯** ao lado do perfil e escolha **De um ficheiro…** para importar um ficheiro, ou **Perfis da comunidade…** para [transferir um perfil partilhado](community-profiles). Um ficheiro antigo com o mesmo ID sem aparência entra como cópia renomeada em vez de apagar evidências novas; uma falha de armazenamento mantém a lista e mostra erro. Use **Exportar como ficheiro .kfil** no mesmo menu para exportar o conjunto atual. A extensão predefinida é `.kfil`. Com edições por guardar, a exportação cria um perfil de «edições por guardar» sem evidências ligadas às identidades antigas.
 
 ### Formatos de importação suportados
 
@@ -125,7 +125,7 @@ Após cada importação aparece um resumo de importados, substituídos, ignorado
 
 ### Importar do HueForge
 
-Bibliotecas de bobinas HueForge (`.csv` ou `.tsv`) são importáveis diretamente. Use **Export Spools** no HueForge para guardar CSV e depois clique no ícone de carregamento na barra de perfis, escolha **De um ficheiro…** e selecione o ficheiro. O delimitador (vírgula ou tabulação) é detetado no cabeçalho. Cada bobina torna-se `<Brand>-<Color Name>-<Hex>`, por exemplo `Inland Basic-Light Brown-#BF9C81`. UUID HueForge mantém-se como ID para evitar duplicados ao reimportar. As TD são entradas convencionais de retroiluminação/litofania e convertem-se em HD frontal.
+Bibliotecas de bobinas HueForge (`.csv` ou `.tsv`) são importáveis diretamente. Use **Export Spools** no HueForge para guardar CSV e depois abra o menu **⋯** ao lado do perfil, escolha **De um ficheiro…** e selecione o ficheiro. O delimitador (vírgula ou tabulação) é detetado no cabeçalho. Cada bobina torna-se `<Brand>-<Color Name>-<Hex>`, por exemplo `Inland Basic-Light Brown-#BF9C81`. UUID HueForge mantém-se como ID para evitar duplicados ao reimportar. As TD são entradas convencionais de retroiluminação/litofania e convertem-se em HD frontal.
 
 ## Avisos de atualização no ambiente de trabalho
 

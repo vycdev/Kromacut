@@ -118,6 +118,8 @@ test('@smoke isolated-speck cleanup reports real removals separately from preser
     expected.splice(offset, 4, 255, 255, 255, 255);
     expect(after).toEqual(expected);
     await omission.click();
-    await expect(page.getByTestId('printable-detail-summary')).toContainText('cleanup off');
+    await expect(page.getByTestId('printable-detail-summary')).toHaveText(
+        /^Printable detail: \d+(\.\d)?% may be too thin to print$/
+    );
     expect(await resultPixels(page)).toEqual(before);
 });

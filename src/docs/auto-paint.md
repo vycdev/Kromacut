@@ -40,17 +40,17 @@ Measured channel behavior affects both predicted color and transition thickness.
 
 ## Filament profiles
 
-Loading a saved profile replaces the working filament set. **Unsaved changes** means the current set differs from the selected profile.
+Loading a saved profile replaces the working filament set. **Unsaved changes** means the current set differs from the selected profile. **Save** sits beside the profile menu; the **⋯** button holds the other actions.
 
 | Action                                     | Result                                                                                                                           |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Save changes to current profile**        | Overwrite the selected profile with the current set. Disabled when unchanged or no profile is selected.                          |
+| **Save**                                   | Overwrite the selected profile with the current set. Disabled when unchanged. With no profile selected, it asks for a name and saves a new one. |
 | **Save as new profile**                    | Enter a nonempty name to save the current set as a separate profile.                                                             |
-| **Rename selected profile**                | Change its label without changing filaments. Unavailable without a selected profile.                                             |
+| **Rename profile**                         | Change its label without changing filaments. Unavailable without a selected profile.                                             |
 | **Import → From file…**                    | Read native `.kfil`, legacy `.kapp`, JSON, or supported HueForge spool CSV/TSV.                                                  |
 | **Import → Community profiles…**           | Download a profile shared by other users. See [Community profiles](#community-profiles).                                         |
-| **Export current filaments as .kfil file** | Export the current set. Desktop opens Save As; browser uses its download flow. Cancelling does not change calibration.           |
-| **Delete selected profile**                | Remove the saved profile. Export a backup first if needed.                                                                       |
+| **Export as .kfil file**                   | Export the current set. Desktop opens Save As; browser uses its download flow. Cancelling does not change calibration.           |
+| **Delete profile**                         | Remove the saved profile. Export a backup first if needed.                                                                       |
 
 Appearance evidence belongs to an exact filament setup. While a selected profile has unsaved edits, its saved appearance evidence is not passed into Auto-paint. Exporting those edits creates a separately named profile without incompatible appearance evidence from the old set. Active per-filament HD calibration is separate from profile-level matrix and proof evidence. See [profile compatibility and import handling](settings-and-controls#filament-profile-files).
 
@@ -103,7 +103,7 @@ Use **Preview** to inspect:
 
 - **At risk:** amber marks thin source-color regions near wider colors; pink marks thin regions without a wider neighbor. Other pixels are dimmed. These are warnings, not a prediction that the detail cannot print.
 - **Result:** the pixels Auto-paint receives after the optional cleanup. This is not a slicer preview or a printability guarantee.
-- **Flagged / eligible / omitted:** the width-warning fraction, pixels meeting the isolated-speck rules, and the actual number replaced. **Flagged pixels kept** explicitly counts warnings that do not change the image.
+- **Too thin / eligible / omitted:** the share of the image in areas nowhere as wide as the line width, after any cleanup, pixels meeting the isolated-speck rules, and the actual number replaced. **Flagged pixels kept** explicitly counts warnings that do not change the image.
 
 When eligible speck colors are omitted, Auto-paint uses the cleaned image to count target colors and plan the stack. Removing an entire target color can change matching choices elsewhere, so inspect the rebuilt result. A nonzero warning percentage with **0 pixels omitted** means cleanup has kept all source detail.
 

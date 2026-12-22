@@ -40,17 +40,17 @@ El comportamiento medido por canal afecta tanto al color previsto como al grosor
 
 ## Perfiles de filamentos
 
-Cargar un perfil sustituye el conjunto de trabajo. **Cambios sin guardar** significa que el conjunto actual difiere del perfil elegido.
+Cargar un perfil sustituye el conjunto de trabajo. **Cambios sin guardar** significa que el conjunto actual difiere del perfil elegido. **Guardar** está junto al menú de perfiles; el botón **⋯** contiene las demás acciones.
 
 | Acción | Resultado |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Guardar cambios en el perfil actual** | Sobrescribe el perfil seleccionado con el conjunto actual. Desactivado si no hay cambios o perfil seleccionado. |
+| **Guardar**                             | Sobrescribe el perfil seleccionado con el conjunto actual. Desactivado si no hay cambios. Sin perfil seleccionado, pide un nombre y guarda uno nuevo. |
 | **Guardar como nuevo perfil** | Escribe un nombre no vacío para guardar el conjunto actual como perfil aparte. |
-| **Renombrar perfil seleccionado** | Cambia su etiqueta sin cambiar filamentos. No disponible sin selección. |
+| **Renombrar perfil**              | Cambia su etiqueta sin cambiar filamentos. No disponible sin selección. |
 | **Importar → Desde archivo…** | Lee `.kfil`, `.kapp` antiguo, JSON o CSV/TSV de bobinas HueForge compatibles. |
 | **Importar → Perfiles de la comunidad…** | Descarga un perfil compartido por otros usuarios. Consulta [Perfiles de la comunidad](#community-profiles). |
-| **Exportar filamentos actuales como .kfil** | Exporta el conjunto actual. Escritorio abre Guardar como; navegador usa su descarga. Cancelar no cambia calibración. |
-| **Eliminar perfil seleccionado** | Quita el perfil guardado. Exporta antes una copia si la necesitas. |
+| **Exportar como archivo .kfil**             | Exporta el conjunto actual. Escritorio abre Guardar como; navegador usa su descarga. Cancelar no cambia calibración. |
+| **Eliminar perfil**              | Quita el perfil guardado. Exporta antes una copia si la necesitas. |
 
 La evidencia de apariencia pertenece a una configuración exacta. Mientras el perfil seleccionado tenga cambios sin guardar, su evidencia guardada no se pasa a pintura automática. Exportarlos crea otro perfil nombrado sin evidencia incompatible del conjunto antiguo. La calibración HD activa por filamento es distinta de las pruebas y matrices del perfil. Consulta [Compatibilidad de perfiles e importación](settings-and-controls#filament-profile-files).
 
@@ -103,7 +103,7 @@ Usa **Vista previa** para revisar:
 
 - **En riesgo:** ámbar señala regiones finas junto a colores más amplios; rosa, regiones finas sin vecino mayor. Los demás píxeles se atenúan. Son avisos, no predicciones de imposibilidad de impresión.
 - **Resultado:** los píxeles que recibe pintura automática tras la limpieza opcional. No es vista del laminador ni garantía de imprimibilidad.
-- **Señalados / aptos / omitidos:** fracción de avisos, píxeles que cumplen las reglas y número realmente reemplazado. **Píxeles señalados conservados** cuenta explícitamente los avisos que no cambian la imagen.
+- **Demasiado finos / aptos / omitidos:** parte de la imagen que sigue siendo más estrecha que el ancho de línea en todos sus puntos, píxeles que cumplen las reglas y número realmente reemplazado. **Píxeles señalados conservados** cuenta explícitamente los avisos que no cambian la imagen.
 
 Al omitir colores aptos, la imagen limpia se usa para contar objetivos y planificar el apilamiento. Quitar un color completo puede cambiar elecciones en otros lugares, así que revisa el resultado regenerado. Un porcentaje de aviso no nulo con **0 píxeles omitidos** significa que se ha conservado todo el detalle.
 

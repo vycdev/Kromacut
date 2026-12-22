@@ -101,6 +101,8 @@ interface ThreeDControlsProps {
     onDownload3mf?: () => void;
     /** An export is already running. */
     exporting?: boolean;
+    /** Changes when Print Instructions should open and scroll into view. */
+    instructionsRequest?: number;
 }
 
 /** Auto-paint state the right pane needs for its 3D model / Results switch. */
@@ -142,6 +144,7 @@ export default function ThreeDControls({
     modelReady = false,
     onDownload3mf,
     exporting = false,
+    instructionsRequest = 0,
 }: ThreeDControlsProps) {
     const { t } = useTranslation('printing');
     // --- Build settings, owned by the store App provides ---
@@ -500,6 +503,25 @@ export default function ThreeDControls({
 
     // --- Swap Plan ---
     const { swapPlan, multiHeadPlan, copied, copyToClipboard } = useSwapPlan(instructionSettings);
+
+    // The built plan and the model it prints. Rebuilding the same model keeps the ticks.
+    const builtPlanKey = useMemo(
+        () =>
+            builtState
+                ? JSON.stringify([
+                      swapPlan,
+                      { ...builtState.requestedSettings, filaments: undefined },
+                      builtState.layerHeight,
+                      builtState.pixelSize,
+                      builtState.colorOrder,
+                      builtState.colorSliceHeights,
+                      builtState.filteredSwatches.map(({ hex, count }) => [hex, count]),
+                      builtState.printableFeaturePixels?.fingerprint,
+                      builtState.autoPaintResult?.finalStack?.fingerprint,
+                  ])
+                : undefined,
+        [builtState, swapPlan]
+    );
 
     // --- Apply handler ---
     const handleApply = useCallback(async () => {
@@ -995,7 +1017,8 @@ export default function ThreeDControls({
 
             {/* Printing Parameters Card */}
             <PrintSettingsCard
-                modelSizeEstimate={modelSizeEstimate}
+                // The 3D view shows the size of a built model.
+                modelSizeEstimate={builtState ? null : modelSizeEstimate}
                 onReset={handleResetPrintSettings}
             />
 
@@ -1143,6 +1166,8 @@ export default function ThreeDControls({
                     }
                     filler={instructionFiller}
                     baseLayer={instructionBaseLayer}
+                    builtPlanKey={builtPlanKey}
+                    openRequest={instructionsRequest}
                 />
             ) : (
                 <CollapsibleCard
