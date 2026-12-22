@@ -517,6 +517,12 @@
             "unknown": "不明"
         },
         "detailsHint": "色の分離、外観モデル、信頼度の要因、最適化",
+        "aboutCalibration": "フィラメントの遮蔽距離がどれだけ正確にわかっているか。",
+        "aboutCoverage": "フィラメントが画像の色にどこまで近づけるか。",
+        "aboutCompression": "100%は、高さの上限で何も削られないことを示します。",
+        "aboutAlgorithm": "フィラメントの順序をどのように探索したか。",
+        "aboutIterations": "探索にかかったステップ数。",
+        "detailsGuide": "自動ペイントのガイドで詳しく見る",
         "turnOn": "オンにする",
         "turnOnEnhanced": "高度な色合わせをオンにする",
         "colorsHintShort": "目標 · 予測 · 誤差",

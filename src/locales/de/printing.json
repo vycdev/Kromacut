@@ -521,6 +521,12 @@
       "unknown": "Unbekannt"
     },
     "detailsHint": "Farbtrennung, Erscheinungsmodell, Zuverlässigkeitsfaktoren, Optimierung",
+    "aboutCalibration": "Wie genau die Deckdistanz deiner Filamente bekannt ist.",
+    "aboutCoverage": "Wie nah deine Filamente an die Farben des Bildes herankommen.",
+    "aboutCompression": "100 % heißt, die Höhengrenze schneidet nichts ab.",
+    "aboutAlgorithm": "Wie die Reihenfolge der Filamente gesucht wurde.",
+    "aboutIterations": "Wie viele Schritte die Suche brauchte.",
+    "detailsGuide": "Mehr in der Anleitung zur Autofärbung",
     "turnOn": "Einschalten",
     "turnOnEnhanced": "Verbesserte Farbabstimmung einschalten",
     "colorsHintShort": "Ziel · Vorhersage · Abweichung",
