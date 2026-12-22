@@ -674,6 +674,7 @@
         "title": "键盘快捷键",
         "paste": "粘贴图像",
         "fit": "适合视图",
+        "actualSize": "缩放到 100%",
         "pickColor": "拾取颜色",
         "toolSize": "工具大小"
     }

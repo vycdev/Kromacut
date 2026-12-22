@@ -264,6 +264,19 @@ test('@smoke single-key shortcuts pick tools, and stay quiet while typing and in
     await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
     await page.keyboard.press('0');
     await expect(page.getByTestId('canvas-zoom-fit')).toBeDisabled();
+    const zoomed = async () =>
+        Number.parseFloat(await page.getByTestId('canvas-zoom-value').innerText());
+    const fitted = await zoomed();
+    await page.keyboard.press('+');
+    await expect.poll(zoomed).toBeCloseTo(fitted * 1.25, -1);
+    // The same key without Shift, on layouts that share it with =.
+    await page.keyboard.press('=');
+    await page.keyboard.press('-');
+    await expect.poll(zoomed).toBeCloseTo(fitted * 1.25, -1);
+    await page.keyboard.press('1');
+    await expect.poll(zoomed).toBe(100);
+    await page.keyboard.press('0');
+    await expect.poll(zoomed).toBe(fitted);
 
     // The list opens with ?, and the keys in it do nothing behind it.
     await page.keyboard.press('?');

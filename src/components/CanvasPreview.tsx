@@ -1797,6 +1797,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
 
         useImperativeHandle(ref, () => ({
             fitView,
+            zoomBy: zoomFromCenter,
+            zoomTo: zoomToScale,
             redraw: () => drawToCanvas(),
             redrawAsync: async (): Promise<void> => {
                 drawToCanvas();
