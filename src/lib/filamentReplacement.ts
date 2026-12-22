@@ -15,7 +15,7 @@ import {
 import { randomUuid } from './uuid.ts';
 
 /** Up to this color difference a replacement reads as the same color family at a glance. */
-export const CLOSE_REPLACEMENT_DELTA_E = 6;
+const CLOSE_REPLACEMENT_DELTA_E = 6;
 /** One doubling of the hiding distance ranks like this much color difference. */
 const DELTA_E_PER_HD_DOUBLING = 3;
 
