@@ -358,7 +358,12 @@ test('unusable saved settings are left out one by one', () => {
             process: { name: 'Q', values: { huge: 'x'.repeat(300_000), z_small: '1' } },
             filament: {
                 name: 'F',
-                values: { filament_colour: '#123456', fan: ['1', '2'], nozzle_temperature: '213' },
+                values: {
+                    filament_colour: '#123456',
+                    fan: ['1', '2'],
+                    nozzle_diameter: '5',
+                    nozzle_temperature: '213',
+                },
             },
             nozzles: [0.4],
         },

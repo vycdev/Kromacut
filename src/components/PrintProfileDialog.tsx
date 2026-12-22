@@ -160,8 +160,7 @@ export function PrintProfileDialog({
         try {
             const project = await readSlicerProject(file);
             // A printer with different nozzles has no single size, so an earlier one goes.
-            const next = { ...settings, nozzle: undefined, ...project.settings };
-            setSettings(next);
+            set({ nozzle: undefined, ...project.settings });
             setNumbers((current) => ({ ...current, ...presentNumbers(project.settings) }));
             setName((current) => current.trim() || project.name);
         } catch (failure) {
