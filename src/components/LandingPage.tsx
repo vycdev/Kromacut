@@ -546,46 +546,36 @@ function ShowcaseCard({
 interface CommunityLinksProps {
     children?: React.ReactNode;
     className: string;
-    labelClassName?: string;
     testId?: string;
 }
 
-function CommunityLinks({
-    children,
-    className,
-    labelClassName = 'sr-only',
-    testId,
-}: CommunityLinksProps) {
+function CommunityLinks({ children, className, testId }: CommunityLinksProps) {
     const { t } = useTranslation('public');
     const linkClassName =
-        'inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+        'inline-flex min-h-11 items-center justify-center rounded-md px-3 text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
     const items = [
         {
             href: links.github,
             ariaLabel: t('landing.kromacutOnGitHub'),
             title: 'GitHub',
-            label: 'GitHub',
             icon: <Github aria-hidden="true" className="h-4 w-4" />,
         },
         {
             href: links.discord,
             ariaLabel: t('landing.joinKromacutOnDiscord'),
             title: 'Discord',
-            label: 'Discord',
             icon: <MessageCircle aria-hidden="true" className="h-4 w-4 text-indigo-400" />,
         },
         {
             href: links.reddit,
             ariaLabel: t('landing.rKromacutOnReddit'),
             title: 'Reddit',
-            label: 'Reddit',
             icon: <img src={redditIcon} alt="" className="h-4 w-4 dark:invert" />,
         },
         {
             href: links.patreon,
             ariaLabel: t('landing.supportKromacutOnPatreon'),
-            title: 'Patreon',
-            label: t('landing.support'),
+            title: t('landing.support'),
             icon: <Heart aria-hidden="true" className="h-4 w-4 text-rose-400" />,
         },
     ];
@@ -603,7 +593,6 @@ function CommunityLinks({
                     className={linkClassName}
                 >
                     {item.icon}
-                    <span className={labelClassName}>{item.label}</span>
                 </a>
             ))}
             {children}
@@ -769,7 +758,7 @@ export default function LandingPage() {
                     <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(71,85,105,0.12)_1px,transparent_1px),linear-gradient(to_bottom,rgba(71,85,105,0.12)_1px,transparent_1px)] bg-[size:3rem_3rem] [mask-image:linear-gradient(to_bottom,black,transparent_88%)] dark:bg-[linear-gradient(to_right,rgba(148,163,184,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(148,163,184,0.06)_1px,transparent_1px)]" />
                 </div>
 
-                <header className="mx-auto flex max-w-7xl items-center justify-between gap-2 border-b border-slate-200/80 bg-white/55 px-4 py-3 backdrop-blur-xl max-lg:w-full md:gap-6 md:px-8 md:py-5 lg:px-10 dark:border-transparent dark:bg-transparent">
+                <header className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 border-b border-slate-200/80 bg-white/55 px-4 py-3 backdrop-blur-xl md:gap-6 md:px-8 md:py-5 lg:gap-3 lg:px-10 xl:gap-6 dark:border-transparent dark:bg-transparent">
                     <a
                         href={APP_PATH}
                         aria-label="Kromacut"
@@ -782,7 +771,7 @@ export default function LandingPage() {
                     </a>
                     <nav
                         aria-label={t('landing.mainNavigation')}
-                        className="hidden items-center gap-7 text-sm font-semibold text-muted-foreground lg:flex"
+                        className="hidden items-center text-sm font-semibold whitespace-nowrap text-muted-foreground lg:flex xl:gap-7"
                     >
                         {primaryNavItems.map((item) => (
                             <a
@@ -798,16 +787,16 @@ export default function LandingPage() {
                     </nav>
                     <CommunityLinks
                         testId="landing-community-links"
-                        className="hidden items-center gap-1 lg:flex"
-                        labelClassName="hidden xl:inline"
+                        className="ml-auto hidden shrink-0 items-center lg:flex xl:gap-1"
                     >
+                        <LanguageSetting iconOnly />
                         <ThemePicker themeMode={themeMode} onChange={setTheme} />
                     </CommunityLinks>
                     <a
                         href={APP_PATH}
                         data-testid="landing-open-app"
                         ref={headerActionRef}
-                        className="group inline-flex min-h-11 items-center gap-2 rounded-lg bg-foreground px-3 py-2 text-sm font-bold text-background shadow-lg shadow-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background motion-safe:transition-transform motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 sm:px-4"
+                        className="group inline-flex min-h-11 items-center gap-2 rounded-lg bg-foreground px-3 lg:shrink-0 lg:whitespace-nowrap py-2 text-sm font-bold text-background shadow-lg shadow-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background motion-safe:transition-transform motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 sm:px-4"
                     >
                         {t('landing.openKromacut')}
                         <ExternalArrow />
@@ -825,7 +814,7 @@ export default function LandingPage() {
                         <PopoverContent
                             align="end"
                             aria-label={t('landing.mobileNavigation')}
-                            className="max-h-[var(--radix-popover-content-available-height)] w-64 overflow-y-auto p-2"
+                            className="max-h-[var(--radix-popover-content-available-height)] w-72 overflow-y-auto p-2"
                             onCloseAutoFocus={(event) => {
                                 // Keep focus at the in-page link's destination.
                                 if (document.activeElement?.id === 'workflow')
@@ -853,6 +842,7 @@ export default function LandingPage() {
                                 testId="landing-mobile-community-links"
                                 className="mt-1 flex items-center justify-center gap-1 border-t border-border/50 pt-1"
                             >
+                                <LanguageSetting iconOnly />
                                 <ThemePicker themeMode={themeMode} onChange={setTheme} />
                             </CommunityLinks>
                         </PopoverContent>
