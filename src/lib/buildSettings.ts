@@ -21,6 +21,7 @@ import {
 } from './printSettingsStorage.ts';
 import { normalizeFillerFilamentId } from './fillerFilament.ts';
 import { normalizeBaseFilamentId } from './baseLayer.ts';
+import { samePrintProfile } from './printProfile.ts';
 import {
     migrateLegacyFilamentsTd,
     repairDuplicateFilamentIds,
@@ -233,6 +234,7 @@ export const DEFAULT_BUILD_SETTINGS: Readonly<BuildSettings> = Object.freeze({
     multiHeadColorMode: 'luminance',
     fillerFilamentId: null,
     baseFilamentId: null,
+    printProfile: null,
 });
 
 /**
@@ -339,6 +341,7 @@ export function createBuildSettings(
         multiHeadColorMode: saved?.multiHeadColorMode ?? defaults.multiHeadColorMode,
         fillerFilamentId: saved?.fillerFilamentId ?? defaults.fillerFilamentId,
         baseFilamentId: saved?.baseFilamentId ?? defaults.baseFilamentId,
+        printProfile: print?.printProfile ?? saved?.printProfile ?? defaults.printProfile,
     };
 }
 
@@ -347,8 +350,9 @@ export function sameBuildSettings(a: BuildSettings, b: BuildSettings): boolean {
     return BUILD_SETTING_KEYS.every(
         (key) =>
             Object.is(a[key], b[key]) ||
-            // Only the filament list is an object, and it can carry large measurement sets.
-            (key === 'filaments' && JSON.stringify(a.filaments) === JSON.stringify(b.filaments))
+            // The filament list is an object, and it can carry large measurement sets.
+            (key === 'filaments' && JSON.stringify(a.filaments) === JSON.stringify(b.filaments)) ||
+            (key === 'printProfile' && samePrintProfile(a.printProfile, b.printProfile))
     );
 }
 
@@ -460,6 +464,7 @@ export function buildSettingsReducer(
                 pixelSize: DEFAULT_BUILD_SETTINGS.pixelSize,
                 smoothMeshingStrength: DEFAULT_BUILD_SETTINGS.smoothMeshingStrength,
                 ditherLineWidth: DEFAULT_BUILD_SETTINGS.ditherLineWidth,
+                printProfile: DEFAULT_BUILD_SETTINGS.printProfile,
             });
         case 'replace':
             return action.settings;

@@ -10,6 +10,7 @@ import type {
     InstructionBaseLayer,
     InstructionFiller,
     MultiHeadRangeAssignment,
+    PrintProfile,
     SmoothMeshingStrength,
     Swatch,
     ThreeDControlsStateShape,
@@ -18,6 +19,7 @@ import type { AutoPaintResult, TransitionZone } from './autoPaint.ts';
 import { describeBaseLayer } from './baseLayer.ts';
 import { printableFirstLayerHeight } from './colorSliceHeight.ts';
 import type { WindowResult } from './multiHeadAnalysis.ts';
+import { recommendedStrength } from './printProfile.ts';
 import { buildMultiHeadSchedule, type MultiHeadScheduleEvent } from './multiHeadSchedule.ts';
 import {
     buildPrintInstructionsText,
@@ -55,6 +57,8 @@ export interface PrintInstructionSettings {
     filler?: InstructionFiller;
     /** Fixed base layer under the model (#95). */
     baseLayer?: InstructionBaseLayer;
+    /** The chosen print profile (#330). */
+    printProfile?: PrintProfile | null;
 }
 
 /** The 3D panel's settings before anything is built. */
@@ -72,6 +76,7 @@ export interface WorkingInstructionSettings {
     regionStacks: boolean;
     multiHeadMode: boolean;
     smoothMeshingStrength: SmoothMeshingStrength;
+    printProfile?: PrintProfile | null;
 }
 
 /**
@@ -124,6 +129,7 @@ export function printInstructionSettingsFromState(
         baseLayer: autoPaint
             ? describeBaseLayer(state.autoPaintResult?.finalStack, state.filaments)
             : undefined,
+        printProfile: state.printProfile,
     };
 }
 
@@ -141,6 +147,8 @@ export function printInstructionSettings(
         return {
             ...settings,
             smoothMeshingStrength: settings.smoothMeshingStrength ?? working.smoothMeshingStrength,
+            // The 3MF gets the profile in use when it is written, not the build's.
+            printProfile: working.printProfile,
         };
     }
     const autoPaint = working.paintMode === 'autopaint';
@@ -165,6 +173,7 @@ export function printInstructionSettings(
         baseLayer: autoPaint
             ? describeBaseLayer(working.autoPaintResult?.finalStack, working.filaments)
             : undefined,
+        printProfile: working.printProfile,
     };
 }
 
@@ -231,6 +240,7 @@ export function instructionText(
             smoothMeshingStrength: settings.smoothMeshingStrength,
             filler: settings.filler,
             baseLayer: settings.baseLayer,
+            strength: recommendedStrength(settings.printProfile?.settings),
         },
         translator
     );

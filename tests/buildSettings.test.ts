@@ -37,7 +37,7 @@ test('a first start uses the defaults, with the calibration layer height at the 
         0.12
     );
     // The build snapshot lists exactly these settings.
-    assert.equal(BUILD_SETTING_KEYS.length, 31);
+    assert.equal(BUILD_SETTING_KEYS.length, 32);
 });
 
 test('a first start keeps shading, and anything saved before that option keeps its old build (#449)', () => {

@@ -88,6 +88,8 @@ Kromacut recommends:
 - Layer height: the value shown in **Print instructions**
 - First layer height: the value shown in **Print instructions**
 
+A [print profile](3d-mode#print-profiles) writes your own values and your slicer's own presets into the 3MF.
+
 Always inspect the slicer preview before printing. Heights are approximate, and slicers can display layer changes differently depending on first-layer settings.
 
 Keep the export at **100% Z scale** and use a constant layer height matching the model. Changing Z scale or enabling variable layer height moves the physical transitions and invalidates the copied plan. If you need a different layer height, set it in Kromacut and rebuild. Changing XY scale also changes printable detail relative to the nozzle; set the intended size in Kromacut so its line-width check uses that size.

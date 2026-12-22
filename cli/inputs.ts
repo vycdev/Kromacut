@@ -36,9 +36,17 @@ import {
     type AutoPaintRepeatLimit,
     type AutoPaintTransitionOpacity,
     type CustomPalette,
+    type PrintProfile,
     type SmoothMeshingStrength,
     type Swatch,
 } from '../src/types/index.ts';
+import {
+    currentProfileSettings,
+    NEW_PRINT_PROFILE_SETTINGS,
+    parsePrintProfileFile,
+    PRINT_PROFILE_EXTENSION,
+} from '../src/lib/printProfile.ts';
+import { readSlicerProject } from '../src/lib/slicerProjectPresets.ts';
 import type { OptionSpec, ParsedOptions } from './args.ts';
 import type { CommandContext } from './context.ts';
 import { CliError, usage } from './errors.ts';
@@ -311,7 +319,73 @@ export const PRINT_OPTIONS: OptionSpec[] = [
         choices: ['none', 'minimal', 'medium', 'aggressive'],
         description: 'Smooth meshing strength for layer outlines',
     },
+    {
+        name: 'print-profile',
+        type: 'string',
+        value: '<file.kprint|file.3mf|none>',
+        description:
+            "Print profile written into the 3MF: a .kprint file, or a 3MF your slicer saved, to use its printer and process presets. `none` leaves out a project's own profile",
+    },
+    {
+        name: 'print-profile-name',
+        type: 'string',
+        value: '<name>',
+        description: 'Print profile to use when the .kprint file holds several',
+    },
 ];
+
+/** The print profile `--print-profile` names; undefined without the option, null for `none`. */
+export async function loadPrintProfile(
+    context: CommandContext,
+    options: ParsedOptions
+): Promise<PrintProfile | null | undefined> {
+    const spec = options['print-profile'] as string | undefined;
+    const wanted = options['print-profile-name'] as string | undefined;
+    if (spec === undefined) {
+        if (wanted !== undefined) throw usage('--print-profile-name needs --print-profile');
+        return undefined;
+    }
+    if (spec === 'none') return null;
+    const bytes = await context.readBytes(spec);
+    if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
+        try {
+            const { name, settings } = await readSlicerProject(new Blob([bytes]));
+            return { id: 'file', name, settings: { ...NEW_PRINT_PROFILE_SETTINGS, ...settings } };
+        } catch (error) {
+            throw new CliError(
+                'INVALID_INPUT',
+                error instanceof Error && error.message === 'noPreset'
+                    ? `${spec}: this 3MF names no printer and process preset of a slicer`
+                    : `${spec}: not a 3MF project saved by a slicer`
+            );
+        }
+    }
+    let profiles: Omit<PrintProfile, 'id'>[];
+    try {
+        profiles = parsePrintProfileFile(new TextDecoder().decode(bytes));
+    } catch (error) {
+        throw new CliError(
+            'INVALID_INPUT',
+            error instanceof Error && error.message === 'version'
+                ? `${spec}: this print profile was saved by a newer Kromacut`
+                : `${spec}: not a .${PRINT_PROFILE_EXTENSION} print profile or a slicer's 3MF`
+        );
+    }
+    const names = profiles.map(({ name }) => `"${name}"`).join(', ');
+    const matching = wanted === undefined ? profiles : profiles.filter((p) => p.name === wanted);
+    if (matching.length === 0) {
+        throw new CliError(
+            'NOT_FOUND',
+            `${spec} has no print profile "${wanted}"; it has ${names}`
+        );
+    }
+    if (matching.length > 1) {
+        throw usage(
+            `${spec} has ${profiles.length} print profiles; choose one with --print-profile-name (${names})`
+        );
+    }
+    return { id: 'file', ...matching[0] };
+}
 
 export const PROFILE_OPTIONS: OptionSpec[] = [
     {
@@ -478,20 +552,39 @@ function numberOption(options: ParsedOptions, name: string): number | undefined 
     return typeof value === 'number' ? value : undefined;
 }
 
-/** Print settings: defaults, then a project's saved settings, then flags. */
+/** Print settings: defaults, then a project's saved settings, a print profile, then flags. */
 export function resolvePrintSettings(
     options: ParsedOptions,
-    project?: ProjectState
+    project?: ProjectState,
+    /** From `--print-profile`; undefined keeps the project's own. */
+    fileProfile?: PrintProfile | null
 ): HeadlessPrintSettings {
     const base = project?.print ?? DEFAULT_HEADLESS_PRINT_SETTINGS;
+    // A project's print settings already hold its profile's heights, with any later edits.
+    const heights = fileProfile?.settings;
+    const chosen = fileProfile === undefined ? base.printProfile : fileProfile;
     const settings: HeadlessPrintSettings = {
-        layerHeight: numberOption(options, 'layer-height') ?? base.layerHeight,
+        layerHeight:
+            numberOption(options, 'layer-height') ?? heights?.layerHeight ?? base.layerHeight,
         slicerFirstLayerHeight:
-            numberOption(options, 'first-layer-height') ?? base.slicerFirstLayerHeight,
+            numberOption(options, 'first-layer-height') ??
+            heights?.firstLayerHeight ??
+            base.slicerFirstLayerHeight,
         pixelSize: numberOption(options, 'pixel-size') ?? base.pixelSize,
         smoothMeshingStrength:
             (options.smoothing as SmoothMeshingStrength | undefined) ?? base.smoothMeshingStrength,
     };
+    if (chosen) {
+        const ditherLineWidth =
+            numberOption(options, 'line-width') ??
+            heights?.lineWidth ??
+            project?.working3D.ditherLineWidth ??
+            DEFAULT_HEADLESS_AUTO_PAINT.ditherLineWidth;
+        settings.printProfile = {
+            ...chosen,
+            settings: currentProfileSettings(chosen.settings, { ...settings, ditherLineWidth }),
+        };
+    }
     return settings;
 }
 
@@ -510,10 +603,11 @@ function projectMode(project?: ProjectState): AutoPaintMode {
     return working.flatPaint ? 'flat-paint' : 'relief';
 }
 
-/** Auto-paint settings: the 3D panel's defaults, then a project's saved settings, then flags. */
+/** Auto-paint settings: the panel's defaults, a project's saved settings, a print profile, then flags. */
 export function resolveAutoPaintSettings(
     options: ParsedOptions,
-    project?: ProjectState
+    project?: ProjectState,
+    fileProfile?: PrintProfile | null
 ): { settings: HeadlessAutoPaintSettings; mode: AutoPaintMode } {
     const working = project?.working3D ?? {};
     const base: HeadlessAutoPaintSettings = {
@@ -585,7 +679,10 @@ export function resolveAutoPaintSettings(
                 ? (Number(options['transition-opacity']) as AutoPaintTransitionOpacity)
                 : base.transitionOpacity,
         heightDithering,
-        ditherLineWidth: numberOption(options, 'line-width') ?? base.ditherLineWidth,
+        ditherLineWidth:
+            numberOption(options, 'line-width') ??
+            fileProfile?.settings.lineWidth ??
+            base.ditherLineWidth,
         omitAtRiskPixels: flag('omit-at-risk-pixels', base.omitAtRiskPixels),
         flatPaint: mode === 'flat-paint' || mode === 'per-region-flat',
         flatPaintFaceUp: flag('face-up', base.flatPaintFaceUp),
