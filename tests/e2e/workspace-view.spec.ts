@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { storedImageSession } from './helpers/appStorage';
 import { build3DModel } from './helpers/model3d';
 import { uploadRectsPng } from './helpers/testImages';
 import {
@@ -291,6 +292,8 @@ test('@smoke on phones the picture can be dragged taller, and stays so', async (
     await expect(page.getByTestId('workspace-sidebar')).toBeInViewport({ ratio: 1 });
     await handle.press('ArrowUp');
     const set = await top();
+    // The image comes back with the session, once that is saved.
+    await expect.poll(async () => (await storedImageSession(page))?.record ?? null).not.toBeNull();
     await page.reload();
     await expect(page.getByTestId('canvas-zoom')).toBeVisible();
     await expect.poll(top).toBeCloseTo(set, 0);
