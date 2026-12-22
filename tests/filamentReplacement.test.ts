@@ -5,6 +5,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { opaqueSwatches } from '../cli/inputs.ts';
+import {
+    createEmptyAppearanceProfile,
+    fingerprintAppearanceFilaments,
+    serializeAppearanceProfile,
+} from '../src/lib/appearanceProfile.ts';
 import { DEFAULT_BUILD_SETTINGS } from '../src/lib/buildSettings.ts';
 import { filamentKey } from '../src/lib/filamentLibrary.ts';
 import { replaceFilament, replacementOptions } from '../src/lib/filamentReplacement.ts';
@@ -28,6 +33,10 @@ import {
     noteProjectFilaments,
 } from '../src/lib/projectFilaments.ts';
 import type { BuildSettings, Filament } from '../src/types/index.ts';
+import {
+    adaptiveMatrixFilaments,
+    adaptiveStackMatrixFixture,
+} from './helpers/adaptiveStackMatrixFixture.ts';
 import { makeFrontlitCalibration } from './helpers/appearanceFixtures.ts';
 import { testWithStorage } from './helpers/memoryStorage.ts';
 
@@ -126,28 +135,51 @@ test('a replacement that is loaded already is not listed twice', () => {
 });
 
 testWithStorage('a project’s filaments count as missing until the user has them', () => {
-    assert.deepEqual(loadProjectFilaments(), { keys: [], dismissed: true });
+    assert.deepEqual(loadProjectFilaments(), { keys: [], dismissed: [] });
     saveProfilesToStorage([createProfile('Mine', [white])], [black]);
-    noteProjectFilaments([
-        { ...black, id: 'other' },
-        white,
-        scarlet,
-        { ...scarlet, id: 's2' },
-        orange,
-    ]);
+    noteProjectFilaments([{ ...black, id: 'other' }, white, scarlet, { ...scarlet, id: 's2' }]);
+    assert.deepEqual(loadProjectFilaments().keys, [filamentKey(scarlet)]);
+    dismissProjectFilaments([scarlet]);
+
+    // Another tab still works with the first project's filaments, so they stay known.
+    noteProjectFilaments([orange]);
     assert.deepEqual(loadProjectFilaments(), {
         keys: [filamentKey(scarlet), filamentKey(orange)],
-        dismissed: false,
+        dismissed: [filamentKey(scarlet)],
     });
-    dismissProjectFilaments();
-    assert.equal(loadProjectFilaments().dismissed, true);
-    assert.equal(loadProjectFilaments().keys.length, 2);
+    noteProjectFilaments([scarlet]);
+    assert.deepEqual(loadProjectFilaments().dismissed, []);
 
-    saveFilamentLibrary([...loadFilamentLibrary(), scarlet, orange]);
-    noteProjectFilaments([scarlet, orange]);
-    assert.deepEqual(loadProjectFilaments().keys, []);
+    saveFilamentLibrary([...loadFilamentLibrary(), scarlet]);
+    noteProjectFilaments([]);
+    assert.deepEqual(loadProjectFilaments().keys, [filamentKey(orange)]);
     localStorage.setItem('kromacut.autopaint.projectFilaments.v1', '{"keys":7}');
     assert.deepEqual(loadProjectFilaments().keys, []);
+});
+
+test('a plan shaped by a Stack Matrix alone counts as measured', async () => {
+    const image = poster();
+    const settings: BuildSettings = {
+        ...DEFAULT_BUILD_SETTINGS,
+        paintMode: 'autopaint',
+        enhancedColorMatch: true,
+        layerHeight: 0.04,
+        slicerFirstLayerHeight: 0.1,
+        pixelSize: 0.5,
+        filaments: adaptiveMatrixFilaments,
+    };
+    const appearance = {
+        ...createEmptyAppearanceProfile(),
+        stackMatrices: [
+            adaptiveStackMatrixFixture(fingerprintAppearanceFilaments(adaptiveMatrixFilaments)),
+        ],
+    };
+    const plan = (appearanceJson?: string) =>
+        previewPlan({ image, filtered: opaqueSwatches(image), settings, appearanceJson });
+    const measured = await plan(serializeAppearanceProfile(appearance));
+    assert.equal(measured.result.finalStack.appearanceModel.applied, false);
+    assert.equal(measured.measured, true);
+    assert.equal((await plan()).measured, false);
 });
 
 function poster() {

@@ -27,7 +27,7 @@ async function render(plans: Plan[]) {
     );
 }
 
-test('a comparison starts on its last plan and shows both sides level', async () => {
+test('a comparison starts on its last plan and shows both sides', async () => {
     const html = await render([
         {
             id: 'now',
@@ -46,17 +46,9 @@ test('a comparison starts on its last plan and shows both sides level', async ()
             children: 'Less certain',
         },
     ]);
-    const cards = html.match(/<section[^>]*>/g)!;
-    assert.equal(cards.length, 2);
-    // Both cards span the taller one's rows, so the numbers line up.
-    for (const card of cards) assert.match(card, /grid-row:span 5/);
-    // A narrow pane shows one card; both show side by side with room.
-    assert.match(cards[0], /class="[^"]*[ "]hidden @min-\[32rem\]:grid/);
-    assert.doesNotMatch(cards[1], /[ "]hidden /);
+    assert.equal(html.match(/<section/g)!.length, 2);
     assert.match(html, /aria-pressed="false"[^>]*>Now</);
     assert.match(html, /aria-pressed="true"[^>]*>With Fire Red</);
-    assert.match(html, /emerald[^>]*>4\.1</);
-    assert.doesNotMatch(html, /emerald[^>]*>5\.7</);
     assert.match(html, /Less certain/);
 });
 

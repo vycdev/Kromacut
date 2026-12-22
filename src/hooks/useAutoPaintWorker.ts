@@ -88,8 +88,15 @@ export interface UseAutoPaintWorkerResult {
     isCancelled: boolean;
     start: () => void;
     cancel: () => void;
-    /** Identifies the inputs of a run: these settings with other filaments and base, if given. */
-    keyFor: (inputs?: Pick<BuildSettings, 'filaments' | 'baseFilamentId'>) => string;
+    /**
+     * Identifies the inputs of a run: these settings, or with other filaments and base and the
+     * appearance evidence that goes with them.
+     */
+    keyFor: (
+        inputs?: Pick<BuildSettings, 'filaments' | 'baseFilamentId'> & {
+            appearance: AppearanceProfileV1 | undefined;
+        }
+    ) => string;
     /**
      * Shows a result computed elsewhere for the inputs `key` names. Change the settings in the same
      * event. It is kept only while the inputs match, and computed again otherwise.
@@ -295,7 +302,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
         [stableAppearance]
     );
     const keyWith = useCallback(
-        (filamentsKey: string, baseFilamentId: string | null) =>
+        (filamentsKey: string, baseFilamentId: string | null, appearanceKey: string) =>
             JSON.stringify([
                 paintMode,
                 filamentsKey,
@@ -316,7 +323,6 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
                 baseFilamentId,
             ]),
         [
-            appearanceKey,
             autoPaintMaxHeight,
             enhancedColorMatch,
             failOnSeparationError,
@@ -334,15 +340,16 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
         ]
     );
     const requestKey = useMemo(
-        () => keyWith(filamentsKey, baseFilamentId),
-        [keyWith, filamentsKey, baseFilamentId]
+        () => keyWith(filamentsKey, baseFilamentId, appearanceKey),
+        [keyWith, filamentsKey, baseFilamentId, appearanceKey]
     );
     const keyFor = useCallback<UseAutoPaintWorkerResult['keyFor']>(
         (inputs) =>
             inputs
                 ? keyWith(
                       filamentListKey(inputs.filaments),
-                      effectiveBaseFilamentId(inputs.baseFilamentId, inputs.filaments)
+                      effectiveBaseFilamentId(inputs.baseFilamentId, inputs.filaments),
+                      fingerprintCompletedAppearanceEvidence(inputs.appearance)
                   )
                 : requestKey,
         [keyWith, requestKey]

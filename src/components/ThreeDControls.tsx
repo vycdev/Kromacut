@@ -346,7 +346,11 @@ export default function ThreeDControls({
     const autoPaintProgressPercent = Math.round(Math.max(0, Math.min(1, autoPaintProgress)) * 100);
 
     // --- Replacing a filament with one the user owns (#452) ---
-    const [replacing, setReplacing] = useState<Filament | null>(null);
+    const [replacingId, setReplacingId] = useState<string | null>(null);
+    // The filament as it is now: another tab can rename or remove it while the dialog is open.
+    const replacing = filaments.find(({ id }) => id === replacingId) ?? null;
+    if (replacingId !== null && !replacing) setReplacingId(null);
+    const openReplacement = useCallback((filament: Filament) => setReplacingId(filament.id), []);
     useEffect(
         () => handleFilamentEditingChange('replace', replacing !== null),
         [handleFilamentEditingChange, replacing]
@@ -394,7 +398,7 @@ export default function ThreeDControls({
         // The plan the user saw becomes the plan in place; a new search could find another one.
         if (plan) adoptAutoPaintResult(plan.result, plan.key);
         actions.change(after);
-        setReplacing(null);
+        setReplacingId(null);
     };
     const undoReplacement = () => {
         if (!replacement) return;
@@ -952,7 +956,7 @@ export default function ThreeDControls({
                     target={replacing}
                     options={replacementChoices}
                     settings={settings}
-                    appearance={profileManager.appearance}
+                    appearanceFor={profileManager.appearanceFor}
                     imageCanvas={imageCanvas}
                     filtered={filtered}
                     currentResult={autoPaintResult}
@@ -960,7 +964,7 @@ export default function ThreeDControls({
                     keyFor={autoPaintKeyFor}
                     largeSearchColors={needsSearchGuidance ? targetColorCount : null}
                     onAccept={acceptReplacement}
-                    onClose={() => setReplacing(null)}
+                    onClose={() => setReplacingId(null)}
                 />
             )}
             {profileReady && onDesktopFileFinished && (
@@ -1125,7 +1129,7 @@ export default function ThreeDControls({
                     calibrationInitialFilamentId={calibrationInitialFilamentId}
                     onCalibrationDialogOpenChange={handleCalibrationDialogOpenChange}
                     onCalibrateFilament={openFilamentCalibration}
-                    onReplaceFilament={setReplacing}
+                    onReplaceFilament={openReplacement}
                     replaced={canUndoReplacement ? replacement : null}
                     onUndoReplace={undoReplacement}
                     onDismissReplaced={() => setReplacement(null)}

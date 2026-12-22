@@ -1,5 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
+import {
+    createEmptyAppearanceProfile,
+    fingerprintAppearanceFilaments,
+} from '../../src/lib/appearanceProfile';
 import { STORAGE_KEYS } from '../../src/lib/storageKeys';
+import {
+    adaptiveMatrixFilaments,
+    adaptiveStackMatrixFixture,
+} from '../helpers/adaptiveStackMatrixFixture';
 import { storedLibrary, storedProfiles } from './helpers/appStorage';
 import { build3DModel } from './helpers/model3d';
 import { makeRectsPngFile } from './helpers/testImages';
@@ -186,4 +194,67 @@ test('@smoke replacing says when nothing is close and never lists a filament twi
     await expect(use).toBeEnabled();
     await use.click();
     await expect(names(page)).toHaveText(['Black', 'White']);
+});
+
+test('@smoke the used plan is the compared one when the profile’s measurements stop applying', async ({
+    page,
+}) => {
+    // Blue was added after the Stack Matrix was measured, so the other three keep its colors.
+    const filaments = [...adaptiveMatrixFilaments, blue];
+    const fingerprint = fingerprintAppearanceFilaments(adaptiveMatrixFilaments);
+    await initAppStorage(page, {
+        storage: {
+            [STORAGE_KEYS.language]: 'en',
+            [STORAGE_KEYS.printSettings]: { layerHeight: 0.04, slicerFirstLayerHeight: 0.1 },
+            [STORAGE_KEYS.autoPaintLastProfileId]: 'measured',
+            [STORAGE_KEYS.autoPaint]: {
+                schemaVersion: 2,
+                paintMode: 'autopaint',
+                enhancedColorMatch: true,
+                filaments,
+            },
+            [STORAGE_KEYS.autoPaintProfiles]: [
+                {
+                    id: 'measured',
+                    name: 'Measured',
+                    version: 3,
+                    filaments,
+                    appearance: {
+                        ...createEmptyAppearanceProfile(),
+                        stackMatrices: [adaptiveStackMatrixFixture(fingerprint)],
+                    },
+                    createdAt: 1,
+                    updatedAt: 1,
+                },
+                {
+                    id: 'shelf',
+                    name: 'My shelf',
+                    version: 3,
+                    filaments: [fireRed],
+                    createdAt: 1,
+                    updatedAt: 1,
+                },
+            ],
+        },
+    });
+    await page.goto('/app');
+    // Half of the image is a color the matrix measured, which only its evidence predicts.
+    const measuredColor = await makeRectsPngFile(page, 'measured.png', 40, 30, [
+        [0, 0, 40, 30, '#64463c'],
+        [0, 0, 40, 15, '#e03040'],
+    ]);
+    await page.getByTestId('image-file-input').setInputFiles(measuredColor);
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
+    await openMenuItem(page, 'Sky Blue');
+    await options(page).filter({ hasText: 'Fire Red' }).click();
+    await expect(side(page, 'now').getByRole('img', { name: 'Now' })).toBeVisible();
+    await expect(side(page, 'then').getByRole('img', { name: 'With Fire Red' })).toBeVisible();
+    const deltaE = (id: 'now' | 'then') => side(page, id).getByText(/^ΔE /).textContent();
+    const compared = await deltaE('then');
+    expect(compared).not.toBe(await deltaE('now'));
+    await dialog(page).getByTestId('use-replacement').click();
+
+    await openMenuItem(page, 'Fire Red');
+    await expect(side(page, 'now').getByRole('img', { name: 'Now' })).toBeVisible();
+    expect(await deltaE('now')).toBe(compared);
 });

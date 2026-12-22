@@ -120,14 +120,15 @@ export function useFilamentLibrary({
         [setLibrary, setProfiles]
     );
 
-    const [projectNoteClosed, setProjectNoteClosed] = useState(false);
-    const [fromProject] = useState(loadProjectFilaments);
-    /** Working filaments an opened project brought that have no entry. */
+    const [fromProject, setFromProject] = useState(loadProjectFilaments);
+    /** Working filaments an opened project brought that have no entry; one of each. */
     const missing = useMemo(() => {
         const project = new Set(fromProject.keys);
         return filaments.filter(
-            (filament) =>
-                project.has(filamentKey(filament)) && !findLibraryFilament(library, filament)
+            (filament, index) =>
+                project.has(filamentKey(filament)) &&
+                !findLibraryFilament(library, filament) &&
+                filaments.findIndex((other) => sameFilament(other, filament)) === index
         );
     }, [fromProject, filaments, library]);
 
@@ -349,14 +350,15 @@ export function useFilamentLibrary({
         missing,
         /** Whether to offer replacing `missing`, which takes filaments to replace them with. */
         showMissing:
-            missing.length > 0 &&
             library.length > 0 &&
-            !fromProject.dismissed &&
-            !projectNoteClosed,
+            missing.some((filament) => !fromProject.dismissed.includes(filamentKey(filament))),
         dismissMissing: useCallback(() => {
-            setProjectNoteClosed(true);
-            dismissProjectFilaments();
-        }, []),
+            dismissProjectFilaments(missing);
+            setFromProject(({ keys, dismissed }) => ({
+                keys,
+                dismissed: [...dismissed, ...missing.map(filamentKey)],
+            }));
+        }, [missing]),
         duplicate,
         remove,
         importFile,

@@ -4,17 +4,21 @@
  * the library. Only their identities are kept, so a project's own filaments stay as they are.
  */
 import type { Filament } from '../types';
-import { filamentKey, findLibraryFilament } from './filamentLibrary.ts';
+import { filamentKey } from './filamentLibrary.ts';
 import { loadFilamentLibrary, loadProfiles } from './profileManager.ts';
 import { STORAGE_KEYS } from './storageKeys.ts';
 
 interface ProjectFilaments {
+    /** Identities (`filamentKey`) of filaments opened projects brought, not only the latest one. */
     keys: string[];
-    /** The user put the note about them away. */
-    dismissed: boolean;
+    /** The ones whose note the user put away. */
+    dismissed: string[];
 }
 
-const NONE: ProjectFilaments = { keys: [], dismissed: true };
+const NONE: ProjectFilaments = { keys: [], dismissed: [] };
+
+const strings = (value: unknown): string[] =>
+    Array.isArray(value) ? value.filter((item) => typeof item === 'string') : [];
 
 function save(next: ProjectFilaments) {
     try {
@@ -29,11 +33,7 @@ export function loadProjectFilaments(): ProjectFilaments {
         const stored = JSON.parse(
             localStorage.getItem(STORAGE_KEYS.autoPaintProjectFilaments) ?? 'null'
         ) as Partial<ProjectFilaments> | null;
-        if (!Array.isArray(stored?.keys)) return NONE;
-        return {
-            keys: stored.keys.filter((key) => typeof key === 'string'),
-            dismissed: stored.dismissed === true,
-        };
+        return { keys: strings(stored?.keys), dismissed: strings(stored?.dismissed) };
     } catch {
         return NONE;
     }
@@ -42,10 +42,21 @@ export function loadProjectFilaments(): ProjectFilaments {
 /** Call when a project opens, before its filaments become the working ones. */
 export function noteProjectFilaments(filaments: readonly Filament[]) {
     const owned = [...loadFilamentLibrary(), ...loadProfiles().flatMap((p) => p.filaments)];
-    const missing = filaments.filter((filament) => !findLibraryFilament(owned, filament));
-    save({ keys: [...new Set(missing.map(filamentKey))], dismissed: false });
+    const ownedKeys = new Set(owned.map(filamentKey));
+    const missing = filaments.map(filamentKey).filter((key) => !ownedKeys.has(key));
+    // Another tab, or the saved defaults, can still work with an earlier project's filaments.
+    const before = loadProjectFilaments();
+    save({
+        keys: [...new Set([...before.keys.filter((key) => !ownedKeys.has(key)), ...missing])],
+        dismissed: before.dismissed.filter((key) => !ownedKeys.has(key) && !missing.includes(key)),
+    });
 }
 
-export function dismissProjectFilaments() {
-    save({ ...loadProjectFilaments(), dismissed: true });
+/** Puts the note about these filaments away until a project brings them again. */
+export function dismissProjectFilaments(filaments: readonly Filament[]) {
+    const before = loadProjectFilaments();
+    save({
+        ...before,
+        dismissed: [...new Set([...before.dismissed, ...filaments.map(filamentKey)])],
+    });
 }

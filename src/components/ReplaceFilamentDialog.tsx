@@ -18,6 +18,7 @@ import type { AppearanceProfileV1 } from '../lib/appearanceProfile';
 import { serializeAppearanceProfile } from '../lib/appearanceProfile';
 import type { AutoPaintResult } from '../lib/autoPaint';
 import { activeFrontlitCalibration } from '../lib/calibration';
+import { filamentKey } from '../lib/filamentLibrary';
 import { filamentDisplayName } from '../lib/filamentNames';
 import { formatFixed } from '../lib/numberFormat';
 import {
@@ -46,7 +47,8 @@ interface ReplaceFilamentDialogProps {
     /** Owned filaments, the most similar first. */
     options: ReplacementOption[];
     settings: BuildSettings;
-    appearance?: AppearanceProfileV1;
+    /** The appearance evidence a filament list is planned with. */
+    appearanceFor: (filaments: Filament[]) => AppearanceProfileV1 | undefined;
     /** The 2D image, and its opaque swatches; without them there is nothing to compare. */
     imageCanvas: HTMLCanvasElement | null;
     filtered: Swatch[];
@@ -54,7 +56,9 @@ interface ReplaceFilamentDialogProps {
     currentResult?: AutoPaintResult;
     currentPending: boolean;
     /** Names a plan's inputs: the settings in place, or with other filaments. */
-    keyFor: (inputs?: ReplacedFilaments) => string;
+    keyFor: (
+        inputs?: ReplacedFilaments & { appearance: AppearanceProfileV1 | undefined }
+    ) => string;
     /** The image has so many colors that planning starts only when asked. */
     largeSearchColors: number | null;
     onAccept: (accepted: AcceptedReplacement) => void;
@@ -69,7 +73,7 @@ export function ReplaceFilamentDialog({
     target,
     options,
     settings,
-    appearance,
+    appearanceFor,
     imageCanvas,
     filtered,
     currentResult,
@@ -81,7 +85,8 @@ export function ReplaceFilamentDialog({
 }: ReplaceFilamentDialogProps) {
     const { t, i18n } = useTranslation('printing');
     const [query, setQuery] = useState('');
-    const [chosenId, setChosenId] = useState<string | null>(null);
+    /** Chosen by identity: ids can repeat between profiles, and a library filament has none. */
+    const [chosenKey, setChosenKey] = useState<string | null>(null);
     /** The filaments a large search was started for. */
     const [startedFor, setStartedFor] = useState<ReadonlySet<string>>(new Set());
     // Radix returns the focus only to a trigger, and this dialog has none.
@@ -89,31 +94,42 @@ export function ReplaceFilamentDialog({
     const contentRef = useRef<HTMLDivElement>(null);
     const targetName = filamentDisplayName(target);
 
-    const option = options.find(({ filament }) => filament.id === chosenId) ?? options[0];
+    const option =
+        options.find(({ filament }) => filamentKey(filament) === chosenKey) ?? options[0];
+    const optionKey = option && filamentKey(option.filament);
     const next = useMemo(
         () => option && replaceFilament(settings, target, option.filament),
         [option, settings, target]
     );
     const canCompare = imageCanvas !== null && filtered.length > 0;
-    const request = (extra: Pick<PlanPreviewRequest, 'settings' | 'result'>) => () => {
-        const { width, height } = imageCanvas!;
-        const image = imageCanvas!.getContext('2d')!.getImageData(0, 0, width, height);
-        return {
-            image: { data: image.data, width, height },
-            filtered,
-            appearanceJson: serializeAppearanceProfile(appearance),
-            ...extra,
-        };
-    };
-    const now = usePlanPreview(
-        canCompare && currentResult ? keyFor() : null,
-        request({ settings, result: currentResult })
+    const appearance = useMemo(() => next && appearanceFor(next.filaments), [appearanceFor, next]);
+    const nextKey = useMemo(
+        () => (next ? keyFor({ ...next, appearance }) : null),
+        [appearance, keyFor, next]
     );
-    const waitsForStart =
-        largeSearchColors !== null && !!option && !startedFor.has(option.filament.id);
+    const request =
+        (planned: BuildSettings, result?: AutoPaintResult) => (): PlanPreviewRequest => {
+            const { width, height } = imageCanvas!;
+            const image = imageCanvas!.getContext('2d')!.getImageData(0, 0, width, height);
+            return {
+                image: { data: image.data, width, height },
+                filtered,
+                settings: planned,
+                appearanceJson: serializeAppearanceProfile(appearanceFor(planned.filaments)),
+                result,
+            };
+        };
+    const waitsForStart = largeSearchColors !== null && !!optionKey && !startedFor.has(optionKey);
+    // Without a plan in place, one is worked out here too, so there is always a picture to compare.
+    const plansNow =
+        !!currentResult || (!currentPending && (largeSearchColors === null || startedFor.size > 0));
+    const now = usePlanPreview(
+        canCompare && plansNow ? keyFor() : null,
+        request(settings, currentResult)
+    );
     const then = usePlanPreview(
-        canCompare && next && !waitsForStart ? keyFor(next) : null,
-        request({ settings: { ...settings, ...next } })
+        canCompare && !waitsForStart ? nextKey : null,
+        request({ ...settings, ...next })
     );
 
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -183,7 +199,9 @@ export function ReplaceFilamentDialog({
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => setStartedFor(new Set(startedFor).add(option.filament.id))}
+                    onClick={() =>
+                        setStartedFor(new Set(startedFor).add(filamentKey(option.filament)))
+                    }
                 >
                     {t('threeDControls.runAutoPaint')}
                 </Button>
@@ -261,15 +279,15 @@ export function ReplaceFilamentDialog({
                             className="min-h-0 flex-1 space-y-0.5 overflow-y-auto pb-3 max-md:max-h-52"
                         >
                             {shown.map(({ filament, deltaE, close, loaded }) => (
-                                <li key={filament.id}>
+                                <li key={filamentKey(filament)}>
                                     <button
                                         type="button"
                                         data-testid="replacement-option"
-                                        aria-pressed={filament.id === option?.filament.id}
-                                        onClick={() => setChosenId(filament.id)}
+                                        aria-pressed={filamentKey(filament) === optionKey}
+                                        onClick={() => setChosenKey(filamentKey(filament))}
                                         className={cn(
                                             'flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
-                                            filament.id === option?.filament.id && 'bg-muted'
+                                            filamentKey(filament) === optionKey && 'bg-muted'
                                         )}
                                     >
                                         <ColorDot color={filament.color} className="h-7 w-7" />
@@ -326,7 +344,7 @@ export function ReplaceFilamentDialog({
                                             ? undefined
                                             : now.error
                                               ? translateMessage(now.error)
-                                              : !currentResult &&
+                                              : !plansNow &&
                                                 !currentPending &&
                                                 t('threeDControls.noAutoPaintResultYet'),
                                     },
@@ -369,8 +387,10 @@ export function ReplaceFilamentDialog({
                         size="sm"
                         className="h-8 min-w-0 max-w-full"
                         data-testid="use-replacement"
-                        // With an image, only a plan that was shown can be used.
-                        disabled={!option || (canCompare && !then.plan)}
+                        // With an image, only a plan that was shown beside the one in place can be used.
+                        disabled={
+                            !option || (canCompare && (!then.plan || !(now.plan || now.error)))
+                        }
                         onClick={() => {
                             if (!option || !next) return;
                             onAccept({

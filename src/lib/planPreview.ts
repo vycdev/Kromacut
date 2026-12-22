@@ -97,6 +97,13 @@ export async function previewPlan(
               ? null
               : buildStateSwapPlan(state).filter(({ type }) => type === 'swap').length,
         filamentIds: settings.filaments.map(({ id }) => id).filter((id) => used.has(id)),
-        measured: finalStack.appearanceModel.applied,
+        // Any part of the evidence counts: the ranking fit, Stack Matrix optics, or measured layers.
+        measured:
+            finalStack.appearanceModel.applied ||
+            !!finalStack.appearanceModel.effectiveOptics?.applied ||
+            finalStack.layers.some(
+                ({ appearanceStatus }) =>
+                    appearanceStatus !== 'estimated' && appearanceStatus !== 'compared'
+            ),
     };
 }
