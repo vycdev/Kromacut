@@ -548,6 +548,7 @@ test('@smoke projects save undo steps as edits and rebuild them exactly on Undo 
         'images/',
         'images/0.png',
         'project.json',
+        'thumbnail.png',
     ]);
 
     // Saved, so a new image starts a new project at once and drops the history.

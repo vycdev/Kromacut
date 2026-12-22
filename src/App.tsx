@@ -54,7 +54,7 @@ import { SLIDER_DEFS } from './lib/sliderDefs';
 import ProjectMenu, { type ProjectMenuHandle } from './components/ProjectMenu';
 import DropOverlay from './components/DropOverlay';
 import { useMediaQuery } from './hooks/useMediaQuery';
-import { useProjectWorkspace } from './hooks/useProjectWorkspace';
+import { type ShelfSource, useProjectWorkspace } from './hooks/useProjectWorkspace';
 import { useProjectHistory, type HistoryNotice } from './hooks/useProjectHistory';
 import { useUnsavedProject } from './hooks/useUnsavedProject';
 import {
@@ -65,11 +65,13 @@ import {
     recordHistoryOp,
     type HistoryOp,
 } from './lib/historySteps';
-import { fitsProjectImage } from './lib/projectFile';
+import { decodeProject, fitsProjectImage } from './lib/projectFile';
 import { UnsavedProjectDialog } from './components/UnsavedProjectDialog';
 import { ChangedProjectDialog } from './components/ChangedProjectDialog';
 import { useProjectFolder } from './hooks/useProjectFolder';
-import { projectProblem } from './lib/projectProblem';
+import { projectProblem, type ProjectProblem } from './lib/projectProblem';
+import { ProjectsPage } from './components/ProjectsPage';
+import { useHasProjects } from './hooks/useHasProjects';
 import { savePrintSettingsToStorage, type PrintSettings } from './lib/printSettingsStorage';
 import { useSwatches } from './hooks/useSwatches';
 import { useSwatchInspector } from './hooks/useSwatchInspector';
@@ -141,7 +143,7 @@ import {
 } from './lib/previewPrefs';
 import { buildDocsPath, parseDocsLocation } from './lib/docs/navigation';
 import { applyAppSeo } from './lib/seo';
-import { appPath, isDocsRoute, markLaunched } from './lib/routes';
+import { PROJECTS_HASH, appPath, isDocsRoute, markLaunched } from './lib/routes';
 import { isTauri } from '@tauri-apps/api/core';
 import { loadFilamentLibrary, prewarmAutoPaintProfiles } from './lib/profileManager';
 import {
@@ -487,10 +489,18 @@ function App(): React.ReactElement | null {
         };
     }, []);
     const [docsOpen, setDocsOpen] = useState(() => isDocsRoute(window.location.pathname));
+    // The Projects page covers the workspace the same way the guides do.
+    const [projectsOpen, setProjectsOpen] = useState(
+        () => !docsOpen && window.location.hash === PROJECTS_HASH
+    );
+    const workspaceCovered = docsOpen || projectsOpen;
     useEffect(() => {
         if (!desktopFile || desktopFile.content === null) return;
         setDocsOpen(false);
-        if (isDocsRoute(window.location.pathname)) window.history.pushState(null, '', toolPath);
+        setProjectsOpen(false);
+        if (isDocsRoute(window.location.pathname) || window.location.hash === PROJECTS_HASH) {
+            window.history.pushState(null, '', toolPath);
+        }
         if (desktopFile.kind === 'profile') {
             handleModeChange('3d');
         } else if (handledPaletteFile.current !== desktopFile.id) {
@@ -677,7 +687,9 @@ function App(): React.ReactElement | null {
 
     useEffect(() => {
         const syncDocsLocation = () => {
-            setDocsOpen(isDocsRoute(window.location.pathname));
+            const docs = isDocsRoute(window.location.pathname);
+            setDocsOpen(docs);
+            setProjectsOpen(!docs && window.location.hash === PROJECTS_HASH);
         };
         window.addEventListener('hashchange', syncDocsLocation);
         window.addEventListener('popstate', syncDocsLocation);
@@ -696,12 +708,21 @@ function App(): React.ReactElement | null {
 
     const backToApp = () => {
         setDocsOpen(false);
-        if (isDocsRoute(window.location.pathname)) {
+        setProjectsOpen(false);
+        if (isDocsRoute(window.location.pathname) || window.location.hash === PROJECTS_HASH) {
             window.history.pushState(null, '', toolPath);
         }
     };
 
+    const openProjects = () => {
+        setProjectsOpen(true);
+        if (window.location.hash !== PROJECTS_HASH) {
+            window.history.pushState(null, '', `${toolPath}${PROJECTS_HASH}`);
+        }
+    };
+
     const openDocs = () => {
+        setProjectsOpen(false);
         setDocsOpen(true);
         if (!parseDocsLocation(window.location)) {
             window.history.pushState(null, '', buildDocsPath(defaultDocSlug));
@@ -779,12 +800,59 @@ function App(): React.ReactElement | null {
     const { handleFiles, applyQuantize } = imageActions;
     // A new image, the sample or New project starts a new project. With unsaved changes, it waits
     // until the user saves or discards them.
-    type NewImage = { kind: 'file'; file: File } | { kind: 'sample' } | { kind: 'empty' };
+    type NewImage =
+        | { kind: 'file'; file: File }
+        | { kind: 'sample' }
+        | { kind: 'empty' }
+        | { kind: 'project'; source: ShelfSource };
     const [pendingNewImage, setPendingNewImage] = useState<NewImage | null>(null);
     const [savingBeforeNewImage, setSavingBeforeNewImage] = useState(false);
     // Counts New project, after which the 3D controls forget the last image's color heights.
     const [newProjects, setNewProjects] = useState(0);
+    /** The project the Projects page is opening, and why the last one did not open. */
+    const [openingProject, setOpeningProject] = useState<string | null>(null);
+    const [openProblem, setOpenProblem] = useState<ProjectProblem | 'openError' | null>(null);
+    // Back in the workspace, edits could follow, so leaving the page drops the project it was
+    // still reading.
+    const openRequest = useRef(0);
+    const projectsShown = projectsOpen && !docsOpen;
+    useEffect(() => {
+        if (projectsShown) return;
+        openRequest.current++;
+        setOpeningProject(null);
+    }, [projectsShown]);
+    const openShelfProject = async ({ folder, entry }: ShelfSource) => {
+        const request = ++openRequest.current;
+        setOpenProblem(null);
+        dismissFolderProblem();
+        setOpeningProject(entry.name);
+        try {
+            // The list can be older than the file.
+            const listed = await folder.shelf.list();
+            const latest = listed.find(({ name }) => name === entry.name) ?? entry;
+            const opened = await decodeProject(await folder.shelf.read(latest.name));
+            if (request !== openRequest.current) return;
+            await project.restore(
+                opened,
+                { folder, entry: latest },
+                () => request !== openRequest.current
+            );
+            backToApp();
+        } catch (error) {
+            console.warn('Project could not be opened', error);
+            if (request === openRequest.current) {
+                setOpenProblem(projectProblem(error) ?? 'openError');
+            }
+        } finally {
+            if (request === openRequest.current) setOpeningProject(null);
+        }
+    };
     const startNewImage = (next: NewImage) => {
+        if (next.kind === 'project') {
+            void openShelfProject(next.source);
+            return;
+        }
+        backToApp();
         if (next.kind === 'file') {
             void handleFiles(next.file);
             return;
@@ -860,6 +928,12 @@ function App(): React.ReactElement | null {
         swatches.every((swatch) => swatch.a === 0);
     const imageToolDisabled = !imageSrc || isCropMode || imageEditBusy || imageCanvasLoading;
     const projectFolder = useProjectFolder();
+    const { dismissProblem: dismissFolderProblem } = projectFolder;
+    // Problems of an earlier visit do not come back with the page, also by the Back button.
+    useEffect(() => {
+        setOpenProblem(null);
+        dismissFolderProblem();
+    }, [projectsShown, dismissFolderProblem]);
     const projectBlocked =
         imageEditBusy ||
         recoveringImage ||
@@ -871,6 +945,7 @@ function App(): React.ReactElement | null {
         isImporting ||
         isCropMode ||
         editorModalOpen;
+    const hasProjects = useHasProjects(projectFolder.folder, !imageSrc);
     const project = useProjectWorkspace({
         blocked: projectBlocked,
         untitled: t('workspace:project.untitled'),
@@ -1021,7 +1096,7 @@ function App(): React.ReactElement | null {
         redo,
         canUndo,
         canRedo,
-        disabled: mode !== '2d' || docsOpen || isCropMode || imageEditBusy,
+        disabled: mode !== '2d' || workspaceCovered || isCropMode || imageEditBusy,
         beginEdit: imageActions.beginEdit,
     });
 
@@ -1033,7 +1108,7 @@ function App(): React.ReactElement | null {
         setIsCropMode(true);
     };
     useCanvasShortcuts({
-        enabled: mode === '2d' && !docsOpen && !!imageSrc,
+        enabled: mode === '2d' && !workspaceCovered && !!imageSrc,
         toolsEnabled: !isCropMode && !imageEditBusy,
         onTool: (tool) => {
             if (tool === 'crop') enterCrop();
@@ -1139,7 +1214,7 @@ function App(): React.ReactElement | null {
     // Image colors highlight, merge preview, and pick-from-image, shared by the panel and canvas.
     const imageColorToolsAvailable =
         mode === '2d' &&
-        !docsOpen &&
+        !workspaceCovered &&
         !processingActive &&
         !imageActions.bakingAdjustments &&
         !isCropMode &&
@@ -1226,7 +1301,7 @@ function App(): React.ReactElement | null {
     // finish rather than drop one silently.
     // Recovery brings back an image that a new one must ask about first.
     const filesEnabled =
-        !docsOpen &&
+        !workspaceCovered &&
         !recoveringImage &&
         !imageEditBusy &&
         !resizing &&
@@ -1279,7 +1354,7 @@ function App(): React.ReactElement | null {
         onModelExported: handleModelExported,
         onSwatchRemapBusyChange: setSwatchRemapping,
     });
-    const downloadNoteShown = downloadNote !== null && mode === '3d' && !docsOpen;
+    const downloadNoteShown = downloadNote !== null && mode === '3d' && !workspaceCovered;
     const slicerChoice = useSlicerChoice(onOpenInSlicer);
     useExportFocus(exportingSTL, exportOverlayRef, downloadMenuButtonRef);
 
@@ -1291,12 +1366,13 @@ function App(): React.ReactElement | null {
             ref={projectMenuRef}
             placement={phone ? 'sidebar' : 'header'}
             disabled={projectBlocked}
-            shortcuts={!docsOpen}
+            shortcuts={!workspaceCovered}
             canSave={!!imageCanvas}
             unsaved={unsavedProject.unsaved}
             name={project.name}
             onNameChange={project.setName}
             onNew={() => void requestNewImage({ kind: 'empty' })}
+            onOpenProjects={openProjects}
             onSave={saveProject}
             onRestore={project.restore}
             folder={projectFolder.folder?.shelf.label ?? null}
@@ -1411,7 +1487,7 @@ function App(): React.ReactElement | null {
                     modeTabs={modeTabs}
                     project={phone ? undefined : projectMenu}
                     notifications={notifications}
-                    docsOpen={docsOpen}
+                    docsOpen={workspaceCovered}
                     onBackToApp={backToApp}
                     onOpenDocs={openDocs}
                     projectFolder={projectFolder}
@@ -1425,6 +1501,24 @@ function App(): React.ReactElement | null {
                             : undefined
                     }
                 />
+                {projectsShown && !projectFolder.loading && (
+                    <ProjectsPage
+                        projectFolder={projectFolder}
+                        saves={project.saves}
+                        blocked={projectBlocked}
+                        opening={openingProject}
+                        openProblem={openProblem}
+                        onDismissProblem={() => setOpenProblem(null)}
+                        isOwnFile={project.isOwnFile}
+                        onOpen={(source) => void requestNewImage({ kind: 'project', source })}
+                        onOpenFile={() => {
+                            backToApp();
+                            projectMenuRef.current?.pickFile();
+                        }}
+                        onNew={() => void requestNewImage({ kind: 'empty' })}
+                        onFileChanged={project.fileChanged}
+                    />
+                )}
                 {docsOpen && (
                     <div className="flex flex-1 min-h-0 w-full">
                         <Suspense
@@ -1439,7 +1533,7 @@ function App(): React.ReactElement | null {
                     </div>
                 )}
                 <div
-                    className={`${docsOpen ? 'hidden' : 'flex'} flex-1 min-h-0 w-full`}
+                    className={`${workspaceCovered ? 'hidden' : 'flex'} flex-1 min-h-0 w-full`}
                     ref={layoutRef}
                 >
                     <ResizableSplitter
@@ -1778,8 +1872,11 @@ function App(): React.ReactElement | null {
                                                 onTrySample={() =>
                                                     void requestNewImage({ kind: 'sample' })
                                                 }
+                                                hasProjects={hasProjects}
                                                 onOpenProject={() =>
-                                                    projectMenuRef.current?.pickFile()
+                                                    hasProjects
+                                                        ? openProjects()
+                                                        : projectMenuRef.current?.pickFile()
                                                 }
                                                 focusOnMount={focusStartScreen}
                                                 onFocused={() => setFocusStartScreen(false)}
@@ -1918,7 +2015,9 @@ function App(): React.ReactElement | null {
                                                     handleRef={threeDViewRef}
                                                     // Manual mode has no header row for the toolbar.
                                                     floatingToolbar={!previewSwitchShown}
-                                                    fullScreen={modelFullScreen && !docsOpen}
+                                                    fullScreen={
+                                                        modelFullScreen && !workspaceCovered
+                                                    }
                                                     onFullScreenChange={setModelFullScreen}
                                                     imageSrc={builtModelValid ? imageSrc : null}
                                                     imageCanvas={
@@ -2067,7 +2166,7 @@ function App(): React.ReactElement | null {
                         downloadNoteShown && 'sm:pb-28'
                     )}
                 >
-                    {notifications.enabled && !docsOpen && <AppNotificationCard />}
+                    {notifications.enabled && !workspaceCovered && <AppNotificationCard />}
                     {starPromptOpen && <StarPrompt onClose={() => setStarPromptOpen(false)} />}
                     <DownloadNote
                         note={downloadNoteShown ? downloadNote : null}
@@ -2097,9 +2196,13 @@ function App(): React.ReactElement | null {
                         }}
                         onSave={async () => {
                             setSavingBeforeNewImage(true);
+                            const request = openRequest.current;
                             try {
                                 if (!(await saveProject())) return;
                                 setPendingNewImage(null);
+                                // Leaving the Projects page meanwhile dropped the project.
+                                const left = request !== openRequest.current;
+                                if (left && pendingNewImage.kind === 'project') return;
                                 startNewImage(pendingNewImage);
                             } catch (error) {
                                 console.warn('Project could not be saved', error);
