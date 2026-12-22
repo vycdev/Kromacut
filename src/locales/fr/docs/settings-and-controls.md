@@ -52,6 +52,8 @@ En 2D, **Ctrl+Z** (**Cmd+Z** sous macOS) annule une modification de l’image et
 
 Des touches seules fonctionnent aussi en 2D : **B** pour Pinceau, **E** pour Gomme, **G** pour Remplissage, **T** pour Texte, **I** pour prélever une couleur, **C** pour Recadrer, **[** et **]** pour la taille de l’outil et **0** pour ajuster l’image à la vue. Appuyez sur **?**, ou sur le bouton point d’interrogation de l’en-tête, pour la liste de tous les raccourcis.
 
+En 3D, **Espace** lit les couches, **←** et **→** avancent d’une couche, **F** ajuste le modèle à la vue, et **1**, **2** et **3** le montrent incliné, de dessus et de face.
+
 ## Accélération WebAssembly expérimentale
 
 L’option **Accélération WebAssembly** des paramètres exécute le **Détramage**, ainsi que la réduction des couleurs derrière **Appliquer** dans **Réduire les couleurs**, avec des versions WebAssembly plus rapides des mêmes étapes. C’est la réduction des couleurs qui gagne le plus sur les grandes photos. L’option est désactivée par défaut. Le résultat est identique pixel par pixel : vous pouvez donc l’activer ou la désactiver à tout moment. Si la version WebAssembly ne peut pas être chargée ou exécutée, la version standard prend le relais et l’étape se termine quand même. Les autres outils ne sont pas encore concernés.

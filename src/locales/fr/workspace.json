@@ -691,6 +691,7 @@
     "paste": "Coller une image",
     "fit": "Ajuster à la vue",
     "pickColor": "Prélever une couleur",
-    "toolSize": "Taille de l’outil"
+    "toolSize": "Taille de l’outil",
+    "space": "Espace"
   }
 }

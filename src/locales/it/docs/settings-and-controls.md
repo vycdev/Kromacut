@@ -52,6 +52,8 @@ In 2D, **Ctrl+Z** (**Cmd+Z** su macOS) annulla una modifica all’immagine e **C
 
 In 2D funzionano anche i tasti singoli: **B** per Pennello, **E** per Gomma, **G** per Riempimento, **T** per Testo, **I** per prelevare un colore, **C** per Ritaglia, **[** e **]** per la dimensione dello strumento e **0** per adattare l’immagine. Premi **?**, o il pulsante con il punto interrogativo nell’intestazione, per l’elenco di tutte le scorciatoie.
 
+In 3D, **Spazio** riproduce gli strati, **←** e **→** spostano di uno strato, **F** adatta il modello alla vista, e **1**, **2** e **3** lo mostrano inclinato, dall’alto e di fronte.
+
 ## Accelerazione WebAssembly sperimentale
 
 L’interruttore **Accelerazione WebAssembly** nelle Impostazioni esegue la **Rimozione dithering** e la riduzione dei colori di **Applica** in **Riduci i colori** con versioni WebAssembly più veloci degli stessi passaggi. La riduzione dei colori guadagna di più sulle foto grandi. È spento per impostazione predefinita. Il risultato è identico pixel per pixel, quindi puoi attivarlo o disattivarlo in qualsiasi momento. Se la versione WebAssembly non si carica o non funziona, subentra la versione standard e il passaggio termina comunque. Gli altri strumenti non cambiano ancora.

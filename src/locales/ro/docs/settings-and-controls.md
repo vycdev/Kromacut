@@ -52,6 +52,8 @@ Majoritatea secțiunilor laterale pot fi restrânse apăsând titlul. Restrânge
 
 În 2D funcționează și taste simple: **B** pentru Pensulă, **E** pentru Radieră, **G** pentru Umplere, **T** pentru Text, **I** pentru a prelua o culoare, **C** pentru Decupează, **[** și **]** pentru dimensiunea instrumentului și **0** pentru a încadra imaginea. Apasă **?** sau butonul cu semnul întrebării din antet pentru lista tuturor comenzilor rapide.
 
+În 3D, **Spațiu** redă straturile, **←** și **→** mută cu un strat, **F** încadrează modelul, iar **1**, **2** și **3** îl arată înclinat, de sus și din față.
+
 ## Accelerare WebAssembly experimentală
 
 Comutatorul **Accelerare WebAssembly** din Setări rulează **Eliminare dithering** și reducerea culorilor din spatele butonului **Aplică** din **Redu culorile** cu versiuni WebAssembly mai rapide ale acelorași pași. Reducerea culorilor câștigă cel mai mult la fotografiile mari. Este dezactivat implicit. Rezultatul este identic pixel cu pixel, deci îl poți porni sau opri oricând. Dacă versiunea WebAssembly nu se poate încărca sau rula, preia versiunea standard și pasul se încheie oricum. Celelalte instrumente nu sunt încă afectate.

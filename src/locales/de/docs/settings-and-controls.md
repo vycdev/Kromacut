@@ -52,6 +52,8 @@ Im 2D-Modus macht **Strg+Z** (**Cmd+Z** unter macOS) eine Bildbearbeitung rückg
 
 In 2D funktionieren auch einzelne Tasten: **B** für Pinsel, **E** für Radierer, **G** für Füllen, **T** für Text, **I** zum Aufnehmen einer Farbe, **C** für Zuschneiden, **[** und **]** für die Werkzeuggröße und **0**, um das Bild einzupassen. Drücke **?** oder die Fragezeichen-Schaltfläche in der Kopfzeile für eine Liste aller Tastenkürzel.
 
+In 3D spielt die **Leertaste** die Schichten ab, **←** und **→** gehen eine Schicht weiter, **F** passt das Modell ein, und **1**, **2** und **3** zeigen es schräg, von oben und von vorne.
+
 ## Experimentelle WebAssembly-Beschleunigung
 
 Der Schalter **WebAssembly-Beschleunigung** in den Einstellungen führt **Raster glätten** und die Farbreduktion hinter **Anwenden** unter **Farben reduzieren** mit schnelleren WebAssembly-Versionen derselben Schritte aus. Die Farbreduktion gewinnt bei großen Fotos am meisten. Der Schalter ist standardmäßig aus. Das Ergebnis ist Pixel für Pixel identisch, du kannst ihn also jederzeit ein- oder ausschalten. Lässt sich die WebAssembly-Version nicht laden oder ausführen, übernimmt die Standardversion und der Schritt wird trotzdem fertig. Andere Werkzeuge sind noch nicht betroffen.

@@ -83,6 +83,7 @@ import {
     Play,
 } from 'lucide-react';
 import { useEscapeKey } from '../hooks/canvasTools';
+import { FIT_MODEL_KEY, useModelShortcuts, VIEW_KEYS } from '../hooks/useModelShortcuts';
 import { cn } from '../lib/utils';
 import LayerSwapNumbers from './LayerSwapNumbers';
 import ModelSizeLabels from './ModelSizeLabels';
@@ -768,6 +769,15 @@ export default function ThreeDView({
         );
     };
 
+    useModelShortcuts({
+        paneRef: mountRef,
+        enabled: canPlayLayers,
+        onPlay: toggleLayerPlayback,
+        onStep: stepTopLayer,
+        onFit: fitView,
+        onView: showView,
+    });
+
     const snapPreviewHeight = (value: number): number =>
         snapPreviewRangeHeight(value, maxModelHeight, layerHeight, slicerFirstLayerHeight);
 
@@ -1447,6 +1457,8 @@ export default function ThreeDView({
                                         type="button"
                                         aria-pressed={cameraView === view}
                                         onClick={() => showView(view)}
+                                        title={t(`threeDView.view.${view}`)}
+                                        aria-keyshortcuts={VIEW_KEYS[view]}
                                         data-testid={`3d-view-${view}`}
                                         className={segmentClass(
                                             cameraView === view,
@@ -1464,6 +1476,7 @@ export default function ThreeDView({
                                 onClick={fitView}
                                 title={t('threeDView.fitView')}
                                 aria-label={t('threeDView.fitView')}
+                                aria-keyshortcuts={FIT_MODEL_KEY}
                                 data-testid="fit-3d-view"
                                 className={VIEW_BTN}
                             >
@@ -1510,6 +1523,7 @@ export default function ThreeDView({
                                 disabled={!canPlayLayers || topLayer <= bottomLayer}
                                 title={t('threeDView.previousLayer')}
                                 aria-label={t('threeDView.previousLayer')}
+                                aria-keyshortcuts="ArrowLeft"
                                 data-testid="layer-preview-back"
                                 className={STEP_BTN}
                             >
@@ -1530,6 +1544,7 @@ export default function ThreeDView({
                                         ? 'threeDView.pauseLayers'
                                         : 'threeDView.playLayers'
                                 )}
+                                aria-keyshortcuts="Space"
                                 data-testid="layer-preview-play"
                                 className="h-8 w-8 shrink-0 rounded-full"
                             >
@@ -1547,6 +1562,7 @@ export default function ThreeDView({
                                 disabled={!canPlayLayers || topLayer >= layerCount}
                                 title={t('threeDView.nextLayer')}
                                 aria-label={t('threeDView.nextLayer')}
+                                aria-keyshortcuts="ArrowRight"
                                 data-testid="layer-preview-forward"
                                 className={STEP_BTN}
                             >
