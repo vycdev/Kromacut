@@ -122,7 +122,7 @@ No hay selección automática de sujeto ni eliminación de fondo por IA. Para un
 
 **Descargar imagen** guarda la imagen de trabajo subyacente como PNG a su resolución de píxeles. Excluye zoom, cuadriculado, controles de recorte y borradores de texto. Confirma el texto y **Aplica los ajustes** antes para incluirlos. En escritorio se abre un diálogo de guardado; en navegador depende de los ajustes de descarga.
 
-**Quitar imagen** vacía el espacio de trabajo, no los ajustes, y vuelve a mostrar la zona para soltar. No cuentes con que sea reversible: no añade la imagen borrada como nuevo paso de Deshacer. Descarga una copia antes si necesitas conservarla. Quitar la imagen también borra la copia de recuperación, así que no vuelve a aparecer al abrir Kromacut de nuevo.
+**Quitar imagen** vacía el espacio de trabajo, no los ajustes, y vuelve a mostrar la zona para soltar. Después, un aviso ofrece **Deshacer**, que devuelve la imagen con sus pasos de deshacer. Al cerrar el aviso o cargar otra imagen, la quitada se pierde. Descarga una copia antes si necesitas conservarla. Quitar la imagen también borra la copia de recuperación, así que no vuelve a aparecer al abrir Kromacut de nuevo.
 
 ## Guardar y abrir proyectos
 

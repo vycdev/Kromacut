@@ -325,6 +325,7 @@
         "toggleCheckerboard": "Toggle checkerboard",
         "chooseFile": "Choose file",
         "removeImage": "Remove image",
+        "imageRemoved": "Image removed",
         "changeToolColor": "Change tool color",
         "pickColor": "Pick color",
         "imageColors": "Image colors",

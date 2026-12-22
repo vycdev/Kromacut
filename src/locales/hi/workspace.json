@@ -325,6 +325,7 @@
         "toggleCheckerboard": "चेकरबोर्ड पृष्ठभूमि बदलें",
         "chooseFile": "फ़ाइल चुनें",
         "removeImage": "चित्र हटाएँ",
+        "imageRemoved": "चित्र हटाया गया",
         "changeToolColor": "टूल का रंग बदलें",
         "pickColor": "रंग चुनें",
         "imageColors": "चित्र के रंग",

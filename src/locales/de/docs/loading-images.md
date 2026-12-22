@@ -122,7 +122,7 @@ Es gibt keine automatische Motivauswahl oder KI-Hintergrundentfernung. Klicke be
 
 **Bild herunterladen** speichert das zugrunde liegende Arbeitsbild als PNG in Bildpixelauflösung. Zoom, Schachbrett, Zuschnittgriffe und Textentwürfe werden nicht gespeichert. Übernimm Text und **Bildanpassungen** zuerst, damit sie enthalten sind. Die Desktop-App verwendet einen Speicherdialog; im Browser richtet sich der Speicherort nach dessen Download-Einstellungen.
 
-**Bild entfernen** leert den Arbeitsbereich, nicht die Einstellungen, und zeigt wieder den Ablagebereich. Verlasse dich nicht darauf, diese Aktion rückgängig machen zu können: Das entfernte Bild wird nicht als neuer Rückgängig-Schritt hinzugefügt. Lade vorher eine Kopie herunter, wenn du es erhalten möchtest. Das Entfernen des Bilds löscht auch die Wiederherstellungskopie, sodass es beim nächsten Öffnen von Kromacut nicht zurückkommt.
+**Bild entfernen** leert den Arbeitsbereich, nicht die Einstellungen, und zeigt wieder den Ablagebereich. Ein Hinweis bietet dann **Rückgängig** an und holt das Bild samt seinen Rückgängig-Schritten zurück. Sobald du den Hinweis schließt oder ein anderes Bild lädst, ist das entfernte Bild weg. Lade vorher eine Kopie herunter, wenn du es erhalten möchtest. Das Entfernen des Bilds löscht auch die Wiederherstellungskopie, sodass es beim nächsten Öffnen von Kromacut nicht zurückkommt.
 
 ## Projekte speichern und öffnen
 

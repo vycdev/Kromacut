@@ -123,7 +123,7 @@ There is no automatic subject-selection or AI background-removal control. For a 
 
 **Download image** saves the underlying working image as PNG at image-pixel resolution. It excludes zoom, checkerboard, crop handles, and text drafts. Apply text and **Apply adjustments** first to include them. Desktop uses a file-save dialog; browser placement follows browser download settings.
 
-**Remove image** clears the workspace, not the settings, and shows the drop zone again. Do not rely on it as a reversible edit: it does not add the cleared image as a new Undo step. Download a copy first if you need to preserve it. Removing the image also deletes the recovery copy, so it does not reappear when Kromacut opens again.
+**Remove image** clears the workspace, not the settings, and shows the drop zone again. A note then offers **Undo**, which brings the image back with its undo steps. Once you close the note or load another image, the removed one is gone, so download a copy first if you need to keep it. Removing the image also deletes the recovery copy, so it does not reappear when Kromacut opens again.
 
 ## Save and open projects
 

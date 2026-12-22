@@ -122,7 +122,7 @@ Il n’existe pas de sélection automatique du sujet ni de suppression d’arri�
 
 **Télécharger l’image** enregistre l’image de travail sous-jacente en PNG à sa résolution en pixels. Le zoom, le damier, les poignées de recadrage et les brouillons de texte sont exclus. Validez le texte et **Appliquez les réglages** d’abord pour les inclure. Sur ordinateur, une boîte d’enregistrement s’ouvre ; dans le navigateur, l’emplacement dépend des paramètres de téléchargement.
 
-**Retirer l’image** vide l’espace de travail, pas les réglages, et affiche de nouveau la zone de dépôt. Ne considérez pas cette action comme réversible : elle n’ajoute pas l’image retirée à une nouvelle étape d’annulation. Téléchargez d’abord une copie si vous souhaitez la conserver. Retirer l’image supprime aussi la copie de récupération : elle ne réapparaît pas à la prochaine ouverture de Kromacut.
+**Retirer l’image** vide l’espace de travail, pas les réglages, et affiche de nouveau la zone de dépôt. Un message propose alors **Annuler**, qui rétablit l’image avec ses étapes d’annulation. Dès que vous fermez ce message ou chargez une autre image, l’image retirée est perdue. Téléchargez d’abord une copie si vous souhaitez la conserver. Retirer l’image supprime aussi la copie de récupération : elle ne réapparaît pas à la prochaine ouverture de Kromacut.
 
 ## Enregistrer et ouvrir des projets
 

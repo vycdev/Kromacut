@@ -325,6 +325,7 @@
         "toggleCheckerboard": "দাবার ছকের পটভূমি চালু বা বন্ধ করুন",
         "chooseFile": "ফাইল বেছে নিন",
         "removeImage": "ছবি সরান",
+        "imageRemoved": "ছবি সরানো হয়েছে",
         "changeToolColor": "টুলের রঙ বদলান",
         "pickColor": "রঙ বেছে নিন",
         "imageColors": "ছবির রঙ",

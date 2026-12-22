@@ -329,6 +329,7 @@
     "toggleCheckerboard": "Mostrar u ocultar el damero",
     "chooseFile": "Elegir archivo",
     "removeImage": "Quitar imagen",
+    "imageRemoved": "Imagen quitada",
     "changeToolColor": "Cambiar el color de la herramienta",
     "pickColor": "Elegir color",
     "imageColors": "Colores de la imagen",
