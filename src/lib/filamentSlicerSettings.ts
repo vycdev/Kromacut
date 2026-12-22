@@ -104,7 +104,7 @@ const PLATES = [
     ['supertack_plate_temp', '35'],
 ] as const;
 
-/** Recommended nozzle range the slicers assume. They refuse to slice a temperature outside it. */
+/** Recommended nozzle range the slicers assume when neither the 3MF nor a preset has one. */
 const NOZZLE_RANGE = [190, 240] as const;
 
 /**
