@@ -298,10 +298,6 @@
         "clickTheImageAndStartTyping": "Click the image and start typing",
         "clickTheImageToPickAColor": "Click the image to pick a color",
         "3dPreviewView": "3D preview view",
-        "showingPhysicalFilamentColorsSwitchToSimulatedColors": "Showing physical filament colors — switch to simulated colors",
-        "showingSimulatedColorsSwitchToPhysicalFilamentColors": "Showing simulated colors — switch to physical filament colors",
-        "switchPreviewToSimulatedColors": "Switch preview to simulated colors",
-        "switchPreviewToPhysicalFilamentColors": "Switch preview to physical filament colors",
         "switchToPerspectiveCamera": "Switch to perspective camera",
         "switchToOrthographicCamera": "Switch to orthographic camera",
         "undo": "Undo",
@@ -335,7 +331,12 @@
         "exportingProgress": "Exporting… {{percent}}%",
         "useColor": "Use color {{color}}",
         "pixelSize": "{{size}} px",
-        "border": "Border"
+        "border": "Border",
+        "blendedColors": "Blended colors",
+        "filamentColors": "Filament colors",
+        "previewColors": "Preview colors",
+        "previewColorsTitle": "Preview colors: {{colors}}",
+        "savePicture": "Save a picture"
     },
     "slicerChooser": {
         "title": "Open in slicer",

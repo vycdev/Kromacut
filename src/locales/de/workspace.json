@@ -298,10 +298,6 @@
     "clickTheImageAndStartTyping": "Auf das Bild klicken und Text eingeben",
     "clickTheImageToPickAColor": "Auf das Bild klicken, um eine Farbe aufzunehmen",
     "3dPreviewView": "3D-Vorschauansicht",
-    "showingPhysicalFilamentColorsSwitchToSimulatedColors": "Physische Filamentfarben werden angezeigt — zu simulierten Farben wechseln",
-    "showingSimulatedColorsSwitchToPhysicalFilamentColors": "Simulierte Farben werden angezeigt — zu physischen Filamentfarben wechseln",
-    "switchPreviewToSimulatedColors": "Vorschau auf simulierte Farben umstellen",
-    "switchPreviewToPhysicalFilamentColors": "Vorschau auf physische Filamentfarben umstellen",
     "switchToPerspectiveCamera": "Zur perspektivischen Kamera wechseln",
     "switchToOrthographicCamera": "Zur orthografischen Kamera wechseln",
     "undo": "Rückgängig",
@@ -335,7 +331,12 @@
     "exportingProgress": "Export läuft… {{percent}}%",
     "useColor": "Farbe {{color}} verwenden",
     "pixelSize": "{{size}} px",
-    "border": "Umrandung"
+    "border": "Umrandung",
+    "blendedColors": "Mischfarben",
+    "filamentColors": "Filamentfarben",
+    "previewColors": "Vorschaufarben",
+    "previewColorsTitle": "Vorschaufarben: {{colors}}",
+    "savePicture": "Bild speichern"
   },
   "slicerChooser": {
     "title": "Im Slicer öffnen",

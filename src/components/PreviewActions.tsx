@@ -8,6 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { cn } from '@/lib/utils';
 import type { PreviewColorMode, PreviewRenderMode, ShapeEdgeTool, TouchUpTool } from '@/types';
 import {
+    ChevronDown,
     ChevronLeft,
     ChevronRight,
     RotateCcw,
@@ -18,6 +19,7 @@ import {
     Download,
     ExternalLink,
     SlidersHorizontal,
+    Grid2x2,
     Grid3x3,
     Upload,
     Trash2,
@@ -26,6 +28,7 @@ import {
     Box,
     Camera,
     Check,
+    createLucideIcon,
     Eye,
     Blend,
     Layers,
@@ -73,6 +76,12 @@ interface PreviewActionsProps {
     downloadMenuButtonRef?: React.Ref<HTMLButtonElement>;
     /** The 2D Choose file button, which takes focus after Try a sample. */
     pickFileButtonRef?: React.Ref<HTMLButtonElement>;
+    /** Saves the 3D view as a PNG, without the controls. */
+    onSavePicture?: () => Promise<void>;
+    /** There is no finished model to take a picture of. */
+    pictureDisabled?: boolean;
+    /** Results cover the model, so its view buttons are left out. */
+    resultsShown?: boolean;
     /** The built model is a Flat Paint slab or a multi-head build, so STL can't represent it. */
     stlUnavailable?: boolean;
     /** No valid model exists for the selected 3D mode/settings, or a build is running. */
@@ -113,6 +122,16 @@ const TOOL_BTN =
     'h-8 w-8 shrink-0 bg-transparent text-foreground shadow-none hover:bg-muted hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed';
 const TOOL_BTN_ACTIVE = `${TOOL_BTN} bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground`;
 const TOOL_BTN_DESTRUCTIVE = `${TOOL_BTN} text-destructive hover:bg-destructive/10 hover:text-destructive`;
+/** Tool buttons that open a view menu name the current choice where the pane has room. */
+const TOOL_MENU_BTN = `${TOOL_BTN} w-auto gap-1.5 px-2 text-[13px]`;
+
+/** A floor grid seen in perspective; the flat `Grid2x2` stands for the orthographic camera. */
+const PerspectiveGrid = createLucideIcon('perspective-grid', [
+    ['path', { d: 'M7.5 5h9L22 19H2z', key: 'outline' }],
+    ['path', { d: 'M12 5v14', key: 'middle' }],
+    ['path', { d: 'M5.2 11h13.6', key: 'across' }],
+]);
+
 const MENU_ITEM_CLS = 'justify-start gap-2 h-9 px-2 font-normal';
 
 function PreviewToolbar({
@@ -224,7 +243,10 @@ function PreviewToolbar({
                     ref={toolsRef}
                     className={cn(
                         'flex w-max items-center gap-0.5 p-1',
-                        fullWidth ? 'max-sm:px-3 max-sm:py-2' : 'max-[375px]:gap-px'
+                        fullWidth
+                            ? 'max-sm:px-3 max-sm:py-2'
+                            : // In the 3D header row, so every tool fits beside the view switch.
+                              '@max-[26rem]:gap-px max-[350px]:[&_button]:w-7 max-[350px]:[&_button]:px-1.5'
                     )}
                 >
                     {children}
@@ -260,6 +282,91 @@ function renderToolButtons<T extends string>(
             </Button>
         );
     });
+}
+
+interface ViewMenuOption<T extends string> {
+    value: T;
+    label: string;
+    icon: React.ReactNode;
+}
+
+/** A toolbar button that names the current 3D view choice and opens the list of choices. */
+function ViewMenu<T extends string>({
+    options,
+    value,
+    onChange,
+    label,
+    title,
+    ariaLabel,
+    testId,
+    wordsClass,
+}: {
+    options: ReadonlyArray<ViewMenuOption<T>>;
+    value: T;
+    onChange: (value: T) => void;
+    label: string;
+    title: string;
+    ariaLabel: string;
+    testId: string;
+    /** Hides the words on panes too narrow for them. */
+    wordsClass: string;
+}) {
+    const [open, setOpen] = React.useState(false);
+    const current = options.find((option) => option.value === value) ?? options[0];
+    return (
+        <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
+                <Button
+                    title={title}
+                    aria-label={ariaLabel}
+                    data-testid={`${testId}-trigger`}
+                    className={TOOL_MENU_BTN}
+                >
+                    {current.icon}
+                    <span className={cn('flex items-center gap-1', wordsClass)}>
+                        {current.label}
+                        <ChevronDown className="!size-3.5 opacity-70" aria-hidden />
+                    </span>
+                </Button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-auto min-w-44 p-1.5">
+                <div role="radiogroup" aria-label={label} className="grid gap-1">
+                    {options.map((option) => {
+                        const selected = option.value === value;
+                        return (
+                            <label
+                                key={option.value}
+                                onClick={() => {
+                                    if (selected) setOpen(false);
+                                }}
+                                className={`flex h-9 cursor-pointer items-center gap-2 rounded-sm px-2 text-sm transition-colors focus-within:ring-1 focus-within:ring-ring ${
+                                    selected
+                                        ? 'bg-primary/10 text-primary'
+                                        : 'text-foreground hover:bg-accent'
+                                }`}
+                            >
+                                <input
+                                    type="radio"
+                                    name={testId}
+                                    value={option.value}
+                                    checked={selected}
+                                    onChange={() => {
+                                        onChange(option.value);
+                                        setOpen(false);
+                                    }}
+                                    className="sr-only"
+                                    data-testid={`${testId}-${option.value}`}
+                                />
+                                {option.icon}
+                                <span className="flex-1">{option.label}</span>
+                                {selected && <Check className="w-4 h-4" aria-hidden />}
+                            </label>
+                        );
+                    })}
+                </div>
+            </PopoverContent>
+        </Popover>
+    );
 }
 
 function PixelSizeSlider({
@@ -322,6 +429,9 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     onChooseSlicer,
     downloadMenuButtonRef,
     pickFileButtonRef,
+    onSavePicture,
+    pictureDisabled = false,
+    resultsShown = false,
     stlUnavailable = false,
     modelExportDisabled = false,
     inert = false,
@@ -347,18 +457,13 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     shapeEdgeOptions,
 }) => {
     const { t } = useTranslation('workspace');
-    const [previewModeMenuOpen, setPreviewModeMenuOpen] = React.useState(false);
     // Local color while the picker popover is open: react-colorful fires
     // onChange continuously during drags, and pushing every sample into app
     // state re-renders the whole app. The chosen color is committed on close.
     const [colorPopoverOpen, setColorPopoverOpen] = React.useState(false);
     const [draftColor, setDraftColor] = React.useState(touchUpColor);
     const shownTouchUpColor = colorPopoverOpen ? draftColor : touchUpColor;
-    const previewModeOptions: Array<{
-        value: PreviewRenderMode;
-        label: string;
-        icon: React.ReactNode;
-    }> = [
+    const previewModeOptions: Array<ViewMenuOption<PreviewRenderMode>> = [
         {
             value: 'color-accurate',
             label: t('previewActions.colorAccurate'),
@@ -376,9 +481,27 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
             icon: <Grid3x3 className="w-4 h-4" />,
         },
     ];
-    const activePreviewMode =
-        previewModeOptions.find((option) => option.value === previewRenderMode) ??
-        previewModeOptions[1];
+    const previewColorOptions: Array<ViewMenuOption<PreviewColorMode>> = [
+        {
+            value: 'simulated',
+            label: t('previewActions.blendedColors'),
+            icon: <Blend className="w-4 h-4" />,
+        },
+        {
+            value: 'physical',
+            label: t('previewActions.filamentColors'),
+            icon: <Layers className="w-4 h-4" />,
+        },
+    ];
+    const labelOf = <T extends string>(options: Array<ViewMenuOption<T>>, value: T) =>
+        options.find((option) => option.value === value)?.label ?? '';
+    const previewModeLabel = labelOf(previewModeOptions, previewRenderMode);
+    const previewColorsTitle = t('previewActions.previewColorsTitle', {
+        colors: labelOf(previewColorOptions, previewColorMode),
+    });
+    // The header row is a container beside the sidebar; the floating toolbar has only the window.
+    const viewWordsClass = placement === 'inline' ? '@max-[50rem]:hidden' : 'max-lg:hidden';
+    const showModelViews = mode === '3d' && !resultsShown;
     const touchUpToolOptions: Array<{
         value: TouchUpTool;
         label: string;
@@ -443,105 +566,39 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
         [
             [
                 'render-mode',
-                mode === '3d' && onPreviewRenderModeChange && (
-                    <Popover open={previewModeMenuOpen} onOpenChange={setPreviewModeMenuOpen}>
-                        <PopoverTrigger asChild>
-                            <Button
-                                size="icon"
-                                title={t('previewActions.previewViewTitle', {
-                                    mode: activePreviewMode.label,
-                                })}
-                                aria-label={t('previewActions.choosePreviewView', {
-                                    mode: activePreviewMode.label,
-                                })}
-                                data-testid="preview-render-mode-trigger"
-                                className={TOOL_BTN}
-                            >
-                                {activePreviewMode.icon}
-                            </Button>
-                        </PopoverTrigger>
-                        <PopoverContent align="start" className="w-44 p-1.5">
-                            <div
-                                role="radiogroup"
-                                aria-label={t('previewActions.3dPreviewView')}
-                                className="grid gap-1"
-                            >
-                                {previewModeOptions.map(({ value, label, icon }) => {
-                                    const selected = previewRenderMode === value;
-                                    return (
-                                        <label
-                                            key={value}
-                                            onClick={() => {
-                                                if (selected) setPreviewModeMenuOpen(false);
-                                            }}
-                                            className={`flex h-9 cursor-pointer items-center gap-2 rounded-sm px-2 text-sm transition-colors focus-within:ring-1 focus-within:ring-ring ${
-                                                selected
-                                                    ? 'bg-primary/10 text-primary'
-                                                    : 'text-foreground hover:bg-accent'
-                                            }`}
-                                        >
-                                            <input
-                                                type="radio"
-                                                name="preview-render-mode"
-                                                value={value}
-                                                checked={selected}
-                                                onChange={() => {
-                                                    onPreviewRenderModeChange(value);
-                                                    setPreviewModeMenuOpen(false);
-                                                }}
-                                                className="sr-only"
-                                                data-testid={`preview-render-mode-${value}`}
-                                            />
-                                            {icon}
-                                            <span className="flex-1">{label}</span>
-                                            {selected && <Check className="w-4 h-4" aria-hidden />}
-                                        </label>
-                                    );
-                                })}
-                            </div>
-                        </PopoverContent>
-                    </Popover>
+                showModelViews && onPreviewRenderModeChange && (
+                    <ViewMenu
+                        options={previewModeOptions}
+                        value={previewRenderMode}
+                        onChange={onPreviewRenderModeChange}
+                        label={t('previewActions.3dPreviewView')}
+                        title={t('previewActions.previewViewTitle', { mode: previewModeLabel })}
+                        ariaLabel={t('previewActions.choosePreviewView', {
+                            mode: previewModeLabel,
+                        })}
+                        testId="preview-render-mode"
+                        wordsClass={viewWordsClass}
+                    />
                 ),
             ],
             [
                 'color-mode',
-                mode === '3d' && autoPaintEnabled && onPreviewColorModeChange && (
-                    <Button
-                        size="icon"
-                        title={
-                            previewColorMode === 'physical'
-                                ? t(
-                                      'previewActions.showingPhysicalFilamentColorsSwitchToSimulatedColors'
-                                  )
-                                : t(
-                                      'previewActions.showingSimulatedColorsSwitchToPhysicalFilamentColors'
-                                  )
-                        }
-                        aria-label={
-                            previewColorMode === 'physical'
-                                ? t('previewActions.switchPreviewToSimulatedColors')
-                                : t('previewActions.switchPreviewToPhysicalFilamentColors')
-                        }
-                        aria-pressed={previewColorMode === 'physical'}
-                        data-testid="preview-color-mode-toggle"
-                        onClick={() =>
-                            onPreviewColorModeChange(
-                                previewColorMode === 'physical' ? 'simulated' : 'physical'
-                            )
-                        }
-                        className={previewColorMode === 'physical' ? TOOL_BTN_ACTIVE : TOOL_BTN}
-                    >
-                        {previewColorMode === 'physical' ? (
-                            <Layers className="w-4 h-4" />
-                        ) : (
-                            <Blend className="w-4 h-4" />
-                        )}
-                    </Button>
+                showModelViews && autoPaintEnabled && onPreviewColorModeChange && (
+                    <ViewMenu
+                        options={previewColorOptions}
+                        value={previewColorMode}
+                        onChange={onPreviewColorModeChange}
+                        label={t('previewActions.previewColors')}
+                        title={previewColorsTitle}
+                        ariaLabel={previewColorsTitle}
+                        testId="preview-color-mode"
+                        wordsClass={viewWordsClass}
+                    />
                 ),
             ],
             [
                 'camera',
-                mode === '3d' && onToggleCamera && (
+                showModelViews && onToggleCamera && (
                     <Button
                         size="icon"
                         title={
@@ -557,7 +614,11 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                         onClick={onToggleCamera}
                         className={TOOL_BTN}
                     >
-                        {isOrtho ? <Box className="w-4 h-4" /> : <Camera className="w-4 h-4" />}
+                        {isOrtho ? (
+                            <Grid2x2 className="w-4 h-4" />
+                        ) : (
+                            <PerspectiveGrid className="w-4 h-4" />
+                        )}
                     </Button>
                 ),
             ],
@@ -657,6 +718,22 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
             ],
         ],
         [
+            [
+                'picture',
+                showModelViews && onSavePicture && (
+                    <Button
+                        size="icon"
+                        title={t('previewActions.savePicture')}
+                        aria-label={t('previewActions.savePicture')}
+                        disabled={pictureDisabled}
+                        onClick={() => void onSavePicture()}
+                        data-testid="save-3d-picture"
+                        className={TOOL_BTN}
+                    >
+                        <Camera className="w-4 h-4" />
+                    </Button>
+                ),
+            ],
             [
                 'download',
                 mode === '2d' ? (
@@ -829,6 +906,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                 !!edgeOptions && 'max-sm:contents'
             )}
             inert={inert}
+            data-covers-model={mode === '3d' || undefined}
         >
             {toolbarGroups.length > 0 && (
                 <PreviewToolbar
@@ -842,7 +920,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                                     aria-hidden
                                     className={cn(
                                         'mx-1 h-5 w-px shrink-0 bg-border',
-                                        placement === 'inline' && 'max-[375px]:mx-0.5'
+                                        placement === 'inline' && '@max-[26rem]:mx-0.5'
                                     )}
                                 />
                             )}

@@ -302,10 +302,6 @@
     "clickTheImageAndStartTyping": "Apasă pe imagine și începe să scrii",
     "clickTheImageToPickAColor": "Apasă pe imagine pentru a prelua o culoare",
     "3dPreviewView": "Modul previzualizării 3D",
-    "showingPhysicalFilamentColorsSwitchToSimulatedColors": "Sunt afișate culorile fizice ale filamentelor — treci la culorile simulate",
-    "showingSimulatedColorsSwitchToPhysicalFilamentColors": "Sunt afișate culorile simulate — treci la culorile fizice ale filamentelor",
-    "switchPreviewToSimulatedColors": "Treci previzualizarea la culori simulate",
-    "switchPreviewToPhysicalFilamentColors": "Treci previzualizarea la culorile fizice ale filamentelor",
     "switchToPerspectiveCamera": "Treci la camera în perspectivă",
     "switchToOrthographicCamera": "Treci la camera ortografică",
     "undo": "Anulează acțiunea",
@@ -339,7 +335,12 @@
     "exportingProgress": "Se exportă… {{percent}}%",
     "useColor": "Folosește culoarea {{color}}",
     "pixelSize": "{{size}} px",
-    "border": "Contur"
+    "border": "Contur",
+    "blendedColors": "Culori amestecate",
+    "filamentColors": "Culorile filamentelor",
+    "previewColors": "Culorile previzualizării",
+    "previewColorsTitle": "Culorile previzualizării: {{colors}}",
+    "savePicture": "Salvează o imagine"
   },
   "slicerChooser": {
     "title": "Deschide în slicer",

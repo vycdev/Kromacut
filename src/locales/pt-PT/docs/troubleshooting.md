@@ -101,7 +101,7 @@ Em 3MF, reveja atribuições de materiais ou filamentos no laminador. O Kromacut
 
 STL não transporta atribuições de cor. Use **Instruções de impressão** para trocas.
 
-A vista Simuladas mostra misturas estimadas; laminadores mostram normalmente cores físicas. Mude para **Físicas** para conferir atribuições e verifique as bobinas reais. Nenhuma vista prova a cor final impressa.
+A vista **Cores misturadas** mostra misturas estimadas; laminadores mostram normalmente cores físicas. Mude para **Cores dos filamentos** para conferir atribuições e verifique as bobinas reais. Nenhuma vista prova a cor final impressa.
 
 ## O laminador não abre
 

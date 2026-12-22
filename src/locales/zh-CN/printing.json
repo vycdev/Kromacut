@@ -276,7 +276,19 @@
         "layerRange": "第{{from}}–{{to}}层，共{{total}}层",
         "imageInset": "2D图像",
         "showImage": "显示2D图像",
-        "hideImage": "隐藏2D图像"
+        "hideImage": "隐藏2D图像",
+        "quickViews": "快速视图",
+        "view": {
+            "tilted": "倾斜",
+            "top": "顶部",
+            "front": "正面"
+        },
+        "fullScreen": "全屏",
+        "exitFullScreen": "退出全屏",
+        "previousLayer": "后退一层",
+        "nextLayer": "前进一层",
+        "enlargeImage": "放大2D图像",
+        "closeImage": "关闭2D图像"
     },
     "printSettingsCard": {
         "3DPrintSettings": "3D打印设置",
@@ -450,12 +462,18 @@
         "rebuild": "重新构建",
         "onThisPage": "本页内容",
         "eyebrow": "自动配色结果",
-        "headline": {
-            "high": "结果置信度：{{quality}}，确定性高",
-            "medium": "结果置信度：{{quality}}，确定性中等",
-            "low": "结果置信度：{{quality}}，确定性低"
+        "headline": "{{match}}，{{calibration}}",
+        "match": {
+            "excellent": "匹配极佳",
+            "good": "匹配良好",
+            "fair": "匹配一般",
+            "low": "匹配较差"
         },
-        "headlineUnknown": "结果置信度：{{quality}}",
+        "calibrated": {
+            "none": "尚未校准",
+            "partly": "部分校准",
+            "well": "校准充分"
+        },
         "summaryAllSimulated_other": "全部{{count}}个颜色预测均为模拟，因此在校准之前，实际打印效果尚不确定。",
         "summarySomeSimulated": "{{total}}个颜色预测中有{{simulated}}个为模拟；其余基于您的测量。",
         "summaryMeasured": "所有颜色预测均基于您的测量。",
@@ -504,6 +522,12 @@
         "turnOn": "开启",
         "turnOnEnhanced": "开启增强颜色匹配",
         "colorsHintShort": "目标 · 预测 · 误差",
-        "source": "来源"
+        "source": "来源",
+        "noMeasurements": "尚无测量数据。打印配色校样即可添加。",
+        "sortColors": "颜色排序",
+        "sort": {
+            "area": "面积最大",
+            "worst": "匹配最差"
+        }
     }
 }

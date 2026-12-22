@@ -101,7 +101,7 @@ Pentru 3MF, verifică atribuirile materialelor sau filamentelor în slicer. Krom
 
 Pentru STL, fișierul nu conține atribuiri de culori ale filamentelor. Folosește **Instrucțiunile de imprimare** pentru schimbările de filament.
 
-Vederea Simulate din colorarea automată arată amestecuri estimate; slicerele afișează de obicei culorile fizice ale filamentelor. Comută Kromacut pe **Fizice** pentru verificarea atribuirilor, apoi inspectează maparea reală a rolelor. Niciuna dintre vederi nu dovedește culoarea imprimată finală.
+Vederea **Culori amestecate** din colorarea automată arată amestecuri estimate; slicerele afișează de obicei culorile fizice ale filamentelor. Comută Kromacut pe **Culorile filamentelor** pentru verificarea atribuirilor, apoi inspectează maparea reală a rolelor. Niciuna dintre vederi nu dovedește culoarea imprimată finală.
 
 ## Slicerul nu se deschide
 

@@ -151,7 +151,9 @@ Fotografa una tavola di ricette salvata, verifica l’allineamento e salva i col
 
 ## Controlli dell’anteprima
 
-Trascina con il pulsante principale del mouse per orbitare, usa la rotellina per lo zoom e trascina con il pulsante secondario per spostare la vista. Muovere la camera non cambia mai le dimensioni fisiche. **Adatta il modello alla vista** ripristina la prima vista. La griglia sotto il modello ha quadretti di 10 mm per stampe fino a 400 mm. Accanto al modello c’è una piccola copia dell’immagine 2D; chiudila con la **✕** e riaprila dallo stesso angolo.
+Trascina con il pulsante principale del mouse per orbitare, usa la rotellina per lo zoom e trascina con il pulsante secondario per spostare la vista. Muovere la camera non cambia mai le dimensioni fisiche. La griglia sotto il modello ha quadretti di 10 mm per stampe fino a 400 mm. Accanto al modello c’è una piccola copia dell’immagine 2D; chiudila con la **✕** e riaprila dallo stesso angolo.
+
+**Inclinata**, **Dall'alto** e **Frontale** passano a una vista. Trascinando di lato, la stampa ruota sul suo piatto. **Adatta il modello alla vista** adatta l’ultima vista scelta. Larghezza e profondità sono scritte lungo i bordi della stampa. **Schermo intero** nasconde le impostazioni; premi Esc per farle tornare. Fai clic sulla piccola immagine per vedere l’immagine 2D in grande sopra il modello.
 
 La fotocamera rimane appena fuori dal modello in entrambe le proiezioni. Lo zoom ortografico è limitato affinché la fotocamera rimanga fuori anche passando alla prospettiva.
 
@@ -161,16 +163,17 @@ La fotocamera rimane appena fuori dal modello in entrambe le proiezioni. Lo zoom
 | **Ombreggiato** | Esaminare rilievo e forma illuminati. | Solo anteprima; l’illuminazione cambia il colore apparente. |
 | **Trasparente** | Vedere gli strati sovrapposti. | Solo anteprima; non rende trasparente il filamento. |
 | **Reticolo** | Esaminare i bordi dei dettagli colorati per strato. | Solo anteprima; non sono percorsi di estrusione. |
-| **Colori anteprima** | Alternare miscele simulate dalla pittura automatica e colori fisici dei filamenti. | Solo anteprima. Le esportazioni mantengono le assegnazioni reali dei materiali. |
+| **Colori anteprima** | Scegliere tra i **Colori fusi** simulati dalla pittura automatica e i **Colori dei filamenti** reali. | Solo anteprima. Le esportazioni mantengono le assegnazioni reali dei materiali. |
 | **Cambio camera** | Passare dalla profondità prospettica all’allineamento ortografico senza scorcio. | Solo anteprima. Angolo di vista e zoom vengono mantenuti tra le modalità. |
 | **Annulla / Ripeti** | Percorrere la cronologia condivisa delle modifiche all’immagine. | Non annulla i campi 3D o le modifiche ai filamenti. Rigenera dopo una modifica all’immagine. |
+| **Salva un’immagine** | Scaricare la vista 3D come PNG, senza i comandi. | Nessuno. |
 | **Scarica** | Esportare lo STL o il 3MF generato. | Usa l’ultimo modello generato, non le impostazioni della barra laterale non applicate. |
 
 La modalità di visualizzazione e la scelta tra colori simulati e fisici vengono ricordate. **Colori anteprima** appare solo per un modello della pittura automatica già generato.
 
 ## Anteprima degli strati
 
-Trascina le maniglie inferiore e superiore della barra in basso per isolare un intervallo di altezze. Le posizioni si agganciano alla griglia degli strati. Passa sopra i segmenti dei materiali per informazioni sull’inizio o sui cambi. **Riproduci gli strati** impila la stampa uno strato alla volta, e la barra indica lo strato attuale e il suo filamento.
+Trascina le maniglie inferiore e superiore della barra in basso per isolare un intervallo di altezze. Le posizioni si agganciano alla griglia degli strati. Passa sopra i segmenti dei materiali per informazioni sull’inizio o sui cambi. **Riproduci gli strati** impila la stampa uno strato alla volta, e la barra indica lo strato attuale e il suo filamento. I numeri sotto la barra sono gli strati in cui cambia il filamento. Le frecce accanto alla riproduzione spostano di uno strato.
 
 Porta il focus su una maniglia e usa le frecce per spostarti di uno strato stampato alla volta. Maiusc+freccia o Pag Su/Giù sposta di dieci strati; Home/Fine raggiunge un limite dell’intervallo. Le maniglie non possono incrociarsi.
 

@@ -302,7 +302,19 @@
     "layerRange": "Strati {{from}}–{{to}} di {{total}}",
     "imageInset": "Immagine 2D",
     "showImage": "Mostra l’immagine 2D",
-    "hideImage": "Nascondi l’immagine 2D"
+    "hideImage": "Nascondi l’immagine 2D",
+    "quickViews": "Viste rapide",
+    "view": {
+      "tilted": "Inclinata",
+      "top": "Dall'alto",
+      "front": "Frontale"
+    },
+    "fullScreen": "Schermo intero",
+    "exitFullScreen": "Esci da schermo intero",
+    "previousLayer": "Uno strato indietro",
+    "nextLayer": "Uno strato avanti",
+    "enlargeImage": "Ingrandisci l’immagine 2D",
+    "closeImage": "Chiudi l’immagine 2D"
   },
   "printSettingsCard": {
     "3DPrintSettings": "Impostazioni di stampa 3D",
@@ -484,12 +496,18 @@
     "rebuild": "Ricrea",
     "onThisPage": "In questa pagina",
     "eyebrow": "Risultato della pittura automatica",
-    "headline": {
-      "high": "Affidabilità del risultato: {{quality}} · certezza alta",
-      "medium": "Affidabilità del risultato: {{quality}} · certezza media",
-      "low": "Affidabilità del risultato: {{quality}} · certezza bassa"
+    "headline": "{{match}} · {{calibration}}",
+    "match": {
+      "excellent": "Corrispondenza eccellente",
+      "good": "Buona corrispondenza",
+      "fair": "Corrispondenza discreta",
+      "low": "Corrispondenza bassa"
     },
-    "headlineUnknown": "Affidabilità del risultato: {{quality}}",
+    "calibrated": {
+      "none": "non ancora calibrata",
+      "partly": "calibrata in parte",
+      "well": "ben calibrata"
+    },
     "summaryAllSimulated_one": "L’unica previsione di colore è simulata, quindi l’aspetto reale della stampa resta incerto finché non calibri.",
     "summaryAllSimulated_many": "Tutte le {{count}} previsioni di colore sono simulate, quindi l’aspetto reale della stampa resta incerto finché non calibri.",
     "summaryAllSimulated_other": "Tutte le {{count}} previsioni di colore sono simulate, quindi l’aspetto reale della stampa resta incerto finché non calibri.",
@@ -542,6 +560,12 @@
     "turnOn": "Attiva",
     "turnOnEnhanced": "Attiva la corrispondenza colori avanzata",
     "colorsHintShort": "obiettivo · previsto · errore",
-    "source": "Origine"
+    "source": "Origine",
+    "noMeasurements": "Ancora nessuna misura. Stampa una prova di tavolozza per aggiungerne.",
+    "sortColors": "Ordina i colori",
+    "sort": {
+      "area": "Area maggiore",
+      "worst": "Scarto maggiore"
+    }
   }
 }

@@ -101,7 +101,7 @@ Prüfe bei 3MF die Material- oder Filamentzuweisungen im Slicer. Kromacut erhäl
 
 STL enthält keine Filamentfarbzuweisungen. Verwende die **Druckanweisungen** für Filamentwechsel.
 
-Die Ansicht Simuliert der Autofärbung zeigt geschätzte Mischfarben; Slicer zeigen normalerweise physische Filamentfarben. Schalte Kromacut zur Zuweisungsprüfung auf **Physisch** und kontrolliere dann die tatsächliche Spulenzuordnung. Keine der Ansichten beweist die endgültige gedruckte Farbe.
+Die Ansicht **Mischfarben** der Autofärbung zeigt geschätzte Mischfarben; Slicer zeigen normalerweise physische Filamentfarben. Schalte Kromacut zur Zuweisungsprüfung auf **Filamentfarben** und kontrolliere dann die tatsächliche Spulenzuordnung. Keine der Ansichten beweist die endgültige gedruckte Farbe.
 
 ## Der Slicer öffnet sich nicht
 

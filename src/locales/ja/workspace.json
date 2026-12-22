@@ -298,10 +298,6 @@
         "clickTheImageAndStartTyping": "画像をクリックして文字を入力",
         "clickTheImageToPickAColor": "画像をクリックして色を取得",
         "3dPreviewView": "3D プレビュー表示",
-        "showingPhysicalFilamentColorsSwitchToSimulatedColors": "実際のフィラメント色を表示中 — シミュレーション色に切り替え",
-        "showingSimulatedColorsSwitchToPhysicalFilamentColors": "シミュレーション色を表示中 — 実際のフィラメント色に切り替え",
-        "switchPreviewToSimulatedColors": "プレビューをシミュレーション色に切り替え",
-        "switchPreviewToPhysicalFilamentColors": "プレビューを実際のフィラメント色に切り替え",
         "switchToPerspectiveCamera": "透視投影カメラに切り替え",
         "switchToOrthographicCamera": "平行投影カメラに切り替え",
         "undo": "元に戻す",
@@ -335,7 +331,12 @@
         "exportingProgress": "書き出し中… {{percent}}%",
         "useColor": "色 {{color}} を使う",
         "pixelSize": "{{size}} px",
-        "border": "縁取り"
+        "border": "縁取り",
+        "blendedColors": "混色",
+        "filamentColors": "フィラメント色",
+        "previewColors": "プレビューの色",
+        "previewColorsTitle": "プレビューの色：{{colors}}",
+        "savePicture": "画像を保存"
     },
     "slicerChooser": {
         "title": "スライサーで開く",

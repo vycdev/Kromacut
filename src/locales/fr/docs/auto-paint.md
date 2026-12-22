@@ -176,13 +176,13 @@ Le détail des transitions affecte les transitions des matériaux supérieurs, p
 
 ## Vue des résultats
 
-Une fois la peinture automatique calculée, le volet de droite affiche un sélecteur **Modèle 3D** / **Résultats**. **Résultats** s’ouvre la première fois que des résultats apparaissent, et chaque **Générer le modèle 3D** rebascule sur **Modèle 3D**. Un nouveau calcul conserve la vue choisie.
+Une fois la peinture automatique calculée, le volet de droite affiche un sélecteur **Modèle 3D** / **Résultats**. **Résultats** s’ouvre la première fois que des résultats apparaissent, et chaque **Générer le modèle 3D** rebascule sur **Modèle 3D**. Un nouveau calcul conserve la vue choisie. Sur téléphone, les **Résultats** occupent tout l’écran et ne s’ouvrent que si vous les choisissez.
 
 | Section | Contenu |
 | ------- | ------- |
-| **Résumé** | Une ligne sur la **Confiance dans le résultat** et sur le degré de certitude de Kromacut pour les couleurs, plus le ΔE moyen, la certitude et la hauteur de l’empilement. |
+| **Résumé** | La qualité de la correspondance des couleurs et leur étalonnage, plus le ΔE moyen, la certitude et la hauteur de l’empilement. |
 | **Étape suivante** | Que faire ensuite : imprimer une épreuve de palette pour les plus grandes couleurs simulées, terminer une épreuve de validation ou essayer un autre filament. **Suggérer le prochain filament** se trouve aussi ici. |
-| **Couleurs** | Chaque couleur de l’image à côté de la couleur d’impression prédite, avec son ΔE, l’origine de la prédiction et sa part de l’image. La couleur la moins fidèle est signalée. |
+| **Couleurs** | Chaque couleur de l’image à côté de la couleur d’impression prédite, avec son ΔE, l’origine de la prédiction et sa part de l’image. La couleur la moins fidèle est signalée. Triez la liste par **Plus grande surface** ou **Plus grand écart**. |
 | **Typique** / **95e centile** / **Pire** | **Typique** est le ΔE médian pondéré par la surface de l’image. Au plus 5 % de la surface de l’image ayant une prédiction sont moins bons que le **95e centile**. **Pire** est la couleur la moins fidèle. |
 | **Zones de transition** et **Détails** | Repliées par défaut. Détails regroupe le détail de la séparation des couleurs, les facteurs de la confiance du résultat, le modèle d’apparence et les statistiques de l’optimiseur décrits ci-dessous. |
 

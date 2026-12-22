@@ -42,7 +42,7 @@ Ouvrez le menu de téléchargement 3D et choisissez :
 
 L’export 3MF conserve si possible les couleurs des filaments physiques en peinture automatique. Vérifiez tout de même les affectations dans le logiciel de découpe avant l’impression.
 
-Un aperçu de peinture automatique peut montrer des dizaines de mélanges provenant de quelques bobines réelles. Le 3MF affecte ces filaments réels aux couches physiques, pas un matériau par mélange prédit. La vue habituelle des couleurs de filament dans un logiciel de découpe peut donc différer de la vue **Simulées** de Kromacut sans que les affectations soient erronées. Comparez avec les couleurs **Physiques** pour vérifier les affectations.
+Un aperçu de peinture automatique peut montrer des dizaines de mélanges provenant de quelques bobines réelles. Le 3MF affecte ces filaments réels aux couches physiques, pas un matériau par mélange prédit. La vue habituelle des couleurs de filament dans un logiciel de découpe peut donc différer de la vue **Couleurs mélangées** de Kromacut sans que les affectations soient erronées. Comparez avec les **Couleurs des filaments** pour vérifier les affectations.
 
 Le STL ne contient ni couleurs de filament ni affectations automatiques de bobines. Utilisez le plan de changements copié avec les commandes de changement de couleur du logiciel de découpe. Un 3MF reste un modèle, pas un G-code prêt à exécuter : choisissez votre imprimante, buse, profils de filament, températures et vitesses, puis découpez-le. Un modèle très détaillé, comme une grande photo avec beaucoup de couleurs, peut être trop détaillé pour le STL ; téléchargez plutôt le 3MF.
 

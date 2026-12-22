@@ -101,7 +101,7 @@ Con 3MF verifica materiali o filamenti nello slicer. Kromacut conserva le inform
 
 STL non contiene assegnazioni cromatiche. Usa le **Istruzioni di stampa** per i cambi.
 
-La vista Simulati mostra miscele stimate; gli slicer mostrano normalmente colori fisici. Passa a **Fisici** per confrontare e verifica bobine reali. Nessuna vista prova il colore finale.
+La vista **Colori fusi** mostra miscele stimate; gli slicer mostrano normalmente colori fisici. Passa a **Colori dei filamenti** per confrontare e verifica bobine reali. Nessuna vista prova il colore finale.
 
 ## Lo slicer non si apre
 

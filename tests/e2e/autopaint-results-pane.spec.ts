@@ -62,7 +62,9 @@ test('@smoke Auto-paint results live in the right pane and an outdated model sta
     const results = page.getByTestId('autopaint-results');
     await expect(results).toBeVisible({ timeout: 90_000 });
     await expect(page.getByTestId('preview-view-results')).toHaveAttribute('data-state', 'active');
-    await expect(page.getByTestId('autopaint-results-headline')).toHaveText(/^Result confidence: /);
+    await expect(page.getByTestId('autopaint-results-headline')).toHaveText(
+        / match · not calibrated yet$/
+    );
     // Enhanced color matching is off by default: the print maps by brightness, and the report says so.
     await expect(results.getByTestId('autopaint-results-basis-note')).toHaveAttribute(
         'data-basis',
@@ -84,7 +86,10 @@ test('@smoke Auto-paint results live in the right pane and an outdated model sta
     const details = results.getByTestId('autopaint-results-details');
     await details.getByRole('button').first().click();
     await expect(details.getByText('Result confidence', { exact: true })).toBeVisible();
-    await expect(results.getByTestId('autopaint-results-appearance-model')).toBeVisible();
+    // Without measurements there are no rows of zeros.
+    const appearance = results.getByTestId('autopaint-results-appearance-model');
+    await expect(appearance).toContainText('No measurements yet');
+    await expect(appearance).not.toContainText(/\b0 /);
 
     // Opening Details makes even this two-color report long enough to scroll.
     const pane = page.getByTestId('autopaint-results-pane');
@@ -95,6 +100,14 @@ test('@smoke Auto-paint results live in the right pane and an outdated model sta
     await results.getByRole('button', { name: 'Summary', exact: true }).click();
     await expect(results.getByTestId('autopaint-results-headline')).toBeInViewport({ ratio: 1 });
     await expect(current).toHaveText('Summary');
+
+    // With Details closed on a low pane, the end of the report still shows Colors.
+    await details.getByRole('button').first().click();
+    await page.setViewportSize({ width: 1440, height: 500 });
+    await pane.evaluate((node) => node.scrollTo(0, node.scrollHeight));
+    await expect(current).toHaveText('Colors');
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await pane.evaluate((node) => node.scrollTo(0, 0));
 
     // Results show no outdated banner; the 3D model tab carries the dot.
     await expect(page.getByTestId('model-outdated-dot')).toBeVisible();
@@ -196,13 +209,14 @@ test('@smoke the view switch and toolbar stay clickable in a narrow pane', async
     await page.getByRole('tab', { name: 'Auto-paint' }).click();
     await page.getByTestId('autopaint-profile-import-input').setInputFiles(TWO_COLOR_PROFILE_PATH);
     await expect(page.getByTestId('autopaint-results')).toBeVisible({ timeout: 90_000 });
-    // The Simulated/Physical toggle recolors a built model, so it waits for one.
-    await expect(page.getByTestId('preview-color-mode-toggle')).toHaveCount(0);
+    // The Preview colors menu recolors a built model, so it waits for one.
+    await page.getByTestId('preview-view-model').click();
+    await expect(page.getByTestId('preview-color-mode-trigger')).toHaveCount(0);
 
     // A built Auto-paint model shows the full toolbar; a new result adds the outdated dot.
     await page.getByTestId('build-3d-model').click();
     await waitForBuild(page, 0);
-    await expect(page.getByTestId('preview-color-mode-toggle')).toBeVisible();
+    await expect(page.getByTestId('preview-color-mode-trigger')).toBeVisible();
     const maxHeight = page.getByTestId('autopaint-max-height');
     await maxHeight.fill('0.6');
     await maxHeight.blur();
@@ -218,11 +232,17 @@ test('@smoke the view switch and toolbar stay clickable in a narrow pane', async
     for (const width of [650, 375, 360, 320]) {
         await page.setViewportSize({ width, height: 900 });
         if (width < 640) {
-            await expect(page.getByRole('banner').getByRole('button', { name: '3D', exact: true }))
-                .toHaveAttribute('aria-pressed', 'true');
-            const tab = (await targets[0].boundingBox())!;
-            const download = (await targets[2].boundingBox())!;
-            expect(tab.y + tab.height / 2).toBeCloseTo(download.y + download.height / 2, 0);
+            await expect(
+                page.getByRole('banner').getByRole('button', { name: '3D', exact: true })
+            ).toHaveAttribute('aria-pressed', 'true');
+            // One row, once the toolbar has dropped the scroll arrows it needed at 650 px.
+            await expect
+                .poll(async () => {
+                    const tab = (await targets[0].boundingBox())!;
+                    const download = (await targets[2].boundingBox())!;
+                    return Math.abs(tab.y + tab.height / 2 - download.y - download.height / 2);
+                })
+                .toBeLessThan(0.5);
             await targets[0].click();
             await expect(
                 page.getByTestId('model-outdated-chip').getByText('Outdated', { exact: true })
