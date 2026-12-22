@@ -326,11 +326,9 @@ export function loadFilamentLibrary(): LibraryFilament[] {
     return cachedLibrary.filaments;
 }
 
-let startupLibrary: LibraryFilament[] | null = null;
-
-/** The library as it was when the app started, which the restored working filaments match. */
-export function loadStartupFilamentLibrary(): LibraryFilament[] {
-    return startupLibrary ?? loadFilamentLibrary();
+/** The library as this tab last read or saved it, before another tab's changes are loaded. */
+export function lastFilamentLibrary(): LibraryFilament[] {
+    return cachedLibrary.filaments;
 }
 
 /**
@@ -362,7 +360,6 @@ function storedProfileListText(
  */
 export function prewarmAutoPaintProfiles(): void {
     const profiles = loadProfiles();
-    startupLibrary ??= cachedLibrary.filaments;
     const activeProfileId = loadLastProfileId();
     const activeProfile = profiles.find((profile) => profile.id === activeProfileId);
     if (activeProfile) {

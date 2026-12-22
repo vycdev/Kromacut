@@ -146,6 +146,8 @@ test('on a multi-head printer each head gets its starting filament’s settings'
             filaments: [
                 { ...red, id: 'petg', slicer: { nozzleTemp: 235 } },
                 { ...red, id: 'pla', slicer: { nozzleTemp: 205 } },
+                // An imported id can be empty, like the unused head's.
+                { ...blue, id: '', slicer: { nozzleTemp: 260 } },
             ],
         },
         [1, 2]

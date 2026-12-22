@@ -197,7 +197,7 @@ export interface FilamentSlot {
     color: string | undefined;
     /** The material key its parts share. */
     materialKey?: string;
-    /** On a multi-head printer, the filament the head starts with. */
+    /** On a multi-head printer, the filament the head starts with; empty for an unused head. */
     filamentId?: string;
 }
 
@@ -212,6 +212,7 @@ export function slicerSettingsForSlots(
     filaments: readonly { id: string; color: string; slicer?: FilamentSlicerSettings }[]
 ): (FilamentSlicerSettings | undefined)[] {
     return slots.map(({ color, materialKey, filamentId }) => {
+        if (filamentId === '') return undefined;
         const ownId =
             filamentId ?? materialKey?.match(/^(?:region-stacks|flat-paint):filament:(.*)$/s)?.[1];
         const own = filaments.find(({ id }) => id === ownId);
