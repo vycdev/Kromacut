@@ -383,6 +383,74 @@ test('@smoke the 3D view jumps, steps, enlarges the image, saves a picture and f
     await expect.poll(width).toBe(narrow);
 });
 
+test('@smoke keys that 2D and 3D share act only in the open one', async ({ page }) => {
+    await openWithModel(page);
+    const view = (name: string) => page.getByRole('button', { name, exact: true });
+    const layer = page.getByTestId('layer-preview-layer');
+    const all = (await layer.textContent())!;
+    const measure = page.getByTestId('touchup-tool-measure');
+    const zoom = page.getByTestId('canvas-zoom-value');
+
+    // The keys of the 2D tools and zoom do nothing in 3D.
+    await page.keyboard.press('2');
+    await expect(view('Top')).toHaveAttribute('aria-pressed', 'true');
+    for (const key of ['+', '-', '0', 'm', 'b', 'c']) await page.keyboard.press(key);
+    await expect(view('Top')).toHaveAttribute('aria-pressed', 'true');
+    await view('2D image').click();
+    await expect(zoom).not.toHaveText('100%');
+    const fitted = await zoom.innerText();
+    await expect(measure).toHaveAttribute('aria-pressed', 'false');
+
+    // In 2D, 1 is 100%, Space moves the image and the other 3D keys rest.
+    await page.keyboard.press('1');
+    await expect(zoom).toHaveText('100%');
+    await page.keyboard.press('0');
+    await page.keyboard.press('m');
+    await expect(measure).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('canvas-preview').hover();
+    for (const key of ['Space', 'ArrowLeft', '3', 'f']) await page.keyboard.press(key);
+    await expect(zoom).toHaveText(fitted);
+    await expect(measure).toHaveAttribute('aria-pressed', 'true');
+
+    // Back in 3D nothing moved, and the open 2D tool takes no key.
+    await view('3D model').click();
+    await expect(view('Top')).toHaveAttribute('aria-pressed', 'true');
+    await expect(layer).toHaveText(all);
+    await expect(view('Play layers')).toBeVisible();
+    await page.keyboard.press('Space');
+    await expect(view('Pause')).toBeVisible();
+    await page.keyboard.press('Space');
+    await expect(view('Play layers')).toBeVisible();
+    await page.keyboard.press('1');
+    await expect(view('Tilted')).toHaveAttribute('aria-pressed', 'true');
+    await view('2D image').click();
+    await expect(measure).toHaveAttribute('aria-pressed', 'true');
+    await expect(zoom).toHaveText(fitted);
+});
+
+test.describe('with touch', () => {
+    test.use({ hasTouch: true });
+    test('@smoke a double tap on the 3D model moves closer', async ({ page }) => {
+        await openWithModel(page);
+        await page.getByRole('button', { name: 'Top', exact: true }).click();
+        const width = page.getByTestId('model-size-labels').locator('path').first();
+        const line = async () => (await width.getAttribute('d'))!.replace(/\.\d+/g, '');
+        let fitted = '';
+        await expect
+            .poll(async () => {
+                const last = fitted;
+                fitted = await line();
+                return fitted === last;
+            })
+            .toBe(true);
+        const pane = (await page.locator('#preview-pane-model canvas').first().boundingBox())!;
+        const [x, y] = [pane.x + pane.width / 2, pane.y + pane.height / 2];
+        await page.touchscreen.tap(x, y);
+        await page.touchscreen.tap(x, y);
+        await expect.poll(line).not.toBe(fitted);
+    });
+});
+
 test('@smoke the 2D image fills the screen, and Escape closes an open tool first', async ({
     page,
 }) => {

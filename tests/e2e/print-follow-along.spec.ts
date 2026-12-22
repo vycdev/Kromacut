@@ -68,6 +68,15 @@ test('@smoke a 3MF download says what to do next, and swaps can be ticked off', 
     await showSwap.click();
     await expect(page.getByTestId('layer-preview-layer')).toContainText(`Layer ${layer} of `);
     await expect(swap).toBeChecked();
+    // Showing one layer at a time ends there, since the print is more than one layer.
+    const single = page.getByTestId('layer-preview-single');
+    await single.click();
+    await expect(single).toHaveAttribute('aria-pressed', 'true');
+    await showSwap.click();
+    await expect(single).toHaveAttribute('aria-pressed', 'false');
+    const bottom = page.getByTestId('layer-preview-range').getByRole('slider').first();
+    await expect(bottom).toHaveAttribute('aria-valuenow', '0');
+    await expect(page.getByTestId('layer-preview-layer')).toContainText(`Layer ${layer} of `);
 
     // Ticks belong to the built plan: a rebuild of the same model keeps them, another clears them.
     await page.getByRole('button', { name: 'Rebuild', exact: true }).click();

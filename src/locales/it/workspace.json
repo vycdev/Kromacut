@@ -819,8 +819,8 @@
         "pickColor": "Preleva un colore",
         "straightLine": "Linea retta",
         "click": "Clic",
-        "toolSize": "Dimensione dello strumento",
+        "toolSize": "Dimensione strumento",
         "space": "Spazio",
-        "moveImage": "Tieni premuto per spostare l’immagine"
+        "moveImage": "Tieni: sposta l’immagine"
     }
 }
