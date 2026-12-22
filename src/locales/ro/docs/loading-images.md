@@ -65,7 +65,7 @@ Reducerea dimensiunilor în pixeli reduce volumul de procesare și geometrie. Sc
 
 | Instrument sau câmp | Cum funcționează | Efect asupra imprimării |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Pensulă | Trage pentru a picta pixeli opaci. Dimensiunea este un diametru de 1–64 pixeli ai imaginii, implicit 4. Tastează dimensiunea sau apasă **[** și **]** pentru a o schimba. | Repară contururi, unește regiuni sau îngroașă detalii. Cursorul îi arată amprenta. |
+| Pensulă | Trage pentru a picta pixeli opaci. Dimensiunea este un diametru de 1–64 pixeli ai imaginii, implicit 4. Tastează dimensiunea sau apasă **[** și **]** pentru a o schimba. Ține apăsat **Shift** și fă clic pentru a trasa o linie dreaptă de la capătul ultimei linii, și cu Radiera. | Repară contururi, unește regiuni sau îngroașă detalii. Cursorul îi arată amprenta. |
 | Radieră | Folosește aceeași comandă de dimensiune, dar scrie pixeli complet transparenți. | Elimină material din formă, putând crea găuri sau separa piese. |
 | Umplere | Înlocuiește regiunea apăsată care are exact același RGB și alfa. Conexiunile sunt prin muchii, nu diagonale. | Recolorează o regiune conectată, nu toate aparițiile culorii. Nu există o toleranță fotografică a culorii. |
 | Alege culoarea din imagine | Preia un pixel sursă netransparent și trece la Pensulă. | Refolosește o culoare din imaginea de bază, nu un efect de ajustare neaplicat. |

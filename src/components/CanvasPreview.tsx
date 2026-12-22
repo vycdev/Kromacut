@@ -828,6 +828,13 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         const showBrushOutline =
             touchUpActive && !panKey && (touchUpTool === 'brush' || touchUpTool === 'eraser');
         const brushOutlineRef = useRef<HTMLDivElement | null>(null);
+        const lineGuideRef = useRef<HTMLDivElement | null>(null);
+        /** Where the last stroke ended, and the image size it belongs to. Shift+click starts here. */
+        const strokeEndRef = useRef<{ x: number; y: number; w: number; h: number } | null>(null);
+        const linePointerRef = useRef<{ clientX: number; clientY: number } | null>(null);
+        useEffect(() => {
+            if (touchUpTool !== 'brush' && touchUpTool !== 'eraser') strokeEndRef.current = null;
+        }, [touchUpTool]);
         const onTouchUpExitRef = useRef(onTouchUpExit);
         onTouchUpExitRef.current = onTouchUpExit;
 
@@ -1499,6 +1506,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 if (tool === 'brush' && !rgb) return;
                 // One readback per stroke: every stamp afterwards works on this
                 // CPU buffer and is blitted back with putImageData.
+                const from = e.shiftKey ? lineStart() : null;
                 const stroke: ActiveTouchStroke = {
                     tool,
                     pointerId: e.pointerId,
@@ -1509,9 +1517,11 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     changed: false,
                     dirty: null,
                 };
-                stampStrokePoint(stroke, pt.x, pt.y);
+                const points = strokeLinePoints(from?.x ?? pt.x, from?.y ?? pt.y, pt.x, pt.y);
+                for (const [x, y] of points) stampStrokePoint(stroke, x, y);
                 blitStrokeDirty(stroke);
                 activeTouchStrokeRef.current = stroke;
+                updateLineGuide(null);
                 e.currentTarget.setPointerCapture(e.pointerId);
                 return;
             }
@@ -1579,8 +1589,51 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 e.currentTarget.releasePointerCapture(e.pointerId);
             }
             blitStrokeDirty(stroke);
+            const { width: w, height: h } = stroke.buffer;
+            if (stroke.lastPoint) strokeEndRef.current = { ...stroke.lastPoint, w, h };
             if (stroke.changed) queueTouchUpCommit(stroke.tool);
         };
+
+        /** The last stroke's end, unless the image has changed its size since. */
+        const lineStart = () => {
+            const end = strokeEndRef.current;
+            const image = originalCanvasRef.current;
+            return end && end.w === image?.width && end.h === image.height ? end : null;
+        };
+
+        // The line Shift+click would draw, from the last stroke's end to the pointer.
+        const updateLineGuide = (at: { clientX: number; clientY: number } | null) => {
+            const el = lineGuideRef.current;
+            if (!el) return;
+            const from = at && !activeTouchStrokeRef.current ? lineStart() : null;
+            const to = at && clientToImagePixel(at.clientX, at.clientY);
+            const layout = computeImageLayout();
+            if (!from || !to || !layout || !isInsideImage(to.x, to.y)) {
+                el.style.display = 'none';
+                return;
+            }
+            const [dx, dy] = [(to.x - from.x) * to.scale, (to.y - from.y) * to.scale];
+            el.style.display = 'block';
+            el.style.left = `${(from.x + 0.5) * to.scale + offsetRef.current.x + layout.dx}px`;
+            el.style.top = `${(from.y + 0.5) * to.scale + offsetRef.current.y + layout.dy}px`;
+            el.style.width = `${Math.hypot(dx, dy)}px`;
+            el.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
+        };
+        const updateLineGuideRef = useRef(updateLineGuide);
+        updateLineGuideRef.current = updateLineGuide;
+        useEffect(() => {
+            if (!showBrushOutline) return;
+            const onShift = (e: KeyboardEvent) => {
+                if (e.key !== 'Shift') return;
+                updateLineGuideRef.current(e.type === 'keydown' ? linePointerRef.current : null);
+            };
+            window.addEventListener('keydown', onShift);
+            window.addEventListener('keyup', onShift);
+            return () => {
+                window.removeEventListener('keydown', onShift);
+                window.removeEventListener('keyup', onShift);
+            };
+        }, [showBrushOutline]);
 
         // Size-accurate hover outline for brush/eraser, updated via direct DOM
         // writes on pointermove to avoid re-rendering per pointer event.
@@ -1606,6 +1659,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         const hideBrushOutline = () => {
             const el = brushOutlineRef.current;
             if (el) el.style.display = 'none';
+            linePointerRef.current = null;
+            updateLineGuide(null);
         };
 
         const startPan = (e: React.MouseEvent) => {
@@ -1993,7 +2048,11 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 }}
                 onPointerMove={(e) => {
                     onTouchUpPointerMove(e);
-                    if (showBrushOutline) updateBrushOutline(e.clientX, e.clientY);
+                    if (showBrushOutline) {
+                        updateBrushOutline(e.clientX, e.clientY);
+                        linePointerRef.current = { clientX: e.clientX, clientY: e.clientY };
+                        updateLineGuide(e.shiftKey ? linePointerRef.current : null);
+                    }
                     if (swatchPickActive) updatePickLabel(e.clientX, e.clientY);
                 }}
                 onPointerUp={finishTouchUpStroke}
@@ -2076,6 +2135,15 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                         ref={brushOutlineRef}
                         className="absolute pointer-events-none rounded-full border border-white mix-blend-difference"
                         style={{ display: 'none' }}
+                        aria-hidden
+                    />
+                ) : null}
+                {showBrushOutline ? (
+                    <div
+                        ref={lineGuideRef}
+                        className="absolute pointer-events-none h-px origin-left bg-white shadow-[0_0_0_1px_rgb(0_0_0/0.55)]"
+                        style={{ display: 'none' }}
+                        data-testid="touchup-line-guide"
                         aria-hidden
                     />
                 ) : null}

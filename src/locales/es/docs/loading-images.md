@@ -65,7 +65,7 @@ Reducir dimensiones en píxeles disminuye el procesamiento y la geometría. Camb
 
 | Herramienta o campo | Funcionamiento | Efecto en la impresión |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Pincel | Arrastra para pintar píxeles opacos. El tamaño es un diámetro de 1 a 64 píxeles, con 4 por defecto. Escribe el tamaño o pulsa **[** y **]** para cambiarlo. | Repara contornos, une regiones o engrosa detalles. El cursor muestra su superficie. |
+| Pincel | Arrastra para pintar píxeles opacos. El tamaño es un diámetro de 1 a 64 píxeles, con 4 por defecto. Escribe el tamaño o pulsa **[** y **]** para cambiarlo. Mantén **Mayús** y haz clic para trazar una línea recta desde el final del último trazo, también con Borrador. | Repara contornos, une regiones o engrosa detalles. El cursor muestra su superficie. |
 | Goma | Usa el mismo tamaño, pero escribe píxeles completamente transparentes. | Quita material de la forma y puede crear agujeros o separar piezas. |
 | Relleno | Sustituye la región pulsada que coincida exactamente en RGB y alfa. Las conexiones son por bordes, no diagonales. | Recolorea una región conectada, no todas las apariciones del color. No hay tolerancia fotográfica de color. |
 | Tomar color de la imagen | Muestrea un píxel original no transparente y cambia al pincel. | Reutiliza un color de la imagen subyacente, no el efecto de un ajuste sin aplicar. |

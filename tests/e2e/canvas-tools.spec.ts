@@ -437,3 +437,38 @@ test('@smoke the checker pattern follows transparency and the pixel grid is reme
     await zoom.click();
     await expect(grid).toHaveAttribute('aria-checked', 'true');
 });
+
+test('@smoke Shift+click draws a straight line from the end of the last stroke', async ({
+    page,
+}) => {
+    await page.getByTestId('touchup-tool-brush').click();
+    for (let size = 4; size > 1; size--) await page.keyboard.press('[');
+    const { scale, left, top } = await fittedImage(page, 60, 40);
+    const box = (await page.getByTestId('canvas-preview').boundingBox())!;
+    const at = (x: number, y: number) =>
+        [box.x + left + (x + 0.5) * scale, box.y + top + (y + 0.5) * scale] as const;
+    const guide = page.getByTestId('touchup-line-guide');
+
+    // Nothing to start from yet, so Shift changes nothing.
+    await page.keyboard.down('Shift');
+    await page.mouse.click(...at(40, 10));
+    await expect(undoButton(page)).toHaveAttribute('title', 'Undo Brush stroke');
+    await page.keyboard.up('Shift');
+    await page.mouse.move(...at(40, 30));
+    await expect(guide).toBeHidden();
+    await page.keyboard.down('Shift');
+    await expect(guide).toBeVisible();
+    await page.mouse.click(...at(40, 30));
+    await page.mouse.click(...at(50, 30));
+    await page.keyboard.up('Shift');
+    await expect(guide).toBeHidden();
+    for (const [x, y] of [
+        [40, 10],
+        [40, 20],
+        [40, 30],
+        [45, 30],
+        [50, 30],
+    ])
+        expect(await shownPixel(page, [60, 40], x, y), `${x},${y}`).toEqual([0, 0, 0, 255]);
+    expect(await shownPixel(page, [60, 40], 41, 20)).toEqual([216, 216, 216, 255]);
+});

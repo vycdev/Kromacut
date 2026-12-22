@@ -696,6 +696,8 @@
         "paste": "Paste image",
         "fit": "Fit in view",
         "pickColor": "Pick a color",
+        "straightLine": "Straight line",
+        "click": "Click",
         "toolSize": "Tool size",
         "moveImage": "Hold to move the image",
         "spaceKey": "Space"
