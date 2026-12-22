@@ -9,7 +9,7 @@ import {
     nudgeAdjustment,
     openAutoPaintTab,
     redoButton,
-    resizeApply,
+    resizeToHalf,
     swatchTitles,
     undoButton,
 } from './helpers/workspace';
@@ -69,8 +69,7 @@ test('@smoke the history list names every step and jumps back and forward', asyn
         await expect(undoButton(page)).toHaveAttribute('title', 'Undo Brush stroke');
     }
     await page.keyboard.press('Escape');
-    await expect(resizeApply(page)).toBeEnabled();
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(canvasSize(page)).toHaveText('30 × 20 px');
     await expect(undoButton(page)).toHaveAttribute('title', 'Undo Resize');
 
@@ -116,11 +115,9 @@ test('@smoke the history list jumps over steps an opened project has not rebuilt
     await expect(page.getByTestId('crop-size')).toHaveText('40 × 40 px');
     await page.getByRole('button', { name: 'Apply crop', exact: true }).click();
     await expect(canvasSize(page)).toHaveText('40 × 40 px');
-    await expect(resizeApply(page)).toBeEnabled();
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(canvasSize(page)).toHaveText('20 × 20 px');
-    await expect(resizeApply(page)).toBeEnabled();
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(canvasSize(page)).toHaveText('10 × 10 px');
     const saved = page.waitForEvent('download');
     await chooseProjectAction(page, 'Save project');
@@ -205,7 +202,7 @@ test('@smoke crop shapes keep whole pixels while dragging', async ({ page }) => 
 test('@smoke jumping through the history keeps strokes that are still being saved', async ({
     page,
 }) => {
-    await resizeApply(page).click();
+    await resizeToHalf(page);
     await expect(canvasSize(page)).toHaveText('30 × 20 px');
     // Saving the stroke takes long enough to jump before it is a step.
     await page.evaluate(() => {
