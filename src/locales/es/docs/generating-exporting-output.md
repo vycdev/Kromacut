@@ -27,7 +27,7 @@ Si aparece una **Advertencia de rendimiento**, la generación puede ser lenta po
 
 Haz clic en **Generar modelo 3D** cuando quieras que la vista y la geometría exportada reflejen los ajustes 3D actuales.
 
-Durante la generación, Kromacut muestra avances como lectura de capas de color, asignación de colores o construcción de capas. Los controles de exportación vuelven a ser útiles cuando desaparece la superposición y el modelo actualizado está listo. **Cancelar**, en la tarjeta de progreso, detiene la generación y recupera el modelo anterior, salvo que fuera demasiado grande para mantenerlo en memoria.
+Durante la generación, Kromacut muestra avances como lectura de capas de color, asignación de colores o construcción de capas. Los controles de exportación vuelven a ser útiles cuando desaparece la superposición y el modelo actualizado está listo. **Cancelar**, en la tarjeta de progreso, detiene la generación y recupera el modelo anterior, salvo que fuera demasiado grande para mantenerlo en memoria. La pestaña del navegador también muestra el porcentaje y dice **Listo** si estabas en otra ventana cuando terminó.
 
 Calcular un nuevo apilamiento de pintura automática no equivale a generar una nueva malla. La exportación usa el último modelo generado y las instrucciones siguen vinculadas a él. Después de editar la imagen, cambiar de perfil, guardar una calibración o modificar ajustes de impresión, espera al cálculo actual y vuelve a generar antes de exportar. Una vista anterior puede permanecer visible mientras se calculan o rechazan nuevos ajustes; su presencia no demuestra que estos hayan funcionado.
 

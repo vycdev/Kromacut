@@ -142,6 +142,8 @@ interface ThreeDViewProps {
     onBuildCanceled?: (modelKept: boolean) => void;
     /** Reports whether mesh generation is running, so the parent can block export meanwhile. */
     onBuildingChange?: (building: boolean) => void;
+    /** Reports how far the build is, in whole percent, for the browser tab's title. */
+    onBuildPercent?: (percent: number) => void;
     /** Pauses continuous preview rendering while the retained 3D workspace is hidden. */
     active?: boolean;
     /** Small status shown beside the model size in the top-left corner; must not cover the model. */
@@ -468,6 +470,7 @@ export default function ThreeDView({
     onBuildStarted,
     onBuildCanceled,
     onBuildingChange,
+    onBuildPercent,
     active = true,
     topLeftAccessory,
     topRightAccessory,
@@ -751,6 +754,10 @@ export default function ThreeDView({
     useLayoutEffect(() => {
         onBuildingChange?.(isBuilding);
     }, [onBuildingChange, isBuilding]);
+    const buildPercent = isBuilding ? Math.round(buildProgress * 100) : null;
+    useEffect(() => {
+        if (buildPercent !== null) onBuildPercent?.(buildPercent);
+    }, [onBuildPercent, buildPercent]);
     /** Empties the scene for a build, keeping the finished model in it for {@link cancelBuild}. */
     const setModelAsideRef = useRef<(modelGroup: THREE.Group) => void>(() => {});
     setModelAsideRef.current = (modelGroup) => {

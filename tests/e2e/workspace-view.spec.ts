@@ -49,6 +49,7 @@ test('@smoke the project title renames, marks unsaved edits and saves from the k
     await expect(title).toBeFocused();
     await renameProject(page, 'Bird');
     await expect(title).toBeFocused();
+    await expect(page).toHaveTitle('Bird | Kromacut');
 
     await nudgeAdjustment(page);
     await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
@@ -137,8 +138,25 @@ test('@smoke a finished build offers its download until a setting changes', asyn
     await expect(downloadButton).toBeVisible();
     await pixelSize.fill('0.2');
     await pixelSize.blur();
+    // The browser tab counts along, and says so when nobody is looking.
+    await page.evaluate(() => {
+        const titles: string[] = [];
+        Object.assign(window, { tabTitles: titles });
+        new MutationObserver(() => titles.push(document.title)).observe(document.head, {
+            childList: true,
+            subtree: true,
+        });
+        document.hasFocus = () => false;
+    });
     await build3DModel(page, { timeout: 60_000 });
     await expect(downloadButton).toBeVisible();
+    const titles = await page.evaluate(
+        () => (window as unknown as { tabTitles: string[] }).tabTitles
+    );
+    expect(titles.some((title) => /^\d+% · /.test(title))).toBe(true);
+    await expect(page).toHaveTitle(/^Ready · /);
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(page).toHaveTitle(/^Kromacut app/);
 });
 
 test('@smoke Layer preview plays the print, and the 2D image can be hidden', async ({ page }) => {

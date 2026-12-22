@@ -101,6 +101,7 @@
     "imageTooLargeNoImage": "„{{name}}” are {{width}}×{{height}} pixeli și este prea mare pentru a fi deschisă. Redimensioneaz-o la cel mult {{maxSize}} pixeli și încearcă din nou.",
     "dismissImageImportError": "Închide eroarea de imagine",
     "preparingControls": "Se pregătesc comenzile 3D…",
+    "tabReady": "Gata",
     "performanceWarning": "Avertisment privind performanța",
     "slowBuild": "Generarea modelului 3D poate fi lentă din următoarele motive:",
     "continue": "Vrei să continui?",
