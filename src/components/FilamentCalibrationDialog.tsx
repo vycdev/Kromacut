@@ -1696,7 +1696,10 @@ export function FilamentCalibrationDialog({
     const renderEmbeddedSurface = (panel: React.ReactNode) => (
         <>
             {panel}
-            <AlertDialogFooter>
+            {/* The Stack Matrix has only the ✕, except on phones, where it scrolls out of view. */}
+            <AlertDialogFooter
+                className={calibrationSurface === 'stack-matrix' ? 'sm:hidden' : undefined}
+            >
                 <Button variant="outline" onClick={handleClose}>
                     {t('hd.close')}
                 </Button>
