@@ -407,7 +407,8 @@
     "reorderColorDragHandle": "Farbreihenfolge ändern – Ziehgriff",
     "dragToReorder": "Zum Umordnen ziehen",
     "colorSwatch": "Farbmuster: {{hex}}",
-    "heightSlider": "Höhe von {{hex}}"
+    "heightSlider": "Höhe von {{hex}}",
+    "typeHeight": "Höhe von {{hex}} in mm"
   },
   "runtime": {
     "preparingMeshInputs": "Netzeingaben werden vorbereitet",

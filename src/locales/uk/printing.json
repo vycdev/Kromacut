@@ -471,7 +471,8 @@
     "reorderColorDragHandle": "Змінити порядок кольору — маркер перетягування",
     "dragToReorder": "Перетягніть для зміни порядку",
     "colorSwatch": "Зразок кольору: {{hex}}",
-    "heightSlider": "Висота для {{hex}}"
+    "heightSlider": "Висота для {{hex}}",
+    "typeHeight": "Висота для {{hex}} у мм"
   },
   "runtime": {
     "preparingMeshInputs": "Підготовка вхідних даних сітки",

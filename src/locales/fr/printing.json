@@ -439,7 +439,8 @@
     "reorderColorDragHandle": "Réordonner la couleur — poignée de déplacement",
     "dragToReorder": "Faire glisser pour réordonner",
     "colorSwatch": "Échantillon de couleur : {{hex}}",
-    "heightSlider": "Hauteur de {{hex}}"
+    "heightSlider": "Hauteur de {{hex}}",
+    "typeHeight": "Hauteur de {{hex}} en mm"
   },
   "runtime": {
     "preparingMeshInputs": "Préparation des données du maillage",

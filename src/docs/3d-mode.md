@@ -70,7 +70,7 @@ Manual preview and export use image colors, not the Auto-paint HD model. Thin re
 
 ### Adjust and reset thicknesses
 
-Drag a slider and release to commit. Later runs step by **Layer height**. The first starts at its minimum and adds regular steps. Increasing a lower run raises all later surfaces and moves their swaps, not just regions where the lower color remains visible.
+Drag a slider and release to commit. Or click the height and type one: it snaps to whole layers. Later runs step by **Layer height**. The first starts at its minimum and adds regular steps. Increasing a lower run raises all later surfaces and moves their swaps, not just regions where the lower color remains visible.
 
 The **Color slice heights** reset sorts dark to light by luminance and assigns minimum thicknesses. It differs from resetting **3D print settings**, which also changes physical print parameters but preserves order.
 

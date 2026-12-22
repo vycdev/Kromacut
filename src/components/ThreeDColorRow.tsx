@@ -3,7 +3,16 @@ import React, { useState, useEffect } from 'react';
 import { Slider } from '@/components/ui/slider';
 import { GripVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { NumberInput } from '@/components/ui/input';
 import { SortableItem, SortableItemHandle } from '@/components/ui/sortable';
+import { MAX_COLOR_SLICE_HEIGHT, snapColorSliceHeight } from '../lib/colorSliceHeight';
+import { trimDecimals } from '../lib/numberFormat';
+
+/** Two decimals, or up to four when the height needs them. */
+function heightText(height: number) {
+    const short = height.toFixed(2);
+    return Number(short) === Number(height.toFixed(4)) ? short : trimDecimals(height, 4);
+}
 
 type Props = {
     fi: number;
@@ -29,6 +38,22 @@ function ThreeDColorRowInner({ fi, hex, value, layerHeight, minHeight, onChange 
 
     const handleValueCommit = (v: number[]) => {
         onChange(fi, v[0]);
+    };
+
+    // What is being typed in the height field, until it is applied.
+    const [draft, setDraft] = useState<string | null>(null);
+    const lowest = minHeight ?? layerHeight;
+    const applyHeight = (height: number) => {
+        setDraft(null);
+        const snapped = snapColorSliceHeight(height, layerHeight, lowest, lowest > layerHeight);
+        setTempValue(snapped);
+        if (snapped !== value) onChange(fi, snapped);
+    };
+    const applyDraft = () => {
+        if (draft === null) return;
+        const typed = Number(draft);
+        if (draft.trim() === '' || !Number.isFinite(typed)) setDraft(null);
+        else applyHeight(typed);
     };
 
     return (
@@ -59,7 +84,7 @@ function ThreeDColorRowInner({ fi, hex, value, layerHeight, minHeight, onChange 
                 <div className="flex-1">
                     <Slider
                         aria-label={t('threeDColorRow.heightSlider', { hex })}
-                        min={typeof minHeight === 'number' ? minHeight : layerHeight}
+                        min={lowest}
                         max={10}
                         step={layerHeight}
                         value={[tempValue]}
@@ -69,9 +94,34 @@ function ThreeDColorRowInner({ fi, hex, value, layerHeight, minHeight, onChange 
                     />
                 </div>
 
-                <div className="shrink-0 px-1 text-xs font-medium tabular-nums">
-                    {tempValue.toFixed(2)} mm
-                </div>
+                {/* The unit is part of the field, so a click on it starts typing too. */}
+                <label className="flex h-7 shrink-0 cursor-text items-center gap-1 rounded-md border border-input bg-background px-1.5 text-xs font-medium tabular-nums transition-colors hover:border-primary/50 focus-within:ring-1 focus-within:ring-ring">
+                    <NumberInput
+                        aria-label={t('threeDColorRow.typeHeight', { hex })}
+                        min={lowest}
+                        max={MAX_COLOR_SLICE_HEIGHT}
+                        step={layerHeight}
+                        value={draft ?? heightText(tempValue)}
+                        onChange={(event) => setDraft(event.target.value)}
+                        onFocus={(event) => event.target.select()}
+                        onBlur={applyDraft}
+                        onKeyDown={(event) => {
+                            const up = event.key === 'ArrowUp';
+                            if (up || event.key === 'ArrowDown') {
+                                // One printed layer at a time.
+                                const from = Number(draft?.trim() || tempValue);
+                                applyHeight(from + (up ? layerHeight : -layerHeight));
+                            } else if (event.key === 'Enter') {
+                                applyDraft();
+                            } else if (event.key === 'Escape' && draft !== null) {
+                                event.stopPropagation();
+                                setDraft(null);
+                            }
+                        }}
+                        className="h-auto w-9 rounded-none border-0 p-0 text-right text-xs shadow-none focus-visible:ring-0 md:text-xs"
+                    />
+                    mm
+                </label>
             </div>
         </SortableItem>
     );

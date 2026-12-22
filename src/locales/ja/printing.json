@@ -405,7 +405,8 @@
         "reorderColorDragHandle": "色の並べ替え用ドラッグハンドル",
         "dragToReorder": "ドラッグで並べ替え",
         "colorSwatch": "色見本：{{hex}}",
-        "heightSlider": "{{hex}} の高さ"
+        "heightSlider": "{{hex}} の高さ",
+        "typeHeight": "{{hex}} の高さ（mm）"
     },
     "runtime": {
         "preparingMeshInputs": "メッシュの入力を準備中",
