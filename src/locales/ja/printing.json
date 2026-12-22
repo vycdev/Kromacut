@@ -283,6 +283,7 @@
             "front": "正面"
         },
         "fullScreen": "全画面表示",
+        "sideBySide": "画像とモデルを並べる",
         "exitFullScreen": "全画面表示を終了",
         "previousLayer": "1レイヤー戻る",
         "nextLayer": "1レイヤー進む",

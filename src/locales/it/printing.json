@@ -309,6 +309,7 @@
       "front": "Frontale"
     },
     "fullScreen": "Schermo intero",
+    "sideBySide": "Immagine e modello affiancati",
     "exitFullScreen": "Esci da schermo intero",
     "previousLayer": "Uno strato indietro",
     "nextLayer": "Uno strato avanti",

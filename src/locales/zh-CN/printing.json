@@ -283,6 +283,7 @@
             "front": "正面"
         },
         "fullScreen": "全屏",
+        "sideBySide": "图像与模型并排",
         "exitFullScreen": "退出全屏",
         "previousLayer": "后退一层",
         "nextLayer": "前进一层",

@@ -13,6 +13,8 @@ import { referenceFilamentsFromPalettes } from './lib/filamentMatch';
 import { translateMessage } from './lib/runtimeMessages';
 import ThreeDControls, { type AutoPaintPaneStatus } from './components/ThreeDControls';
 import ModelImageInset from './components/ModelImageInset';
+import ModelImagePane from './components/ModelImagePane';
+import { sideBySidePreference } from './lib/sideBySidePreference';
 import ModelOutdatedChip from './components/ModelOutdatedChip';
 import PreviewPaneSwitch from './components/PreviewPaneSwitch';
 import { PREVIEW_PANE_IDS, PREVIEW_TAB_IDS, type PreviewPaneView } from './lib/previewPane';
@@ -601,6 +603,21 @@ function App(): React.ReactElement | null {
     // Only the preview shows: the model in full screen, or Results on a phone. Phones keep the
     // project title under it.
     const previewOnly = mode === '3d' && (modelFullScreen || (phone && resultsShown));
+    const [sideBySide, setSideBySide] = useState(sideBySidePreference.get);
+    const changeSideBySide = useCallback((next: boolean) => {
+        setSideBySide(next);
+        sideBySidePreference.save(next);
+    }, []);
+    // On phones the two are stacked, so the preview takes more of the page.
+    const modelBesideImage = mode === '3d' && sideBySide && !!imageCanvas && !resultsShown;
+    const buildStartOverlay = isBuildStarting && (
+        <ProgressOverlay
+            title={BUILD_START_PROGRESS.title}
+            stepLabel={BUILD_START_PROGRESS.stepLabel}
+            progress={0}
+            indeterminate
+        />
+    );
     const requestRebuild = useCallback(() => setRebuildRequest((n) => n + 1), []);
     const showResults = useCallback(() => setPreviewView('results'), []);
     const [isThreeDBuilding, setIsThreeDBuilding] = useState(false);
@@ -1679,7 +1696,10 @@ function App(): React.ReactElement | null {
                                     !previewOnly && 'max-sm:flex-none',
                                     showStartScreen
                                         ? 'max-sm:[&>[data-testid=canvas-preview]]:hidden'
-                                        : !previewOnly && 'max-sm:h-[45dvh]',
+                                        : !previewOnly &&
+                                              (modelBesideImage
+                                                  ? 'max-sm:h-[82dvh]'
+                                                  : 'max-sm:h-[45dvh]'),
                                     mode === '2d' && !awaitingImage && 'max-sm:pt-[49px]'
                                 )}
                             >
@@ -1867,7 +1887,7 @@ function App(): React.ReactElement | null {
                                             {/* Behind Results the model stays mounted but out of reach of
                                                 keyboard and screen readers, and stops redrawing. */}
                                             <div
-                                                className="absolute inset-0"
+                                                className="@container absolute inset-0"
                                                 id={PREVIEW_PANE_IDS.model}
                                                 role={previewSwitchShown ? 'tabpanel' : undefined}
                                                 aria-labelledby={
@@ -1878,55 +1898,75 @@ function App(): React.ReactElement | null {
                                                 inert={resultsShown}
                                                 aria-hidden={resultsShown || undefined}
                                             >
-                                                <ThreeDView
-                                                    {...builtModelSettings}
-                                                    handleRef={threeDViewRef}
-                                                    // Manual mode has no header row for the toolbar.
-                                                    floatingToolbar={!previewSwitchShown}
-                                                    fullScreen={modelFullScreen && !docsOpen}
-                                                    onFullScreenChange={setModelFullScreen}
-                                                    imageSrc={builtModelValid ? imageSrc : null}
-                                                    imageCanvas={
-                                                        builtModelValid ? imageCanvas : null
-                                                    }
-                                                    rebuildSignal={threeDBuildSignal}
-                                                    autoPaintFilamentOrder={
-                                                        builtModelState.autoPaintResult
-                                                            ?.filamentOrder
-                                                    }
-                                                    printableFeaturePixels={
-                                                        builtModelState.printableFeaturePixels
-                                                    }
-                                                    isOrtho={isOrtho}
-                                                    // Flat Paint only once a build ran it.
-                                                    flatPaint={builtFlatPaint}
-                                                    previewRenderMode={previewRenderMode}
-                                                    previewColorMode={previewColorMode}
-                                                    onBuildStarted={handleBuildStarted}
-                                                    onBuildingChange={setIsThreeDBuilding}
-                                                    onModelReadyChange={setModelReady}
-                                                    topRightAccessory={
-                                                        imageCanvas ? (
-                                                            <ModelImageInset
-                                                                image={imageCanvas}
-                                                                belowToolbar={!previewSwitchShown}
-                                                            />
-                                                        ) : undefined
-                                                    }
-                                                    onFillerSummary={setBuiltFillerSummary}
-                                                    active={mode === '3d' && !resultsShown}
-                                                    topLeftAccessory={
-                                                        previewSwitchShown &&
-                                                        autoPaintPaneStatus.modelOutdated ? (
-                                                            <ModelOutdatedChip
-                                                                canRebuild={
-                                                                    autoPaintPaneStatus.canRebuild
-                                                                }
-                                                                onRebuild={requestRebuild}
-                                                            />
-                                                        ) : undefined
-                                                    }
-                                                />
+                                                <div className="flex h-full flex-col @min-[44rem]:flex-row">
+                                                    {sideBySide && imageCanvas && (
+                                                        <ModelImagePane
+                                                            image={imageCanvas}
+                                                            belowToolbar={!previewSwitchShown}
+                                                            onClose={() => changeSideBySide(false)}
+                                                        />
+                                                    )}
+                                                    <div className="relative min-h-0 min-w-0 flex-1">
+                                                        <ThreeDView
+                                                            {...builtModelSettings}
+                                                            handleRef={threeDViewRef}
+                                                            // Manual mode has no header row for the toolbar.
+                                                            floatingToolbar={!previewSwitchShown}
+                                                            fullScreen={
+                                                                modelFullScreen && !docsOpen
+                                                            }
+                                                            onFullScreenChange={setModelFullScreen}
+                                                            sideBySide={sideBySide}
+                                                            onSideBySideChange={changeSideBySide}
+                                                            imageSrc={
+                                                                builtModelValid ? imageSrc : null
+                                                            }
+                                                            imageCanvas={
+                                                                builtModelValid ? imageCanvas : null
+                                                            }
+                                                            rebuildSignal={threeDBuildSignal}
+                                                            autoPaintFilamentOrder={
+                                                                builtModelState.autoPaintResult
+                                                                    ?.filamentOrder
+                                                            }
+                                                            printableFeaturePixels={
+                                                                builtModelState.printableFeaturePixels
+                                                            }
+                                                            isOrtho={isOrtho}
+                                                            // Flat Paint only once a build ran it.
+                                                            flatPaint={builtFlatPaint}
+                                                            previewRenderMode={previewRenderMode}
+                                                            previewColorMode={previewColorMode}
+                                                            onBuildStarted={handleBuildStarted}
+                                                            onBuildingChange={setIsThreeDBuilding}
+                                                            onModelReadyChange={setModelReady}
+                                                            topRightAccessory={
+                                                                imageCanvas && !sideBySide ? (
+                                                                    <ModelImageInset
+                                                                        image={imageCanvas}
+                                                                        belowToolbar={
+                                                                            !previewSwitchShown
+                                                                        }
+                                                                    />
+                                                                ) : undefined
+                                                            }
+                                                            onFillerSummary={setBuiltFillerSummary}
+                                                            active={mode === '3d' && !resultsShown}
+                                                            topLeftAccessory={
+                                                                previewSwitchShown &&
+                                                                autoPaintPaneStatus.modelOutdated ? (
+                                                                    <ModelOutdatedChip
+                                                                        canRebuild={
+                                                                            autoPaintPaneStatus.canRebuild
+                                                                        }
+                                                                        onRebuild={requestRebuild}
+                                                                    />
+                                                                ) : undefined
+                                                            }
+                                                        />
+                                                        {!resultsShown && buildStartOverlay}
+                                                    </div>
+                                                </div>
                                                 {noVisiblePixels && (
                                                     <div
                                                         role="alert"
@@ -1955,14 +1995,7 @@ function App(): React.ReactElement | null {
                                                 data-testid="autopaint-results-pane"
                                                 className={`absolute inset-0 z-30 overflow-y-auto bg-background ${resultsShown ? '' : 'hidden'}`}
                                             />
-                                            {isBuildStarting && (
-                                                <ProgressOverlay
-                                                    title={BUILD_START_PROGRESS.title}
-                                                    stepLabel={BUILD_START_PROGRESS.stepLabel}
-                                                    progress={0}
-                                                    indeterminate
-                                                />
-                                            )}
+                                            {resultsShown && buildStartOverlay}
                                             {exportingSTL && (
                                                 <ProgressOverlay
                                                     focusRef={exportOverlayRef}

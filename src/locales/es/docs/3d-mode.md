@@ -153,7 +153,7 @@ Fotografía una placa guardada de recetas, verifica su alineación y guarda colo
 
 Arrastra con el botón principal para orbitar, usa la rueda para ampliar y el secundario para desplazar. La cámara nunca cambia dimensiones físicas. La cuadrícula bajo el modelo tiene cuadros de 10 mm en impresiones de hasta 400 mm. Junto al modelo hay una imagen pequeña de tu imagen 2D; ciérrala con la **✕** y recupérala en la misma esquina.
 
-**Inclinada**, **Superior** y **Frontal** saltan a una vista. Al arrastrar hacia los lados, la impresión gira sobre su cama. **Ajustar el modelo a la vista** ajusta la última vista elegida. El ancho y la profundidad aparecen junto a los bordes de la impresión. **Pantalla completa** oculta los ajustes; pulsa Escape para recuperarlos. Haz clic en la imagen pequeña para ver la imagen 2D en grande sobre el modelo.
+**Inclinada**, **Superior** y **Frontal** saltan a una vista. Al arrastrar hacia los lados, la impresión gira sobre su cama. **Ajustar el modelo a la vista** ajusta la última vista elegida. El ancho y la profundidad aparecen junto a los bordes de la impresión. **Pantalla completa** oculta los ajustes; pulsa Escape para recuperarlos. Haz clic en la imagen pequeña para ver la imagen 2D en grande sobre el modelo. **Imagen y modelo lado a lado** divide la vista: la imagen 2D a la izquierda y el modelo a la derecha, o uno encima del otro si hay poco espacio.
 
 La cámara permanece justo fuera del modelo en ambas proyecciones. El zoom ortográfico está limitado para que la cámara también permanezca fuera al cambiar a Perspectiva.
 

@@ -76,6 +76,7 @@ import {
     Box,
     ChevronLeft,
     ChevronRight,
+    Columns2,
     Maximize,
     Maximize2,
     Minimize2,
@@ -155,6 +156,9 @@ interface ThreeDViewProps {
     /** The settings are hidden, and the model has the whole workspace. */
     fullScreen?: boolean;
     onFullScreenChange?: (fullScreen: boolean) => void;
+    /** The 2D image shows beside the model, which has half of the pane. */
+    sideBySide?: boolean;
+    onSideBySideChange?: (sideBySide: boolean) => void;
 }
 
 interface LayerPreviewSegment {
@@ -453,6 +457,8 @@ export default function ThreeDView({
     floatingToolbar = false,
     fullScreen = false,
     onFullScreenChange,
+    sideBySide = false,
+    onSideBySideChange,
 }: ThreeDViewProps) {
     // Build on the printable first layer, so geometry, the layer slider and the
     // transition list share the grid that the exported 3MF gives the slicer (#195).
@@ -1469,6 +1475,21 @@ export default function ThreeDView({
                             >
                                 <Maximize className="h-4 w-4" aria-hidden />
                             </Button>
+                            {onSideBySideChange && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon"
+                                    onClick={() => onSideBySideChange(!sideBySide)}
+                                    title={t('threeDView.sideBySide')}
+                                    aria-label={t('threeDView.sideBySide')}
+                                    aria-pressed={sideBySide}
+                                    data-testid="side-by-side-3d-view"
+                                    className={cn(VIEW_BTN, sideBySide && 'bg-muted')}
+                                >
+                                    <Columns2 className="h-4 w-4" aria-hidden />
+                                </Button>
+                            )}
                         </>
                     )}
                     {onFullScreenChange && (

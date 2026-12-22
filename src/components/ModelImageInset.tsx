@@ -14,10 +14,10 @@ import {
 
 /** Longest side of the drawn pictures, enough for each on dense screens. */
 const INSET_SIDE = 400;
-const ENLARGED_SIDE = 2400;
+export const ENLARGED_SIDE = 2400;
 
 /** Draws the shared image canvas at the size needed, so the image is not decoded again. */
-function Picture({
+export function Picture({
     image,
     label,
     maxSide,

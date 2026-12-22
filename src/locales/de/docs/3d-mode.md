@@ -153,7 +153,7 @@ Fotografiere eine gespeicherte Rezepttafel, prüfe ihre Ausrichtung und speicher
 
 Ziehe mit der primären Maustaste zum Drehen, nutze das Mausrad zum Zoomen und ziehe mit der sekundären Taste zum Verschieben. Kamerabewegungen verändern niemals physische Abmessungen. Das Raster unter dem Modell hat bei Drucken bis 400 mm Felder von 10 mm. Neben dem Modell siehst du ein kleines Bild deines 2D-Bilds; schließe es mit dem **✕** und blende es in derselben Ecke wieder ein.
 
-**Schräg**, **Oben** und **Vorne** springen zu einer Ansicht. Seitliches Ziehen dreht den Druck auf seinem Bett. **Modell einpassen** passt die zuletzt gewählte Ansicht ein. Breite und Tiefe stehen an den Kanten des Drucks. **Vollbild** blendet die Einstellungen aus; mit Escape kommen sie zurück. Klicke auf das kleine Bild, um das 2D-Bild groß über dem Modell zu sehen.
+**Schräg**, **Oben** und **Vorne** springen zu einer Ansicht. Seitliches Ziehen dreht den Druck auf seinem Bett. **Modell einpassen** passt die zuletzt gewählte Ansicht ein. Breite und Tiefe stehen an den Kanten des Drucks. **Vollbild** blendet die Einstellungen aus; mit Escape kommen sie zurück. Klicke auf das kleine Bild, um das 2D-Bild groß über dem Modell zu sehen. **Bild und Modell nebeneinander** teilt die Ansicht: links das 2D-Bild, rechts das Modell, bei wenig Platz übereinander.
 
 Die Kamera bleibt in beiden Projektionen knapp außerhalb des Modells. Der orthografische Zoom ist begrenzt, damit die Kamera auch beim Wechsel zur Perspektive außerhalb bleibt.
 

@@ -153,7 +153,7 @@ Fotografe uma placa de receitas guardada, verifique alinhamento e guarde cores m
 
 Arraste com o botão principal para rodar, use roda para ampliar e botão secundário para deslocar. A câmara nunca altera dimensões físicas. A grelha sob o modelo tem quadrados de 10 mm em impressões até 400 mm. Ao lado do modelo há uma imagem pequena da sua imagem 2D; feche-a com o **✕** e volte a abri-la no mesmo canto.
 
-**Inclinada**, **De cima** e **De frente** passam diretamente para uma vista. Arrastar para o lado roda a impressão sobre a base. **Ajustar o modelo à vista** ajusta a última vista escolhida. A largura e a profundidade estão escritas ao longo das margens da impressão. **Ecrã inteiro** oculta as definições; prima Escape para as recuperar. Clique na imagem pequena para ver a imagem 2D em grande sobre o modelo.
+**Inclinada**, **De cima** e **De frente** passam diretamente para uma vista. Arrastar para o lado roda a impressão sobre a base. **Ajustar o modelo à vista** ajusta a última vista escolhida. A largura e a profundidade estão escritas ao longo das margens da impressão. **Ecrã inteiro** oculta as definições; prima Escape para as recuperar. Clique na imagem pequena para ver a imagem 2D em grande sobre o modelo. **Imagem e modelo lado a lado** divide a vista: a imagem 2D à esquerda e o modelo à direita, ou um por cima do outro quando há pouco espaço.
 
 A câmara mantém-se junto ao modelo, mas no exterior, em ambas as projeções. O zoom ortográfico é limitado para que a câmara também permaneça no exterior ao mudar para Perspetiva.
 

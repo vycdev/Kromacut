@@ -285,6 +285,7 @@
       "front": "Vorne"
     },
     "fullScreen": "Vollbild",
+    "sideBySide": "Bild und Modell nebeneinander",
     "exitFullScreen": "Vollbild beenden",
     "previousLayer": "Eine Schicht zurück",
     "nextLayer": "Eine Schicht vor",

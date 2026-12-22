@@ -309,6 +309,7 @@
       "front": "Avant"
     },
     "fullScreen": "Plein écran",
+    "sideBySide": "Image et modèle côte à côte",
     "exitFullScreen": "Quitter le plein écran",
     "previousLayer": "Une couche en arrière",
     "nextLayer": "Une couche en avant",

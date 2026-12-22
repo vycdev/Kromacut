@@ -285,6 +285,7 @@
             "front": "Front"
         },
         "fullScreen": "Full screen",
+        "sideBySide": "Image and model side by side",
         "exitFullScreen": "Exit full screen",
         "previousLayer": "One layer back",
         "nextLayer": "One layer forward",

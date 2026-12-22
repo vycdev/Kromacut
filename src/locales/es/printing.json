@@ -309,6 +309,7 @@
       "front": "Frontal"
     },
     "fullScreen": "Pantalla completa",
+    "sideBySide": "Imagen y modelo lado a lado",
     "exitFullScreen": "Salir de pantalla completa",
     "previousLayer": "Una capa atrás",
     "nextLayer": "Una capa adelante",

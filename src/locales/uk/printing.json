@@ -333,6 +333,7 @@
       "front": "Спереду"
     },
     "fullScreen": "На весь екран",
+    "sideBySide": "Зображення й модель поруч",
     "exitFullScreen": "Вийти з повного екрана",
     "previousLayer": "На шар назад",
     "nextLayer": "На шар уперед",

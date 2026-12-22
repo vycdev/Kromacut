@@ -307,3 +307,31 @@ test('@smoke Results colors sort by the worst match and remember it', async ({ p
     await page.getByRole('button', { name: '3D model', exact: true }).click();
     await expect(worst).toHaveAttribute('aria-pressed', 'true', { timeout: 90_000 });
 });
+
+test('@smoke the 2D image shows beside the model, above it on phones, and stays after a reload', async ({
+    page,
+}) => {
+    await openWithModel(page);
+    const model = page.getByTestId('layer-preview-range');
+    const image = page.getByTestId('model-image-pane');
+    const size = page.getByTestId('model-size');
+    const built = (await size.textContent())!;
+    await page.getByRole('button', { name: 'Image and model side by side' }).click();
+    // The split keeps the built model; only its pane gets smaller.
+    await expect(size).toHaveText(built);
+    await expect(page.getByTestId('model-image')).toHaveCount(0);
+    let [left, right] = [(await image.boundingBox())!, (await model.boundingBox())!];
+    expect(left.x + left.width).toBeLessThanOrEqual(right.x);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    [left, right] = [(await image.boundingBox())!, (await model.boundingBox())!];
+    expect(left.y + left.height).toBeLessThanOrEqual(right.y);
+    expect(left.width).toBe(390);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+
+    await openWithModel(page);
+    await expect(image).toBeVisible();
+    await image.getByRole('button', { name: 'Close 2D image' }).click();
+    await expect(image).toHaveCount(0);
+    await expect(page.getByTestId('model-image')).toBeVisible();
+});
