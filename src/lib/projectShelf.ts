@@ -411,6 +411,12 @@ export function folderHandleShelf(folder: FolderHandle): ProjectShelf {
                     }
                 }
                 const entry = await shelf.write(to, await handle.getFile(), null);
+                const left = await find(from);
+                if (left && !sameEntry(entryOf(left), seen)) {
+                    // Another program wrote it during the copy.
+                    await folder.removeEntry(to);
+                    throw new ShelfError('changed');
+                }
                 await folder.removeEntry(from);
                 return entry;
             }),

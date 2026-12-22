@@ -237,6 +237,15 @@ test('a file another program writes during a save is not replaced', async () => 
     assert.deepEqual(await texts(), { 'Fox.kproj': 'theirs', 'Owl.kproj': 'theirs' });
 });
 
+test('a file written while it is renamed by copying stays', async () => {
+    const { shelf, add, state, texts } = memoryFolder({ move: false });
+    add('Fox.kproj', 'fox');
+    const [fox] = await shelf.list();
+    state.duringWrite = () => add('Fox.kproj', 'theirs');
+    await assert.rejects(shelf.rename(fox, 'Den.kproj'), rejectsWith('changed'));
+    assert.deepEqual(await texts(), { 'Fox.kproj': 'theirs' });
+});
+
 test('a drive that stores accents another way still finds the project’s own file', async () => {
     const { shelf, files, texts } = memoryFolder();
     const save = { projectName: 'Café', untitled: 'Untitled' };

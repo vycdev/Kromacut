@@ -35,7 +35,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import type { ProjectFolderSetting } from '../hooks/useProjectFolder';
+import { folderProblemKey, type ProjectFolderSetting } from '../hooks/useProjectFolder';
 import { useProjectList } from '../hooks/useProjectList';
 import type { ShelfSource } from '../hooks/useProjectWorkspace';
 import { projectStem, type ShelfEntry } from '../lib/projectShelf';
@@ -73,7 +73,10 @@ export function ProjectsPage({
     onFileChanged,
 }: ProjectsPageProps) {
     const { t, i18n } = useTranslation('workspace');
-    const list = useProjectList(projectFolder.folder, onDismissProblem);
+    const list = useProjectList(projectFolder.folder, () => {
+        onDismissProblem();
+        projectFolder.dismissProblem();
+    });
     const { folder, entries, problem } = list;
     const [search, setSearch] = useState('');
     const [sort, setSort] = useState<ProjectSort>(projectSortPreference.load);
@@ -95,16 +98,22 @@ export function ProjectsPage({
     }, [entries, search, sort, i18n.resolvedLanguage]);
 
     const failure = openProblem ?? problem;
+    const failureText = projectFolder.problem
+        ? t(folderProblemKey(projectFolder.problem))
+        : failure === 'actionFailed'
+          ? t('projects.actionFailed')
+          : failure && t(`project.${failure}`);
+    const searchField = useRef<HTMLInputElement>(null);
     const grid = useRef<HTMLUListElement>(null);
     /** Gives the focus back to a card whose name field had it. */
     const focusCard = (fileName: string) =>
         requestAnimationFrame(() => {
             if (document.activeElement !== document.body) return;
-            grid.current
-                ?.querySelector<HTMLElement>(
-                    `[data-file="${CSS.escape(fileName)}"] [aria-haspopup]`
-                )
-                ?.focus();
+            const card = grid.current?.querySelector<HTMLElement>(
+                `[data-file="${CSS.escape(fileName)}"] [aria-haspopup]`
+            );
+            // The search may no longer show it.
+            (card ?? searchField.current)?.focus();
         });
     const chooseFolder = async () => {
         onDismissProblem();
@@ -148,6 +157,7 @@ export function ProjectsPage({
                             aria-hidden
                         />
                         <Input
+                            ref={searchField}
                             type="search"
                             className="pl-9"
                             aria-label={t('projects.search')}
@@ -193,19 +203,13 @@ export function ProjectsPage({
                     </div>
                 </div>
 
-                {failure && (
+                {failureText && (
                     <div
                         role="alert"
                         className="mb-5 flex flex-wrap items-center gap-3 rounded-md border border-destructive/50 p-3 text-sm text-destructive"
                     >
-                        <span className="min-w-0 flex-1">
-                            {t(
-                                failure === 'actionFailed'
-                                    ? 'projects.actionFailed'
-                                    : `project.${failure}`
-                            )}
-                        </span>
-                        {failure === 'folderDenied' && (
+                        <span className="min-w-0 flex-1">{failureText}</span>
+                        {!projectFolder.problem && failure === 'folderDenied' && (
                             <Button size="sm" variant="outline" onClick={() => void list.allow()}>
                                 {t('projects.allow')}
                             </Button>
