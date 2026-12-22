@@ -812,7 +812,7 @@ export default function LandingPage({ onOpenFile }: { onOpenFile: (file: File) =
                     <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(71,85,105,0.12)_1px,transparent_1px),linear-gradient(to_bottom,rgba(71,85,105,0.12)_1px,transparent_1px)] bg-[size:3rem_3rem] [mask-image:linear-gradient(to_bottom,black,transparent_88%)] dark:bg-[linear-gradient(to_right,rgba(148,163,184,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(148,163,184,0.06)_1px,transparent_1px)]" />
                 </div>
 
-                <header className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 border-b border-slate-200/80 bg-white/55 px-4 py-3 backdrop-blur-xl md:gap-6 md:px-8 md:py-5 lg:gap-3 lg:px-10 xl:gap-6 dark:border-transparent dark:bg-transparent">
+                <header className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 px-4 py-3 md:gap-6 md:px-8 md:py-5 lg:gap-3 lg:px-10 xl:gap-6">
                     <a
                         href={APP_PATH}
                         aria-label="Kromacut"
@@ -825,7 +825,7 @@ export default function LandingPage({ onOpenFile }: { onOpenFile: (file: File) =
                     </a>
                     <nav
                         aria-label={t('landing.mainNavigation')}
-                        className="hidden items-center text-sm font-semibold whitespace-nowrap text-muted-foreground lg:flex xl:gap-7"
+                        className="hidden items-center text-sm font-semibold whitespace-nowrap text-muted-foreground lg:flex xl:gap-4"
                     >
                         {primaryNavItems.map((item) => (
                             <a
@@ -944,7 +944,7 @@ export default function LandingPage({ onOpenFile }: { onOpenFile: (file: File) =
                             type="button"
                             data-testid="landing-choose-image"
                             onClick={() => imageInputRef.current?.click()}
-                            className="mt-3 flex w-full max-w-xl cursor-pointer items-center gap-4 rounded-xl border-2 border-dashed border-blue-700/35 bg-card/60 p-4 text-left transition-colors hover:border-blue-700 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none dark:border-blue-300/35 dark:hover:border-blue-300"
+                            className="mt-3 flex w-full max-w-xl cursor-pointer items-center gap-4 rounded-xl border-2 border-dashed border-blue-700/35 bg-card/60 p-4 text-left transition-colors hover:border-blue-700 hover:bg-card sm:mt-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none dark:border-blue-300/35 dark:hover:border-blue-300"
                         >
                             <span className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
                                 <ImagePlus aria-hidden="true" className="size-5" />
@@ -1034,10 +1034,10 @@ export default function LandingPage({ onOpenFile }: { onOpenFile: (file: File) =
                 aria-labelledby="landing-needs-title"
                 className="border-t border-slate-200/90 dark:border-border/70"
             >
-                <div className="mx-auto grid max-w-7xl gap-x-5 gap-y-6 px-5 py-8 sm:grid-cols-3 sm:px-8 sm:py-10 lg:grid-cols-4 lg:items-center lg:px-10">
+                <div className="mx-auto grid max-w-7xl gap-x-5 gap-y-6 px-5 py-8 sm:grid-cols-3 sm:px-8 sm:py-10 lg:grid-cols-4 lg:px-10">
                     <h2
                         id="landing-needs-title"
-                        className="text-2xl font-extrabold tracking-tight sm:col-span-full lg:col-span-1"
+                        className="text-2xl font-extrabold tracking-tight sm:col-span-full lg:col-span-1 lg:self-center"
                     >
                         {t('landing.needTitle')}
                     </h2>
@@ -1179,14 +1179,14 @@ export default function LandingPage({ onOpenFile }: { onOpenFile: (file: File) =
                             <ExternalArrow />
                         </a>
                     </div>
-                    <figure className="rounded-xl border border-slate-200/90 bg-white/90 px-5 pb-4 pt-2 shadow-md shadow-slate-200/60 sm:px-7 dark:border-border dark:bg-card dark:shadow-none">
+                    <figure className="rounded-xl border border-slate-200/90 bg-white/90 px-4 pb-4 pt-2 shadow-md shadow-slate-200/60 sm:px-7 dark:border-border dark:bg-card dark:shadow-none">
                         <ul>
                             {headPlan.map(({ head, name, color, from, to }) => (
                                 <li
                                     key={head}
-                                    className="flex items-center gap-3 border-b border-border py-4 text-sm sm:gap-4 sm:text-base"
+                                    className="flex items-center gap-2 border-b border-border py-4 text-sm sm:gap-4 sm:text-base"
                                 >
-                                    <span className="w-24 shrink-0 font-bold">
+                                    <span className="w-20 shrink-0 font-bold sm:w-24">
                                         {t('landing.multiHeadHead', { head })}
                                     </span>
                                     <span
@@ -1194,7 +1194,7 @@ export default function LandingPage({ onOpenFile }: { onOpenFile: (file: File) =
                                         className="h-6 w-6 shrink-0 rounded-full border border-black/15 dark:border-white/25"
                                         style={{ backgroundColor: color }}
                                     />
-                                    <span className="min-w-0 flex-1">{t(name)}</span>
+                                    <span className="flex-1">{t(name)}</span>
                                     <span className="text-right text-muted-foreground">
                                         {t('landing.multiHeadLayers', { from, to })}
                                     </span>
