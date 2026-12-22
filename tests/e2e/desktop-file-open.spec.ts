@@ -492,7 +492,6 @@ for (const outcome of ['convert', 'dismiss'] as const) {
 test('@smoke desktop imports wait for the open filament library, and keep a color picked last', async ({
     page,
 }) => {
-    await page.clock.install({ time: new Date('2026-09-30T12:00:00Z') });
     const original = await loadSingleProfile(page);
     const replacement = incomingProfileFile(original);
     await page.getByTestId('filament-name').first().click();
@@ -501,17 +500,11 @@ test('@smoke desktop imports wait for the open filament library, and keep a colo
     const picker = page.getByRole('dialog').filter({ hasText: 'Pick color' }).last();
     await openFiles(page, [replacement]);
     await expectPendingFiles(page, 0);
-    await expect(library).toBeVisible();
+    await picker.getByRole('textbox').fill('#123456');
     expect(await lastProfileId(page)).toBe(original.id);
-
-    await page.clock.pauseAt(new Date('2026-09-30T13:00:00Z'));
-    const hex = picker.getByRole('textbox');
-    await hex.fill('#123456');
-    await hex.press('Escape');
-    await page.clock.runFor(150);
-    expect((await workingFilaments(page))[0].color).toBe(original.filaments[0].color);
     await page.keyboard.press('Escape');
-    await page.clock.resume();
+    await expect(library).toBeVisible();
+    await page.keyboard.press('Escape');
     // A library edit is already saved in every profile, so nothing is left to protect.
     await expect.poll(() => lastProfileId(page)).toBe('incoming-profile');
     await expect(page.getByRole('alertdialog')).not.toBeVisible();

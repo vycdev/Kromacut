@@ -303,6 +303,7 @@ export function loadProfiles(): AutoPaintProfile[] {
             .filter((profile): profile is AutoPaintProfile => profile !== null);
         // Persist re-assigned template ids and repaired duplicate filament ids
         // so both migrations stay stable across reloads.
+        rememberProfiles(raw, profiles, library);
         const migrated = hadReservedId || hadDuplicateFilamentIds;
         const migrationPersisted = migrated && saveProfilesToStorage(profiles, library.filaments);
         if (migrationPersisted) {
@@ -312,8 +313,7 @@ export function loadProfiles(): AutoPaintProfile[] {
                 : undefined;
             if (reassignedLastProfileId) saveLastProfileId(reassignedLastProfileId);
         }
-        // A saved migration is remembered already, as it was stored.
-        return migrationPersisted ? profiles : rememberProfiles(raw, profiles, library);
+        return profiles;
     } catch {
         return [];
     }
@@ -325,13 +325,16 @@ export function loadFilamentLibrary(): LibraryFilament[] {
     return cachedLibrary.filaments;
 }
 
-/** The profile list as stored: the profiles, then the library's record when it has filaments. */
+/**
+ * The profile list as stored: the profiles, then the library's record. An emptied library keeps
+ * its record, so a filament another tab adds meanwhile is not taken for one deleted here.
+ */
 function storedProfileListText(
     profiles: readonly unknown[],
     library: typeof cachedLibrary
 ): string {
     const records = [...profiles];
-    if (library.filaments.length > 0) {
+    if (library.updatedAt > 0) {
         records.push({
             id: FILAMENT_LIBRARY_ID,
             name: 'Filament library',

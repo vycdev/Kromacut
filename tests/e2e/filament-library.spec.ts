@@ -169,6 +169,42 @@ test('@smoke adding to an empty library starts a new filament', async ({ page })
     await expect(page.getByTestId('filament-hd-input')).toHaveValue('0.09');
 });
 
+test('@smoke a new filament is never one that another profile uses', async ({ page }) => {
+    const gray = { id: 'gray', color: '#808080', td: 0.32 };
+    await open3D(page, {
+        ...twoProfiles,
+        [STORAGE_KEYS.autoPaintProfiles]: [
+            profile('first', 'First', [red, white]),
+            profile('old', 'Old gray', [gray]),
+        ],
+    });
+    const add = page.getByRole('button', { name: 'Add filament', exact: true });
+    await add.click();
+    await library(page).getByRole('button', { name: 'New filament', exact: true }).click();
+    await expect(field(page, 'Name')).toHaveValue('Gray (2)');
+    // The picked color is saved once, when the picker closes.
+    await library(page).getByRole('button', { name: 'Change filament color' }).click();
+    const picker = page.getByRole('dialog').filter({ hasText: 'Pick color' }).last();
+    await picker.getByRole('textbox').fill('ff4400');
+    await page.keyboard.press('Escape');
+    await expect(field(page, 'Color')).toHaveValue('#FF4400');
+    await field(page, 'Name').fill('Lava');
+    await page.keyboard.press('Escape');
+    await expect(library(page)).toHaveCount(0);
+    await expect(add).toBeFocused();
+    await expect(names(page)).toHaveText(['Red', 'White', 'Lava']);
+    await expect.poll(async () => (await storedLibrary(page)).at(-1)?.color).toBe('#ff4400');
+    expect((await storedProfiles<Profile>(page))[1].filaments).toEqual([gray]);
+
+    // The starting HD is copied once: later changes don't reach a filament already added.
+    const hd = await page.getByTestId('filament-hd-input').last().inputValue();
+    await names(page).last().click();
+    await field(page, 'Starting HD').fill('1.5');
+    await field(page, 'Starting HD').press('Enter');
+    await expect.poll(async () => (await storedLibrary(page)).at(-1)?.td).toBe(1.5);
+    await expect(page.getByTestId('filament-hd-input').last()).toHaveValue(hd);
+});
+
 test('@smoke the library imports a spool list, searches it and exports it', async ({ page }) => {
     await open3D(page, twoProfiles);
     await chooseProfileAction(page, 'Filament library…');
@@ -294,11 +330,16 @@ test('@smoke phones show the library list or one filament', async ({ page }) => 
     await names(page).first().click();
     await expect(field(page, 'Name')).toBeVisible();
     await expect(library(page).getByTestId('library-row').first()).toBeHidden();
+    // The swap between list and details keeps the keyboard focus on what is shown.
     await library(page).getByRole('button', { name: 'All filaments', exact: true }).click();
+    await expect(row(page, 'Red').getByRole('button')).toBeFocused();
     await expect(library(page).getByTestId('library-row')).toHaveCount(2);
     await expect(library(page).getByTestId('library-details')).toBeHidden();
     await row(page, 'White').getByRole('button').click();
     await expect(field(page, 'Name')).toHaveValue('White');
+    await expect(
+        library(page).getByRole('button', { name: 'All filaments', exact: true })
+    ).toBeFocused();
     const header = library(page).locator('header');
     const tops = await header
         .getByRole('button')

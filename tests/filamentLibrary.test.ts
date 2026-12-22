@@ -38,6 +38,7 @@ const display = ({ name, color }: { name?: string; color: string }) => name ?? c
 
 test('a filament is the same one by name, brand and color, whatever its HD or id', () => {
     assert.equal(filamentKey(red), filamentKey({ ...red, name: ' Red ', color: '#C12E1F' }));
+    assert.equal(filamentKey({ color: '#eee' }), filamentKey({ color: '#EEEEEE' }));
     for (const other of [{ name: 'Rot' }, { brand: undefined }, { color: '#c12e20' }]) {
         assert.notEqual(filamentKey(red), filamentKey({ ...red, ...other }));
     }
@@ -177,29 +178,65 @@ const libraryRecord = (updatedAt: number, ...filaments: object[]) => ({
     updatedAt,
     filaments,
 });
-const libraryNames = (raw: string | null) =>
-    (JSON.parse(raw!) as ReturnType<typeof libraryRecord>[])
-        .filter(({ id }) => id === FILAMENT_LIBRARY_ID)
-        .map(({ filaments }) => filaments.map((filament) => (filament as Filament).name));
+const storedFilaments = (raw: string | null, id = FILAMENT_LIBRARY_ID) =>
+    (JSON.parse(raw!) as { id: string; filaments: Filament[] }[])
+        .filter((record) => record.id === id)
+        .flatMap(({ filaments }) => filaments.map(({ id, name, td }) => [id, name, td]));
 
-test('two tabs editing different filaments keep both edits', () => {
+test('two tabs saving at once keep both edits, in the library and in a profile', () => {
     const [a, b, c] = ['a', 'b', 'c'].map((id) => ({ ...red, id, name: id }));
-    const base = JSON.stringify([libraryRecord(1, a, b, c)]);
-    const stored = JSON.stringify([libraryRecord(2, { ...a, name: 'A' }, b, { ...c, id: 'd' })]);
-    const ours = JSON.stringify([libraryRecord(3, a, { ...b, name: 'B' }, c)]);
-    // Their rename, deletion of c and addition of d; our rename of b.
-    assert.deepEqual(libraryNames(keepProfilesAddedElsewhere(ours, stored, base)), [
-        ['A', 'B', 'c'],
+    const profile = (updatedAt: number, ...filaments: Filament[]) => ({
+        ...libraryRecord(updatedAt, ...filaments),
+        id: 'mine',
+        name: 'Mine',
+    });
+    const base = JSON.stringify([profile(1, a, b), libraryRecord(1, a, b, c)]);
+    // The other tab renames a, saves a new hiding distance for b, deletes c and adds d.
+    const stored = JSON.stringify([
+        profile(2, { ...a, name: 'A' }, { ...b, td: 0.72 }),
+        libraryRecord(2, { ...a, name: 'A' }, b, { ...red, id: 'd', name: 'D' }),
+    ]);
+    const ours = JSON.stringify([
+        profile(3, a, { ...b, name: 'B' }),
+        libraryRecord(3, a, { ...b, name: 'B' }, c),
+    ]);
+    const merged = keepProfilesAddedElsewhere(ours, stored, base);
+    assert.deepEqual(storedFilaments(merged, 'mine'), [
+        ['a', 'A', 0.21],
+        ['b', 'B', 0.72],
+    ]);
+    assert.deepEqual(storedFilaments(merged), [
+        ['a', 'A', 0.21],
+        ['b', 'B', 0.21],
+        ['d', 'D', 0.21],
     ]);
 });
 
-test('joining two stored lists joins their libraries into one', () => {
+testWithStorage('emptying the library keeps a filament another tab adds meanwhile', (storage) => {
+    assert.ok(saveFilamentLibrary([red]));
+    const base = storage.getItem(PROFILES_STORAGE_KEY)!;
+    assert.ok(saveFilamentLibrary([]));
+    const ours = storage.getItem(PROFILES_STORAGE_KEY)!;
+    const stored = JSON.stringify([libraryRecord(2, red, { ...red, id: 'b', name: 'Blue' })]);
+    assert.deepEqual(storedFilaments(keepProfilesAddedElsewhere(ours, stored, base)), [
+        ['b', 'Blue', 0.21],
+    ]);
+});
+
+test('joining two stored lists joins their libraries, and the last saved edit wins', () => {
     const [a, b] = ['a', 'b'].map((id) => ({ ...red, id, name: id }));
-    const local = JSON.stringify([libraryRecord(1, a)]);
-    const indexed = JSON.stringify([libraryRecord(2, { ...a, name: 'A' }, b)]);
-    assert.deepEqual(libraryNames(mergeStoredProfileLists(local, indexed)), [['A', 'b']]);
-    assert.deepEqual(
-        libraryNames(mergeStoredProfileLists(local, indexed, { source: 'degraded' })),
-        [['A', 'b']]
-    );
+    const older = JSON.stringify([libraryRecord(1, a, b)]);
+    const newer = JSON.stringify([libraryRecord(2, { ...a, name: 'A' })]);
+    for (const source of [undefined, 'degraded'] as const) {
+        for (const [local, indexed] of [
+            [older, newer],
+            [newer, older],
+        ]) {
+            const joined = mergeStoredProfileLists(local, indexed, source && { source });
+            assert.deepEqual(storedFilaments(joined), [
+                ['a', 'A', 0.21],
+                ['b', 'b', 0.21],
+            ]);
+        }
+    }
 });
