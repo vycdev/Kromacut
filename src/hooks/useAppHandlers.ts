@@ -208,6 +208,22 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         }
     }, [canvasPreviewRef]);
 
+    /** Puts the image on the clipboard; true once it is there. */
+    const onCopyImage = useCallback(async () => {
+        const image = canvasPreviewRef.current?.exportImageBlob();
+        if (!image) return false;
+        try {
+            // Safari only allows the write during the click, so the picture follows as a promise.
+            const png = image.then((blob) => blob ?? Promise.reject(new Error('No image')));
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+            return true;
+        } catch (err) {
+            console.warn('Image copy failed', err);
+            alert(translate('messages:files.copyFailed'));
+            return false;
+        }
+    }, [canvasPreviewRef]);
+
     const onSavePicture = useCallback(async () => {
         try {
             const picture = capturePicture();
@@ -508,6 +524,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
 
     return {
         onExportImage,
+        onCopyImage,
         onSavePicture,
         onExportStl,
         onExport3MF,

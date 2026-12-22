@@ -66,6 +66,7 @@
         "project": "Kromacut project",
         "noImage": "No image available to download",
         "imageFailed": "Image export failed. Try again.",
+        "copyFailed": "Could not copy the image. Try again.",
         "modelNotReady": "3D model not ready yet",
         "stlFailed": "STL export failed. Try again, or download 3MF instead.",
         "threeMfFailed": "3MF export failed. Try again.",

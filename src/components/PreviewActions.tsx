@@ -36,6 +36,7 @@ import {
     Box,
     Camera,
     Check,
+    Copy,
     createLucideIcon,
     Eye,
     Blend,
@@ -81,6 +82,8 @@ interface PreviewActionsProps {
     pickFileDisabled?: boolean;
     onClear: () => void;
     onExportImage: () => Promise<void>;
+    /** Resolves to true once the image is on the clipboard. */
+    onCopyImage: () => Promise<boolean>;
     onExportStl: () => Promise<void>;
     onExport3MF: () => Promise<void>;
     /** Desktop only: export a 3MF and open it in the chosen slicer, asking first if none is saved. */
@@ -426,6 +429,85 @@ function ViewMenu<T extends string>({
     );
 }
 
+/** Older browsers can only download. */
+const canCopyImages = () =>
+    typeof ClipboardItem !== 'undefined' && typeof navigator.clipboard?.write === 'function';
+
+/** Downloads the 2D image, or puts it on the clipboard. */
+function DownloadImageMenu({
+    disabled,
+    onDownload,
+    onCopy,
+}: {
+    disabled: boolean;
+    onDownload: () => Promise<void>;
+    onCopy: () => Promise<boolean>;
+}) {
+    const { t } = useTranslation('workspace');
+    const [open, setOpen] = React.useState(false);
+    const [copied, setCopied] = React.useState(false);
+    React.useEffect(() => {
+        if (!copied) return;
+        const timer = window.setTimeout(() => setCopied(false), 2000);
+        return () => window.clearTimeout(timer);
+    }, [copied]);
+    const canCopy = canCopyImages();
+    const trigger = (
+        <Button
+            size="icon"
+            title={copied ? t('previewActions.imageCopied') : t('previewActions.downloadImage')}
+            aria-label={t('previewActions.downloadImage')}
+            disabled={disabled}
+            onClick={canCopy ? undefined : () => void onDownload()}
+            className={TOOL_BTN}
+        >
+            {copied ? <Check className="w-4 h-4" /> : <Download className="w-4 h-4" />}
+        </Button>
+    );
+    if (!canCopy) return trigger;
+    const items = [
+        {
+            id: 'download-png',
+            icon: <Download className="w-4 h-4 text-muted-foreground" />,
+            label: t('previewActions.downloadPng'),
+            run: () => void onDownload(),
+        },
+        {
+            id: 'copy-image',
+            icon: <Copy className="w-4 h-4 text-muted-foreground" />,
+            label: t('previewActions.copyImage'),
+            run: () => void onCopy().then(setCopied),
+        },
+    ];
+    return (
+        <>
+            <Popover open={open} onOpenChange={setOpen}>
+                <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+                <PopoverContent align="end" className="w-auto min-w-48 p-1 flex flex-col gap-1">
+                    {items.map((item) => (
+                        <Button
+                            key={item.id}
+                            variant="ghost"
+                            onClick={() => {
+                                setOpen(false);
+                                item.run();
+                            }}
+                            data-testid={item.id}
+                            className={MENU_ITEM_CLS}
+                        >
+                            {item.icon}
+                            <span>{item.label}</span>
+                        </Button>
+                    ))}
+                </PopoverContent>
+            </Popover>
+            <span role="status" className="sr-only">
+                {copied && t('previewActions.imageCopied')}
+            </span>
+        </>
+    );
+}
+
 function PixelSizeSlider({
     value,
     min,
@@ -507,6 +589,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     pickFileDisabled = false,
     onClear,
     onExportImage,
+    onCopyImage,
     onExportStl,
     onExport3MF,
     onOpenInSlicer,
@@ -847,16 +930,11 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                 'download',
                 mode === '2d' ? (
                     hasImage && (
-                        <Button
-                            size="icon"
-                            title={t('previewActions.downloadImage')}
-                            aria-label={t('previewActions.downloadImage')}
+                        <DownloadImageMenu
                             disabled={!imageAvailable}
-                            onClick={onExportImage}
-                            className={TOOL_BTN}
-                        >
-                            <Download className="w-4 h-4" />
-                        </Button>
+                            onDownload={onExportImage}
+                            onCopy={onCopyImage}
+                        />
                     )
                 ) : (
                     <Popover>
