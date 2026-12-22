@@ -111,6 +111,7 @@
             "color": "रंग",
             "detail": "विवरण"
         },
+        "histogram": "चमक, गहरे से हल्के तक",
         "settingValue": "{{setting}} का मान",
         "autoLight": "ऑटो",
         "autoLightLabel": "ऑटो: एक्सपोज़र और कंट्रास्ट",

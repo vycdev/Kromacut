@@ -1486,6 +1486,7 @@ function App(): React.ReactElement | null {
                                                             sampleCanvasPixels(imageCanvas, 512);
                                                         return pixels && autoLight(pixels);
                                                     }}
+                                                    image={imageCanvas}
                                                 />
                                                 <ImageResizePanel
                                                     key={workspaceEpoch}

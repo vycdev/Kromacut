@@ -111,6 +111,7 @@
             "color": "カラー",
             "detail": "ディテール"
         },
+        "histogram": "明るさ（暗い順）",
         "settingValue": "{{setting}}の値",
         "autoLight": "自動",
         "autoLightLabel": "自動（露出とコントラスト）",

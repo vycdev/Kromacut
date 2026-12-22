@@ -115,6 +115,7 @@
       "color": "Колір",
       "detail": "Деталі"
     },
+    "histogram": "Яскравість, від темного до світлого",
     "settingValue": "Значення: {{setting}}",
     "autoLight": "Авто",
     "autoLightLabel": "Авто: експозиція та контраст",

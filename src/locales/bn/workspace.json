@@ -111,6 +111,7 @@
             "color": "রঙ",
             "detail": "বিবরণ"
         },
+        "histogram": "উজ্জ্বলতা, গাঢ় থেকে হালকা",
         "settingValue": "{{setting}}-এর মান",
         "autoLight": "অটো",
         "autoLightLabel": "অটো: এক্সপোজার ও কনট্রাস্ট",

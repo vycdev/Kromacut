@@ -111,6 +111,7 @@
             "color": "Color",
             "detail": "Detail"
         },
+        "histogram": "Brightness, from dark to bright",
         "settingValue": "{{setting}} value",
         "autoLight": "Auto",
         "autoLightLabel": "Auto exposure and contrast",

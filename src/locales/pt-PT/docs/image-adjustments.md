@@ -19,6 +19,8 @@ _São tendências esquemáticas, não previsões calibradas. Os efeitos dependem
 
 ### Tom
 
+O gráfico acima destes controlos mostra que parte da imagem é escura (à esquerda) ou clara (à direita). Acompanha os controlos; o original fica atrás a cinzento.
+
 | Controlo | Intervalo | Valores negativos | Valores positivos | Consequência para preparar a impressão |
 | ---------- | ------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | Exposição | −3 a +3 pontos, passo 0,01 | Escurece valores RGB. | Clareia; +1 duplica canais até ao corte. | Desloca tons gerais. Este ajuste de imagem renderizada não recupera informação RAW cortada. |

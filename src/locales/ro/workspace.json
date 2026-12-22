@@ -113,6 +113,7 @@
       "color": "Culoare",
       "detail": "Detalii"
     },
+    "histogram": "Luminozitate, de la întunecat la luminos",
     "settingValue": "Valoare: {{setting}}",
     "autoLight": "Auto",
     "autoLightLabel": "Auto: expunere și contrast",

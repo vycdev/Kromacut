@@ -19,6 +19,8 @@ _Direzioni schematiche, non previsioni calibrate. Gli effetti dipendono dalla so
 
 ### Tono
 
+Il grafico sopra questi cursori mostra quanta parte dell’immagine è scura (a sinistra) o chiara (a destra). Segue i cursori; l’originale resta dietro in grigio.
+
 | Cursore | Intervallo | Valori negativi | Valori positivi | Conseguenza per la stampa |
 | ---------- | ------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | Esposizione | −3 a +3 stop, passo 0,01 | Scurisce RGB. | Schiarisce; +1 raddoppia i canali fino al clipping. | Sposta i toni generali. Una regolazione dell’immagine renderizzata non recupera dati RAW tagliati. |

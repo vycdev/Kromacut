@@ -111,6 +111,7 @@
             "color": "颜色",
             "detail": "细节"
         },
+        "histogram": "亮度，从暗到亮",
         "settingValue": "{{setting}}的值",
         "autoLight": "自动",
         "autoLightLabel": "自动曝光和对比度",

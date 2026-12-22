@@ -113,6 +113,7 @@
       "color": "Color",
       "detail": "Detalle"
     },
+    "histogram": "Brillo, de oscuro a claro",
     "settingValue": "Valor de {{setting}}",
     "autoLight": "Auto",
     "autoLightLabel": "Auto: exposición y contraste",

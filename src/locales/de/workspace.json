@@ -111,6 +111,7 @@
       "color": "Farbe",
       "detail": "Details"
     },
+    "histogram": "Helligkeit, von dunkel bis hell",
     "settingValue": "Wert für {{setting}}",
     "autoLight": "Auto",
     "autoLightLabel": "Auto: Belichtung und Kontrast",

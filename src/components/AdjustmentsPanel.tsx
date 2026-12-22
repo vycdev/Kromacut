@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
+import { LightHistogram } from '@/components/LightHistogram';
 import { SliderRow, SliderRowHeading, SliderRows } from '@/components/SliderRow';
 import { Check, WandSparkles } from 'lucide-react';
 import type { AutoLight } from '@/lib/autoLight';
@@ -17,11 +18,13 @@ interface Props {
     onBake?: (vals: Record<string, number>) => void;
     /** Exposure and contrast read from the current image; null when it can't be read. */
     getAutoLight: () => AutoLight | null;
+    /** The image before adjustments, for the histogram. */
+    image: HTMLCanvasElement | null;
 }
 
 // Memoize to avoid parent re-render noise when props are stable
 export const AdjustmentsPanel: React.FC<Props> = React.memo(
-    ({ defs, initial, onCommit, onBake, getAutoLight, disabled = false }) => {
+    ({ defs, initial, onCommit, onBake, getAutoLight, image, disabled = false }) => {
         const { t } = useTranslation('workspace');
         // Local state only; parent not updated per-drag
         const [values, setValues] = useState<Record<string, number>>(() => {
@@ -194,6 +197,9 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
                                     <SliderRowHeading>
                                         {t(`adjustmentsPanel.group.${s.group}`)}
                                     </SliderRowHeading>
+                                )}
+                                {index === 0 && (
+                                    <LightHistogram image={image} adjustments={values} />
                                 )}
                                 <SliderRow
                                     centered

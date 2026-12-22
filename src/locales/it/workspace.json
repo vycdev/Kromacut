@@ -113,6 +113,7 @@
       "color": "Colore",
       "detail": "Dettaglio"
     },
+    "histogram": "Luminosità, dallo scuro al chiaro",
     "settingValue": "Valore di {{setting}}",
     "autoLight": "Auto",
     "autoLightLabel": "Auto: esposizione e contrasto",
