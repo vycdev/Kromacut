@@ -604,6 +604,10 @@ function App(): React.ReactElement | null {
     const previewOnly = mode === '3d' && (modelFullScreen || (phone && resultsShown));
     const requestRebuild = useCallback(() => setRebuildRequest((n) => n + 1), []);
     const showResults = useCallback(() => setPreviewView('results'), []);
+    const showLayer = useCallback((layer: number) => {
+        setPreviewView('model');
+        threeDViewRef.current?.showToLayer(layer);
+    }, []);
     const [isThreeDBuilding, setIsThreeDBuilding] = useState(false);
     // Multi-head and per-region stacks are analyzed before the model itself builds.
     const [buildAnalyzing, setBuildAnalyzing] = useState(false);
@@ -1664,6 +1668,7 @@ function App(): React.ReactElement | null {
                                             onDownload3mf={onExport3MF}
                                             exporting={exportingSTL}
                                             instructionsRequest={instructionsRequest}
+                                            onShowLayer={showLayer}
                                             onAnalyzingChange={setBuildAnalyzing}
                                             forgetColorHeights={newProjects}
                                         />

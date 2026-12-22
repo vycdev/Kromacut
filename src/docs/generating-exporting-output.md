@@ -60,7 +60,7 @@ The **Print instructions** panel gives you:
 
 - Recommended wall loops, infill, layer height, and first-layer height.
 - **Start with color**.
-- **Color swap plan** with layer numbers and approximate heights. After a build, tick each swap off as you print; the ticks clear when the plan changes.
+- **Color swap plan** with layer numbers and approximate heights. After a build, tick each swap off as you print; the ticks clear when the plan changes. Click a swap to see the model up to that layer.
 - A **Copy** button for the full plain-text plan.
 - A **Base layer** box naming the base filament, when Auto-paint uses a [base layer](auto-paint#base-layer).
 - A **Filler** box naming the filler filament, when Auto-paint uses a [filler](auto-paint#filler-for-hidden-material). In Flat Paint and Per-region stacks its 3MF object is named Filler, or it shares an object with a visible filament of the same kind. With the shared swap sequence there is no box: the swap plan includes the filler.

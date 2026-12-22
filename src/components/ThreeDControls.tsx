@@ -109,6 +109,8 @@ interface ThreeDControlsProps {
     exporting?: boolean;
     /** Changes when Print Instructions should open and scroll into view. */
     instructionsRequest?: number;
+    /** Shows the print up to a layer in the 3D view. */
+    onShowLayer?: (layer: number) => void;
     /** Whether a requested build is still being analyzed, before the model builds. */
     onAnalyzingChange?: (analyzing: boolean) => void;
     /** Each new value makes the next image start with default color heights and order. */
@@ -156,6 +158,7 @@ export default function ThreeDControls({
     onDownload3mf,
     exporting = false,
     instructionsRequest = 0,
+    onShowLayer,
     onAnalyzingChange,
     forgetColorHeights = 0,
 }: ThreeDControlsProps) {
@@ -1216,6 +1219,7 @@ export default function ThreeDControls({
                     }
                     builtPlanKey={builtPlanKey}
                     openRequest={instructionsRequest}
+                    onShowLayer={modelReady ? onShowLayer : undefined}
                 />
             ) : (
                 <CollapsibleCard

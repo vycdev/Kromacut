@@ -99,6 +99,8 @@ import { segmentClass } from '@/components/ui/segmented';
 export interface ThreeDViewHandle {
     /** The model as it is on screen, without the controls; null when nothing can be drawn. */
     capturePicture: () => HTMLCanvasElement | null;
+    /** Shows the print up to a layer, that one included. */
+    showToLayer: (layer: number) => void;
 }
 
 interface ThreeDViewProps {
@@ -554,8 +556,6 @@ export default function ThreeDView({
         previewFailure,
     } = useThreeScene(mountRef, setIsBuilding, discardModel, active);
 
-    useImperativeHandle(handleRef, () => ({ capturePicture }), [capturePicture]);
-
     const fullScreenButtonRef = useRef<HTMLButtonElement>(null);
     const leaveFullScreen = useCallback(() => {
         onFullScreenChange?.(false);
@@ -776,8 +776,21 @@ export default function ThreeDView({
         );
     };
 
+    const showToLayer = (layer: number | 'all') => {
+        setPlayingLayers(false);
+        // A lower cutoff above the chosen layer would hide it again.
+        if (layer === 'all' || layer < bottomLayer) setPreviewMinHeight(0);
+        setPreviewHeight(layer === 'all' ? maxModelHeight : flatPreviewHeights[layer]);
+    };
+
     const snapPreviewHeight = (value: number): number =>
         snapPreviewRangeHeight(value, maxModelHeight, layerHeight, slicerFirstLayerHeight);
+
+    useImperativeHandle(handleRef, () => ({
+        capturePicture,
+        // The image may not reach the plan's highest layers.
+        showToLayer: (layer) => showToLayer(layer < layerCount ? layer : 'all'),
+    }));
 
     const layerPreviewSegments = useMemo<LayerPreviewSegment[]>(() => {
         if (maxModelHeight <= 0 || colorOrder.length === 0) return [];

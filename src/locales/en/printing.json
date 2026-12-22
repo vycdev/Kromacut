@@ -367,7 +367,8 @@
         "tooManyColors_one": "Swap instructions are disabled for very large palettes ({{count, number}} color). Reduce the image to 64 colors or fewer in 2D mode first.",
         "tooManyColors_other": "Swap instructions are disabled for very large palettes ({{count, number}} colors). Reduce the image to 64 colors or fewer in 2D mode first.",
         "swapToColor": "Swap to <color>{{color}}</color>",
-        "atLayer": "at layer <layer>{{layer}}</layer> (~<height>{{height}} mm</height>)"
+        "atLayer": "at layer <layer>{{layer}}</layer> (~<height>{{height}} mm</height>)",
+        "showSwap": "Show in 3D"
     },
     "printableFeaturePreview": {
         "printableDetail": "Printable detail",

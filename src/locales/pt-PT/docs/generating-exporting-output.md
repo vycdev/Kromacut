@@ -60,7 +60,7 @@ O painel **Instruções de impressão** fornece:
 
 - Perímetros, enchimento, altura de camada e primeira camada recomendados.
 - **Começar com a cor**.
-- **Plano de trocas de cor** com camadas e alturas aproximadas. Depois da geração, assinale cada troca enquanto imprime; as marcas desaparecem quando o plano muda.
+- **Plano de trocas de cor** com camadas e alturas aproximadas. Depois da geração, assinale cada troca enquanto imprime; as marcas desaparecem quando o plano muda. Clique numa troca para ver o modelo até essa camada.
 - Um botão **Copiar** para o plano completo em texto simples.
 - Uma caixa **Camada de base** que indica o filamento da base, quando a pintura automática usa uma [camada de base](auto-paint#base-layer).
 - Uma caixa **Filamento oculto** que indica o filamento oculto, quando a pintura automática usa um [filamento oculto](auto-paint#filler-for-hidden-material). Na pintura plana e com pilhas por região, o objeto 3MF dele chama-se Filler, ou partilha um objeto com um filamento visível do mesmo tipo. Com a sequência de trocas partilhada não há caixa: o plano de trocas inclui o filamento oculto.

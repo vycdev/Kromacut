@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { Check, Copy, Info } from 'lucide-react';
+import { useId, useState, type ReactNode } from 'react';
+import { Box, Check, Copy, Info } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
 import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
 import { NamedColor } from '@/components/NamedColor';
@@ -46,6 +46,8 @@ interface PrintInstructionsProps {
     builtPlanKey?: string;
     /** Changes when something else asks to see the instructions: opens the card. */
     openRequest?: number;
+    /** Shows the built model up to a layer. */
+    onShowLayer?: (layer: number) => void;
 }
 
 const heightText = (height: number, language?: string) =>
@@ -76,8 +78,10 @@ export default function PrintInstructions({
     filamentUse,
     builtPlanKey,
     openRequest,
+    onShowLayer,
 }: PrintInstructionsProps) {
     const { t, i18n } = useTranslation('printing');
+    const swapId = useId();
     const [ticks, setTicks] = useState<{ planKey?: string; done: ReadonlySet<number> }>({
         planKey: builtPlanKey,
         done: new Set(),
@@ -337,15 +341,26 @@ export default function PrintInstructions({
                                             />
                                         );
                                         return (
-                                            <li key={idx}>
+                                            <li key={idx} className="relative">
                                                 {builtPlanKey === undefined ? (
                                                     <div className={SWAP_ROW}>{step}</div>
                                                 ) : (
-                                                    <label
-                                                        className={`${SWAP_ROW} cursor-pointer select-none`}
-                                                    >
-                                                        {step}
-                                                    </label>
+                                                    <>
+                                                        <label
+                                                            id={`${swapId}-${idx}`}
+                                                            className={`${SWAP_ROW} cursor-pointer select-none ${onShowLayer ? 'pr-9' : ''}`}
+                                                        >
+                                                            {step}
+                                                        </label>
+                                                        {onShowLayer && (
+                                                            <ShowSwapButton
+                                                                labelledBy={`${swapId}-${idx}`}
+                                                                onClick={() =>
+                                                                    onShowLayer(entry.layer)
+                                                                }
+                                                            />
+                                                        )}
+                                                    </>
                                                 )}
                                             </li>
                                         );
@@ -397,6 +412,22 @@ function TickBox({ checked, onChange }: { checked: boolean; onChange: () => void
                 strokeWidth={3}
             />
         </span>
+    );
+}
+
+/** Covers a swap's row beside its tick box, and shows the model up to that swap. */
+function ShowSwapButton({ labelledBy, onClick }: { labelledBy: string; onClick: () => void }) {
+    const { t } = useTranslation('printing');
+    return (
+        <button
+            type="button"
+            aria-labelledby={labelledBy}
+            title={t('printInstructions.showSwap')}
+            onClick={onClick}
+            className="absolute inset-y-0.5 right-0 left-8 flex cursor-pointer items-center justify-end rounded-md pr-2 text-muted-foreground transition-colors hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+            <Box className="size-4" aria-hidden />
+        </button>
     );
 }
 

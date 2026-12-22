@@ -365,7 +365,8 @@
         "tooManyColors_one": "调色板过大（{{count, number}}种颜色），已禁用换料说明。请先在2D模式中将图像减少到64色或以下。",
         "tooManyColors_other": "调色板过大（{{count, number}}种颜色），已禁用换料说明。请先在2D模式中将图像减少到64色或以下。",
         "swapToColor": "更换为<color>{{color}}</color>",
-        "atLayer": "在第<layer>{{layer}}</layer>层（约<height>{{height}} mm</height>）"
+        "atLayer": "在第<layer>{{layer}}</layer>层（约<height>{{height}} mm</height>）",
+        "showSwap": "在 3D 中显示"
     },
     "printableFeaturePreview": {
         "printableDetail": "可打印细节",

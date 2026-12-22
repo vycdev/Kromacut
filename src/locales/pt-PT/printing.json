@@ -392,6 +392,7 @@
     "tooManyColors_other": "As instruções de troca estão desativadas para paletas muito grandes ({{count, number}} cores). Primeiro reduza a imagem para 64 cores ou menos no modo 2D.",
     "swapToColor": "Trocar para <color>{{color}}</color>",
     "atLayer": "na camada <layer>{{layer}}</layer> (~<height>{{height}} mm</height>)",
+    "showSwap": "Mostrar em 3D",
     "tooManyColors_many": "As instruções de troca estão desativadas para paletas muito grandes ({{count, number}} cores). Primeiro reduza a imagem para 64 cores ou menos no modo 2D."
   },
   "printableFeaturePreview": {
