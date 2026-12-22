@@ -160,6 +160,24 @@ export function withLibrarySlicerSettings(
     );
 }
 
+/**
+ * Follows a built model's filaments through later library edits. The returned function gives them
+ * the slicer settings their entries have in the library it gets. Entry ids tell, because an edit can
+ * change the name and color, and another profile's filaments can have the same ids as these.
+ */
+export function followLibrary(
+    built: readonly Filament[],
+    library: readonly LibraryFilament[]
+): (now: readonly LibraryFilament[]) => Filament[] {
+    const ids = built.map((filament) => findLibraryFilament(library, filament)?.id);
+    return (now) =>
+        built.map((filament, index) => {
+            const entry =
+                now.find(({ id }) => id === ids[index]) ?? findLibraryFilament(now, filament);
+            return entry ? withSlicer(filament, entry.slicer) : filament;
+        });
+}
+
 function withSlicer(filament: Filament, slicer: Filament['slicer']): Filament {
     const edited = { ...filament };
     if (slicer) edited.slicer = slicer;

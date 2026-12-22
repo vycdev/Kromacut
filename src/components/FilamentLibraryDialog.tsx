@@ -405,9 +405,12 @@ export function FilamentLibraryDialog({
     const shown = chosen ?? groups[0]?.[1][0];
     const onEdit = useMemo<LibraryEdit>(
         () => (changes) => {
-            if (shown?.id) edit(shown.id, changes);
+            if (!shown?.id) return;
+            // The edit can move the entry in the list, and the details have to stay with it.
+            onSelect(shown.id);
+            edit(shown.id, changes);
         },
-        [edit, shown?.id]
+        [edit, onSelect, shown?.id]
     );
     // Opening at a filament far down the list shows its row.
     useEffect(() => {
