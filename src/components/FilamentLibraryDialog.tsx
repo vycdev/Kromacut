@@ -29,7 +29,9 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { UnitInput } from '@/components/ui/unit-input';
 import { cn } from '@/lib/utils';
 import type { Filament } from '../types';
+import { useBuildSettings } from '../hooks/useBuildSettings';
 import type { FilamentLibraryState } from '../hooks/useFilamentLibrary';
+import { loadAutoPaintPersisted } from '../lib/autoPaintStorage';
 import { estimateHidingDistanceFromColor, toHex6 } from '../lib/colorUtils';
 import { filamentKey, type LibraryFilament } from '../lib/filamentLibrary';
 import { filamentDisplayName } from '../lib/filamentNames';
@@ -396,6 +398,14 @@ export function FilamentLibraryDialog({
     }, [open, finish]);
 
     const workingKeys = useMemo(() => new Set(filaments.map(filamentKey)), [filaments]);
+    // While a project is open, the saved settings have filaments of their own.
+    const { persistAutoPaint } = useBuildSettings();
+    const savedKeys = useMemo(() => {
+        const saved = open && !persistAutoPaint ? loadAutoPaintPersisted()?.filaments : undefined;
+        return new Set(saved?.map(filamentKey));
+        // An edit in the library can rename them.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [open, persistAutoPaint, entries]);
     const groups = useMemo(() => {
         const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
         const matches = entries.filter((entry) => {
@@ -647,6 +657,9 @@ export function FilamentLibraryDialog({
                                                                       { count }
                                                                   )
                                                                 : !included &&
+                                                                  !savedKeys.has(
+                                                                      filamentKey(entry)
+                                                                  ) &&
                                                                   t('filamentLibrary.unused')}
                                                         </span>
                                                     </button>
@@ -690,7 +703,11 @@ export function FilamentLibraryDialog({
                                 key={shown.id}
                                 entry={shown}
                                 usedIn={usedIn}
-                                inUse={usedIn.length > 0 || workingKeys.has(filamentKey(shown))}
+                                inUse={
+                                    usedIn.length > 0 ||
+                                    workingKeys.has(filamentKey(shown)) ||
+                                    savedKeys.has(filamentKey(shown))
+                                }
                                 focusName={shown.id === createdId}
                                 profileNames={profileNames}
                                 open={open}

@@ -1015,7 +1015,10 @@ test('@smoke an opened project keeps its filaments after library edits', async (
             STORAGE_KEYS.autoPaint,
             JSON.stringify({
                 schemaVersion: 2,
-                filaments: [{ id: 'gray', color: '#808080', td: 0.37 }],
+                filaments: [
+                    { id: 'gray', color: '#808080', td: 0.37 },
+                    { id: 'copy', name: 'Gray (2) (copy)', color: '#808080', td: 0.37 },
+                ],
             }),
         ]
     );
@@ -1025,5 +1028,9 @@ test('@smoke an opened project keeps its filaments after library edits', async (
     await page.getByRole('button', { name: 'New filament', exact: true }).click();
     await expect(field).toHaveValue('Gray (2)');
     await page.getByRole('button', { name: 'Duplicate', exact: true }).click();
-    await expect(field).toHaveValue('Gray (2) (copy)');
+    await expect(field).toHaveValue('Gray (2) (copy) (2)');
+    // Nor can they be deleted, which would let a new one take their place.
+    const savedOnly = page.getByTestId('library-row').filter({ hasText: /^Gray$/ });
+    await savedOnly.getByRole('button', { name: 'Gray', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Delete', exact: true })).toBeDisabled();
 });
