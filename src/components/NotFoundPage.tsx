@@ -8,7 +8,7 @@ import { appPath, docsPath, landingPath } from '@/lib/routes';
 import { applyNotFoundSeo, SITE_URL } from '@/lib/seo';
 import { useSyncTheme } from '@/hooks/useThemeMode';
 import './not-found.css';
-import LanguageSetting from './LanguageSetting';
+import SiteFooter from './SiteFooter';
 
 export default function NotFoundPage({ embedded = false }: { embedded?: boolean }) {
     const { t, i18n } = useTranslation('public');
@@ -95,12 +95,8 @@ export default function NotFoundPage({ embedded = false }: { embedded?: boolean 
                         <ArrowUpRight aria-hidden="true" size={16} />
                     </a>
                 </footer>
-                {!embedded && (
-                    <div className="px-8 pb-6">
-                        <LanguageSetting compact />
-                    </div>
-                )}
             </div>
+            {!embedded && <SiteFooter />}
         </Container>
     );
 }

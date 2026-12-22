@@ -16,7 +16,7 @@ import {
 import { CAMERA_GLIDE_MS, createCameraGlide, readCameraPose } from '../lib/cameraGlide.ts';
 import { createPrintBed, PRINT_BED_NAME } from '../lib/printBed.ts';
 import type { PictureOptions } from '../lib/pictureOptions.ts';
-import { createModelPicker, type ModelSpot } from '../lib/previewPick.ts';
+import { createModelPicker, type ModelSpot, type PanePlace } from '../lib/previewPick.ts';
 import { renderStretched, stretchBounds } from '../lib/reliefScale.ts';
 
 /** How much of what was in view a double-click leaves, and how long it takes to get there. */
@@ -38,6 +38,17 @@ function renderScene(
     // The model, and its wireframe while that shows.
     const groups = scene.children.filter((child) => child instanceof THREE.Group);
     renderStretched(groups, reliefScale, () => renderer.render(scene, camera));
+}
+
+/** Where a point of the window is in the 3D pane. */
+function placeInPane(renderer: THREE.WebGLRenderer, clientX: number, clientY: number): PanePlace {
+    const pane = renderer.domElement.getBoundingClientRect();
+    return {
+        x: clientX - pane.left,
+        y: clientY - pane.top,
+        width: pane.width,
+        height: pane.height,
+    };
 }
 
 export function useThreeScene(
@@ -148,17 +159,8 @@ export function useThreeScene(
             const camera = cameraRef.current;
             const top = modelBoundsRef.current?.max.z;
             if (!renderer || !camera || !top || !pickerRef.current) return null;
-            const pane = renderer.domElement.getBoundingClientRect();
-            const [x, y] = [clientX - pane.left, clientY - pane.top];
-            return pickerRef.current.pick(
-                camera,
-                top,
-                reliefScaleRef.current,
-                x,
-                y,
-                pane.width,
-                pane.height
-            );
+            const place = placeInPane(renderer, clientX, clientY);
+            return pickerRef.current.pick(camera, top, reliefScaleRef.current, place);
         },
         []
     );
@@ -308,40 +310,34 @@ export function useThreeScene(
                     move.show(Math.min(1, progress));
                     if (progress >= 1) move = null;
                 };
-                // Turning, panning or zooming by hand takes over from where the camera is.
-                controls.addEventListener('start', () => {
+                // Double-clicks so far, to tell when one is outdated before its spot is found.
+                let approachAsked = 0;
+                const dropMove = () => {
                     move = null;
-                });
+                    approachAsked++;
+                };
+                // Turning, panning or zooming by hand takes over from where the camera is.
+                controls.addEventListener('start', () => dropMove());
                 // A double-click on the model moves closer to that spot; one beside it fits the
                 // model again.
-                const raycaster = new THREE.Raycaster();
-                const onDoubleClick = (event: MouseEvent) => {
+                const onDoubleClick = async (event: MouseEvent) => {
                     const cam = cameraRef.current;
                     if (!cam || !controls.enabled || !cameraBoundsRef.current) return;
-                    const pane = renderer.domElement.getBoundingClientRect();
-                    raycaster.setFromCamera(
-                        new THREE.Vector2(
-                            ((event.clientX - pane.left) / pane.width) * 2 - 1,
-                            1 - ((event.clientY - pane.top) / pane.height) * 2
-                        ),
-                        cam
-                    );
-                    // Rays also hit hidden meshes, such as the layers above the previewed ones.
-                    const shown = modelGroup.children.filter((part) => part.visible);
-                    let hit: THREE.Intersection | undefined;
-                    // As tall as it is on screen, so the spot is the one under the pointer.
-                    renderStretched([modelGroup], reliefScaleRef.current, () => {
-                        modelGroup.updateMatrixWorld(true);
-                        hit = raycaster.intersectObjects(shown)[0];
-                    });
-                    if (!hit) {
+                    const asked = ++approachAsked;
+                    const place = placeInPane(renderer, event.clientX, event.clientY);
+                    const point = await picker
+                        .pickPoint(cam, reliefScaleRef.current, place)
+                        .catch(() => undefined);
+                    // Turned by hand, sent to a view or rebuilt before the answer came.
+                    if (point === undefined || asked !== approachAsked) return;
+                    if (!point) {
                         fitViewRef.current();
                         return;
                     }
                     const approach = createCameraApproach(
                         cam,
                         controls.target,
-                        hit.point,
+                        point,
                         APPROACH.scale
                     );
                     move = {
@@ -396,6 +392,7 @@ export function useThreeScene(
                     if (!cam || !persp || !ctrl) return;
 
                     stepMove(true);
+                    dropMove();
                     if (isOrtho && cam instanceof THREE.PerspectiveCamera) {
                         const ortho = orthographicFromPerspective(cam, ctrl.target, paneAspect);
                         cameraRef.current = ortho;
@@ -418,7 +415,7 @@ export function useThreeScene(
                     const ctrl = controlsRef.current;
                     if (!cam || !persp || !ctrl || model.isEmpty()) return;
 
-                    move = null;
+                    dropMove();
                     // The resize handler updates only the active camera, so set the pane's aspect here.
                     if (el.clientWidth > 0 && el.clientHeight > 0) {
                         paneAspect = el.clientWidth / el.clientHeight;
@@ -507,6 +504,7 @@ export function useThreeScene(
                     controls.dispose();
                     material.dispose();
                     bed.dispose();
+                    dropMove();
                     picker.dispose();
                     pickerRef.current = null;
                     renderer.domElement.removeEventListener('dblclick', onDoubleClick);

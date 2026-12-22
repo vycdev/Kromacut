@@ -220,7 +220,8 @@
         "fromImageTooMany": "Reduce the image to {{max}} colors or fewer to use its colors here.",
         "paste": "Paste",
         "pasteTitle": "Paste hex codes or a coolors.co link",
-        "pasteNothing": "Copy hex codes or a coolors.co link, then paste here."
+        "pasteNothing": "Copy hex codes or a coolors.co link, then paste here.",
+        "pasteTooMany": "A palette can have up to {{max, number}} colors."
     },
     "swatchesPanel": {
         "imageColors": "Image colors",

@@ -69,7 +69,7 @@ Die Auswahl eines Profils setzt auch **Schichthöhe**, **Erste Schicht** und **L
 
 ## Manueller Modus
 
-**Farbschichthöhen** listet die nichttransparenten **Bildfarben** auf. Jede Zeile hat einen Ziehgriff, ein Farbfeld, einen Dickenregler und eine Millimeteranzeige. Der Wert ist die Dicke des Farbabschnitts, nicht dessen absolute Oberhöhe. Ein Abschnitt kann mehrere Slicer-Schichten umfassen.
+**Farbschichthöhen** listet die nichttransparenten **Bildfarben** auf. Jede Zeile hat einen Ziehgriff, ein Farbfeld, einen Dickenregler und die Dicke in Schichten und Millimetern. Der Wert ist die Dicke des Farbabschnitts, nicht dessen absolute Oberhöhe. Ein Abschnitt kann mehrere Slicer-Schichten umfassen.
 
 ![Drei manuelle Farbabschnitte ergeben aufsummierte Höhen; ein dickerer unterer Abschnitt hebt jede spätere Oberfläche an.](11_manual_layers.svg)
 
@@ -79,13 +79,13 @@ Setze beispielsweise Schwarz auf **0,20 mm**, Rot auf **0,16 mm** und Weiß auf 
 
 ### Farben umordnen
 
-Ziehe die Zeilen von oben nach unten in Druckreihenfolge. Die oberste Zeile beginnt auf der Druckplatte. Spätere Zeilen werden nur dort auf frühere gedruckt, wo das Bild sie benötigt; so entsteht das Stufenrelief. Eine verschobene Farbe erhält einen anderen Materialuntergrund, eine andere Oberflächenhöhe und eine andere Wechselfolge. Eine an die erste Stelle verschobene Zeile wird bei Bedarf auf das Minimum der ersten Schicht angehoben.
+Ziehe die Zeilen von oben nach unten in Druckreihenfolge. Die oberste Zeile beginnt auf der Druckplatte. Spätere Zeilen werden nur dort auf frühere gedruckt, wo das Bild sie benötigt; so entsteht das Stufenrelief. Eine verschobene Farbe erhält einen anderen Materialuntergrund, eine andere Oberflächenhöhe und eine andere Wechselfolge. Eine an die erste Stelle verschobene Zeile wird bei Bedarf auf das Minimum der ersten Schicht angehoben. Die Sortiertaste ordnet alle Farben von dunkel nach hell, von hell nach dunkel oder nach Häufigkeit und behält die Schichtzahl jeder Farbe bei.
 
 Manuelle Vorschau und Export verwenden Bildfarben, nicht das HD-Modell der Autofärbung. Dünnes Rot über Schwarz kann dunkler gedruckt werden als sein Farbfeld, auch wenn die manuelle Vorschau rot aussieht. Wähle Materialien und Dicken entsprechend.
 
 ### Dicken anpassen und zurücksetzen
 
-Ziehe einen Regler und lasse ihn zum Übernehmen los. Spätere Abschnitte werden in Schritten der **Schichthöhe** verändert. Der erste beginnt bei seinem Mindestwert und addiert reguläre Schritte. Ein dickerer unterer Abschnitt hebt alle späteren Oberflächen an und verschiebt ihre Wechsel, nicht nur Bereiche, in denen die untere Farbe sichtbar bleibt.
+Ziehe einen Regler und lasse ihn zum Übernehmen los. Oder klicke auf die Höhe und gib sie ein: Sie rastet auf ganze Schichten ein. Spätere Abschnitte werden in Schritten der **Schichthöhe** verändert. Der erste beginnt bei seinem Mindestwert und addiert reguläre Schritte. Ein dickerer unterer Abschnitt hebt alle späteren Oberflächen an und verschiebt ihre Wechsel, nicht nur Bereiche, in denen die untere Farbe sichtbar bleibt. **Schichten je Farbe** ganz oben gibt jeder Farbe dieselbe Anzahl Schichten.
 
 Das Zurücksetzen von **Farbschichthöhen** sortiert nach Helligkeit von dunkel nach hell und weist Mindestdicken zu. Das unterscheidet sich vom Zurücksetzen der **3D-Druckeinstellungen**, das auch physische Druckparameter ändert, aber die Reihenfolge erhält.
 

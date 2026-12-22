@@ -338,10 +338,20 @@ export const APP_ACTIONS: readonly AppAction[] = [
     { ...card('printing:autoPaintTab.autoPaint', 'autopaint', '3d'), via: [AUTO_PAINT_TAB] },
     {
         ...card('printing:threeDControls.colorSliceHeights', 'color-slice-heights', '3d'),
-        keywords: ['printing:threeDControls.manual'],
+        keywords: [
+            'printing:threeDControls.manual',
+            'printing:threeDControls.layersPerColor',
+            'printing:threeDControls.sortColors',
+        ],
         via: [MANUAL_TAB],
     },
-    card('printing:threeDControls.printInstructions', 'print-instructions', '3d', 'image'),
+    {
+        ...card('printing:threeDControls.printInstructions', 'print-instructions', '3d', 'image'),
+        keywords: [
+            'printing:printInstructions.colorSwapPlan',
+            'printing:printInstructions.filamentEstimate',
+        ],
+    },
     autoPaintSetting('autoPaintTab.maxHeight', 'autopaint-max-height'),
     autoPaintSetting('autoPaintTab.enhancedColorMatching', 'autopaint-enhanced-color-match'),
     autoPaintSetting('autoPaintTab.flatPaint', 'autopaint-flat-paint'),

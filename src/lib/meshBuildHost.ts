@@ -86,9 +86,11 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
     const progressIntervalMs = options.progressIntervalMs ?? 33;
     const now = options.now ?? (() => performance.now());
     let currentBuild = 0;
-    /** What a slab build keeps for its 3MF export solids, until the page releases it. */
-    let retained: { buildId: number; buildExportMeshes: ExportModel['buildExportMeshes'] } | null =
-        null;
+    /**
+     * What each slab build keeps for its 3MF export solids, until the page releases it. The page
+     * goes back to an older model when the build replacing it is canceled.
+     */
+    const retained = new Map<number, ExportModel['buildExportMeshes']>();
 
     const throttled = <T>(send: (value: T) => void) => {
         let last = -Infinity;
@@ -150,7 +152,7 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
             }
             report.flush();
             if (result.buildExportMeshes) {
-                retained = { buildId: id, buildExportMeshes: result.buildExportMeshes };
+                retained.set(id, result.buildExportMeshes);
             }
             post({
                 type: 'built',
@@ -193,8 +195,9 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
                             ? remoteImage(sourceImage)
                             : (sourceImage ?? undefined),
                 };
-                if (retained?.buildId === request.buildId) {
-                    model.buildExportMeshes = retained.buildExportMeshes;
+                const buildExportMeshes = retained.get(request.buildId);
+                if (buildExportMeshes) {
+                    model.buildExportMeshes = buildExportMeshes;
                 } else if (meshes.length === 0) {
                     throw new Error('The model to export is no longer available');
                 }
@@ -222,11 +225,13 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
                     return build(request);
                 case 'cancel':
                     if (currentBuild === request.id) currentBuild = 0;
+                    // It may have finished just before, unseen by the page.
+                    retained.delete(request.id);
                     return Promise.resolve();
                 case 'export':
                     return exportModel(request);
                 case 'release':
-                    if (retained?.buildId === request.buildId) retained = null;
+                    retained.delete(request.buildId);
                     return Promise.resolve();
             }
         },

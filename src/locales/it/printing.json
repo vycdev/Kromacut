@@ -256,6 +256,16 @@
     "colorHeightsOrOrderModified": "Altezze o ordine dei colori modificati",
     "resetAllHeightsAndSortByLuminance": "Ripristina tutte le altezze e ordina per luminanza",
     "resetAllHeightsAndSorting": "Ripristina tutte le altezze e l'ordinamento",
+    "layersPerColor": "Strati per colore",
+    "fewerLayers": "Uno strato in meno per ogni colore",
+    "moreLayers": "Uno strato in più per ogni colore",
+    "mixedLayers": "Misto",
+    "sortColors": "Ordina i colori",
+    "sort": {
+      "darkFirst": "Dal più scuro al più chiaro",
+      "lightFirst": "Dal più chiaro al più scuro",
+      "mostUsed": "Prima i più usati"
+    },
     "theImageHasMoreThan64UniqueColorsPlease": "L'immagine contiene più di 64 colori distinti. Prima di passare alla modalità 3D, usa «Riduci i colori» in modalità 2D.",
     "printInstructions": "Istruzioni di stampa",
     "noValidAutoPaintModel": "Nessun modello valido della pittura automatica",
@@ -412,6 +422,12 @@
     "fillerShare": "Occupa il {{share}}% e non è mai visibile.",
     "fillerPartlyNoFreeHead": "Alcuni strati nascosti mantengono il proprio filamento, perché lì nessuna testa è libera per il filamento nascosto.",
     "baseTitle": "Strato di base",
+    "filamentEstimate": "Stima del filamento",
+    "filamentInfill": "Riempimento 100%",
+    "filamentEstimateTip": "Presuppone un riempimento del 100% e PLA da {{diameter}} mm a {{density}} g/cm³. Spurgo, cambi di filamento e supporti si aggiungono.",
+    "filamentAmount": "{{grams}} g · {{meters}} m",
+    "filamentCarrier": "Filamento trasparente",
+    "filamentTotal": "Totale",
     "baseBottom": "<swatch></swatch> {{name}} stampa lo strato di base da {{thickness}} mm sotto tutto il modello.",
     "baseBack": "<swatch></swatch> {{name}} stampa lo strato di base sul retro della lastra, dietro tutta l’immagine.",
     "noClearOrTransparentCarrierObjectIsIncluded": "Non è incluso alcun oggetto di supporto chiaro o trasparente.",
@@ -423,6 +439,7 @@
     "startWithColor": "Inizia con il colore",
     "colorSwapPlan": "Piano dei cambi colore",
     "pausesInFile": "Il 3MF fa una pausa a ogni cambio. Mantieni nello slicer le altezze degli strati indicate sopra.",
+    "swapsDone": "{{done}} di {{total}} fatti",
     "onlyOneColorConfiguredNoSwapsNeeded": "È configurato un solo colore: non servono cambi.",
     "swapTo": "Passa a",
     "heightsAreApproximateAlwaysConfirmInYourSlicerBefore": "Le altezze sono approssimative. Verifica sempre nello slicer prima di stampare.",
@@ -438,6 +455,7 @@
     "tooManyColors_other": "Le istruzioni di cambio sono disabilitate per tavolozze molto grandi ({{count, number}} colori). Riduci prima l'immagine a un massimo di 64 colori in modalità 2D.",
     "swapToColor": "Passa a <color>{{color}}</color>",
     "atLayer": "allo strato <layer>{{layer}}</layer> (~<height>{{height}} mm</height>)",
+    "showSwap": "Mostra in 3D",
     "tooManyColors_many": "Le istruzioni di cambio sono disabilitate per tavolozze molto grandi ({{count, number}} colori). Riduci prima l'immagine a un massimo di 64 colori in modalità 2D."
   },
   "printableFeaturePreview": {
@@ -501,7 +519,11 @@
     "reorderColorDragHandle": "Riordina colore — maniglia di trascinamento",
     "dragToReorder": "Trascina per riordinare",
     "colorSwatch": "Campione colore: {{hex}}",
-    "heightSlider": "Altezza di {{hex}}"
+    "heightSlider": "Altezza di {{hex}}",
+    "layerCount_one": "{{count, number}} strato",
+    "layerCount_other": "{{count, number}} strati",
+    "layerCount_many": "{{count, number}} strati",
+    "typeHeight": "Altezza di {{hex}} in mm"
   },
   "runtime": {
     "preparingMeshInputs": "Preparazione dei dati per la mesh",

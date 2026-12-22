@@ -2034,7 +2034,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         useEffect(() => releaseLoadedOriginal, [originalSrc, releaseLoadedOriginal]);
         const showsOriginal = comparing || compareSplit;
         useEffect(() => {
-            if (!showsOriginal) return;
+            // The original is placed over the image on screen, once that has loaded.
+            if (!showsOriginal || (imageSrc && !imageCanvas)) return;
             let cancelled = false;
             const show = (canvas: HTMLCanvasElement) => {
                 const current = originalCanvasRef.current ?? committedCanvasRef.current;
@@ -2076,7 +2077,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 compareRef.current = null;
                 requestDraw();
             };
-        }, [showsOriginal, imageSrc, originalSrc, requestDraw]);
+        }, [showsOriginal, imageSrc, imageCanvas, originalSrc, requestDraw]);
         // Between the original alone and the divider, which only change how it is drawn.
         useEffect(() => requestDraw(), [comparing, compareSplit, requestDraw]);
         // The button goes away with nothing left to compare, which ends a press still held.
@@ -2092,6 +2093,10 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             fitView,
             zoomBy: zoomFromCenter,
             zoomTo: zoomToScale,
+            closeCompareDivider: () => {
+                setCompareSplit(false);
+                return compareSplit;
+            },
             redraw: () => drawToCanvas(),
             redrawAsync: async (): Promise<void> => {
                 drawToCanvas();

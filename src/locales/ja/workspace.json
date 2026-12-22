@@ -220,7 +220,8 @@
         "fromImageTooMany": "画像を {{max}} 色以下に減らすと、その色をここで使えます。",
         "paste": "貼り付け",
         "pasteTitle": "16進数コードまたはcoolors.coのリンクを貼り付け",
-        "pasteNothing": "16進数コードまたはcoolors.coのリンクをコピーして、ここに貼り付けてください。"
+        "pasteNothing": "16進数コードまたはcoolors.coのリンクをコピーして、ここに貼り付けてください。",
+        "pasteTooMany": "パレットには最大 {{max, number}} 色まで入れられます。"
     },
     "swatchesPanel": {
         "imageColors": "画像の色",

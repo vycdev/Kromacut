@@ -22,6 +22,21 @@ All notable changes to Kromacut are documented in this file.
 - **Styles.** One click under **Style** in Adjustments repaints the image in black and white, high contrast, sepia, warm, cool or two colors of your choice, shown as small pictures of your own image. A strength slider mixes the style with the image, and **Apply** keeps it as one undo step. Projects save it. In the CLI, `process` takes `--style`, `--style-strength` and `--style-colors`.
 - **Filament swaps by hand.** For printers with one nozzle and no AMS or toolchanger, set **Filament swaps** to **By hand** in 3D print settings, or use `--filament-swaps by-hand` on the command line. The 3MF then pauses at every swap in Print instructions, in Bambu Studio, Orca-based slicers and PrusaSlicer.
 - **Quick tips.** Hovering or tabbing to a control shows a styled tip with its name and keyboard shortcut, in place of the browser's own.
+- **More canvas tools.** **Rotate or flip** turns or mirrors the image, and saved projects keep those Undo steps. **Measure** reads a distance in millimeters and pixels. **Histogram** shows red, green, blue and brightness over the canvas and follows the sliders. Crop can **Trim** transparent edges, and its size can be typed. **Fill** has a **Similar colors** slider, **Text** a choice of fonts and **Bold**, and Brush, Fill and Text offer the image's most used colors. Shift+click draws a straight line, and holding Space moves the image.
+- **2D view.** Clicking **Original** opens a divider between the opened image and your edits. A small overview shows which part is in view while zoomed in, and the size label also shows the color and position under the mouse. **+**, **-** and **1** zoom, and **Full screen** hides the settings. The checkerboard button is now a background menu, and the download button can also copy the image.
+- **Undo for Remove image.** A note after **Remove image** brings the image back with its undo steps.
+- **Image colors and palettes.** **Compare algorithms** shows the image reduced by every algorithm side by side. Merge several colors at once, and see a plain name such as Olive beside each hex code, which can be copied with one click. Paste a list of hex codes or a coolors.co link into a palette, and drag its colors into another order. Color thresholds shows the image's brightness curve above the slider.
+- **Resize and Dedither.** Resize image has 25%, 50% and 75% buttons, a **Nozzle** button that makes one pixel as wide as one printed line, and shows how big the print becomes. Dedither shows a zoomed before and after sample.
+- **More ways to look at the model.** Rest the mouse on the print to see the layer, height and filament there. Double-click a spot to move closer. **Bottom** shows the underside, **Height** shows a low relief 3 or 5 times taller without changing exports, and a toggle on the layer bar shows one layer at a time. Play layers runs at 1×, 2× or 4×. Space, the arrow keys, F and 1–4 control the view.
+- **Cancel a build.** The progress card can cancel a 3D build and brings the previous model back.
+- **Manual heights.** Type a color's height, see its number of layers, give every color the same number of layers, or sort the colors.
+- **Filament amounts.** Print instructions estimate the grams and meters of each filament, at 100% infill. Clicking a swap shows the model up to that layer, and the next swap stands out while you tick them off.
+- **Results at a glance.** Results opens with your image and the predicted print in one frame with a divider, and uses the full width of large screens. Click a color to see where it is in the image. **Copy** puts the color table on the clipboard for a spreadsheet.
+- **Search for any action.** Ctrl+K (⌘K on a Mac) or the search button in the header finds tools, views, cards, settings and guides.
+- **Your data.** Settings shows what Kromacut stores on this device and can delete all of it, with a chance to save it first.
+- **Recent colors.** Every color picker remembers the last eight colors you used.
+- **Homepage.** Drop or choose an image to open it in the app; it stays on your device. The artwork and its finished print share one frame with a divider, the download button picks the file for your computer, community photos open on the page, and a short strip lists what a print needs.
+- **Guides.** Help tips have a **Learn more** link to the matching section, headings copy a link to themselves, and **/** opens the search.
 
 ### Changed
 
@@ -49,10 +64,21 @@ All notable changes to Kromacut are documented in this file.
 - **Faster edits by default with WebAssembly (#68).** The WebAssembly switch in Settings is now on unless you turned it off, and small images skip it for Dedither. It now also handles Clean edges and Merge small colors on images of about 512 × 512 pixels and up. On the same photo, Clean edges takes 1.4 s instead of 2.5 s and the Merge small colors count 0.8 s instead of 1.8 s. Results are identical, and JavaScript takes over when WebAssembly cannot run.
 - **Repository layout.** The command-line launcher moved from `bin/kromacut.mjs` to `cli/kromacut.mjs`; `npm run cli` works as before. If you linked the CLI with `npm link`, run `npm link` again. TypeScript and Playwright configs, images and tool settings moved out of the repository root.
 - **Faster pull request checks.** Issue templates and the release workflow no longer start the Rust tests, and the macOS Rust tests run only on the way into `main` and on manual runs, so a shortage of macOS runners no longer holds up changes to `develop`. The Flat Paint browser test is split in two, unit tests have their own job, and the browser test fonts and the Rust tests' Linux packages come from caches when they are saved, instead of a package mirror. `develop` skips the browser tests when the merged pull request already ran and passed them on the same files.
+- **2D toolbar on small screens.** Tools that do not fit are in a **More tools** menu instead of a sideways-scrolling bar. On phones, a handle under the picture sets how tall it is, and is remembered.
+- **Sidebar.** Icons above the sidebar jump to each card. Color sliders show the colors they lead to, and double-clicking a slider's name resets it. Image colors says "10% of the image", its bars match the percentages, and **Merge into…** is one list, closest color first.
+- **Saved 3D pictures.** They now have a transparent background and are cut to the model. A menu can keep the background, the print bed and the sizes, or double the resolution.
+- **3D preview.** Views glide into place unless reduced motion is on, and the layer bar names the filament instead of its hex code. The progress card shows one bar, the current step and the time left, and the browser tab shows the percentage. The download menu says what STL and 3MF hold.
+- **Filament names in Print instructions.** Swaps name each filament, such as "Swap to Olive", with its hex code beside it.
+- **Shorter Results.** Long color lists show ten colors first, the filament stack is always visible, and **Suggest next filament** is part of **Next step**. The numbers at the top and every factor under **Details** are explained in plain words.
+- **Settings and calibration.** On larger screens, Settings shows one section at a time. Palette Proof, Stack Matrix and Calibrate need less room above their contents.
+- **Website.** The header shows community links as icons and a language switch, every page shares one footer, and **On this page** stays beside Privacy and Terms on wide screens.
+- **Brush outline.** It follows the exact pixels the brush or eraser covers and shows on every color.
 
 ### Fixed
 
 - On phones in Manual mode, the 3D toolbar no longer covers the model size. **On this page** in Results marks the section you see at the end of the report, and resizing the 3D pane keeps the whole model in view.
+- Colors at the end of the sidebar no longer move from under the pointer, and the keyboard can reorder colors in the 3D color list again.
+- The request for a GitHub star waits until the download note is closed instead of covering the model.
 
 ## v4.5.0 - 2026-12-19
 

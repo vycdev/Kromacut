@@ -13,6 +13,7 @@ export interface ModelSpot {
 }
 
 const STEPS = 65535;
+const DEPTH_STEPS = 16777215;
 
 const vertexShader = `
 varying float height;
@@ -21,8 +22,10 @@ void main() {
     height = world.z;
     gl_Position = projectionMatrix * viewMatrix * world;
 }`;
-// Red and green hold the height, blue and alpha the part's number.
+// For a spot, red and green hold the height, blue and alpha the part's number. For a point, the
+// colors hold the depth.
 const fragmentShader = `
+uniform bool point;
 uniform float part;
 uniform float top;
 varying float height;
@@ -30,6 +33,11 @@ vec2 split(float value) {
     return vec2(floor(value / 256.0), mod(value, 256.0)) / 255.0;
 }
 void main() {
+    if (point) {
+        float depth = floor(gl_FragCoord.z * ${DEPTH_STEPS}.0 + 0.5);
+        gl_FragColor = vec4(floor(depth / 65536.0) / 255.0, split(mod(depth, 65536.0)), 1.0);
+        return;
+    }
     if (part == 0.0) discard;
     float level = floor(clamp(height / top, 0.0, 1.0) * ${STEPS}.0 + 0.5);
     gl_FragColor = vec4(split(level), split(part));
@@ -64,6 +72,21 @@ export function readSpot(
     };
 }
 
+/** The point of the pixel `camera` shows, read back in the space it was drawn in; null beside it. */
+export function readPoint(pixel: ArrayLike<number>, camera: THREE.Camera): THREE.Vector3 | null {
+    if (!pixel[3]) return null;
+    const depth = (pixel[0] * 65536 + pixel[1] * 256 + pixel[2]) / DEPTH_STEPS;
+    return new THREE.Vector3(0, 0, depth * 2 - 1).unproject(camera);
+}
+
+/** A place in a pane of the given size. */
+export interface PanePlace {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+}
+
 /**
  * Finds what is under the pointer by drawing just that pixel on the graphics card. A model can have
  * millions of triangles, too many to search for every pointer move.
@@ -77,7 +100,7 @@ export function createModelPicker(
     const material = new THREE.ShaderMaterial({
         vertexShader,
         fragmentShader,
-        uniforms: { part: { value: 0 }, top: { value: 1 } },
+        uniforms: { point: { value: false }, part: { value: 0 }, top: { value: 1 } },
         blending: THREE.NoBlending,
     });
     let parts: THREE.Mesh[] = [];
@@ -89,48 +112,68 @@ export function createModelPicker(
     };
     const oldClear = new THREE.Color();
 
+    /** Draws the one pixel at `place` and reads it back with the camera and parts it came from. */
+    const draw = async (
+        paneCamera: THREE.PerspectiveCamera | THREE.OrthographicCamera,
+        reliefScale: number,
+        { x, y, width, height }: PanePlace
+    ) => {
+        const camera = paneCamera.clone();
+        // The pixel's middle is what gets drawn.
+        camera.setViewOffset(width, height, x - 0.5, y - 0.5, 1, 1);
+        const others = scene.children.filter(
+            (child) => child !== model && child.visible && !(child instanceof THREE.Light)
+        );
+        const { background } = scene;
+        const oldAlpha = renderer.getClearAlpha();
+        renderer.getClearColor(oldClear);
+        const meshes: THREE.Mesh[] = (parts = []);
+        try {
+            for (const other of others) other.visible = false;
+            scene.background = null;
+            scene.overrideMaterial = material;
+            renderer.setClearColor(0, 0);
+            renderer.setRenderTarget(target);
+            renderStretched([model], reliefScale, () => renderer.render(scene, camera));
+        } finally {
+            renderer.setRenderTarget(null);
+            renderer.setClearColor(oldClear, oldAlpha);
+            scene.overrideMaterial = null;
+            scene.background = background;
+            for (const other of others) other.visible = true;
+            // A replaced model must not stay in memory until the next pick.
+            parts = [];
+        }
+        const drawn = { camera, parts: meshes, pixel: new Uint8Array(4) };
+        await renderer.readRenderTargetPixelsAsync(target, 0, 0, 1, 1, drawn.pixel);
+        return drawn;
+    };
+
     return {
         /**
-         * The spot at `x`, `y` in a pane of the given size, or null beside the model. The model is
-         * `top` mm tall and shown `reliefScale` times as tall; the spot has its true height.
+         * The spot at `place`, or null beside the model. The model is `top` mm tall and shown
+         * `reliefScale` times as tall; the spot has its true height.
          */
         async pick(
-            paneCamera: THREE.PerspectiveCamera | THREE.OrthographicCamera,
+            camera: THREE.PerspectiveCamera | THREE.OrthographicCamera,
             top: number,
             reliefScale: number,
-            x: number,
-            y: number,
-            width: number,
-            height: number
+            place: PanePlace
         ): Promise<ModelSpot | null> {
-            const camera = paneCamera.clone();
-            camera.setViewOffset(width, height, x, y, 1, 1);
-            const others = scene.children.filter(
-                (child) => child !== model && child.visible && !(child instanceof THREE.Light)
-            );
-            const { background } = scene;
-            const oldAlpha = renderer.getClearAlpha();
-            renderer.getClearColor(oldClear);
-            parts = [];
+            material.uniforms.point.value = false;
             material.uniforms.top.value = top * reliefScale;
-            try {
-                for (const other of others) other.visible = false;
-                scene.background = null;
-                scene.overrideMaterial = material;
-                renderer.setClearColor(0, 0);
-                renderer.setRenderTarget(target);
-                renderStretched([model], reliefScale, () => renderer.render(scene, camera));
-            } finally {
-                renderer.setRenderTarget(null);
-                renderer.setClearColor(oldClear, oldAlpha);
-                scene.overrideMaterial = null;
-                scene.background = background;
-                for (const other of others) other.visible = true;
-            }
-            const drawn = parts;
-            const pixel = new Uint8Array(4);
-            await renderer.readRenderTargetPixelsAsync(target, 0, 0, 1, 1, pixel);
-            return readSpot(pixel, top, drawn);
+            const drawn = await draw(camera, reliefScale, place);
+            return readSpot(drawn.pixel, top, drawn.parts);
+        },
+        /** The point of the model at `place`, as tall as it is shown, or null beside the model. */
+        async pickPoint(
+            camera: THREE.PerspectiveCamera | THREE.OrthographicCamera,
+            reliefScale: number,
+            place: PanePlace
+        ): Promise<THREE.Vector3 | null> {
+            material.uniforms.point.value = true;
+            const drawn = await draw(camera, reliefScale, place);
+            return readPoint(drawn.pixel, drawn.camera);
         },
         dispose() {
             target.dispose();

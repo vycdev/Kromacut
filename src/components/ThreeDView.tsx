@@ -97,6 +97,7 @@ import type { FillerModel } from '../lib/fillerFilament';
 import type { FillerSummary } from '../types';
 import type { PictureOptions } from '../lib/pictureOptions';
 import { trimPicture } from '../lib/trimPicture';
+import { modelFilamentVolumes, type FilamentVolume } from '../lib/filamentUse';
 import ProgressOverlay from './ProgressOverlay';
 import { printableFirstLayerHeight, printLayerStartingAt } from '../lib/colorSliceHeight';
 import { nextAnimationFrame } from '@/lib/yield';
@@ -107,6 +108,8 @@ import { segmentClass } from '@/components/ui/segmented';
 export interface ThreeDViewHandle {
     /** The model as it is on screen, without the controls; null when nothing can be drawn. */
     capturePicture: (options: PictureOptions) => HTMLCanvasElement | null;
+    /** Shows the print up to a layer, that one included. */
+    showToLayer: (layer: number) => void;
 }
 
 interface ThreeDViewProps {
@@ -168,6 +171,8 @@ interface ThreeDViewProps {
     filler?: FillerModel;
     /** Reports what the built filler does, or null when the build has none. */
     onFillerSummary?: (summary: FillerSummary | null) => void;
+    /** Reports how much of each filament the built model takes. */
+    onFilamentVolumes?: (volumes: FilamentVolume[]) => void;
     /** The preview toolbar floats over the top corner, so labels on a narrow pane move below it. */
     floatingToolbar?: boolean;
     /** The settings are hidden, and the model has the whole workspace. */
@@ -495,6 +500,7 @@ export default function ThreeDView({
     onModelReadyChange,
     filler,
     onFillerSummary,
+    onFilamentVolumes,
     handleRef,
     floatingToolbar = false,
     fullScreen = false,
@@ -512,6 +518,11 @@ export default function ThreeDView({
         onFillerSummaryRef.current = onFillerSummary;
     }, [onFillerSummary]);
     const fillerSummaryRef = useRef<FillerSummary | null>(null);
+    const filamentVolumesRef = useRef<FilamentVolume[]>([]);
+    const onFilamentVolumesRef = useRef(onFilamentVolumes);
+    useEffect(() => {
+        onFilamentVolumesRef.current = onFilamentVolumes;
+    }, [onFilamentVolumes]);
     const mountRef = useRef<HTMLDivElement | null>(null);
     const meshWorker = useMeshBuildWorker();
     const [isBuilding, setIsBuilding] = useState(false);
@@ -607,18 +618,6 @@ export default function ThreeDView({
     } = useThreeScene(mountRef, setIsBuilding, discardModel, active);
 
     const sizeLabelsRef = useRef<ModelSizeLabelsHandle>(null);
-    useImperativeHandle(
-        handleRef,
-        () => ({
-            capturePicture: (options) => {
-                const picture = capturePicture(options);
-                if (picture && options.sizes) sizeLabelsRef.current?.draw(picture);
-                return picture && options.transparent ? trimPicture(picture) : picture;
-            },
-        }),
-        [capturePicture]
-    );
-
     const fullScreenButtonRef = useRef<HTMLButtonElement>(null);
     const leaveFullScreen = useCallback(() => {
         onFullScreenChange?.(false);
@@ -794,6 +793,7 @@ export default function ThreeDView({
             const model = new THREE.Group();
             moveModel(modelGroup, model);
             const fillerSummary = fillerSummaryRef.current;
+            const filamentVolumes = filamentVolumesRef.current;
             setAsideRef.current = {
                 model,
                 showAgain: () => {
@@ -803,6 +803,7 @@ export default function ThreeDView({
                     setPreviewHeight(previewHeight);
                     setSingleLayer(singleLayer);
                     onFillerSummaryRef.current?.(fillerSummary);
+                    onFilamentVolumesRef.current?.(filamentVolumes);
                 },
             };
         }
@@ -917,9 +918,25 @@ export default function ThreeDView({
         onFit: fitView,
         onView: showView,
     });
+    const showToLayer = (layer: number | 'all') => {
+        setPlayingLayers(false);
+        setSingleLayer(false);
+        setPreviewMinHeight(0);
+        setPreviewHeight(layer === 'all' ? maxModelHeight : flatPreviewHeights[layer]);
+    };
 
     const snapPreviewHeight = (value: number): number =>
         snapPreviewRangeHeight(value, maxModelHeight, layerHeight, slicerFirstLayerHeight);
+
+    useImperativeHandle(handleRef, () => ({
+        capturePicture: (options) => {
+            const picture = capturePicture(options);
+            if (picture && options.sizes) sizeLabelsRef.current?.draw(picture);
+            return picture && options.transparent ? trimPicture(picture) : picture;
+        },
+        // The image may not reach the plan's highest layers.
+        showToLayer: (layer) => showToLayer(layer < layerCount ? layer : 'all'),
+    }));
 
     const layerPreviewSegments = useMemo<LayerPreviewSegment[]>(() => {
         if (maxModelHeight <= 0 || colorOrder.length === 0) return [];
@@ -1207,7 +1224,11 @@ export default function ThreeDView({
                                 modelGroup.add(modelPartMesh(part));
                             },
                         });
-                        if (!workerBuild || !isCurrent()) return;
+                        if (!workerBuild) return;
+                        if (!isCurrent()) {
+                            meshWorker.release(workerBuild.buildId);
+                            return;
+                        }
                         built = workerBuild;
                         modelGroup.userData[KROMACUT_MODEL_EXPORTER] = workerModelExporter(
                             meshWorker,
@@ -1233,9 +1254,11 @@ export default function ThreeDView({
                         onStep: pushBuildOverlayStep,
                         onProgress: pushProgress,
                         // Slab and multi-head parts appear as they finish.
-                        onMesh: (mesh) => modelGroup.add(mesh),
+                        onMesh: (mesh) => {
+                            if (isCurrent()) modelGroup.add(mesh);
+                        },
                     });
-                    if (!local) return;
+                    if (!local || !isCurrent()) return;
                     built = local;
                     if (local.buildExportMeshes) {
                         modelGroup.userData[KROMACUT_BUILD_EXPORT_MESHES] = local.buildExportMeshes;
@@ -1290,6 +1313,8 @@ export default function ThreeDView({
                 modelGroup.userData[KROMACUT_SOURCE_IMAGE] = canvasSourceImage(img);
                 fillerSummaryRef.current = autoPaintEnabled ? built.fillerSummary : null;
                 onFillerSummaryRef.current?.(fillerSummaryRef.current);
+                filamentVolumesRef.current = modelFilamentVolumes(modelGroup);
+                onFilamentVolumesRef.current?.(filamentVolumesRef.current);
                 discardSetAside();
                 try {
                     (

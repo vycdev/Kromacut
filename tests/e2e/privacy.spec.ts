@@ -79,6 +79,23 @@ test.describe('public privacy notice with footer navigation @privacy', () => {
         await expectTocLinksMatchHeadings(page, sectionCount, 'Privacy questions', '#privacy-contact-heading');
     });
 
+    test('the contents stay beside the text on wide screens and mark the section being read', async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height: 500 });
+        await page.goto('/privacy');
+        await expectPrivacyNotice(page);
+        const links = page.getByRole('navigation', { name: 'On this page' }).getByRole('link');
+        await expect(links.first()).toHaveAttribute('aria-current', 'location');
+        // The last sections are too short to reach the top of the page.
+        for (const link of [links.nth(4), links.nth(-2), links.last()]) {
+            await link.click();
+            await expect(link).toHaveAttribute('aria-current', 'location');
+            await expect(link).toBeInViewport({ ratio: 0.95 });
+        }
+        await page.getByTestId('privacy-page').evaluate(element => { element.scrollTop = 0; });
+        await expect(links.first()).toHaveAttribute('aria-current', 'location');
+        await expect(links.first()).toBeInViewport({ ratio: 0.95 });
+    });
+
     test('complete contact address is absent from generated HTML and every built JavaScript file', async () => {
         expectNoContactEmailInDist('privacy');
     });
@@ -216,13 +233,10 @@ test.describe('public privacy notice with footer navigation @privacy', () => {
                 const privacyLink = footer.getByTestId('landing-privacy-link');
                 await expect(privacyLink).toHaveAccessibleName('Privacy');
                 await expect(privacyLink).toHaveAttribute('href', '/privacy');
-                // The Awards link sits between Support and Privacy in the tab order.
                 const awardsLink = footer.getByTestId('landing-awards-link');
                 await expect(awardsLink).toHaveAccessibleName('Awards');
                 await expect(awardsLink).toHaveAttribute('href', '/awards');
                 await footer.getByRole('link', { name: 'Support Kromacut', exact: true }).focus();
-                await page.keyboard.press('Tab');
-                await expect(awardsLink).toBeFocused();
                 await page.keyboard.press('Tab');
                 await expect(privacyLink).toBeFocused();
                 await page.screenshot({ path: testInfo.outputPath(`privacy-footer-${width}-${theme}.png`) });

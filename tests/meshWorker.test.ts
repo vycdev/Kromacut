@@ -395,6 +395,11 @@ describe('mesh worker builds', () => {
         await next;
         assert.ok(worker.received.some((m) => m.id === 2 && m.type === 'cancelled'));
         await workerExport(worker, { id: 3, buildId: 1, format: '3mf', parts: [] });
+
+        // Also when the new model was done and only its wireframe was still being drawn.
+        await workerBuild(build, worker, 4);
+        await worker.handle({ type: 'release', buildId: 4 });
+        await workerExport(worker, { id: 5, buildId: 1, format: '3mf', parts: [] });
     });
 
     test('build errors come back as errors', async () => {
