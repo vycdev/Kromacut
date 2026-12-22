@@ -244,6 +244,14 @@ test('a file written while it is renamed by copying stays', async () => {
     state.duringWrite = () => add('Fox.kproj', 'theirs');
     await assert.rejects(shelf.rename(fox, 'Den.kproj'), rejectsWith('changed'));
     assert.deepEqual(await texts(), { 'Fox.kproj': 'theirs' });
+
+    // A save that also renames must not pass for done when its file was replaced meanwhile.
+    const file = { entry: (await shelf.list())[0], projectName: 'Fox' };
+    let writes = 0;
+    state.duringWrite = () => void (++writes === 2 && add('Fox.kproj', 'theirs again'));
+    const save = { blob: blob('mine'), projectName: 'Den', untitled: 'Untitled', file };
+    await assert.rejects(saveToShelf(shelf, save), rejectsWith('changed'));
+    assert.deepEqual(await texts(), { 'Fox.kproj': 'theirs again' });
 });
 
 test('a drive that stores accents another way still finds the project’s own file', async () => {
@@ -274,11 +282,12 @@ test('file names stay valid, unique and within the limit', () => {
     assert.equal(freeFileName('Fox', [entry('Fox.kproj')], 'Fox.kproj'), 'Fox.kproj');
     const long = freeFileName('狐'.repeat(200), []);
     assert.ok(new TextEncoder().encode(long).length <= 220);
-    assert.equal(openedProjectName(entry('Fox.kproj'), 'Fox'), 'Fox');
-    assert.equal(openedProjectName(entry('a_b.kproj'), 'a/b'), 'a/b');
+    assert.equal(openedProjectName(entry('Fox.kproj'), 'Fox', 'Untitled'), 'Fox');
+    assert.equal(openedProjectName(entry('a_b.kproj'), 'a/b', 'Untitled'), 'a/b');
     // Renamed in the file manager since it was saved.
-    assert.equal(openedProjectName(entry('Den.kproj'), 'Fox'), 'Den');
-    assert.equal(openedProjectName(entry('Untitled.kproj'), ''), '');
+    assert.equal(openedProjectName(entry('Den.kproj'), 'Fox', 'Untitled'), 'Den');
+    assert.equal(openedProjectName(entry('Untitled (2).kproj'), '', 'Untitled'), '');
+    assert.equal(openedProjectName(entry('Den.kproj'), '', 'Untitled'), 'Den');
 });
 
 test('backend errors become problems the app can explain', () => {

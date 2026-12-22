@@ -223,6 +223,9 @@ export async function saveToShelf(
             try {
                 return saved(await shelf.rename(written, renamed));
             } catch (error) {
+                // Another program replaced or removed what was just written.
+                const { problem } = shelfError(error);
+                if (problem === 'changed' || problem === 'notFound') throw error;
                 console.warn('The project was saved but its file could not be renamed', error);
                 return { entry: written, projectName };
             }
@@ -264,10 +267,14 @@ export async function shelfEntryFor(
     return sameEntry(entry, opened) ? entry : null;
 }
 
-/** The project name an opened shelf file shows: its own, unless the file was renamed since. */
-export function openedProjectName(entry: ShelfEntry, savedName: string): string {
+/**
+ * The project name an opened shelf file shows: its own, unless the file was renamed since. A
+ * project without a name stays unnamed while its file is called Untitled.
+ */
+export function openedProjectName(entry: ShelfEntry, savedName: string, untitled: string): string {
     const stem = projectStem(entry.name);
-    return savedName && safeFileStem(savedName) !== stem ? stem : savedName;
+    if (!savedName) return stem.replace(/ \(\d+\)$/, '') === untitled ? '' : stem;
+    return safeFileStem(savedName) !== stem ? stem : savedName;
 }
 
 /** The parts of the File System Access API used here; TypeScript's DOM types lack some. */
@@ -413,8 +420,9 @@ export function folderHandleShelf(folder: FolderHandle): ProjectShelf {
                 const entry = await shelf.write(to, await handle.getFile(), null);
                 const left = await find(from);
                 if (left && !sameEntry(entryOf(left), seen)) {
-                    // Another program wrote it during the copy.
-                    await folder.removeEntry(to);
+                    // Another program wrote it during the copy, which goes unless it changed too.
+                    const copy = await find(to);
+                    if (copy && sameEntry(entryOf(copy), entry)) await folder.removeEntry(to);
                     throw new ShelfError('changed');
                 }
                 await folder.removeEntry(from);

@@ -116,9 +116,11 @@ function readSlicerPresets(value: unknown): SlicerPresets | undefined {
     const process = readSlicerPreset(input.process);
     const filament = readSlicerPreset(input.filament);
     if (filament) {
-        // One value, which the export repeats for each filament.
+        // One value, which the export repeats for each filament. Nozzles are the printer's.
         filament.values = Object.fromEntries(
-            Object.entries(filament.values).filter(([, setting]) => typeof setting === 'string')
+            Object.entries(filament.values).filter(
+                ([key, setting]) => typeof setting === 'string' && key !== 'nozzle_diameter'
+            )
         );
     }
     if (!printer || !process || !Array.isArray(input.nozzles)) return undefined;
