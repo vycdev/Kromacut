@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { storedImageSession } from './helpers/appStorage';
 import { uploadRectsPng } from './helpers/testImages';
 import {
     canvasSize,
@@ -326,7 +327,8 @@ test('@smoke the checker pattern follows transparency and the pixel grid is reme
     // At 400% it is gone, though still on.
     await page.getByRole('button', { name: '400%', exact: true }).click();
     await expect(zoom).toHaveText('400%');
-    // The image comes back with the session.
+    // The image comes back with the session, once that is saved.
+    await expect.poll(async () => (await storedImageSession(page))?.record?.past.length).toBe(1);
     await page.reload();
     await expect(canvasSize(page)).toHaveText('60 × 40 px');
     await expect.poll(linePixel).not.toEqual(plain);
