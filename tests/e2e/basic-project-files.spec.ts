@@ -8,6 +8,7 @@ import {
     canvasSize,
     initAppStorage,
     openAutoPaintTab,
+    openProjectArchive,
     redoButton,
     swatchTitles,
     undoButton,
@@ -51,26 +52,6 @@ async function settledImageState(page: Page) {
 
 const image = (page: Page, width: number, height: number) =>
     makeRectsPngFile(page, 'fixture.png', width, height, [[0, 0, width, height, '#8848B1']]);
-
-async function openProjectArchive(
-    page: Page,
-    name: string,
-    state: Record<string, unknown>,
-    imageBytes: Buffer
-) {
-    const archive = new JSZip();
-    archive.file('project.json', JSON.stringify({ format: 'kromacut-project', version: 1, state }));
-    archive.file('image.png', imageBytes);
-    await page.getByTestId('project-file-input').setInputFiles({
-        name,
-        mimeType: 'application/zip',
-        buffer: await archive.generateAsync({ type: 'nodebuffer' }),
-    });
-    await page
-        .getByRole('dialog', { name: 'Open project' })
-        .getByRole('button', { name: 'Open project', exact: true })
-        .click();
-}
 
 test('@smoke projects save the working image and settings and restore without changing print defaults', async ({
     page,

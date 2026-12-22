@@ -6,7 +6,7 @@ import React from 'react';
 import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
 import { NumberInput, Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Plus, Globe, Loader2, FlaskConical } from 'lucide-react';
+import { Plus, Globe, Loader2, FlaskConical, X } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import {
@@ -51,7 +51,8 @@ import {
 } from './FilamentCalibrationDialog';
 import { CommunityLibraryDialog } from './CommunityLibraryDialog';
 import { FilamentLibraryDialog } from './FilamentLibraryDialog';
-import { findLibraryFilament } from '../lib/filamentLibrary';
+import FilamentNotice from './FilamentNotice';
+import { UNDO_REPLACEMENT_ID } from './ReplaceFilamentDialog';
 import { ProfileActions } from './ProfileActionsMenu';
 import { communityProfileFromFile } from '../lib/communityCatalog';
 import { getExactBaseOrderCount } from '../lib/optimizer';
@@ -519,6 +520,12 @@ interface AutoPaintTabProps {
     calibrationInitialFilamentId?: string;
     onCalibrationDialogOpenChange: (open: boolean) => void;
     onCalibrateFilament: (filamentId: string) => void;
+    /** Opens the comparison with an owned filament in this one's place. */
+    onReplaceFilament: (filament: Filament) => void;
+    /** The replacement just accepted, while it can be undone. */
+    replaced: { from: Filament; to: Filament } | null;
+    onUndoReplace: () => void;
+    onDismissReplaced: () => void;
     onFilamentEditingChange: (id: string, editing: boolean) => void;
     profileManager: ProfileManagerState;
     autoPaintResult?: AutoPaintResult;
@@ -546,6 +553,10 @@ export default function AutoPaintTab({
     calibrationInitialFilamentId,
     onCalibrationDialogOpenChange,
     onCalibrateFilament,
+    onReplaceFilament,
+    replaced,
+    onUndoReplace,
+    onDismissReplaced,
     onFilamentEditingChange,
     profileManager,
     autoPaintResult,
@@ -716,14 +727,13 @@ export default function AutoPaintTab({
     const exactBaseOrderIsLarge = exactBaseOrderCount >= 1_000_000 || filaments.length >= 9;
     const [libraryOpen, setLibraryOpen] = React.useState(false);
     const [libraryFilamentId, setLibraryFilamentId] = React.useState<string | null>(null);
+    const { entryFor } = library;
     const openLibrary = React.useCallback(
         (filament?: Filament) => {
-            setLibraryFilamentId(
-                (filament && findLibraryFilament(library.library, filament)?.id) ?? null
-            );
+            setLibraryFilamentId(filament ? entryFor(filament) : null);
             setLibraryOpen(true);
         },
-        [library.library]
+        [entryFor]
     );
     // With nothing to choose from yet, adding starts with a new filament.
     const [libraryStartsNew, setLibraryStartsNew] = React.useState(false);
@@ -860,6 +870,70 @@ export default function AutoPaintTab({
                         </div>
                     ) : (
                         <div className="space-y-2">
+                            {replaced && (
+                                <FilamentNotice
+                                    testId="filament-replaced"
+                                    actions={
+                                        <>
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                id={UNDO_REPLACEMENT_ID}
+                                                className="h-7 text-xs"
+                                                onClick={onUndoReplace}
+                                            >
+                                                {t('workspace:previewActions.undo')}
+                                            </Button>
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                className="h-7 w-7 px-0"
+                                                aria-label={t('replaceFilament.dismiss')}
+                                                title={t('replaceFilament.dismiss')}
+                                                onClick={onDismissReplaced}
+                                            >
+                                                <X className="h-3.5 w-3.5" aria-hidden />
+                                            </Button>
+                                        </>
+                                    }
+                                >
+                                    {t('replaceFilament.replaced', {
+                                        name: filamentDisplayName(replaced.to),
+                                        replaced: filamentDisplayName(replaced.from),
+                                    })}
+                                </FilamentNotice>
+                            )}
+                            {library.showMissing && (
+                                <FilamentNotice
+                                    testId="project-filaments-note"
+                                    actions={
+                                        <>
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                className="h-7 text-xs"
+                                                onClick={library.dismissMissing}
+                                            >
+                                                {t('replaceFilament.notNow')}
+                                            </Button>
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                className="h-7 text-xs"
+                                                onClick={() =>
+                                                    onReplaceFilament(library.missing[0])
+                                                }
+                                            >
+                                                {t('replaceFilament.useMine')}
+                                            </Button>
+                                        </>
+                                    }
+                                >
+                                    {t('replaceFilament.projectNote', {
+                                        count: library.missing.length,
+                                    })}
+                                </FilamentNotice>
+                            )}
                             {filaments.map((f) => (
                                 <FilamentRow
                                     key={f.id}
@@ -869,6 +943,7 @@ export default function AutoPaintTab({
                                     onEditingChange={onFilamentEditingChange}
                                     onCalibrate={onCalibrateFilament}
                                     onOpenLibrary={openLibrary}
+                                    onReplace={onReplaceFilament}
                                 />
                             ))}
                         </div>

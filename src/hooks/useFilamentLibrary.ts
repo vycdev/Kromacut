@@ -29,6 +29,7 @@ import { estimateHidingDistanceFromColor } from '../lib/colorUtils';
 import { filamentDisplayName } from '../lib/filamentNames';
 import { deduplicateName } from '../lib/nameUtils';
 import { messageCode } from '../lib/messageCode.ts';
+import { dismissProjectFilaments, loadProjectFilaments } from '../lib/projectFilaments.ts';
 import { randomUuid } from '../lib/uuid.ts';
 import { saveBlobToFile } from './saveBlobToFile';
 
@@ -48,7 +49,8 @@ interface UseFilamentLibraryOptions {
 /**
  * The shared filament library. Every filament in a saved profile or the working list has an
  * entry, and an edit here reaches all of them; their hiding distances and calibration stay
- * their own.
+ * their own. Filaments an opened project brought stay out until the user keeps them: the
+ * library lists what they have.
  */
 export function useFilamentLibrary({
     profiles,
@@ -90,16 +92,28 @@ export function useFilamentLibrary({
         [setLibrary, setProfiles]
     );
 
+    const [projectNoteClosed, setProjectNoteClosed] = useState(false);
+    const [fromProject] = useState(loadProjectFilaments);
+    /** Working filaments an opened project brought that have no entry. */
+    const missing = useMemo(() => {
+        const project = new Set(fromProject.keys);
+        return filaments.filter(
+            (filament) =>
+                project.has(filamentKey(filament)) && !findLibraryFilament(library, filament)
+        );
+    }, [fromProject, filaments, library]);
+
     useEffect(() => {
+        const project = new Set(fromProject.keys);
         const next = withFilaments(libraryRef.current, [
             ...profiles.map((profile) => profile.filaments),
-            filaments,
+            filaments.filter((filament) => !project.has(filamentKey(filament))),
         ]);
         if (next === libraryRef.current) return;
         setLibrary(next);
         // A failed save loses nothing: these entries come from the filaments again next time.
         saveFilamentLibrary(next);
-    }, [profiles, filaments, setLibrary]);
+    }, [profiles, filaments, fromProject, setLibrary]);
 
     /**
      * Another tab saved the library, together with the profiles just reloaded. Its edits reach
@@ -197,6 +211,16 @@ export function useFilamentLibrary({
         return entry.id;
     }, [commit, profilesRef, setInProfile]);
 
+    /** The filament's entry, which a filament an opened project brought gets here. */
+    const entryFor = useCallback(
+        (filament: Filament): string | null => {
+            const next = withFilaments(libraryRef.current, [[filament]]);
+            if (next !== libraryRef.current && !commit(next)) return null;
+            return findLibraryFilament(next, filament)?.id ?? null;
+        },
+        [commit]
+    );
+
     const duplicate = useCallback(
         (id: string): string | null => {
             const source = libraryRef.current.find((entry) => entry.id === id);
@@ -292,6 +316,18 @@ export function useFilamentLibrary({
         edit,
         setInProfile,
         add,
+        entryFor,
+        missing,
+        /** Whether to offer replacing `missing`, which takes filaments to replace them with. */
+        showMissing:
+            missing.length > 0 &&
+            library.length > 0 &&
+            !fromProject.dismissed &&
+            !projectNoteClosed,
+        dismissMissing: useCallback(() => {
+            setProjectNoteClosed(true);
+            dismissProjectFilaments();
+        }, []),
         duplicate,
         remove,
         importFile,
