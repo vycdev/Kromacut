@@ -560,6 +560,8 @@
     "colorsHintShort": "cible · prédite · écart",
     "source": "Source",
     "noMeasurements": "Aucune mesure pour l’instant. Imprimez une épreuve de palette pour en ajouter.",
+    "showAllColors": "Tout afficher ({{total}})",
+    "showFewerColors": "Afficher moins",
     "sortColors": "Trier les couleurs",
     "sort": {
       "area": "Plus grande surface",

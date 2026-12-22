@@ -526,6 +526,8 @@
         "colorsHintShort": "लक्ष्य · पूर्वानुमानित · त्रुटि",
         "source": "स्रोत",
         "noMeasurements": "अभी कोई माप नहीं है। माप जोड़ने के लिए रंग प्रूफ़ प्रिंट करें।",
+        "showAllColors": "सभी {{total}} दिखाएँ",
+        "showFewerColors": "कम दिखाएँ",
         "sortColors": "रंग क्रमबद्ध करें",
         "sort": {
             "area": "सबसे बड़ा क्षेत्र",

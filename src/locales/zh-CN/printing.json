@@ -522,6 +522,8 @@
         "colorsHintShort": "目标 · 预测 · 误差",
         "source": "来源",
         "noMeasurements": "尚无测量数据。打印配色校样即可添加。",
+        "showAllColors": "显示全部（{{total}}）",
+        "showFewerColors": "收起",
         "sortColors": "颜色排序",
         "sort": {
             "area": "面积最大",

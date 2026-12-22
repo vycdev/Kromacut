@@ -560,6 +560,8 @@
     "colorsHintShort": "objetivo · previsto · error",
     "source": "Origen",
     "noMeasurements": "Aún no hay mediciones. Imprime una Prueba de paleta para añadirlas.",
+    "showAllColors": "Mostrar todos ({{total}})",
+    "showFewerColors": "Mostrar menos",
     "sortColors": "Ordenar los colores",
     "sort": {
       "area": "Mayor área",

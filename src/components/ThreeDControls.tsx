@@ -827,6 +827,7 @@ export default function ThreeDControls({
 
     // The report remounts while Auto-paint recomputes; keep its open sections here.
     const [resultsOpenSections, setResultsOpenSections] = useState<ResultOpenSections>({
+        allColors: false,
         zones: false,
         details: false,
     });

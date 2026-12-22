@@ -560,6 +560,8 @@
     "colorsHintShort": "obiettivo · previsto · errore",
     "source": "Origine",
     "noMeasurements": "Ancora nessuna misura. Stampa una prova di tavolozza per aggiungerne.",
+    "showAllColors": "Mostra tutti ({{total}})",
+    "showFewerColors": "Mostra meno",
     "sortColors": "Ordina i colori",
     "sort": {
       "area": "Area maggiore",

@@ -526,6 +526,8 @@
     "colorsHintShort": "Ziel · Vorhersage · Abweichung",
     "source": "Quelle",
     "noMeasurements": "Noch keine Messungen. Drucke eine Palettenprobe, um welche hinzuzufügen.",
+    "showAllColors": "Alle {{total}} anzeigen",
+    "showFewerColors": "Weniger anzeigen",
     "sortColors": "Farben sortieren",
     "sort": {
       "area": "Größte Fläche",
