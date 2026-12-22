@@ -41,8 +41,13 @@ export function autoLight(rgba: Uint8ClampedArray): AutoLight {
         count++;
     }
     if (count === 0) return { exposure: 0, contrast: 0 };
-    let low = percentile(luma, Math.floor(count * CLIP_SHARE));
-    let high = percentile(peak, Math.ceil(count * (1 - CLIP_SHARE)) - 1);
+    const lowRank = Math.floor(count * CLIP_SHARE);
+    const highRank = Math.ceil(count * (1 - CLIP_SHARE)) - 1;
+    // One flat color has no range to spread, though its luma and strongest channel differ.
+    const spans = [luma, peak].map((h) => percentile(h, highRank) - percentile(h, lowRank));
+    if (Math.max(...spans) <= NEAR_END) return { exposure: 0, contrast: 0 };
+    let low = percentile(luma, lowRank);
+    let high = percentile(peak, highRank);
     // Close enough to black and white: don't nudge an image that is already full range.
     if (low <= NEAR_END) low = 0;
     if (high >= 255 - NEAR_END) high = 255;

@@ -264,6 +264,7 @@ function App(): React.ReactElement | null {
         setImage,
         restore: restoreImageHistory,
         replaceWorkspaceImage,
+        workspaceEpoch,
         replaceHistoryEntries,
         removeHistoryEntries,
         clearCurrent,
@@ -1252,6 +1253,7 @@ function App(): React.ReactElement | null {
                                                     }}
                                                 />
                                                 <ImageResizePanel
+                                                    key={workspaceEpoch}
                                                     imageDimensions={imageDimensions}
                                                     disabled={imageToolDisabled}
                                                     onApply={imageActions.resizeCurrentImage}

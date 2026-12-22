@@ -32,6 +32,7 @@ test('a full-range, flat or empty image is left alone', () => {
     const none = { exposure: 0, contrast: 0 };
     assert.deepEqual(autoLight(ramp(0, 255)), none);
     assert.deepEqual(autoLight(gray([90, 90, 90])), none);
+    assert.deepEqual(autoLight(new Uint8ClampedArray([128, 64, 32, 255, 128, 64, 32, 255])), none);
     assert.deepEqual(autoLight(new Uint8ClampedArray([10, 20, 30, 0])), none);
 });
 

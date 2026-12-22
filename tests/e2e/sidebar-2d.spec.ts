@@ -21,6 +21,11 @@ test('@smoke adjustment values can be typed, and Auto sets exposure and contrast
     await contrast.press('Escape');
     await expect(slider('Contrast')).toHaveAttribute('aria-valuenow', '0');
     await expect(apply).toBeDisabled();
+    // Escape also drops a number that is not finished.
+    await contrast.fill('-');
+    await expect(contrast).toHaveValue('-');
+    await contrast.press('Escape');
+    await expect(contrast).toHaveValue('0');
     // Past the limit, Enter keeps the nearest value.
     await contrast.fill('250');
     await expect(contrast).toHaveAttribute('aria-invalid', 'true');
@@ -43,6 +48,13 @@ test('@smoke Resize image starts at 100% and shrinks to a typed width', async ({
     await uploadRectsPng(page, 'wide.png', 100, 60, [[0, 0, 100, 60, '#2040C0']]);
     await expect(currentSize(page)).toHaveText('100 × 60 px');
     await expect(resizeApply(page)).toBeDisabled();
+
+    // Another image starts fresh, even at the same size.
+    await page.getByTestId('image-resize-width').fill('50');
+    await expect(resizeApply(page)).toBeEnabled();
+    await uploadRectsPng(page, 'other.png', 100, 60, [[0, 0, 100, 60, '#C04020']]);
+    await expect(resizeApply(page)).toBeDisabled();
+    await expect(page.getByTestId('image-resize-width')).toHaveValue('100');
 
     await page.getByTestId('image-resize-width').fill('33');
     await expect(page.getByTestId('image-resize-height')).toHaveValue('20');
