@@ -306,7 +306,8 @@
     "view": {
       "tilted": "Înclinat",
       "top": "De sus",
-      "front": "Din față"
+      "front": "Din față",
+      "bottom": "De jos"
     },
     "fullScreen": "Ecran complet",
     "exitFullScreen": "Ieși din ecranul complet",

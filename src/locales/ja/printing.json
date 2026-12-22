@@ -280,7 +280,8 @@
         "view": {
             "tilted": "斜め",
             "top": "上面",
-            "front": "正面"
+            "front": "正面",
+            "bottom": "底面"
         },
         "fullScreen": "全画面表示",
         "exitFullScreen": "全画面表示を終了",

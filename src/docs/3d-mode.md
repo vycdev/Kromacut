@@ -151,7 +151,7 @@ Photograph a saved recipe board, verify alignment, and save measured colors for 
 
 Drag with the primary mouse button to orbit, use the wheel to zoom, and drag with the secondary button to pan. Camera movement never changes physical dimensions. The grid under the model has 10 mm squares for prints up to 400 mm. A small picture of your 2D image sits beside the model; close it with its **✕**, and bring it back from the same corner.
 
-**Tilted**, **Top** and **Front** jump to a view. Dragging sideways turns the print on its bed. **Fit model in view** fits the view you chose last. The width and depth are written along the print’s edges. **Full screen** hides the settings; press Escape to bring them back. Click the small picture to see the 2D image large over the model.
+**Tilted**, **Top**, **Front** and **Bottom** jump to a view. **Bottom** shows the artwork of a face-down Flat Paint print. Dragging sideways turns the print on its bed. **Fit model in view** fits the view you chose last. The width and depth are written along the print’s edges. **Full screen** hides the settings; press Escape to bring them back. Click the small picture to see the 2D image large over the model.
 
 The camera stays just outside the model in both projections. Orthographic zoom is limited so switching to Perspective also keeps the camera outside.
 

@@ -153,7 +153,7 @@ Photographiez une planche de recettes enregistrée, vérifiez l’alignement et 
 
 Faites glisser avec le bouton principal pour tourner autour du modèle, utilisez la molette pour zoomer et le bouton secondaire pour déplacer la vue. Les mouvements de caméra ne modifient jamais les dimensions physiques. La grille sous le modèle a des carreaux de 10 mm pour les impressions jusqu’à 400 mm. Une petite image de votre image 2D se trouve à côté du modèle ; fermez-la avec sa **✕** et réaffichez-la depuis le même coin.
 
-**Inclinée**, **Dessus** et **Avant** passent directement à une vue. Faire glisser latéralement fait tourner l’impression sur son plateau. **Ajuster le modèle à la vue** ajuste la dernière vue choisie. La largeur et la profondeur sont indiquées le long des bords de l’impression. **Plein écran** masque les réglages ; appuyez sur Échap pour les retrouver. Cliquez sur la petite image pour voir l’image 2D en grand sur le modèle.
+**Inclinée**, **Dessus**, **Avant** et **Dessous** passent directement à une vue. **Dessous** montre le motif d’une impression de peinture à plat face vers le bas. Faire glisser latéralement fait tourner l’impression sur son plateau. **Ajuster le modèle à la vue** ajuste la dernière vue choisie. La largeur et la profondeur sont indiquées le long des bords de l’impression. **Plein écran** masque les réglages ; appuyez sur Échap pour les retrouver. Cliquez sur la petite image pour voir l’image 2D en grand sur le modèle.
 
 La caméra reste juste à l’extérieur du modèle dans les deux projections. Le zoom orthographique est limité afin que la caméra reste aussi à l’extérieur lors du passage en perspective.
 

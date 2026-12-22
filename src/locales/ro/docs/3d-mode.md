@@ -153,7 +153,7 @@ Fotografiază o placă de rețete salvată, verifică alinierea și salvează cu
 
 Trage cu butonul principal al mouse-ului pentru orbitare, folosește rotița pentru zoom și trage cu butonul secundar pentru deplasare. Mișcarea camerei nu schimbă niciodată dimensiunile fizice. Grila de sub model are pătrate de 10 mm la imprimări de până la 400 mm. Lângă model se află o versiune mică a imaginii 2D; închide-o cu **✕** și readu-o din același colț.
 
-**Înclinat**, **De sus** și **Din față** trec direct la o vedere. Tragerea în lateral rotește imprimarea pe patul ei. **Încadrează modelul** încadrează ultima vedere aleasă. Lățimea și adâncimea sunt scrise de-a lungul marginilor imprimării. **Ecran complet** ascunde setările; apasă Escape ca să revină. Dă clic pe imaginea mică pentru a vedea imaginea 2D mare peste model.
+**Înclinat**, **De sus**, **Din față** și **De jos** trec direct la o vedere. **De jos** arată imaginea unei imprimări cu colorare plană și fața în jos. Tragerea în lateral rotește imprimarea pe patul ei. **Încadrează modelul** încadrează ultima vedere aleasă. Lățimea și adâncimea sunt scrise de-a lungul marginilor imprimării. **Ecran complet** ascunde setările; apasă Escape ca să revină. Dă clic pe imaginea mică pentru a vedea imaginea 2D mare peste model.
 
 Camera rămâne imediat în afara modelului în ambele proiecții. Zoomul ortografic este limitat astfel încât camera să rămână în exterior și la trecerea în perspectivă.
 

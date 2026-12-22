@@ -306,7 +306,8 @@
     "view": {
       "tilted": "Inclinada",
       "top": "De cima",
-      "front": "De frente"
+      "front": "De frente",
+      "bottom": "De baixo"
     },
     "fullScreen": "Ecrã inteiro",
     "exitFullScreen": "Sair do ecrã inteiro",

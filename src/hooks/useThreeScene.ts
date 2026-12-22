@@ -165,6 +165,12 @@ export function useThreeScene(
                 rim.position.set(0, 3, -4);
                 scene.add(rim);
 
+                // Shines straight up, so it reaches only the underside and makes it as bright as
+                // the top.
+                const under = new THREE.DirectionalLight(0xffffff, 0.92);
+                under.position.set(0, 0, -1);
+                scene.add(under);
+
                 // Container for the model parts
                 const modelGroup = new THREE.Group();
                 scene.add(modelGroup);

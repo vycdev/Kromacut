@@ -282,7 +282,8 @@
         "view": {
             "tilted": "কাত",
             "top": "উপর",
-            "front": "সামনে"
+            "front": "সামনে",
+            "bottom": "নিচে"
         },
         "fullScreen": "পূর্ণ স্ক্রিন",
         "exitFullScreen": "পূর্ণ স্ক্রিন থেকে বেরোন",
