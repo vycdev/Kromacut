@@ -52,6 +52,20 @@ Cambiar **Altura de capa** restablece los grosores manuales al nuevo paso y apli
 
 Los campos aceptan intervalos amplios: 0,01–10 mm/píxel para Tamaño de píxel, 0,01–10 mm para Altura de capa y 0–10 mm para Primera capa. Son límites de entrada, no recomendaciones; el primer color sigue ajustándose a su mínimo físico. Usa valores compatibles con boquilla, material y laminador. Una altura menor cambia las recetas disponibles; no hace compatible automáticamente una calibración existente.
 
+### Perfiles de impresión
+
+Un **perfil de impresión** guarda una vez los ajustes de tu laminador y los escribe en cada 3MF. Sin él, el laminador abre el archivo con una impresora **Kromacut** genérica y valores de fábrica en lugar de tus ajustes habituales.
+
+1. En tu laminador, prepara cualquier proyecto con tu impresora y proceso habituales y guárdalo como 3MF.
+2. En **Ajustes de impresión 3D**, haz clic en **Guardar** junto a **Sin perfil de impresión**.
+3. Haz clic en **Leer de un proyecto del laminador** y elige ese archivo. Ponle nombre al perfil y guárdalo.
+
+El 3MF se abre entonces con tus propios perfiles de impresora y proceso, y solo cambian los ajustes que rellenes aquí. Todos los ajustes son opcionales: uno vacío muestra **Del laminador** y conserva el valor de tu perfil. Los perfiles nuevos empiezan con 1 perímetro y 100 % de relleno, para que las capas de color queden macizas. Los filamentos sin perfil propio usan el del primer filamento de ese proyecto.
+
+Funciona en Bambu Studio, OrcaSlicer y Snapmaker Orca, si los perfiles están instalados en el laminador que abre el archivo. Bambu Studio ignora un perfil de impresión que no nombra perfiles del laminador. Los archivos STL, las impresiones de calibración y PrusaSlicer no usan perfiles de impresión.
+
+Al elegir un perfil también se ajustan **Altura de capa**, **Primera capa** y **Ancho de línea** si el perfil los incluye. Puedes seguir editándolos; **Guardar** conserva el cambio en el perfil. El menú **⋯** edita, duplica y elimina perfiles, y los comparte como archivos `.kprint`. Un proyecto conserva el perfil con el que se guardó.
+
 ## Modo Manual
 
 **Grosores de color** enumera los **Colores de la imagen** no transparentes. Cada fila tiene un control de arrastre, muestra, deslizador de grosor y valor en milímetros. El valor es el grosor de la secuencia de color, no su altura superior absoluta. Una secuencia puede abarcar varias capas del laminador.

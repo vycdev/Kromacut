@@ -42,7 +42,9 @@ import {
 import { applyMatrix4ToPoint, meshMatrix } from './exportMesh.ts';
 import { exportModelFromObject } from './exportObjectModel.ts';
 import type * as THREE from 'three';
-import type { SmoothMeshingStrength } from '../types';
+import type { PrintProfileSettings, SmoothMeshingStrength } from '../types';
+import { applyPrintProfile } from './printProfileSlicerSettings.ts';
+import { applySlicerPresetLinks } from './slicerPresetLinks.ts';
 import { yieldToEventLoop } from './yield.ts';
 
 export {
@@ -53,7 +55,19 @@ export {
     type LoadExportGeometry,
 } from './exportObjectModel.ts';
 
+/**
+ * Bambu Studio reads a 3MF's settings only from a file its own application wrote. A 3MF that
+ * links the user's presets says so, so its settings load there too; the Orca family accepts it
+ * as well. The version is an old one, so no slicer calls the file newer than itself. Without
+ * linked presets the settings would replace the user's with factory defaults, so those files
+ * keep Kromacut's own name.
+ */
+const LINKED_APPLICATION = 'BambuStudio-02.00.00.00';
+const APPLICATION = 'Kromacut_Print';
+
 export interface Export3MFOptions {
+    /** Slicer settings from the user's print profile (#330); without one, Kromacut's defaults. */
+    printProfile?: PrintProfileSettings | null;
     layerHeight?: number;
     firstLayerHeight?: number;
     smoothMeshingStrength?: SmoothMeshingStrength;
@@ -371,6 +385,16 @@ export async function exportModelTo3MFBlob(
             exportColors.map((c) => '#' + c)
         );
     }
+    const presetLinks = applyPrintProfile(
+        projectSettings,
+        options?.printProfile ?? undefined,
+        N >= 2 ? N : 0
+    );
+    applySlicerPresetLinks(projectSettings, {
+        process: presetLinks.process,
+        printer: presetLinks.printer,
+        filaments: Array(N >= 2 ? N : exportColors.length).fill(presetLinks.filament),
+    });
 
     // Build object resources in chunks: each chunk is encoded and compressed
     // into the package as soon as it fills, then dropped.
@@ -417,7 +441,7 @@ export async function exportModelTo3MFBlob(
     let header = `<?xml version="1.0" encoding="UTF-8"?>
 ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
  <metadata name="BambuStudio:3mfVersion">1</metadata>
- <metadata name="Application">Kromacut_Print</metadata>
+ <metadata name="Application">${presetLinks.printer ? LINKED_APPLICATION : APPLICATION}</metadata>
 `;
     if (options?.smoothMeshingStrength !== undefined) {
         header += ` <metadata name="Kromacut:SmoothMeshingStrength">${options.smoothMeshingStrength}</metadata>

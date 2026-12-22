@@ -62,6 +62,7 @@
     "stl": "Model STL",
     "threeMf": "Model 3MF",
     "profile": "Profil de filamente",
+    "printProfile": "Profil de imprimare",
     "palette": "Paletă de culori",
     "project": "Proiect Kromacut",
     "noImage": "Nicio imagine disponibilă pentru descărcare",
@@ -81,6 +82,12 @@
     "groupColorMissing": "Grupului de export „{{name}}” îi lipsește kromacutFilamentHex",
     "groupColorsMixed": "Grupul de export „{{name}}” conține mai multe culori de filament",
     "stlTooDetailed": "Modelul este prea detaliat pentru STL. Micșorează imaginea sau numărul de culori."
+  },
+  "printProfiles": {
+    "saveFailed": "Profilul de imprimare nu a fost salvat. Spațiul din browser este plin sau blocat.",
+    "invalidFile": "Acesta nu este un fișier cu profil de imprimare.",
+    "newerFile": "Acest profil de imprimare a fost salvat cu o versiune mai nouă de Kromacut.",
+    "exportFailed": "Profilul de imprimare nu a putut fi exportat. Încearcă din nou."
   },
   "workers": {
     "autoPaintFailed": "Procesul de fundal al colorării automate a eșuat",
@@ -234,7 +241,7 @@
     "title": "Instrucțiuni de imprimare 3D",
     "layerHeight": "Înălțimea stratului: {{height}} mm",
     "firstLayerHeight": "Înălțimea primului strat: {{height}} mm",
-    "recommended": "Recomandat: Perimetre: 1; Umplere: 100%",
+    "recommended": "Recomandat: Perimetre: {{walls}}; Umplere: {{infill}}%",
     "flatFaceUp": "Mod colorare plană (cu fața în sus, fără strat transparent):",
     "flatFaceDown": "Mod colorare plană (cu fața în jos, cu suport transparent):",
     "export3mf": "- Exportă ca 3MF: modelul conține un obiect pentru fiecare filament.",

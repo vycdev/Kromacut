@@ -88,6 +88,8 @@ O Kromacut recomenda:
 - Altura de camada: o valor das **Instruções de impressão**
 - Primeira camada: o valor das **Instruções de impressão**
 
+Um [perfil de impressão](3d-mode#print-profiles) escreve no 3MF os teus próprios valores e as predefinições do teu slicer.
+
 Examine sempre a pré-visualização do laminador. As alturas são aproximadas e as trocas podem aparecer de forma diferente consoante a primeira camada.
 
 Mantenha **escala Z a 100%** e altura constante igual à do modelo. Alterar Z ou ativar alturas variáveis desloca transições físicas e invalida o plano. Se precisar de outra altura, defina-a no Kromacut e regenere. Alterar XY também muda detalhes relativamente ao bico; defina o tamanho pretendido no Kromacut para a verificação usar esse tamanho.

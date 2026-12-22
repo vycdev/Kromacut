@@ -62,7 +62,7 @@ After a successful build, the preview shows each region's routed, simulated colo
 
 ![Three heads retain unchanged filaments between phases; only changed head loads require manual reloads.](02_nozzle_swap_schedule.svg)
 
-Use a compatible multi-head printer. The 3MF carries only a generic printer profile, so select your own printer in the slicer before slicing, for example **Snapmaker U1** in Snapmaker Orca. Verify head mapping, first-layer and regular layer heights, and pause handling in your slicer before printing. One checkpoint can require reloading several heads.
+Use a compatible multi-head printer. The 3MF carries only a generic printer profile, so select your own printer in the slicer before slicing, for example **Snapmaker U1** in Snapmaker Orca. Verify head mapping, first-layer and regular layer heights, and pause handling in your slicer before printing. One checkpoint can require reloading several heads. A [print profile](3d-mode#print-profiles) can select it for you.
 
 Calibration prints use the same head count. See [Calibration workflows](calibration-workflows) for the Hiding distance batches, the Palette Proof head schedule, and the Stack Matrix filament limit.
 
