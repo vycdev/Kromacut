@@ -1,9 +1,62 @@
 {
     "notifications": [
         {
+            "id": "1ebbbed9-b15f-499f-8993-3ee55cfca942",
+            "startsAt": "2026-12-25T12:00:00Z",
+            "endsAt": "2027-01-04T00:00:00Z",
+            "title": "Vote for Kromacut in the Snapmaker Innovation Fund",
+            "message": "Community voting for Phase 2 of the **Snapmaker Innovation Fund** is open until January 3, 23:59 UTC. If Kromacut has been useful to you, your vote would really help. Look for **#43848 Kromacut** in the gallery.\n\n[Open the voting page](https://app.easypromosapp.com/gallery/3055899/426629)\n\nThank you!",
+            "translations": {
+                "fr": {
+                    "title": "Votez pour Kromacut au Snapmaker Innovation Fund",
+                    "message": "Le vote de la communauté pour la phase 2 du **Snapmaker Innovation Fund** est ouvert jusqu’au 3 janvier, 23 h 59 UTC. Si Kromacut vous a été utile, votre vote nous aiderait beaucoup. Cherchez **#43848 Kromacut** dans la galerie.\n\n[Ouvrir la page de vote](https://app.easypromosapp.com/gallery/3055899/426629)\n\nMerci !"
+                },
+                "de": {
+                    "title": "Stimmen Sie für Kromacut beim Snapmaker Innovation Fund ab",
+                    "message": "Die Community-Abstimmung für Phase 2 des **Snapmaker Innovation Fund** läuft bis zum 3. Januar, 23:59 UTC. Wenn Kromacut Ihnen geholfen hat, würde uns Ihre Stimme sehr helfen. Suchen Sie in der Galerie nach **#43848 Kromacut**.\n\n[Abstimmungsseite öffnen](https://app.easypromosapp.com/gallery/3055899/426629)\n\nVielen Dank!"
+                },
+                "it": {
+                    "title": "Vota Kromacut allo Snapmaker Innovation Fund",
+                    "message": "Il voto della community per la fase 2 dello **Snapmaker Innovation Fund** è aperto fino al 3 gennaio, 23:59 UTC. Se Kromacut ti è stato utile, il tuo voto sarebbe di grande aiuto. Cerca **#43848 Kromacut** nella galleria.\n\n[Apri la pagina di voto](https://app.easypromosapp.com/gallery/3055899/426629)\n\nGrazie!"
+                },
+                "ro": {
+                    "title": "Votează Kromacut la Snapmaker Innovation Fund",
+                    "message": "Votul comunității pentru faza 2 a **Snapmaker Innovation Fund** este deschis până pe 3 ianuarie, 23:59 UTC. Dacă Kromacut ți-a fost util, votul tău ne-ar ajuta mult. Caută **#43848 Kromacut** în galerie.\n\n[Deschide pagina de vot](https://app.easypromosapp.com/gallery/3055899/426629)\n\nMulțumim!"
+                },
+                "es": {
+                    "title": "Vota por Kromacut en el Snapmaker Innovation Fund",
+                    "message": "La votación de la comunidad para la fase 2 del **Snapmaker Innovation Fund** está abierta hasta el 3 de enero, 23:59 UTC. Si Kromacut te ha sido útil, tu voto sería de gran ayuda. Busca **#43848 Kromacut** en la galería.\n\n[Abrir la página de votación](https://app.easypromosapp.com/gallery/3055899/426629)\n\n¡Gracias!"
+                },
+                "ja": {
+                    "title": "Snapmaker Innovation Fund で Kromacut に投票してください",
+                    "message": "**Snapmaker Innovation Fund** フェーズ 2 のコミュニティ投票を、1 月 3 日 23:59（UTC）まで受け付けています。Kromacut がお役に立っていたら、ぜひ投票をお願いします。ギャラリーで **#43848 Kromacut** を探してください。\n\n[投票ページを開く](https://app.easypromosapp.com/gallery/3055899/426629)\n\nありがとうございます！"
+                },
+                "zh-CN": {
+                    "title": "在 Snapmaker Innovation Fund 中为 Kromacut 投票",
+                    "message": "**Snapmaker Innovation Fund** 第 2 阶段的社区投票现已开放，截止时间为 1 月 3 日 23:59（UTC）。如果 Kromacut 对你有帮助，欢迎投上一票。请在作品列表中查找 **#43848 Kromacut**。\n\n[打开投票页面](https://app.easypromosapp.com/gallery/3055899/426629)\n\n谢谢！"
+                },
+                "hi": {
+                    "title": "Snapmaker Innovation Fund में Kromacut को वोट दें",
+                    "message": "**Snapmaker Innovation Fund** के चरण 2 के लिए कम्युनिटी वोटिंग 3 जनवरी, 23:59 UTC तक खुली है। अगर Kromacut आपके काम आया है, तो आपके वोट से बहुत मदद मिलेगी। गैलरी में **#43848 Kromacut** खोजें।\n\n[वोटिंग पेज खोलें](https://app.easypromosapp.com/gallery/3055899/426629)\n\nधन्यवाद!"
+                },
+                "pt-PT": {
+                    "title": "Vote no Kromacut no Snapmaker Innovation Fund",
+                    "message": "A votação da comunidade para a fase 2 do **Snapmaker Innovation Fund** está aberta até 3 de janeiro, às 23:59 UTC. Se o Kromacut lhe foi útil, o seu voto seria uma grande ajuda. Procure **#43848 Kromacut** na galeria.\n\n[Abrir a página de votação](https://app.easypromosapp.com/gallery/3055899/426629)\n\nObrigado!"
+                },
+                "uk": {
+                    "title": "Проголосуйте за Kromacut у Snapmaker Innovation Fund",
+                    "message": "Голосування спільноти у другому етапі **Snapmaker Innovation Fund** триває до 3 січня, 23:59 UTC. Якщо Kromacut став вам у пригоді, ваш голос дуже допоможе. Знайдіть у галереї **#43848 Kromacut**.\n\n[Відкрити сторінку голосування](https://app.easypromosapp.com/gallery/3055899/426629)\n\nДякуємо!"
+                },
+                "bn": {
+                    "title": "Snapmaker Innovation Fund-এ Kromacut-কে ভোট দিন",
+                    "message": "**Snapmaker Innovation Fund**-এর দ্বিতীয় ধাপের কমিউনিটি ভোট ৩ জানুয়ারি, ২৩:৫৯ UTC পর্যন্ত খোলা। Kromacut আপনার কাজে লেগে থাকলে আপনার ভোট অনেক সাহায্য করবে। গ্যালারিতে **#43848 Kromacut** খুঁজুন।\n\n[ভোটের পাতা খুলুন](https://app.easypromosapp.com/gallery/3055899/426629)\n\nধন্যবাদ!"
+                }
+            }
+        },
+        {
             "id": "b1d0164a-cc71-429e-b7fb-0ad067f4d188",
             "startsAt": "2026-12-15T00:00:00Z",
-            "endsAt": "2027-01-04T00:00:00Z",
+            "endsAt": "2026-12-25T12:00:00Z",
             "title": "Help Kromacut in Phase 2 of the Snapmaker Innovation Fund",
             "message": "Kromacut was one of the Phase 1 winners and is now in Phase 2 of the **Snapmaker Innovation Fund**. You can help the project by reading the Phase 2 update on the Snapmaker forum and leaving your feedback or a reaction to Kromacut's post. Every comment helps shape what comes next. Thank you!\n\n[Open the Phase 2 update](https://forum.snapmaker.com/t/kromacut-turn-images-into-multicolor-layered-3d-prints-phase-2-update/43848/7)",
             "translations": {
