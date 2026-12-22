@@ -120,6 +120,7 @@ import {
     type CancelDeferredWork,
 } from './lib/threeDWorkLifecycle';
 import PhonePreviewHandle from './components/PhonePreviewHandle';
+import { RemovedImageNote } from './components/RemovedImageNote';
 import { ResizableSplitter } from './components/ResizableSplitter';
 import { ControlsPanel } from './components/ControlsPanel';
 import { usePaletteManager } from './hooks/usePaletteManager';
@@ -284,6 +285,10 @@ function App(): React.ReactElement | null {
         replaceHistoryEntries,
         removeHistoryEntries,
         clearCurrent,
+        canRestoreRemoved,
+        restoreRemoved,
+        forgetRemoved,
+        removedEntries,
         editCount,
         undo: undoImage,
         redo: redoImage,
@@ -298,7 +303,7 @@ function App(): React.ReactElement | null {
         prepareImageCanvas,
         adoptImportedFile,
         importedFileFor,
-    } = useImageCanvas(imageSrc, past, future);
+    } = useImageCanvas(imageSrc, past, future, removedEntries);
     const projectHistory = useProjectHistory({
         imageSrc,
         past,
@@ -316,6 +321,7 @@ function App(): React.ReactElement | null {
         imageSrc,
         past,
         future,
+        removed: removedEntries,
         starterSrc: sampleImage,
         initialSrc: null,
         restore: restoreImageHistory,
@@ -730,6 +736,8 @@ function App(): React.ReactElement | null {
     // A swatch merge or recolor being saved holds the image-edit lock; controls that would start
     // another image edit wait for it, like during processing.
     const [swatchRemapping, setSwatchRemapping] = useState(false);
+    // An opened project's print settings, for taking back Remove image.
+    const removedPrintSettingsRef = useRef(projectPrintSettings);
     const imageActions = useImageEditingActions({
         imageSrc,
         workspaceLock,
@@ -752,6 +760,11 @@ function App(): React.ReactElement | null {
         clearCurrent: () => {
             projectHistory.forgetRedoFromCurrent();
             clearCurrent();
+            removedPrintSettingsRef.current = projectPrintSettings;
+        },
+        restoreRemoved: () => {
+            restoreRemoved();
+            setProjectPrintSettings(removedPrintSettingsRef.current);
         },
         resetTouchUp: () => {
             setTouchUpTool(null);
@@ -2093,6 +2106,14 @@ function App(): React.ReactElement | null {
                         note={downloadNoteShown ? downloadNote : null}
                         onClose={() => setDownloadNote(null)}
                         onShowInstructions={showInstructions}
+                    />
+                    <RemovedImageNote
+                        shown={canRestoreRemoved && !docsOpen}
+                        onUndo={() => {
+                            // The note goes with its button, so focus moves on to the image tools.
+                            if (imageActions.restoreImage()) focusToolsAfterLoadRef.current = true;
+                        }}
+                        onClose={forgetRemoved}
                     />
                     {/* Update checker for Tauri desktop app */}
                     <UpdateChecker />

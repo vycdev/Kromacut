@@ -45,6 +45,8 @@ interface Params {
     /** A new image, the sample or none starts a new project: history starts again from it. */
     startImage: (url: string | null) => void;
     clearCurrent: () => void;
+    /** Takes back `clearCurrent`. */
+    restoreRemoved: () => void;
     /** The live adjustments, which threshold captures read. */
     adjustments: Record<string, number>;
     resetTouchUp: () => void;
@@ -72,6 +74,7 @@ export function useImageEditingActions({
     setImage,
     startImage,
     clearCurrent,
+    restoreRemoved,
     adjustments,
     resetTouchUp,
     setAdjustments,
@@ -155,6 +158,12 @@ export function useImageEditingActions({
         clearCurrent();
         onWorkspaceReplaced?.();
         if (inputRef.current) inputRef.current.value = '';
+    };
+    /** Brings the removed image back. False when another edit holds the workspace. */
+    const restoreImage = () => {
+        if (!beginEdit()) return false;
+        restoreRemoved();
+        return true;
     };
     /** Starts over without an image. False when another edit holds the workspace. */
     const startEmptyProject = () => {
@@ -414,6 +423,7 @@ export function useImageEditingActions({
         endProcessingEdit,
         handleFiles,
         clearImage,
+        restoreImage,
         startEmptyProject,
         loadBundledImage,
         resizeCurrentImage,

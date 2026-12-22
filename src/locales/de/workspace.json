@@ -337,6 +337,7 @@
     "plain": "Schlicht",
     "chooseFile": "Datei auswählen",
     "removeImage": "Bild entfernen",
+    "imageRemoved": "Bild entfernt",
     "changeToolColor": "Werkzeugfarbe ändern",
     "pickColor": "Farbe auswählen",
     "imageColors": "Bildfarben",

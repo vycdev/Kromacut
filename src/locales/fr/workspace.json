@@ -341,6 +341,7 @@
     "plain": "Uni",
     "chooseFile": "Choisir un fichier",
     "removeImage": "Retirer l’image",
+    "imageRemoved": "Image retirée",
     "changeToolColor": "Changer la couleur de l’outil",
     "pickColor": "Choisir une couleur",
     "imageColors": "Couleurs de l’image",

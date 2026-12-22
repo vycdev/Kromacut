@@ -126,7 +126,7 @@ Não há seleção automática do motivo nem remoção por IA. Para um fundo uni
 
 **Transferir imagem** guarda a imagem de trabalho subjacente como PNG à resolução dos píxeis. Exclui zoom, xadrez, pegas de recorte e rascunhos de texto. Confirme o texto e **Aplique os ajustes** primeiro para os incluir. No ambiente de trabalho abre uma janela de gravação; no navegador segue as definições de transferência. **Copiar imagem**, no mesmo menu, coloca a mesma imagem na área de transferência para a colar noutra aplicação.
 
-**Remover imagem** limpa a área, não as definições, e volta a mostrar a zona para largar. Não conte com reversibilidade: não acrescenta a imagem removida como novo passo de Anular. Transfira uma cópia antes se a quiser preservar. Remover a imagem também apaga a cópia de recuperação, pelo que ela não volta a aparecer quando abrir o Kromacut novamente.
+**Remover imagem** limpa a área, não as definições, e volta a mostrar a zona para largar. Um aviso oferece depois **Anular**, que traz a imagem de volta com os seus passos de anulação. Quando fecha o aviso ou carrega outra imagem, a removida perde-se. Transfira uma cópia antes se a quiser preservar. Remover a imagem também apaga a cópia de recuperação, pelo que ela não volta a aparecer quando abrir o Kromacut novamente.
 
 ## Guardar e abrir projetos
 

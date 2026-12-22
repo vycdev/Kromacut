@@ -337,6 +337,7 @@
         "plain": "纯色",
         "chooseFile": "选择文件",
         "removeImage": "移除图像",
+        "imageRemoved": "图像已移除",
         "changeToolColor": "更改工具颜色",
         "pickColor": "选择颜色",
         "imageColors": "图像颜色",

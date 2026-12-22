@@ -345,6 +345,7 @@
     "plain": "Однотонний",
     "chooseFile": "Вибрати файл",
     "removeImage": "Прибрати зображення",
+    "imageRemoved": "Зображення прибрано",
     "changeToolColor": "Змінити колір інструмента",
     "pickColor": "Вибрати колір",
     "imageColors": "Кольори зображення",

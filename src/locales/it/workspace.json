@@ -341,6 +341,7 @@
     "plain": "Neutro",
     "chooseFile": "Scegli file",
     "removeImage": "Rimuovi immagine",
+    "imageRemoved": "Immagine rimossa",
     "changeToolColor": "Cambia il colore dello strumento",
     "pickColor": "Scegli colore",
     "imageColors": "Colori dell'immagine",

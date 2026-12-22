@@ -126,7 +126,7 @@ Nu există selecție automată a subiectului sau comandă AI de eliminare a fund
 
 **Descarcă imaginea** salvează imaginea de lucru de bază ca PNG, la rezoluția pixelilor imaginii. Nu include zoomul, tabla de șah, mânerele de decupare sau ciornele de text. Aplică textul și folosește **Aplică ajustările** înainte, pentru a le include. Aplicația desktop folosește un dialog de salvare; în browser, locația urmează setările sale de descărcare. **Copiază imaginea**, din același meniu, pune aceeași imagine în clipboard, gata de lipit în altă aplicație.
 
-**Elimină imaginea** golește spațiul de lucru, nu setările, și afișează din nou zona de plasare. Nu te baza pe ea ca editare reversibilă: nu adaugă imaginea eliminată ca pas nou de anulare. Descarcă întâi o copie dacă trebuie să o păstrezi. Eliminarea imaginii șterge și copia de recuperare, deci nu reapare la următoarea deschidere a Kromacut.
+**Elimină imaginea** golește spațiul de lucru, nu setările, și afișează din nou zona de plasare. O notă oferă apoi **Anulează acțiunea**, care readuce imaginea împreună cu pașii ei de anulare. După ce închizi nota sau încarci altă imagine, cea eliminată se pierde. Descarcă întâi o copie dacă trebuie să o păstrezi. Eliminarea imaginii șterge și copia de recuperare, deci nu reapare la următoarea deschidere a Kromacut.
 
 ## Salvarea și deschiderea proiectelor
 

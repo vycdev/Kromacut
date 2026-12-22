@@ -133,8 +133,14 @@ test('@smoke removing an image releases it but keeps the images below it', async
     const [imported] = (await objectUrls(page)).imports;
     const resized = await resize(page, 32);
 
-    // Removing drops the resized image from history; the import stays undoable.
+    // The note can still bring the resized image back. Closing the note drops it from history;
+    // the import stays undoable.
     await page.getByRole('button', { name: 'Remove image', exact: true }).click();
+    const note = page.getByTestId('removed-image-note');
+    await expect(note).toBeVisible();
+    expect(await readable(page, resized)).toBe(true);
+    await note.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(note).toHaveCount(0);
     await expect.poll(async () => (await objectUrls(page)).revoked).toContain(resized);
     expect((await objectUrls(page)).revoked).not.toContain(imported);
     await undo.click();

@@ -337,6 +337,7 @@
         "plain": "無地",
         "chooseFile": "ファイルを選択",
         "removeImage": "画像を削除",
+        "imageRemoved": "画像を削除しました",
         "changeToolColor": "ツールの色を変更",
         "pickColor": "色を選択",
         "imageColors": "画像の色",

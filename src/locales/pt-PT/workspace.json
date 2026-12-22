@@ -341,6 +341,7 @@
     "plain": "Liso",
     "chooseFile": "Escolher ficheiro",
     "removeImage": "Remover imagem",
+    "imageRemoved": "Imagem removida",
     "changeToolColor": "Alterar a cor da ferramenta",
     "pickColor": "Escolher cor",
     "imageColors": "Cores da imagem",

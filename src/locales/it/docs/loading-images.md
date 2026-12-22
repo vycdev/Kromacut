@@ -126,7 +126,7 @@ Non c’è selezione automatica del soggetto o rimozione AI. Per sfondo uniforme
 
 **Scarica immagine** salva la sorgente di lavoro come PNG alla risoluzione dei pixel. Esclude zoom, scacchiera, maniglie e bozze di testo. Conferma testo e **Applica regolazioni** prima. Desktop apre una finestra di salvataggio; browser segue le sue impostazioni. **Copia immagine**, nello stesso menu, mette la stessa immagine negli appunti per incollarla in un’altra app.
 
-**Rimuovi immagine** svuota l’area, non le impostazioni, e mostra di nuovo l’area di rilascio. Non considerarla reversibile: non aggiunge l’immagine rimossa come nuovo passo Annulla. Scarica prima una copia se serve conservarla. Rimuovere l’immagine elimina anche la copia di recupero, quindi non ricompare alla successiva apertura di Kromacut.
+**Rimuovi immagine** svuota l’area, non le impostazioni, e mostra di nuovo l’area di rilascio. Un avviso offre poi **Annulla azione**, che riporta l’immagine con i suoi passi di annullamento. Quando chiudi l’avviso o carichi un’altra immagine, quella rimossa è persa. Scarica prima una copia se serve conservarla. Rimuovere l’immagine elimina anche la copia di recupero, quindi non ricompare alla successiva apertura di Kromacut.
 
 ## Salvare e aprire progetti
 
