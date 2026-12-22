@@ -46,7 +46,7 @@ Crop out unwanted margins before reducing colors so they do not compete with the
 
 ### Resize image
 
-**Scale** runs from **1% to 100%** and starts at **100%**, which changes nothing. The buttons beside it jump to **25%**, **50%** or **75%**. You can also type a **Width** or **Height** in pixels; the other side follows. The line above **Apply** shows the size before and after. Click **Apply** to downscale. The reset arrow returns to 100%; it does not restore the image.
+**Scale** runs from **1% to 100%** and starts at **100%**, which changes nothing. The buttons beside it jump to **25%**, **50%** or **75%**. You can also type a **Width** or **Height** in pixels; the other side follows. The lines above **Apply** show the size before and after, and how big the print becomes at the current **Pixel size**. Click **Apply** to downscale. The reset arrow returns to 100%; it does not restore the image.
 
 **Nozzle** picks the size where one pixel is as wide as one printed line, the **Line width** in [3D print settings](3d-mode#effective-line-width). The nozzle cannot print finer pixels, so little visible detail is lost and the model gets lighter. The print shrinks with the pixels: after **Apply**, set **Pixel size** in 3D to the value shown to keep its size.
 

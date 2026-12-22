@@ -149,6 +149,7 @@
         "nozzle": "喷嘴",
         "noImage": "无图像",
         "afterResize": "调整后",
+        "printSize": "打印尺寸 {{width}} × {{height}} mm",
         "resizing": "正在调整…",
         "apply": "应用",
         "method": "缩放方式",

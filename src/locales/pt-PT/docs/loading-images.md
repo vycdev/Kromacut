@@ -46,7 +46,7 @@ Recorte margens indesejadas antes de reduzir cores para não competirem com o mo
 
 ### Redimensionar imagem
 
-A **Escala** vai de **1% a 100%** e começa em **100%**, que não altera nada. Os botões ao lado passam diretamente para **25%**, **50%** ou **75%**. Também pode escrever uma **Largura** ou **Altura** em píxeis; o outro lado acompanha. A linha acima de **Aplicar** mostra o tamanho antes e depois. Clique em **Aplicar** para reduzir. A seta volta a 100%; não restaura a imagem.
+A **Escala** vai de **1% a 100%** e começa em **100%**, que não altera nada. Os botões ao lado passam diretamente para **25%**, **50%** ou **75%**. Também pode escrever uma **Largura** ou **Altura** em píxeis; o outro lado acompanha. As linhas acima de **Aplicar** mostram o tamanho antes e depois, e o tamanho da impressão com o **Tamanho do píxel** atual. Clique em **Aplicar** para reduzir. A seta volta a 100%; não restaura a imagem.
 
 **Bico** escolhe o tamanho em que um píxel é tão largo como uma linha impressa, a **Largura de linha** nas [definições de impressão 3D](3d-mode#effective-line-width). O bico não consegue imprimir píxeis mais finos, por isso perde-se pouco detalhe visível e o modelo fica mais leve. A impressão encolhe com os píxeis: depois de **Aplicar**, defina **Tamanho do píxel** em 3D para o valor indicado para manter o tamanho.
 

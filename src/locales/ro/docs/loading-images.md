@@ -46,7 +46,7 @@ Decupează marginile nedorite înainte de reducerea culorilor, ca să nu concure
 
 ### Redimensionarea imaginii
 
-**Scară** variază de la **1% la 100%** și pornește de la **100%**, care nu schimbă nimic. Butoanele de alături trec direct la **25%**, **50%** sau **75%**. Poți introduce și o **Lățime** sau o **Înălțime** în pixeli; cealaltă latură se adaptează. Linia de deasupra butonului **Aplică** arată dimensiunea înainte și după. Apasă **Aplică** pentru micșorare. Săgeata de resetare revine la 100%, nu restabilește imaginea.
+**Scară** variază de la **1% la 100%** și pornește de la **100%**, care nu schimbă nimic. Butoanele de alături trec direct la **25%**, **50%** sau **75%**. Poți introduce și o **Lățime** sau o **Înălțime** în pixeli; cealaltă latură se adaptează. Liniile de deasupra butonului **Aplică** arată dimensiunea înainte și după, precum și cât de mare devine printul la **Dimensiunea pixelului** actuală. Apasă **Aplică** pentru micșorare. Săgeata de resetare revine la 100%, nu restabilește imaginea.
 
 **Duză** alege dimensiunea la care un pixel este la fel de lat ca o linie imprimată, **Lățimea liniei** din [setările de imprimare 3D](3d-mode#effective-line-width). Duza nu poate imprima pixeli mai fini, așa că se pierd puține detalii vizibile, iar modelul devine mai ușor. Printul se micșorează odată cu pixelii: după **Aplică**, setează **Dimensiunea pixelului** în 3D la valoarea afișată ca să-i păstrezi mărimea.
 

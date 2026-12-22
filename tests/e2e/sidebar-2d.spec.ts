@@ -62,6 +62,7 @@ test('@smoke Resize image starts at 100% and shrinks to a typed width', async ({
     await page.getByTestId('image-resize-width').fill('33');
     await expect(page.getByTestId('image-resize-height')).toHaveValue('20');
     await expect(page.getByTestId('image-resize-summary')).toContainText('33 × 20 px');
+    await expect(page.getByTestId('image-resize-print-size')).toHaveText('Prints 3.3 × 2 mm');
     await resizeApply(page).click();
     await expect(currentSize(page)).toHaveText('33 × 20 px');
     // The new size is the new 100%.

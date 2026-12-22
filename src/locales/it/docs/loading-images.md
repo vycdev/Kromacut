@@ -46,7 +46,7 @@ Elimina margini inutili prima di ridurre colori, affinché non competano col sog
 
 ### Ridimensionare l’immagine
 
-**Scala** va da **1% a 100%** e parte da **100%**, che non cambia nulla. I pulsanti accanto passano subito a **25%**, **50%** o **75%**. Puoi anche digitare **Larghezza** o **Altezza** in pixel: l’altro lato si adegua. La riga sopra **Applica** mostra le dimensioni prima e dopo. **Applica** riduce. La freccia torna a 100%, non ripristina l’immagine.
+**Scala** va da **1% a 100%** e parte da **100%**, che non cambia nulla. I pulsanti accanto passano subito a **25%**, **50%** o **75%**. Puoi anche digitare **Larghezza** o **Altezza** in pixel: l’altro lato si adegua. Le righe sopra **Applica** mostrano le dimensioni prima e dopo e quanto sarà grande la stampa con la **Dimensione pixel** attuale. **Applica** riduce. La freccia torna a 100%, non ripristina l’immagine.
 
 **Ugello** sceglie la dimensione in cui un pixel è largo quanto una linea stampata, la **Larghezza linea** nelle [impostazioni di stampa 3D](3d-mode#effective-line-width). L’ugello non può stampare pixel più fini, quindi si perde poco dettaglio visibile e il modello è più leggero. La stampa si riduce con i pixel: dopo **Applica**, imposta **Dimensione pixel** in 3D sul valore indicato per mantenerne le dimensioni.
 

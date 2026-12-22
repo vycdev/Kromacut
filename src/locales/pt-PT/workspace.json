@@ -151,6 +151,7 @@
     "nozzle": "Bico",
     "noImage": "Sem imagem",
     "afterResize": "Após redimensionar",
+    "printSize": "Impresso: {{width}} × {{height}} mm",
     "resizing": "A redimensionar…",
     "apply": "Aplicar",
     "method": "Método de redimensionamento",

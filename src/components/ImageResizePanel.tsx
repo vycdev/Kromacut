@@ -185,6 +185,10 @@ export const ImageResizePanel: React.FC<Props> = ({
     const showMatched =
         matched?.width === size?.width && matched?.height === size?.height && pixelSize < lineWidth;
 
+    // Transparent margins are not printed, so the size covers the visible area, as on the canvas.
+    const printMm = (visible: number, scale: number) =>
+        formatTrimmed(Math.round(visible * scale) * pixelSize, 2, i18n.resolvedLanguage);
+
     const commitPercent = (value: number) => {
         if (!imageDimensions) return;
         const { width, height } = imageDimensions;
@@ -376,45 +380,61 @@ export const ImageResizePanel: React.FC<Props> = ({
                     </div>
                 </div>
 
-                <p
-                    className="flex flex-wrap items-center justify-center gap-x-2 text-[13px] tabular-nums text-muted-foreground"
-                    data-testid="image-resize-summary"
-                >
-                    <span data-testid="image-resize-current">
-                        {!imageDimensions
-                            ? t('imageResizePanel.noImage')
-                            : noDimensionChange
-                              ? t('canvasPreview.imageDimensions', {
-                                    width: imageDimensions.width,
-                                    height: imageDimensions.height,
-                                })
-                              : `${imageDimensions.width} × ${imageDimensions.height}`}
-                    </span>
-                    {chosen && !noDimensionChange && (
-                        <>
-                            <span aria-hidden>→</span>
-                            <span className="sr-only">{t('imageResizePanel.afterResize')}</span>
-                            <span className="font-semibold text-foreground">
-                                {t('canvasPreview.imageDimensions', {
-                                    width: chosen.width,
-                                    height: chosen.height,
-                                })}
-                            </span>
-                        </>
-                    )}
-                </p>
-                {matched && showMatched && (
+                <div className="space-y-1 text-center tabular-nums text-muted-foreground">
                     <p
-                        role="status"
-                        data-testid="image-resize-keep-size"
-                        className="text-center text-xs text-balance text-muted-foreground"
+                        className="flex flex-wrap items-center justify-center gap-x-2 text-[13px]"
+                        data-testid="image-resize-summary"
                     >
-                        {t('imageResizePanel.matchNozzleKeepSize', {
-                            width: mm(matched.printWidth, 1),
-                            size: mm(lineWidth, 3),
-                        })}
+                        <span data-testid="image-resize-current">
+                            {!imageDimensions
+                                ? t('imageResizePanel.noImage')
+                                : noDimensionChange
+                                  ? t('canvasPreview.imageDimensions', {
+                                        width: imageDimensions.width,
+                                        height: imageDimensions.height,
+                                    })
+                                  : `${imageDimensions.width} × ${imageDimensions.height}`}
+                        </span>
+                        {chosen && !noDimensionChange && (
+                            <>
+                                <span aria-hidden>→</span>
+                                <span className="sr-only">{t('imageResizePanel.afterResize')}</span>
+                                <span className="font-semibold text-foreground">
+                                    {t('canvasPreview.imageDimensions', {
+                                        width: chosen.width,
+                                        height: chosen.height,
+                                    })}
+                                </span>
+                            </>
+                        )}
                     </p>
-                )}
+                    {imageDimensions && size && (
+                        <p className="text-xs" data-testid="image-resize-print-size">
+                            {t('imageResizePanel.printSize', {
+                                width: printMm(
+                                    imageDimensions.opaqueWidth,
+                                    size.width / imageDimensions.width
+                                ),
+                                height: printMm(
+                                    imageDimensions.opaqueHeight,
+                                    size.height / imageDimensions.height
+                                ),
+                            })}
+                        </p>
+                    )}
+                    {matched && showMatched && (
+                        <p
+                            role="status"
+                            data-testid="image-resize-keep-size"
+                            className="text-xs text-balance"
+                        >
+                            {t('imageResizePanel.matchNozzleKeepSize', {
+                                width: mm(matched.printWidth, 1),
+                                size: mm(lineWidth, 3),
+                            })}
+                        </p>
+                    )}
+                </div>
 
                 <Button
                     onClick={handleApply}

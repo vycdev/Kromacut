@@ -149,6 +149,7 @@
         "nozzle": "নজল",
         "noImage": "ছবি নেই",
         "afterResize": "আকার বদলানোর পর",
+        "printSize": "প্রিন্ট: {{width}} × {{height}} mm",
         "resizing": "আকার বদলানো হচ্ছে…",
         "apply": "প্রয়োগ করুন",
         "method": "আকার বদলের পদ্ধতি",

@@ -149,6 +149,7 @@
         "nozzle": "Nozzle",
         "noImage": "No image",
         "afterResize": "After resize",
+        "printSize": "Prints {{width}} × {{height}} mm",
         "resizing": "Resizing...",
         "apply": "Apply",
         "method": "Resize method",

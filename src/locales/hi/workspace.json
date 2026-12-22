@@ -149,6 +149,7 @@
         "nozzle": "नोज़ल",
         "noImage": "कोई चित्र नहीं",
         "afterResize": "आकार बदलने के बाद",
+        "printSize": "प्रिंट: {{width}} × {{height}} mm",
         "resizing": "आकार बदल रहा है…",
         "apply": "लागू करें",
         "method": "आकार बदलने का तरीका",

@@ -46,7 +46,7 @@ Schneide unerwünschte Ränder vor der Farbreduktion weg, damit sie nicht mit de
 
 ### Bild skalieren
 
-**Maßstab** reicht von **1 % bis 100 %** und beginnt bei **100 %**; dabei ändert sich nichts. Die Tasten daneben springen auf **25 %**, **50 %** oder **75 %**. Du kannst auch **Breite** oder **Höhe** in Pixeln eingeben, die andere Seite folgt. Die Zeile über **Anwenden** zeigt die Größe vorher und nachher. Klicke zum Verkleinern auf **Anwenden**. Der Rücksetz-Pfeil stellt wieder 100 % ein, nicht das Bild.
+**Maßstab** reicht von **1 % bis 100 %** und beginnt bei **100 %**; dabei ändert sich nichts. Die Tasten daneben springen auf **25 %**, **50 %** oder **75 %**. Du kannst auch **Breite** oder **Höhe** in Pixeln eingeben, die andere Seite folgt. Die Zeilen über **Anwenden** zeigen die Größe vorher und nachher und wie groß der Druck mit der aktuellen **Pixelgröße** wird. Klicke zum Verkleinern auf **Anwenden**. Der Rücksetz-Pfeil stellt wieder 100 % ein, nicht das Bild.
 
 **Düse** wählt die Größe, bei der ein Pixel so breit ist wie eine gedruckte Linie, die **Linienbreite** in den [3D-Druckeinstellungen](3d-mode#effective-line-width). Feinere Pixel kann die Düse nicht drucken, daher geht kaum sichtbares Detail verloren und das Modell wird leichter. Der Druck schrumpft mit den Pixeln: Stelle nach **Anwenden** die **Pixelgröße** in 3D auf den angezeigten Wert, damit er gleich groß bleibt.
 

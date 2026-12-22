@@ -151,6 +151,7 @@
     "nozzle": "Ugello",
     "noImage": "Nessuna immagine",
     "afterResize": "Dopo il ridimensionamento",
+    "printSize": "Stampa: {{width}} × {{height}} mm",
     "resizing": "Ridimensionamento…",
     "apply": "Applica",
     "method": "Metodo di ridimensionamento",

@@ -46,7 +46,7 @@ Retirez les marges inutiles avant la réduction des couleurs pour qu’elles ne 
 
 ### Redimensionner l’image
 
-L’**Échelle** va de **1 % à 100 %** et commence à **100 %**, ce qui ne change rien. Les boutons à côté passent directement à **25 %**, **50 %** ou **75 %**. Vous pouvez aussi saisir une **Largeur** ou une **Hauteur** en pixels ; l’autre côté suit. La ligne au-dessus d’**Appliquer** montre la taille avant et après. Cliquez sur **Appliquer** pour réduire l’image. La flèche de réinitialisation revient à 100 % ; elle ne restaure pas l’image.
+L’**Échelle** va de **1 % à 100 %** et commence à **100 %**, ce qui ne change rien. Les boutons à côté passent directement à **25 %**, **50 %** ou **75 %**. Vous pouvez aussi saisir une **Largeur** ou une **Hauteur** en pixels ; l’autre côté suit. Les lignes au-dessus d’**Appliquer** montrent la taille avant et après, et la taille de l’impression avec la **Taille des pixels** actuelle. Cliquez sur **Appliquer** pour réduire l’image. La flèche de réinitialisation revient à 100 % ; elle ne restaure pas l’image.
 
 **Buse** choisit la taille où un pixel est aussi large qu’une ligne imprimée, la **Largeur de ligne** des [réglages d’impression 3D](3d-mode#effective-line-width). La buse ne peut pas imprimer de pixels plus fins : on perd peu de détails visibles et le modèle s’allège. L’impression rétrécit avec les pixels : après **Appliquer**, réglez **Taille des pixels** en 3D sur la valeur indiquée pour conserver ses dimensions.
 

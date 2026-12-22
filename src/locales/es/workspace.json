@@ -151,6 +151,7 @@
     "nozzle": "Boquilla",
     "noImage": "Sin imagen",
     "afterResize": "Después del cambio",
+    "printSize": "Impreso: {{width}} × {{height}} mm",
     "resizing": "Cambiando tamaño…",
     "apply": "Aplicar",
     "method": "Método de redimensionado",
