@@ -44,6 +44,8 @@ export const STORAGE_KEYS = {
     roundEdgesTool: 'kromacut.ui.roundEdgesTool.v1',
     /** Whether the 2D view draws lines between pixels when zoomed in. */
     pixelGrid: 'kromacut.ui.pixelGrid.v1',
+    /** What shows behind the 2D image, once chosen (`canvasBackground.ts`). */
+    canvasBackground: 'kromacut.ui.canvasBackground.v1',
     /** Order of the Colors list in Results. */
     resultsColorSort: 'kromacut.ui.resultsColorSort.v1',
     /** Whether the 2D image shows beside the 3D model. */

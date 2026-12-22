@@ -80,6 +80,12 @@ import { useImageHistoryShortcuts } from './hooks/useImageHistoryShortcuts';
 import { useCanvasShortcuts } from './hooks/useCanvasShortcuts';
 import { historyStepName, historyTimeline, type HistoryStepName } from './lib/historyTimeline';
 import { pixelGridPreference } from './lib/pixelGridPreference';
+import {
+    automaticBackground,
+    loadCanvasBackground,
+    saveCanvasBackground,
+    type CanvasBackground,
+} from './lib/canvasBackground';
 import { BRUSH_SIZE, TEXT_SIZE } from './lib/touchup';
 import type { CropShape } from './lib/cropBox';
 import { useImageCanvas } from './hooks/useImageCanvas';
@@ -348,19 +354,20 @@ function App(): React.ReactElement | null {
     // The start screen takes focus on first load and after Remove image.
     const [focusStartScreen, setFocusStartScreen] = useState(true);
     const exportOverlayRef = useRef<HTMLDivElement | null>(null);
-    // The checker pattern shows by itself when the image has transparent parts. Turning it on or
-    // off holds until another image starts.
-    const [checkerboardChoice, setCheckerboardChoice] = useState<boolean | null>(null);
+    // The checker pattern shows by itself when the image has transparent parts, until another
+    // background is chosen. Choosing what the image would get anyway follows the image again.
+    const [backgroundChoice, setBackgroundChoice] = useState(loadCanvasBackground);
     const [hasTransparency, setHasTransparency] = useState(false);
     useEffect(() => {
         // Between edits the colors are counted again; the last answer holds until then.
         if (swatchesLoading || swatches.length === 0) return;
         setHasTransparency(swatches.some((swatch) => swatch.a < 255));
     }, [swatches, swatchesLoading]);
-    const showCheckerboard = checkerboardChoice ?? hasTransparency;
-    const resetCheckerboard = () => {
-        setCheckerboardChoice(null);
-        setHasTransparency(false);
+    const canvasBackground = backgroundChoice ?? automaticBackground(hasTransparency);
+    const chooseBackground = (background: CanvasBackground) => {
+        const choice = background === automaticBackground(hasTransparency) ? null : background;
+        setBackgroundChoice(choice);
+        saveCanvasBackground(choice);
     };
     const [pixelGrid, setPixelGrid] = useState(pixelGridPreference.get);
     useEffect(() => pixelGridPreference.subscribe(setPixelGrid), []);
@@ -721,7 +728,7 @@ function App(): React.ReactElement | null {
         setImage,
         startImage: (url) => {
             replaceWorkspaceImage(url);
-            resetCheckerboard();
+            setHasTransparency(false);
             // A notice about the previous project's undo steps no longer applies.
             projectHistory.dismissNotice();
             unsavedProject.markReplaced(url, 0, 0);
@@ -908,7 +915,7 @@ function App(): React.ReactElement | null {
                 throw error;
             }
             replaceWorkspaceImage(src, steps.past, steps.future);
-            resetCheckerboard();
+            setHasTransparency(false);
             steps.commit();
             unsavedProject.markReplaced(
                 src,
@@ -1295,10 +1302,10 @@ function App(): React.ReactElement | null {
             onEnterCrop={enterCrop}
             cropShape={cropShape}
             onCropShapeChange={setCropShape}
-            showCheckerboard={showCheckerboard}
+            canvasBackground={canvasBackground}
             onSaveCrop={imageActions.saveCrop}
             onCancelCrop={imageActions.cancelCrop}
-            onToggleCheckerboard={() => setCheckerboardChoice(!showCheckerboard)}
+            onCanvasBackgroundChange={chooseBackground}
             onPickFile={() => inputRef.current?.click()}
             pickFileDisabled={imageEditBusy}
             onClear={() => {
@@ -1698,7 +1705,7 @@ function App(): React.ReactElement | null {
                                             imageSrc={imageSrc}
                                             imageCanvas={imageCanvas}
                                             isCropMode={isCropMode}
-                                            showCheckerboard={showCheckerboard}
+                                            background={canvasBackground}
                                             adjustments={adjustments}
                                             onCropSelectionChange={setHasValidCropSelection}
                                             cropShape={cropShape}

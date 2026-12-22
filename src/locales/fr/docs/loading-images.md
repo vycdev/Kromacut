@@ -24,7 +24,7 @@ Kromacut démarre sans image, et les outils d’image apparaissent une fois qu�
 | Molette | Zoome autour du pointeur. Cela change uniquement la vue, pas la résolution ni les dimensions d’impression. Les boutons dans le coin zooment aussi, et **Ajuster l’image à la vue** affiche de nouveau l’image entière. Sur un écran tactile, pincez pour zoomer. |
 | Glisser avec le bouton gauche | Déplace la vue lorsqu’aucun outil de retouche n’est actif. |
 | Glisser avec le bouton central | Déplace la vue même lorsqu’un outil de retouche est actif. |
-| Afficher/masquer le damier | Affiche un motif derrière les pixels transparents. Ce motif ne fait partie ni de l’image ni de l’impression. S’active de lui-même pour les images avec des parties transparentes. |
+| Arrière-plan | Choisit ce qui s’affiche derrière l’image : damier, blanc, noir ou uni. Il ne fait partie ni de l’image ni de l’impression. Les images avec des parties transparentes reçoivent le damier d’elles-mêmes. |
 | Badge des dimensions de l’image | Affiche les dimensions en pixels et la taille d’impression de la zone visible avec la **Taille des pixels** actuelle. |
 | Original | Maintenez le bouton pour voir l’image ouverte à la place de vos modifications. Apparaît après la première modification et ne change rien. |
 | Pourcentage de zoom | Ouvre un menu avec 50 % à 400 %, **Ajuster** et **Grille de pixels**, qui trace des lignes entre les pixels à partir de 800 %. |

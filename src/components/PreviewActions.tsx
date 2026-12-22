@@ -11,6 +11,7 @@ import { TOOL_KEYS } from '../hooks/useCanvasShortcuts';
 import { ariaCommandKey, ariaRedoKeys } from '../lib/shortcutKeys';
 import { BRUSH_SIZE, TEXT_SIZE } from '../lib/touchup';
 import type { CropShape } from '../lib/cropBox';
+import type { CanvasBackground } from '../lib/canvasBackground';
 import type { HistoryRow } from '../lib/historyTimeline';
 import { CropToolOptions } from './CropToolOptions';
 import { HistoryMenu } from './HistoryMenu';
@@ -73,8 +74,8 @@ interface PreviewActionsProps {
     onCancelCrop: () => void;
     cropShape?: CropShape;
     onCropShapeChange?: (shape: CropShape) => void;
-    showCheckerboard?: boolean;
-    onToggleCheckerboard: () => void;
+    canvasBackground?: CanvasBackground;
+    onCanvasBackgroundChange: (background: CanvasBackground) => void;
     onPickFile: () => void;
     /** Image imports are refused while quantize or dedither is running. */
     pickFileDisabled?: boolean;
@@ -138,8 +139,6 @@ const TOOL_BTN =
     'h-8 w-8 shrink-0 bg-transparent text-foreground shadow-none hover:bg-muted hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed';
 const TOOL_BTN_ACTIVE = `${TOOL_BTN} bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground`;
 const TOOL_BTN_DESTRUCTIVE = `${TOOL_BTN} text-destructive hover:bg-destructive/10 hover:text-destructive`;
-/** The checker pattern shows; not blue, as it is a view setting rather than a tool. */
-const TOOL_BTN_ON = `${TOOL_BTN} bg-muted`;
 /** Tool buttons that open a view menu name the current choice where the pane has room. */
 const TOOL_MENU_BTN = `${TOOL_BTN} w-auto gap-1.5 px-2 text-[13px]`;
 
@@ -152,9 +151,26 @@ const PerspectiveGrid = createLucideIcon('perspective-grid', [
 
 const MENU_ITEM_CLS = 'justify-start gap-2 h-9 px-2 font-normal';
 
+/** A one-color background, or a struck-through square for none. */
+const ColorIcon = ({ color }: { color?: string }) => (
+    <svg viewBox="0 0 16 16" className="h-4 w-4" aria-hidden>
+        <rect
+            x=".7"
+            y=".7"
+            width="14.6"
+            height="14.6"
+            rx="2.5"
+            fill={color ?? 'none'}
+            stroke="currentColor"
+            strokeWidth="1.4"
+        />
+        {!color && <path d="M2 14 14 2" stroke="currentColor" strokeWidth="1.4" />}
+    </svg>
+);
+
 /** The pattern behind transparent pixels, drawn like it looks. */
 const CheckerIcon = () => (
-    <svg viewBox="0 0 16 16" aria-hidden>
+    <svg viewBox="0 0 16 16" className="h-4 w-4" aria-hidden>
         <rect
             x=".7"
             y=".7"
@@ -331,7 +347,7 @@ interface ViewMenuOption<T extends string> {
     icon: React.ReactNode;
 }
 
-/** A toolbar button that names the current 3D view choice and opens the list of choices. */
+/** A toolbar button that shows the current view choice and opens the list of choices. */
 function ViewMenu<T extends string>({
     options,
     value,
@@ -485,8 +501,8 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     onCancelCrop,
     cropShape = 'free',
     onCropShapeChange,
-    showCheckerboard = false,
-    onToggleCheckerboard,
+    canvasBackground = 'plain',
+    onCanvasBackgroundChange,
     onPickFile,
     pickFileDisabled = false,
     onClear,
@@ -562,11 +578,24 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
             icon: <Layers className="w-4 h-4" />,
         },
     ];
+    const backgroundOptions: Array<ViewMenuOption<CanvasBackground>> = [
+        {
+            value: 'checkerboard',
+            label: t('previewActions.checkerboard'),
+            icon: <CheckerIcon />,
+        },
+        { value: 'white', label: t('previewActions.white'), icon: <ColorIcon color="#fff" /> },
+        { value: 'black', label: t('previewActions.black'), icon: <ColorIcon color="#000" /> },
+        { value: 'plain', label: t('previewActions.plain'), icon: <ColorIcon /> },
+    ];
     const labelOf = <T extends string>(options: Array<ViewMenuOption<T>>, value: T) =>
         options.find((option) => option.value === value)?.label ?? '';
     const previewModeLabel = labelOf(previewModeOptions, previewRenderMode);
     const previewColorsTitle = t('previewActions.previewColorsTitle', {
         colors: labelOf(previewColorOptions, previewColorMode),
+    });
+    const backgroundTitle = t('previewActions.backgroundTitle', {
+        background: labelOf(backgroundOptions, canvasBackground),
     });
     // The header row is a container beside the sidebar; the floating toolbar has only the window.
     const viewWordsClass = placement === 'inline' ? '@max-[50rem]:hidden' : 'max-lg:hidden';
@@ -919,18 +948,18 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                 ),
             ],
             [
-                'checkerboard',
+                'background',
                 extras2d && (
-                    <Button
-                        size="icon"
-                        title={t('previewActions.toggleCheckerboard')}
-                        aria-label={t('previewActions.toggleCheckerboard')}
-                        aria-pressed={showCheckerboard}
-                        onClick={onToggleCheckerboard}
-                        className={showCheckerboard ? TOOL_BTN_ON : TOOL_BTN}
-                    >
-                        <CheckerIcon />
-                    </Button>
+                    <ViewMenu
+                        options={backgroundOptions}
+                        value={canvasBackground}
+                        onChange={onCanvasBackgroundChange}
+                        label={t('previewActions.background')}
+                        title={backgroundTitle}
+                        ariaLabel={backgroundTitle}
+                        testId="canvas-background"
+                        wordsClass="hidden"
+                    />
                 ),
             ],
         ],

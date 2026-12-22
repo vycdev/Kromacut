@@ -13,7 +13,7 @@ Esta guía recorre un proyecto habitual desde la carga de la imagen hasta su exp
 
 Sin ninguna imagen cargada, la vista 2D muestra una zona para soltar. Arrastra una imagen sobre ella o haz clic en **Elegir imagen**. Para explorar primero, haz clic en **Probar un ejemplo** y se cargará el logotipo de Kromacut. Más adelante, el botón **Elegir archivo** de la barra de herramientas de la vista previa inicia un proyecto nuevo con otra imagen. Si la imagen actual o su historial de deshacer tienen cambios sin guardar, Kromacut pregunta primero si quieres **Guardar proyecto…**, **No guardar** o **Cancelar**.
 
-Después de cargarla, usa la rueda del ratón para ampliar y arrastra la vista para desplazarla. Si la imagen tiene transparencia, detrás aparece un cuadriculado. El botón del cuadriculado lo muestra o lo oculta.
+Después de cargarla, usa la rueda del ratón para ampliar y arrastra la vista para desplazarla. Si la imagen tiene transparencia, detrás aparece un cuadriculado. El botón de fondo lo cambia a blanco, negro o liso.
 
 ## Ajustar la imagen
 
