@@ -80,6 +80,12 @@ export interface CalibrationPrintOptions {
 
 export type SmoothMeshingStrength = 'none' | 'minimal' | 'medium' | 'aggressive';
 
+/**
+ * How the printer changes filament (#450): `automatic` with an AMS, a toolchanger or several
+ * heads, `by-hand` with one nozzle, where the 3MF pauses at every swap.
+ */
+export type FilamentSwaps = 'automatic' | 'by-hand';
+
 export type {
     AppearanceGeometryClass,
     CanonicalSrgbColor,
@@ -360,6 +366,8 @@ export interface BuildSettings {
     slicerFirstLayerHeight: number;
     pixelSize: number;
     smoothMeshingStrength: SmoothMeshingStrength;
+    /** Changes the 3MF, never the model, so a build stays up to date. */
+    filamentSwaps: FilamentSwaps;
     paintMode: 'manual' | 'autopaint';
     filaments: Filament[];
     /** Max height cap for the Auto-paint stack; unset is Auto. */
@@ -414,6 +422,8 @@ export interface ThreeDControlsStateShape {
     filteredSwatches: Swatch[];
     pixelSize: number; // mm per pixel (XY)
     smoothMeshingStrength?: SmoothMeshingStrength;
+    /** How a headless build's 3MF swaps filament; the app uses the panel's current setting. */
+    filamentSwaps?: FilamentSwaps;
     filaments: Filament[];
     paintMode: 'manual' | 'autopaint';
     /** Optional user-selected cap for the generated Auto-paint stack height. */

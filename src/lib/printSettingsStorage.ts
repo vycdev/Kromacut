@@ -1,7 +1,7 @@
 /**
  * Persistence helpers for 3D print settings (layer height, pixel size, etc.).
  */
-import type { PrintProfile, SmoothMeshingStrength } from '../types/index.ts';
+import type { FilamentSwaps, PrintProfile, SmoothMeshingStrength } from '../types/index.ts';
 import { readPrintProfile, samePrintProfile } from './printProfile.ts';
 import { STORAGE_KEYS } from './storageKeys.ts';
 
@@ -22,6 +22,7 @@ export const DEFAULT_PRINT_SETTINGS = {
     slicerFirstLayerHeight: 0.2,
     pixelSize: 0.1,
     smoothMeshingStrength: 'none',
+    filamentSwaps: 'automatic',
 } as const;
 
 export type PrintSettings = {
@@ -29,6 +30,7 @@ export type PrintSettings = {
     slicerFirstLayerHeight: number;
     pixelSize: number;
     smoothMeshingStrength: SmoothMeshingStrength;
+    filamentSwaps: FilamentSwaps;
     /** The chosen print profile (#330); unset or null is none. */
     printProfile?: PrintProfile | null;
 };
@@ -38,6 +40,7 @@ export const arePrintSettingsDefault = (settings: PrintSettings): boolean =>
     settings.slicerFirstLayerHeight === DEFAULT_PRINT_SETTINGS.slicerFirstLayerHeight &&
     settings.pixelSize === DEFAULT_PRINT_SETTINGS.pixelSize &&
     settings.smoothMeshingStrength === DEFAULT_PRINT_SETTINGS.smoothMeshingStrength &&
+    settings.filamentSwaps === DEFAULT_PRINT_SETTINGS.filamentSwaps &&
     !settings.printProfile;
 
 /** Keep the existing storage key and map the old enabled toggle to the familiar preset. */
@@ -55,6 +58,10 @@ export function normalizeSmoothMeshingStrength(
     }
     return legacyEnabled === true ? 'medium' : 'none';
 }
+
+/** Saved settings from before the choice existed swap filament automatically. */
+export const normalizeFilamentSwaps = (value: unknown): FilamentSwaps =>
+    value === 'by-hand' ? 'by-hand' : DEFAULT_PRINT_SETTINGS.filamentSwaps;
 
 export const clampNumber = (value: number, min: number, max: number) =>
     Math.max(min, Math.min(max, value));
@@ -77,6 +84,7 @@ function readPrintSettings(parsed: Record<string, unknown>): PrintSettings {
             parsed.smoothMeshingStrength,
             parsed.smoothMeshing
         ),
+        filamentSwaps: normalizeFilamentSwaps(parsed.filamentSwaps),
         ...(printProfile ? { printProfile } : {}),
     };
 }
@@ -105,6 +113,7 @@ export function printSettingsRecord(
         slicerFirstLayerHeight: settings.slicerFirstLayerHeight,
         pixelSize: settings.pixelSize,
         smoothMeshingStrength: settings.smoothMeshingStrength,
+        filamentSwaps: settings.filamentSwaps,
         ...(settings.printProfile ? { printProfile: settings.printProfile } : {}),
     };
     let stored: unknown = null;

@@ -21,6 +21,8 @@ All notable changes to Kromacut are documented in this file.
 - **Follow the print.** After a 3MF download, a short note says what to do next. Once a model is built, filament swaps in Print instructions can be ticked off.
 - **More ways to start.** Paste an image with Ctrl+V (⌘V on a Mac), open a project from the start screen, or drop an image, project or filament profile anywhere in the window, in 2D and 3D. The start screen shows the three steps that follow, and phones show only the start card until there is an image. **New project** in the project menu starts over without an image. The header has a **Guides** button.
 - **Landing page.** The hero shows today's 3D preview building up layer by layer, once, and stays still with reduced motion. The four steps have new pictures. New sections cover multi-head printers and common questions, and **Made something with Kromacut?** links to Discord, Reddit and GitHub.
+- **Styles.** One click under **Style** in Adjustments repaints the image in black and white, high contrast, sepia, warm, cool or two colors of your choice, shown as small pictures of your own image. A strength slider mixes the style with the image, and **Apply** keeps it as one undo step. Projects save it. In the CLI, `process` takes `--style`, `--style-strength` and `--style-colors`.
+- **Filament swaps by hand.** For printers with one nozzle and no AMS or toolchanger, set **Filament swaps** to **By hand** in 3D print settings, or use `--filament-swaps by-hand` on the command line. The 3MF then pauses at every swap in Print instructions, in Bambu Studio, Orca-based slicers and PrusaSlicer.
 - **Quick tips.** Hovering or tabbing to a control shows a styled tip with its name and keyboard shortcut, in place of the browser's own.
 
 ### Changed
