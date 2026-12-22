@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
     calculateImageResizeDimensions,
     clampImageResizePercent,
+    resizeDimensionsForLineWidth,
     resizeDimensionsForSide,
 } from '../src/lib/imageResize.ts';
 
@@ -49,4 +50,15 @@ test('a typed side is kept exactly and the other side follows', () => {
         height: 1,
         percent: 0.025,
     });
+});
+
+test('matching the line width keeps the print size with one pixel per line', () => {
+    for (const [width, height] of [
+        [1000, 835],
+        [835, 1000],
+    ]) {
+        const size = resizeDimensionsForLineWidth(width, height, 0.1, 0.42);
+        assert.ok(Math.abs(size.width * 0.42 - width * 0.1) <= 0.21);
+        assert.ok(Math.abs(size.height * 0.42 - height * 0.1) <= 0.42);
+    }
 });

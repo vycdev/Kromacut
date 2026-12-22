@@ -147,6 +147,8 @@
     "resetResizePercentage": "Resetează procentul de redimensionare",
     "scale": "Scară",
     "resizePercentage": "Procent de redimensionare",
+    "quickSizes": "Dimensiuni rapide",
+    "nozzle": "Duză",
     "noImage": "Nicio imagine",
     "afterResize": "După redimensionare",
     "resizing": "Se redimensionează…",
@@ -157,7 +159,11 @@
     "smoothHint": "Amestecă pixelii vecini. Potrivit pentru fotografii, înainte de a reduce culorile.",
     "sharpHint": "Păstrează culorile exacte: fiecare pixel ia culoarea cea mai frecventă din zona sa. Potrivit după reducerea culorilor.",
     "width": "Lățime",
-    "height": "Înălțime"
+    "height": "Înălțime",
+    "matchNozzle": "Potrivește cu duza",
+    "matchNozzleHint": "Face un pixel la fel de lat ca o linie imprimată: Lățimea liniei din setările de imprimare 3D, acum {{size}} mm. Duza nu poate imprima pixeli mai fini.",
+    "matchNozzleFits": "Se potrivește deja",
+    "matchNozzleKeepSize": "Ca printul să rămână lat de {{width}} mm, setează Dimensiunea pixelului în 3D la {{size}} mm."
   },
   "paletteManager": {
     "createNewPalette": "Creează o paletă nouă",

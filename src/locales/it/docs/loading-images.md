@@ -46,7 +46,9 @@ Elimina margini inutili prima di ridurre colori, affinché non competano col sog
 
 ### Ridimensionare l’immagine
 
-**Scala** va da **1% a 100%** e parte da **100%**, che non cambia nulla. Puoi anche digitare **Larghezza** o **Altezza** in pixel: l’altro lato si adegua. La riga sopra **Applica** mostra le dimensioni prima e dopo. **Applica** riduce. La freccia torna a 100%, non ripristina l’immagine.
+**Scala** va da **1% a 100%** e parte da **100%**, che non cambia nulla. I pulsanti accanto passano subito a **25%**, **50%** o **75%**. Puoi anche digitare **Larghezza** o **Altezza** in pixel: l’altro lato si adegua. La riga sopra **Applica** mostra le dimensioni prima e dopo. **Applica** riduce. La freccia torna a 100%, non ripristina l’immagine.
+
+**Ugello** sceglie la dimensione in cui un pixel è largo quanto una linea stampata, la **Larghezza linea** nelle [impostazioni di stampa 3D](3d-mode#effective-line-width). L’ugello non può stampare pixel più fini, quindi si perde poco dettaglio visibile e il modello è più leggero. La stampa si riduce con i pixel: dopo **Applica**, imposta **Dimensione pixel** in 3D sul valore indicato per mantenerne le dimensioni.
 
 Scegli come combinare i pixel. **Morbido**, il predefinito, fonde i pixel vicini. È adatto alle foto, ma può introdurre colori misti sui bordi e trasparenza parziale: ridimensiona prima della quantizzazione o riduci di nuovo dopo. **Nitido** dà a ogni nuovo pixel il colore esatto più frequente nell’area che copre, quindi non aggiunge mai colori. Usalo su immagini con colori già ridotti; le foto risultano più seghettate. Kromacut ricorda la scelta su questo dispositivo, ed entrambi funzionano allo stesso modo in ogni browser. Due applicazioni al 50% lasciano il 25% di larghezza e altezza originali perché ogni volta si lavora sul risultato precedente. Usa Annulla per recuperare dettagli, invece di tentare un ingrandimento qui.
 
