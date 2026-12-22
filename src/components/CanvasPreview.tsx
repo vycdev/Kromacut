@@ -81,6 +81,9 @@ interface Props {
     /** Lines between image pixels, from 800% zoom. */
     pixelGrid?: boolean;
     onPixelGridChange?: (on: boolean) => void;
+    /** The canvas fills the workspace, with the settings hidden. */
+    fullScreen?: boolean;
+    onFullScreenChange?: (fullScreen: boolean) => void;
     /** Active 2D touch-up tool; while set, left-drag edits instead of panning. */
     touchUpTool?: TouchUpTool | null;
     /** Temporarily pause tool input without leaving the tool or baking a text draft. */
@@ -234,6 +237,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             printSizeMm = null,
             pixelGrid = false,
             onPixelGridChange,
+            fullScreen = false,
+            onFullScreenChange,
             touchUpTool,
             touchUpDisabled = false,
             touchUpPaused = false,
@@ -2180,6 +2185,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                             onFit={fitView}
                             pixelGrid={pixelGrid}
                             onPixelGridChange={onPixelGridChange}
+                            fullScreen={fullScreen}
+                            onFullScreenChange={onFullScreenChange}
                         />
                     </div>
                 ) : null}

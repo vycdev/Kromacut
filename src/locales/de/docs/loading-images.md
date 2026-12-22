@@ -28,6 +28,7 @@ Kromacut startet ohne Bild; die Bildwerkzeuge erscheinen, sobald eines geladen i
 | Bildgrößenanzeige | Zeigt die Pixelabmessungen und die Druckgröße des sichtbaren Bereichs bei der aktuellen **Pixelgröße**. |
 | Original | Gedrückt halten, um statt deiner Bearbeitungen das geöffnete Bild zu sehen. Erscheint nach der ersten Bearbeitung und verändert nichts. |
 | Zoom-Prozentwert | Öffnet ein Menü mit 50 % bis 400 %, **Einpassen** und **Pixelraster**, das ab 800 % Zoom Linien zwischen den Pixeln zeichnet. |
+| Vollbild | Blendet die Einstellungen aus, sodass die Bildfläche das ganze Fenster bekommt. Drücke die Schaltfläche erneut oder Escape, um sie wieder einzublenden. |
 
 Die Vorschau stellt Pixelkanten scharf dar, statt sie zu glätten. Vergrößere das Bild, um einzelne Pixel und schmale Details zu finden.
 

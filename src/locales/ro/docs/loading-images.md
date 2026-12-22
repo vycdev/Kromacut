@@ -28,6 +28,7 @@ Kromacut pornește fără imagine, iar instrumentele pentru imagine apar după c
 | Indicatorul dimensiunii imaginii | Afișează dimensiunile în pixeli și dimensiunea de imprimare a zonei vizibile la **Dimensiunea pixelului** curentă. |
 | Original | Ține apăsat pentru a vedea imaginea deschisă în locul editărilor tale. Apare după prima editare și nu schimbă nimic. |
 | Procentul de zoom | Deschide un meniu cu 50% până la 400%, **Încadrează** și **Grilă de pixeli**, care trasează linii între pixeli de la zoom 800%. |
+| Ecran complet | Ascunde setările, astfel încât pânza ocupă toată fereastra. Apasă din nou butonul sau Escape pentru a le readuce. |
 
 Previzualizarea folosește margini clare ale pixelilor, fără netezire. Mărește pentru a găsi pixelii izolați și detaliile înguste.
 

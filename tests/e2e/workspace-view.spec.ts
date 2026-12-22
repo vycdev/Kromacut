@@ -271,6 +271,29 @@ test('@smoke the 3D view jumps, steps, enlarges the image, saves a picture and f
     await expect.poll(width).toBe(narrow);
 });
 
+test('@smoke the 2D image fills the screen, and Escape closes an open tool first', async ({
+    page,
+}) => {
+    await openWithImage(page);
+    const sidebar = page.getByTestId('workspace-sidebar');
+    const button = page.getByTestId('full-screen-canvas');
+    await expect(button).toHaveAccessibleName('Full screen');
+    await button.click();
+    await expect(sidebar).toBeHidden();
+    await expect(button).toHaveAccessibleName('Exit full screen');
+    await expect(page.getByTestId('canvas-zoom-fit')).toBeDisabled();
+
+    const brush = page.getByRole('button', { name: 'Brush', exact: true });
+    await page.keyboard.press('b');
+    await expect(brush).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Escape');
+    await expect(brush).toHaveAttribute('aria-pressed', 'false');
+    await expect(sidebar).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(sidebar).toBeVisible();
+    await expect(button).toBeFocused();
+});
+
 test('@smoke phones open Results on request, with the whole screen for them', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openWithImage(page);

@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Maximize, Minus, Plus } from 'lucide-react';
+import { Maximize, Maximize2, Minimize2, Minus, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -18,6 +18,8 @@ interface Props {
     onFit: () => void;
     pixelGrid: boolean;
     onPixelGridChange?: (on: boolean) => void;
+    fullScreen: boolean;
+    onFullScreenChange?: (fullScreen: boolean) => void;
 }
 
 const STEP = 1.25;
@@ -35,10 +37,15 @@ export default function CanvasZoomBar({
     onFit,
     pixelGrid,
     onPixelGridChange,
+    fullScreen,
+    onFullScreenChange,
 }: Props) {
     const { t, i18n } = useTranslation('workspace');
     const [open, setOpen] = useState(false);
     const gridId = useId();
+    const fullScreenLabel = t(
+        fullScreen ? 'printing:threeDView.exitFullScreen' : 'printing:threeDView.fullScreen'
+    );
     const percent = scale * 100;
     const shown = `${formatFixed(percent, percent < 10 ? 1 : 0, i18n.resolvedLanguage)}%`;
     const choose = (action: () => void) => {
@@ -148,7 +155,8 @@ export default function CanvasZoomBar({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className={BUTTON}
+                // The smallest phones have Fit in the zoom menu only.
+                className={cn(BUTTON, '@max-[23.5rem]:hidden')}
                 onClick={onFit}
                 disabled={fitted}
                 title={t('canvasPreview.fit')}
@@ -158,6 +166,20 @@ export default function CanvasZoomBar({
             >
                 <Maximize aria-hidden />
             </Button>
+            {onFullScreenChange && (
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className={BUTTON}
+                    onClick={() => onFullScreenChange(!fullScreen)}
+                    title={fullScreenLabel}
+                    aria-label={fullScreenLabel}
+                    data-testid="full-screen-canvas"
+                >
+                    {fullScreen ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
+                </Button>
+            )}
         </div>
     );
 }

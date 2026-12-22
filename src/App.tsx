@@ -425,6 +425,9 @@ function App(): React.ReactElement | null {
     const showStartScreen = awaitingImage && mode === '2d';
     // The 3D model fills the workspace, with the settings hidden.
     const [modelFullScreen, setModelFullScreen] = useState(false);
+    // So does the 2D image, until it is removed.
+    const [canvasFullScreen, setCanvasFullScreen] = useState(false);
+    if (canvasFullScreen && awaitingImage) setCanvasFullScreen(false);
     const threeDViewRef = useRef<ThreeDViewHandle | null>(null);
     const [hasMountedThreeDControls, setHasMountedThreeDControls] = useState(false);
     const [, startThreeDControlsTransition] = useTransition();
@@ -433,6 +436,7 @@ function App(): React.ReactElement | null {
         (nextMode: '2d' | '3d') => {
             setMode(nextMode);
             setModelFullScreen(false);
+            setCanvasFullScreen(false);
             if (nextMode === '3d') setShapeEdgeTool(null);
             if (nextMode !== '3d') {
                 cancelThreeDMountRef.current?.();
@@ -598,9 +602,10 @@ function App(): React.ReactElement | null {
     const resultsShown = previewSwitchShown && previewView === 'results';
     // Results have no full screen; leaving the model for them brings the settings back.
     if (resultsShown && modelFullScreen) setModelFullScreen(false);
-    // Only the preview shows: the model in full screen, or Results on a phone. Phones keep the
-    // project title under it.
-    const previewOnly = mode === '3d' && (modelFullScreen || (phone && resultsShown));
+    // Only the preview shows: the image or model in full screen, or Results on a phone. Phones
+    // keep the project title under it.
+    const previewOnly =
+        mode === '3d' ? modelFullScreen || (phone && resultsShown) : canvasFullScreen;
     const requestRebuild = useCallback(() => setRebuildRequest((n) => n + 1), []);
     const showResults = useCallback(() => setPreviewView('results'), []);
     const [isThreeDBuilding, setIsThreeDBuilding] = useState(false);
@@ -760,6 +765,11 @@ function App(): React.ReactElement | null {
     };
     // Escape leaves crop like it closes the Border and Round edges tools.
     useEscapeKey(isCropMode, imageActions.cancelCrop);
+    // An open tool closes first.
+    useEscapeKey(
+        canvasFullScreen && !docsOpen && !isCropMode && !touchUpTool && !shapeEdgeTool,
+        () => setCanvasFullScreen(false)
+    );
     const { handleFiles, applyQuantize } = imageActions;
     // A new image, the sample or New project starts a new project. With unsaved changes, it waits
     // until the user saves or discards them.
@@ -1706,6 +1716,8 @@ function App(): React.ReactElement | null {
                                             printSizeMm={printSizeMm}
                                             pixelGrid={pixelGrid}
                                             onPixelGridChange={pixelGridPreference.save}
+                                            fullScreen={canvasFullScreen}
+                                            onFullScreenChange={setCanvasFullScreen}
                                             touchUpTool={touchUpTool}
                                             touchUpDisabled={processingActive || swatchRemapping}
                                             touchUpPaused={imageActions.bakingAdjustments}
@@ -1724,8 +1736,12 @@ function App(): React.ReactElement | null {
                                                     ? null
                                                     : swatchInspector.canvasView
                                             }
+                                            // Image colors, which a pick opens, is hidden in full screen.
                                             swatchPick={
-                                                borderTool.canvasPick ?? swatchInspector.canvasPick
+                                                borderTool.canvasPick ??
+                                                (canvasFullScreen
+                                                    ? null
+                                                    : swatchInspector.canvasPick)
                                             }
                                             colorPreview={filamentMatch.canvasPreview}
                                             toolPreview={
