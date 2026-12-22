@@ -10,10 +10,7 @@ import {
     withLibrarySlicerSettings,
     type LibraryFilament,
 } from '../src/lib/filamentLibrary.ts';
-import {
-    applyFilamentSlicerSettings,
-    sanitizeFilamentSlicerSettings,
-} from '../src/lib/filamentSlicerSettings.ts';
+import { sanitizeFilamentSlicerSettings } from '../src/lib/filamentSlicerSettings.ts';
 import { buildProfileExportSnapshot, sanitizeProfileFilament } from '../src/lib/profileManager.ts';
 import { readProjectState } from '../src/lib/projectFile.ts';
 import { applySlicerPresetLinks } from '../src/lib/slicerPresetLinks.ts';
@@ -153,6 +150,44 @@ test('a slicer profile is linked by name alone, next to slots without one', asyn
     });
 });
 
+test('a print profile’s filament preset is the base for filaments without their own', async () => {
+    const preset = (name: string, values = {}) => ({ name, values });
+    const printProfile = {
+        slicer: {
+            printer: preset('My printer'),
+            process: preset('My process'),
+            filament: { ...preset('Mine', { filament_cost: '20' }), parent: 'System PLA' },
+            nozzles: [0.4],
+        },
+    };
+    const colors = ['#ff0000', '#0000ff', '#00ff00', '#ffffff'];
+    const green: Filament = { id: 'g', color: '#00ff00', td: 1, slicer: { profile: 'Other' } };
+    const { projectSettings: settings } = await exportLayers(colors, {
+        printProfile,
+        filaments: [{ ...red, slicer: { nozzleTemp: 215 } }, blue, green],
+    });
+    assert.deepEqual(settings.filament_settings_id, ['Mine', 'Mine', 'Other', 'Mine']);
+    assert.deepEqual((settings.inherits_group as string[]).slice(1, 5), [
+        'System PLA',
+        'System PLA',
+        'Other',
+        'System PLA',
+    ]);
+    // The first slot's changes go to the preset itself, so the others that use it get a copy.
+    const copy = 'default_filament_colour;filament_cost';
+    assert.deepEqual((settings.different_settings_to_system as string[]).slice(1, 5), [
+        'filament_cost;nozzle_temperature;nozzle_temperature_initial_layer',
+        copy,
+        '',
+        copy,
+    ]);
+    assert.deepEqual(settings.default_filament_colour, settings.filament_colour);
+
+    // Without values on the first slot, nothing needs a copy.
+    const linked = await exportLayers(colors, { printProfile, filaments: [blue, green] });
+    assert.ok(!('default_filament_colour' in linked.projectSettings));
+});
+
 test('a preset with changed settings is never based on itself', () => {
     const settings: Record<string, unknown> = { filament_settings_id: ['a'] };
     applySlicerPresetLinks(settings, {
@@ -160,7 +195,6 @@ test('a preset with changed settings is never based on itself', () => {
     });
     assert.deepEqual(settings.inherits_group, ['', '', '']);
     assert.deepEqual(settings.different_settings_to_system, ['', 'nozzle_temperature', '']);
-    assert.deepEqual(applyFilamentSlicerSettings({}, [undefined]), [{ changedKeys: [] }]);
 });
 
 test('profiles, projects and the library carry the settings', () => {

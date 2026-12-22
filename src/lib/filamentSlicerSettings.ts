@@ -167,21 +167,16 @@ function slicerValues(settings: FilamentSlicerSettings): Record<string, string> 
     return values;
 }
 
-export interface FilamentSlot {
-    /** The profile the slot's filament names in the slicer. */
-    link?: SlicerPresetLink;
-    /** Slicer keys whose values this slot's filament brings. */
-    changedKeys: string[];
-}
-
 /**
  * Writes the slots' values into a 3MF's project settings, whose filament arrays already have one
- * entry per slot. Returns what links each slot to a profile. Changes nothing without settings.
+ * entry per slot. Returns the slicer preset each slot builds on: the profile its filament names,
+ * or else `fallback`, the print profile's own filament preset. Changes nothing without settings.
  */
 export function applyFilamentSlicerSettings(
     projectSettings: Record<string, unknown>,
-    slots: readonly (FilamentSlicerSettings | undefined)[]
-): FilamentSlot[] {
+    slots: readonly (FilamentSlicerSettings | undefined)[],
+    fallback?: SlicerPresetLink
+): (SlicerPresetLink | undefined)[] {
     const values = slots.map((settings) => (settings ? slicerValues(settings) : {}));
     for (const key of new Set(values.flatMap(Object.keys))) {
         const current = projectSettings[key];
@@ -190,12 +185,43 @@ export function applyFilamentSlicerSettings(
                 slot[key] ?? (Array.isArray(current) ? (current as string[])[index] : DEFAULTS[key])
         );
     }
-    return slots.map((settings, index) => ({
-        ...(settings?.profile
-            ? { link: { preset: settings.profile, parent: settings.profile, changedKeys: [] } }
-            : {}),
-        changedKeys: Object.keys(values[index]),
-    }));
+    const links = slots.map((settings, index): SlicerPresetLink | undefined => {
+        const name = settings?.profile;
+        if (name && name !== fallback?.preset) {
+            return { preset: name, parent: name, changedKeys: [] };
+        }
+        return (
+            fallback && {
+                ...fallback,
+                changedKeys: [...fallback.changedKeys, ...Object.keys(values[index])],
+            }
+        );
+    });
+    return separateFirstSlot(projectSettings, links, values);
+}
+
+/**
+ * Slicers apply the first slot's changes to the preset itself, so every other slot that uses the
+ * preset would print with them too. Those slots get a change of their own, their color as the
+ * preset's default color, which makes the slicer give them their own copy of the preset.
+ */
+function separateFirstSlot(
+    projectSettings: Record<string, unknown>,
+    links: (SlicerPresetLink | undefined)[],
+    values: readonly Record<string, string>[]
+): (SlicerPresetLink | undefined)[] {
+    const isEmpty = (index: number) => Object.keys(values[index]).length === 0;
+    if (!links[0] || isEmpty(0)) return links;
+    const shared = links.map(
+        (link, index) => index > 0 && link?.preset === links[0]?.preset && isEmpty(index)
+    );
+    if (!shared.includes(true)) return links;
+    projectSettings.default_filament_colour = projectSettings.filament_colour;
+    return links.map((link, index) =>
+        link && shared[index]
+            ? { ...link, changedKeys: [...link.changedKeys, 'default_filament_colour'] }
+            : link
+    );
 }
 
 /** Looks up a slot's settings by its color; the first filament with that color wins. */

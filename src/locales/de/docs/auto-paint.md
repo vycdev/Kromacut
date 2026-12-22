@@ -55,7 +55,7 @@ Ein Filament kann optionale Slicer-Einstellungen mitbringen, die für dieses Fil
 - **Slicer-Profil** nennt ein Filamentprofil, das dein Slicer bereits hat. Die 3MF öffnet sich mit diesem Profil und allen seinen Einstellungen, also so nah wie möglich an deinem gewohnten Setup. Gib den Namen genau so ein, wie ihn der Slicer anzeigt.
 - **Hier festlegen** schreibt nur die Werte, die du einträgst. Eine leere Temperatur für die erste Schicht folgt den übrigen Schichten, und **Bett** gilt für jeden Plattentyp.
 
-Kennt der Slicer das genannte Profil nicht, verwendet er seine allgemeinen Vorgaben. Bei einem Mehrkopfdrucker erhält jeder Kopf die Einstellungen des Filaments, mit dem er beginnt. OrcaSlicer und Snapmaker Orca lesen diese Einstellungen; Bambu Studio und PrusaSlicer ignorieren sie. Kalibrierdrucke enthalten diese Einstellungen nicht. Prüfe die Temperaturen vor dem Druck im Slicer.
+Kennt der Slicer das genannte Profil nicht, verwendet er seine allgemeinen Vorgaben. Bei einem Mehrkopfdrucker erhält jeder Kopf die Einstellungen des Filaments, mit dem er beginnt. Bambu Studio liest Filamenteinstellungen nur zusammen mit einem [Druckprofil](3d-mode#print-profiles), das deinen Drucker nennt. Kalibrierdrucke enthalten diese Einstellungen nicht. Prüfe die Temperaturen vor dem Druck im Slicer.
 
 ## Filamentprofile
 
