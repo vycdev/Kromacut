@@ -1,0 +1,160 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { browserProjects } from '../lib/browserShelf';
+import { messageCode } from '../lib/messageCode';
+import type { ProjectFolder } from '../lib/projectFolder';
+import { projectProblem, type ProjectProblem } from '../lib/projectProblem';
+import {
+    duplicateOnShelf,
+    PROJECT_EXTENSION,
+    renameOnShelf,
+    shelfError,
+    type ShelfEntry,
+} from '../lib/projectShelf';
+import { loadThumbnail } from '../lib/projectThumbnail';
+import { saveBlobToFile } from './saveBlobToFile';
+
+/** Whole older projects are read for their pictures, so only a few at a time. */
+const THUMBNAILS_AT_ONCE = 3;
+
+/**
+ * The projects in the chosen folder, or without one the copies the browser keeps, for the
+ * Projects page (#329). Re-reads them when the window gets the focus back.
+ */
+export function useProjectList(chosen: ProjectFolder | null) {
+    const folder = chosen ?? browserProjects;
+    const [entries, setEntries] = useState<ShelfEntry[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [problem, setProblem] = useState<ProjectProblem | 'actionFailed' | null>(null);
+    /** The browser wants a click before it lets the page read the folder again. */
+    const [needsAccess, setNeedsAccess] = useState(false);
+    const current = useRef(folder);
+    current.current = folder;
+
+    const refresh = useCallback(async () => {
+        setLoading(true);
+        try {
+            const listed = await folder.shelf.list();
+            if (current.current !== folder) return;
+            setEntries((before) => {
+                // Unchanged entries keep their identity, and so their pictures.
+                const known = new Map(before.map((entry) => [entry.name, entry]));
+                return listed.map((entry) => {
+                    const same = known.get(entry.name);
+                    return same?.modified === entry.modified && same.size === entry.size
+                        ? same
+                        : entry;
+                });
+            });
+            setNeedsAccess(false);
+            setProblem(null);
+        } catch (error) {
+            if (current.current !== folder) return;
+            setEntries([]);
+            const denied = shelfError(error).problem === 'denied';
+            setNeedsAccess(denied);
+            setProblem(denied ? null : (projectProblem(error) ?? 'actionFailed'));
+            if (!denied) console.warn('The projects could not be listed', error);
+        } finally {
+            if (current.current === folder) setLoading(false);
+        }
+    }, [folder]);
+
+    useEffect(() => {
+        setEntries([]);
+        setProblem(null);
+        void refresh();
+        const onFocus = () => void refresh();
+        window.addEventListener('focus', onFocus);
+        return () => window.removeEventListener('focus', onFocus);
+    }, [refresh]);
+
+    /** Runs a change, then shows the folder as it is now; null when it failed. */
+    const act = async <T>(action: () => Promise<T>): Promise<T | null> => {
+        try {
+            await folder.ensureAccess();
+            const result = await action();
+            await refresh();
+            return result;
+        } catch (error) {
+            console.warn('A project could not be changed', error);
+            await refresh();
+            setProblem(projectProblem(error) ?? 'actionFailed');
+            return null;
+        }
+    };
+
+    const thumbnails = useRef(new Map<ShelfEntry, Promise<string | null>>());
+    const waiting = useRef<(() => void)[]>([]);
+    const running = useRef(0);
+    useEffect(() => {
+        const made = thumbnails.current;
+        return () => {
+            for (const url of made.values()) {
+                void url.then((value) => value && URL.revokeObjectURL(value));
+            }
+            made.clear();
+        };
+    }, [folder]);
+    const thumbnail = useCallback(
+        (entry: ShelfEntry): Promise<string | null> => {
+            const known = thumbnails.current.get(entry);
+            if (known) return known;
+            const made = (async () => {
+                if (running.current >= THUMBNAILS_AT_ONCE) {
+                    await new Promise<void>((resolve) => waiting.current.push(resolve));
+                }
+                running.current++;
+                try {
+                    const blob = await loadThumbnail(folder.shelf, entry);
+                    return blob && URL.createObjectURL(blob);
+                } catch {
+                    // Not a readable project; opening it says why.
+                    return null;
+                } finally {
+                    running.current--;
+                    waiting.current.shift()?.();
+                }
+            })();
+            thumbnails.current.set(entry, made);
+            return made;
+        },
+        [folder]
+    );
+
+    return {
+        folder,
+        isBrowserCopies: folder === browserProjects,
+        entries,
+        loading,
+        problem,
+        needsAccess,
+        thumbnail,
+        /** Asks the browser for access; call it from a click. */
+        allow: async () => {
+            try {
+                await folder.ensureAccess();
+            } catch (error) {
+                setProblem(projectProblem(error) ?? 'actionFailed');
+                return;
+            }
+            await refresh();
+        },
+        rename: (entry: ShelfEntry, name: string) =>
+            act(() => renameOnShelf(folder.shelf, entry.name, name)),
+        duplicate: (entry: ShelfEntry) => act(() => duplicateOnShelf(folder.shelf, entry.name)),
+        remove: async (entry: ShelfEntry) =>
+            (await act(async () => {
+                await folder.shelf.remove(entry.name);
+                return true;
+            })) === true,
+        reveal: (entry: ShelfEntry) => act(async () => folder.shelf.reveal?.(entry.name)),
+        download: (entry: ShelfEntry) =>
+            act(async () =>
+                saveBlobToFile(await folder.shelf.read(entry.name), {
+                    defaultFileName: entry.name,
+                    extension: PROJECT_EXTENSION.slice(1),
+                    filterName: messageCode('messages:files.project'),
+                })
+            ),
+    };
+}

@@ -59,7 +59,8 @@ export interface ProjectShelf {
     /** The full path, where one is known. */
     location?: string;
     list(): Promise<ShelfEntry[]>;
-    read(name: string): Promise<Blob>;
+    /** The file, or with `limit` at least its first bytes. */
+    read(name: string, limit?: number): Promise<Blob>;
     /**
      * Writes the whole file or leaves it as it was. `expected` is the entry it replaces, or null
      * for a new file: anything else in its place fails with `changed`, `exists` or `notFound`.
@@ -67,6 +68,11 @@ export interface ProjectShelf {
     write(name: string, blob: Blob, expected: ShelfEntry | null): Promise<ShelfEntry>;
     /** Renames without replacing another file. */
     rename(from: string, to: string): Promise<ShelfEntry>;
+    remove(name: string): Promise<void>;
+    /** Where removed projects go. */
+    removesTo: 'trash' | 'nowhere';
+    /** Shows a project in the system's file manager, where that is possible. */
+    reveal?(name: string): Promise<void>;
 }
 
 /** Any backend error as a ShelfError. The desktop app rejects with a problem's name. */
@@ -89,14 +95,39 @@ const isProjectFile = (name: string) =>
     !name.startsWith('.') && name.toLowerCase().endsWith(PROJECT_EXTENSION);
 
 /** A file name without its extension: the project name a saved file shows. */
-const projectStem = (fileName: string) =>
+export const projectStem = (fileName: string) =>
     isProjectFile(fileName) ? fileName.slice(0, -PROJECT_EXTENSION.length) : fileName;
 
 /** File names that differ only in case or in how accents are stored clash on macOS and Windows. */
 const clashKey = (name: string) => name.normalize('NFC').toLowerCase();
 
-const sameEntry = (a: ShelfEntry | null, b: ShelfEntry | null) =>
+export const sameEntry = (a: ShelfEntry | null, b: ShelfEntry | null) =>
     a === b || (!!a && !!b && a.name === b.name && a.modified === b.modified && a.size === b.size);
+
+/** Saves a copy of a project beside it, and returns the copy. */
+export async function duplicateOnShelf(shelf: ProjectShelf, name: string): Promise<ShelfEntry> {
+    const blob = await shelf.read(name);
+    // "Fox (2)" is copied as "Fox (3)", not "Fox (2) (2)".
+    const stem = projectStem(name).replace(/ \(\d+\)$/, '') || projectStem(name);
+    return createFree(shelf, stem, blob, await shelf.list());
+}
+
+/** Renames a project's file to a new project name; a taken name gets a number. */
+export async function renameOnShelf(
+    shelf: ProjectShelf,
+    name: string,
+    projectName: string
+): Promise<ShelfEntry> {
+    const entries = await shelf.list();
+    const current = entries.find((entry) => entry.name === name);
+    if (!current) throw new ShelfError('notFound');
+    const stem = fileStem(projectName);
+    const renamed = stem ? freeFileName(stem, entries, name) : name;
+    return renamed === name ? current : shelf.rename(name, renamed);
+}
+
+/** A project name as a file name, or '' when nothing usable is left of it. */
+const fileStem = (projectName: string) => safeFileStem(projectName).replace(/^\.+/, '');
 
 /** The first free file name for `stem`: "Fox", then "Fox (2)", "Fox (3)" and so on. */
 export function freeFileName(stem: string, entries: readonly ShelfEntry[], own?: string): string {
@@ -154,7 +185,7 @@ export async function saveToShelf(
     shelf: ProjectShelf,
     { blob, projectName, untitled, file, onChanged = 'fail' }: ShelfSave
 ): Promise<ShelfFile> {
-    const stem = safeFileStem(projectName).replace(/^\.+/, '') || untitled;
+    const stem = fileStem(projectName) || untitled;
     const entries = await shelf.list();
     let current = file && (entries.find(({ name }) => name === file.entry.name) ?? null);
     if (file && current && !sameEntry(current, file.entry)) {
@@ -269,6 +300,8 @@ export function folderHandleShelf(folder: FolderHandle): ProjectShelf {
     };
     const shelf: ProjectShelf = {
         label: folder.name,
+        removesTo: 'nowhere',
+        remove: (name) => guarded(() => folder.removeEntry(name)),
         list: () =>
             guarded(async () => {
                 const entries: ShelfEntry[] = [];

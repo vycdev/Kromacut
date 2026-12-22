@@ -61,8 +61,8 @@ function nativeFolder({ name, path }: NativeFolder): ProjectFolder {
             label: name,
             location: path,
             list: () => native<ShelfEntry[]>('list_projects'),
-            read: async (file) =>
-                new Blob([await native<ArrayBuffer>('read_project', { name: file })]),
+            read: async (file, limit) =>
+                new Blob([await native<ArrayBuffer>('read_project', { name: file, limit })]),
             write: async (file, blob, expected) => {
                 const temp = await native<string>('begin_project_save', {
                     name: file,
@@ -76,6 +76,9 @@ function nativeFolder({ name, path }: NativeFolder): ProjectFolder {
                 return native<ShelfEntry>('project_entry', { name: file });
             },
             rename: (from, to) => native<ShelfEntry>('rename_project', { from, to }),
+            removesTo: 'trash',
+            remove: (file) => native('delete_project', { name: file }),
+            reveal: (file) => native('reveal_project', { name: file }),
         },
     };
 }

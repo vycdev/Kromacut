@@ -5,8 +5,8 @@
 
 use crate::safe_save::{begin_save, SafeSaves};
 use serde::{Deserialize, Serialize};
-use std::fs::{metadata, read_dir, Metadata, OpenOptions};
-use std::io::ErrorKind;
+use std::fs::{metadata, read_dir, File, Metadata, OpenOptions};
+use std::io::{ErrorKind, Read};
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 use tauri::{AppHandle, Manager, Runtime, State};
@@ -227,17 +227,24 @@ pub fn project_entry<R: Runtime>(app: AppHandle<R>, name: String) -> Result<Proj
     })
 }
 
+/// Reads a project, or only its first `limit` bytes, which hold its thumbnail.
 #[tauri::command(async)]
 pub fn read_project<R: Runtime>(
     app: AppHandle<R>,
     name: String,
+    limit: Option<u64>,
 ) -> Result<tauri::ipc::Response, String> {
     let path = project_path(&usable_folder(&app)?, &name)?;
     let read = || {
-        if metadata(&path)?.len() > MAX_PROJECT_BYTES {
+        let file = File::open(&path)?;
+        let size = file.metadata()?.len();
+        if limit.is_none() && size > MAX_PROJECT_BYTES {
             return Ok(None);
         }
-        std::fs::read(&path).map(Some)
+        let wanted = limit.unwrap_or(MAX_PROJECT_BYTES).min(size);
+        let mut bytes = Vec::with_capacity(usize::try_from(wanted).unwrap_or(0));
+        file.take(wanted).read_to_end(&mut bytes)?;
+        Ok(Some(bytes))
     };
     read()
         .map_err(|error| log_code("read the project", error))?
@@ -289,6 +296,58 @@ fn rename(folder: &Path, from: &str, to: &str) -> Result<(), String> {
         return Err("exists".to_string());
     }
     std::fs::rename(source, target).map_err(|error| log_code("rename the project", error))
+}
+
+/// Moves a project to the system's trash, where it can be restored.
+#[tauri::command(async)]
+pub fn delete_project<R: Runtime>(app: AppHandle<R>, name: String) -> Result<(), String> {
+    let path = project_path(&usable_folder(&app)?, &name)?;
+    path.symlink_metadata().map_err(|error| code(&error))?;
+    move_to_trash(&path).map_err(|error| {
+        log::warn!("Failed to move a project to the trash: {error}");
+        "failed".to_string()
+    })
+}
+
+fn move_to_trash(path: &Path) -> Result<(), trash::Error> {
+    #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
+    let mut context = trash::TrashContext::default();
+    // The default asks Finder, which needs the user's permission to automate it.
+    #[cfg(target_os = "macos")]
+    trash::macos::TrashContextExtMacos::set_delete_method(
+        &mut context,
+        trash::macos::DeleteMethod::NsFileManager,
+    );
+    context.delete(path)
+}
+
+/// Shows a project in the system's file manager.
+#[tauri::command(async)]
+pub fn reveal_project<R: Runtime>(app: AppHandle<R>, name: String) -> Result<(), String> {
+    let folder = usable_folder(&app)?;
+    let path = project_path(&folder, &name)?;
+    path.symlink_metadata().map_err(|error| code(&error))?;
+    #[cfg(target_os = "macos")]
+    let result = std::process::Command::new("open")
+        .arg("-R")
+        .arg(path)
+        .spawn();
+    #[cfg(target_os = "windows")]
+    let result = {
+        use std::os::windows::process::CommandExt;
+        // Explorer parses its own command line: the quotes must follow the comma.
+        std::process::Command::new("explorer")
+            .raw_arg(format!("/select,\"{}\"", path.display()))
+            .spawn()
+    };
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let result = {
+        let _ = path;
+        std::process::Command::new("xdg-open").arg(folder).spawn()
+    };
+    result
+        .map(|_| ())
+        .map_err(|error| log_code("show the project", error))
 }
 
 #[cfg(test)]

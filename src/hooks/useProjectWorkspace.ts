@@ -4,12 +4,16 @@ import { saveBlobToFile } from './saveBlobToFile';
 import { createImageCanvas, validateCanvasImageFile } from '../lib/imageCanvas';
 import { safeFileStem } from '../lib/fileName';
 import { messageCode } from '../lib/messageCode.ts';
+import { browserProjects } from '../lib/browserShelf';
 import { pickProjectFile, type ProjectFolder } from '../lib/projectFolder';
+import { renderThumbnail } from '../lib/projectThumbnail';
 import {
     openedProjectName,
+    projectStem,
     saveToShelf,
     shelfEntryFor,
     shelfError,
+    type ShelfEntry,
     type ShelfFile,
 } from '../lib/projectShelf';
 import { translate } from '../lib/i18n';
@@ -45,6 +49,12 @@ interface Options {
     /** A save finished; `startedWith` is what `onSaveStart` returned. */
     onSaved?: (startedWith: unknown) => void;
     onSaveStart?: () => unknown;
+}
+
+/** A project file on a shelf: the folder or the browser's copies. */
+export interface ShelfSource {
+    folder: ProjectFolder;
+    entry: ShelfEntry;
 }
 
 /** Where a save went: a folder's name, or null for a file the user picked or downloaded. */
@@ -96,8 +106,14 @@ export function useProjectWorkspace({
         const image = await canvasToPngBlob(imageCanvas);
         if (!image) throw new Error('image');
         await inspectProjectImage(image);
+        const thumbnail = await renderThumbnail(imageCanvas);
         const history = await captureHistory(image.size);
-        return { state, image, ...(history ? { history } : {}) };
+        return {
+            state,
+            image,
+            ...(history ? { history } : {}),
+            ...(thumbnail ? { thumbnail } : {}),
+        };
     };
 
     const encode = async (): Promise<Blob> => {
@@ -152,7 +168,32 @@ export function useProjectWorkspace({
         ) {
             return null;
         }
+        if (!folder) await keepBrowserCopy(blob);
         return { folder: null };
+    };
+
+    /**
+     * Without a folder the Projects page (#329) shows copies the browser keeps. The file itself is
+     * already saved, so a copy that cannot be kept is not an error.
+     */
+    const keepBrowserCopy = async (blob: Blob) => {
+        const own = ownFile.current?.folder === browserProjects ? ownFile.current.file : null;
+        try {
+            const file = await saveToShelf(browserProjects.shelf, {
+                blob,
+                projectName: name,
+                untitled,
+                file: own,
+                onChanged: 'copy',
+            });
+            // The download has the project's own name, so a numbered copy does not rename it.
+            ownFile.current = {
+                folder: browserProjects,
+                file: { ...file, projectName: name },
+            };
+        } catch (error) {
+            console.warn('No copy of the project was kept for the Projects page', error);
+        }
     };
 
     /**
@@ -168,7 +209,10 @@ export function useProjectWorkspace({
     };
 
     /** The folder's file `source` is, so Save goes back to it. */
-    const ownFileFor = async (source: File | undefined) => {
+    const ownFileFor = async (
+        source: File | ShelfSource | undefined
+    ): Promise<ShelfSource | null> => {
+        if (source && 'entry' in source) return source;
         if (!folder || !source) return null;
         try {
             const entry = await shelfEntryFor(folder.shelf, source);
@@ -180,7 +224,7 @@ export function useProjectWorkspace({
     };
 
     /** Replaces the workspace with an opened project; `source` is the file it was read from. */
-    const restore = async ({ state, image, history }: ProjectFile, source?: File) => {
+    const restore = async ({ state, image, history }: ProjectFile, source?: File | ShelfSource) => {
         if (blocked || inFlight.current) throw new Error('busy');
         inFlight.current = true;
         onRestoringChange(true);
@@ -219,6 +263,22 @@ export function useProjectWorkspace({
         /** A new image or an empty workspace is a new project: Save makes it a new file. */
         startNewProject: () => {
             ownFile.current = null;
+        },
+        /** The project's own file, so the Projects page can mark it. */
+        isOwnFile: (source: ShelfSource) =>
+            ownFile.current?.folder === source.folder &&
+            ownFile.current.file.entry.name === source.entry.name,
+        /** The Projects page renamed the project's own file, or with null deleted it. */
+        ownFileChanged: (entry: ShelfEntry | null) => {
+            const own = ownFile.current;
+            if (!own) return;
+            if (!entry) {
+                ownFile.current = null;
+                return;
+            }
+            const projectName = projectStem(entry.name);
+            ownFile.current = { folder: own.folder, file: { entry, projectName } };
+            setName(projectName);
         },
         /** Set while a save waits for the user to say what to do with a changed file. */
         changedFile,
