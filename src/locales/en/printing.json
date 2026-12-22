@@ -337,6 +337,7 @@
         "afterPrintingFlipThePieceOverToViewThe": "After printing, flip the piece over to view the image.",
         "startWithColor": "Start with color",
         "colorSwapPlan": "Color swap plan",
+        "swapsDone": "{{done}} of {{total}} done",
         "onlyOneColorConfiguredNoSwapsNeeded": "Only one color configured — no swaps needed.",
         "swapTo": "Swap to",
         "heightsAreApproximateAlwaysConfirmInYourSlicerBefore": "Heights are approximate. Always confirm in your slicer before printing.",

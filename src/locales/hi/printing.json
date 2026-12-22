@@ -337,6 +337,7 @@
         "afterPrintingFlipThePieceOverToViewThe": "प्रिंट के बाद चित्र देखने के लिए टुकड़ा पलटें।",
         "startWithColor": "इस रंग से शुरू करें",
         "colorSwapPlan": "रंग बदलाव योजना",
+        "swapsDone": "{{total}} में से {{done}} पूरे",
         "onlyOneColorConfiguredNoSwapsNeeded": "केवल एक रंग चुना गया है — बदलाव नहीं चाहिए।",
         "swapTo": "इसमें बदलें",
         "heightsAreApproximateAlwaysConfirmInYourSlicerBefore": "ऊँचाइयाँ अनुमानित हैं। प्रिंट करने से पहले हमेशा स्लाइसर में पुष्टि करें।",

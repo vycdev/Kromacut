@@ -335,6 +335,7 @@
         "afterPrintingFlipThePieceOverToViewThe": "印刷後に作品を裏返して絵柄を見てください。",
         "startWithColor": "開始色",
         "colorSwapPlan": "色交換計画",
+        "swapsDone": "{{total}}件中{{done}}件完了",
         "onlyOneColorConfiguredNoSwapsNeeded": "色は1つだけです。交換は不要です。",
         "swapTo": "交換先",
         "heightsAreApproximateAlwaysConfirmInYourSlicerBefore": "高さは概算です。印刷前に必ずスライサーで確認してください。",

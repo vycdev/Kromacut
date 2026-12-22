@@ -337,6 +337,7 @@
     "afterPrintingFlipThePieceOverToViewThe": "Nach dem Druck das Teil umdrehen, um das Bild zu sehen.",
     "startWithColor": "Mit dieser Farbe beginnen",
     "colorSwapPlan": "Farbwechselplan",
+    "swapsDone": "{{done}} von {{total}} erledigt",
     "onlyOneColorConfiguredNoSwapsNeeded": "Nur eine Farbe eingerichtet — keine Wechsel erforderlich.",
     "swapTo": "Wechseln zu",
     "heightsAreApproximateAlwaysConfirmInYourSlicerBefore": "Die Höhen sind Näherungswerte. Vor dem Drucken immer im Slicer prüfen.",

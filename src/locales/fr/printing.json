@@ -361,6 +361,7 @@
     "afterPrintingFlipThePieceOverToViewThe": "Après l’impression, retournez la pièce pour voir l’image.",
     "startWithColor": "Commencer avec la couleur",
     "colorSwapPlan": "Plan de changements de couleur",
+    "swapsDone": "{{done}} sur {{total}} faits",
     "onlyOneColorConfiguredNoSwapsNeeded": "Une seule couleur configurée — aucun changement nécessaire.",
     "swapTo": "Passer à",
     "heightsAreApproximateAlwaysConfirmInYourSlicerBefore": "Les hauteurs sont approximatives. Vérifiez toujours dans votre logiciel de tranchage avant d’imprimer.",

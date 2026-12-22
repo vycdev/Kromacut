@@ -385,6 +385,7 @@
     "afterPrintingFlipThePieceOverToViewThe": "Після друку переверніть виріб, щоб побачити зображення.",
     "startWithColor": "Почати з кольору",
     "colorSwapPlan": "План заміни кольорів",
+    "swapsDone": "Готово {{done}} із {{total}}",
     "onlyOneColorConfiguredNoSwapsNeeded": "Налаштовано лише один колір — заміни не потрібні.",
     "swapTo": "Замінити на",
     "heightsAreApproximateAlwaysConfirmInYourSlicerBefore": "Висоти приблизні. Завжди перевіряйте їх у слайсері перед друком.",
