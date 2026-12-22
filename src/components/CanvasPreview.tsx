@@ -59,6 +59,7 @@ import {
 } from '../lib/cropBox';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { formatFixed } from '../lib/numberFormat';
+import { opaqueBounds } from '../lib/modelBuild';
 import { nextAnimationFrame } from '@/lib/yield';
 import { cn } from '@/lib/utils';
 
@@ -1806,6 +1807,18 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 return new Promise((resolve) => {
                     drawWaitersRef.current.push(resolve);
                 });
+            },
+            trimCropSelection: () => {
+                const source = originalCanvasRef.current;
+                if (!source || !hasCurrentImagePixels()) return;
+                const image = source
+                    .getContext('2d')
+                    ?.getImageData(0, 0, source.width, source.height);
+                if (!image) return;
+                const { minX, minY, boxW, boxH } = opaqueBounds(image);
+                const box = { x: minX, y: minY, width: boxW, height: boxH };
+                cropBaseRef.current = box;
+                setSelection(box);
             },
             exportCroppedImage: async () => {
                 if (!hasCurrentImagePixels()) return null;

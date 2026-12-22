@@ -347,7 +347,9 @@
         "cancel": "キャンセル",
         "apply": "適用",
         "cropShape": "切り抜きの形",
-        "cropFree": "自由"
+        "cropFree": "自由",
+        "trim": "余白をカット",
+        "trimHint": "切り抜きを見えているピクセルに合わせる"
     },
     "slicerChooser": {
         "title": "スライサーで開く",

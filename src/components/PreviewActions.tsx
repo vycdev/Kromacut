@@ -73,6 +73,8 @@ interface PreviewActionsProps {
     onCancelCrop: () => void;
     cropShape?: CropShape;
     onCropShapeChange?: (shape: CropShape) => void;
+    /** Fits the crop box to the visible pixels; absent without transparent edges. */
+    onTrimCrop?: () => void;
     showCheckerboard?: boolean;
     onToggleCheckerboard: () => void;
     onPickFile: () => void;
@@ -485,6 +487,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     onCancelCrop,
     cropShape = 'free',
     onCropShapeChange,
+    onTrimCrop,
     showCheckerboard = false,
     onToggleCheckerboard,
     onPickFile,
@@ -981,6 +984,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
             <CropToolOptions
                 shape={cropShape}
                 onShapeChange={(shape) => onCropShapeChange?.(shape)}
+                onTrim={onTrimCrop}
                 canApply={hasValidCropSelection}
                 onCancel={onCancelCrop}
                 onApply={() => void onSaveCrop()}

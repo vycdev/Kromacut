@@ -347,7 +347,9 @@
         "cancel": "Cancel",
         "apply": "Apply",
         "cropShape": "Crop shape",
-        "cropFree": "Free"
+        "cropFree": "Free",
+        "trim": "Trim",
+        "trimHint": "Fit the crop to the visible pixels"
     },
     "slicerChooser": {
         "title": "Open in slicer",

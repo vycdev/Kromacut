@@ -830,6 +830,10 @@ function App(): React.ReactElement | null {
         width: imageDimensions.opaqueWidth * buildSettings.pixelSize,
         height: imageDimensions.opaqueHeight * buildSettings.pixelSize,
     };
+    const hasEmptyEdges =
+        !!imageDimensions &&
+        (imageDimensions.opaqueWidth < imageDimensions.width ||
+            imageDimensions.opaqueHeight < imageDimensions.height);
     // Apply renders in the background; image edits wait until it lands.
     const imageEditBusy = processingActive || swatchRemapping || imageActions.bakingAdjustments;
     // A fully transparent image has nothing to build; say so instead of a silent empty model.
@@ -1295,6 +1299,15 @@ function App(): React.ReactElement | null {
             onEnterCrop={enterCrop}
             cropShape={cropShape}
             onCropShapeChange={setCropShape}
+            onTrimCrop={
+                hasEmptyEdges
+                    ? () => {
+                          // A fixed shape could cut into the visible pixels.
+                          setCropShape('free');
+                          canvasPreviewRef.current?.trimCropSelection();
+                      }
+                    : undefined
+            }
             showCheckerboard={showCheckerboard}
             onSaveCrop={imageActions.saveCrop}
             onCancelCrop={imageActions.cancelCrop}
