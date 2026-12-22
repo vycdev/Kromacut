@@ -17,7 +17,7 @@ După încărcare, folosește rotița mouse-ului pentru zoom și trage previzual
 
 ## Ajustează imaginea
 
-În **2D**, folosește **Ajustări** înainte de reducerea culorilor. Expunerea, contrastul, zonele luminoase, umbrele, alburile, negrurile, saturația, vibranța, nuanța, temperatura, tenta și claritatea pot schimba culorile identificate de instrumentele pentru paletă.
+În **2D**, folosește **Ajustări** înainte de reducerea culorilor. Expunerea, contrastul, zonele luminoase, umbrele, alburile, negrurile, saturația, vibranța, nuanța, temperatura, tenta și claritatea pot schimba culorile identificate de instrumentele pentru paletă. Un **Stil** din partea de sus, cum ar fi **Sepia**, recolorează toată imaginea dintr-un clic.
 
 Apasă **Aplică** în panoul Ajustări pentru a integra ajustările curente în imagine înainte de reducerea culorilor, generarea geometriei 3D sau descărcare. Ajustările live sunt doar o previzualizare, nu o imagine sursă actualizată. Consultă [Ajustările imaginii](image-adjustments) pentru exemple înainte/după și comportamentul resetării.
 

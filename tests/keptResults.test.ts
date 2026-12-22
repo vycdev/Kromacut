@@ -16,6 +16,7 @@ import {
     keptPictureSize,
     keptResultStats,
     MAX_KEPT_RESULTS,
+    needsRebuild,
     type KeptResult,
 } from '../src/lib/keptResults.ts';
 import type { ModelBuildImage } from '../src/lib/modelBuild.ts';
@@ -202,6 +203,9 @@ test('different settings leave out the ones that do nothing in either build', ()
     ]);
     const printProfile = { id: 'p1', name: 'Fast', settings: {} };
     assert.deepEqual(differentBuildSettings(base, { ...base, printProfile }), ['printProfile']);
+    // These two only change the download; the model stays as it is.
+    assert.ok(!needsRebuild(base, { ...base, printProfile, filamentSwaps: 'by-hand' }));
+    assert.ok(needsRebuild(base, { ...base, pixelSize: 0.3 }));
     const recalibrated = filaments.map((filament, i) => (i ? filament : { ...filament, td: 0.5 }));
     assert.deepEqual(differentBuildSettings(base, { ...base, filaments: recalibrated }), [
         'filaments',
@@ -229,6 +233,7 @@ test('a project round-trips its kept results', async () => {
             settings: settingsWith({
                 flatPaint: true,
                 optimizerSeed: 9,
+                filamentSwaps: 'by-hand',
                 printProfile: { id: 'p1', name: 'Fast', settings: { brim: 'no_brim' } },
             }),
             stats: { ...keptWith().stats, averageDeltaE: null, swaps: null },

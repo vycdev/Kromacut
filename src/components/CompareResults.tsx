@@ -7,6 +7,7 @@ import { filamentDisplayName } from '../lib/filamentNames';
 import {
     differentBuildSettings,
     MAX_KEPT_RESULTS,
+    needsRebuild,
     sameFilament,
     type KeptResult,
     type KeptResultStats,
@@ -126,6 +127,7 @@ const SETTING_LABELS = {
     fillerFilamentId: 'autoPaintTab.hiddenMaterial',
     baseFilamentId: 'autoPaintTab.baseLayer',
     printProfile: 'printProfile.choose',
+    filamentSwaps: 'printSettingsCard.filamentSwaps',
 } as const satisfies Record<
     // Kept results are all Auto-paint builds, and the wedge's layer height never reaches one.
     Exclude<keyof BuildSettings, 'paintMode' | 'calibrationLayerHeight'>,
@@ -159,6 +161,10 @@ const CHOICE_LABELS = {
     multiHeadColorMode: {
         luminance: 'multiHead.layerBasedShort',
         color: 'multiHead.colorBasedShort',
+    },
+    filamentSwaps: {
+        automatic: 'printSettingsCard.swapsAutomatic',
+        'by-hand': 'printSettingsCard.swapsByHand',
     },
 } as const;
 
@@ -241,6 +247,8 @@ function DifferentSettings({
             case 'printProfile':
                 return settings.printProfile?.name ?? t('printProfile.none');
             case 'smoothMeshingStrength':
+                return t(CHOICE_LABELS[key][settings[key]]);
+            case 'filamentSwaps':
                 return t(CHOICE_LABELS[key][settings[key]]);
             case 'optimizerAlgorithm':
                 return t(CHOICE_LABELS[key][settings[key]]);
@@ -381,10 +389,7 @@ export default function CompareResults({
     };
 
     // Any changed setting counts, also one Auto-paint does not depend on, such as pixel size.
-    // A print profile only changes the download.
-    const outdated =
-        !!now &&
-        differentBuildSettings(settings, now.settings).some((key) => key !== 'printProfile');
+    const outdated = !!now && needsRebuild(now.settings, settings);
     const inUse =
         currentKept === selected && !differentBuildSettings(settings, selected.settings).length;
     return (

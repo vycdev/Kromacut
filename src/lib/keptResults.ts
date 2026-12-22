@@ -141,6 +141,14 @@ export function sameFilament(a: Filament, b: Filament): boolean {
     return a === b || JSON.stringify(values(a)) === JSON.stringify(values(b));
 }
 
+/** Settings that only change the downloaded file, never the model. */
+const DOWNLOAD_ONLY = new Set<keyof BuildSettings>(['printProfile', 'filamentSwaps']);
+
+/** Whether a model built with `built` has to be built again for `current`. */
+export function needsRebuild(built: BuildSettings, current: BuildSettings): boolean {
+    return differentBuildSettings(built, current).some((key) => !DOWNLOAD_ONLY.has(key));
+}
+
 /** Settings that make two builds different, in panel order. */
 export function differentBuildSettings(
     a: BuildSettings,
