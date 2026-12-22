@@ -81,7 +81,7 @@ interface ViewControlsProps {
 export const SwatchViewControls: React.FC<ViewControlsProps> = ({ view, onChange, children }) => {
     const { t } = useTranslation('workspace');
     const sortOption =
-        'min-h-7 h-auto flex-1 px-1.5 py-0 text-xs/3.5 whitespace-normal max-[22rem]:px-0.5';
+        'min-h-7 h-auto flex-auto px-1 py-0 text-xs/3.5 whitespace-normal max-[22rem]:px-0.5';
     const layoutOption = 'h-7 w-8 px-0 max-[22rem]:w-7';
     return (
         <div className="flex flex-wrap items-center gap-2 max-[22rem]:gap-1">
