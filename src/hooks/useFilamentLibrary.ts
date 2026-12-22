@@ -102,8 +102,20 @@ export function useFilamentLibrary({
         if (current !== filaments) setFilaments(current);
     }, [profiles, filaments, setLibrary, setFilaments]);
 
-    /** Another tab saved: its library is stored together with the profiles just reloaded. */
-    const reload = useCallback(() => setLibrary(loadFilamentLibrary()), [setLibrary]);
+    /**
+     * Another tab saved the library, together with the profiles just reloaded. Its edits reach
+     * this tab's working filaments too, which would otherwise come back as entries of their own.
+     */
+    const reload = useCallback(() => {
+        const next = loadFilamentLibrary();
+        const byId = new Map(next.map((entry) => [entry.id, entry]));
+        const working = libraryRef.current.reduce((filaments, before) => {
+            const after = byId.get(before.id);
+            return after ? applyLibraryEdit(filaments, before, after) : filaments;
+        }, filamentsRef.current);
+        setLibrary(next);
+        if (working !== filamentsRef.current) setFilaments(working);
+    }, [setLibrary, setFilaments]);
 
     const edit = useCallback(
         (id: string, changes: Partial<Omit<LibraryFilament, 'id'>>) => {
