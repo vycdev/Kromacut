@@ -1,8 +1,7 @@
-import { Vector2 } from 'three';
 import type { MessageCode, SmoothMeshingStrength } from '../types/index.ts';
 import {
     createBoundaryVertexMapperAsync,
-    triangulateBoundaryPreservingVertices,
+    createCapTriangulator,
     meshStepLabel,
     type MeshData,
     type MeshProgress,
@@ -184,6 +183,26 @@ async function createTessellation(
     };
 }
 
+/** Triangulates cap outlines at one pixel size, remembering the ones it has seen. */
+function capTriangulator(pixelSize: number) {
+    const triangulate = createCapTriangulator(
+        Math.max(Number.EPSILON, 1e-8 * pixelSize * pixelSize)
+    );
+    let xs = new Float32Array(256);
+    let ys = new Float32Array(256);
+    return (polygon: readonly Point[]) => {
+        if (polygon.length > xs.length) {
+            xs = new Float32Array(polygon.length);
+            ys = new Float32Array(polygon.length);
+        }
+        for (let i = 0; i < polygon.length; i++) {
+            xs[i] = polygon[i].x * pixelSize;
+            ys[i] = polygon[i].y * pixelSize;
+        }
+        return triangulate(xs, ys, polygon.length);
+    };
+}
+
 /**
  * One XY tessellation for every class and the carrier. The same class footprint
  * is reused at every Z level, so color interfaces and the carrier meet exactly.
@@ -201,6 +220,7 @@ export async function createFlatPaintMesher(
     const { stride, vertex, diamondPoint, directions, cellPolygon, diamondOwners, specialCells } =
         await createTessellation(layerCounts, width, height, strength, options);
     const mesher = strength === 'none' ? 'greedy' : 'smooth';
+    const triangulateCap = capTriangulator(pixelSize);
 
     let sharedVisited: Uint8Array | undefined;
     let sharedVisitedBusy = false;
@@ -259,17 +279,7 @@ export async function createFlatPaintMesher(
             return index;
         };
         const emitPolygon = (polygon: Point[]) => {
-            const points = polygon.map(
-                (p) => new Vector2(Math.fround(p.x * pixelSize), Math.fround(p.y * pixelSize))
-            );
-            const rounded = points.map(
-                (p) => new Vector2(Math.round(p.x * 100_000), Math.round(p.y * 100_000))
-            );
-            const faces = triangulateBoundaryPreservingVertices(
-                points,
-                rounded,
-                Math.max(Number.EPSILON, 1e-8 * pixelSize * pixelSize)
-            );
+            const faces = triangulateCap(polygon);
             if (!faces) return false;
             const top = polygon.map((p) => getVertex(p, true));
             const bottom = polygon.map((p) => getVertex(p, false));
@@ -849,6 +859,7 @@ export async function createFlatPaintSolidMesher(
         diamondOwners,
         specialCells,
     } = await createTessellation(layerCounts, width, height, strength, options);
+    const triangulateCap = capTriangulator(pixelSize);
     const gridPoints = new Map<number, Point>();
     const gridPoint = (x: number, y: number) => {
         const id = y * stride + x;
@@ -957,17 +968,7 @@ export async function createFlatPaintSolidMesher(
                 }
             }
             const emitCap = (polygon: Point[], level: number, up: boolean) => {
-                const points = polygon.map(
-                    (p) => new Vector2(Math.fround(p.x * pixelSize), Math.fround(p.y * pixelSize))
-                );
-                const rounded = points.map(
-                    (p) => new Vector2(Math.round(p.x * 100_000), Math.round(p.y * 100_000))
-                );
-                const faces = triangulateBoundaryPreservingVertices(
-                    points,
-                    rounded,
-                    Math.max(Number.EPSILON, 1e-8 * pixelSize * pixelSize)
-                );
+                const faces = triangulateCap(polygon);
                 if (!faces) return false;
                 const ids = polygon.map((p) => getVertex(p, level));
                 for (const [a, b, c] of faces) {
