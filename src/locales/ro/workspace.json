@@ -798,6 +798,13 @@
     "contribute": "Contribuie",
     "close": "Închide"
   },
+  "actionSearch": {
+    "title": "Caută acțiuni",
+    "empty": "Niciun rezultat",
+    "needsImage": "Necesită o imagine",
+    "view": "Vizualizare",
+    "goTo": "Mergi la"
+  },
   "toolsCard": {
     "title": "Instrumente",
     "open": "Deschide",

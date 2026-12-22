@@ -120,7 +120,7 @@ test('@smoke the Text color picker and hint stay reachable on narrow canvases', 
     await info.press('Enter');
     const tip = page.getByRole('dialog', { name: hint });
     await expect(tip).toBeVisible();
-    await expect(tip).toHaveText(hint);
+    await expect(tip).toContainText(hint);
     // Rotating the phone hides the trigger while its help is still pinned.
     await page.setViewportSize({ width: 844, height: 390 });
     await expect(info).toBeHidden();

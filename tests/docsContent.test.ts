@@ -92,6 +92,24 @@ test('documentation links resolve to existing pages and headings', () => {
     }
 });
 
+test('Learn more links in help tips resolve to existing guide sections', () => {
+    const components = join(root, 'src/components');
+    let links = 0;
+    for (const file of readdirSync(components, { recursive: true, encoding: 'utf8' })) {
+        if (!file.endsWith('.tsx')) continue;
+        for (const [, href] of readFileSync(join(components, file), 'utf8').matchAll(
+            /\bguide="([^"]+)"/g
+        )) {
+            const [slug, heading] = href.split('#');
+            const target = docs.find((entry) => entry.slug === slug);
+            assert.ok(target, `${file}: unknown guide ${href}`);
+            if (heading) assert.ok(target.headings.includes(heading), `${file}: missing ${href}`);
+            links++;
+        }
+    }
+    assert.ok(links > 0);
+});
+
 test('documentation images are local, accessible and available to both renderers', () => {
     for (const doc of docs) {
         for (const match of doc.raw.matchAll(/!\[([^\]]*)\]\(([^)]+)\)/g)) {

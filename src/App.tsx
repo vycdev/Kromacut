@@ -111,6 +111,7 @@ import { useQuantize } from './hooks/useQuantize';
 import { visiblePaletteGap, type AppliedPaletteGap } from './lib/paletteMapping';
 import { selectedPaletteColors } from './lib/paletteSelection';
 import { Header } from './components/Header';
+import { ActionSearch } from './components/ActionSearch';
 import { ModeTabs } from './components/ModeTabs';
 import { PreviewActions } from './components/PreviewActions';
 import { useImagePaste, usePreventFileNavigation, useWindowFileDrop } from './hooks/useDropzone';
@@ -1604,10 +1605,24 @@ function App(): React.ReactElement | null {
             <div className="box-border text-inherit font-sans flex flex-col flex-1 min-w-0 max-w-full min-h-0 h-screen w-full">
                 <Header
                     modeTabs={modeTabs}
+                    saveProject={
+                        imageCanvas && !projectBlocked
+                            ? () => saveProject({ elsewhere: true })
+                            : undefined
+                    }
                     project={phone ? undefined : projectMenu}
                     notifications={notifications}
                     docsOpen={workspaceCovered}
                     onBackToApp={backToApp}
+                    actionSearch={
+                        <ActionSearch
+                            hasImage={!!imageSrc}
+                            onShowWorkspace={(next = mode) => {
+                                backToApp();
+                                handleModeChange(next);
+                            }}
+                        />
+                    }
                     onOpenDocs={openDocs}
                     projectFolder={projectFolder}
                     slicer={

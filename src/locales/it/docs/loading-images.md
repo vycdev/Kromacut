@@ -80,6 +80,8 @@ Ridurre pixel diminuisce elaborazione e geometria. Cambiare solo Dimensione pixe
 | Dimensione testo | Font da 6 a 128 pixel, predefinito 24. | Testo maggiore lascia dettagli maggiori alla stessa scala; non è in millimetri. |
 | Carattere | Sans, Serif, Mono o Oxanium, con o senza grassetto. Sans è il carattere standard del dispositivo. | I tratti in grassetto si stampano meglio. Il testo inserito è fatto di pixel, quindi con Annulla e nei progetti salvati resta uguale su ogni dispositivo. |
 
+Ogni selettore di colore mostra anche, in **Recenti**, gli ultimi otto colori usati.
+
 ### Posizionare testo
 
 Seleziona Testo, fai clic e scrivi. Invio aggiunge una riga. Trascina la maniglia superiore per spostare o quella destra per cambiare il ritorno a capo. Dimensione e colore aggiornano la bozza.

@@ -14,6 +14,7 @@
         "hue": "色相",
         "color": "色",
         "alpha": "不透明度",
+        "recent": "最近使った色",
         "saturationBrightness": "彩度{{saturation}}%、明度{{brightness}}%"
     },
     "language": {
@@ -26,6 +27,7 @@
         "backToApp": "アプリに戻る",
         "home": "Kromacut ホーム",
         "backHome": "Kromacut ホームに戻る",
+        "learnMore": "詳しく見る",
         "guides": "ガイド",
         "loading": "Kromacut を読み込み中"
     },
@@ -33,6 +35,9 @@
         "title": "設定",
         "open": "設定を開く",
         "close": "設定を閉じる",
+        "general": "一般",
+        "advanced": "詳細",
+        "about": "このアプリについて",
         "theme": "テーマ",
         "system": "システム",
         "dark": "ダーク",
@@ -63,6 +68,23 @@
         "wasm": "WebAssembly による高速化",
         "wasmDescription": "ディザ除去、減色（「色数を減らす」の「適用」）、「色の整理」を、より高速な WebAssembly カーネルで実行します。結果は同一です。読み込めない場合は通常版で実行します。",
         "wasmEnable": "試験的な WebAssembly による高速化を有効にする"
+    },
+    "yourData": {
+        "title": "保存データ",
+        "size": "このデバイスに{{size}}",
+        "delete": "削除…",
+        "confirmTitle": "Kromacutのデータをすべて削除しますか？",
+        "confirmDescription": "削除後、Kromacutは初期状態で起動します。この操作は元に戻せません。先に他のKromacutタブを閉じてください。",
+        "image": "開いている画像と取り消し履歴",
+        "profiles": "フィラメントプロファイル（{{number}}）",
+        "printProfiles": "印刷プロファイル（{{number}}）",
+        "palettes": "カスタムパレット（{{number}}）",
+        "projectCopies": "ブラウザー内のプロジェクトのコピー（{{number}}）",
+        "settings": "すべての設定と現在のフィラメント",
+        "save": "保存…",
+        "filesStay": "保存または書き出したファイルは残ります。",
+        "confirm": "すべて削除",
+        "deleteFailed": "データを削除できませんでした。他のKromacutタブを閉じて、もう一度お試しください。"
     },
     "diagnostics": {
         "title": "診断",

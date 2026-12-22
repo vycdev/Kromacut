@@ -80,6 +80,8 @@ Reduzir dimensões em píxeis diminui processamento e geometria. Alterar apenas 
 | Tamanho do texto | Fonte de 6 a 128 píxeis, predefinição 24. | Texto maior deixa detalhes maiores à mesma escala física; não é um valor em milímetros. |
 | Tipo de letra | Sans, Serif, Mono ou Oxanium, com ou sem negrito. Sans é o tipo de letra padrão do dispositivo. | Os traços a negrito imprimem-se melhor. O texto colocado são píxeis, por isso, ao anular e em projetos guardados, fica igual em qualquer dispositivo. |
 
+Cada seletor de cor mostra também, em **Recentes**, as últimas oito cores que usou.
+
 ### Colocar texto
 
 Selecione Texto, clique na imagem e escreva. Enter acrescenta uma linha. Arraste a pega acima da caixa para mover ou a da direita para ajustar a mudança de linha. Tamanho e cor atualizam o rascunho.

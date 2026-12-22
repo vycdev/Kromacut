@@ -80,6 +80,8 @@ Weniger Pixel verringern Verarbeitungs- und Geometrieaufwand. Eine Änderung der
 | Textgröße | Schriftgröße von 6 bis 128 Bildpixeln, Standard 24. | Größerer Text erzeugt bei gleichem physischem Maßstab größere Details; dies ist keine Millimeterangabe. |
 | Schriftart | Sans, Serif, Mono oder Oxanium, mit oder ohne Fett. Sans ist die Standardschrift deines Geräts. | Fette Striche werden zuverlässiger gedruckt. Platzierter Text besteht aus Pixeln und sieht deshalb nach Rückgängig und in gespeicherten Projekten auf jedem Gerät gleich aus. |
 
+Jede Farbauswahl zeigt unter **Zuletzt verwendet** auch die letzten acht Farben, die du benutzt hast.
+
 ### Text platzieren
 
 Wähle Text, klicke ins Bild und schreibe. Enter fügt eine Zeile ein. Ziehe den Verschiebegriff über dem Textfeld zum Umpositionieren oder den Griff am rechten Rand zum Anpassen des Zeilenumbruchs. Größe und Farbe aktualisieren den Entwurf.

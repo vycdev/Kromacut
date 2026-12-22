@@ -240,11 +240,32 @@ function LabelWithTip({ htmlFor, label, tip }: { htmlFor: string; label: string;
             </Label>
             {tip && (
                 <span className="-ml-5 inline-flex align-top">
-                    <InfoTip label={t('printing:autoPaintTab.aboutSetting', { setting: label })}>
+                    <InfoTip
+                        label={t('printing:autoPaintTab.aboutSetting', { setting: label })}
+                        guide="calibration-workflows#plan-the-board"
+                    >
                         {tip}
                     </InfoTip>
                 </span>
             )}
+        </div>
+    );
+}
+
+/** One entry of the summary above Create and download 3MF. */
+function MatrixFact({ label, value, tip }: { label: string; value: string; tip?: string }) {
+    const { t } = useTranslation('calibration');
+    return (
+        <div className="min-w-0">
+            <dt className="flex min-h-5 items-center gap-0.5 text-xs text-muted-foreground">
+                {label}
+                {tip && (
+                    <InfoTip label={t('printing:autoPaintTab.aboutSetting', { setting: label })}>
+                        {tip}
+                    </InfoTip>
+                )}
+            </dt>
+            <dd className="text-sm font-medium tabular-nums text-foreground">{value}</dd>
         </div>
     );
 }
@@ -1940,6 +1961,7 @@ export default function StackMatrixCalibrationPanel({
                         label={t('printing:autoPaintTab.aboutSetting', {
                             setting: t('matrix.newStackMatrix'),
                         })}
+                        guide="calibration-workflows#stack-matrix-photograph-known-recipes"
                     >
                         {t('matrix.samplesColorRecipesUpToAThicknessCap')}
                     </InfoTip>
@@ -2169,46 +2191,63 @@ export default function StackMatrixCalibrationPanel({
             </div>
 
             <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
-                <div className="text-xs">
-                    <div className="font-medium text-foreground">
-                        {t('matrix.upToRecipeCellsAdaptiveCoverage', {
-                            value1: estimatedSamples.toLocaleString(i18n.resolvedLanguage),
+                <dl
+                    className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-10"
+                    data-testid="matrix-new-summary"
+                >
+                    <MatrixFact
+                        label={t('matrix.size')}
+                        value={t('matrix.upToValue', {
+                            value: `${[estimatedSize.width, estimatedSize.height]
+                                .map((side) =>
+                                    side.toLocaleString(i18n.resolvedLanguage, {
+                                        maximumFractionDigits: 1,
+                                    })
+                                )
+                                .join(' × ')} mm`,
                         })}
-                    </div>
-                    <div className="mt-0.5 text-muted-foreground">
-                        {t('matrix.upToMmMmLayersFaceUp', {
-                            value1: estimatedSize.width.toFixed(1),
-                            value2: estimatedSize.height.toFixed(1),
-                            value3: layerHeight.toFixed(2),
+                    />
+                    <MatrixFact
+                        label={t('matrix.cells')}
+                        value={t('matrix.upToValue', {
+                            value: estimatedSamples.toLocaleString(i18n.resolvedLanguage),
                         })}
-                    </div>
-                    {thicknessValid && (
-                        <div
-                            className="mt-0.5 text-muted-foreground"
-                            data-testid="matrix-new-height-summary"
-                        >
-                            {t('matrix.mmFoundationMmColorRegionMmTotalPrint2', {
-                                value1: formatMatrixThickness(plannedFoundationHeight),
-                                value2: formatMatrixThickness(plannedColorRegionHeight),
-                                value3: formatMatrixThickness(
-                                    plannedFoundationHeight + plannedColorRegionHeight
-                                ),
-                                value4: stackLayerCount + 1,
-                            })}
-                        </div>
-                    )}
-                    <div className="mt-0.5 text-muted-foreground">
-                        {maximumSwapCycles === undefined
-                            ? t('matrix.noPlannerMaterialChangeLimit')
-                            : t('matrix.budgetPlannedMaterialChanges', {
-                                  value1: maximumSwapCycles,
-                              })}
-                        {t('matrix.actualCountAfterPlanning')}
-                    </div>
-                    <div className="mt-0.5 max-w-2xl text-muted-foreground">
-                        {t('matrix.previousCompletedMeasurementsAreConsideredWhenTheirProfile')}
-                    </div>
-                </div>
+                        tip={t('matrix.previousCompletedMeasurementsAreConsideredWhenTheirProfile')}
+                    />
+                    <MatrixFact
+                        label={t('matrix.height')}
+                        value={
+                            thicknessValid
+                                ? t('matrix.heightValue', {
+                                      height: formatMatrixThickness(
+                                          plannedFoundationHeight + plannedColorRegionHeight
+                                      ),
+                                      count: stackLayerCount + 1,
+                                  })
+                                : '–'
+                        }
+                        tip={
+                            thicknessValid
+                                ? t('matrix.heightTip', {
+                                      foundation: formatMatrixThickness(plannedFoundationHeight),
+                                      color: formatMatrixThickness(plannedColorRegionHeight),
+                                  })
+                                : undefined
+                        }
+                    />
+                    <MatrixFact
+                        label={t('matrix.materialChanges')}
+                        value={
+                            maximumSwapCycles === undefined
+                                ? t('matrix.noLimit')
+                                : t('matrix.upToValue', {
+                                      value: maximumSwapCycles.toLocaleString(
+                                          i18n.resolvedLanguage
+                                      ),
+                                  })
+                        }
+                    />
+                </dl>
                 {renderDownloadButton(
                     handleCreateAndDownload,
                     !canCreate || busy || !effectiveSelectedIds.has(backingId),

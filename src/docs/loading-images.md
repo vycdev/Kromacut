@@ -80,6 +80,8 @@ Reducing pixel dimensions reduces processing and geometry workload. Changing Pix
 | Text size             | Font size from 6 to 128 image pixels, default 24.                                                            | Larger text leaves larger features at a fixed physical scale; this is not a millimeter value.                       |
 | Font                  | Sans, Serif, Mono, or Oxanium, with or without bold. Sans is the standard font of your device.               | Bold strokes print more reliably. Placed text is pixels, so undo and saved projects keep its look on any device.     |
 
+Every color picker also lists the last eight colors you used, under **Recent**.
+
 ### Place text
 
 Select Text, click the image, and type. Enter adds a line. Drag the move handle above the box to reposition it, or its right-edge handle to adjust word wrapping. Size and color update the draft.

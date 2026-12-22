@@ -65,6 +65,8 @@ export const STORAGE_KEYS = {
     playSpeed: 'kromacut.ui.playSpeed.v1',
     /** What a saved picture of the 3D view shows. */
     pictureOptions: 'kromacut.ui.pictureOptions.v1',
+    /** The colors last used in any color picker (`recentColors.ts`). */
+    recentColors: 'kromacut.ui.recentColors.v1',
     theme: 'theme',
 } as const;
 

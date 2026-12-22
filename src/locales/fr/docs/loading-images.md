@@ -80,6 +80,8 @@ Réduire les dimensions en pixels allège les calculs et la géométrie. Modifie
 | Taille du texte | Taille de police de 6 à 128 pixels de l’image, avec 24 par défaut. | Un texte plus grand laisse des détails plus grands à échelle physique constante ; la valeur n’est pas en millimètres. |
 | Police | Sans, Serif, Mono ou Oxanium, avec ou sans gras. Sans est la police standard de votre appareil. | Les traits gras s’impriment mieux. Le texte placé est fait de pixels : après une annulation ou dans un projet enregistré, il garde son aspect sur tout appareil. |
 
+Chaque sélecteur de couleur affiche aussi, sous **Récentes**, les huit dernières couleurs que vous avez utilisées.
+
 ### Placer du texte
 
 Sélectionnez Texte, cliquez sur l’image et saisissez votre texte. Entrée ajoute une ligne. Faites glisser la poignée au-dessus du cadre pour le déplacer, ou celle du bord droit pour régler le retour à la ligne. La taille et la couleur mettent à jour le brouillon.

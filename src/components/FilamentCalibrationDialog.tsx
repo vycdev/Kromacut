@@ -900,7 +900,7 @@ export function FilamentCalibrationDialog({
 
     const renderSelect = () => (
         <>
-            <AlertDialogHeader className="flex-row items-center gap-1.5 space-y-0 text-left">
+            <AlertDialogHeader className="flex-row flex-wrap items-center gap-x-1.5 gap-y-2 space-y-0 text-left">
                 <AlertDialogTitle className="flex items-center gap-2">
                     <FlaskConical className="h-5 w-5 shrink-0 text-primary" />
                     {t('hd.calibrateFilaments')}
@@ -909,22 +909,23 @@ export function FilamentCalibrationDialog({
                     label={t('printing:autoPaintTab.aboutSetting', {
                         setting: t('hd.calibrateFilaments'),
                     })}
+                    guide="calibration-workflows#hiding-distance-read-a-wedge"
                 >
                     {t('hd.pickTheFilamentsToCalibrateYouLlPrint')}
                 </InfoTip>
-            </AlertDialogHeader>
-            <div className="space-y-4">
                 <button
                     type="button"
                     onClick={() => {
                         handleClose();
                         openDocsAt('calibration-theory');
                     }}
-                    className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline sm:ml-auto"
                 >
                     <BookOpen className="h-4 w-4" />
                     {t('hd.howCalibrationWorks')}
                 </button>
+            </AlertDialogHeader>
+            <div className="space-y-4">
                 {filaments.length > 0 && (
                     <button
                         type="button"
@@ -958,7 +959,7 @@ export function FilamentCalibrationDialog({
                         </span>
                     </button>
                 )}
-                <div className="max-h-[22rem] space-y-2 overflow-y-auto pr-1">
+                <div className="grid max-h-[22rem] gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
                     {filaments.map((filament) => {
                         const selected = selectedIds.has(filament.id);
                         const isCalibrated = !!activeFrontlitCalibration(filament);
@@ -970,7 +971,7 @@ export function FilamentCalibrationDialog({
                                 aria-pressed={selected}
                                 title={filament.color}
                                 className={cn(
-                                    'flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors',
+                                    'flex w-full min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors',
                                     selected
                                         ? 'border-primary/60 bg-primary/5'
                                         : 'border-border/60 bg-card hover:border-border'
@@ -1685,20 +1686,20 @@ export function FilamentCalibrationDialog({
     const activeSurface =
         surfaces.find((surface) => surface.value === calibrationSurface) ?? surfaces[0];
 
-    const renderEmbeddedSurface = (
-        icon: React.ReactNode,
-        title: string,
-        panel: React.ReactNode
-    ) => (
+    const surfaceTitle = (icon: React.ReactNode, title: string) => (
+        <AlertDialogTitle className="flex items-center gap-2">
+            {icon}
+            {title}
+        </AlertDialogTitle>
+    );
+
+    const renderEmbeddedSurface = (panel: React.ReactNode) => (
         <>
-            <AlertDialogHeader>
-                <AlertDialogTitle className="flex items-center gap-2">
-                    {icon}
-                    {title}
-                </AlertDialogTitle>
-            </AlertDialogHeader>
             {panel}
-            <AlertDialogFooter>
+            {/* The Stack Matrix has only the ✕, except on phones, where it scrolls out of view. */}
+            <AlertDialogFooter
+                className={calibrationSurface === 'stack-matrix' ? 'sm:hidden' : undefined}
+            >
                 <Button variant="outline" onClick={handleClose}>
                     {t('hd.close')}
                 </Button>
@@ -1772,9 +1773,11 @@ export function FilamentCalibrationDialog({
                 </p>
                 {calibrationSurface === 'palette-proof' ? (
                     renderEmbeddedSurface(
-                        <Palette className="h-5 w-5 text-primary" />,
-                        t('hd.paletteProof'),
                         <PaletteProofPanel
+                            title={surfaceTitle(
+                                <Palette className="h-5 w-5 text-primary" />,
+                                t('hd.paletteProof')
+                            )}
                             snapshot={paletteProofSnapshot}
                             imageCanvas={paletteProofImageCanvas}
                             profile={paletteProofProfile}
@@ -1785,16 +1788,22 @@ export function FilamentCalibrationDialog({
                     )
                 ) : calibrationSurface === 'stack-matrix' ? (
                     renderEmbeddedSurface(
-                        <Grid3X3 className="h-5 w-5 text-primary" />,
-                        t('hd.stackMatrix'),
-                        <StackMatrixCalibrationPanel
-                            filaments={filaments}
-                            layerHeight={printLayerHeight}
-                            firstLayerHeight={firstLayerHeight}
-                            profile={paletteProofProfile}
-                            profileManager={profileManager}
-                            heads={heads}
-                        />
+                        <>
+                            <AlertDialogHeader>
+                                {surfaceTitle(
+                                    <Grid3X3 className="h-5 w-5 text-primary" />,
+                                    t('hd.stackMatrix')
+                                )}
+                            </AlertDialogHeader>
+                            <StackMatrixCalibrationPanel
+                                filaments={filaments}
+                                layerHeight={printLayerHeight}
+                                firstLayerHeight={firstLayerHeight}
+                                profile={paletteProofProfile}
+                                profileManager={profileManager}
+                                heads={heads}
+                            />
+                        </>
                     )
                 ) : (
                     <>

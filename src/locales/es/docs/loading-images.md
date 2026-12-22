@@ -80,6 +80,8 @@ Reducir dimensiones en píxeles disminuye el procesamiento y la geometría. Camb
 | Tamaño de texto | Tamaño de fuente de 6 a 128 píxeles, con 24 por defecto. | Un texto mayor deja detalles mayores a una escala física fija; no es un valor en milímetros. |
 | Fuente | Sans, Serif, Mono u Oxanium, con o sin negrita. Sans es la fuente estándar de tu dispositivo. | Los trazos en negrita se imprimen mejor. El texto colocado son píxeles, así que al deshacer y en los proyectos guardados se ve igual en cualquier dispositivo. |
 
+Cada selector de color muestra también, en **Recientes**, los últimos ocho colores que has usado.
+
 ### Colocar texto
 
 Selecciona Texto, haz clic en la imagen y escribe. Intro añade una línea. Arrastra el control superior del cuadro para moverlo o el del borde derecho para ajustar el salto de línea. El tamaño y color actualizan el borrador.

@@ -18,6 +18,8 @@ Esta página reúne controlos que afetam toda a aplicação ou passam despercebi
 | Guias | Abre estes guias. **Voltar à aplicação** regressa ao seu trabalho. |
 | Definições | Abre o diálogo com idioma, tema, recursos e atualizações. |
 
+Em ecrãs maiores, as definições mostram as secções à esquerda: **Geral**, **Avançadas**, **Acerca** e, na aplicação de computador, **Atualizações**. No telemóvel, tudo aparece numa só página.
+
 O tema oferece **Sistema**, **Escuro** e **Claro**. **Sistema** segue a preferência do sistema operativo ou navegador e atualiza quando muda. A escolha fica guardada para outras sessões.
 
 O seletor **Idioma** altera interface, documentação, diagramas e páginas públicas. Escolha **Idioma do sistema** para seguir um idioma suportado do navegador/sistema ou selecione inglês, francês, alemão, italiano, romeno, espanhol, japonês, chinês simplificado, hindi, português europeu, ucraniano ou bengali. A escolha é local e não altera imagens, perfis, definições de impressão nem geometria. Traduções e tipos de letra estão incluídos na aplicação de ambiente de trabalho; nenhum serviço de tradução em linha recebe o trabalho.
@@ -41,6 +43,8 @@ Use **Imagem 2D** e **Modelo 3D** para alternar entre a preparação da imagem e
 Pode arrastar o separador vertical entre controlos e vista. Alargue o painel esquerdo para definições detalhadas ou a vista para examinar imagem/modelo.
 
 A documentação usa ligações partilháveis `/docs/...`. Abri-las leva diretamente ao guia correspondente.
+
+Prima **Ctrl+K** (**Cmd+K** no macOS), ou a lupa no cabeçalho, para procurar pelo nome qualquer ferramenta, vista, cartão, definição ou guia. As setas escolhem um resultado e **Enter** abre-o. Uma definição é mostrada, nunca alterada.
 
 Em ecrãs pequenos, expanda **Conteúdo** para escolher guia ou **Nesta página** para uma secção. Ambos fecham após seleção para deixar espaço de leitura. Abra ilustrações em tamanho completo clicando ou focando a ligação e premindo Enter.
 
@@ -67,6 +71,8 @@ Use Repor em **Definições de impressão 3D** para voltar aos valores predefini
 As definições são locais ao navegador/site ou aplicação atual. Não são cópia da imagem nem projeto completo; outros navegadores e a aplicação não têm de as partilhar. Exporte paletas e perfis importantes antes de limpar dados. Carregar um perfil restaura filamentos e evidências, não imagem nem malha pronta.
 
 Os perfis de filamento, com os dados de calibração e de aparência, são guardados no armazenamento IndexedDB do navegador, muito maior do que os poucos megabytes do armazenamento normal do site. Os perfis guardados por versões anteriores passam para lá automaticamente, sem alterações, na primeira abertura desta versão. Se o IndexedDB não estiver disponível, como em algumas janelas privadas, os perfis ficam no armazenamento normal do site, onde conjuntos de calibração muito grandes podem não ser guardados. A cópia de recuperação da imagem de trabalho também fica no IndexedDB; consulte [Anular, transferir e limpar](loading-images#undo-download-and-clear).
+
+**Os seus dados**, nas definições, mostra aproximadamente quanto o Kromacut guarda neste navegador ou na aplicação de computador. **Eliminar…** remove tudo: a imagem aberta com os passos de anular, os perfis de filamentos com a calibração, as paletas personalizadas, os perfis de impressão, as cópias de projetos do navegador, os filamentos atuais e todas as definições. Antes, pode guardar o projeto, todos os perfis e as paletas em ficheiros e importá-los mais tarde. Feche os outros separadores do Kromacut antes de eliminar, porque um separador aberto pode voltar a guardar o seu trabalho. Os ficheiros guardados ou exportados mantêm-se, tal como a escolha do slicer e os ficheiros de diagnóstico da aplicação de computador.
 
 ## Estado guardado de pintura automática
 

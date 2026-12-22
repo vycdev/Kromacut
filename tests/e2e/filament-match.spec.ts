@@ -102,7 +102,7 @@ test('@smoke Suggest the closest filaments, preview one live, apply it, undo, an
     const info = panel.getByRole('button', { name: 'Closest filaments', exact: true });
     await info.press('Enter');
     const tip = page.getByRole('dialog', { name: 'Closest filaments' });
-    await expect(tip).toHaveText(note);
+    await expect(tip).toContainText(note);
     await page.keyboard.press('Escape');
     await expect(tip).toBeHidden();
     await expect(panel).toBeVisible();

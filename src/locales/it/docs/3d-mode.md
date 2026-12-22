@@ -118,7 +118,7 @@ Mesh levigata funziona anche con [Pittura piatta](flat-paint). Entrambi gli orie
 
 La pittura automatica accetta colori reali dei filamenti e **Distanza di copertura (HD)**, prevede le miscele e associa i colori dell’immagine ad altezze stampabili. Leggi [Controlli della pittura automatica](auto-paint) per tutti i controlli di filamenti, corrispondenza, dettagli e affidabilità.
 
-La scheda raggruppa le impostazioni in **Filamenti**, **Dimensioni**, **Corrispondenza colori**, **Metodo di stampa** e **Ottimizzatore**. **Strato di base** e **Materiale nascosto** si trovano insieme sopra **Ottimizzatore**. Passa il puntatore sull’ⓘ accanto a un’impostazione o toccalo per una breve spiegazione.
+La scheda raggruppa le impostazioni in **Filamenti**, **Dimensioni**, **Corrispondenza colori**, **Metodo di stampa** e **Ottimizzatore**. **Strato di base** e **Materiale nascosto** si trovano insieme sopra **Ottimizzatore**. Passa il puntatore sull’ⓘ accanto a un’impostazione o toccalo per una breve spiegazione. Al suo interno, **Scopri di più** apre la sezione corrispondente della guida.
 
 ## Calibrare la distanza di copertura del filamento
 

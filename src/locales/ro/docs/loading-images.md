@@ -80,6 +80,8 @@ Reducerea dimensiunilor în pixeli reduce volumul de procesare și geometrie. Sc
 | Dimensiunea textului | Mărimea fontului de la 6 la 128 de pixeli ai imaginii, implicit 24. | Textul mai mare produce elemente mai mari la aceeași scară fizică; valoarea nu este în milimetri. |
 | Font | Sans, Serif, Mono sau Oxanium, cu sau fără aldin. Sans este fontul standard al dispozitivului. | Liniile aldine se tipăresc mai sigur. Textul plasat este format din pixeli, deci arată la fel pe orice dispozitiv după anulare și în proiectele salvate. |
 
+Fiecare selector de culoare arată și ultimele opt culori folosite, la **Recente**.
+
 ### Plasează textul
 
 Selectează Text, apasă pe imagine și scrie. Enter adaugă un rând. Trage mânerul de deplasare de deasupra casetei pentru repoziționare sau mânerul din dreapta pentru ajustarea încadrării cuvintelor. Dimensiunea și culoarea actualizează ciorna.

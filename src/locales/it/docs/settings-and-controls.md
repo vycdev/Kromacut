@@ -18,6 +18,8 @@ Questa pagina raccoglie controlli globali o facili da trascurare.
 | Guide | Apre queste guide. **Torna all’app** ti riporta al tuo lavoro. |
 | Impostazioni | Apre il dialogo con lingua, tema, risorse e aggiornamenti. |
 
+Sugli schermi più grandi le impostazioni mostrano le sezioni a sinistra: **Generali**, **Avanzate**, **Informazioni** e, nell’app desktop, **Aggiornamenti**. Sui telefoni tutto è in un’unica pagina.
+
 Il tema offre **Sistema**, **Scuro** e **Chiaro**. Sistema segue le preferenze cromatiche del sistema operativo o browser e ne segue i cambi. La scelta viene salvata.
 
 **Lingua** cambia interfaccia, documentazione, diagrammi e pagine pubbliche. Scegli **Lingua di sistema** per seguire una lingua supportata o seleziona inglese, francese, tedesco, italiano, romeno, spagnolo, giapponese, cinese semplificato, hindi, portoghese europeo, ucraino o bengalese. La scelta è locale e non cambia immagini, profili, stampa o geometria. Traduzioni e font sono inclusi nell’app desktop; nessun servizio online riceve il lavoro.
@@ -41,6 +43,8 @@ Usa **Immagine 2D** e **Modello 3D** per passare dalla preparazione dell’immag
 Il separatore verticale è trascinabile. Allarga il pannello sinistro per dettagli o l’anteprima per l’ispezione.
 
 La documentazione usa collegamenti condivisibili `/docs/...`, che aprono direttamente la guida corrispondente.
+
+Premi **Ctrl+K** (**Cmd+K** su macOS), o la lente nell’intestazione, per cercare per nome qualsiasi strumento, vista, scheda, impostazione o guida. Le frecce scelgono un risultato e **Invio** lo apre. Un’impostazione viene mostrata, mai modificata.
 
 Su schermi piccoli espandi **Contenuti** per scegliere guida o **In questa pagina** per una sezione. Entrambi si chiudono dopo la scelta per lasciare spazio. Apri illustrazioni intere con clic o mettendo a fuoco il collegamento e premendo Invio.
 
@@ -67,6 +71,8 @@ Usa ripristino nelle **Impostazioni stampa 3D** per i valori predefiniti, inclus
 Le impostazioni sono locali al browser/sito o all’app. Non sono backup dell’immagine o progetto completo e ambienti diversi non necessariamente le condividono. Esporta tavolozze e profili importanti prima di cancellare dati. Un profilo ripristina filamenti ed evidenze, non immagine o mesh pronta.
 
 I profili filamento, con i dati di calibrazione e di aspetto, sono conservati nello spazio IndexedDB del browser, molto più ampio dei pochi megabyte dello spazio ordinario del sito. I profili salvati da versioni precedenti vi vengono spostati automaticamente, senza modifiche, alla prima apertura di questa versione. Se IndexedDB non è disponibile, come in alcune finestre private, i profili restano nello spazio ordinario del sito, dove set di calibrazione molto grandi potrebbero non essere salvati. Anche la copia di recupero dell’immagine di lavoro è in IndexedDB; vedi [Annullare, scaricare e svuotare](loading-images#undo-download-and-clear).
+
+**I tuoi dati**, nelle impostazioni, mostra all’incirca quanto Kromacut salva in questo browser o nell’app desktop. **Elimina…** rimuove tutto: l’immagine aperta con i passaggi annullabili, i profili filamenti con la calibrazione, le tavolozze personalizzate, i profili di stampa, le copie dei progetti nel browser, i filamenti attuali e tutte le impostazioni. Prima puoi salvare progetto, tutti i profili e tavolozze in file e importarli in seguito. Chiudi le altre schede di Kromacut prima di eliminare, perché una scheda aperta può salvare di nuovo il suo lavoro. I file salvati o esportati restano, come la scelta dello slicer e i file di diagnostica dell’app desktop.
 
 ## Stato salvato della pittura automatica
 

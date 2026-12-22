@@ -39,11 +39,13 @@ test('desktop release notes switch languages without refetching or replacing the
     await page.goto('/app');
     await expect(page.getByText(feed.release_notes, { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Open settings' }).click();
+    await page.getByTestId('settings-section-updates').click();
     await page.getByRole('button', { name: 'Check', exact: true }).click();
     await expect(page.getByText(feed.release_notes, { exact: true })).toHaveCount(2);
     const updateChecks = async () =>
         (await fakeDesktopCalls(page)).filter((command) => command === 'check_for_updates').length;
     const calls = await updateChecks();
+    await page.getByTestId('settings-section-general').click();
     await selectLanguage(page, 'fr');
     const notes = page.getByText(feed.release_notes_localized.fr, { exact: true });
     await expect(notes).toHaveCount(2);

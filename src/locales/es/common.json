@@ -14,6 +14,7 @@
     "hue": "Matiz",
     "color": "Color",
     "alpha": "Opacidad",
+    "recent": "Recientes",
     "saturationBrightness": "Saturación {{saturation}} %, brillo {{brightness}} %"
   },
   "language": {
@@ -26,6 +27,7 @@
     "backToApp": "Volver a la aplicación",
     "home": "Inicio de Kromacut",
     "backHome": "Volver al inicio de Kromacut",
+    "learnMore": "Más información",
     "guides": "Guías",
     "loading": "Cargando Kromacut"
   },
@@ -33,6 +35,9 @@
     "title": "Ajustes",
     "open": "Abrir ajustes",
     "close": "Cerrar ajustes",
+    "general": "General",
+    "advanced": "Avanzado",
+    "about": "Acerca de",
     "theme": "Tema",
     "system": "Sistema",
     "dark": "Oscuro",
@@ -63,6 +68,23 @@
     "wasm": "Aceleración WebAssembly",
     "wasmDescription": "Ejecuta «Eliminar tramado», la reducción de colores (Aplicar en «Reducir colores») y «Limpiar colores» con núcleos WebAssembly más rápidos. Los resultados son idénticos; si no se pueden cargar, se usa la versión estándar.",
     "wasmEnable": "Activar la aceleración WebAssembly experimental"
+  },
+  "yourData": {
+    "title": "Tus datos",
+    "size": "{{size}} en este dispositivo",
+    "delete": "Eliminar…",
+    "confirmTitle": "¿Eliminar todos los datos de Kromacut?",
+    "confirmDescription": "Kromacut volverá a empezar como nuevo. No se puede deshacer. Cierra antes las demás pestañas de Kromacut.",
+    "image": "Imagen abierta y sus pasos de deshacer",
+    "profiles": "Perfiles de filamentos ({{number}})",
+    "printProfiles": "Perfiles de impresión ({{number}})",
+    "palettes": "Paletas personalizadas ({{number}})",
+    "projectCopies": "Copias de proyectos en el navegador ({{number}})",
+    "settings": "Todos los ajustes y los filamentos actuales",
+    "save": "Guardar…",
+    "filesStay": "Los archivos guardados o exportados se conservan.",
+    "confirm": "Eliminar todo",
+    "deleteFailed": "No se pudieron eliminar los datos. Cierra las demás pestañas de Kromacut e inténtalo de nuevo."
   },
   "diagnostics": {
     "title": "Diagnóstico",

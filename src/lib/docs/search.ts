@@ -72,7 +72,7 @@ export function docSections(doc: DocRecord): DocSection[] {
  * Lowercase without accents, so "farbe" finds "Färben" and "couleur" finds any case. `offsets`
  * maps each character back to the source, as folding can change the length.
  */
-function fold(source: string): { text: string; offsets: number[] } {
+export function fold(source: string): { text: string; offsets: number[] } {
     let text = '';
     const offsets: number[] = [];
     let index = 0;

@@ -371,7 +371,10 @@ export default function PrintSettingsCard({ modelSizeEstimate, onReset }: PrintS
                         >
                             {t('printSettingsCard.smoothMeshing')}
                         </label>
-                        <InfoTip label={t('printSettingsCard.aboutSmoothMeshing')}>
+                        <InfoTip
+                            label={t('printSettingsCard.aboutSmoothMeshing')}
+                            guide="3d-mode#smooth-meshing"
+                        >
                             {t('printSettingsCard.smoothingHelp')}
                         </InfoTip>
                     </div>

@@ -782,6 +782,13 @@
         "contribute": "貢献する",
         "close": "閉じる"
     },
+    "actionSearch": {
+        "title": "操作を検索",
+        "empty": "一致なし",
+        "needsImage": "画像が必要です",
+        "view": "表示",
+        "goTo": "移動先"
+    },
     "toolsCard": {
         "title": "ツール",
         "open": "開く",

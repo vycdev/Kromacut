@@ -798,6 +798,13 @@
     "contribute": "Contribuir",
     "close": "Cerrar"
   },
+  "actionSearch": {
+    "title": "Buscar acciones",
+    "empty": "Sin resultados",
+    "needsImage": "Necesita una imagen",
+    "view": "Vista",
+    "goTo": "Ir a"
+  },
   "toolsCard": {
     "title": "Herramientas",
     "open": "Abrir",

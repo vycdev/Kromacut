@@ -1441,7 +1441,11 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                                     !touchUpColorRelevant && '@min-[28rem]:hidden'
                                 )}
                             >
-                                <InfoTip key={touchUpTool} label={touchUpHints[touchUpTool]}>
+                                <InfoTip
+                                    key={touchUpTool}
+                                    label={touchUpHints[touchUpTool]}
+                                    guide="loading-images#touch-up-pixels"
+                                >
                                     {touchUpHints[touchUpTool]}
                                 </InfoTip>
                             </span>
