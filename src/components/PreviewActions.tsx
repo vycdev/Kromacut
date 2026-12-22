@@ -1119,16 +1119,13 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                         <span
                             className={cn(
                                 'hidden text-xs text-muted-foreground',
-                                touchUpColorRelevant ? '@min-[48rem]:inline' : '@min-[28rem]:inline'
+                                !touchUpColorRelevant && '@min-[28rem]:inline'
                             )}
                         >
                             {touchUpHints[touchUpTool]}
                         </span>
                         <span
-                            className={cn(
-                                'flex',
-                                touchUpColorRelevant ? '@min-[48rem]:hidden' : '@min-[28rem]:hidden'
-                            )}
+                            className={cn('flex', !touchUpColorRelevant && '@min-[28rem]:hidden')}
                         >
                             <InfoTip key={touchUpTool} label={touchUpHints[touchUpTool]}>
                                 {touchUpHints[touchUpTool]}
