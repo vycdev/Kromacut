@@ -265,9 +265,7 @@ for (const bits of [8, 16]) {
                 await page
                     .getByTestId('image-file-input')
                     .setInputFiles({ name: `opaque-${count}.png`, mimeType: 'image/png', buffer });
-                await expect(
-                    page.getByText('Current', { exact: true }).locator('..')
-                ).toContainText('32 × 32');
+                await expect(currentSize(page)).toContainText('32 × 32');
                 await expect
                     .poll(() => decodes(page))
                     .toMatchObject({
@@ -397,9 +395,7 @@ for (const fallback of [false, true]) {
             mimeType: 'image/png',
             buffer: profiledPixels,
         });
-        await expect(page.getByText('Current', { exact: true }).locator('..')).toContainText(
-            '4 × 1'
-        );
+        await expect(currentSize(page)).toContainText('4 × 1');
         await expect(page.getByTestId('quantize-apply')).toBeEnabled();
         await expectImage();
         await expect
