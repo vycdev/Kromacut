@@ -71,6 +71,7 @@ Weniger Pixel verringern Verarbeitungs- und Geometrieaufwand. Eine Änderung der
 | Farbe aus Bild aufnehmen | Nimmt einen nichttransparenten Quellpixel auf und wechselt zum Pinsel. | Verwendet eine Farbe des zugrunde liegenden Bildes, keinen noch nicht übernommenen Anpassungseffekt. |
 | Werkzeugfarbe | Aus Bildfarben wählen, Farbwähler verwenden oder einen sechsstelligen Hex-Wert eingeben. Das Schließen des Popovers übernimmt die Auswahl. Die häufigsten Bildfarben stehen daneben zur Schnellauswahl. | Legt die undurchsichtige Farbe für Pinsel, Füllen oder Text fest. |
 | Textgröße | Schriftgröße von 6 bis 128 Bildpixeln, Standard 24. | Größerer Text erzeugt bei gleichem physischem Maßstab größere Details; dies ist keine Millimeterangabe. |
+| Schriftart | Sans, Serif, Mono oder Oxanium, mit oder ohne Fett. Sans ist die Standardschrift deines Geräts. | Fette Striche werden zuverlässiger gedruckt. Platzierter Text besteht aus Pixeln und sieht deshalb nach Rückgängig und in gespeicherten Projekten auf jedem Gerät gleich aus. |
 
 ### Text platzieren
 

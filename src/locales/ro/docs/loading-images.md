@@ -71,6 +71,7 @@ Reducerea dimensiunilor în pixeli reduce volumul de procesare și geometrie. Sc
 | Alege culoarea din imagine | Preia un pixel sursă netransparent și trece la Pensulă. | Refolosește o culoare din imaginea de bază, nu un efect de ajustare neaplicat. |
 | Culoarea instrumentului | Alege din Culorile imaginii, folosește selectorul sau introdu un cod hexazecimal de șase cifre. Închiderea ferestrei confirmă selecția. Cele mai folosite culori ale imaginii sunt alături, pentru alegere rapidă. | Stabilește culoarea opacă pentru Pensulă, Umplere sau Text. |
 | Dimensiunea textului | Mărimea fontului de la 6 la 128 de pixeli ai imaginii, implicit 24. | Textul mai mare produce elemente mai mari la aceeași scară fizică; valoarea nu este în milimetri. |
+| Font | Sans, Serif, Mono sau Oxanium, cu sau fără aldin. Sans este fontul standard al dispozitivului. | Liniile aldine se tipăresc mai sigur. Textul plasat este format din pixeli, deci arată la fel pe orice dispozitiv după anulare și în proiectele salvate. |
 
 ### Plasează textul
 

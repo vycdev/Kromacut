@@ -10,12 +10,14 @@ import { cn } from '@/lib/utils';
 import { TOOL_KEYS } from '../hooks/useCanvasShortcuts';
 import { ariaCommandKey, ariaRedoKeys } from '../lib/shortcutKeys';
 import { BRUSH_SIZE, FILL_TOLERANCE, TEXT_SIZE } from '../lib/touchup';
+import type { TextStyle } from '../lib/textFonts';
 import type { CropShape } from '../lib/cropBox';
 import type { HistoryRow } from '../lib/historyTimeline';
 import type { ImageTurn } from '../lib/turnImage';
 import { CropToolOptions } from './CropToolOptions';
 import { TurnImageMenu } from './TurnImageMenu';
 import { HistoryMenu } from './HistoryMenu';
+import { TextStyleOptions } from './TextStyleOptions';
 import { ToolColorChips } from './ToolColorChips';
 import type { PreviewColorMode, PreviewRenderMode, ShapeEdgeTool, TouchUpTool } from '@/types';
 import {
@@ -132,6 +134,8 @@ interface PreviewActionsProps {
     onTouchUpFillToleranceChange?: (tolerance: number) => void;
     touchUpTextSize?: number;
     onTouchUpTextSizeChange?: (size: number) => void;
+    touchUpTextStyle?: TextStyle;
+    onTouchUpTextStyleChange?: (style: TextStyle) => void;
     /** Current image palette for palette-aware color selection */
     paletteColors?: string[];
     /** The image's opaque colors, most used first. */
@@ -541,6 +545,8 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     onTouchUpFillToleranceChange,
     touchUpTextSize = 24,
     onTouchUpTextSizeChange,
+    touchUpTextStyle,
+    onTouchUpTextStyleChange,
     paletteColors = [],
     mostUsedColors = [],
     shapeEdgeTool = null,
@@ -1159,6 +1165,12 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                                 max={TEXT_SIZE.max}
                                 ariaLabel={t('previewActions.textSize')}
                                 onChange={onTouchUpTextSizeChange}
+                            />
+                        )}
+                        {touchUpTool === 'text' && touchUpTextStyle && onTouchUpTextStyleChange && (
+                            <TextStyleOptions
+                                value={touchUpTextStyle}
+                                onChange={onTouchUpTextStyleChange}
                             />
                         )}
                         <span
