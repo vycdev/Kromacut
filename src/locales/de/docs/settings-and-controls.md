@@ -54,7 +54,7 @@ In 2D funktionieren auch einzelne Tasten: **B** für Pinsel, **E** für Radierer
 
 ## Experimentelle WebAssembly-Beschleunigung
 
-Der Schalter **WebAssembly-Beschleunigung** in den Einstellungen führt **Raster glätten** und die Farbreduktion hinter **Anwenden** unter **Farben reduzieren** mit schnelleren WebAssembly-Versionen derselben Schritte aus. Die Farbreduktion gewinnt bei großen Fotos am meisten. Der Schalter ist standardmäßig aus. Das Ergebnis ist Pixel für Pixel identisch, du kannst ihn also jederzeit ein- oder ausschalten. Lässt sich die WebAssembly-Version nicht laden oder ausführen, übernimmt die Standardversion und der Schritt wird trotzdem fertig. Andere Werkzeuge sind noch nicht betroffen.
+Der Schalter **WebAssembly-Beschleunigung** in den Einstellungen führt **Raster glätten** und die Farbreduktion hinter **Anwenden** unter **Farben reduzieren** mit schnelleren WebAssembly-Versionen derselben Schritte aus. Bei Bildern ab etwa 512 × 512 Pixeln gilt das auch für **Kanten bereinigen** und **Kleine Farben zusammenführen**. Die Farbreduktion gewinnt bei großen Fotos am meisten. Der Schalter ist standardmäßig aus. Das Ergebnis ist Pixel für Pixel identisch, du kannst ihn also jederzeit ein- oder ausschalten. Lässt sich die WebAssembly-Version nicht laden oder ausführen, übernimmt die Standardversion und der Schritt wird trotzdem fertig. Andere Werkzeuge sind noch nicht betroffen.
 
 ## Gespeicherte Druckeinstellungen
 
