@@ -1176,6 +1176,11 @@ export default function ThreeDControls({
             {instructionAvailable ? (
                 <PrintInstructions
                     swapPlan={swapPlan}
+                    filaments={
+                        instructionPaintMode === 'autopaint'
+                            ? instructionSettings.filaments
+                            : undefined
+                    }
                     multiHeadPlan={multiHeadPlan}
                     multiHeadMode={instructionMultiHeadMode}
                     layerHeight={instructionLayerHeight}

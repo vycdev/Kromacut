@@ -3,7 +3,10 @@ import { isTauri } from '@tauri-apps/api/core';
 import { Check, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { NamedColor } from '@/components/NamedColor';
 import type { DownloadSteps } from '@/lib/downloadSteps';
+import { filamentNameForColor } from '@/lib/filamentNames';
+import type { Filament } from '@/types';
 
 /** More layers than this read better as a count. */
 const MAX_LISTED_LAYERS = 6;
@@ -11,6 +14,8 @@ const MAX_LISTED_LAYERS = 6;
 export interface DownloadNoteContent {
     fileName: string;
     steps: DownloadSteps;
+    /** The built model's Auto-paint filaments, for the start color's name. */
+    filaments?: readonly Filament[];
 }
 
 /** Shown after a 3MF download: what to do with the file. */
@@ -34,7 +39,7 @@ export function DownloadNote({
 }
 
 function NoteCard({
-    note: { fileName, steps },
+    note: { fileName, steps, filaments },
     onClose,
     onShowInstructions,
 }: {
@@ -86,8 +91,10 @@ function NoteCard({
                             <Trans
                                 ns="printing"
                                 i18nKey="downloadSteps.start"
-                                values={{ color: steps.startColor }}
-                                components={{ color: strong }}
+                                values={{
+                                    color: filamentNameForColor(steps.startColor, filaments),
+                                }}
+                                components={{ color: <NamedColor hex={steps.startColor} /> }}
                             />
                             <span
                                 aria-hidden
