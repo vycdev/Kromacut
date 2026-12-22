@@ -35,7 +35,7 @@ import {
     type ModelBuildStep,
     type ModelLayerBuildMetrics,
 } from '../lib/modelBuild';
-import { modelPartMesh } from '../lib/modelPartMesh';
+import { modelFilamentCount, modelPartMesh } from '../lib/modelPartMesh';
 import {
     MeshWorkerUnavailableError,
     type MeshBuildClient,
@@ -94,6 +94,13 @@ import { nextAnimationFrame } from '@/lib/yield';
 import { Button } from '@/components/ui/button';
 import { segmentClass } from '@/components/ui/segmented';
 
+/** What the model on screen is made of. */
+export interface ModelTotals {
+    /** Printed layers, as the layer preview counts them. */
+    layers: number;
+    filaments: number;
+}
+
 /** What the parent's toolbar can ask of the 3D view. */
 export interface ThreeDViewHandle {
     /** The model as it is on screen, without the controls; null when nothing can be drawn. */
@@ -146,6 +153,8 @@ interface ThreeDViewProps {
     topRightAccessory?: ReactNode;
     /** Reports whether a finished model is on screen, so the parent can offer its download. */
     onModelReadyChange?: (ready: boolean) => void;
+    /** Reports the finished model's totals, or null while there is none. */
+    onModelTotalsChange?: (totals: ModelTotals | null) => void;
     /** Filler filament for hidden Auto-paint material (#275). */
     filler?: FillerModel;
     /** Reports what the built filler does, or null when the build has none. */
@@ -447,6 +456,7 @@ export default function ThreeDView({
     topLeftAccessory,
     topRightAccessory,
     onModelReadyChange,
+    onModelTotalsChange,
     filler,
     onFillerSummary,
     handleRef,
@@ -737,6 +747,15 @@ export default function ThreeDView({
     const layerCount = flatPreviewHeights.length - 1;
     const topLayer = flatPreviewIndex(previewHeight ?? maxModelHeight);
     const bottomLayer = flatPreviewIndex(previewMinHeight) + 1;
+
+    useEffect(() => {
+        const model = modelGroupRef.current;
+        onModelTotalsChange?.(
+            modelReady && model
+                ? { layers: layerCount, filaments: modelFilamentCount(model) }
+                : null
+        );
+    }, [onModelTotalsChange, modelReady, layerCount, modelGroupRef]);
 
     // Play raises the top cutoff one printed layer at a time, as the printer would.
     const [playingLayers, setPlayingLayers] = useState(false);

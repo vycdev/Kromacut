@@ -27,7 +27,7 @@ Se aparecer um **Aviso de desempenho**, a geração pode ser lenta por tamanho d
 
 Clique em **Gerar modelo 3D** sempre que quiser que a vista e a geometria exportada reflitam as definições atuais.
 
-Durante a geração aparecem etapas como leitura de camadas de cor, mapeamento de cores ou construção de camadas. A exportação volta a ser útil quando desaparece a sobreposição e o modelo atualizado está pronto.
+Durante a geração aparecem etapas como leitura de camadas de cor, mapeamento de cores ou construção de camadas. A exportação volta a ser útil quando desaparece a sobreposição e o modelo atualizado está pronto. A linha por baixo de **Transferir 3MF** resume as camadas, as trocas e os filamentos do modelo.
 
 Calcular um novo empilhamento não é gerar uma nova malha. A exportação usa o último modelo gerado, e as instruções continuam ligadas a ele. Depois de editar imagem, mudar perfil, guardar calibração ou alterar impressão, aguarde o cálculo e regenere antes de exportar. A vista anterior pode permanecer enquanto novas definições são calculadas ou rejeitadas; a presença não prova que resultaram.
 

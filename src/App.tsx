@@ -28,7 +28,7 @@ import {
 } from './types';
 import { messageCode, type MessageTranslator } from './lib/messageCode.ts';
 import { failureText } from './lib/failureMessage.ts';
-import ThreeDView, { type ThreeDViewHandle } from './components/ThreeDView';
+import ThreeDView, { type ModelTotals, type ThreeDViewHandle } from './components/ThreeDView';
 import ImageStartScreen from './components/ImageStartScreen';
 // The Kromacut logo doubles as the start screen's sample image; sessions refer to it but never store its bytes.
 import sampleImage from './assets/logo.png';
@@ -607,6 +607,7 @@ function App(): React.ReactElement | null {
     // Multi-head and per-region stacks are analyzed before the model itself builds.
     const [buildAnalyzing, setBuildAnalyzing] = useState(false);
     const [modelReady, setModelReady] = useState(false);
+    const [modelTotals, setModelTotals] = useState<ModelTotals | null>(null);
     // While building, the preview actions are inert: the build overlays cover only the preview,
     // and never block keyboard or screen-reader access on their own.
     const threeDBuildBusy = isBuildStarting || isThreeDBuilding;
@@ -1656,6 +1657,7 @@ function App(): React.ReactElement | null {
                                             modelReady={
                                                 modelReady && builtModelValid && !threeDBuildBusy
                                             }
+                                            modelTotals={modelTotals}
                                             onDownload3mf={onExport3MF}
                                             exporting={exportingSTL}
                                             instructionsRequest={instructionsRequest}
@@ -1905,6 +1907,7 @@ function App(): React.ReactElement | null {
                                                     onBuildStarted={handleBuildStarted}
                                                     onBuildingChange={setIsThreeDBuilding}
                                                     onModelReadyChange={setModelReady}
+                                                    onModelTotalsChange={setModelTotals}
                                                     topRightAccessory={
                                                         imageCanvas ? (
                                                             <ModelImageInset

@@ -123,6 +123,10 @@ test('@smoke a finished build offers its download until a setting changes', asyn
     const build = page.getByTestId('build-3d-model');
     const downloadButton = page.getByTestId('download-built-model');
     await expect(build).toHaveText('Rebuild');
+    const totals = page.getByTestId('built-model-totals');
+    await expect(totals).toHaveText(/^\d+ layers · \d+ swaps? · \d+ filaments$/);
+    const layers = parseInt((await totals.textContent())!, 10);
+    await expect(page.getByTestId('layer-preview-layer')).toContainText(` of ${layers}`);
     const download = page.waitForEvent('download');
     await downloadButton.click();
     expect((await download).suggestedFilename()).toMatch(/\.3mf$/);

@@ -40,6 +40,7 @@ import type {
 } from '../types';
 import PrintSettingsCard from './PrintSettingsCard';
 import PrintInstructions from './PrintInstructions';
+import type { ModelTotals } from './ThreeDView';
 import AutoPaintTab from './AutoPaintTab';
 import AutoPaintResults, { type ResultOpenSections } from './AutoPaintResults';
 import { RESULTS_SEPARATION_ID } from '../lib/previewPane';
@@ -97,6 +98,8 @@ interface ThreeDControlsProps {
     onChooseImage?: () => void;
     /** A finished model is on screen. */
     modelReady?: boolean;
+    /** The built model's totals, as the 3D view reported them. */
+    modelTotals?: ModelTotals | null;
     /** Downloads the built model as 3MF. */
     onDownload3mf?: () => void;
     /** An export is already running. */
@@ -146,6 +149,7 @@ export default function ThreeDControls({
     onShowResults,
     onChooseImage,
     modelReady = false,
+    modelTotals = null,
     onDownload3mf,
     exporting = false,
     instructionsRequest = 0,
@@ -757,6 +761,16 @@ export default function ThreeDControls({
               builtFillerId === resolvedFillerId
             : sameNumbers(builtState.colorSliceHeights, colorSliceHeights) &&
               sameNumbers(builtState.colorOrder, colorOrder));
+    // Flat Paint and per-region prints have no swaps to do by hand.
+    const swapTotal =
+        instructionFlatPaint || instructionRegionStacks
+            ? 0
+            : multiHeadPlan
+              ? multiHeadPlan.reduce(
+                    (sum, event) => sum + (event.isPrePrint ? 0 : event.swapCount),
+                    0
+                )
+              : swapPlan.filter((entry) => entry.type === 'swap').length;
     const paneStatus: AutoPaintPaneStatus = {
         autoPaintActive: paintMode === 'autopaint',
         available: paintMode === 'autopaint' && (!!autoPaintResult || isAutoPaintComputing),
@@ -981,6 +995,20 @@ export default function ThreeDControls({
                         </Button>
                     )}
                 </div>
+                {downloadsModel && modelTotals && (
+                    <p
+                        data-testid="built-model-totals"
+                        className="text-center text-xs tabular-nums text-muted-foreground"
+                    >
+                        {[
+                            t('threeDControls.layerTotal', { count: modelTotals.layers }),
+                            swapTotal > 0 && t('threeDControls.swapTotal', { count: swapTotal }),
+                            t('threeDControls.filamentTotal', { count: modelTotals.filaments }),
+                        ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                    </p>
+                )}
                 {isOptimizerComputing && (
                     <Button
                         variant="outline"

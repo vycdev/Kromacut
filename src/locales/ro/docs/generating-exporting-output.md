@@ -27,7 +27,7 @@ Dacă Kromacut afișează un **Avertisment de performanță**, generarea poate f
 
 Apasă **Generează modelul 3D** ori de câte ori vrei ca previzualizarea și geometria exportată să reflecte setările 3D curente.
 
-În timpul generării, Kromacut afișează progresul: citirea straturilor de culoare ale imaginii, maparea culorilor imaginii sau construirea straturilor colorate. Comenzile de export redevin utilizabile după dispariția suprapunerii de progres și când modelul actualizat este gata de inspecție.
+În timpul generării, Kromacut afișează progresul: citirea straturilor de culoare ale imaginii, maparea culorilor imaginii sau construirea straturilor colorate. Comenzile de export redevin utilizabile după dispariția suprapunerii de progres și când modelul actualizat este gata de inspecție. Rândul de sub **Descarcă 3MF** rezumă straturile, schimbările și filamentele modelului.
 
 Calcularea unei stive noi în colorarea automată nu este același lucru cu generarea unei geometrii noi. Exportul folosește ultimul model generat, iar Instrucțiunile de imprimare rămân legate de acea generare. După editarea imaginii, schimbarea unui profil, salvarea calibrării sau modificarea setărilor de imprimare, așteaptă calculul curent și generează din nou înainte de export. O previzualizare anterioară poate rămâne vizibilă cât timp noile setări sunt calculate sau respinse; prezența ei nu dovedește că noile setări au reușit.
 

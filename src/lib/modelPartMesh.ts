@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import type { ExportMesh, ModelMeshPart } from '../types/modelMesh.ts';
+import { FLAT_PAINT_CARRIER_GROUP } from './flatPaint.ts';
 
 /**
  * A preview mesh for a part: flat-shaded, front faces only, its metadata in `userData` and its
@@ -34,6 +35,25 @@ export function modelPartMesh(part: ModelMeshPart): THREE.Mesh {
     const mesh = new THREE.Mesh(geometry, material);
     Object.assign(mesh.userData, part.userData);
     return mesh;
+}
+
+/** How many filaments the model's meshes print in; Flat Paint's clear carrier is one more. */
+export function modelFilamentCount(model: THREE.Object3D): number {
+    const filaments = new Set<string>();
+    for (const child of model.children) {
+        const { geometry, material, userData } = child as THREE.Mesh<
+            THREE.BufferGeometry,
+            THREE.MeshStandardMaterial
+        >;
+        if (!geometry?.userData.kromacutExportGeometry) continue;
+        const hex: string =
+            userData.kromacutFilamentHex ??
+            userData.kromacutPreviewFilamentHex ??
+            `#${material.color.getHexString()}`;
+        const carrier = userData.kromacutExportGroup === FLAT_PAINT_CARRIER_GROUP;
+        filaments.add(carrier ? FLAT_PAINT_CARRIER_GROUP : hex.toLowerCase());
+    }
+    return filaments.size;
 }
 
 /** A part as the exporters read its preview mesh (see `exportMeshFromThree`). */
