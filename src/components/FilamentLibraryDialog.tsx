@@ -367,6 +367,9 @@ export function FilamentLibraryDialog({
     const { t, i18n } = useTranslation('printing');
     const [query, setQuery] = useState('');
     const [createdId, setCreatedId] = useState<string | null>(null);
+    // An edit can move the entry in the list, and the details have to stay with it. Selecting it
+    // instead would undo the tap that closed its color picker.
+    const [editedId, setEditedId] = useState<string | null>(null);
     const importRef = useRef<HTMLInputElement>(null);
     const contentRef = useRef<HTMLDivElement>(null);
     const listRef = useRef<HTMLDivElement>(null);
@@ -378,6 +381,7 @@ export function FilamentLibraryDialog({
         if (open) return;
         setQuery('');
         setCreatedId(null);
+        setEditedId(null);
         finish();
     }, [open, finish]);
 
@@ -393,15 +397,14 @@ export function FilamentLibraryDialog({
         return groupByBrand(matches, i18n.resolvedLanguage);
     }, [entries, query, i18n.resolvedLanguage]);
     const chosen = entries.find((entry) => entry.id === selectedId);
-    const shown = chosen ?? groups[0]?.[1][0];
+    const shown = chosen ?? entries.find((entry) => entry.id === editedId) ?? groups[0]?.[1][0];
     const onEdit = useMemo<LibraryEdit>(
         () => (changes) => {
             if (!shown?.id) return;
-            // The edit can move the entry in the list, and the details have to stay with it.
-            onSelect(shown.id);
+            setEditedId(shown.id);
             edit(shown.id, changes);
         },
-        [edit, onSelect, shown?.id]
+        [edit, shown?.id]
     );
     // Opening at a filament far down the list shows its row.
     useEffect(() => {
