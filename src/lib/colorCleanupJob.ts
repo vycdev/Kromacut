@@ -25,7 +25,7 @@ import {
     type MergeSmallColorsPlan,
 } from './mergeSmallColors.ts';
 
-export type ColorCleanupBackend = 'js' | 'wasm';
+type ColorCleanupBackend = 'js' | 'wasm';
 
 interface JobBase {
     id: number;

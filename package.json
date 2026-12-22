@@ -34,6 +34,7 @@
         "benchmark:hotpaths": "node --no-warnings --experimental-strip-types tests/benchmark/performanceHotPaths.ts",
         "benchmark:multi-head": "node --no-warnings --experimental-strip-types tests/benchmark/multiHeadAppearance.ts",
         "benchmark:quantize": "node --no-warnings --experimental-strip-types tests/benchmark/quantizeStages.ts",
+        "benchmark:image-edits": "node --no-warnings --experimental-strip-types tests/benchmark/imageEdits.ts",
         "benchmark:meshing": "node --no-warnings --experimental-strip-types tests/benchmark/smoothMeshing.ts",
         "benchmark:mesh-budget": "node --no-warnings --experimental-strip-types tests/benchmark/meshTriangleBudget.ts",
         "profile:calibrated": "node scripts/profile-calibrated.mjs",

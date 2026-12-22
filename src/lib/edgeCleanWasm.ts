@@ -66,7 +66,7 @@ interface Analysis {
 
 /**
  * Indexes the pixels, runs the edge analysis unless `analyze` is 'none', and hands the finished
- * run to `use`. Null when the image has more than `COLOR_CLEANUP_MAX_COLORS` opaque colors.
+ * run to `finish`. Null when the image has more than `COLOR_CLEANUP_MAX_COLORS` opaque colors.
  */
 function withAnalysis<T>(
     wasm: EdgeCleanWasm,
@@ -75,7 +75,7 @@ function withAnalysis<T>(
     height: number,
     analyze: 'none' | 'lines' | 'resolve',
     onProgress: EdgeProgress | undefined,
-    use: (analysis: Analysis) => T
+    finish: (analysis: Analysis) => T
 ): T | null {
     if (!wasm.EdgeClean) throw new Error('this build has no edge cleaning kernel');
     const total = width * height;
@@ -110,7 +110,7 @@ function withAnalysis<T>(
             const rows = Math.max(1, Math.floor(CHUNK_PIXELS / width));
             while (!run.step(rows)) onProgress?.(run.progress);
         }
-        const result = use({ run, palette, counts, foldedInto });
+        const result = finish({ run, palette, counts, foldedInto });
         onProgress?.(1);
         return result;
     } finally {

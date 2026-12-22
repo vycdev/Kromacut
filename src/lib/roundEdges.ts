@@ -567,6 +567,7 @@ function roundedKeep(
     for (let i = 0; i < thinPixels.length; i++)
         if (ridge[thinPixels[i]]) centers.push(thinPixels[i]);
     {
+        // Reuses the ridge mask, which nothing needs after this.
         const openedRidge = ridge;
         for (let p = 0; p < n; p++) openedRidge[p] &= opened[p];
         forComponents(openedRidge, pixelsOf(openedRidge), w, true, label, (members, count) => {
