@@ -100,6 +100,49 @@ test('@smoke the projects folder is remembered, and a missing one offers a way o
     expect(await folderFiles(page)).toEqual(['Untitled.kproj']);
 });
 
+test('@smoke a project replaced during a slow save does not take over its file', async ({
+    page,
+}) => {
+    await fakeFolderPicker(page);
+    await page.addInitScript(() => {
+        const { close } = FileSystemWritableFileStream.prototype;
+        FileSystemWritableFileStream.prototype.close = async function () {
+            const gate = (window as { __saveGate?: Promise<void> }).__saveGate;
+            Object.assign(window, { __saving: true });
+            await gate;
+            return close.call(this);
+        };
+    });
+    await openApp(page);
+    await chooseFolder(page);
+    await trySample(page);
+    await renameProject(page, 'Fox');
+    await page.evaluate(() => {
+        let finish = () => {};
+        const gate = new Promise<void>((resolve) => (finish = resolve));
+        Object.assign(window, { __saveGate: gate, __finishSave: finish });
+    });
+    await chooseProjectAction(page, 'Save project');
+    await page.waitForFunction(() => '__saving' in window);
+    // A new image lands while the file is still being written.
+    await page.evaluate(async () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 8;
+        canvas.getContext('2d')!.fillRect(0, 0, 8, 8);
+        const image = await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b!)));
+        const data = new DataTransfer();
+        data.items.add(new File([image], 'owl.png', { type: 'image/png' }));
+        window.dispatchEvent(new DragEvent('drop', { dataTransfer: data, bubbles: true }));
+    });
+    await expect(page.getByText('8 × 8').first()).toBeVisible();
+    await page.evaluate(() => (window as unknown as { __finishSave(): void }).__finishSave());
+    await expect(status(page)).toHaveText('Saved to My projects.');
+    const fox = await folderFile(page, 'Fox.kproj');
+    await chooseProjectAction(page, 'Save project');
+    await expect.poll(async () => (await folderFiles(page)).length).toBe(2);
+    expect((await folderFile(page, 'Fox.kproj')).equals(fox)).toBe(true);
+});
+
 test('@smoke browsers that cannot save to folders keep downloading', async ({ page }) => {
     await page.addInitScript(() => {
         delete (window as { showDirectoryPicker?: unknown }).showDirectoryPicker;

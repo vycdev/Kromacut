@@ -18,7 +18,7 @@ const notFound = () => new DOMException('gone', 'NotFoundError');
 /** A folder handle over a map, with the parts of the File System Access API the shelf uses. */
 function memoryFolder({ move = true } = {}) {
     const files = new Map<string, File>();
-    const state = { gone: false, writable: true, clock: 1000 };
+    const state = { gone: false, writable: true, clock: 1000, duringWrite: () => {} };
     const add = (name: string, text: string) =>
         files.set(name, new File([text], name, { lastModified: ++state.clock }));
     const fileHandle = (name: string) => ({
@@ -32,7 +32,10 @@ function memoryFolder({ move = true } = {}) {
             }
             let text = '';
             return Promise.resolve({
-                write: async (blob: Blob) => void (text = await blob.text()),
+                write: async (blob: Blob) => {
+                    text = await blob.text();
+                    state.duringWrite();
+                },
                 close: () => Promise.resolve(void add(name, text)),
                 abort: () => Promise.resolve(),
             });
@@ -212,6 +215,29 @@ test('writes and renames check the file they replace', async () => {
     assert.equal((await shelf.rename('Fox.kproj', 'fox.kproj')).name, 'fox.kproj');
 });
 
+test('a file another program writes during a save is not replaced', async () => {
+    const { shelf, add, state, texts } = memoryFolder();
+    add('Fox.kproj', 'fox');
+    const [fox] = await shelf.list();
+    state.duringWrite = () => add('Fox.kproj', 'theirs');
+    await assert.rejects(shelf.write('Fox.kproj', blob('mine'), fox), rejectsWith('changed'));
+    state.duringWrite = () => add('Owl.kproj', 'theirs');
+    await assert.rejects(shelf.write('Owl.kproj', blob('mine'), null), rejectsWith('exists'));
+    assert.deepEqual(await texts(), { 'Fox.kproj': 'theirs', 'Owl.kproj': 'theirs' });
+});
+
+test('a drive that stores accents another way still finds the project’s own file', async () => {
+    const { shelf, files, texts } = memoryFolder();
+    const save = { projectName: 'Café', untitled: 'Untitled' };
+    const file = await saveToShelf(shelf, { ...save, blob: blob('1'), file: null });
+    const stored = file.entry.name.normalize('NFD');
+    const { modified } = file.entry;
+    files.clear();
+    files.set(stored, new File(['1'], stored, { lastModified: modified }));
+    await saveToShelf(shelf, { ...save, blob: blob('2'), file });
+    assert.deepEqual(await texts(), { [stored]: '2' });
+});
+
 test('an opened file is recognized as the one on the shelf', async () => {
     const { shelf, files, add } = memoryFolder();
     add('Fox.kproj', 'fox');
@@ -238,6 +264,7 @@ test('file names stay valid, unique and within the limit', () => {
 test('backend errors become problems the app can explain', () => {
     assert.equal(shelfError('missing').problem, 'missing');
     assert.equal(shelfError('Failed to run the folder picker').problem, 'failed');
+    assert.equal(shelfError('No space left on device (os error 28)').problem, 'full');
     assert.equal(shelfError(new DOMException('', 'NotAllowedError')).problem, 'denied');
     assert.equal(shelfError(new DOMException('', 'QuotaExceededError')).problem, 'full');
     assert.equal(projectProblem(new ShelfError('missing')), 'folderMissing');
