@@ -111,6 +111,13 @@
       "color": "Farbe",
       "detail": "Details"
     },
+    "looks": "Looks",
+    "look": {
+      "vivid": "Kräftig",
+      "soft": "Weich",
+      "highContrast": "Starker Kontrast",
+      "blackAndWhite": "Schwarz-Weiß"
+    },
     "settingValue": "Wert für {{setting}}",
     "autoLight": "Auto",
     "autoLightLabel": "Auto: Belichtung und Kontrast",

@@ -9,7 +9,7 @@ description: Todos os controlos de tom e cor, o efeito nas cores-alvo e quando i
 
 Os ajustes mudam a imagem-alvo antes da redução de cores. Não calibram filamento, alteram HD nem garantem que uma cor mostrada seja fisicamente imprimível.
 
-Mova um controlo para pré-visualizar; a vista atualiza quando termina a interação. Todos começam a zero. Setas individuais repõem um controlo; a reposição do painel repõe todos. Clique num valor para o escrever; Enter confirma e Escape cancela. **Auto** define a exposição e o contraste a partir da imagem, para que os tons se distribuam mais entre o preto e o branco; os outros controlos mantêm-se. Se a imagem já usar toda a gama, ambos ficam a zero.
+Mova um controlo para pré-visualizar; a vista atualiza quando termina a interação. Todos começam a zero. Setas individuais repõem um controlo; a reposição do painel repõe todos. Clique num valor para o escrever; Enter confirma e Escape cancela. No topo, **Vivo**, **Suave**, **Alto contraste** e **Preto e branco** definem todos os controlos com um clique, e as miniaturas mostram o efeito na sua imagem. Depois pode afinar os controlos, ou clicar de novo no mesmo estilo para voltar a zero. **Auto** define a exposição e o contraste a partir da imagem, para que os tons se distribuam mais entre o preto e o branco; os outros controlos mantêm-se. Se a imagem já usar toda a gama, ambos ficam a zero.
 
 ## Controlos de tom e cor
 

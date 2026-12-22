@@ -111,6 +111,13 @@
             "color": "रंग",
             "detail": "विवरण"
         },
+        "looks": "लुक",
+        "look": {
+            "vivid": "चटक",
+            "soft": "सौम्य",
+            "highContrast": "ज़्यादा कंट्रास्ट",
+            "blackAndWhite": "श्वेत-श्याम"
+        },
         "settingValue": "{{setting}} का मान",
         "autoLight": "ऑटो",
         "autoLightLabel": "ऑटो: एक्सपोज़र और कंट्रास्ट",

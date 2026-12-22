@@ -111,6 +111,13 @@
             "color": "Color",
             "detail": "Detail"
         },
+        "looks": "Looks",
+        "look": {
+            "vivid": "Vivid",
+            "soft": "Soft",
+            "highContrast": "High contrast",
+            "blackAndWhite": "Black and white"
+        },
         "settingValue": "{{setting}} value",
         "autoLight": "Auto",
         "autoLightLabel": "Auto exposure and contrast",

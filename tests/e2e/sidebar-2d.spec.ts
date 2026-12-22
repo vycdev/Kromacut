@@ -2,9 +2,7 @@ import { expect, test } from '@playwright/test';
 import { uploadRectsPng } from './helpers/testImages';
 import { currentSize, resizeApply, undoButton } from './helpers/workspace';
 
-test('@smoke adjustment values can be typed, and Auto sets exposure and contrast', async ({
-    page,
-}) => {
+test('@smoke adjustment values can be typed, and Auto and the looks set them', async ({ page }) => {
     await page.goto('/app');
     // Tones from #202020 to #606060 leave room at both ends.
     await uploadRectsPng(page, 'dark.png', 40, 40, [
@@ -40,6 +38,17 @@ test('@smoke adjustment values can be typed, and Auto sets exposure and contrast
     await expect(slider('Contrast')).toHaveAttribute('aria-valuenow', '50');
     expect(Number(await slider('Exposure').getAttribute('aria-valuenow'))).toBeGreaterThan(0.5);
     await page.getByRole('button', { name: 'Reset all adjustments', exact: true }).click();
+    await expect(apply).toBeDisabled();
+
+    // A look replaces every slider, and clicking it again goes back to the defaults.
+    await contrast.fill('10');
+    await contrast.press('Enter');
+    const blackAndWhite = page.getByRole('button', { name: 'Black and white', exact: true });
+    await blackAndWhite.click();
+    await expect(blackAndWhite).toHaveAttribute('aria-pressed', 'true');
+    await expect(slider('Saturation')).toHaveAttribute('aria-valuenow', '-100');
+    await expect(contrast).toHaveValue('15');
+    await blackAndWhite.click();
     await expect(apply).toBeDisabled();
 });
 

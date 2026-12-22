@@ -9,7 +9,7 @@ description: Every tone and color slider, its effect on target colors, and when 
 
 Adjustments change the target image before color reduction. They do not calibrate filament, change hiding distance, or guarantee that a displayed color is physically printable.
 
-Move a slider to preview its effect; the preview updates when you finish the interaction. All start at zero. Individual reset arrows restore one slider; panel reset restores all sliders. Click a value to type it; Enter confirms and Escape cancels. **Auto** sets Exposure and Contrast from the image, so its tones spread further between black and white; the other sliders stay as they are. An image that already uses the full range gets zero for both.
+Move a slider to preview its effect; the preview updates when you finish the interaction. All start at zero. Individual reset arrows restore one slider; panel reset restores all sliders. Click a value to type it; Enter confirms and Escape cancels. **Vivid**, **Soft**, **High contrast** and **Black and white** at the top set all sliders in one click, and their small pictures show the effect on your image. Adjust the sliders further, or click the same look again to go back to zero. **Auto** sets Exposure and Contrast from the image, so its tones spread further between black and white; the other sliders stay as they are. An image that already uses the full range gets zero for both.
 
 ## Tone and color controls
 

@@ -111,6 +111,13 @@
             "color": "カラー",
             "detail": "ディテール"
         },
+        "looks": "スタイル",
+        "look": {
+            "vivid": "鮮やか",
+            "soft": "ソフト",
+            "highContrast": "高コントラスト",
+            "blackAndWhite": "白黒"
+        },
         "settingValue": "{{setting}}の値",
         "autoLight": "自動",
         "autoLightLabel": "自動（露出とコントラスト）",

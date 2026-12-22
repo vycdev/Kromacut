@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { AdjustmentLooks } from '@/components/AdjustmentLooks';
 import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
 import { SliderRow, SliderRowHeading, SliderRows } from '@/components/SliderRow';
 import { Check, WandSparkles } from 'lucide-react';
@@ -17,11 +18,13 @@ interface Props {
     onBake?: (vals: Record<string, number>) => void;
     /** Exposure and contrast read from the current image; null when it can't be read. */
     getAutoLight: () => AutoLight | null;
+    /** The image before adjustments, for the looks. */
+    image: HTMLCanvasElement | null;
 }
 
 // Memoize to avoid parent re-render noise when props are stable
 export const AdjustmentsPanel: React.FC<Props> = React.memo(
-    ({ defs, initial, onCommit, onBake, getAutoLight, disabled = false }) => {
+    ({ defs, initial, onCommit, onBake, getAutoLight, image, disabled = false }) => {
         const { t } = useTranslation('workspace');
         // Local state only; parent not updated per-drag
         const [values, setValues] = useState<Record<string, number>>(() => {
@@ -127,17 +130,21 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
             onCommit?.(defaults);
         }, [cancelPendingFlush, defs, onCommit]);
 
-        // Moves two sliders and commits, as if they had been dragged; the others stay.
-        const handleAutoLight = () => {
-            const light = getAutoLight();
-            if (!light) return;
+        // Moves these sliders and commits, as if they had been dragged; the others stay.
+        const moveSliders = (changes: Record<string, number>) => {
             draggingRef.current = false;
             cancelPendingFlush();
-            valuesRef.current = { ...valuesRef.current, ...light };
+            valuesRef.current = { ...valuesRef.current, ...changes };
             setValues(valuesRef.current);
             dirtyRef.current = false;
             onCommit?.(valuesRef.current);
         };
+        const handleAutoLight = () => {
+            const light = getAutoLight();
+            if (light) moveSliders({ ...light });
+        };
+        const handleLook = (look: Record<string, number>) =>
+            moveSliders(Object.fromEntries(defs.map((d) => [d.key, look[d.key] ?? d.default])));
 
         const allDefault = defs.every((d) => values[d.key] === d.default);
 
@@ -186,6 +193,13 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
                 }
             >
                 <SliderRows>
+                    <SliderRowHeading>{t('adjustmentsPanel.looks')}</SliderRowHeading>
+                    <AdjustmentLooks
+                        image={image}
+                        current={values}
+                        disabled={disabled}
+                        onChoose={handleLook}
+                    />
                     {defs.map((s, index) => {
                         const setting = t(s.labelKey);
                         return (

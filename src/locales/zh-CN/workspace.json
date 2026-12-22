@@ -111,6 +111,13 @@
             "color": "颜色",
             "detail": "细节"
         },
+        "looks": "风格",
+        "look": {
+            "vivid": "鲜艳",
+            "soft": "柔和",
+            "highContrast": "高对比度",
+            "blackAndWhite": "黑白"
+        },
         "settingValue": "{{setting}}的值",
         "autoLight": "自动",
         "autoLightLabel": "自动曝光和对比度",

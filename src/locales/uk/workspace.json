@@ -115,6 +115,13 @@
       "color": "Колір",
       "detail": "Деталі"
     },
+    "looks": "Стилі",
+    "look": {
+      "vivid": "Яскравий",
+      "soft": "М’який",
+      "highContrast": "Високий контраст",
+      "blackAndWhite": "Чорно-білий"
+    },
     "settingValue": "Значення: {{setting}}",
     "autoLight": "Авто",
     "autoLightLabel": "Авто: експозиція та контраст",

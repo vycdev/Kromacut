@@ -113,6 +113,13 @@
       "color": "Culoare",
       "detail": "Detalii"
     },
+    "looks": "Stiluri",
+    "look": {
+      "vivid": "Viu",
+      "soft": "Blând",
+      "highContrast": "Contrast puternic",
+      "blackAndWhite": "Alb-negru"
+    },
     "settingValue": "Valoare: {{setting}}",
     "autoLight": "Auto",
     "autoLightLabel": "Auto: expunere și contrast",

@@ -111,6 +111,13 @@
             "color": "রঙ",
             "detail": "বিবরণ"
         },
+        "looks": "লুক",
+        "look": {
+            "vivid": "উজ্জ্বল",
+            "soft": "কোমল",
+            "highContrast": "বেশি কনট্রাস্ট",
+            "blackAndWhite": "সাদা-কালো"
+        },
         "settingValue": "{{setting}}-এর মান",
         "autoLight": "অটো",
         "autoLightLabel": "অটো: এক্সপোজার ও কনট্রাস্ট",

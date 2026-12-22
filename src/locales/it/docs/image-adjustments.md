@@ -9,7 +9,7 @@ description: Ogni cursore di tono e colore, il suo effetto sui colori obiettivo 
 
 Le regolazioni cambiano l’immagine obiettivo prima di ridurre colori. Non calibrano filamenti, cambiano HD né garantiscono stampabilità fisica del colore.
 
-Muovi un cursore per l’anteprima; si aggiorna quando termini l’interazione. Tutti partono da zero. Frecce individuali ripristinano un cursore; il pannello li ripristina tutti. Fai clic su un valore per digitarlo; Invio conferma, Esc annulla. **Auto** imposta esposizione e contrasto in base all’immagine, così i toni si distribuiscono di più tra nero e bianco; gli altri cursori non cambiano. Se l’immagine usa già tutta la gamma, entrambi vanno a zero.
+Muovi un cursore per l’anteprima; si aggiorna quando termini l’interazione. Tutti partono da zero. Frecce individuali ripristinano un cursore; il pannello li ripristina tutti. Fai clic su un valore per digitarlo; Invio conferma, Esc annulla. In alto, **Vivace**, **Morbido**, **Contrasto alto** e **Bianco e nero** impostano tutti i cursori con un clic e le miniature mostrano l’effetto sulla tua immagine. Rifinisci poi con i cursori, o fai di nuovo clic sullo stesso stile per tornare a zero. **Auto** imposta esposizione e contrasto in base all’immagine, così i toni si distribuiscono di più tra nero e bianco; gli altri cursori non cambiano. Se l’immagine usa già tutta la gamma, entrambi vanno a zero.
 
 ## Controlli di tono e colore
 

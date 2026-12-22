@@ -113,6 +113,13 @@
       "color": "Color",
       "detail": "Detalle"
     },
+    "looks": "Estilos",
+    "look": {
+      "vivid": "Vivo",
+      "soft": "Suave",
+      "highContrast": "Alto contraste",
+      "blackAndWhite": "Blanco y negro"
+    },
     "settingValue": "Valor de {{setting}}",
     "autoLight": "Auto",
     "autoLightLabel": "Auto: exposición y contraste",
