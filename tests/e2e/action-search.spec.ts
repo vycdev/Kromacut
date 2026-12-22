@@ -49,8 +49,24 @@ test('@smoke the action search runs tools and opens views, cards, settings and g
     await expect(page.getByTestId('autopaint-flat-paint')).toBeInViewport();
     await expect(page.getByTestId('autopaint-flat-paint')).not.toBeChecked();
 
+    // Clear of the build button, which stays at the top of the sidebar.
+    await run(page, 'print profile', 'Print profile');
+    const printProfile = page.getByTestId('print-profile-select');
+    await expect(printProfile).toBeFocused();
+    await expect
+        .poll(() =>
+            printProfile.evaluate((select) => {
+                const { left, top } = select.getBoundingClientRect();
+                return select.contains(document.elementFromPoint(left + 20, top + 4));
+            })
+        )
+        .toBe(true);
+
     await run(page, 'language', 'Language');
     await expect(page.getByTestId('app-language')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await run(page, 'your data', 'Your data');
+    await expect(page.getByTestId('delete-stored-data')).toBeFocused();
     await page.keyboard.press('Escape');
 
     // A guide opens at the section, and an action from there returns to the workspace.

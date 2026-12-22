@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { isTauri } from '@tauri-apps/api/core';
 import { useTranslation } from 'react-i18next';
 import {
     AlertDialog,
@@ -14,8 +15,11 @@ import { CornerClose } from '@/components/ui/corner-close';
 import { saveBlobToFile } from '@/hooks/saveBlobToFile';
 import { messageCode } from '@/lib/messageCode';
 import { loadCustomPalettes } from '@/lib/paletteManager';
+import { PRINT_PROFILE_EXTENSION, printProfileFile } from '@/lib/printProfile';
+import { loadPrintProfiles } from '@/lib/printProfileStorage';
 import { loadProfiles } from '@/lib/profileManager';
-import { deleteStoredData, measureStoredData } from '@/lib/storedData';
+import { forgetProjectFolder } from '@/lib/projectFolder';
+import { countProjectCopies, deleteStoredData, measureStoredData } from '@/lib/storedData';
 
 /** Below a megabyte in kB, so a few settings don't read as 0 MB. */
 function formatSize(bytes: number, locale?: string) {
@@ -73,7 +77,7 @@ type Problem = 'messages:files.writeFailed' | 'yourData.deleteFailed';
 
 interface DeleteDataDialogProps {
     /** Saves the open project to a file; undefined while there is none or it can't be saved. */
-    saveProject?: () => Promise<boolean>;
+    saveProject?: () => Promise<unknown>;
     onClose: () => void;
 }
 
@@ -82,8 +86,29 @@ export function DeleteDataDialog({ saveProject, onClose }: DeleteDataDialogProps
     const { t } = useTranslation('common');
     const [profiles] = React.useState(loadProfiles);
     const [palettes] = React.useState(() => loadCustomPalettes());
+    const [printProfiles] = React.useState(loadPrintProfiles);
+    const [projectCopies, setProjectCopies] = React.useState(0);
     const [busy, setBusy] = React.useState(false);
     const [problem, setProblem] = React.useState<Problem | null>(null);
+
+    React.useEffect(() => {
+        let current = true;
+        countProjectCopies().then(
+            (count) => {
+                if (current) setProjectCopies(count);
+            },
+            (error) => console.warn('Could not count the project copies', error)
+        );
+        return () => {
+            current = false;
+        };
+    }, []);
+
+    const deleteAll = async () => {
+        // The desktop app keeps its choice of folder outside the web storage.
+        if (isTauri()) await forgetProjectFolder();
+        await deleteStoredData(() => window.location.reload());
+    };
 
     const run = async (work: () => Promise<unknown>, failure: Problem) => {
         setBusy(true);
@@ -110,6 +135,21 @@ export function DeleteDataDialog({ saveProject, onClose }: DeleteDataDialogProps
                           extension: 'kfil',
                           filterName: messageCode('messages:files.profile'),
                       })
+                : undefined,
+        },
+        {
+            id: 'print-profiles',
+            name: t('yourData.printProfiles', { number: printProfiles.length }),
+            save: printProfiles.length
+                ? () =>
+                      saveBlobToFile(
+                          new Blob([printProfileFile(printProfiles)], { type: 'application/json' }),
+                          {
+                              defaultFileName: `kromacut-print-profiles.${PRINT_PROFILE_EXTENSION}`,
+                              extension: PRINT_PROFILE_EXTENSION,
+                              filterName: messageCode('messages:files.printProfile'),
+                          }
+                      )
                 : undefined,
         },
         {
@@ -163,6 +203,11 @@ export function DeleteDataDialog({ saveProject, onClose }: DeleteDataDialogProps
                             </Button>
                         </li>
                     ))}
+                    {projectCopies > 0 && (
+                        <li className="flex min-h-12 items-center px-3 py-2">
+                            {t('yourData.projectCopies', { number: projectCopies })}
+                        </li>
+                    )}
                     <li className="flex min-h-12 items-center px-3 py-2">
                         {t('yourData.settings')}
                     </li>
@@ -182,12 +227,7 @@ export function DeleteDataDialog({ saveProject, onClose }: DeleteDataDialogProps
                         variant="destructive"
                         disabled={busy}
                         data-testid="confirm-delete-data"
-                        onClick={() =>
-                            void run(
-                                () => deleteStoredData(() => window.location.reload()),
-                                'yourData.deleteFailed'
-                            )
-                        }
+                        onClick={() => void run(deleteAll, 'yourData.deleteFailed')}
                     >
                         {t('yourData.confirm')}
                     </Button>

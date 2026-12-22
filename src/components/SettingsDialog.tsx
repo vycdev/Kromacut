@@ -45,7 +45,7 @@ export default function SettingsDialog({ titleId, updates, onClose, children, re
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            className="phone-sheet max-h-[min(90vh,42rem)] w-[min(92vw,46rem)] overflow-y-auto scroll-pt-16 rounded-lg border border-border bg-popover text-popover-foreground shadow-2xl sm:flex sm:h-[min(90vh,34rem)] sm:flex-col sm:overflow-hidden"
+            className="phone-sheet max-h-[min(90vh,42rem)] w-[min(92vw,46rem)] overflow-y-auto scroll-pt-16 rounded-lg border border-border bg-popover text-popover-foreground shadow-2xl sm:flex sm:h-[min(90vh,39rem)] sm:flex-col sm:overflow-hidden"
             onClick={(event) => event.stopPropagation()}
         >
             <div className="sticky top-0 z-10 flex shrink-0 items-center justify-between gap-4 border-b bg-popover px-5 py-3">

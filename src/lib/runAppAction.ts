@@ -5,6 +5,8 @@ import { scrollToTopWithin } from './scrollWithin';
 const FIND_MS = 5000;
 /** A little longer than a card's opening animation. */
 const OPEN_ANIMATION_MS = 250;
+/** Keeps a control's label in view, below the sidebar's sticky build button. */
+const SPACE_ABOVE = 128;
 
 const pause = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
 const isShown = (element: HTMLElement) => element.getClientRects().length > 0;
@@ -57,7 +59,7 @@ export async function runAppAction(
         const place = target ?? toggle;
         if (place && (target || action.show || !action.target)) {
             if (target && !action.show) return press(target);
-            scrollToTopWithin(target ?? card!, 'smooth');
+            scrollToTopWithin(target ?? card!, 'smooth', SPACE_ABOVE);
             place.focus({ preventScroll: true });
             return;
         }

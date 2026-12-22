@@ -71,7 +71,7 @@ interface SlicerSetting {
 interface Props {
     modeTabs: React.ReactNode;
     /** Saves the open project before its data is deleted; undefined while it can't be saved. */
-    saveProject?: () => Promise<boolean>;
+    saveProject?: () => Promise<unknown>;
     /** The project title and its menu; hidden while the guides are open. */
     project?: React.ReactNode;
     notifications: { enabled: boolean; change: (enabled: boolean) => void };

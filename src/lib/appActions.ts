@@ -191,6 +191,11 @@ export const APP_ACTIONS: readonly AppAction[] = [
         show: true,
     },
     card('printing:printSettingsCard.3DPrintSettings', 'print-settings', '3d'),
+    {
+        ...card('printing:printProfile.choose', 'print-settings', '3d'),
+        target: byId('print-profile-select'),
+        show: true,
+    },
     { ...card('printing:autoPaintTab.autoPaint', 'autopaint', '3d'), via: [AUTO_PAINT_TAB] },
     {
         ...card('printing:threeDControls.colorSliceHeights', 'color-slice-heights', '3d'),
@@ -205,7 +210,13 @@ export const APP_ACTIONS: readonly AppAction[] = [
     autoPaintSetting('multiHead.mode', 'autopaint-multi-head-mode'),
     autoPaintSetting('autoPaintTab.baseLayer', 'autopaint-base-select'),
     autoPaintSetting('autoPaintTab.hiddenMaterial', 'autopaint-filler-select'),
-    { label: 'common:settings.open', group: 'help', target: SETTINGS_BUTTON },
+    {
+        label: 'common:settings.open',
+        group: 'help',
+        // Not an action of its own: some browsers cannot offer the folder.
+        keywords: ['common:settings.folder'],
+        target: SETTINGS_BUTTON,
+    },
     {
         label: 'common:settings.theme',
         group: 'help',
@@ -219,6 +230,13 @@ export const APP_ACTIONS: readonly AppAction[] = [
         group: 'help',
         via: [SETTINGS_BUTTON],
         target: `[role="dialog"] ${byId('app-language')}`,
+        show: true,
+    },
+    {
+        label: 'common:yourData.title',
+        group: 'help',
+        via: [SETTINGS_BUTTON],
+        target: byId('delete-stored-data'),
         show: true,
     },
     {

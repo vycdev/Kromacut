@@ -3,12 +3,12 @@ import { expect, test, type Page } from '@playwright/test';
 import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 import { FOUR_COLOR_PROFILE_PATH, initAppStorage } from './helpers/workspace';
 
-/** Every record in Kromacut's database, as "store: count". */
-const databaseCounts = (page: Page) =>
+/** Every record in a database, as "store: count". */
+const databaseCounts = (page: Page, database = 'kromacut') =>
     page.evaluate(
-        () =>
+        (database) =>
             new Promise<Record<string, number>>((resolve, reject) => {
-                const request = indexedDB.open('kromacut');
+                const request = indexedDB.open(database);
                 request.onerror = () => reject(request.error);
                 request.onsuccess = () => {
                     const db = request.result;
@@ -24,8 +24,12 @@ const databaseCounts = (page: Page) =>
                         resolve(counts);
                     };
                 };
-            })
+            }),
+        database
     );
+
+const databaseNames = (page: Page) =>
+    page.evaluate(async () => (await indexedDB.databases()).map((db) => db.name).sort());
 
 const kromacutStorage = (page: Page) =>
     page.evaluate(
@@ -51,6 +55,10 @@ test('@smoke Your data saves what it can and deletes everything Kromacut stored,
             [STORAGE_KEYS.language]: 'en',
             [STORAGE_KEYS.theme]: 'light',
             [STORAGE_KEYS.palettes]: [palette],
+            [STORAGE_KEYS.printProfiles]: {
+                version: 1,
+                profiles: [{ id: 'my-print', name: 'Fine', settings: { walls: 3 } }],
+            },
             'other-app.setting': 'kept',
         },
     });
@@ -83,7 +91,11 @@ test('@smoke Your data saves what it can and deletes everything Kromacut stored,
     await openDialog();
     const dialog = page.getByTestId('delete-data-dialog');
     await expect(dialog).toContainText('Filament profiles (1)');
+    await expect(dialog).toContainText('Print profiles (1)');
     await expect(dialog).toContainText('Custom palettes (1)');
+    await expect(dialog).not.toContainText('Browser copies');
+    // Looking for the copies of saved projects does not create their database.
+    expect(await databaseNames(page)).toEqual(['kromacut', 'other-app']);
     await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
 
     const save = async (id: string) => {
@@ -95,27 +107,49 @@ test('@smoke Your data saves what it can and deletes everything Kromacut stored,
     const profiles = await (await save('profiles')).path();
     const palettes = await (await save('palettes')).path();
     expect(JSON.parse(await readFile(palettes, 'utf8'))).toMatchObject([{ name: 'Mine' }]);
+    const printProfiles = await save('print-profiles');
+    expect(printProfiles.suggestedFilename()).toBe('kromacut-print-profiles.kprint');
+    expect(JSON.parse(await readFile(await printProfiles.path(), 'utf8'))).toMatchObject({
+        profiles: [{ name: 'Fine', settings: { walls: 3 } }],
+    });
 
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog).toHaveCount(0);
     expect((await databaseCounts(page)).kv).toBe(1);
 
+    await page.evaluate(
+        () =>
+            new Promise<void>((resolve, reject) => {
+                const request = indexedDB.open('kromacut-projects', 1);
+                request.onerror = () => reject(request.error);
+                request.onupgradeneeded = () => {
+                    const db = request.result;
+                    db.createObjectStore('entries', { keyPath: 'name' }).put({ name: 'a.kproj' });
+                    db.createObjectStore('files').put(new Blob(['project']), 'a.kproj');
+                };
+                request.onsuccess = () => {
+                    request.result.close();
+                    resolve();
+                };
+            })
+    );
     await openDialog();
+    await expect(dialog).toContainText('Browser copies of saved projects (1)');
     const reloaded = page.waitForEvent('load');
     await dialog.getByTestId('confirm-delete-data').click();
     await reloaded;
     await expect(page.getByTestId('start-try-sample')).toBeVisible();
     expect(await databaseCounts(page)).toEqual({ imageBlobs: 0, imageSession: 0, kv: 0 });
+    expect(await databaseCounts(page, 'kromacut-projects')).toEqual({ entries: 0, files: 0 });
     // Dark is the default theme. What the fresh start writes itself is all that is left.
     await expect(page.locator('html')).toHaveClass(/dark/);
     const left = await kromacutStorage(page);
     expect(left).not.toContain(STORAGE_KEYS.palettes);
+    expect(left).not.toContain(STORAGE_KEYS.printProfiles);
     expect(left).not.toContain(STORAGE_KEYS.theme);
     expect(left).not.toContain(STORAGE_KEYS.language);
     expect(await page.evaluate(() => localStorage.getItem('other-app.setting'))).toBe('kept');
-    expect(
-        await page.evaluate(async () => (await indexedDB.databases()).map((db) => db.name).sort())
-    ).toEqual(['kromacut', 'other-app']);
+    expect(await databaseNames(page)).toEqual(['kromacut', 'kromacut-projects', 'other-app']);
 
     // The saved profiles come back as they were.
     await page.getByTestId('start-try-sample').click();
