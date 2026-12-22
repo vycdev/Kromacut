@@ -61,7 +61,7 @@
     "slicerForget": "Vergessen",
     "experimental": "Experimentell",
     "wasm": "WebAssembly-Beschleunigung",
-    "wasmDescription": "Führt „Raster glätten“ und die Farbreduktion („Anwenden“ unter „Farben reduzieren“) mit schnelleren WebAssembly-Kernen aus. Die Ergebnisse sind identisch; lassen sie sich nicht laden, läuft die Standardversion.",
+    "wasmDescription": "Führt „Raster glätten“, die Farbreduktion („Anwenden“ unter „Farben reduzieren“) und „Farben bereinigen“ mit schnelleren WebAssembly-Kernen aus. Die Ergebnisse sind identisch; lassen sie sich nicht laden, läuft die Standardversion.",
     "wasmEnable": "Experimentelle WebAssembly-Beschleunigung aktivieren"
   },
   "diagnostics": {
