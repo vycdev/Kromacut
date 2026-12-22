@@ -164,10 +164,7 @@ export function useFilamentLibrary({
                 (other) =>
                     sameFilament(other, filament) && !working.some(({ id }) => id === other.id)
             );
-            setFilaments([
-                ...working,
-                saved ? { ...saved } : { ...filament, id: randomUuid() },
-            ]);
+            setFilaments([...working, saved ? { ...saved } : { ...filament, id: randomUuid() }]);
         },
         [setFilaments]
     );
