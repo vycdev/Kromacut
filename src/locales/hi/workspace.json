@@ -421,6 +421,11 @@
         "description": "PNG, JPG, WebP या कोई भी चित्र जिसे आपका ब्राउज़र खोल सके। यह इसी डिवाइस पर रहता है।",
         "chooseImage": "चित्र चुनें",
         "trySample": "नमूना आज़माएँ",
+        "samples": {
+            "photo": "फ़ोटो",
+            "logo": "लोगो",
+            "illustration": "चित्रण"
+        },
         "paste": "या <kbd>{{keys}}</kbd> से चिपकाएँ",
         "steps": "आगे क्या होगा",
         "reduce": "रंग घटाएँ",

@@ -67,6 +67,27 @@ test('@smoke Try a sample loads the bundled sample, which is not kept after a re
     await expect(startScreen(page)).toBeVisible();
 });
 
+test('@smoke every sample loads, and an edited one comes back after a reload', async ({ page }) => {
+    await openFresh(page);
+    await page.getByTestId('start-sample-illustration').click();
+    await expect(canvasSize(page)).toHaveText('1024 × 1024 px');
+    await page.reload();
+    await page.getByTestId('start-sample-photo').click();
+    await expect(canvasSize(page)).toHaveText('1012 × 558 px');
+
+    await page.getByTestId('quantize-apply').click();
+    const undo = page.getByRole('button', { name: /^Undo/ });
+    await expect(undo).toBeEnabled();
+    await expect
+        .poll(async () => (await storedImageSession(page))?.record?.past?.length ?? 0)
+        .toBe(1);
+    await page.reload();
+    await expect(canvasSize(page)).toHaveText('1012 × 558 px');
+    await undo.click();
+    await expect(undo).toBeDisabled();
+    await expect(canvasSize(page)).toHaveText('1012 × 558 px');
+});
+
 test('@smoke canvas arrows reveal hidden tools and disappear when they fit', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openFresh(page);

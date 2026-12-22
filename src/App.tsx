@@ -30,8 +30,7 @@ import { messageCode, type MessageTranslator } from './lib/messageCode.ts';
 import { failureText } from './lib/failureMessage.ts';
 import ThreeDView, { type ThreeDViewHandle } from './components/ThreeDView';
 import ImageStartScreen from './components/ImageStartScreen';
-// The Kromacut logo doubles as the start screen's sample image; sessions refer to it but never store its bytes.
-import sampleImage from './assets/logo.png';
+import { isSampleImage, LOGO_SAMPLE } from './lib/sampleImages';
 import CanvasPreview from './components/CanvasPreview';
 import type { CanvasPreviewHandle } from './components/CanvasPreview';
 import ThresholdPanel from './components/ThresholdPanel';
@@ -304,7 +303,8 @@ function App(): React.ReactElement | null {
         imageSrc,
         past,
         future,
-        starterSrc: sampleImage,
+        starterSrc: LOGO_SAMPLE,
+        isSample: isSampleImage,
         initialSrc: null,
         restore: restoreImageHistory,
         prepareImageCanvas,
@@ -763,7 +763,10 @@ function App(): React.ReactElement | null {
     const { handleFiles, applyQuantize } = imageActions;
     // A new image, the sample or New project starts a new project. With unsaved changes, it waits
     // until the user saves or discards them.
-    type NewImage = { kind: 'file'; file: File } | { kind: 'sample' } | { kind: 'empty' };
+    type NewImage =
+        | { kind: 'file'; file: File }
+        | { kind: 'sample'; src: string }
+        | { kind: 'empty' };
     const [pendingNewImage, setPendingNewImage] = useState<NewImage | null>(null);
     const [savingBeforeNewImage, setSavingBeforeNewImage] = useState(false);
     // Counts New project, after which the 3D controls forget the last image's color heights.
@@ -785,7 +788,7 @@ function App(): React.ReactElement | null {
         // A file still being checked wins over the sample.
         if (importPending()) return;
         focusToolsAfterLoadRef.current = true;
-        imageActions.loadBundledImage(sampleImage);
+        imageActions.loadBundledImage(next.src);
     };
     // What the latest render offers, for work that resumes after brush strokes land.
     const settledRef = useRef<{
@@ -1028,7 +1031,7 @@ function App(): React.ReactElement | null {
 
     // The history list and the names Undo and Redo show.
     const openedAs = (src: string): HistoryStepName => {
-        if (src === sampleImage) return { kind: 'sample' };
+        if (isSampleImage(src)) return { kind: 'sample' };
         const file = importedFileFor(src);
         if (!file) return { kind: 'start' };
         return file instanceof File && file.name
@@ -1740,8 +1743,8 @@ function App(): React.ReactElement | null {
                                                 disabled={processingActive || isImporting}
                                                 openProjectDisabled={projectBlocked}
                                                 onChooseImage={() => inputRef.current?.click()}
-                                                onTrySample={() =>
-                                                    void requestNewImage({ kind: 'sample' })
+                                                onTrySample={(src) =>
+                                                    void requestNewImage({ kind: 'sample', src })
                                                 }
                                                 onOpenProject={() =>
                                                     projectMenuRef.current?.pickFile()

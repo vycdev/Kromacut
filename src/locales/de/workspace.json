@@ -421,6 +421,11 @@
     "description": "PNG, JPG, WebP oder jedes Bild, das dein Browser öffnen kann. Es bleibt auf diesem Gerät.",
     "chooseImage": "Bild auswählen",
     "trySample": "Beispiel ausprobieren",
+    "samples": {
+      "photo": "Foto",
+      "logo": "Logo",
+      "illustration": "Illustration"
+    },
     "paste": "oder mit <kbd>{{keys}}</kbd> einfügen",
     "steps": "So geht es weiter",
     "reduce": "Farben reduzieren",

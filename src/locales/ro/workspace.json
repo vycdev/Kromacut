@@ -425,6 +425,11 @@
     "description": "PNG, JPG, WebP sau orice imagine pe care o deschide browserul. Rămâne pe acest dispozitiv.",
     "chooseImage": "Alege imaginea",
     "trySample": "Încearcă un exemplu",
+    "samples": {
+      "photo": "Fotografie",
+      "logo": "Siglă",
+      "illustration": "Ilustrație"
+    },
     "paste": "sau lipește una cu <kbd>{{keys}}</kbd>",
     "steps": "Ce urmează",
     "reduce": "Redu culorile",

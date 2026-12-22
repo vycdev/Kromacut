@@ -421,6 +421,11 @@
         "description": "支持 PNG、JPG、WebP 及浏览器能打开的任何图像。图像始终保留在此设备上。",
         "chooseImage": "选择图像",
         "trySample": "试用示例",
+        "samples": {
+            "photo": "照片",
+            "logo": "标志",
+            "illustration": "插画"
+        },
         "paste": "或按 <kbd>{{keys}}</kbd> 粘贴",
         "steps": "接下来的步骤",
         "reduce": "减少颜色",

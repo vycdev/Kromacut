@@ -40,8 +40,10 @@ interface Params {
     imageSrc: string | null;
     past: readonly string[];
     future: readonly string[];
-    /** The bundled sample image, which is never stored. */
+    /** The bundled logo sample, which is never stored. */
     starterSrc: string;
+    /** Bundled samples; an unedited one is not worth bringing back after a reload. */
+    isSample: (src: string) => boolean;
     /** The image history started with. */
     initialSrc: string | null;
     restore: ReturnType<typeof useImageHistory>['restore'];
@@ -72,6 +74,7 @@ export function useImageSessionRecovery({
     past,
     future,
     starterSrc,
+    isSample,
     initialSrc,
     restore,
     prepareImageCanvas,
@@ -194,16 +197,19 @@ export function useImageSessionRecovery({
                 saver.dirty = false;
                 const planned = latestRef.current;
                 const { imageSrc, past, future } = planned;
-                const plan = planImageSessionSnapshot(
-                    imageSrc,
-                    past,
-                    future,
-                    starterSrc,
-                    saver.maxHistory
-                );
+                const plan =
+                    imageSrc && isSample(imageSrc)
+                        ? null
+                        : planImageSessionSnapshot(
+                              imageSrc,
+                              past,
+                              future,
+                              starterSrc,
+                              saver.maxHistory
+                          );
                 try {
                     if (!plan) {
-                        // Cleared, or back to the starter: nothing to bring back.
+                        // Cleared, or back to a sample: nothing to bring back.
                         saver.stored = new Map();
                         await clearImageSession();
                         continue;
@@ -245,7 +251,7 @@ export function useImageSessionRecovery({
         } finally {
             saver.saving = false;
         }
-    }, [starterSrc, storeSnapshot]);
+    }, [isSample, starterSrc, storeSnapshot]);
 
     const scheduleSave = useCallback(() => {
         const saver = saverRef.current;
@@ -265,13 +271,13 @@ export function useImageSessionRecovery({
         }
         // A removed image must not survive a crash in the next moments.
         const { imageSrc } = latestRef.current;
-        if (!imageSrc || imageSrc === starterSrc) {
+        if (!imageSrc || isSample(imageSrc)) {
             saver.timer = null;
             void save();
             return;
         }
         saver.timer = window.setTimeout(() => void save(), SAVE_DELAY_MS);
-    }, [save, starterSrc]);
+    }, [isSample, save]);
 
     useEffect(() => {
         latestRef.current = { imageSrc, past, future };

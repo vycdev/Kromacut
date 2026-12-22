@@ -3,13 +3,14 @@ import { FolderOpen, ImagePlus, Sparkles, Upload } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { isApplePlatform } from '@/lib/utils';
+import { SAMPLE_IMAGES } from '@/lib/sampleImages';
 
 interface ImageStartScreenProps {
     /** Importing or processing; the image actions wait until it finishes. */
     disabled: boolean;
     openProjectDisabled: boolean;
     onChooseImage: () => void;
-    onTrySample: () => void;
+    onTrySample: (src: string) => void;
     onOpenProject: () => void;
     /** Moves focus to Choose image on mount, e.g. after Remove image took focus away. */
     focusOnMount?: boolean;
@@ -74,17 +75,6 @@ export default function ImageStartScreen({
                         <Button
                             size="lg"
                             variant="outline"
-                            className="h-auto min-h-10 whitespace-normal px-5 py-2"
-                            onClick={onTrySample}
-                            disabled={disabled}
-                            data-testid="start-try-sample"
-                        >
-                            <Sparkles className="h-4 w-4" aria-hidden />
-                            {t('startScreen.trySample')}
-                        </Button>
-                        <Button
-                            size="lg"
-                            variant="outline"
                             className="h-auto min-h-10 whitespace-normal border-border bg-background px-5 py-2 hover:border-border hover:bg-muted"
                             onClick={onOpenProject}
                             disabled={openProjectDisabled}
@@ -107,6 +97,42 @@ export default function ImageStartScreen({
                             }}
                         />
                     </p>
+                    <div
+                        role="group"
+                        aria-labelledby="start-samples-title"
+                        className="mt-4 w-full max-w-md border-t border-border pt-5"
+                    >
+                        <p
+                            id="start-samples-title"
+                            className="flex items-center justify-center gap-1.5 text-sm font-medium"
+                        >
+                            <Sparkles className="h-4 w-4 text-primary" aria-hidden />
+                            {t('startScreen.trySample')}
+                        </p>
+                        <div className="mt-3 grid grid-cols-3 gap-3">
+                            {SAMPLE_IMAGES.map(({ id, src }) => (
+                                <button
+                                    key={id}
+                                    type="button"
+                                    onClick={() => onTrySample(src)}
+                                    disabled={disabled}
+                                    data-testid={
+                                        id === 'logo' ? 'start-try-sample' : `start-sample-${id}`
+                                    }
+                                    className="group min-w-0 cursor-pointer rounded-lg text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-default disabled:opacity-50"
+                                >
+                                    <img
+                                        src={src}
+                                        alt=""
+                                        className={`aspect-[4/3] w-full rounded-lg border border-border bg-muted/40 transition-colors group-hover:border-primary/60 ${id === 'logo' ? 'object-contain p-2' : 'object-cover'}`}
+                                    />
+                                    <span className="mt-1.5 block [overflow-wrap:anywhere]">
+                                        {t(`startScreen.samples.${id}`)}
+                                    </span>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
                 </section>
                 <ol aria-label={t('startScreen.steps')} className="grid gap-2.5 @lg:grid-cols-3">
                     {STEPS.map((step, index) => (

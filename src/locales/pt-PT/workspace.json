@@ -425,6 +425,11 @@
     "description": "PNG, JPG, WebP ou qualquer imagem que o seu navegador abra. A imagem fica neste dispositivo.",
     "chooseImage": "Escolher imagem",
     "trySample": "Experimentar um exemplo",
+    "samples": {
+      "photo": "Fotografia",
+      "logo": "Logótipo",
+      "illustration": "Ilustração"
+    },
     "paste": "ou cole uma com <kbd>{{keys}}</kbd>",
     "steps": "O que vem a seguir",
     "reduce": "Reduzir cores",
