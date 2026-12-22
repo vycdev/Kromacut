@@ -131,14 +131,21 @@ export const SwatchMergePopover: React.FC<Props> = ({
                 <div className="min-w-0 flex-1">
                     <div className="font-mono text-sm font-semibold">{name(swatch)}</div>
                     <div className="text-xs text-muted-foreground">
-                        {swatch.a === 0
-                            ? t('swatchesPanel.transparentReadout', {
-                                  count: swatch.count.toLocaleString(locale),
-                              })
-                            : t('swatchesPanel.mergeSourceShare', {
-                                  share: formatShare(share, locale),
-                                  count: swatch.count.toLocaleString(locale),
-                              })}
+                        {swatch.a === 0 ? (
+                            t('swatchesPanel.transparentReadout', {
+                                count: swatch.count.toLocaleString(locale),
+                            })
+                        ) : (
+                            <span
+                                title={t('swatchesPanel.pixelCount', {
+                                    count: swatch.count.toLocaleString(locale),
+                                })}
+                            >
+                                {t('swatchesPanel.mergeSourceShare', {
+                                    share: formatShare(share, locale),
+                                })}
+                            </span>
+                        )}
                     </div>
                 </div>
                 <button

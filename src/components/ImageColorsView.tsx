@@ -273,7 +273,7 @@ interface ReadoutProps {
     locale?: string;
 }
 
-/** The hex, share, and pixel count of the hovered or focused color. */
+/** The hex and share of the hovered or focused color; its tooltip has the pixel count. */
 export const SwatchReadout: React.FC<ReadoutProps> = ({ shown, locale }) => {
     const { t } = useTranslation('workspace');
     const { swatch: s, share } = shown;
@@ -286,7 +286,6 @@ export const SwatchReadout: React.FC<ReadoutProps> = ({ shown, locale }) => {
                 : t('swatchesPanel.colorReadout', {
                       color: s.hex,
                       share: formatShare(share, locale),
-                      count: s.count.toLocaleString(locale),
                   })}
         </p>
     );
