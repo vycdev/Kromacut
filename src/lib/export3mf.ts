@@ -381,12 +381,8 @@ export async function exportModelTo3MFBlob(
     const slicerSettings = slicerSettingsByColor(options?.filaments, normalizeHex);
     const slotColors =
         N >= 2 ? Array.from({ length: N }, (_, k) => nozzleRepColor.get(k + 1)) : exportColors;
-    const filamentSlots = applyFilamentSlicerSettings(
-        projectSettings,
-        slotColors.map(slicerSettings)
-    );
     applySlicerPresetLinks(projectSettings, {
-        filaments: filamentSlots.map(({ link }) => link),
+        filaments: applyFilamentSlicerSettings(projectSettings, slotColors.map(slicerSettings)),
     });
 
     // Build object resources in chunks: each chunk is encoded and compressed

@@ -10,10 +10,7 @@ import {
     withLibrarySlicerSettings,
     type LibraryFilament,
 } from '../src/lib/filamentLibrary.ts';
-import {
-    applyFilamentSlicerSettings,
-    sanitizeFilamentSlicerSettings,
-} from '../src/lib/filamentSlicerSettings.ts';
+import { sanitizeFilamentSlicerSettings } from '../src/lib/filamentSlicerSettings.ts';
 import { buildProfileExportSnapshot, sanitizeProfileFilament } from '../src/lib/profileManager.ts';
 import { readProjectState } from '../src/lib/projectFile.ts';
 import { applySlicerPresetLinks } from '../src/lib/slicerPresetLinks.ts';
@@ -160,7 +157,6 @@ test('a preset with changed settings is never based on itself', () => {
     });
     assert.deepEqual(settings.inherits_group, ['', '', '']);
     assert.deepEqual(settings.different_settings_to_system, ['', 'nozzle_temperature', '']);
-    assert.deepEqual(applyFilamentSlicerSettings({}, [undefined]), [{ changedKeys: [] }]);
 });
 
 test('profiles, projects and the library carry the settings', () => {

@@ -167,21 +167,15 @@ function slicerValues(settings: FilamentSlicerSettings): Record<string, string> 
     return values;
 }
 
-export interface FilamentSlot {
-    /** The profile the slot's filament names in the slicer. */
-    link?: SlicerPresetLink;
-    /** Slicer keys whose values this slot's filament brings. */
-    changedKeys: string[];
-}
-
 /**
  * Writes the slots' values into a 3MF's project settings, whose filament arrays already have one
- * entry per slot. Returns what links each slot to a profile. Changes nothing without settings.
+ * entry per slot. Returns the profile each slot names in the slicer. Changes nothing without
+ * settings.
  */
 export function applyFilamentSlicerSettings(
     projectSettings: Record<string, unknown>,
     slots: readonly (FilamentSlicerSettings | undefined)[]
-): FilamentSlot[] {
+): (SlicerPresetLink | undefined)[] {
     const values = slots.map((settings) => (settings ? slicerValues(settings) : {}));
     for (const key of new Set(values.flatMap(Object.keys))) {
         const current = projectSettings[key];
@@ -190,12 +184,11 @@ export function applyFilamentSlicerSettings(
                 slot[key] ?? (Array.isArray(current) ? (current as string[])[index] : DEFAULTS[key])
         );
     }
-    return slots.map((settings, index) => ({
-        ...(settings?.profile
-            ? { link: { preset: settings.profile, parent: settings.profile, changedKeys: [] } }
-            : {}),
-        changedKeys: Object.keys(values[index]),
-    }));
+    return slots.map((settings) =>
+        settings?.profile
+            ? { preset: settings.profile, parent: settings.profile, changedKeys: [] }
+            : undefined
+    );
 }
 
 /** Looks up a slot's settings by its color; the first filament with that color wins. */
