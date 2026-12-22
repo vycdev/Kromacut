@@ -6,8 +6,8 @@ import {
     exportProfileBlob,
     importableFilaments,
     isNewerBuildProfile,
+    lastFilamentLibrary,
     loadFilamentLibrary,
-    loadStartupFilamentLibrary,
     parseHueForgeCSV,
     parseProfileFile,
     profileFileName,
@@ -26,6 +26,7 @@ import {
     type FilamentIdentity,
     type LibraryFilament,
 } from '../lib/filamentLibrary';
+import { subscribeToStoredProfileChanges } from '../lib/profileStorage';
 import { estimateHidingDistanceFromColor } from '../lib/colorUtils';
 import { filamentDisplayName } from '../lib/filamentNames';
 import { deduplicateName } from '../lib/nameUtils';
@@ -44,6 +45,27 @@ interface UseFilamentLibraryOptions {
     /** The working filaments, saved in a profile or not. */
     filaments: Filament[];
     setFilaments: (filaments: Filament[]) => void;
+}
+
+/**
+ * Brings another tab's library edits to the working filaments while the 3D controls, which
+ * otherwise do that, are not open.
+ */
+export function useLibraryEditsWithoutControls(
+    controlsOpen: boolean,
+    filaments: Filament[],
+    setFilaments: (filaments: Filament[]) => void
+) {
+    const filamentsRef = useRef(filaments);
+    filamentsRef.current = filaments;
+    useEffect(() => {
+        if (controlsOpen) return;
+        return subscribeToStoredProfileChanges(() => {
+            const before = lastFilamentLibrary();
+            const working = applyLibraryEdits(filamentsRef.current, before, loadFilamentLibrary());
+            if (working !== filamentsRef.current) setFilaments(working);
+        });
+    }, [controlsOpen, setFilaments]);
 }
 
 /**
@@ -91,16 +113,7 @@ export function useFilamentLibrary({
         [setLibrary, setProfiles]
     );
 
-    // The 3D controls mount late. Another tab's edits until then reach the working filaments too.
-    const [opening] = useState(() => ({
-        filaments,
-        current: applyLibraryEdits(filaments, loadStartupFilamentLibrary(), library),
-    }));
     useEffect(() => {
-        if (filaments === opening.filaments && filaments !== opening.current) {
-            setFilaments(opening.current);
-            return;
-        }
         const next = withFilaments(libraryRef.current, [
             ...profiles.map((profile) => profile.filaments),
             filaments,
@@ -109,7 +122,7 @@ export function useFilamentLibrary({
         setLibrary(next);
         // A failed save loses nothing: these entries come from the filaments again next time.
         saveFilamentLibrary(next);
-    }, [profiles, filaments, opening, setLibrary, setFilaments]);
+    }, [profiles, filaments, setLibrary]);
 
     /**
      * Another tab saved the library, together with the profiles just reloaded. Its edits reach

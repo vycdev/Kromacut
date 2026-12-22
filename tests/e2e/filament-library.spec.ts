@@ -260,28 +260,35 @@ test('@smoke a library edit in another tab reaches this tab’s filaments', asyn
     page,
     context,
 }) => {
-    await open3D(page, twoProfiles);
-    await expect(names(page)).toHaveText(['Red', 'White']);
+    // This tab shows only the 2D image until the end, so it never creates the library.
+    await initAppStorage(page, {
+        onceKey: 'filament-library-test',
+        storage: { [STORAGE_KEYS.language]: 'en', ...twoProfiles },
+    });
+    await page.goto('/app');
+    const mode3D = (tab: Page) => tab.getByRole('button', { name: '3D model', exact: true });
+    await expect(mode3D(page)).toBeVisible();
+    const openTab = async () => {
+        const tab = await context.newPage();
+        await tab.addInitScript(() => sessionStorage.setItem('filament-library-test', '1'));
+        await tab.goto('/app');
+        await mode3D(tab).click();
+        await expect(names(tab)).toHaveText(['Red', 'White']);
+        return tab;
+    };
+    const first = await openTab();
     await expect.poll(async () => (await storedLibrary(page)).length).toBe(2);
-    // A tab that has only shown the 2D image so far, with its saved filaments already loaded.
-    const flat = await context.newPage();
-    await flat.addInitScript(() => sessionStorage.setItem('filament-library-test', '1'));
-    await flat.goto('/app');
-    await expect(flat.getByRole('button', { name: '3D model', exact: true })).toBeVisible();
-    await flat.evaluate(() => new Promise((resolve) => requestIdleCallback(resolve)));
-    const other = await context.newPage();
-    await other.addInitScript(() => sessionStorage.setItem('filament-library-test', '1'));
-    await other.goto('/app');
-    await other.getByRole('button', { name: '3D model', exact: true }).click();
+    const other = await openTab();
     await names(other).first().click();
     await field(other, 'Name').fill('Ruby');
     await field(other, 'Name').press('Enter');
 
-    await expect(names(page)).toHaveText(['Ruby', 'White']);
-    await expect(page.getByText('Unsaved changes', { exact: true })).toHaveCount(0);
-    await flat.getByRole('button', { name: '3D model', exact: true }).click();
-    await expect(names(flat)).toHaveText(['Ruby', 'White']);
-    await expect(flat.getByText('Unsaved changes', { exact: true })).toHaveCount(0);
+    await expect(names(first)).toHaveText(['Ruby', 'White']);
+    await mode3D(page).click();
+    for (const tab of [first, page]) {
+        await expect(names(tab)).toHaveText(['Ruby', 'White']);
+        await expect(tab.getByText('Unsaved changes', { exact: true })).toHaveCount(0);
+    }
     expect((await storedLibrary(page)).map(({ name }) => name)).toEqual(['Ruby', 'White']);
 });
 
