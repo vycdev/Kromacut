@@ -63,7 +63,8 @@ export function PrintProfileRow() {
                         data-testid="print-profile-select"
                         className="h-9 min-w-0 flex-1 [&>span]:min-w-0 [&>span]:truncate [&>svg]:shrink-0"
                     >
-                        <SelectValue />
+                        {/* An opened project keeps its own copy, whose name can differ. */}
+                        <SelectValue>{active?.name ?? t('printProfile.noProfile')}</SelectValue>
                     </SelectTrigger>
                     <SelectContent className="max-w-[calc(100vw-2rem)]">
                         <SelectItem value={NONE}>{t('printProfile.noProfile')}</SelectItem>
