@@ -561,6 +561,8 @@ function App(): React.ReactElement | null {
         confirmBuild,
         cancelBuild,
         markBuildStarted,
+        markModelShown,
+        restoreShownState,
     } = useBuildWarning({ imageSrc, imageCanvas });
     // The current settings over the last build request, whose manual color heights restore the
     // 3D controls when they remount.
@@ -607,6 +609,13 @@ function App(): React.ReactElement | null {
     // Multi-head and per-region stacks are analyzed before the model itself builds.
     const [buildAnalyzing, setBuildAnalyzing] = useState(false);
     const [modelReady, setModelReady] = useState(false);
+    const handleModelReadyChange = useCallback(
+        (ready: boolean) => {
+            setModelReady(ready);
+            if (ready) markModelShown();
+        },
+        [markModelShown]
+    );
     // While building, the preview actions are inert: the build overlays cover only the preview,
     // and never block keyboard or screen-reader access on their own.
     const threeDBuildBusy = isBuildStarting || isThreeDBuilding;
@@ -1904,7 +1913,8 @@ function App(): React.ReactElement | null {
                                                     previewColorMode={previewColorMode}
                                                     onBuildStarted={handleBuildStarted}
                                                     onBuildingChange={setIsThreeDBuilding}
-                                                    onModelReadyChange={setModelReady}
+                                                    onBuildCanceled={restoreShownState}
+                                                    onModelReadyChange={handleModelReadyChange}
                                                     topRightAccessory={
                                                         imageCanvas ? (
                                                             <ModelImageInset

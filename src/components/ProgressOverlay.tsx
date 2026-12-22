@@ -3,6 +3,8 @@ import { renderMessage, type MessageTranslator } from '../lib/messageCode.ts';
 import type { MessageCode } from '../types';
 import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { clampProgress, progressBarIndicatorClass } from '../lib/progress';
+import { cn } from '../lib/utils';
+import { Button } from './ui/button';
 
 interface ProgressOverlayProps {
     /** A message code, or text already in the selected language. */
@@ -15,6 +17,8 @@ interface ProgressOverlayProps {
     indeterminate?: boolean;
     /** Makes the overlay focusable, so focus can wait here while the work disables controls. */
     focusRef?: Ref<HTMLDivElement>;
+    /** Shows a Cancel button. */
+    onCancel?: () => void;
 }
 
 interface EtaState {
@@ -126,6 +130,7 @@ export default function ProgressOverlay({
     progress,
     indeterminate = false,
     focusRef,
+    onCancel,
 }: ProgressOverlayProps) {
     const { t } = useTranslation('workspace');
     const startedAtRef = useRef(Date.now());
@@ -258,7 +263,13 @@ export default function ProgressOverlay({
                     )}
                 </div>
 
-                <div className="grid grid-cols-3 border-t border-border/45 bg-muted/15 px-4 py-3">
+                <div
+                    className={cn(
+                        'grid grid-cols-3 border-t border-border/45 bg-muted/15 px-4 py-3',
+                        // The Cancel button needs the room on a short phone.
+                        onCancel && '[@media(max-height:640px)]:hidden'
+                    )}
+                >
                     <div className="min-w-0 pr-3">
                         <div className="text-[10px] font-semibold text-muted-foreground">
                             {t('progressOverlay.elapsed')}
@@ -286,6 +297,20 @@ export default function ProgressOverlay({
                         </div>
                     </div>
                 </div>
+
+                {onCancel && (
+                    <div className="border-t border-border/45 px-4 py-3">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={onCancel}
+                            data-testid="progress-cancel"
+                            className="w-full cursor-pointer"
+                        >
+                            {t('common:app.cancel')}
+                        </Button>
+                    </div>
+                )}
             </div>
         </div>
     );
