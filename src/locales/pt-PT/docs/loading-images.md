@@ -43,6 +43,8 @@ Clique em **Recortar**, escolha uma forma (**Livre**, **1:1**, **4:3**, **16:9**
 
 Recorte margens indesejadas antes de reduzir cores para não competirem com o motivo pela paleta. O recorte é retangular; use transparência para fundos irregulares.
 
+**Rodar ou inverter**, junto a **Recortar**, roda a imagem um quarto de volta para a esquerda ou para a direita, ou espelha-a. Nenhum píxel é misturado e cada rotação é um passo de anular. O menu fica aberto, por isso clique duas vezes para meia volta.
+
 ### Redimensionar imagem
 
 A **Escala** vai de **1% a 100%** e começa em **100%**, que não altera nada. Também pode escrever uma **Largura** ou **Altura** em píxeis; o outro lado acompanha. A linha acima de **Aplicar** mostra o tamanho antes e depois. Clique em **Aplicar** para reduzir. A seta volta a 100%; não restaura a imagem.

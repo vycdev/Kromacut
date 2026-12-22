@@ -118,6 +118,10 @@ test('@smoke the history list jumps over steps an opened project has not rebuilt
     await expect(canvasSize(page)).toHaveText('40 × 40 px');
     await resizeToHalf(page);
     await expect(canvasSize(page)).toHaveText('20 × 20 px');
+    await page.getByTestId('turn-image-menu').click();
+    await page.getByTestId('turn-image-rotateRight').click();
+    await expect(undoButton(page)).toHaveAttribute('title', 'Undo Rotate right');
+    await page.keyboard.press('Escape');
     await resizeToHalf(page);
     await expect(canvasSize(page)).toHaveText('10 × 10 px');
     const saved = page.waitForEvent('download');
@@ -137,6 +141,7 @@ test('@smoke the history list jumps over steps an opened project has not rebuilt
         'Starting image',
         'Cropped to 40 × 40',
         'Resized to 20 × 20',
+        'Rotated right',
         'Resized to 10 × 10now',
     ]);
     await rows(page).nth(0).click();
@@ -146,6 +151,35 @@ test('@smoke the history list jumps over steps an opened project has not rebuilt
     await rows(page).nth(1).click();
     await expect(canvasSize(page)).toHaveText('40 × 40 px');
     await expect(page.getByTestId('history-notice')).toHaveCount(0);
+});
+
+test('@smoke quick clicks on Rotate and Flip all count, and Original turns with the image', async ({
+    page,
+}) => {
+    const dark = [32, 32, 32, 255];
+    const light = [216, 216, 216, 255];
+    await page.getByTestId('turn-image-menu').click();
+    await page.getByTestId('turn-image-rotateRight').dblclick();
+    await page.getByTestId('turn-image-rotateRight').click();
+    // Three quarter turns: the dark left side is at the bottom.
+    await page.keyboard.press('Escape');
+    await expect(canvasSize(page)).toHaveText('40 × 60 px');
+    await page.getByTestId('history-menu').click();
+    await expect(rows(page)).toHaveText([
+        'Opened view.png',
+        'Rotated right',
+        'Rotated right',
+        'Rotated rightnow',
+    ]);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => shownPixel(page, [40, 60], 5, 55)).toEqual(dark);
+    await expect.poll(() => shownPixel(page, [40, 60], 5, 5)).toEqual(light);
+    await compare(page).focus();
+    await page.keyboard.down('Enter');
+    await expect(compare(page)).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => shownPixel(page, [40, 60], 5, 55)).toEqual(dark);
+    await expect.poll(() => shownPixel(page, [40, 60], 5, 5)).toEqual(light);
+    await page.keyboard.up('Enter');
 });
 
 test('@smoke holding Original shows the opened image and leaves the edits alone', async ({

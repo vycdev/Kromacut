@@ -432,8 +432,18 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             const toolDisplay = toolPreviewDisplayRef.current;
             const compare = compareRef.current;
             if (compare) {
-                const { x, y, width, height } = compare.placement;
-                ctx.drawImage(compare.canvas, x, y, width, height);
+                const { x, y, width, height, axes } = compare.placement;
+                if (axes) {
+                    // Turned like the image was, around the middle of where it lies.
+                    const [w, h] = axes[0] === 0 ? [height, width] : [width, height];
+                    ctx.save();
+                    ctx.translate(x + width / 2, y + height / 2);
+                    ctx.transform(...axes, 0, 0);
+                    ctx.drawImage(compare.canvas, -w / 2, -h / 2, w, h);
+                    ctx.restore();
+                } else {
+                    ctx.drawImage(compare.canvas, x, y, width, height);
+                }
             } else if (tool && toolDisplay) {
                 ctx.drawImage(
                     toolDisplay,

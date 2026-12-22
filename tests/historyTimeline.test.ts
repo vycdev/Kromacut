@@ -113,6 +113,24 @@ test('the original lines up with the current image through crops and resizes', (
         ]),
         { x: 9, y: 9, ...original }
     );
+    // Cropped at the top left, turned, then cropped at the new right edge, which was the top.
+    const corner = op({ type: 'crop', x: 0, y: 0, width: 60, height: 40 });
+    assert.deepEqual(
+        originalPlacement(original, { width: 30, height: 60 }, [
+            corner,
+            op({ type: 'rotateRight' }),
+            op({ type: 'crop', x: 10, y: 0, width: 30, height: 60 }),
+        ]),
+        { x: -50, y: 0, width: 80, height: 100, axes: [0, 1, -1, 0] }
+    );
+    // Right, then mirrored: the original's right side points down and its bottom right.
+    assert.deepEqual(
+        originalPlacement(original, { width: 80, height: 100 }, [
+            op({ type: 'rotateRight' }),
+            op({ type: 'flipHorizontal' }),
+        ]).axes,
+        [0, 1, 1, 0]
+    );
     // An unrecorded crop: centered over the current image instead.
     assert.deepEqual(originalPlacement(original, { width: 50, height: 80 }, [undefined]), {
         x: 0,

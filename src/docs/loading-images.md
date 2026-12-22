@@ -43,6 +43,8 @@ Click **Crop**, choose a shape (**Free**, **1:1**, **4:3**, **16:9** or **3:4**)
 
 Crop out unwanted margins before reducing colors so they do not compete with the subject for the palette. Crop is rectangular; use transparency for an irregular background.
 
+**Rotate or flip**, next to **Crop**, turns the image a quarter turn left or right, or mirrors it. No pixel is blended, and each turn is one Undo step. The menu stays open, so click twice for a half turn.
+
 ### Resize image
 
 **Scale** runs from **1% to 100%** and starts at **100%**, which changes nothing. You can also type a **Width** or **Height** in pixels; the other side follows. The line above **Apply** shows the size before and after. Click **Apply** to downscale. The reset arrow returns to 100%; it does not restore the image.

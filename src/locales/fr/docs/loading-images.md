@@ -43,6 +43,8 @@ Cliquez sur **Recadrer**, choisissez une forme (**Libre**, **1:1**, **4:3**, **1
 
 Retirez les marges inutiles avant la réduction des couleurs pour qu’elles ne concurrencent pas le sujet dans la palette. Le recadrage est rectangulaire ; utilisez la transparence pour un arrière-plan irrégulier.
 
+**Pivoter ou retourner**, à côté de **Recadrer**, tourne l’image d’un quart de tour à gauche ou à droite, ou la retourne en miroir. Aucun pixel n’est mélangé, et chaque rotation est une étape d’annulation. Le menu reste ouvert : cliquez deux fois pour un demi-tour.
+
 ### Redimensionner l’image
 
 L’**Échelle** va de **1 % à 100 %** et commence à **100 %**, ce qui ne change rien. Vous pouvez aussi saisir une **Largeur** ou une **Hauteur** en pixels ; l’autre côté suit. La ligne au-dessus d’**Appliquer** montre la taille avant et après. Cliquez sur **Appliquer** pour réduire l’image. La flèche de réinitialisation revient à 100 % ; elle ne restaure pas l’image.
