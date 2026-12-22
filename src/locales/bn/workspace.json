@@ -225,6 +225,8 @@
         "insetBefore": "আগে",
         "insetMerged": "মেশানোর পরে",
         "mergeDialogLabel": "{{color}} অন্য রঙে মেশান",
+        "copyHex": "{{color}} কপি করুন",
+        "copiedHex": "কপি হয়েছে",
         "mergeSourceShare": "সম্পূর্ণ স্বচ্ছ নয় এমন পিক্সেলের {{share}} · {{count}} px",
         "mergeInto": "যে রঙে মেশাবেন…",
         "touchingColors": "ছবিতে এর পাশের রঙ",

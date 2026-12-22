@@ -182,6 +182,10 @@ test('@smoke The merge popover works in the list view and keeps Recolor', async 
     await row.click();
     const popover = page.getByTestId('swatch-merge-popover');
     await expect(popover).toContainText('#ffffff');
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await popover.getByRole('button', { name: 'Copy #ffffff', exact: true }).click();
+    await expect(popover.getByRole('status')).toHaveText('Copied');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('#ffffff');
     // Closest colors list the other colors by ΔE, nearest first.
     await expect(popover.getByTestId('merge-closest').getByTestId('merge-target')).toHaveCount(4);
 

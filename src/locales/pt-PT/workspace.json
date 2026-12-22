@@ -229,6 +229,8 @@
     "insetBefore": "Antes",
     "insetMerged": "Fundido",
     "mergeDialogLabel": "Fundir {{color}} noutra cor",
+    "copyHex": "Copiar {{color}}",
+    "copiedHex": "Copiado",
     "mergeSourceShare": "{{share}} dos píxeis não transparentes · {{count}} px",
     "mergeInto": "Fundir em…",
     "touchingColors": "Vizinhas na imagem",

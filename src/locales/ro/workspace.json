@@ -229,6 +229,8 @@
     "insetBefore": "Înainte",
     "insetMerged": "Îmbinat",
     "mergeDialogLabel": "Îmbină {{color}} cu altă culoare",
+    "copyHex": "Copiază {{color}}",
+    "copiedHex": "Copiat",
     "mergeSourceShare": "{{share}} din pixelii netransparenți · {{count}} px",
     "mergeInto": "Îmbină cu…",
     "touchingColors": "Vecine în imagine",

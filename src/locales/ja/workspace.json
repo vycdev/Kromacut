@@ -225,6 +225,8 @@
         "insetBefore": "変更前",
         "insetMerged": "統合後",
         "mergeDialogLabel": "{{color}}を別の色に統合",
+        "copyHex": "{{color}} をコピー",
+        "copiedHex": "コピーしました",
         "mergeSourceShare": "透明でないピクセルの{{share}} · {{count}} px",
         "mergeInto": "統合先…",
         "touchingColors": "画像内で隣接する色",

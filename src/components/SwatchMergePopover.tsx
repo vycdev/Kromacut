@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import React, { useRef } from 'react';
-import { Merge, Pipette, SwatchBook, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Check, Copy, Merge, Pipette, SwatchBook, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PopoverContent } from '@/components/ui/popover';
 import { formatShare, swatchKey } from '@/lib/swatchView';
@@ -33,6 +33,45 @@ function keepsPopoverOpen(target: EventTarget | null) {
         !!target.closest('[data-testid="canvas-preview"], [data-swatch-anchor]')
     );
 }
+
+/** Copies a hex code, then says so for a moment. The code beside it stays selectable text. */
+const CopyHexButton: React.FC<{ hex: string }> = ({ hex }) => {
+    const { t } = useTranslation('workspace');
+    const [copied, setCopied] = useState(false);
+    useEffect(() => {
+        if (!copied) return;
+        const timer = window.setTimeout(() => setCopied(false), 1500);
+        return () => window.clearTimeout(timer);
+    }, [copied]);
+    const label = t('swatchesPanel.copyHex', { color: hex });
+    return (
+        <>
+            <button
+                type="button"
+                aria-label={label}
+                title={label}
+                onClick={() => {
+                    // No clipboard, or refused: nothing is copied, so don't say it was.
+                    navigator.clipboard?.writeText(hex).then(
+                        () => setCopied(true),
+                        () => setCopied(false)
+                    );
+                }}
+                className="-my-0.5 h-6 w-6 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted/50 cursor-pointer"
+                data-testid="swatch-copy-hex"
+            >
+                {copied ? (
+                    <Check className="h-3.5 w-3.5 text-primary" aria-hidden />
+                ) : (
+                    <Copy className="h-3.5 w-3.5" aria-hidden />
+                )}
+            </button>
+            <span role="status" className="text-xs text-muted-foreground">
+                {copied ? t('swatchesPanel.copiedHex') : null}
+            </span>
+        </>
+    );
+};
 
 /**
  * "Merge into…" for one image color: suggested targets (colors touching it in the image and the
@@ -113,6 +152,11 @@ export const SwatchMergePopover: React.FC<Props> = ({
                 // Dismissed by a click or focus elsewhere: that control keeps the focus.
                 else dismissedOutside.current = true;
             }}
+            onOpenAutoFocus={(e) => {
+                // Not the copy button, whose tip would cover the popover it just opened.
+                e.preventDefault();
+                closeRef.current?.focus();
+            }}
             onCloseAutoFocus={(e) => {
                 e.preventDefault();
                 if (!dismissedOutside.current) onReturnFocus();
@@ -124,7 +168,12 @@ export const SwatchMergePopover: React.FC<Props> = ({
                     className="h-7 w-7 shrink-0 rounded border border-border/70"
                 />
                 <div className="min-w-0 flex-1">
-                    <div className="font-mono text-sm font-semibold">{name(swatch)}</div>
+                    <div className="flex items-center gap-1">
+                        <span className="font-mono text-sm font-semibold">{name(swatch)}</span>
+                        {swatch.a === 0 ? null : (
+                            <CopyHexButton key={swatchKey(swatch)} hex={name(swatch)} />
+                        )}
+                    </div>
                     <div className="text-xs text-muted-foreground">
                         {swatch.a === 0
                             ? t('swatchesPanel.transparentReadout', {

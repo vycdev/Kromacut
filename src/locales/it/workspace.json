@@ -229,6 +229,8 @@
     "insetBefore": "Prima",
     "insetMerged": "Unito",
     "mergeDialogLabel": "Unisci {{color}} a un altro colore",
+    "copyHex": "Copia {{color}}",
+    "copiedHex": "Copiato",
     "mergeSourceShare": "{{share}} dei pixel non trasparenti · {{count}} px",
     "mergeInto": "Unisci a…",
     "touchingColors": "Confinanti nell'immagine",

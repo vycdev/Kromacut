@@ -225,6 +225,8 @@
         "insetBefore": "Before",
         "insetMerged": "Merged",
         "mergeDialogLabel": "Merge {{color}} into another color",
+        "copyHex": "Copy {{color}}",
+        "copiedHex": "Copied",
         "mergeSourceShare": "{{share}} of nontransparent pixels · {{count}} px",
         "mergeInto": "Merge into…",
         "touchingColors": "Touching it in the image",
