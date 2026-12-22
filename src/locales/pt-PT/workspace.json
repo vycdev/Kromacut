@@ -108,6 +108,7 @@
     "apply": "Aplicar",
     "resetSettingDefault": "Repor a predefinição de {{setting}}",
     "resetSetting": "Repor {{setting}}",
+    "doubleClickToReset": "Duplo clique para repor",
     "group": {
       "light": "Luz",
       "color": "Cor",

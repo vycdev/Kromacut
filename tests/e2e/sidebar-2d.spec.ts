@@ -32,6 +32,9 @@ test('@smoke adjustment values can be typed, and Auto sets exposure and contrast
     await contrast.press('Enter');
     await expect(contrast).toHaveValue('100');
     await expect(apply).toBeEnabled();
+    await page.getByText('Contrast', { exact: true }).dblclick();
+    await expect(contrast).toHaveValue('0');
+    await expect(apply).toBeDisabled();
 
     await slider('Saturation').focus();
     await slider('Saturation').press('ArrowRight');

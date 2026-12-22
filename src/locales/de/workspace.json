@@ -106,6 +106,7 @@
     "apply": "Anwenden",
     "resetSettingDefault": "{{setting}} auf Standard zurücksetzen",
     "resetSetting": "{{setting}} zurücksetzen",
+    "doubleClickToReset": "Doppelklicken zum Zurücksetzen",
     "group": {
       "light": "Licht",
       "color": "Farbe",

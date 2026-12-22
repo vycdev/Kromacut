@@ -108,6 +108,7 @@
     "apply": "Aplică",
     "resetSettingDefault": "Restabilește valoarea implicită pentru {{setting}}",
     "resetSetting": "Resetează {{setting}}",
+    "doubleClickToReset": "Dublu clic pentru resetare",
     "group": {
       "light": "Lumină",
       "color": "Culoare",

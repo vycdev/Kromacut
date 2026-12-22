@@ -106,6 +106,7 @@
         "apply": "適用",
         "resetSettingDefault": "{{setting}}を初期値に戻す",
         "resetSetting": "{{setting}}をリセット",
+        "doubleClickToReset": "ダブルクリックでリセット",
         "group": {
             "light": "明るさ",
             "color": "カラー",

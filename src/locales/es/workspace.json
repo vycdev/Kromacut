@@ -108,6 +108,7 @@
     "apply": "Aplicar",
     "resetSettingDefault": "Restablecer {{setting}} al valor predeterminado",
     "resetSetting": "Restablecer {{setting}}",
+    "doubleClickToReset": "Doble clic para restablecer",
     "group": {
       "light": "Luz",
       "color": "Color",

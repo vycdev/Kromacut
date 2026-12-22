@@ -108,6 +108,7 @@
     "apply": "Appliquer",
     "resetSettingDefault": "Rétablir la valeur par défaut de {{setting}}",
     "resetSetting": "Réinitialiser {{setting}}",
+    "doubleClickToReset": "Double-cliquez pour réinitialiser",
     "group": {
       "light": "Lumière",
       "color": "Couleur",
