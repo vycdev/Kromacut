@@ -15,6 +15,7 @@ import { Check, Move, X } from 'lucide-react';
 import CanvasZoomBar from './CanvasZoomBar';
 import CanvasCompareButton from './CanvasCompareButton';
 import {
+    brushOutlinePath,
     brushSpans,
     floodFill,
     hardenAlphaToColor,
@@ -1564,6 +1565,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         };
 
         const onTouchUpPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+            const { pointerType, clientX, clientY } = e;
+            hoverPointRef.current = pointerType === 'touch' ? null : { clientX, clientY };
             const stroke = activeTouchStrokeRef.current;
             if (!stroke || stroke.pointerId !== e.pointerId) return;
             e.preventDefault();
@@ -1655,6 +1658,13 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             el.style.width = `${size * pt.scale}px`;
             el.style.height = `${size * pt.scale}px`;
         };
+        // A new size, tool or zoom changes the outline under a pointer that stays put.
+        const hoverPointRef = useRef<{ clientX: number; clientY: number } | null>(null);
+        useEffect(() => {
+            const at = hoverPointRef.current;
+            if (!showBrushOutline || !at || !previewContainerRef.current?.matches(':hover')) return;
+            updateBrushOutline(at.clientX, at.clientY);
+        });
 
         const hideBrushOutline = () => {
             const el = brushOutlineRef.current;
@@ -2133,10 +2143,26 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 {showBrushOutline ? (
                     <div
                         ref={brushOutlineRef}
-                        className="absolute pointer-events-none rounded-full border border-white mix-blend-difference"
+                        className="absolute pointer-events-none"
                         style={{ display: 'none' }}
+                        data-testid="touchup-brush-outline"
                         aria-hidden
-                    />
+                    >
+                        {/* The exact pixels, in black and white so it shows on every color. */}
+                        <svg
+                            viewBox={`0 0 ${touchUpBrushSize ?? 1} ${touchUpBrushSize ?? 1}`}
+                            className="block size-full overflow-visible fill-none"
+                        >
+                            {['stroke-black stroke-3', 'stroke-white stroke-1'].map((stroke) => (
+                                <path
+                                    key={stroke}
+                                    d={brushOutlinePath(touchUpBrushSize ?? 1)}
+                                    vectorEffect="non-scaling-stroke"
+                                    className={stroke}
+                                />
+                            ))}
+                        </svg>
+                    </div>
                 ) : null}
                 {showBrushOutline ? (
                     <div

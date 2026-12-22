@@ -69,6 +69,16 @@ export function brushSpans(size: number): BrushSpan[] {
     return spans;
 }
 
+/** SVG path around a brush footprint, one unit per image pixel, with its box at 0,0. */
+export function brushOutlinePath(size: number): string {
+    const spans = brushSpans(size);
+    const [left, top] = [Math.min(...spans.map((span) => span.dx0)), spans[0].dy];
+    // Down the right side of every row, then back up the left side.
+    const right = spans.map((span) => `H${span.dx1 + 1 - left}V${span.dy + 1 - top}`);
+    const back = spans.map((span) => `H${span.dx0 - left}V${span.dy - top}`).reverse();
+    return `M${spans[0].dx0 - left} 0${right.join('')}${back.join('')}Z`;
+}
+
 /** Positions a brush footprint and clips every span to the image bounds. */
 export function clipBrushSpans(
     spans: readonly BrushSpan[],
