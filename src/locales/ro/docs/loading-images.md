@@ -25,7 +25,7 @@ Kromacut pornește fără imagine, iar instrumentele pentru imagine apar după c
 | Tragere cu butonul stâng | Deplasează vederea când nu este activ niciun instrument de retușare. |
 | Tragere cu butonul mijlociu | Deplasează vederea chiar și când este activ un instrument de retușare. |
 | Comută tabla de șah | Afișează un model în spatele pixelilor transparenți. Modelul nu face parte din imagine sau imprimare. Se activează singur la imaginile cu părți transparente. |
-| Indicatorul dimensiunii imaginii | Afișează dimensiunile în pixeli și dimensiunea de imprimare a zonei vizibile la **Dimensiunea pixelului** curentă. |
+| Indicatorul dimensiunii imaginii | Afișează dimensiunile în pixeli și dimensiunea de imprimare a zonei vizibile la **Dimensiunea pixelului** curentă. Când indici imaginea cu mouse-ul, apar și culoarea și poziția acelui pixel. |
 | Original | Ține apăsat pentru a vedea imaginea deschisă în locul editărilor tale. Apare după prima editare și nu schimbă nimic. |
 | Procentul de zoom | Deschide un meniu cu 50% până la 400%, **Încadrează** și **Grilă de pixeli**, care trasează linii între pixeli de la zoom 800%. |
 

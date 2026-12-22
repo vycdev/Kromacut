@@ -36,6 +36,7 @@ import {
     densestWindow,
     dimOtherColors,
     findColorPixels,
+    rgbaToHex,
     writePixels,
     type PixelWindow,
 } from '../lib/colorMerge';
@@ -1194,6 +1195,40 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             if (el) el.style.display = 'none';
         };
 
+        // The pixel under a mouse or pen, beside the size label; written straight to the DOM.
+        const pointerRef = useRef<{ x: number; y: number } | null>(null);
+        const pixelInfoRef = useRef<HTMLDivElement | null>(null);
+        const updatePixelInfo = () => {
+            const el = pixelInfoRef.current;
+            if (!el) return;
+            const pointer = pointerRef.current;
+            const pt = pointer && clientToImagePixel(pointer.x, pointer.y);
+            if (!pt || comparing || !isInsideImage(pt.x, pt.y)) {
+                el.style.display = 'none';
+                return;
+            }
+            const stroke = activeTouchStrokeRef.current?.buffer;
+            let rgba: ArrayLike<number> | undefined;
+            if (stroke) {
+                const i = (pt.y * stroke.width + pt.x) * 4;
+                rgba = stroke.data.subarray(i, i + 4);
+            } else {
+                // The shared snapshot is kept for reading. While an edit is still landing there,
+                // the last color stays; the render that brings the new pixels updates it.
+                if (!imageCanvas || pendingTouchUpCommitsRef.current > 0) return;
+                rgba = imageCanvas.getContext('2d')?.getImageData(pt.x, pt.y, 1, 1).data;
+            }
+            if (!rgba) return;
+            const color = rgbaToHex([rgba[0], rgba[1], rgba[2], rgba[3]]);
+            const [swatch, name, position] = el.children as unknown as HTMLElement[];
+            swatch.style.setProperty('--pixel', color);
+            name.textContent = rgba[3] === 0 ? t('swatchesPanel.transparent') : color;
+            position.textContent = `${pt.x}, ${pt.y}`;
+            el.style.display = '';
+        };
+        // Zooming, edits and Undo change the pixel under a still pointer.
+        useEffect(() => updatePixelInfo());
+
         // Stamps one stroke point into the CPU buffer (no canvas readbacks)
         // and grows the pending dirty rect by the stamp's clamped bounding box.
         const stampStrokePoint = (stroke: ActiveTouchStroke, x: number, y: number) => {
@@ -1962,16 +1997,18 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     onTouchUpPointerMove(e);
                     if (showBrushOutline) updateBrushOutline(e.clientX, e.clientY);
                     if (swatchPickActive) updatePickLabel(e.clientX, e.clientY);
+                    if (e.pointerType === 'touch') return;
+                    pointerRef.current = { x: e.clientX, y: e.clientY };
+                    updatePixelInfo();
                 }}
                 onPointerUp={finishTouchUpStroke}
                 onPointerCancel={finishTouchUpStroke}
-                onPointerLeave={
-                    showBrushOutline
-                        ? hideBrushOutline
-                        : swatchPickActive
-                          ? hidePickLabel
-                          : undefined
-                }
+                onPointerLeave={() => {
+                    if (showBrushOutline) hideBrushOutline();
+                    else if (swatchPickActive) hidePickLabel();
+                    pointerRef.current = null;
+                    updatePixelInfo();
+                }}
                 onMouseDown={startPan}
                 onDragStart={(e) => e.preventDefault()}
                 style={{
@@ -2153,6 +2190,17 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                                 </span>
                             </>
                         ) : null}
+                        {/* The pixel under the pointer: beside the size, or above it without room. */}
+                        <span
+                            ref={pixelInfoRef}
+                            className="absolute bottom-full left-0 mb-1 flex items-center gap-1.5 whitespace-nowrap rounded-md bg-inherit px-2 py-1 @min-[36rem]:rounded-full @min-[46rem]:bottom-0 @min-[46rem]:left-full @min-[46rem]:mb-0 @min-[46rem]:ml-2"
+                            style={{ display: 'none' }}
+                            data-testid="canvas-pixel"
+                        >
+                            <span className="size-3 rounded-[3px] border border-foreground/25 bg-[linear-gradient(var(--pixel),var(--pixel)),repeating-conic-gradient(#fff_0%_25%,#bbb_0%_50%)] bg-[length:auto,6px_6px]" />
+                            <span className="text-foreground" />
+                            <span />
+                        </span>
                     </div>
                 ) : null}
                 {imageLoaded &&

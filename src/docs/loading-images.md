@@ -25,7 +25,7 @@ Kromacut starts without an image, and image tools appear once one is loaded. **T
 | Left-drag           | Pans when no touch-up tool is active.                                                     |
 | Middle-drag         | Pans even while a touch-up tool is active.                                                |
 | Toggle checkerboard | Shows a pattern behind transparent pixels. The pattern is not part of the image or print. On by itself for images with transparent parts. |
-| Image size badge    | Shows pixel dimensions and the print size of the visible area at the current **Pixel size**. |
+| Image size badge    | Shows pixel dimensions and the print size of the visible area at the current **Pixel size**. Point at the image with a mouse to also see that pixel's color and position. |
 | Original | Hold to see the image you opened in place of your edits. Appears after the first edit and changes nothing. |
 | Zoom percentage | Opens a menu with 50% to 400%, **Fit** and **Pixel grid**, which draws lines between pixels from 800% zoom. |
 
