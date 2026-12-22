@@ -7,6 +7,7 @@ import {
     importableFilaments,
     isNewerBuildProfile,
     loadFilamentLibrary,
+    loadStartupFilamentLibrary,
     parseHueForgeCSV,
     parseProfileFile,
     profileFileName,
@@ -91,7 +92,16 @@ export function useFilamentLibrary({
         [setLibrary, setProfiles]
     );
 
+    // The 3D controls mount late. Another tab's edits until then reach the working filaments too.
+    const [opening] = useState(() => ({
+        filaments,
+        current: applyLibraryEdits(filaments, loadStartupFilamentLibrary(), library),
+    }));
     useEffect(() => {
+        if (filaments === opening.filaments && filaments !== opening.current) {
+            setFilaments(opening.current);
+            return;
+        }
         // Only an import gives an entry settings. A project, or a profile a newer build saved, can
         // still hold the ones an entry had before they were cleared.
         const next = withFilaments(
@@ -108,7 +118,7 @@ export function useFilamentLibrary({
         const current = withLibrarySlicerSettings(filaments, next);
         if (current !== filaments) setFilaments(current);
         // `library` is here for settings an import just gave it.
-    }, [profiles, filaments, library, setLibrary, setFilaments]);
+    }, [profiles, filaments, library, opening, setLibrary, setFilaments]);
 
     /**
      * Another tab saved the library, together with the profiles just reloaded. Its edits reach

@@ -26,14 +26,19 @@ test('routed builds fall back when the predicted gain does not justify the head 
     const unchanged = layers.map((layer) => layer.filamentIdx);
     const noGain = {
         ...analysis,
-        colorLayerFilaments: new Map([...analysis.colorLayerFilaments.keys()].map((hex) => [hex, unchanged])),
+        colorLayerFilaments: new Map(
+            [...analysis.colorLayerFilaments.keys()].map((hex) => [hex, unchanged])
+        ),
     };
     const built = multiHeadBuildSnapshot({ ...state, multiHeadCount: 2 }, noGain);
     assert.equal(built.multiHeadMode, false);
     assert.equal(built.perColorLayerColors, undefined);
     assert.equal(getMultiHeadRoutingPlan(built), undefined);
     // The same plan with its real paths clears the check.
-    assert.equal(multiHeadBuildSnapshot({ ...state, multiHeadCount: 2 }, analysis).multiHeadMode, true);
+    assert.equal(
+        multiHeadBuildSnapshot({ ...state, multiHeadCount: 2 }, analysis).multiHeadMode,
+        true
+    );
 });
 
 test('predicted gain compares routed colors with the final stack, weighted by color usage', () => {
@@ -50,7 +55,8 @@ test('predicted gain compares routed colors with the final stack, weighted by co
             { ...heavy, targetColor: { ...heavy.targetColor, hex: '#654321' }, usageWeight: 0 },
         ],
     };
-    const surface = (height: number) => layers.findIndex((l) => l.startZ + l.thickness + 1e-8 >= height);
+    const surface = (height: number) =>
+        layers.findIndex((l) => l.startZ + l.thickness + 1e-8 >= height);
     const routed = (hex: string, surfaceIdx: number, color: string) => {
         const colors = layers.map(() => '#000000');
         colors[surfaceIdx] = color;
@@ -62,7 +68,10 @@ test('predicted gain compares routed colors with the final stack, weighted by co
         routed(light.targetColor.hex, surface(light.projectedHeight), light.predictedColor.hex),
         routed('#654321', 0, '#000000'),
     ]);
-    const heavyError = deltaE2000([...heavy.targetColor.rgb] as Rgb, [...heavy.predictedColor.rgb] as Rgb);
+    const heavyError = deltaE2000(
+        [...heavy.targetColor.rgb] as Rgb,
+        [...heavy.predictedColor.rgb] as Rgb
+    );
     assert.ok(heavyError > 0);
     const gain = multiHeadPredictedGain(stack, layers, perColor);
     assert.ok(Math.abs(gain - (heavyError * 3) / 4) < 1e-9, `gain ${gain}`);
@@ -77,15 +86,25 @@ test('routed preview colors use the final stack appearance model', () => {
     const corrected = {
         ...state,
         multiHeadCount: 2,
-        autoPaintResult: { ...state.autoPaintResult!, finalStack: { ...finalStack, appearanceModel } },
+        autoPaintResult: {
+            ...state.autoPaintResult!,
+            finalStack: { ...finalStack, appearanceModel },
+        },
     };
     const built = multiHeadBuildSnapshot(corrected, analysis);
     assert.equal(built.multiHeadMode, true);
     const expected = buildPerColorLayerColors(
-        analysis.patchedLayers, analysis.colorLayerFilaments, state.filaments, appearanceModel.effectiveOptics, appearanceModel
+        analysis.patchedLayers,
+        analysis.colorLayerFilaments,
+        state.filaments,
+        appearanceModel.effectiveOptics,
+        appearanceModel
     );
     const uncorrected = buildPerColorLayerColors(
-        analysis.patchedLayers, analysis.colorLayerFilaments, state.filaments, appearanceModel.effectiveOptics
+        analysis.patchedLayers,
+        analysis.colorLayerFilaments,
+        state.filaments,
+        appearanceModel.effectiveOptics
     );
     assert.deepEqual(built.perColorLayerColors, expected);
     assert.notDeepEqual(built.perColorLayerColors, uncorrected);
@@ -117,7 +136,12 @@ test('clamped analysis retains selected physical heads as EMPTY in the schedule 
             assert.equal(event.nozzles.length, headCount);
             assert.ok(event.nozzles.slice(2).every((head) => head.empty && !head.changed));
         }
-        assert.equal(multiHeadExportOptions(plan).extruderCount, headCount);
+        const options = multiHeadExportOptions(plan);
+        assert.equal(options.extruderCount, headCount);
+        assert.deepEqual(
+            options.headFilamentIds,
+            schedule[0].nozzles.map(({ filamentId }) => filamentId)
+        );
     }
     assert.deepEqual(analysis, original, 'padding must not mutate the worker result');
 });

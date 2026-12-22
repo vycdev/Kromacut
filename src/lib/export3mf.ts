@@ -74,6 +74,8 @@ export interface Export3MFOptions {
      * When omitted, falls back to AMS-style: single nozzle_diameter, K filament slots.
      */
     extruderCount?: number;
+    /** The id in `filaments` each head starts with; without them, its color tells. */
+    headFilamentIds?: readonly string[];
     /**
      * Printer layers (1-based) where the print must pause so the operator can swap the
      * filament loaded on the heads — i.e. the multi-head "Head Schedule" swap checkpoints.
@@ -383,7 +385,10 @@ export async function exportModelTo3MFBlob(
     }
     const slots =
         N >= 2
-            ? Array.from({ length: N }, (_, k) => ({ color: nozzleRepColor.get(k + 1) }))
+            ? Array.from({ length: N }, (_, k) => ({
+                  color: nozzleRepColor.get(k + 1),
+                  filamentId: options?.headFilamentIds?.[k],
+              }))
             : exportColors.map((color, index) => ({
                   // The carrier prints in clear filament, whatever filament shares its preview color.
                   color: colorKeys[index] === FLAT_PAINT_CARRIER_GROUP ? undefined : color,

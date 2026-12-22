@@ -373,6 +373,12 @@ test('@smoke a library edit in another tab reaches this tab’s filaments', asyn
     await open3D(page, twoProfiles);
     await expect(names(page)).toHaveText(['Red', 'White']);
     await expect.poll(async () => (await storedLibrary(page)).length).toBe(2);
+    // A tab that has only shown the 2D image so far, with its saved filaments already loaded.
+    const flat = await context.newPage();
+    await flat.addInitScript(() => sessionStorage.setItem('filament-library-test', '1'));
+    await flat.goto('/app');
+    await expect(flat.getByRole('button', { name: '3D model', exact: true })).toBeVisible();
+    await flat.evaluate(() => new Promise((resolve) => requestIdleCallback(resolve)));
     const other = await context.newPage();
     await other.addInitScript(() => sessionStorage.setItem('filament-library-test', '1'));
     await other.goto('/app');
@@ -383,6 +389,9 @@ test('@smoke a library edit in another tab reaches this tab’s filaments', asyn
 
     await expect(names(page)).toHaveText(['Ruby', 'White']);
     await expect(page.getByText('Unsaved changes', { exact: true })).toHaveCount(0);
+    await flat.getByRole('button', { name: '3D model', exact: true }).click();
+    await expect(names(flat)).toHaveText(['Ruby', 'White']);
+    await expect(flat.getByText('Unsaved changes', { exact: true })).toHaveCount(0);
     expect((await storedLibrary(page)).map(({ name }) => name)).toEqual(['Ruby', 'White']);
 });
 

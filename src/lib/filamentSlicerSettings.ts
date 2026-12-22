@@ -192,24 +192,29 @@ export function applyFilamentSlicerSettings(
     );
 }
 
-/** A 3MF filament slot: its color, and the material key its parts share, if they have one. */
+/** A 3MF filament slot: its color, and what tells which filament of that color it is. */
 export interface FilamentSlot {
     color: string | undefined;
+    /** The material key its parts share. */
     materialKey?: string;
+    /** On a multi-head printer, the filament the head starts with. */
+    filamentId?: string;
 }
 
 /**
- * The settings of the filament each slot prints. A material key names the filament's id where
- * filaments of one color get slots of their own (`buildRegionStackLayout`). Otherwise the color tells, and filaments that
- * share it but disagree get none, because the slot can only have one filament's settings.
+ * The settings of the filament each slot prints. Heads know its id, and a material key names it
+ * where filaments of one color get slots of their own (`buildRegionStackLayout`). Otherwise the
+ * color tells, and filaments that share it but disagree get none, because the slot can only have
+ * one filament's settings.
  */
 export function slicerSettingsForSlots(
     slots: readonly FilamentSlot[],
     filaments: readonly { id: string; color: string; slicer?: FilamentSlicerSettings }[]
 ): (FilamentSlicerSettings | undefined)[] {
-    return slots.map(({ color, materialKey }) => {
-        const keyId = materialKey?.match(/^(?:region-stacks|flat-paint):filament:(.*)$/s)?.[1];
-        const own = filaments.find(({ id }) => id === keyId);
+    return slots.map(({ color, materialKey, filamentId }) => {
+        const ownId =
+            filamentId ?? materialKey?.match(/^(?:region-stacks|flat-paint):filament:(.*)$/s)?.[1];
+        const own = filaments.find(({ id }) => id === ownId);
         if (own) return own.slicer;
         const hex = color && toHex6(color);
         const [first, ...others] = filaments.filter((filament) => toHex6(filament.color) === hex);

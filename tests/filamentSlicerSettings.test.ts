@@ -136,6 +136,21 @@ test('on a multi-head printer each head gets its starting filament’s settings'
         [1, 2, 1]
     );
     assert.deepEqual(settings.nozzle_temperature, ['215', '200']);
+
+    // The heads' filament ids tell two spools of one color apart.
+    const { projectSettings: spools } = await exportLayers(
+        ['#ff0000', '#ff0000'],
+        {
+            extruderCount: 3,
+            headFilamentIds: ['pla', 'petg', ''],
+            filaments: [
+                { ...red, id: 'petg', slicer: { nozzleTemp: 235 } },
+                { ...red, id: 'pla', slicer: { nozzleTemp: 205 } },
+            ],
+        },
+        [1, 2]
+    );
+    assert.deepEqual(spools.nozzle_temperature, ['205', '235', '200']);
 });
 
 test('a slicer profile is linked by name alone, next to slots without one', async () => {
