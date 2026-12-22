@@ -24,7 +24,7 @@ Kromacut empieza sin imagen y las herramientas de imagen aparecen al cargar una.
 | Rueda del ratón | Amplía alrededor del puntero. Solo cambia la vista, no la resolución ni el tamaño de impresión. Los botones de la esquina también cambian el zoom, y **Ajustar la imagen a la vista** vuelve a mostrar la imagen completa. En pantallas táctiles, pellizca para hacer zoom. |
 | Arrastre izquierdo | Desplaza cuando no hay una herramienta de retoque activa. |
 | Arrastre central | Desplaza incluso con una herramienta de retoque activa. |
-| Activar cuadriculado | Muestra un patrón detrás de los píxeles transparentes. No forma parte de la imagen ni de la impresión. Se activa solo en imágenes con partes transparentes. |
+| Fondo | Elige qué se ve detrás de la imagen: cuadriculado, blanco, negro o liso. No forma parte de la imagen ni de la impresión. Las imágenes con partes transparentes reciben el cuadriculado por sí solas. |
 | Insignia de tamaño | Muestra las dimensiones en píxeles y el tamaño de impresión de la zona visible con el **Tamaño de píxel** actual. Al apuntar a la imagen con el ratón, también se ven el color y la posición de ese píxel. |
 | Original | Mantén pulsado para ver la imagen que abriste en lugar de tus ediciones. Aparece tras la primera edición y no cambia nada. |
 | Porcentaje de zoom | Abre un menú con valores del 50 % al 400 %, **Ajustar** y **Cuadrícula de píxeles**, que dibuja líneas entre los píxeles desde el 800 % de zoom. |

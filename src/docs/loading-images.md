@@ -24,7 +24,7 @@ Kromacut starts without an image, and image tools appear once one is loaded. **T
 | Mouse wheel         | Zooms around the pointer. This changes only the view, not image resolution or print size. The buttons in the corner also zoom, and **Fit image in view** shows the whole image again. On touch screens, pinch to zoom. |
 | Left-drag           | Pans when no touch-up tool is active.                                                     |
 | Middle-drag         | Pans even while a touch-up tool is active.                                                |
-| Toggle checkerboard | Shows a pattern behind transparent pixels. The pattern is not part of the image or print. On by itself for images with transparent parts. |
+| Background | Sets what shows behind the image: a checkerboard, white, black or plain. It is not part of the image or print. Images with transparent parts get the checkerboard by themselves. |
 | Image size badge    | Shows pixel dimensions and the print size of the visible area at the current **Pixel size**. Point at the image with a mouse to also see that pixel's color and position. |
 | Original | Hold to see the image you opened in place of your edits. Appears after the first edit and changes nothing. |
 | Zoom percentage | Opens a menu with 50% to 400%, **Fit** and **Pixel grid**, which draws lines between pixels from 800% zoom. |

@@ -353,16 +353,17 @@ test('@smoke single-key shortcuts pick tools, and stay quiet while typing and in
 test('@smoke the checker pattern follows transparency and the pixel grid is remembered', async ({
     page,
 }) => {
-    const checker = page.getByRole('button', { name: 'Toggle checkerboard', exact: true });
-    await expect(checker).toHaveAttribute('aria-pressed', 'false');
+    const background = (name: string) =>
+        page.getByRole('button', { name: `Background: ${name}`, exact: true });
+    await expect(background('Plain')).toBeVisible();
     await uploadRectsPng(page, 'cutout.png', 60, 40, [[10, 10, 20, 20, '#202020']]);
-    await expect(checker).toHaveAttribute('aria-pressed', 'true');
-    // Off stays off through an edit.
-    await checker.click();
+    // A chosen background stays through an edit, and through the reload below.
+    await background('Checkerboard').click();
+    await page.getByText('White', { exact: true }).click();
     await nudgeAdjustment(page);
     await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
     await expect(undoButton(page)).toHaveAttribute('title', 'Undo Adjustments');
-    await expect(checker).toHaveAttribute('aria-pressed', 'false');
+    await expect(background('White')).toBeVisible();
 
     // At 0.1 mm per pixel only the visible 20 × 20 pixels print.
     await expect(page.getByTestId('canvas-size')).toContainText('2 × 2 mm');
@@ -394,6 +395,7 @@ test('@smoke the checker pattern follows transparency and the pixel grid is reme
     await expect.poll(async () => (await storedImageSession(page))?.record?.past.length).toBe(1);
     await page.reload();
     await expect(canvasSize(page)).toHaveText('60 × 40 px');
+    await expect(background('White')).toBeVisible();
     await expect.poll(linePixel).not.toEqual(plain);
     await zoom.click();
     await expect(grid).toHaveAttribute('aria-checked', 'true');
