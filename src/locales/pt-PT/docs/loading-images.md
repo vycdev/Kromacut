@@ -23,7 +23,7 @@ O Kromacut começa sem imagem e as ferramentas de imagem aparecem depois de carr
 | ------------------- | ----------------------------------------------------------------------------------------- |
 | Roda do rato | Amplia em torno do ponteiro. Só altera a vista, não a resolução nem o tamanho de impressão. Os botões no canto também alteram o zoom, e **Ajustar a imagem à vista** volta a mostrar a imagem inteira. Em ecrãs táteis, aproxime ou afaste dois dedos. |
 | Arrastar com botão esquerdo | Desloca quando não há ferramenta de retoque ativa. |
-| Arrastar com botão central | Desloca mesmo com uma ferramenta ativa. |
+| Arrastar com botão central ou com **Espaço** premido | Desloca mesmo com uma ferramenta ativa. |
 | Alternar xadrez | Mostra um padrão atrás dos píxeis transparentes. O padrão não faz parte da imagem nem da impressão. Fica ativo por si nas imagens com partes transparentes. |
 | Indicador de tamanho | Mostra as dimensões em píxeis e o tamanho de impressão da área visível com o **Tamanho do píxel** atual. |
 | Original | Mantenha premido para ver a imagem que abriu em vez das suas edições. Aparece após a primeira edição e não altera nada. |

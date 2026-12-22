@@ -42,6 +42,7 @@ export function ShortcutsMenu() {
             [t('shortcuts.pickColor'), [TOOL_KEYS.picker]],
             [t('previewActions.crop'), [TOOL_KEYS.crop]],
             [t('shortcuts.toolSize'), ['[', ']']],
+            [t('shortcuts.moveImage'), [t('shortcuts.spaceKey')]],
         ],
     ];
 

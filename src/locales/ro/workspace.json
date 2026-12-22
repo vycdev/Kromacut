@@ -691,6 +691,8 @@
     "paste": "Lipește imaginea",
     "fit": "Încadrează imaginea",
     "pickColor": "Preia o culoare",
-    "toolSize": "Dimensiunea instrumentului"
+    "toolSize": "Dimensiunea instrumentului",
+    "moveImage": "Ține apăsat pentru a muta imaginea",
+    "spaceKey": "Spațiu"
   }
 }

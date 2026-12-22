@@ -287,6 +287,55 @@ test('@smoke single-key shortcuts pick tools, and stay quiet while typing and in
     await expect(brush).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('@smoke holding Space moves the image while a tool is active', async ({ page }) => {
+    const preview = page.getByTestId('canvas-preview');
+    const box = (await preview.boundingBox())!;
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    /** The color drawn in the middle of the preview, wherever the image is. */
+    const middle = () =>
+        preview.evaluate((el) => {
+            const canvas = el.querySelector('canvas')!;
+            const at = [canvas.width / 2, canvas.height / 2].map(Math.round);
+            return canvas.getContext('2d')!.getImageData(at[0], at[1], 1, 1).data[0];
+        });
+    const drag = async (dx: number) => {
+        await page.mouse.move(x, y);
+        await page.keyboard.down('Space');
+        await page.mouse.down();
+        await page.mouse.move(x + dx, y, { steps: 4 });
+        await page.mouse.up();
+        await page.keyboard.up('Space');
+    };
+    await expect.poll(middle).toBe(0x20);
+    // Clicked, so the button has the focus and would take Space itself.
+    const brush = page.getByTestId('touchup-tool-brush');
+    await brush.click();
+    await drag(-150);
+    await expect.poll(middle).toBe(0xd8);
+    await expect(brush).toHaveAttribute('aria-pressed', 'true');
+    await expect(undoButton(page)).toBeDisabled();
+    // Released, the brush paints again.
+    await page.mouse.click(x, y);
+    await expect(undoButton(page)).toHaveAttribute('title', 'Undo Brush stroke');
+
+    await page.keyboard.press('ControlOrMeta+z');
+    await crop(page).click();
+    await expect.poll(middle).toBe(0xd8);
+    const size = await page.getByTestId('crop-size').textContent();
+    await drag(150);
+    await expect.poll(middle).toBe(0x20);
+    await expect(page.getByTestId('crop-size')).toHaveText(size!);
+
+    // A button reached with the keyboard keeps Space.
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('b');
+    await expect(brush).toHaveAttribute('aria-pressed', 'true');
+    await page.mouse.move(x, y);
+    await brush.focus();
+    await page.keyboard.press('Space');
+    await expect(brush).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('@smoke the checker pattern follows transparency and the pixel grid is remembered', async ({
     page,
 }) => {
