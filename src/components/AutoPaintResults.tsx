@@ -13,6 +13,7 @@ import {
     Plus,
     Ruler,
     Sparkles,
+    Spool,
     TrendingUp,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -524,15 +525,54 @@ function TransitionZones({
     );
 }
 
+/** Both buttons in the Next step card share a width, so the two rows line up. */
+const NEXT_STEP_ACTION =
+    'min-w-46 @max-[32rem]:col-span-2 @max-[32rem]:h-auto @max-[32rem]:min-h-8 @max-[32rem]:whitespace-normal @max-[32rem]:py-1.5';
+
+/** One suggestion in the Next step card. */
+function NextStepRow({
+    icon: Icon,
+    title,
+    body,
+    action,
+    children,
+}: {
+    icon: React.ComponentType<{ className?: string }>;
+    title: string;
+    body: React.ReactNode;
+    action?: React.ReactNode;
+    /** What the action found, across the full width under the row. */
+    children?: React.ReactNode;
+}) {
+    return (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 @max-[32rem]:grid @max-[32rem]:grid-cols-[auto_1fr] @max-[32rem]:items-start @max-[32rem]:gap-2.5">
+            <Icon className="h-4 w-4 flex-shrink-0 text-primary @max-[32rem]:mt-0.5" aria-hidden />
+            <div className="min-w-0 flex-1 space-y-1">
+                <div className="text-sm font-semibold">{title}</div>
+                <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                    {body}
+                </div>
+            </div>
+            {action}
+            {React.Children.toArray(children).length > 0 && (
+                <div className="basis-full @min-[32rem]:pl-8 @max-[32rem]:col-span-2">
+                    {children}
+                </div>
+            )}
+        </div>
+    );
+}
+
 function NextStepCard({
     step,
     coverage,
     onOpenPaletteProof,
+    ...suggestion
 }: {
     step: ResultNextStep;
     coverage: number;
     onOpenPaletteProof: () => void;
-}) {
+} & Omit<React.ComponentProps<typeof NextFilamentSuggestion>, 'icon' | 'title' | 'body'>) {
     const { t } = useTranslation('printing');
     let title: string;
     let body: React.ReactNode;
@@ -576,29 +616,39 @@ function NextStepCard({
     }
     return (
         <div
-            className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-border bg-card px-4 py-3 @max-[32rem]:grid @max-[32rem]:grid-cols-[auto_1fr] @max-[32rem]:items-start @max-[32rem]:gap-2.5"
+            className="divide-y divide-border/60 rounded-xl border border-border bg-card"
             data-testid="autopaint-results-next-step"
             data-kind={step.kind}
         >
-            <Sparkles
-                className="h-4 w-4 flex-shrink-0 text-primary @max-[32rem]:mt-0.5"
-                aria-hidden
-            />
-            <div className="min-w-0 flex-1 space-y-1">
-                <div className="text-sm font-semibold">{title}</div>
-                <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                    {body}
-                </div>
-            </div>
-            {showProofAction && (
-                <Button
-                    size="sm"
-                    className="@max-[32rem]:col-span-2 @max-[32rem]:h-auto @max-[32rem]:min-h-8 @max-[32rem]:whitespace-normal @max-[32rem]:py-1.5"
-                    onClick={onOpenPaletteProof}
-                >
-                    <FlaskConical className="h-3.5 w-3.5" />
-                    {t('autoPaintResults.openPaletteProof')}
-                </Button>
+            {step.kind === 'add-filament' ? (
+                // The suggestion is this step's action, so one row says it all.
+                <NextFilamentSuggestion {...suggestion} icon={Sparkles} title={title} body={body} />
+            ) : (
+                <>
+                    <NextStepRow
+                        icon={Sparkles}
+                        title={title}
+                        body={body}
+                        action={
+                            showProofAction && (
+                                <Button
+                                    size="sm"
+                                    className={NEXT_STEP_ACTION}
+                                    onClick={onOpenPaletteProof}
+                                >
+                                    <FlaskConical className="h-3.5 w-3.5" />
+                                    {t('autoPaintResults.openPaletteProof')}
+                                </Button>
+                            )
+                        }
+                    />
+                    <NextFilamentSuggestion
+                        {...suggestion}
+                        icon={Spool}
+                        title={t('autoPaintResults.nextAddFilamentTitle')}
+                        body={t('autoPaintResults.nextSuggestBody')}
+                    />
+                </>
             )}
         </div>
     );
@@ -609,7 +659,13 @@ function NextFilamentSuggestion({
     imageSwatches,
     addFilamentWithProps,
     effectiveOptics,
+    icon,
+    title,
+    body,
 }: Pick<AutoPaintResultsProps, 'filaments' | 'imageSwatches' | 'addFilamentWithProps'> & {
+    icon: React.ComponentType<{ className?: string }>;
+    title: string;
+    body: React.ReactNode;
     /** The fitted optics this Auto-paint result used, so suggestions blend the same way. */
     effectiveOptics?: AppearanceEffectiveOpticsModelV1;
 }) {
@@ -625,29 +681,39 @@ function NextFilamentSuggestion({
         resetNextBestSuggestion();
     }, [filaments, imageSwatches, resetNextBestSuggestion]);
 
-    if (imageSwatches.length === 0) return null;
     const candidate = nextBestResult?.candidate;
 
     return (
-        <div className="space-y-2">
-            <Button
-                size="sm"
-                variant="outline"
-                disabled={isNextBestComputing}
-                onClick={() => requestNextBestSuggestion(filaments, imageSwatches, effectiveOptics)}
-            >
-                {isNextBestComputing ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                    <Sparkles className="h-3.5 w-3.5" />
-                )}
-                {isNextBestComputing
-                    ? t('autoPaintTab.findingSuggestion')
-                    : t('autoPaintTab.suggestNextFilament')}
-            </Button>
+        <NextStepRow
+            icon={icon}
+            title={title}
+            body={body}
+            action={
+                imageSwatches.length > 0 && (
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        className={NEXT_STEP_ACTION}
+                        disabled={isNextBestComputing}
+                        onClick={() =>
+                            requestNextBestSuggestion(filaments, imageSwatches, effectiveOptics)
+                        }
+                    >
+                        {isNextBestComputing ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                            <Sparkles className="h-3.5 w-3.5" />
+                        )}
+                        {isNextBestComputing
+                            ? t('autoPaintTab.findingSuggestion')
+                            : t('autoPaintTab.suggestNextFilament')}
+                    </Button>
+                )
+            }
+        >
             {candidate && nextBestResult && (
                 <div
-                    className="max-w-md space-y-2 rounded-xl border border-border bg-card p-3 text-xs"
+                    className="space-y-2 rounded-lg bg-muted/50 p-3 text-xs"
                     data-testid="autopaint-results-suggestion"
                 >
                     <div className="flex items-center gap-2">
@@ -746,7 +812,7 @@ function NextFilamentSuggestion({
             {nextBestError && (
                 <p className="text-xs text-destructive">{translateMessage(nextBestError)}</p>
             )}
-        </div>
+        </NextStepRow>
     );
 }
 
@@ -1164,8 +1230,6 @@ export default function AutoPaintResults({
                             step={summary.nextStep}
                             coverage={result.confidenceFactors.filamentCoverage}
                             onOpenPaletteProof={onOpenPaletteProof}
-                        />
-                        <NextFilamentSuggestion
                             filaments={filaments}
                             imageSwatches={imageSwatches}
                             addFilamentWithProps={addFilamentWithProps}

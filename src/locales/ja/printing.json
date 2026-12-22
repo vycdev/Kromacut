@@ -496,6 +496,7 @@
         "nextValidateBody": "Kromacutは色モデルを当てはめるのに十分なデータを持っていますが、当てはまりを確認するには評価済みの配色見本がもう1つ必要です。",
         "nextAddFilamentTitle": "別のフィラメントを試す",
         "nextAddFilamentBody": "現在のフィラメントでは一部の画像色を再現できません（カバー率{{percentage}}%）。Kromacutに提案してもらいましょう。",
+        "nextSuggestBody": "この画像を最も改善できる色を調べます。",
         "nextNoneTitle": "作成の準備完了",
         "nextNoneBody": "3Dモデルを作成し、スライサーで色交換の手順を確認してください。",
         "openPaletteProof": "配色見本を開く",

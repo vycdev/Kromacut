@@ -534,6 +534,7 @@
     "nextValidateBody": "Kromacut tiene suficiente evidencia para ajustar su modelo de color, pero necesita otra Prueba de paleta evaluada para comprobar el ajuste.",
     "nextAddFilamentTitle": "Prueba otro filamento",
     "nextAddFilamentBody": "Tus filamentos no alcanzan algunos colores de la imagen (cobertura {{percentage}} %). Pide a Kromacut que te sugiera uno.",
+    "nextSuggestBody": "Descubre qué color mejoraría más esta imagen.",
     "nextNoneTitle": "Listo para generar",
     "nextNoneBody": "Genera el modelo 3D y revisa el plan de cambios en tu laminador.",
     "openPaletteProof": "Abrir Prueba de paleta",

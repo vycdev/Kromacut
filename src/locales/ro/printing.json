@@ -534,6 +534,7 @@
     "nextValidateBody": "Kromacut are suficiente date pentru a-și ajusta modelul de culoare, dar are nevoie de încă o probă de paletă evaluată pentru a verifica ajustarea.",
     "nextAddFilamentTitle": "Încearcă alt filament",
     "nextAddFilamentBody": "Filamentele tale nu pot reproduce unele culori ale imaginii (acoperire {{percentage}}%). Cere-i lui Kromacut să sugereze unul.",
+    "nextSuggestBody": "Vezi ce culoare ar îmbunătăți cel mai mult această imagine.",
     "nextNoneTitle": "Gata de generare",
     "nextNoneBody": "Generează modelul 3D și verifică planul de schimbare în slicer.",
     "openPaletteProof": "Deschide proba de paletă",

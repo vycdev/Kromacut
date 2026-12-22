@@ -500,6 +500,7 @@
         "nextValidateBody": "Kromacut has enough evidence to fit its color model, but needs another evaluated Palette Proof to check the fit.",
         "nextAddFilamentTitle": "Try another filament",
         "nextAddFilamentBody": "Your filaments can’t reach some image colors (coverage {{percentage}}%). Ask Kromacut to suggest one.",
+        "nextSuggestBody": "See which color would improve this image most.",
         "nextNoneTitle": "Ready to build",
         "nextNoneBody": "Build the 3D model and check the swap plan in your slicer.",
         "openPaletteProof": "Open Palette Proof",
