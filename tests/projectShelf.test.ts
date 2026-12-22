@@ -237,6 +237,21 @@ test('a file another program writes during a save is not replaced', async () => 
     assert.deepEqual(await texts(), { 'Fox.kproj': 'theirs', 'Owl.kproj': 'theirs' });
 });
 
+test('a rename that failed is tried again by the next save', async () => {
+    const { shelf, files, add } = memoryFolder({ move: false });
+    const save = { blob: blob('fox'), projectName: 'Fox', untitled: 'Untitled' };
+    const saved = await saveToShelf(shelf, { ...save, file: null });
+    const busy = { ...shelf, rename: () => Promise.reject(new ShelfError('exists')) };
+    const kept = await saveToShelf(busy, { ...save, projectName: 'Den', file: saved });
+    assert.equal(kept.entry.name, 'Fox.kproj');
+    await saveToShelf(shelf, { ...save, projectName: 'Den', file: kept });
+    assert.deepEqual([...files.keys()], ['Den.kproj']);
+    // Where names differ by case, copying can change it too.
+    add('Owl.kproj', 'owl');
+    const owl = (await shelf.list()).find(({ name }) => name === 'Owl.kproj')!;
+    assert.equal((await shelf.rename(owl, 'owl.kproj')).name, 'owl.kproj');
+});
+
 test('a file written while it is renamed by copying stays', async () => {
     const { shelf, add, state, texts } = memoryFolder({ move: false });
     add('Fox.kproj', 'fox');
