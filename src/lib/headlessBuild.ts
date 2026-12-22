@@ -426,9 +426,13 @@ export function modelBuildSettingsFromState(state: ThreeDControlsStateShape): Mo
     };
 }
 
-/** The 3MF options the app's export passes for a built state. */
+/**
+ * The 3MF options the app's export passes for a built state. `filaments` are the current ones:
+ * their slicer settings can change without a rebuild. The built ones cover any removed since.
+ */
 export function export3mfOptionsFromState(
-    state: ThreeDControlsStateShape
+    state: ThreeDControlsStateShape,
+    filaments: readonly Filament[] = []
 ): Omit<Export3MFOptions, 'onProgress' | 'onZipProgress' | 'metadataFiles'> {
     return {
         ...multiHeadExportOptions(getMultiHeadRoutingPlan(state)),
@@ -442,6 +446,10 @@ export function export3mfOptionsFromState(
         layerFilamentColors:
             state.paintMode === 'autopaint'
                 ? state.autoPaintFilamentSwatches?.map((s) => s.hex)
+                : undefined,
+        filaments:
+            state.paintMode === 'autopaint'
+                ? [...filaments, ...(state.filaments ?? [])]
                 : undefined,
     };
 }

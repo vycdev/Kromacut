@@ -48,6 +48,15 @@ La bibliothèque liste chaque filament une seule fois, pour tous vos profils. Ou
 - **Importer…** ajoute les filaments d’un profil ou d’une liste de bobines HueForge sans créer de profil. **Exporter** enregistre toute la bibliothèque dans un fichier `.kfil`.
 - **Supprimer** est disponible quand plus aucun profil n’utilise le filament.
 
+### Réglages du trancheur
+
+Un filament peut porter des réglages de trancheur facultatifs, écrits dans le 3MF pour ce filament. Avec **Par défaut**, rien n’est écrit.
+
+- **Profil du trancheur** nomme un profil de filament que votre trancheur possède déjà. Le 3MF s’ouvre avec ce profil et tous ses réglages : c’est le plus proche de votre configuration habituelle. Saisissez le nom exactement comme le trancheur l’affiche.
+- **Définir ici** n’écrit que les valeurs saisies. Une température de première couche vide suit les autres couches, et **Plateau** s’applique à tous les types de plateau.
+
+Si le trancheur n’a pas le profil indiqué, il utilise ses valeurs génériques. Sur une imprimante multi-têtes, chaque tête reçoit les réglages du filament avec lequel elle commence. Bambu Studio ne lit les réglages de filament qu’avec un [profil d’impression](3d-mode#print-profiles) qui nomme votre imprimante. Les impressions d’étalonnage ne portent pas ces réglages. Vérifiez toujours les températures dans le trancheur avant d’imprimer.
+
 ## Profils de filaments
 
 Charger un profil enregistré remplace le jeu de filaments de travail. **Modifications non enregistrées** signifie que le jeu actuel diffère du profil sélectionné. **Enregistrer** se trouve à côté du menu des profils ; le bouton **⋯** contient les autres actions.

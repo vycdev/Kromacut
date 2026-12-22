@@ -48,6 +48,15 @@ La libreria elenca ogni filamento una sola volta, per tutti i tuoi profili. Apri
 - **Importa…** aggiunge i filamenti di un profilo o di un elenco di bobine HueForge senza creare un profilo. **Esporta** salva l’intera libreria come file `.kfil`.
 - **Elimina** è disponibile quando nessun profilo usa più il filamento.
 
+### Impostazioni dello slicer
+
+Un filamento può avere impostazioni facoltative dello slicer, scritte nel 3MF per quel filamento. Con **Predefinite** non viene scritto nulla.
+
+- **Profilo dello slicer** indica un profilo filamento che il tuo slicer ha già. Il 3MF si apre con quel profilo e tutte le sue impostazioni, quindi è la scelta più vicina alla tua configurazione abituale. Scrivi il nome esattamente come appare nello slicer.
+- **Imposta qui** scrive solo i valori inseriti. Una temperatura del primo strato vuota segue gli altri strati e **Piatto** vale per ogni tipo di piatto.
+
+Se lo slicer non ha il profilo indicato, usa i suoi valori generici. Su una stampante multi-testina ogni testina riceve le impostazioni del filamento con cui inizia. Bambu Studio legge le impostazioni del filamento solo insieme a un [profilo di stampa](3d-mode#print-profiles) che indica la tua stampante. Le stampe di calibrazione non contengono queste impostazioni. Controlla sempre le temperature nello slicer prima di stampare.
+
 ## Profili filamenti
 
 Caricare un profilo salvato sostituisce il set di filamenti di lavoro. **Modifiche non salvate** significa che il set attuale differisce dal profilo selezionato. **Salva** si trova accanto al menu dei profili; il pulsante **⋯** contiene le altre azioni.

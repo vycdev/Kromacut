@@ -430,7 +430,30 @@
         "measuredNote": "更改颜色会停用此耗材在以下配置中的测量：{{profiles}}。",
         "duplicate": "复制",
         "delete": "删除",
-        "deleteInUse": "正在使用。请先从配置中移除。"
+        "deleteInUse": "正在使用。请先从配置中移除。",
+        "slicer": {
+            "title": "切片设置",
+            "tip": "可选。会为此耗材写入 3MF。留空的数值保持切片软件的默认值。",
+            "mode": {
+                "default": "切片默认",
+                "profile": "切片配置",
+                "values": "在此设置"
+            },
+            "profile": "切片软件中的耗材配置",
+            "profileTip": "请按切片软件中显示的名称原样输入。3MF 会以该配置及其全部设置打开。",
+            "material": "材料",
+            "nozzleTemp": "喷嘴",
+            "nozzleTempFirst": "喷嘴（首层）",
+            "bedTemp": "热床",
+            "bedTempFirst": "热床（首层）",
+            "flowRatio": "流量比",
+            "maxFlow": "最大流量",
+            "pressureAdvance": "压力提前",
+            "retraction": "回抽",
+            "retractionSpeed": "回抽速度",
+            "fanMin": "风扇最小",
+            "fanMax": "风扇最大"
+        }
     },
     "threeDColorRow": {
         "reorderColorDragHandle": "颜色排序拖动手柄",

@@ -1241,7 +1241,7 @@ function App(): React.ReactElement | null {
         exportObjectToStlBlob: exportBuiltModelStl,
         exportObjectTo3MFBlob: (obj, onProgress, onZipProgress) =>
             exportBuiltModel3mf(obj, {
-                ...export3mfOptionsFromState(builtModelState),
+                ...export3mfOptionsFromState(builtModelState, buildSettings.filaments),
                 onProgress,
                 onZipProgress,
             }),

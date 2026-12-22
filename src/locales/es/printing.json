@@ -466,7 +466,30 @@
     "measuredNote": "Un color nuevo desactiva las mediciones de este filamento en: {{profiles}}.",
     "duplicate": "Duplicar",
     "delete": "Eliminar",
-    "deleteInUse": "En uso. Quítalo primero de tus perfiles."
+    "deleteInUse": "En uso. Quítalo primero de tus perfiles.",
+    "slicer": {
+      "title": "Ajustes del laminador",
+      "tip": "Opcional. Se escriben en el 3MF para este filamento. Los valores vacíos conservan los del laminador.",
+      "mode": {
+        "default": "Por defecto",
+        "profile": "Perfil del laminador",
+        "values": "Definir aquí"
+      },
+      "profile": "Perfil de filamento en tu laminador",
+      "profileTip": "Escribe el nombre exactamente como aparece en tu laminador. El 3MF se abre con ese perfil y todos sus ajustes.",
+      "material": "Material",
+      "nozzleTemp": "Boquilla",
+      "nozzleTempFirst": "Boquilla, primera capa",
+      "bedTemp": "Cama",
+      "bedTempFirst": "Cama, primera capa",
+      "flowRatio": "Factor de flujo",
+      "maxFlow": "Flujo máx.",
+      "pressureAdvance": "Pressure advance",
+      "retraction": "Retracción",
+      "retractionSpeed": "Velocidad de retracción",
+      "fanMin": "Ventilador mín.",
+      "fanMax": "Ventilador máx."
+    }
   },
   "threeDColorRow": {
     "reorderColorDragHandle": "Reordenar color: asa de arrastre",

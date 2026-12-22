@@ -21,6 +21,7 @@ import {
     findLibraryFilament,
     sameFilament,
     withFilaments,
+    withLibrarySlicerSettings,
     type FilamentIdentity,
     type LibraryFilament,
 } from '../lib/filamentLibrary';
@@ -91,11 +92,15 @@ export function useFilamentLibrary({
             ...profiles.map((profile) => profile.filaments),
             filaments,
         ]);
-        if (next === libraryRef.current) return;
-        setLibrary(next);
-        // A failed save loses nothing: these entries come from the filaments again next time.
-        saveFilamentLibrary(next);
-    }, [profiles, filaments, setLibrary]);
+        if (next !== libraryRef.current) {
+            setLibrary(next);
+            // A failed save loses nothing: these entries come from the filaments again next time.
+            saveFilamentLibrary(next);
+        }
+        // An older project or profile can hold slicer settings from before a library edit.
+        const current = withLibrarySlicerSettings(filaments, next);
+        if (current !== filaments) setFilaments(current);
+    }, [profiles, filaments, setLibrary, setFilaments]);
 
     /** Another tab saved: its library is stored together with the profiles just reloaded. */
     const reload = useCallback(() => setLibrary(loadFilamentLibrary()), [setLibrary]);

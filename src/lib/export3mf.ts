@@ -42,7 +42,9 @@ import {
 import { applyMatrix4ToPoint, meshMatrix } from './exportMesh.ts';
 import { exportModelFromObject } from './exportObjectModel.ts';
 import type * as THREE from 'three';
-import type { SmoothMeshingStrength } from '../types';
+import type { Filament, SmoothMeshingStrength } from '../types';
+import { applyFilamentSlicerSettings, slicerSettingsByColor } from './filamentSlicerSettings.ts';
+import { applySlicerPresetLinks } from './slicerPresetLinks.ts';
 import { yieldToEventLoop } from './yield.ts';
 
 export {
@@ -58,6 +60,11 @@ export interface Export3MFOptions {
     firstLayerHeight?: number;
     smoothMeshingStrength?: SmoothMeshingStrength;
     layerFilamentColors?: string[]; // Optional per-layer filament colors (hex) for export
+    /**
+     * Filaments whose slicer settings (#331) the 3MF brings, matched to its slots by color. On a
+     * multi-head printer each slot is a head, with the settings of its starting filament.
+     */
+    filaments?: readonly Pick<Filament, 'color' | 'slicer'>[];
     /**
      * Number of physical heads on the target printer (e.g. 4 for a Snapmaker U1).
      * When set, the 3MF declares exactly N nozzle_diameter entries and part extruder
@@ -371,6 +378,16 @@ export async function exportModelTo3MFBlob(
             exportColors.map((c) => '#' + c)
         );
     }
+    const slicerSettings = slicerSettingsByColor(options?.filaments, normalizeHex);
+    const slotColors =
+        N >= 2 ? Array.from({ length: N }, (_, k) => nozzleRepColor.get(k + 1)) : exportColors;
+    const filamentSlots = applyFilamentSlicerSettings(
+        projectSettings,
+        slotColors.map(slicerSettings)
+    );
+    applySlicerPresetLinks(projectSettings, {
+        filaments: filamentSlots.map(({ link }) => link),
+    });
 
     // Build object resources in chunks: each chunk is encoded and compressed
     // into the package as soon as it fills, then dropped.

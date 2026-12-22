@@ -1,15 +1,16 @@
 /**
  * The filament library (#53): one entry per real filament, shared by every Auto-paint profile.
  *
- * The library owns what belongs to the filament itself: its name, brand and color, plus one plain
- * hiding distance new profiles start from. A profile keeps its own copy of the first three, so
- * profile files stay complete on their own, and it alone owns the hiding distance it prints with
+ * The library owns what belongs to the filament itself: its name, brand, color and slicer settings,
+ * plus one plain hiding distance new profiles start from. A profile keeps its own copy of all but
+ * the last, so profile files stay complete on their own, and it alone owns the hiding distance it prints with
  * and every calibration. An entry and a profile's filament are the same filament when name, brand
  * and color match, so no link is stored and older profiles need no migration.
  */
 import type { Filament } from '../types';
 import { estimateHidingDistanceFromColor, normalizeHexColor } from './colorUtils.ts';
 import { colorEditUpdateForFilament } from './filamentUpdates.ts';
+import { sameFilamentSlicerSettings } from './filamentSlicerSettings.ts';
 import { deduplicateName } from './nameUtils.ts';
 
 /** `td` is the starting hiding distance, frontlit in mm like every stored `td`. */
@@ -47,6 +48,7 @@ export function toLibraryFilament(filament: Filament, id: string = filament.id):
     const brand = cleanText(filament.brand);
     if (name) entry.name = name;
     if (brand) entry.brand = brand;
+    if (filament.slicer) entry.slicer = filament.slicer;
     return entry;
 }
 
@@ -68,30 +70,37 @@ export function normalizeLibrary(filaments: readonly Filament[]): LibraryFilamen
 
 /**
  * The library with an entry for every filament in `sources`. New entries start from the first
- * calibrated copy's hiding distance, or the first copy's. Returns `library` itself when nothing
- * is missing.
+ * calibrated copy's hiding distance, or the first copy's. An entry without slicer settings takes
+ * them from the first copy that has some, such as a downloaded profile's. Returns `library` itself
+ * when nothing is missing.
  */
 export function withFilaments(
     library: LibraryFilament[],
     sources: Iterable<readonly Filament[]>
 ): LibraryFilament[] {
-    const known = new Set(library.map(filamentKey));
+    const known = new Map(library.map((entry) => [filamentKey(entry), entry]));
     const missing = new Map<string, Filament>();
+    const slicer = new Map<string, NonNullable<Filament['slicer']>>();
     for (const filaments of sources) {
         for (const filament of filaments) {
             const key = filamentKey(filament);
-            if (known.has(key)) continue;
+            const entry = known.get(key);
+            if (filament.slicer && !entry?.slicer && !slicer.has(key)) {
+                slicer.set(key, filament.slicer);
+            }
+            if (entry) continue;
             const found = missing.get(key);
             if (!found || (!found.calibration && filament.calibration)) missing.set(key, filament);
         }
     }
-    if (missing.size === 0) return library;
-    return [
-        ...library,
-        ...[...missing.values()].map((filament) =>
-            toLibraryFilament(filament, crypto.randomUUID())
-        ),
-    ];
+    if (missing.size === 0 && slicer.size === 0) return library;
+    const added = [...missing.values()].map((filament) =>
+        toLibraryFilament(filament, crypto.randomUUID())
+    );
+    return [...library, ...added].map((entry) => {
+        const settings = slicer.get(filamentKey(entry));
+        return settings ? { ...entry, slicer: settings } : entry;
+    });
 }
 
 /**
@@ -107,7 +116,7 @@ function recolor(filament: Filament, color: string): Partial<Filament> {
 }
 
 /**
- * An entry's new name, brand, color or starting hiding distance. If the change would make it the
+ * An entry's new name, brand, color, starting hiding distance or slicer settings. If the change would make it the
  * same filament as another entry, its name gets a number, as `displayName` shows it.
  */
 export function editLibraryFilament(
@@ -133,23 +142,51 @@ export function editLibraryFilament(
 }
 
 /**
+ * Filaments with the slicer settings their library entries have, such as after opening an older
+ * project. Returns `filaments` itself when they already match.
+ */
+export function withLibrarySlicerSettings(
+    filaments: Filament[],
+    library: readonly LibraryFilament[]
+): Filament[] {
+    const settings = new Map(library.map((entry) => [filamentKey(entry), entry.slicer]));
+    const outdated = (filament: Filament) => {
+        const key = filamentKey(filament);
+        return settings.has(key) && !sameFilamentSlicerSettings(filament.slicer, settings.get(key));
+    };
+    if (!filaments.some(outdated)) return filaments;
+    return filaments.map((filament) =>
+        outdated(filament) ? withSlicer(filament, settings.get(filamentKey(filament))) : filament
+    );
+}
+
+function withSlicer(filament: Filament, slicer: Filament['slicer']): Filament {
+    const edited = { ...filament };
+    if (slicer) edited.slicer = slicer;
+    else delete edited.slicer;
+    return edited;
+}
+
+/**
  * A profile's filaments after a library edit turned `before` into `after`. Hiding distance and
  * calibration stay the profile's own, apart from what a new color means for them (`recolor`).
  * Returns `filaments` itself when none is affected.
  */
 export function applyLibraryEdit(
     filaments: Filament[],
-    before: FilamentIdentity,
-    after: FilamentIdentity
+    before: Omit<LibraryFilament, 'id' | 'td'>,
+    after: Omit<LibraryFilament, 'id' | 'td'>
 ): Filament[] {
     const key = filamentKey(before);
-    if (key === filamentKey(after) || !filaments.some((entry) => filamentKey(entry) === key)) {
+    const unchanged =
+        key === filamentKey(after) && sameFilamentSlicerSettings(before.slicer, after.slicer);
+    if (unchanged || !filaments.some((entry) => filamentKey(entry) === key)) {
         return filaments;
     }
     return filaments.map((filament) => {
         if (filamentKey(filament) !== key) return filament;
         const edited: Filament = {
-            ...filament,
+            ...withSlicer(filament, after.slicer),
             ...recolor(filament, after.color),
         };
         for (const field of ['name', 'brand'] as const) {

@@ -48,6 +48,15 @@ Biblioteca arată fiecare filament o singură dată, pentru toate profilurile ta
 - **Importă…** adaugă filamentele dintr-un profil sau dintr-o listă de role HueForge fără să creeze un profil. **Exportă** salvează toată biblioteca într-un fișier `.kfil`.
 - **Șterge** este disponibil când niciun profil nu mai folosește filamentul.
 
+### Setări de slicer
+
+Un filament poate avea setări opționale de slicer, scrise în 3MF pentru acel filament. Cu **Implicit** nu se scrie nimic.
+
+- **Profil din slicer** numește un profil de filament pe care slicerul tău îl are deja. Fișierul 3MF se deschide cu acel profil și toate setările lui, deci este cel mai aproape de configurația ta obișnuită. Scrie numele exact așa cum apare în slicer.
+- **Setează aici** scrie doar valorile introduse. O temperatură goală pentru primul strat urmează celelalte straturi, iar **Pat** se aplică tuturor tipurilor de placă.
+
+Dacă slicerul nu are profilul numit, folosește valorile lui generice. La o imprimantă cu mai multe capete, fiecare cap primește setările filamentului cu care începe. Bambu Studio citește setările de filament doar împreună cu un [profil de imprimare](3d-mode#print-profiles) care îți numește imprimanta. Printurile de calibrare nu conțin aceste setări. Verifică întotdeauna temperaturile în slicer înainte de imprimare.
+
 ## Profiluri de filamente
 
 Încărcarea unui profil salvat înlocuiește setul de filamente de lucru. **Modificări nesalvate** înseamnă că setul curent diferă de profilul selectat. **Salvează** se află lângă meniul de profiluri; butonul **⋯** conține celelalte acțiuni.
