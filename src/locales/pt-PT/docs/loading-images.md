@@ -26,7 +26,7 @@ O Kromacut começa sem imagem e as ferramentas de imagem aparecem depois de carr
 | Arrastar com botão central ou com **Espaço** premido | Desloca mesmo com uma ferramenta ativa. |
 | Alternar xadrez | Mostra um padrão atrás dos píxeis transparentes. O padrão não faz parte da imagem nem da impressão. Fica ativo por si nas imagens com partes transparentes. |
 | Indicador de tamanho | Mostra as dimensões em píxeis e o tamanho de impressão da área visível com o **Tamanho do píxel** atual. |
-| Original | Mantenha premido para ver a imagem que abriu em vez das suas edições. Aparece após a primeira edição e não altera nada. |
+| Original | Clique para mostrar um divisor que pode arrastar: à esquerda a imagem que abriu, à direita as suas edições. Clique de novo ou prima Escape para o fechar. Mantenha premido para ver a imagem que abriu em vez das suas edições. Aparece após a primeira edição e não altera nada. |
 | Percentagem de zoom | Abre um menu com 50% a 400%, **Ajustar** e **Grelha de píxeis**, que traça linhas entre os píxeis a partir de 800% de zoom. |
 
 A vista mantém os bordos nítidos dos píxeis em vez de os suavizar. Amplie para encontrar píxeis isolados e detalhes estreitos.

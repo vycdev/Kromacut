@@ -267,12 +267,52 @@ test('@smoke holding Original shows the opened image and leaves the edits alone'
         await expect.poll(() => shownPixel(page, [60, 40], 10, 20)).toEqual([32, 32, 32, 255]);
         // Painting is paused, and a download still holds the edits.
         await page.getByTestId('canvas-preview').click({ position: { x: 300, y: 300 } });
+        // Long enough to be a hold rather than a click.
+        await page.waitForTimeout(350);
         await page.keyboard.up('Enter');
+        await expect(page.getByTestId('compare-divider')).toHaveCount(0);
         await expect.poll(() => shownPixel(page, [60, 40], 10, 20)).toEqual(edited);
     }
     // The first press decoded the original once; the second reused it.
     expect(await decodes()).toBe(loaded + 1);
     expect(await swatchTitles(page)).toEqual(before);
+});
+
+test('@smoke clicking Original opens a divider between it and the edits', async ({ page }) => {
+    const divider = page.getByTestId('compare-divider');
+    const [original, edited] = [
+        [32, 32, 32, 255],
+        [0, 0, 0, 255],
+    ];
+    await page.keyboard.press('g');
+    await page.getByTestId('canvas-preview').click({ position: { x: 300, y: 400 } });
+    await expect.poll(() => shownPixel(page, [60, 40], 5, 20)).toEqual(edited);
+
+    // The tool gives way: a click on the canvas could not paint both sides.
+    await compare(page).click();
+    await expect(divider).toHaveAttribute('aria-valuenow', '50');
+    await expect(page.getByTestId('touchup-options')).toHaveCount(0);
+    await expect.poll(() => shownPixel(page, [60, 40], 5, 20)).toEqual(original);
+    await expect.poll(() => shownPixel(page, [60, 40], 33, 20)).toEqual(edited);
+
+    // Dragged to the right, it uncovers more of the original.
+    const box = (await divider.boundingBox())!;
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 150, y, { steps: 4 });
+    await page.mouse.up();
+    await expect.poll(() => shownPixel(page, [60, 40], 33, 20)).toEqual(original);
+    await expect(undoButton(page)).toHaveAttribute('title', 'Undo Fill');
+
+    await page.keyboard.press('Escape');
+    await expect(divider).toHaveCount(0);
+    await expect.poll(() => shownPixel(page, [60, 40], 5, 20)).toEqual(edited);
+    // Picking a tool closes it too.
+    await compare(page).click();
+    await expect(divider).toBeVisible();
+    await page.keyboard.press('b');
+    await expect(divider).toHaveCount(0);
 });
 
 test('@smoke crop shapes keep whole pixels while dragging', async ({ page }) => {

@@ -14,6 +14,7 @@ import { useImageEditRenderer } from '../hooks/useImageEditRenderer';
 import { Check, Move, X } from 'lucide-react';
 import CanvasZoomBar from './CanvasZoomBar';
 import CanvasCompareButton from './CanvasCompareButton';
+import CompareDivider from './CompareDivider';
 import {
     brushOutlinePath,
     brushSpans,
@@ -331,8 +332,14 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         }, []);
         // External replacements or a failed save invalidate in-flight commits.
         const externalImageGenerationRef = useRef(0);
-        // The opened image, drawn only while the compare button is held. Nothing else reads it.
+        // The opened image, drawn only while the compare button is held, or beside the edits while
+        // its divider is open. Nothing else reads it.
         const [comparing, setComparing] = useState(false);
+        const [compareSplit, setCompareSplit] = useState(false);
+        /** The divider, as a share of the canvas width; null while the original shows alone. */
+        const comparePositionRef = useRef<number | null>(null);
+        const splitPositionRef = useRef(0.5);
+        comparePositionRef.current = compareSplit && !comparing ? splitPositionRef.current : null;
         const compareRef = useRef<{
             canvas: HTMLCanvasElement;
             placement: OriginalPlacement;
@@ -439,7 +446,9 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             const tool = toolPreviewRef.current;
             const toolDisplay = toolPreviewDisplayRef.current;
             const compare = compareRef.current;
-            if (compare) {
+            const divider = comparePositionRef.current;
+            const drawOriginal = () => {
+                if (!compare) return;
                 const { x, y, width, height, axes } = compare.placement;
                 if (axes) {
                     // Turned like the image was, around the middle of where it lies.
@@ -452,6 +461,9 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 } else {
                     ctx.drawImage(compare.canvas, x, y, width, height);
                 }
+            };
+            if (compare && divider === null) {
+                drawOriginal();
             } else if (tool && toolDisplay) {
                 ctx.drawImage(
                     toolDisplay,
@@ -476,6 +488,19 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                             )
                           : source;
                 ctx.drawImage(display, 0, 0, iw, ih);
+            }
+            if (compare && divider !== null) {
+                // The original left of the divider, in place of the edits.
+                const transform = ctx.getTransform();
+                ctx.save();
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.beginPath();
+                ctx.rect(0, 0, Math.round(canvas.width * divider), canvas.height);
+                ctx.clip();
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.setTransform(transform);
+                drawOriginal();
+                ctx.restore();
             }
             if (pixelGrid && totalScale >= PIXEL_GRID_SCALE && !compare) {
                 // One device pixel wide, on the visible pixel edges.
@@ -1827,7 +1852,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             };
         }, [releaseTouchUpSnapshot]);
 
-        // Holding the compare button. The original is decoded on the first press only, and kept
+        // Comparing with the opened image. The original is decoded on the first press only, and kept
         // while this view is open and history still starts from it.
         const originalSrc = originalImage?.src ?? null;
         const loadedOriginalRef = useRef<{
@@ -1844,8 +1869,9 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             });
         }, []);
         useEffect(() => releaseLoadedOriginal, [originalSrc, releaseLoadedOriginal]);
+        const showsOriginal = comparing || compareSplit;
         useEffect(() => {
-            if (!comparing) return;
+            if (!showsOriginal) return;
             let cancelled = false;
             const show = (canvas: HTMLCanvasElement) => {
                 const current = originalCanvasRef.current ?? committedCanvasRef.current;
@@ -1887,10 +1913,15 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 compareRef.current = null;
                 requestDraw();
             };
-        }, [comparing, imageSrc, originalSrc, requestDraw]);
+        }, [showsOriginal, imageSrc, originalSrc, requestDraw]);
+        // Between the original alone and the divider, which only change how it is drawn.
+        useEffect(() => requestDraw(), [comparing, compareSplit, requestDraw]);
         // The button goes away with nothing left to compare, which ends a press still held.
         const canCompare = originalSrc !== null || workerPreview;
         if (comparing && (!canCompare || isCropMode)) setComparing(false);
+        // The divider is a mode of its own, like Crop: a tool that uses the canvas closes it.
+        if (compareSplit && (!canCompare || isCropMode || touchUpTool || swatchPick))
+            setCompareSplit(false);
 
         const zoomToScale = (scale: number) => zoomFromCenter(scale / view.scale);
 
@@ -2266,6 +2297,18 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                         />
                     </div>
                 ) : null}
+                {compareSplit && imageLoaded ? (
+                    <CompareDivider
+                        hidden={comparing}
+                        initial={splitPositionRef.current}
+                        onMove={(position) => {
+                            splitPositionRef.current = position;
+                            comparePositionRef.current = position;
+                            requestDraw();
+                        }}
+                        onClose={() => setCompareSplit(false)}
+                    />
+                ) : null}
                 {/* Image and print size, on two lines in a narrow pane; hidden while a preview
                 caption shows, which would sit over it on a phone. */}
                 {imageLoaded && committedCanvasRef.current && !overlayCaption ? (
@@ -2318,7 +2361,16 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                         onMouseDown={(event) => event.stopPropagation()}
                     >
                         {canCompare ? (
-                            <CanvasCompareButton active={comparing} onChange={setComparing} />
+                            <CanvasCompareButton
+                                active={comparing}
+                                split={compareSplit}
+                                onChange={setComparing}
+                                onSplitChange={(split) => {
+                                    setCompareSplit(split);
+                                    if (split && touchUpTool) onTouchUpExit?.();
+                                    if (split) swatchPick?.onExit();
+                                }}
+                            />
                         ) : null}
                         <CanvasZoomBar
                             scale={view.scale}
