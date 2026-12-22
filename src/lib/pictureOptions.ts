@@ -10,7 +10,7 @@ export interface PictureOptions {
     double: boolean;
 }
 
-const DEFAULTS: PictureOptions = { transparent: false, bed: true, sizes: false, double: false };
+const DEFAULTS: PictureOptions = { transparent: true, bed: false, sizes: false, double: false };
 
 export function loadPictureOptions(): PictureOptions {
     const stored = readJsonStorage(STORAGE_KEYS.pictureOptions);

@@ -166,7 +166,7 @@ Die Kamera bleibt in beiden Projektionen knapp außerhalb des Modells. Der ortho
 | **Vorschaufarben** | Zwischen den simulierten **Mischfarben** der Autofärbung und den physischen **Filamentfarben** wechseln. | Nur Vorschau. Exporte behalten echte Materialzuweisungen. |
 | **Kamera umschalten** | Perspektivische Tiefe oder orthografische Ausrichtung ohne perspektivische Verkürzung. | Nur Vorschau. Blickwinkel und Zoom bleiben beim Wechsel erhalten. |
 | **Rückgängig / Wiederholen** | Den gemeinsamen Bildbearbeitungsverlauf durchlaufen. | Kein Rückgängig-Verlauf für 3D-Felder oder Filamentänderungen. Nach Bildänderungen neu erstellen. |
-| **Bild speichern** | Die 3D-Ansicht als PNG ohne Bedienelemente herunterladen. Wähle transparenten Hintergrund, ob Druckbett und Maße zu sehen sind, und doppelte Auflösung. | Keine. |
+| **Bild speichern** | Das Modell so, wie du es siehst, als PNG mit transparentem Hintergrund herunterladen, auf seine Größe zugeschnitten. Du kannst den Hintergrund behalten, Druckbett und Maße hinzufügen oder die Auflösung verdoppeln. | Keine. |
 | **Herunterladen** | Die erstellte STL oder 3MF exportieren. | Verwendet das zuletzt erstellte Modell, nicht noch nicht übernommene Seitenleisteneinstellungen. |
 
 Ansichtsmodus und Auswahl simuliert/physisch werden gespeichert. **Vorschaufarben** erscheint nur für ein erstelltes Autofärbungsmodell.

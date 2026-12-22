@@ -166,7 +166,7 @@ La cámara permanece justo fuera del modelo en ambas proyecciones. El zoom ortog
 | **Colores de vista previa** | Elegir entre los **Colores mezclados** simulados y los **Colores de filamento** físicos. | Solo vista. Las exportaciones conservan asignaciones reales. |
 | **Cambiar cámara** | Perspectiva con profundidad u ortográfica sin acortamiento. | Solo vista. El ángulo de vista y la ampliación se conservan al cambiar de modo. |
 | **Deshacer / Rehacer** | Recorrer historial compartido de imagen. | No deshace campos 3D ni filamentos. Regenera tras cambiar la imagen. |
-| **Guardar una imagen** | Descargar la vista 3D como PNG, sin los controles. Elige fondo transparente, si se ven la cama y las medidas, y doble resolución. | Ninguno. |
+| **Guardar una imagen** | Descargar el modelo tal como lo ves en un PNG con fondo transparente, recortado a su tamaño. Puedes conservar el fondo, añadir la cama y las medidas o duplicar la resolución. | Ninguno. |
 | **Descargar** | Exportar STL o 3MF generado. | Usa el último modelo, no ajustes laterales sin aplicar. |
 
 Se recuerdan el modo de vista y la elección simulada/física. **Colores de vista previa** solo aparece para un modelo generado de pintura automática.

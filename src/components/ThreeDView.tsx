@@ -89,6 +89,7 @@ import ModelSizeLabels, { type ModelSizeLabelsHandle } from './ModelSizeLabels';
 import type { FillerModel } from '../lib/fillerFilament';
 import type { FillerSummary } from '../types';
 import type { PictureOptions } from '../lib/pictureOptions';
+import { trimPicture } from '../lib/trimPicture';
 import ProgressOverlay from './ProgressOverlay';
 import { printableFirstLayerHeight, printLayerStartingAt } from '../lib/colorSliceHeight';
 import { nextAnimationFrame } from '@/lib/yield';
@@ -554,7 +555,7 @@ export default function ThreeDView({
             capturePicture: (options) => {
                 const picture = capturePicture(options);
                 if (picture && options.sizes) sizeLabelsRef.current?.draw(picture);
-                return picture;
+                return picture && options.transparent ? trimPicture(picture) : picture;
             },
         }),
         [capturePicture]

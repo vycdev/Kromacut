@@ -263,16 +263,18 @@ test('@smoke the 3D view jumps, steps, enlarges the image, saves a picture and f
         }, png);
     };
     await view('Save a picture').click();
-    const plain = await savePicture();
-    expect(plain.colors).toBeGreaterThan(2);
-    expect(plain.cornerAlpha).toBe(255);
-    await view('Save a picture').click();
-    await page.getByRole('switch', { name: 'Transparent background' }).click();
-    await page.getByRole('switch', { name: 'Double resolution' }).click();
     const cutOut = await savePicture();
-    expect(cutOut.width).toBe(plain.width * 2);
     expect(cutOut.colors).toBeGreaterThan(2);
     expect(cutOut.cornerAlpha).toBe(0);
+    await view('Save a picture').click();
+    await page.getByRole('switch', { name: 'Transparent background' }).click();
+    const plain = await savePicture();
+    expect(plain.cornerAlpha).toBe(255);
+    // Without a background, the empty space around the model goes too.
+    expect(cutOut.width).toBeLessThan(plain.width);
+    await view('Save a picture').click();
+    await page.getByRole('switch', { name: 'Double resolution' }).click();
+    expect((await savePicture()).width).toBe(plain.width * 2);
 
     const sidebar = page.getByTestId('workspace-sidebar');
     const width = async () =>
