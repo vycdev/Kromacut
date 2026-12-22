@@ -13,34 +13,34 @@ description: Eliminación de tramado, limpieza de colores y la vista previa seg�
 
 ## Cómo se elige un píxel
 
-![Los ocho píxeles vecinos votan por color exacto. El peso define cuántos vecinos iguales hacen falta para conservar el centro; cada pasada usa el resultado anterior.](36_dedither_neighbors.svg)
+![Los ocho píxeles vecinos votan por color exacto. La intensidad define cuántos vecinos iguales hacen falta para conservar el centro; cada pasada usa el resultado anterior.](36_dedither_neighbors.svg)
 
 Cada píxel comprueba sus ocho vecinos inmediatos, incluidas las diagonales. Si suficientes coinciden exactamente en **RGB y alfa**, se conserva. Si no, adopta el color diferente más frecuente del vecindario. Los empates se resuelven con un patrón fijo basado en la posición de cada píxel, por lo que la misma imagen con los mismos ajustes siempre produce el mismo resultado.
 
 Solo se usan colores vecinos existentes, incluidos píxeles transparentes. No se promedian para crear una nueva tonalidad.
 
-## Peso
+## Intensidad
 
-El **Peso** es el número de vecinos iguales necesario para conservar el píxel original. Intervalo: **1 a 9**; valor predeterminado: **4**.
+La **Intensidad** es el número de vecinos iguales necesario para conservar el píxel original. Intervalo: **1 a 9**; valor predeterminado: **4**.
 
 | Ejemplo | Resultado |
 | ------------------------------------ | ------------------------------------------------------------ |
-| Ningún vecino igual | Cambia si existe otro color vecino, incluso con peso 1. |
-| Tres vecinos iguales | Se conserva con peso 3; puede sustituirse con peso 4. |
-| El centro y los ocho vecinos coinciden | Se conserva incluso con peso 9 porque no existe ningún vecino distinto. |
+| Ningún vecino igual | Cambia si existe otro color vecino, incluso con intensidad 1. |
+| Tres vecinos iguales | Se conserva con intensidad 3; puede sustituirse con intensidad 4. |
+| El centro y los ocho vecinos coinciden | Se conserva incluso con intensidad 9 porque no existe ningún vecino distinto. |
 
-Los valores bajos tienden a conservar detalles; los altos permiten sustituir más píxeles. Con solo ocho vecinos, el peso 9 nunca alcanza el umbral de conservación. Es un ajuste agresivo de bordes, no un radio mayor. Los píxeles del borde también tienen menos vecinos disponibles.
+Los valores bajos tienden a conservar detalles; los altos permiten sustituir más píxeles. Con solo ocho vecinos, la intensidad 9 nunca alcanza el umbral de conservación. Es un ajuste agresivo de bordes, no un radio mayor. Los píxeles del borde también tienen menos vecinos disponibles.
 
 ## Pasadas
 
 **Pasadas** repite la limpieza entre **1 y 10** veces, con **1** por defecto. Cada pasada lee el resultado anterior completo. Más pasadas pueden quitar motas persistentes, pero también mover bordes, romper conexiones estrechas o borrar texto pequeño.
 
-Las flechas de restablecimiento de cada campo recuperan peso 4 o pasadas 1. El restablecimiento del panel recupera ambos. Ninguno restaura la imagen anterior; usa Deshacer para eso.
+Las flechas de restablecimiento de cada campo recuperan intensidad 4 o pasadas 1. El restablecimiento del panel recupera ambos. Ninguno restaura la imagen anterior; usa Deshacer para eso.
 
 ## Aplicar e inspeccionar
 
 1. **Aplica** primero los ajustes activos. Eliminar tramado lee la vista ajustada; incorporarlos antes evita dejar ajustes en directo activos sobre el resultado limpio.
-2. Empieza con una pasada. El peso predeterminado es 4; prueba valores menores si importan los detalles finos.
+2. Empieza con una pasada. La intensidad predeterminada es 4; prueba valores menores si importan los detalles finos.
 3. Haz clic en **Aplicar** y examina contornos, letras y bordes transparentes con mucho aumento.
 4. Deshaz antes de comparar otro ajuste con la misma imagen inicial.
 
@@ -48,7 +48,7 @@ Pulsar Aplicar repetidamente sigue limpiando la imagen ya limpiada. No son compa
 
 ## Limpiar colores
 
-La tarjeta **Colores de la imagen** tiene una fila **Limpiar colores** debajo de las muestras. Ambas acciones trabajan sobre la imagen reducida actual, así que úsalas después de **Ajustes de cuantización** → **Aplicar**. Necesitan 256 colores o menos, y cada una es un solo paso de **Deshacer**. A diferencia de eliminar el tramado, se ejecutan después de la cuantización.
+La tarjeta **Colores de la imagen** tiene una fila **Limpiar colores** debajo de las muestras. Ambas acciones trabajan sobre la imagen reducida actual, así que úsalas después de **Reducir colores** → **Aplicar**. Necesitan 256 colores o menos, y cada una es un solo paso de **Deshacer**. A diferencia de eliminar el tramado, se ejecutan después de la cuantización.
 
 - **Limpiar bordes** asigna los tonos de desenfoque y suavizado a la zona o línea a la que pertenecen, de modo que un contorno se convierte en un tono continuo en lugar de una rampa de colores intermedios. Solo usa colores que ya están en la imagen, y la misma imagen siempre da el mismo resultado. La nota bajo los botones muestra cuántos colores quedan, divididos en colores de zona y colores de línea.
 - **Fusionar colores pequeños…** abre una ayuda que fusiona cada color que cubre menos de la proporción elegida de la imagen (por defecto **0,5 %**) con el color restante más cercano. Antes de fusionar, muestra cuántos colores quedarán, y el botón de fusionar cuántos se fusionan. El ⓘ junto a «Conservar líneas finas» indica por qué se queda un color pequeño: no hay nada parecido, es una línea fina o absorbió colores más pequeños y superó el umbral. Escape cierra la ayuda. La proporción solo cuenta los píxeles opacos; las zonas transparentes no cuentan.
@@ -59,7 +59,7 @@ Revisa después los contornos con mucho zoom. Limpiar bordes lleva cada píxel m
 
 ## Vista previa según el tamaño de boquilla
 
-La tarjeta **Vista previa según el tamaño de boquilla** en 2D tiene el botón **Comparar anchos de línea**. Muestra dos vistas previas de la imagen a su tamaño de impresión, una junto a otra, empezando con un ancho de línea de **0,42 mm** y de **0,21 mm**. El tamaño inicial es el ancho visible de la imagen por el **Tamaño de píxel** de los [Ajustes de impresión 3D](3d-mode). La vista previa nunca cambia la imagen, su historial de deshacer ni los ajustes de impresión; solo **Fusionar zonas estrechas** (más abajo) edita la imagen.
+En 2D, abre **Vista previa según el tamaño de boquilla** en la tarjeta **Herramientas**. Muestra dos vistas previas de la imagen a su tamaño de impresión, una junto a otra, empezando con un ancho de línea de **0,42 mm** y de **0,21 mm**. El tamaño inicial es el ancho visible de la imagen por el **Tamaño de píxel** de los [Ajustes de impresión 3D](3d-mode). La vista previa nunca cambia la imagen, su historial de deshacer ni los ajustes de impresión; solo **Fusionar zonas estrechas** (más abajo) edita la imagen.
 
 Es una **estimación geométrica**, no una trayectoria laminada. Solo tiene en cuenta las zonas de color de la imagen, el tamaño de impresión y el ancho de línea. La extrusión, las paredes, el relleno y la mezcla de colores no se modelan, así que comprueba el resultado en tu laminador.
 

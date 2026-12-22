@@ -68,8 +68,8 @@ Les palettes intégrées sont en lecture seule ; clonez-en une pour la personnal
 
 | Commande | Marche à suivre |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Créer une palette | Nommez-la et ajoutez au moins une couleur valide activée. Elle devient la seule palette cochée. |
-| Modifier la palette sélectionnée | Modifie une palette personnalisée, pas les pixels actuels. Appliquez ensuite la quantification. |
+| Créer une palette | Nommez-la et ajoutez au moins une couleur valide activée. Elle devient la seule palette cochée. **Depuis l’image** ajoute les couleurs d’une image d’au plus 256 couleurs, les plus utilisées d’abord. |
+| Modifier la palette | Modifie une palette personnalisée, pas les pixels actuels. Appliquez ensuite la quantification. |
 | Ajouter | Ajoute un sélecteur, un champ hexadécimal et un nom facultatif. Les entrées valides utilisent `#RGB` ou `#RRGGBB` ; les lignes invalides sont omises à l’enregistrement. |
 | Nom de couleur facultatif | Étiquette une couleur, par exemple avec un nom de bobine. Ne modifie pas la correspondance. |
 | Icône œil | Désactive une couleur enregistrée sans la supprimer. Au moins une couleur valide doit rester activée. |
@@ -77,10 +77,10 @@ Les palettes intégrées sont en lecture seule ; clonez-en une pour la personnal
 | Cloner | Copie une palette autre qu’Auto en palette personnalisée modifiable, en conservant les noms et les couleurs désactivées. |
 | Importer | **Depuis un fichier…** lit un fichier `.kpal` et indique les entrées importées, remplacées, en double ou renommées. Coche uniquement la première palette importée le cas échéant. **Palettes de la communauté…** télécharge une palette de fournisseur. |
 | Exporter | Enregistre la palette personnalisée sélectionnée en `.kpal`, avec noms et couleurs désactivées. Clonez d’abord les palettes intégrées pour exporter une copie modifiable. |
-| Supprimer la palette sélectionnée | Retire la palette enregistrée et la décoche ; si aucune autre n’est cochée, Palette revient à Auto. N’efface pas les pixels de l’image. |
+| Supprimer la palette | Retire la palette enregistrée et la décoche ; si aucune autre n’est cochée, Palette revient à Auto. N’efface pas les pixels de l’image. |
 | Enregistrer / Annuler | Valide ou abandonne le brouillon de l’éditeur. |
 
-Modifier, Cloner, Exporter et Supprimer agissent sur une seule palette : ils ne sont donc disponibles que lorsqu’exactement une palette est cochée. Une étiquette comme **Mes bobines (5/8)** indique cinq couleurs activées parmi huit entrées enregistrées. Seules les couleurs activées participent. Les palettes et celles qui sont cochées sont enregistrées localement ; exportez des sauvegardes avant d’effacer les données de l’application ou du navigateur. Elles sont distinctes des [profils de filaments](settings-and-controls#filament-profile-files).
+Modifier, Cloner, Exporter et Supprimer agissent sur une seule palette : ils ne sont donc disponibles que lorsqu’exactement une palette est cochée. Modifier, Exporter et Supprimer se trouvent dans le menu **⋯**. Une étiquette comme **Mes bobines (5/8)** indique cinq couleurs activées parmi huit entrées enregistrées. Seules les couleurs activées participent. Les palettes et celles qui sont cochées sont enregistrées localement ; exportez des sauvegardes avant d’effacer les données de l’application ou du navigateur. Elles sont distinctes des [profils de filaments](settings-and-controls#filament-profile-files).
 
 ## Couleurs de l’image
 
@@ -118,7 +118,7 @@ Les couleurs de référence sont des échantillons sRGB approximatifs tirés des
 
 ## Seuils de luminosité en direct
 
-Sous **Couleurs de l’image**, la carte **Seuils de couleur** propose **Modifier les seuils**, qui associe la luminosité de l’image à 2 à 64 couleurs. Si l’image compte déjà 8 couleurs ou moins, l’éditeur démarre avec ces couleurs, de la plus sombre à la plus claire. Les images pas encore réduites démarrent avec du noir, du gris et du blanc.
+Dans la carte **Outils**, sous **Couleurs de l’image**, ouvrez **Seuils de couleur** pour associer la luminosité de l’image à 2 à 64 couleurs. Si l’image compte déjà 8 couleurs ou moins, l’éditeur démarre avec ces couleurs, de la plus sombre à la plus claire. Les images pas encore réduites démarrent avec du noir, du gris et du blanc.
 
 Faites glisser les triangles bicolores, déplacez le triangle sélectionné avec les flèches du clavier ou saisissez des limites de 1 à 255. Un pixel exactement sur une limite rejoint la bande la plus claire. Définissez chaque couleur avec sa pastille ou son champ hexadécimal, ou choisissez une palette dans **Palettes enregistrées / de marque** pour utiliser ses couleurs de la plus sombre à la plus claire. Augmenter le **Nombre de couleurs** conserve vos couleurs et en intercale de nouvelles. Le diminuer conserve la couleur la plus claire et retire les couleurs situées juste en dessous. Changer le nombre, ou choisir une palette avec un nombre de couleurs différent, répartit de nouveau les limites uniformément. Un nombre saisi s’applique quand vous appuyez sur Entrée ou quittez le champ ; les flèches du champ l’appliquent immédiatement. **Répartir les seuils uniformément** réinitialise les limites, et elles repartent uniformément espacées à chaque ouverture de l’éditeur.
 

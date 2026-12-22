@@ -68,8 +68,8 @@ Paletele încorporate sunt doar pentru citire; clonează una pentru a o personal
 
 | Comandă | Ce faci |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Creează paletă nouă | Denumește-o și adaugă cel puțin o culoare validă activată. Va deveni singura paletă bifată. |
-| Editează paleta selectată | Schimbă o paletă personalizată, nu pixelii imaginii curente. Aplică apoi cuantizarea. |
+| Creează paletă nouă | Denumește-o și adaugă cel puțin o culoare validă activată. Va deveni singura paletă bifată. **Din imagine** adaugă culorile unei imagini cu cel mult 256 de culori, mai întâi cele mai folosite. |
+| Editează paleta | Schimbă o paletă personalizată, nu pixelii imaginii curente. Aplică apoi cuantizarea. |
 | Adaugă | Adaugă un selector, un câmp hexazecimal și un nume opțional. Intrările valide folosesc `#RGB` sau `#RRGGBB`; rândurile nevalide sunt omise la Salvare. |
 | Nume opțional al culorii | Etichetează o culoare, de exemplu cu numele rolei. Nu schimbă potrivirea. |
 | Comutatorul cu ochi | Dezactivează o culoare salvată fără să o șteargă. Trebuie să rămână activată cel puțin o culoare validă. |
@@ -77,10 +77,10 @@ Paletele încorporate sunt doar pentru citire; clonează una pentru a o personal
 | Clonează | Copiază o paletă diferită de Auto într-o paletă personalizată editabilă, păstrând numele și stările dezactivate. |
 | Importă | **Din fișier…** citește un fișier `.kpal` și raportează intrările importate, suprascrise, duplicate sau redenumite. Bifează doar prima paletă importată când este cazul. **Palete ale comunității…** descarcă o paletă de la producător. |
 | Exportă | Salvează paleta personalizată selectată ca `.kpal`, inclusiv numele și culorile dezactivate. Clonează întâi paletele încorporate pentru a exporta o copie editabilă. |
-| Șterge paleta selectată | Elimină paleta salvată și o debifează; dacă nu mai este bifat nimic altceva, Paletă revine la Auto. Nu șterge pixelii imaginii. |
+| Șterge paleta | Elimină paleta salvată și o debifează; dacă nu mai este bifat nimic altceva, Paletă revine la Auto. Nu șterge pixelii imaginii. |
 | Salvează / Anulează | Confirmă sau abandonează ciorna editorului. |
 
-Editează, Clonează, Exportă și Șterge acționează asupra unei singure palete, deci sunt disponibile cât timp este bifată exact o paletă. O etichetă precum **Rolele mele (5/8)** în selector înseamnă cinci culori activate din opt intrări salvate. Participă doar culorile activate. Paletele și starea lor de bifare sunt salvate local; exportă copii de siguranță înainte de ștergerea datelor aplicației/browserului. Sunt separate de [profilurile de filamente](settings-and-controls#filament-profile-files).
+Editează, Clonează, Exportă și Șterge acționează asupra unei singure palete, deci sunt disponibile cât timp este bifată exact o paletă. Editează, Exportă și Șterge se află în meniul **⋯**. O etichetă precum **Rolele mele (5/8)** în selector înseamnă cinci culori activate din opt intrări salvate. Participă doar culorile activate. Paletele și starea lor de bifare sunt salvate local; exportă copii de siguranță înainte de ștergerea datelor aplicației/browserului. Sunt separate de [profilurile de filamente](settings-and-controls#filament-profile-files).
 
 ## Culorile imaginii
 
@@ -118,7 +118,7 @@ Culorile de referință sunt mostre sRGB aproximative din paletarele producător
 
 ## Praguri de luminozitate în timp real
 
-Sub **Culorile imaginii**, cardul **Praguri de culoare** are butonul **Editează pragurile**, care atribuie luminozitatea imaginii la 2–64 de culori. Dacă imaginea are deja cel mult 8 culori, editorul pornește de la acele culori, de la cea mai închisă la cea mai deschisă. Imaginile încă nereduse pornesc de la negru, gri și alb.
+În cardul **Instrumente**, sub **Culorile imaginii**, deschide **Praguri de culoare** pentru a atribui luminozitatea imaginii la 2–64 de culori. Dacă imaginea are deja cel mult 8 culori, editorul pornește de la acele culori, de la cea mai închisă la cea mai deschisă. Imaginile încă nereduse pornesc de la negru, gri și alb.
 
 Trage triunghiurile bicolore, mută triunghiul selectat cu tastele săgeți sau introdu limite de la 1 la 255. Un pixel aflat exact pe o limită intră în banda mai deschisă. Setează fiecare culoare din mostra ei sau din câmpul hex ori alege o paletă din **Palete salvate / de marcă** pentru a-i folosi culorile de la cea mai închisă la cea mai deschisă. Dacă mărești **Număr de culori**, culorile tale rămân, iar cele noi sunt amestecate între ele. Dacă îl micșorezi, culoarea cea mai deschisă rămâne, iar culorile de imediat sub ea sunt eliminate. Schimbarea numărului sau alegerea unei palete cu alt număr de culori distribuie din nou limitele uniform. Un număr tastat se aplică când apeși Enter sau părăsești câmpul; săgețile câmpului îl aplică imediat. **Distribuie pragurile uniform** resetează limitele, iar la fiecare deschidere a editorului ele pornesc distribuite uniform.
 

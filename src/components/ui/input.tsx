@@ -123,6 +123,12 @@ const NumberInput = React.forwardRef<HTMLInputElement, React.ComponentProps<'inp
                         stepBy(event.key === 'ArrowUp' ? 1 : -1, event);
                     }
                     const typed = toCanonical(event.currentTarget.value);
+                    // Escape drops text that isn't a number yet, such as "-", before anything else.
+                    if (event.key === 'Escape' && draft !== null && !isNumberText(typed)) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        setDraft(null);
+                    }
                     onKeyDown?.(withValue(event, isNumberText(typed) ? typed : canonical));
                 }}
                 {...props}

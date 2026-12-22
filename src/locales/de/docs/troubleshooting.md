@@ -11,7 +11,7 @@ Beginne hier, wenn ein Ergebnis falsch aussieht oder eine Funktion deaktiviert i
 
 ## Die Autofärbung ist bei einem kleinen Foto langsam
 
-Ein kleines, nicht quantisiertes Foto kann Tausende verschiedene Farben enthalten, die für viele Stapel bewertet werden. Farben unter **2D → Farbquantisierung → Anwenden** reduzieren (mit 16–32 beginnen), Wiederholungen ausschalten oder **Schnell / Kompakt** wählen. Ab 1.024 Zielfarben zeigt der erweiterte Farbabgleich Hinweise und wartet auf **Autofärbung starten**. **Autofärbung abbrechen** stoppt die laufende Suche; zum Fortsetzen neu starten oder Einstellungen ändern. Die Prozentzahl ist keine Zeitschätzung. Siehe [Autofärbung](auto-paint).
+Ein kleines, nicht quantisiertes Foto kann Tausende verschiedene Farben enthalten, die für viele Stapel bewertet werden. Farben unter **2D → Farben reduzieren → Anwenden** reduzieren (mit 16–32 beginnen), Wiederholungen ausschalten oder **Schnell / Kompakt** wählen. Ab 1.024 Zielfarben zeigt der erweiterte Farbabgleich Hinweise und wartet auf **Autofärbung starten**. **Autofärbung abbrechen** stoppt die laufende Suche; zum Fortsetzen neu starten oder Einstellungen ändern. Die Prozentzahl ist keine Zeitschätzung. Siehe [Autofärbung](auto-paint).
 
 ## Ein Bild Lässt Sich Nicht Öffnen
 
@@ -31,7 +31,7 @@ Die Adresse kann einen Tippfehler enthalten oder auf eine nicht mehr vorhandene 
 
 ## Wechselanweisungen sind deaktiviert
 
-Im manuellen Modus deaktivieren Bilder mit mehr als 64 Farben die Wechselanweisungen. Kehre zu **2D** zurück und reduziere das Bild unter **Farbquantisierung** auf höchstens 64 Farben. Der Flachdruck hat absichtlich keine manuelle Wechselfolge, weil jede Druckschicht mehrere Filamente enthalten kann.
+Im manuellen Modus deaktivieren Bilder mit mehr als 64 Farben die Wechselanweisungen. Kehre zu **2D** zurück und reduziere das Bild unter **Farben reduzieren** auf höchstens 64 Farben. Der Flachdruck hat absichtlich keine manuelle Wechselfolge, weil jede Druckschicht mehrere Filamente enthalten kann.
 
 ## Das Modell ist zu hoch
 

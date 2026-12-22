@@ -31,8 +31,7 @@ const pixel = (canvas: Locator) =>
         return [...data];
     });
 
-const editButton = (page: Page) =>
-    page.getByRole('button', { name: 'Edit thresholds', exact: true });
+const editButton = (page: Page) => page.getByTestId('threshold-open');
 const thresholdDialog = (page: Page) => page.getByRole('dialog', { name: 'Color thresholds' });
 
 async function openEditor(page: Page) {
@@ -236,7 +235,7 @@ test('@smoke the editor reads pending adjustments and takes a saved palette', as
     await original.click();
 
     await dialog.getByRole('combobox', { name: 'Saved / brand palettes' }).click();
-    await page.getByRole('option', { name: '4', exact: true }).click();
+    await page.getByRole('option', { name: 'Primary (4)', exact: true }).click();
     const count = dialog.getByRole('spinbutton', { name: 'Number of colors' });
     await expect(count).toHaveValue('4');
     await expect(dialog.getByTestId('threshold-marker')).toHaveCount(3);

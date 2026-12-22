@@ -1,11 +1,11 @@
 {
   "controlsPanel": {
-    "quantizationSettings": "Farbquantisierung",
-    "configurePaletteAndReduceColors": "Palette einrichten und Farben reduzieren",
-    "applyingQuantization": "Farbquantisierung wird angewendet",
-    "quantizationSettingsModified": "Quantisierungseinstellungen geändert",
-    "resetQuantizationSettingsToDefault": "Quantisierungseinstellungen auf Standard zurücksetzen",
-    "resetQuantizationSettings": "Quantisierungseinstellungen zurücksetzen",
+    "quantizationSettings": "Farben reduzieren",
+    "configurePaletteAndReduceColors": "Palette oder Anzahl der Farben wählen",
+    "applyingQuantization": "Farben werden reduziert",
+    "quantizationSettingsModified": "Einstellungen zur Farbreduzierung geändert",
+    "resetQuantizationSettingsToDefault": "Farbreduzierung auf Standard zurücksetzen",
+    "resetQuantizationSettings": "Farbreduzierung zurücksetzen",
     "palette": "Palette",
     "selectAPalette": "Palette auswählen",
     "auto": "Automatisch",
@@ -42,12 +42,39 @@
       "blue": "{{percent}} % des Bildes haben keine ähnliche Farbe in dieser Palette, vor allem blaue Töne. Erwäge, ein blaues Filament hinzuzufügen.",
       "purple": "{{percent}} % des Bildes haben keine ähnliche Farbe in dieser Palette, vor allem violette Töne. Erwäge, ein violettes Filament hinzuzufügen.",
       "pink": "{{percent}} % des Bildes haben keine ähnliche Farbe in dieser Palette, vor allem rosa Töne. Erwäge, ein rosa Filament hinzuzufügen."
+    },
+    "algorithmHint": {
+      "nonePostprocessOnly": "Für Bilder mit wenigen Farben",
+      "posterize": "Harte Stufen, verschiebt Farben",
+      "medianCut": "Teilt nach Pixelanzahl",
+      "kMeans": "Gut für die meisten Bilder",
+      "wu": "Ähnlich wie K-Means",
+      "octree": "Fasst ähnliche Töne zusammen"
+    },
+    "paletteNames": {
+      "p4": "Grundfarben",
+      "p4_alt": "Pastell",
+      "p8": "Gedämpft",
+      "p8_alt": "Retro",
+      "material_8": "Dämmerung",
+      "brewer_set2": "Sanft",
+      "brewer_set1": "Kräftig",
+      "pastel_9": "Blass",
+      "flat_ui_10": "Kühl",
+      "d3_category10": "Klassisch",
+      "paired_12": "Paare",
+      "p16": "Arcade",
+      "p16_alt": "Regenbogen",
+      "p32": "Volles Spektrum",
+      "g4": "Grautöne",
+      "g8": "Grautöne",
+      "g16": "Grautöne",
+      "g32": "Grautöne"
     }
   },
   "threshold": {
     "title": "Farbschwellen",
-    "summary": "Helligkeitsbereiche mit Live-Vorschau Farben zuordnen.",
-    "open": "Schwellen bearbeiten",
+    "summary": "Helligkeitsbereiche in Farben umwandeln",
     "help": "Ziehe für jeden Farbübergang ein Dreieck.",
     "original": "Original anzeigen",
     "count": "Anzahl der Farben",
@@ -78,7 +105,16 @@
     "applyAdjustments": "Bildanpassungen anwenden",
     "apply": "Anwenden",
     "resetSettingDefault": "{{setting}} auf Standard zurücksetzen",
-    "resetSetting": "{{setting}} zurücksetzen"
+    "resetSetting": "{{setting}} zurücksetzen",
+    "group": {
+      "light": "Licht",
+      "color": "Farbe",
+      "detail": "Details"
+    },
+    "settingValue": "Wert für {{setting}}",
+    "autoLight": "Auto",
+    "autoLightLabel": "Auto: Belichtung und Kontrast",
+    "autoLightTitle": "Belichtung und Kontrast anhand des Bildes einstellen"
   },
   "deditherPanel": {
     "dedither": "Raster glätten",
@@ -108,7 +144,6 @@
     "resetResizePercentage": "Skalierungsprozentsatz zurücksetzen",
     "scale": "Maßstab",
     "resizePercentage": "Skalierungsprozentsatz",
-    "current": "Aktuell",
     "noImage": "Kein Bild",
     "afterResize": "Nach der Skalierung",
     "resizing": "Wird skaliert…",
@@ -117,18 +152,17 @@
     "smooth": "Weich",
     "sharp": "Scharf",
     "smoothHint": "Mischt benachbarte Pixel. Am besten für Fotos, bevor du die Farben reduzierst.",
-    "sharpHint": "Behält exakte Farben: Jedes Pixel übernimmt die häufigste Farbe seines Bereichs. Am besten nach dem Reduzieren der Farben."
+    "sharpHint": "Behält exakte Farben: Jedes Pixel übernimmt die häufigste Farbe seines Bereichs. Am besten nach dem Reduzieren der Farben.",
+    "width": "Breite",
+    "height": "Höhe"
   },
   "paletteManager": {
     "createNewPalette": "Neue Palette erstellen",
-    "editSelectedPalette": "Ausgewählte Palette bearbeiten",
     "cloneSelectedPaletteIntoAnEditableCustomPalette": "Ausgewählte Palette als bearbeitbare eigene Palette duplizieren",
     "importPalette": "Palette importieren",
     "importFromFile": "Aus Datei…",
     "importFromCommunity": "Community-Paletten…",
     "missingSuppliers": "Lade die fehlenden Paletten herunter oder wähle sie vor dem Anwenden ab.",
-    "exportSelectedPaletteAsKpalFile": "Ausgewählte Palette als .kpal-Datei exportieren",
-    "deleteSelectedPalette": "Ausgewählte Palette löschen",
     "editPalette": "Palette bearbeiten",
     "createNewPalette2": "Neue Palette erstellen",
     "modifyThePaletteNameAndColors": "Namen und Farben der Palette ändern.",
@@ -151,7 +185,12 @@
     "colorsWithDisabled_one": "Farben ({{count}}, {{disabled}} deaktiviert)",
     "colorsWithDisabled_other": "Farben ({{count}}, {{disabled}} deaktiviert)",
     "disableColorNumber": "Farbe {{number}} deaktivieren",
-    "enableColorNumber": "Farbe {{number}} aktivieren"
+    "enableColorNumber": "Farbe {{number}} aktivieren",
+    "moreActions": "Weitere Palettenaktionen",
+    "exportKpal": ".kpal exportieren",
+    "deletePalette": "Palette löschen",
+    "fromImage": "Aus Bild",
+    "fromImageTooMany": "Reduziere das Bild auf höchstens {{max}} Farben, um seine Farben hier zu verwenden."
   },
   "swatchesPanel": {
     "imageColors": "Bildfarben",
@@ -405,7 +444,7 @@
     "hint": "Beide wirken auf die aktuellen Farben, und jede ist ein einzelner Rückgängig-Schritt.",
     "cleanEdgesResult_one": "Kanten bereinigen: {{before}} → {{count}} Farbe (Flächenfarben: {{regions}}, Linienfarben: {{lines}}).",
     "cleanEdgesResult_other": "Kanten bereinigen: {{before}} → {{count}} Farben (Flächenfarben: {{regions}}, Linienfarben: {{lines}}).",
-    "tooManyColors": "Diese Aktionen arbeiten mit reduzierten Bildern mit höchstens {{max}} Farben. Reduziere zuerst die Farben unter Farbquantisierung.",
+    "tooManyColors": "Diese Aktionen arbeiten mit reduzierten Bildern mit höchstens {{max}} Farben. Nutze zuerst „Farben reduzieren“.",
     "tooFewColors": "Mindestens 2 Farben nötig.",
     "mergeCounting": "Farben werden gezählt…",
     "mergeUnder": "Unter",
@@ -466,9 +505,8 @@
   },
   "nozzlePreview": {
     "title": "Düsengrößen-Vorschau",
-    "subtitle": "Feine Details bei zwei Linienbreiten vergleichen",
+    "subtitle": "Zeigt, welche Details bleiben",
     "cardHint": "Zeigt das Bild in deiner Druckgröße mit einer 0,42-mm- und einer 0,21-mm-Linie nebeneinander und verschmilzt Bereiche, die für die Linie zu schmal sind, mit einer Nachbarfarbe.",
-    "open": "Linienbreiten vergleichen",
     "disclaimer": "Eine geometrische Schätzung aus den Farbbereichen des Bildes, der Druckgröße und der Linienbreite. Sie ist kein geslicter Werkzeugpfad, daher kann das Ergebnis deines Slicers abweichen.",
     "use3dSize": "3D-Druckgröße verwenden",
     "sourceInfo": "Sichtbarer Bereich: {{width}} × {{height}} px, ohne transparente Ränder.",
@@ -480,9 +518,9 @@
     "close": "Schließen",
     "previewNumber": "Vorschau {{index}}",
     "previewTitle": "Vorschau {{index}}: {{lineWidth}}-mm-Linie",
-    "lineWidth": "Linienbreite (mm)",
-    "printWidth": "Breite (mm)",
-    "printHeight": "Höhe (mm)",
+    "lineWidth": "Linienbreite",
+    "printWidth": "Breite",
+    "printHeight": "Höhe",
     "viewLabel": "Vorschauansicht",
     "viewEstimate": "Geschätzter Druck",
     "viewOriginal": "Original",
@@ -558,5 +596,10 @@
     "sharedBy": "Geteilt von {{name}}",
     "contribute": "Beitragen",
     "close": "Schließen"
+  },
+  "toolsCard": {
+    "title": "Werkzeuge",
+    "open": "Öffnen",
+    "openTool": "{{tool}} öffnen"
   }
 }

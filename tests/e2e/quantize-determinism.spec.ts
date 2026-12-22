@@ -158,7 +158,7 @@ test('@smoke the quantization reset arrow restores Auto, 16 colors and K-means',
     await algorithm.click();
     await page.getByRole('option', { name: 'Octree', exact: true }).click();
     await expect(algorithm).toContainText('Octree');
-    await page.getByRole('button', { name: 'Reset quantization settings' }).click();
+    await page.getByRole('button', { name: 'Reset color reduction' }).click();
     await expect(palette).toContainText('Auto');
     await expect(colors).toBeEnabled();
     await expect(colors).toHaveValue('16');
@@ -215,11 +215,7 @@ test('@smoke a fixed palette without dark tones shows a gap note, and Keep detai
     // Keep detail is only offered for fixed palettes.
     await expect(keepDetail).toHaveCount(0);
     await palette.click();
-    // Built-in order: 4 colors (primary), 4 colors (pastel), 4 colors (grays).
-    await page
-        .getByRole('option', { name: /^4 colors/ })
-        .nth(2)
-        .click();
+    await page.getByRole('option', { name: /^Grays \(4\)/ }).click();
     await page.keyboard.press('Escape');
     await page.getByRole('combobox', { name: 'Algorithm', exact: true }).click();
     await page.getByRole('option', { name: 'None (postprocess only)', exact: true }).click();
@@ -248,27 +244,18 @@ test('@smoke a fixed palette without dark tones shows a gap note, and Keep detai
 
     // Checking another palette as well hides the note; unchecking it shows the note again.
     await palette.click();
-    await page
-        .getByRole('option', { name: /^4 colors/ })
-        .first()
-        .click();
+    await page.getByRole('option', { name: /^Primary \(4\)/ }).click();
     await page.keyboard.press('Escape');
     await expect(note).toHaveCount(0);
     await palette.click();
-    await page
-        .getByRole('option', { name: /^4 colors/ })
-        .first()
-        .click();
+    await page.getByRole('option', { name: /^Primary \(4\)/ }).click();
     await page.keyboard.press('Escape');
     await expect(note).toBeVisible();
 
     // Reset turns Keep detail off with the other quantization settings.
-    await page.getByRole('button', { name: 'Reset quantization settings' }).click();
+    await page.getByRole('button', { name: 'Reset color reduction' }).click();
     await palette.click();
-    await page
-        .getByRole('option', { name: /^4 colors/ })
-        .nth(2)
-        .click();
+    await page.getByRole('option', { name: /^Grays \(4\)/ }).click();
     await page.keyboard.press('Escape');
     await expect(keepDetail).not.toBeChecked();
 

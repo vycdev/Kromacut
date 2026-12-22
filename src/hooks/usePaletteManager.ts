@@ -179,8 +179,9 @@ export function usePaletteManager() {
         [customPalettes, commitPalettes]
     );
 
+    /** `builtInName` is the name the app shows for a built-in palette; its copy starts from it. */
     const handleClonePalette = useCallback(
-        (id: string) => {
+        (id: string, builtInName?: string) => {
             const cp = customPalettes.find((p) => p.id === id);
             const builtIn = cp ? undefined : ALL_BUILTIN_PALETTES.find((p) => p.id === id);
             const source = cp
@@ -192,7 +193,7 @@ export function usePaletteManager() {
                   }
                 : builtIn
                   ? {
-                        label: builtIn.label,
+                        label: builtInName ?? builtIn.label,
                         colors: builtIn.colors,
                         colorNames: builtIn.colorNames,
                     }

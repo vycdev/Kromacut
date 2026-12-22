@@ -11,7 +11,7 @@ Start here when a result looks wrong or a control is disabled.
 
 ## Auto-paint is slow on a small photo
 
-A small unquantized photo can contain thousands of distinct colors, each scored for many candidate stacks. Reduce colors in **2D → Quantization settings → Apply** (start with 16–32), turn repeats off, or choose **Fast / Compact**. At 1,024 or more target colors, Enhanced matching shows guidance and waits for **Run Auto-paint**. Use **Cancel Auto-paint** during the search to stop it; restart with **Run Auto-paint** or change settings. The percentage is not a time estimate. See [Auto-paint](auto-paint).
+A small unquantized photo can contain thousands of distinct colors, each scored for many candidate stacks. Use **2D → Reduce colors → Apply** (start with 16–32), turn repeats off, or choose **Fast / Compact**. At 1,024 or more target colors, Enhanced matching shows guidance and waits for **Run Auto-paint**. Use **Cancel Auto-paint** during the search to stop it; restart with **Run Auto-paint** or change settings. The percentage is not a time estimate. See [Auto-paint](auto-paint).
 
 ## An image will not open
 
@@ -31,7 +31,7 @@ The address may contain a typo or point to a page that no longer exists. Use **O
 
 ## Swap instructions are disabled
 
-In Manual mode, images with more than 64 colors disable swap instructions. Go back to **2D**, use **Quantization settings**, and reduce the image to 64 colors or fewer. Flat Paint intentionally has no manual swap sequence because each printed layer can contain several filaments.
+In Manual mode, images with more than 64 colors disable swap instructions. Go back to **2D**, use **Reduce colors**, and reduce the image to 64 colors or fewer. Flat Paint intentionally has no manual swap sequence because each printed layer can contain several filaments.
 
 ## The model is too tall
 

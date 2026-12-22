@@ -11,7 +11,7 @@ Empieza aquí cuando un resultado parezca incorrecto o un control esté desactiv
 
 ## La pintura automática es lenta con una foto pequeña
 
-Una foto pequeña sin cuantizar puede contener miles de colores distintos, evaluados para muchas pilas candidatas. Reduce colores en **2D → Ajustes de cuantización → Aplicar** (empieza con 16–32), desactiva las repeticiones o elige **Rápido / Compacto**. A partir de 1024 colores de destino, la coincidencia mejorada muestra consejos y espera a **Iniciar pintura automática**. Usa **Cancelar pintura automática** para detener la búsqueda; reiníciala o cambia los ajustes. El porcentaje no estima el tiempo restante. Consulta [Pintura automática](auto-paint).
+Una foto pequeña sin cuantizar puede contener miles de colores distintos, evaluados para muchas pilas candidatas. Reduce colores en **2D → Reducir colores → Aplicar** (empieza con 16–32), desactiva las repeticiones o elige **Rápido / Compacto**. A partir de 1024 colores de destino, la coincidencia mejorada muestra consejos y espera a **Iniciar pintura automática**. Usa **Cancelar pintura automática** para detener la búsqueda; reiníciala o cambia los ajustes. El porcentaje no estima el tiempo restante. Consulta [Pintura automática](auto-paint).
 
 ## Una Imagen No Se Abre
 
@@ -31,7 +31,7 @@ Los ajustes 3D no se aplican hasta pulsar **Generar modelo 3D**. Cambia los ajus
 
 ## Las instrucciones de cambios están desactivadas
 
-En Manual, las imágenes de más de 64 colores desactivan estas instrucciones. Vuelve a **2D**, usa **Ajustes de cuantización** y reduce a 64 colores o menos. Pintura plana no tiene secuencia manual deliberadamente, porque cada capa puede contener varios filamentos.
+En Manual, las imágenes de más de 64 colores desactivan estas instrucciones. Vuelve a **2D**, usa **Reducir colores** y reduce a 64 colores o menos. Pintura plana no tiene secuencia manual deliberadamente, porque cada capa puede contener varios filamentos.
 
 ## El modelo es demasiado alto
 

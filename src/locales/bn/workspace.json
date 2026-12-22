@@ -1,7 +1,7 @@
 {
     "controlsPanel": {
-        "quantizationSettings": "রঙ কমানোর সেটিংস",
-        "configurePaletteAndReduceColors": "প্যালেট ঠিক করুন ও রঙের সংখ্যা কমান",
+        "quantizationSettings": "রঙ কমান",
+        "configurePaletteAndReduceColors": "প্যালেট বা রঙের সংখ্যা বেছে নিন",
         "applyingQuantization": "রঙ কমানো হচ্ছে",
         "quantizationSettingsModified": "রঙ কমানোর সেটিংস বদলানো হয়েছে",
         "resetQuantizationSettingsToDefault": "রঙ কমানোর সেটিংস ডিফল্টে ফেরান",
@@ -42,12 +42,39 @@
             "blue": "ছবির {{percent}}% অংশের জন্য এই প্যালেটে কাছাকাছি কোনো রঙ নেই, বেশিরভাগই নীল টোন। একটি নীল ফিলামেন্ট যোগ করার কথা বিবেচনা করুন।",
             "purple": "ছবির {{percent}}% অংশের জন্য এই প্যালেটে কাছাকাছি কোনো রঙ নেই, বেশিরভাগই বেগুনি টোন। একটি বেগুনি ফিলামেন্ট যোগ করার কথা বিবেচনা করুন।",
             "pink": "ছবির {{percent}}% অংশের জন্য এই প্যালেটে কাছাকাছি কোনো রঙ নেই, বেশিরভাগই গোলাপি টোন। একটি গোলাপি ফিলামেন্ট যোগ করার কথা বিবেচনা করুন।"
+        },
+        "algorithmHint": {
+            "nonePostprocessOnly": "কম রঙের ছবির জন্য",
+            "posterize": "সমতল ধাপ, রঙ বদলায়",
+            "medianCut": "পিক্সেলের সংখ্যা ধরে ভাগ করে",
+            "kMeans": "বেশির ভাগ ছবির জন্য ভালো",
+            "wu": "K-means-এর কাছাকাছি",
+            "octree": "কাছাকাছি শেড একসঙ্গে করে"
+        },
+        "paletteNames": {
+            "p4": "প্রাথমিক",
+            "p4_alt": "প্যাস্টেল",
+            "p8": "মৃদু",
+            "p8_alt": "রেট্রো",
+            "material_8": "গোধূলি",
+            "brewer_set2": "কোমল",
+            "brewer_set1": "গাঢ়",
+            "pastel_9": "হালকা",
+            "flat_ui_10": "শীতল",
+            "d3_category10": "ক্লাসিক",
+            "paired_12": "জোড়া",
+            "p16": "আর্কেড",
+            "p16_alt": "রংধনু",
+            "p32": "পূর্ণ পরিসর",
+            "g4": "ধূসর",
+            "g8": "ধূসর",
+            "g16": "ধূসর",
+            "g32": "ধূসর"
         }
     },
     "threshold": {
         "title": "রঙের থ্রেশহোল্ড",
-        "summary": "সরাসরি প্রিভিউ দেখে উজ্জ্বলতার অঞ্চলগুলিতে রং দিন।",
-        "open": "থ্রেশহোল্ড সম্পাদনা করুন",
+        "summary": "উজ্জ্বলতার ধাপকে রঙে বদলান",
         "help": "প্রতিটি রঙ পরিবর্তনের জন্য ত্রিভুজ টানুন।",
         "original": "মূল ছবি দেখান",
         "count": "রঙের সংখ্যা",
@@ -78,7 +105,16 @@
         "applyAdjustments": "সমন্বয় প্রয়োগ করুন",
         "apply": "প্রয়োগ করুন",
         "resetSettingDefault": "{{setting}} ডিফল্টে ফেরান",
-        "resetSetting": "{{setting}} রিসেট করুন"
+        "resetSetting": "{{setting}} রিসেট করুন",
+        "group": {
+            "light": "আলো",
+            "color": "রঙ",
+            "detail": "বিবরণ"
+        },
+        "settingValue": "{{setting}}-এর মান",
+        "autoLight": "অটো",
+        "autoLightLabel": "অটো: এক্সপোজার ও কনট্রাস্ট",
+        "autoLightTitle": "ছবি অনুযায়ী এক্সপোজার ও কনট্রাস্ট ঠিক করুন"
     },
     "deditherPanel": {
         "dedither": "ডিথার সরান",
@@ -87,10 +123,10 @@
         "deditherSettingsModified": "ডিথার সরানোর সেটিংস বদলানো হয়েছে",
         "resetAllDeditherSettingsToDefault": "ডিথার সরানোর সব সেটিংস ডিফল্টে ফেরান",
         "resetAllDeditherSettings": "ডিথার সরানোর সব সেটিংস রিসেট করুন",
-        "weight": "ওজন",
-        "resetWeightToDefault": "ওজন ডিফল্টে ফেরান",
-        "resetWeight": "ওজন রিসেট করুন",
-        "deditherWeight": "ডিথার সরানোর ওজন",
+        "weight": "তীব্রতা",
+        "resetWeightToDefault": "তীব্রতা ডিফল্টে ফেরান",
+        "resetWeight": "তীব্রতা রিসেট করুন",
+        "deditherWeight": "ডিথার সরানোর তীব্রতা",
         "passes": "ধাপের সংখ্যা",
         "resetPassesToDefault": "ধাপের সংখ্যা ডিফল্টে ফেরান",
         "resetPasses": "ধাপের সংখ্যা রিসেট করুন",
@@ -108,7 +144,6 @@
         "resetResizePercentage": "আকারের শতাংশ রিসেট করুন",
         "scale": "স্কেল",
         "resizePercentage": "আকারের শতাংশ",
-        "current": "বর্তমান",
         "noImage": "ছবি নেই",
         "afterResize": "আকার বদলানোর পর",
         "resizing": "আকার বদলানো হচ্ছে…",
@@ -117,18 +152,17 @@
         "smooth": "মসৃণ",
         "sharp": "তীক্ষ্ণ",
         "smoothHint": "পাশের পিক্সেলগুলো মিশিয়ে দেয়। রং কমানোর আগে ছবির জন্য সবচেয়ে ভালো।",
-        "sharpHint": "হুবহু রং রাখে: প্রতিটি পিক্সেল তার এলাকার সবচেয়ে বেশি থাকা রংটি নেয়। রং কমানোর পরে সবচেয়ে ভালো।"
+        "sharpHint": "হুবহু রং রাখে: প্রতিটি পিক্সেল তার এলাকার সবচেয়ে বেশি থাকা রংটি নেয়। রং কমানোর পরে সবচেয়ে ভালো।",
+        "width": "প্রস্থ",
+        "height": "উচ্চতা"
     },
     "paletteManager": {
         "createNewPalette": "নতুন প্যালেট তৈরি করুন",
-        "editSelectedPalette": "বেছে নেওয়া প্যালেট সম্পাদনা করুন",
         "cloneSelectedPaletteIntoAnEditableCustomPalette": "বেছে নেওয়া প্যালেটের সম্পাদনাযোগ্য নিজস্ব অনুলিপি তৈরি করুন",
         "importPalette": "প্যালেট ইম্পোর্ট করুন",
         "importFromFile": "ফাইল থেকে…",
         "importFromCommunity": "কমিউনিটির প্যালেট…",
         "missingSuppliers": "প্রয়োগ করার আগে অনুপস্থিত প্যালেটগুলো ডাউনলোড করুন অথবা সেগুলোর টিক তুলে দিন।",
-        "exportSelectedPaletteAsKpalFile": "বেছে নেওয়া প্যালেট .kpal ফাইল হিসেবে রপ্তানি করুন",
-        "deleteSelectedPalette": "বেছে নেওয়া প্যালেট মুছুন",
         "editPalette": "প্যালেট সম্পাদনা",
         "createNewPalette2": "নতুন প্যালেট তৈরি",
         "modifyThePaletteNameAndColors": "প্যালেটের নাম ও রঙ বদলান।",
@@ -151,7 +185,12 @@
         "colorsWithDisabled_one": "রঙ ({{count}}, বন্ধ: {{disabled}})",
         "colorsWithDisabled_other": "রঙ ({{count}}, বন্ধ: {{disabled}})",
         "disableColorNumber": "রঙ {{number}} বন্ধ করুন",
-        "enableColorNumber": "রঙ {{number}} চালু করুন"
+        "enableColorNumber": "রঙ {{number}} চালু করুন",
+        "moreActions": "প্যালেটের আরও কাজ",
+        "exportKpal": ".kpal রপ্তানি করুন",
+        "deletePalette": "প্যালেট মুছুন",
+        "fromImage": "ছবি থেকে",
+        "fromImageTooMany": "এখানে ছবির রঙ ব্যবহার করতে তা কমিয়ে সর্বোচ্চ {{max}}টি করুন।"
     },
     "swatchesPanel": {
         "imageColors": "ছবির রঙ",
@@ -405,7 +444,7 @@
         "hint": "দুটিই বর্তমান রঙের ওপর কাজ করে, আর প্রতিটি একবার পূর্বাবস্থায় ফেরান দিয়ে ফেরানো যায়।",
         "cleanEdgesResult_one": "কিনারা পরিষ্কার করুন: {{before}} → {{count}}টি রঙ (অঞ্চলের রঙ: {{regions}}, রেখার রঙ: {{lines}})।",
         "cleanEdgesResult_other": "কিনারা পরিষ্কার করুন: {{before}} → {{count}}টি রঙ (অঞ্চলের রঙ: {{regions}}, রেখার রঙ: {{lines}})।",
-        "tooManyColors": "এগুলো সর্বোচ্চ {{max}}টি রঙে কমানো ছবিতে কাজ করে। আগে রঙ কমানোর সেটিংসে রঙ কমান।",
+        "tooManyColors": "এগুলো সর্বোচ্চ {{max}}টি রঙে কমানো ছবিতে কাজ করে। আগে “রঙ কমান” ব্যবহার করুন।",
         "tooFewColors": "অন্তত ২টি রঙ দরকার।",
         "mergeCounting": "রঙ গোনা হচ্ছে…",
         "mergeUnder": "এর কম",
@@ -466,9 +505,8 @@
     },
     "nozzlePreview": {
         "title": "নজল আকারের প্রিভিউ",
-        "subtitle": "দুটি লাইন প্রস্থে সূক্ষ্ম বিবরণ তুলনা করুন",
+        "subtitle": "কোন বিবরণ টিকে থাকে দেখুন",
         "cardHint": "আপনার প্রিন্ট আকারে ছবিটি 0.42 mm ও 0.21 mm লাইনে পাশাপাশি দেখায়, এবং লাইনের জন্য খুব সরু অংশগুলো পাশের রঙের সাথে মিলিয়ে দিতে পারে।",
-        "open": "লাইন প্রস্থ তুলনা করুন",
         "disclaimer": "ছবির রঙের অঞ্চল, প্রিন্ট আকার ও লাইন প্রস্থ থেকে করা একটি জ্যামিতিক অনুমান। এটি স্লাইস করা টুলপাথ নয়, তাই আপনার স্লাইসারের ফলাফল আলাদা হতে পারে।",
         "use3dSize": "3D প্রিন্ট আকার ব্যবহার করুন",
         "sourceInfo": "দৃশ্যমান অংশ: {{width}} × {{height}} px, স্বচ্ছ মার্জিন বাদে।",
@@ -480,9 +518,9 @@
         "close": "বন্ধ করুন",
         "previewNumber": "প্রিভিউ {{index}}",
         "previewTitle": "প্রিভিউ {{index}}: {{lineWidth}} mm লাইন",
-        "lineWidth": "লাইন প্রস্থ (mm)",
-        "printWidth": "প্রস্থ (mm)",
-        "printHeight": "উচ্চতা (mm)",
+        "lineWidth": "লাইন প্রস্থ",
+        "printWidth": "প্রস্থ",
+        "printHeight": "উচ্চতা",
         "viewLabel": "প্রিভিউ দৃশ্য",
         "viewEstimate": "আনুমানিক প্রিন্ট",
         "viewOriginal": "মূল",
@@ -558,5 +596,10 @@
         "sharedBy": "শেয়ার করেছেন {{name}}",
         "contribute": "অবদান রাখুন",
         "close": "বন্ধ করুন"
+    },
+    "toolsCard": {
+        "title": "টুল",
+        "open": "খুলুন",
+        "openTool": "{{tool}} খুলুন"
     }
 }

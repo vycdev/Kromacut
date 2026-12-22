@@ -306,7 +306,7 @@ test('@smoke threshold Apply waits for a pending touch-up to land as its own und
     await expect.poll(png.held).toBe(1);
     await expect.poll(() => centerPixel(canvas)).toEqual(filled);
 
-    await page.getByRole('button', { name: 'Edit thresholds', exact: true }).click();
+    await page.getByTestId('threshold-open').click();
     const dialog = page.getByRole('dialog', { name: 'Color thresholds' });
     const apply = dialog.getByRole('button', { name: 'Apply thresholds', exact: true });
     await expect(dialog).toBeVisible();

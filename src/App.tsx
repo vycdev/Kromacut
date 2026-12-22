@@ -42,9 +42,11 @@ import { RoundEdgesToolOptions } from './components/RoundEdgesToolOptions';
 import { useColorCleanup } from './hooks/useColorCleanup';
 import { useBorderTool } from './hooks/useBorderTool';
 import { useRoundEdgesTool } from './hooks/useRoundEdgesTool';
-import { useEscapeKey } from './hooks/canvasTools';
+import { sampleCanvasPixels, useEscapeKey } from './hooks/canvasTools';
+import { autoLight } from './lib/autoLight';
 import { AdjustmentsPanel } from './components/AdjustmentsPanel';
 import { DeditherPanel } from './components/DeditherPanel';
+import { ToolsCard } from './components/ToolsCard';
 import { NozzlePreviewPanel } from './components/NozzlePreviewPanel';
 import { ImageResizePanel } from './components/ImageResizePanel';
 import { ADJUSTMENT_DEFAULTS } from './lib/applyAdjustments';
@@ -262,6 +264,7 @@ function App(): React.ReactElement | null {
         setImage,
         restore: restoreImageHistory,
         replaceWorkspaceImage,
+        workspaceEpoch,
         replaceHistoryEntries,
         removeHistoryEntries,
         clearCurrent,
@@ -311,6 +314,18 @@ function App(): React.ReactElement | null {
     const needsImage = `space-y-4 transition-opacity ${awaitingImage ? 'opacity-50' : ''}`;
     const { swatches, swatchesLoading, imageDimensions, invalidate, immediateOverride } =
         useSwatches(imageCanvas, imageCanvasLoading);
+    // For a new palette: the visible colors, most used first.
+    const imageColorsByUse = useMemo(
+        () => [
+            ...new Set(
+                swatches
+                    .filter((swatch) => swatch.a > 0 && !swatch.isTransparent)
+                    .sort((a, b) => b.count - a.count)
+                    .map((swatch) => swatch.hex)
+            ),
+        ],
+        [swatches]
+    );
     // adjustments managed locally inside AdjustmentsPanel now
     const inputRef = useRef<HTMLInputElement | null>(null);
     const canvasPreviewRef = useRef<CanvasPreviewHandle | null>(null);
@@ -1220,7 +1235,7 @@ function App(): React.ReactElement | null {
                                     <>
                                         {/* Until an image is loaded, the panels that need one are faded
                                         and out of the Tab order, so focus goes to Choose image.
-                                        Quantization settings stays usable for managing palettes. */}
+                                        Reduce colors stays usable for managing palettes. */}
                                         <fieldset
                                             className="space-y-4 min-w-0"
                                             disabled={imageEditBusy}
@@ -1252,8 +1267,15 @@ function App(): React.ReactElement | null {
                                                         );
                                                     }}
                                                     onBake={imageActions.bakeAdjustments}
+                                                    getAutoLight={() => {
+                                                        const pixels =
+                                                            imageCanvas &&
+                                                            sampleCanvasPixels(imageCanvas, 512);
+                                                        return pixels && autoLight(pixels);
+                                                    }}
                                                 />
                                                 <ImageResizePanel
+                                                    key={workspaceEpoch}
                                                     imageDimensions={imageDimensions}
                                                     disabled={imageToolDisabled}
                                                     onApply={imageActions.resizeCurrentImage}
@@ -1300,6 +1322,7 @@ function App(): React.ReactElement | null {
                                                     setKeepDetail(false);
                                                 }}
                                                 paletteManager={paletteManager}
+                                                imageColors={imageColorsByUse}
                                                 paletteEditorOpen={paletteEditorOpen}
                                                 onPaletteEditorOpenChange={setPaletteEditorOpen}
                                             />
@@ -1333,40 +1356,46 @@ function App(): React.ReactElement | null {
                                                 >
                                                     <ColorCleanupActions cleanup={colorCleanup} />
                                                 </SwatchesPanel>
-                                                <ThresholdPanel
-                                                    open={thresholdEditorOpen}
-                                                    onOpenChange={setThresholdEditorOpen}
-                                                    disabled={
-                                                        isCropMode || imageEditBusy || isImporting
-                                                    }
-                                                    imageSrc={imageSrc}
-                                                    imageLoading={imageCanvasLoading}
-                                                    imageColors={swatches
-                                                        .filter(
-                                                            (swatch) =>
-                                                                swatch.a > 0 &&
-                                                                !swatch.isTransparent
-                                                        )
-                                                        .map((swatch) => swatch.hex)}
-                                                    imageColorsLoading={swatchesLoading}
-                                                    capture={imageActions.captureThresholdSnapshot}
-                                                    render={renderThreshold}
-                                                    palettes={allPalettes}
-                                                    onApply={imageActions.commitAdjustedImage}
-                                                />
-                                                <NozzlePreviewPanel
-                                                    canvasRef={canvasPreviewRef}
-                                                    imageSrc={imageSrc}
-                                                    adjustments={adjustments}
-                                                    getPixelSizeMm={getPrintPixelSizeMm}
-                                                    imageSize={imageDimensions}
-                                                    disabled={imageToolDisabled}
-                                                    onApplyMerge={(settings) =>
-                                                        void imageActions.mergeNarrowRegions(
-                                                            settings
-                                                        )
-                                                    }
-                                                />
+                                                <ToolsCard>
+                                                    <ThresholdPanel
+                                                        open={thresholdEditorOpen}
+                                                        onOpenChange={setThresholdEditorOpen}
+                                                        disabled={
+                                                            isCropMode ||
+                                                            imageEditBusy ||
+                                                            isImporting
+                                                        }
+                                                        imageSrc={imageSrc}
+                                                        imageLoading={imageCanvasLoading}
+                                                        imageColors={swatches
+                                                            .filter(
+                                                                (swatch) =>
+                                                                    swatch.a > 0 &&
+                                                                    !swatch.isTransparent
+                                                            )
+                                                            .map((swatch) => swatch.hex)}
+                                                        imageColorsLoading={swatchesLoading}
+                                                        capture={
+                                                            imageActions.captureThresholdSnapshot
+                                                        }
+                                                        render={renderThreshold}
+                                                        palettes={allPalettes}
+                                                        onApply={imageActions.commitAdjustedImage}
+                                                    />
+                                                    <NozzlePreviewPanel
+                                                        canvasRef={canvasPreviewRef}
+                                                        imageSrc={imageSrc}
+                                                        adjustments={adjustments}
+                                                        getPixelSizeMm={getPrintPixelSizeMm}
+                                                        imageSize={imageDimensions}
+                                                        disabled={imageToolDisabled}
+                                                        onApplyMerge={(settings) =>
+                                                            void imageActions.mergeNarrowRegions(
+                                                                settings
+                                                            )
+                                                        }
+                                                    />
+                                                </ToolsCard>
                                             </div>
                                         </fieldset>
                                     </>

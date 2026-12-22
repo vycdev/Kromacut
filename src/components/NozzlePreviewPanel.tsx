@@ -12,9 +12,9 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { InfoTip } from '@/components/ui/info-tip';
-import { NumberInput } from '@/components/ui/input';
+import { UnitInput } from '@/components/ui/unit-input';
 import { Label } from '@/components/ui/label';
-import { CollapsibleCard } from '@/components/CollapsibleCard';
+import { ToolRow } from '@/components/ToolsCard';
 import type { CanvasPreviewHandle } from './CanvasPreview';
 import { useNozzlePreview, type NozzlePreviewRenderer } from '../hooks/useNozzlePreview';
 import {
@@ -199,8 +199,10 @@ function MmField({
             >
                 {label}
             </Label>
-            <NumberInput
+            <UnitInput
                 id={id}
+                unit="mm"
+                wrapperClassName={cn(inlineOnPhone && 'max-sm:w-20 max-sm:shrink-0')}
                 inputMode="decimal"
                 min={min}
                 max={max}
@@ -208,10 +210,7 @@ function MmField({
                 value={shown}
                 aria-invalid={invalid || undefined}
                 data-testid={testId}
-                className={cn(
-                    'h-8',
-                    inlineOnPhone && 'max-sm:w-[4.25rem] max-sm:shrink-0 max-sm:px-2 max-sm:text-sm'
-                )}
+                className={cn('h-8', inlineOnPhone && 'max-sm:pl-2 max-sm:text-sm')}
                 onBlur={() => setEditing(false)}
                 onChange={(event) => {
                     setEditing(true);
@@ -503,7 +502,7 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
     );
     const pixelSizeRef = useRef(0.1);
     const openButtonRef = useRef<HTMLButtonElement>(null);
-    const cardBodyRef = useRef<HTMLDivElement>(null);
+    const rowRef = useRef<HTMLDivElement>(null);
     // The crop the print width was last sized for; null sizes it on the next source.
     const sizedForRef = useRef<string | null>(null);
 
@@ -606,34 +605,17 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
     };
 
     return (
-        <CollapsibleCard
-            id="nozzle-preview"
-            title={t('nozzlePreview.title')}
-            subtitle={t('nozzlePreview.subtitle')}
-            actions={
-                <InfoTip
-                    label={t('printing:autoPaintTab.aboutSetting', {
-                        setting: t('nozzlePreview.title'),
-                    })}
-                >
-                    {t('nozzlePreview.cardHint')}
-                </InfoTip>
-            }
-        >
-            <div className="outline-none" ref={cardBodyRef} tabIndex={-1}>
-                <Button
-                    ref={openButtonRef}
-                    size="sm"
-                    variant="outline"
-                    className="w-full"
-                    disabled={disabled}
-                    onClick={openPreview}
-                    data-testid="nozzle-preview-open"
-                >
-                    <ScanSearch />
-                    {t('nozzlePreview.open')}
-                </Button>
-            </div>
+        <>
+            <ToolRow
+                icon={ScanSearch}
+                title={t('nozzlePreview.title')}
+                description={t('nozzlePreview.subtitle')}
+                rowRef={rowRef}
+                buttonRef={openButtonRef}
+                disabled={disabled}
+                onOpen={openPreview}
+                testId="nozzle-preview-open"
+            />
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent
                     className="flex max-h-[94vh] w-[96vw] max-w-[1200px] scroll-pt-20 flex-col gap-3 overflow-y-auto p-4 sm:rounded-lg"
@@ -645,17 +627,45 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                         (event.currentTarget as HTMLElement | null)?.focus();
                     }}
                     onCloseAutoFocus={(event) => {
-                        // Focus goes back to the open button, or to the card when closing
+                        // Focus goes back to the open button, or to its row when closing
                         // disabled the button.
                         event.preventDefault();
                         const button = openButtonRef.current;
                         if (button && !button.disabled) button.focus();
-                        else cardBodyRef.current?.focus();
+                        else rowRef.current?.focus();
                     }}
                 >
                     <DialogHeader className="sticky -top-4 z-10 -mx-4 -mt-4 shrink-0 space-y-0 border-b bg-background px-12 py-3.5 sm:pl-4">
-                        <DialogTitle>{t('nozzlePreview.title')}</DialogTitle>
-                        {/* The guide explains the estimate; the dialog only names it for screen readers. */}
+                        <div className="flex items-center gap-1.5 max-sm:justify-center">
+                            <DialogTitle>{t('nozzlePreview.title')}</DialogTitle>
+                            <InfoTip
+                                label={t('printing:autoPaintTab.aboutSetting', {
+                                    setting: t('nozzlePreview.title'),
+                                })}
+                            >
+                                <p>{t('nozzlePreview.cardHint')}</p>
+                                <p className="mt-1.5">{t('nozzlePreview.disclaimer')}</p>
+                                {source && (
+                                    <p className="mt-1.5" data-testid="nozzle-source-info">
+                                        {t('nozzlePreview.sourceInfo', {
+                                            width: source.cropWidth,
+                                            height: source.cropHeight,
+                                        })}
+                                        {sampled
+                                            ? ` ${t('nozzlePreview.sampledInfo', {
+                                                  width: source.width,
+                                                  height: source.height,
+                                              })}`
+                                            : ''}{' '}
+                                        {t('nozzlePreview.pixelSize', {
+                                            size: format.pixel(
+                                                nozzlePixelSizeMm(source, printWidthMm)
+                                            ),
+                                        })}
+                                    </p>
+                                )}
+                            </InfoTip>
+                        </div>
                         <DialogDescription className="sr-only">
                             {t('nozzlePreview.disclaimer')}
                         </DialogDescription>
@@ -702,27 +712,6 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                             {t('nozzlePreview.use3dSize')}
                         </Button>
                     </div>
-
-                    {source && (
-                        <p
-                            className="text-xs text-muted-foreground"
-                            data-testid="nozzle-source-info"
-                        >
-                            {t('nozzlePreview.sourceInfo', {
-                                width: source.cropWidth,
-                                height: source.cropHeight,
-                            })}
-                            {sampled
-                                ? ` ${t('nozzlePreview.sampledInfo', {
-                                      width: source.width,
-                                      height: source.height,
-                                  })}`
-                                : ''}{' '}
-                            {t('nozzlePreview.pixelSize', {
-                                size: format.pixel(nozzlePixelSizeMm(source, printWidthMm)),
-                            })}
-                        </p>
-                    )}
 
                     <div className="grid gap-3 md:grid-cols-2">
                         <Segmented
@@ -835,6 +824,6 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-        </CollapsibleCard>
+        </>
     );
 };
