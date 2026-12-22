@@ -208,6 +208,29 @@ test('flood fill is 4-connected and does not leak diagonally', () => {
     assert.deepEqual(getPx(surface, 0, 1), GREEN);
 });
 
+test('flood fill with a tolerance takes similar colors, and transparency stays a boundary', () => {
+    // Four close reds, a transparent gap, a close red, then green.
+    const row: Rgba[] = [RED, [250, 6, 4, 255], [244, 10, 8, 255], [255, 0, 0, 250]];
+    const make = () => {
+        const surface = makeSurface(7, 1, GREEN);
+        [...row, [0, 0, 0, 0] as Rgba, RED].forEach((px, x) => setPx(surface, x, 0, px));
+        return surface;
+    };
+    const exact = make();
+    assert.equal(floodFill(exact, 0, 0, BLUE, 0), true);
+    assert.deepEqual(getPx(exact, 1, 0), row[1]);
+    const similar = make();
+    assert.equal(floodFill(similar, 0, 0, BLUE, 10), true);
+    for (let x = 0; x < 4; x++) assert.deepEqual(getPx(similar, x, 0), BLUE);
+    assert.deepEqual(getPx(similar, 4, 0), [0, 0, 0, 0]);
+    assert.deepEqual(getPx(similar, 5, 0), RED);
+    // Filling with the clicked color evens out its neighbors, and then has nothing left to do.
+    const same = make();
+    assert.equal(floodFill(same, 0, 0, RED, 10), true);
+    for (let x = 0; x < 4; x++) assert.deepEqual(getPx(same, x, 0), RED);
+    assert.equal(floodFill(same, 0, 0, RED, 10), false);
+});
+
 test('flood fill treats same RGB with different alpha as a boundary', () => {
     const surface = makeSurface(3, 1, [10, 20, 30, 255]);
     setPx(surface, 1, 0, [10, 20, 30, 128]);

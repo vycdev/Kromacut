@@ -65,7 +65,7 @@ Ridurre pixel diminuisce elaborazione e geometria. Cambiare solo Dimensione pixe
 | --------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
 | Pennello | Trascina per pixel opachi. Diametro 1–64 pixel, predefinito 4. Digita la dimensione, oppure premi **[** e **]** per cambiarla. | Ripara contorni, unisce regioni o ispessisce dettagli. Il cursore mostra l’impronta. |
 | Gomma | Stessa dimensione, ma scrive trasparenza completa. | Toglie materiale, potenzialmente creando fori o pezzi separati. |
-| Riempimento | Sostituisce la regione cliccata con RGB e alfa esatti. Connessioni per bordi, non diagonali. | Ricolora una regione, non tutte le occorrenze. Nessuna tolleranza fotografica. |
+| Riempimento | Sostituisce la regione cliccata con RGB e alfa esatti. **Colori simili** prende anche quelli vicini: 0 solo il colore esatto, 50 l’intervallo più ampio. Connessioni per bordi, non diagonali. | Ricolora una regione, non tutte le occorrenze. Aumenta **Colori simili** per foto e sfumature. |
 | Preleva colore dall’immagine | Campiona un pixel sorgente non trasparente e passa al Pennello. | Riusa il colore sottostante, non una regolazione non incorporata. |
 | Colore strumento | Scegli dai Colori dell’immagine, usa contagocce o sei cifre esadecimali. Chiudere conferma. | Imposta il colore opaco di Pennello, Riempimento o Testo. |
 | Dimensione testo | Font da 6 a 128 pixel, predefinito 24. | Testo maggiore lascia dettagli maggiori alla stessa scala; non è in millimetri. |

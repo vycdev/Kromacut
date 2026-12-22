@@ -89,6 +89,7 @@ interface Props {
     touchUpPaused?: boolean;
     touchUpColor?: string;
     touchUpBrushSize?: number;
+    touchUpFillTolerance?: number;
     touchUpTextSize?: number;
     /**
      * Receives the edited full-resolution PNG after each committed edit and
@@ -239,6 +240,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             touchUpPaused = false,
             touchUpColor,
             touchUpBrushSize,
+            touchUpFillTolerance,
             touchUpTextSize,
             onTouchUpCommit,
             onTouchUpPickColor,
@@ -1510,7 +1512,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 const rgb = parseHexColor(touchUpColor ?? '#000000');
                 if (!rgb) return;
                 const surface = octx.getImageData(0, 0, original.width, original.height);
-                if (!floodFill(surface, pt.x, pt.y, [rgb[0], rgb[1], rgb[2], 255])) return;
+                const fill: [number, number, number, number] = [rgb[0], rgb[1], rgb[2], 255];
+                if (!floodFill(surface, pt.x, pt.y, fill, touchUpFillTolerance)) return;
                 octx.putImageData(surface, 0, 0);
                 const pctx = editPreview()?.getContext('2d');
                 if (pctx) pctx.putImageData(surface, 0, 0);

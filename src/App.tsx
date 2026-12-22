@@ -371,6 +371,7 @@ function App(): React.ReactElement | null {
     const [touchUpTool, setTouchUpTool] = useState<TouchUpTool | null>(null);
     const [touchUpColor, setTouchUpColor] = useState('#000000');
     const [touchUpBrushSize, setTouchUpBrushSize] = useState(4);
+    const [touchUpFillTolerance, setTouchUpFillTolerance] = useState(0);
     const [touchUpTextSize, setTouchUpTextSize] = useState(24);
     // The open shape-edge tool (Border or Round edges); never together with crop or a touch-up
     // tool.
@@ -1341,6 +1342,8 @@ function App(): React.ReactElement | null {
             onTouchUpColorChange={setTouchUpColor}
             touchUpBrushSize={touchUpBrushSize}
             onTouchUpBrushSizeChange={setTouchUpBrushSize}
+            touchUpFillTolerance={touchUpFillTolerance}
+            onTouchUpFillToleranceChange={setTouchUpFillTolerance}
             touchUpTextSize={touchUpTextSize}
             onTouchUpTextSizeChange={setTouchUpTextSize}
             paletteColors={touchUpPaletteColors}
@@ -1711,6 +1714,7 @@ function App(): React.ReactElement | null {
                                             touchUpPaused={imageActions.bakingAdjustments}
                                             touchUpColor={touchUpColor}
                                             touchUpBrushSize={touchUpBrushSize}
+                                            touchUpFillTolerance={touchUpFillTolerance}
                                             touchUpTextSize={touchUpTextSize}
                                             onTouchUpCommit={imageActions.commitTouchUp}
                                             onTouchUpPickColor={(hex) => {
