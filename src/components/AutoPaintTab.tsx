@@ -165,6 +165,7 @@ function SelectRow({
     options,
     disabled,
     compact = false,
+    fill = false,
 }: {
     id: string;
     label: string;
@@ -176,6 +177,8 @@ function SelectRow({
     options: ReadonlyArray<readonly [string, string]>;
     disabled?: boolean;
     compact?: boolean;
+    /** With a tip, use the whole row, for options too long for the usual width. */
+    fill?: boolean;
 }) {
     const labelEl = tip ? (
         <span className={LABEL_GROUP}>
@@ -202,7 +205,9 @@ function SelectRow({
             <Select value={value} onValueChange={onValueChange} disabled={disabled}>
                 <SelectTrigger
                     id={id}
-                    className={tip ? 'ml-auto h-7 w-36 shrink-0 text-xs' : 'h-7 text-xs flex-1'}
+                    className={
+                        tip && !fill ? 'ml-auto h-7 w-36 shrink-0 text-xs' : 'h-7 text-xs flex-1'
+                    }
                 >
                     <SelectValue>{selectedLabel}</SelectValue>
                 </SelectTrigger>
@@ -1077,6 +1082,7 @@ export default function AutoPaintTab({
                                         />
                                         <SelectRow
                                             id="auto-paint-detail"
+                                            fill
                                             label={t('autoPaintTab.detail')}
                                             aboutLabel={about(t('autoPaintTab.detail'))}
                                             tip={t('autoPaintTab.detailTip')}
