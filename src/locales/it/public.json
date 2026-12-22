@@ -97,6 +97,7 @@
     "goFromAFlatImageToALayeredPrintWithout": "Passa da un’immagine piatta a una stampa a strati senza uscire dal browser. Le scelte creative restano tue, mentre Kromacut si occupa della geometria e del piano di stampa.",
     "original2DArtwork": "Illustrazione 2D originale",
     "finishedKromacutPrint": "Stampa Kromacut finita",
+    "comparePrint": "Trascina per confrontare l'immagine con la stampa",
     "builtForRealPrints": "Pensato per stampe reali",
     "yourFilamentYourPaletteYourModel": "Il tuo filamento. La tua tavolozza. Il tuo modello.",
     "useManualSlicingWhenYouWantPixelLevelControlOr": "Usa la suddivisione manuale quando vuoi il controllo a livello di pixel, oppure lascia che la pittura automatica cerchi una pila di colori dal tuo profilo filamenti calibrato. In entrambi i casi, controlla ogni strato prima di esportare.",

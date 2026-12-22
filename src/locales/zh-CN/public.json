@@ -95,6 +95,7 @@
         "goFromAFlatImageToALayeredPrintWithout": "无需离开浏览器，即可从平面图像走到分层打印。创作决定由您掌握，几何生成和打印规划交给Kromacut。",
         "original2DArtwork": "原始2D作品",
         "finishedKromacutPrint": "完成的Kromacut打印件",
+        "comparePrint": "拖动以对比原图与打印件",
         "builtForRealPrints": "为真实打印而设计",
         "yourFilamentYourPaletteYourModel": "您的耗材。您的调色板。您的模型。",
         "useManualSlicingWhenYouWantPixelLevelControlOr": "需要像素级控制时使用手动切片，或让自动配色根据已校准耗材配置搜索颜色叠层。无论哪种方式，导出前都能检查每一层。",

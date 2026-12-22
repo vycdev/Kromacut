@@ -96,6 +96,7 @@
     "goFromAFlatImageToALayeredPrintWithout": "Vom flachen Bild zum Schichtdruck, ohne den Browser zu verlassen. Die kreativen Entscheidungen bleiben bei dir; Kromacut übernimmt Geometrie und Druckplanung.",
     "original2DArtwork": "Originales 2D-Motiv",
     "finishedKromacutPrint": "Fertiger Kromacut-Druck",
+    "comparePrint": "Ziehen, um das Bild mit dem Druck zu vergleichen",
     "builtForRealPrints": "Für echte Drucke entwickelt",
     "yourFilamentYourPaletteYourModel": "Dein Filament. Deine Palette. Dein Modell.",
     "useManualSlicingWhenYouWantPixelLevelControlOr": "Nutze manuelle Schichtzuweisung für pixelgenaue Kontrolle oder lass die Autofärbung einen Farbstapel aus deinem kalibrierten Filamentprofil suchen. Prüfe in jedem Fall jede Schicht vor dem Export.",

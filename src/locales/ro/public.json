@@ -97,6 +97,7 @@
     "goFromAFlatImageToALayeredPrintWithout": "Treci de la o imagine plană la o imprimare stratificată fără să părăsești browserul. Deciziile creative rămân ale tale, iar Kromacut se ocupă de geometrie și planificarea imprimării.",
     "original2DArtwork": "Ilustrație 2D originală",
     "finishedKromacutPrint": "Imprimare Kromacut finalizată",
+    "comparePrint": "Trage pentru a compara imaginea cu printul",
     "builtForRealPrints": "Creat pentru imprimări reale",
     "yourFilamentYourPaletteYourModel": "Filamentul tău. Paleta ta. Modelul tău.",
     "useManualSlicingWhenYouWantPixelLevelControlOr": "Folosește felierea manuală când vrei control la nivel de pixel sau lasă colorarea automată să caute o succesiune de culori din profilul tău calibrat de filamente. În ambele cazuri, inspectează fiecare strat înainte de export.",

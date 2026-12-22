@@ -95,6 +95,7 @@
         "goFromAFlatImageToALayeredPrintWithout": "ブラウザーだけで平面画像を積層印刷物に。創作上の判断はあなたが行い、形状生成と印刷計画はKromacutが担当します。",
         "original2DArtwork": "元の2D作品",
         "finishedKromacutPrint": "完成したKromacutの印刷物",
+        "comparePrint": "ドラッグして画像と印刷物を比較",
         "builtForRealPrints": "実際の印刷のために",
         "yourFilamentYourPaletteYourModel": "あなたのフィラメント。あなたのパレット。あなたのモデル。",
         "useManualSlicingWhenYouWantPixelLevelControlOr": "ピクセル単位で調整したいなら手動スライスを。校正済みフィラメントプロファイルから積層を探すなら自動ペイントを。どちらでも、書き出す前に全レイヤーを確認できます。",

@@ -28,6 +28,7 @@
   "multiHeadExample":"Exemplo: o modelo do monte Fuji com quatro cabeças e sem recargas",
   "multiHeadHead":"Cabeça {{head}}",
   "multiHeadLayers":"camadas {{from}}–{{to}}",
+  "comparePrint":"Arraste para comparar a imagem com a impressão",
   "filamentGreen":"Verde",
   "filamentNavy":"Azul-marinho",
   "filamentBlue":"Azul",

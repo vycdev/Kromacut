@@ -252,6 +252,22 @@ test.describe('landing page smoke @smoke', () => {
         expect(requests.filter((url) => url.endsWith('.mp4'))).toEqual([]);
     });
 
+    test('the divider between artwork and print follows the pointer and the keyboard', async ({ page }) => {
+        await page.goto('/?landing=1');
+        const comparison = page.getByTestId('print-comparison');
+        const divider = comparison.getByRole('slider');
+        await comparison.scrollIntoViewIfNeeded();
+        const box = (await comparison.boundingBox())!;
+        await page.mouse.move(box.x + box.width / 2, box.y + 40);
+        await page.mouse.down();
+        await page.mouse.move(box.x + box.width * 0.2, box.y + 60, { steps: 4 });
+        await page.mouse.up();
+        // The thumb's middle, not its edge, is under the pointer.
+        expect(Number(await divider.inputValue())).toBeCloseTo(20, 0);
+        await divider.press('End');
+        await expect(divider).toHaveAttribute('aria-valuetext', '100%');
+    });
+
     test('landing hero fills 1080p and 1440p viewports', async ({ page }) => {
         for (const viewport of [
             { width: 1920, height: 1080 },
