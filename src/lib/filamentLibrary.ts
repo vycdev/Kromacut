@@ -86,9 +86,7 @@ export function withFilaments(
     if (missing.size === 0) return library;
     return [
         ...library,
-        ...[...missing.values()].map((filament) =>
-            toLibraryFilament(filament, randomUuid())
-        ),
+        ...[...missing.values()].map((filament) => toLibraryFilament(filament, randomUuid())),
     ];
 }
 
