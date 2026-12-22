@@ -25,7 +25,10 @@ export function QuickTips() {
     useEffect(() => {
         let target: HTMLElement | null = null;
         let title = '';
-        let named = false;
+        // Keeps the title's text for screen readers while the title is empty.
+        let standIn: 'aria-label' | 'aria-description' | null = null;
+        // The element whose tip shows because the keyboard moved to it.
+        let focused: HTMLElement | null = null;
         let dismissed = false;
         let timer = 0;
         let hiddenAt = -Infinity;
@@ -48,20 +51,34 @@ export function QuickTips() {
             if (next === '') return;
             title = next ?? '';
             if (next) take();
-            if (!title) hide();
-            else if (shown) show(target, title);
+            else dropStandIn();
+            if (!shown) return;
+            if (focused) showFocused();
+            else if (title) show(target, title);
+            else hide();
         });
+        const dropStandIn = () => {
+            if (standIn) target?.removeAttribute(standIn);
+            standIn = null;
+        };
         const take = () => {
             if (!target || !title) return;
-            // A title can be the element's only name.
-            if (
-                !named &&
-                !target.hasAttribute('aria-label') &&
-                !target.hasAttribute('aria-labelledby') &&
-                !target.textContent?.trim()
-            )
-                named = true;
-            if (named) target.setAttribute('aria-label', title);
+            if (!standIn) {
+                const label = target.getAttribute('aria-label');
+                if (
+                    !label &&
+                    !target.hasAttribute('aria-labelledby') &&
+                    !target.textContent?.trim()
+                )
+                    standIn = 'aria-label';
+                else if (
+                    label !== title &&
+                    !target.hasAttribute('aria-describedby') &&
+                    !target.hasAttribute('aria-description')
+                )
+                    standIn = 'aria-description';
+            }
+            if (standIn) target.setAttribute(standIn, title);
             target.setAttribute('title', '');
         };
         const release = () => {
@@ -71,21 +88,32 @@ export function QuickTips() {
             if (target) {
                 if (title && target.getAttribute('title') === '')
                     target.setAttribute('title', title);
-                if (named) target.removeAttribute('aria-label');
+                dropStandIn();
             }
             target = null;
             title = '';
-            named = false;
             dismissed = false;
         };
 
+        const showFocused = () => {
+            if (!focused) return;
+            const text = focused === target ? title : focused.title;
+            if (text) show(focused, text);
+            else hide();
+        };
         const wait = (ms: number) => {
             window.clearTimeout(timer);
             timer = window.setTimeout(() => {
-                if (!target?.isConnected) return release();
+                if (target && !target.isConnected) release();
                 take();
+                if (focused) return showFocused();
                 // Not beside the menu the element opened.
-                if (title && !dismissed && target.getAttribute('aria-expanded') !== 'true')
+                if (
+                    target &&
+                    title &&
+                    !dismissed &&
+                    target.getAttribute('aria-expanded') !== 'true'
+                )
                     show(target, title);
             }, ms);
         };
@@ -111,13 +139,14 @@ export function QuickTips() {
         // After a click or a key, the tip stays away until the pointer comes back.
         const dismiss = () => {
             dismissed = true;
+            focused = null;
             hide();
             hiddenAt = -Infinity;
         };
         // Scrolling moves the element away from its tip, which returns once it rests.
         const onScroll = () => {
             hide();
-            if (target) wait(SHOW_DELAY_MS);
+            if (target || focused) wait(SHOW_DELAY_MS);
         };
         const onKeyDown = (event: KeyboardEvent) => {
             if (event.key === 'Tab') tabbedAt = performance.now();
@@ -127,17 +156,22 @@ export function QuickTips() {
             // Only when the keyboard moved there: a dialog that opens focuses its first control.
             if (performance.now() - tabbedAt > 100 || !(event.target instanceof HTMLElement))
                 return;
-            const element = event.target;
-            const text = element === target ? title : element.title;
-            if (text) show(element, text);
-            else hide();
+            // The pointer's own tip stays away from here on.
+            dismissed = true;
+            focused = event.target;
+            showFocused();
+        };
+        const onFocusOut = () => {
+            if (!focused) return;
+            focused = null;
+            hide();
         };
         document.addEventListener('pointerover', onPointerOver);
         document.addEventListener('pointerout', onPointerOut);
         document.addEventListener('pointerdown', dismiss, true);
         document.addEventListener('keydown', onKeyDown, true);
         document.addEventListener('focusin', onFocusIn);
-        document.addEventListener('focusout', hide);
+        document.addEventListener('focusout', onFocusOut);
         document.addEventListener('scroll', onScroll, true);
         window.addEventListener('blur', dismiss);
         return () => {
@@ -147,7 +181,7 @@ export function QuickTips() {
             document.removeEventListener('pointerdown', dismiss, true);
             document.removeEventListener('keydown', onKeyDown, true);
             document.removeEventListener('focusin', onFocusIn);
-            document.removeEventListener('focusout', hide);
+            document.removeEventListener('focusout', onFocusOut);
             document.removeEventListener('scroll', onScroll, true);
             window.removeEventListener('blur', dismiss);
         };

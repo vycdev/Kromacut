@@ -56,6 +56,7 @@ test('@smoke a tip follows a title that changes under the pointer, and shows for
     const undo = page.getByRole('button', { name: 'Undo', exact: true });
     await undo.hover();
     await expect(tip(page)).toContainText('Undo Resize');
+    await expect(undo).toHaveAccessibleDescription('Undo Resize');
     await page.keyboard.press('ControlOrMeta+z');
     await expect(canvasSize(page)).toHaveText('60 × 40 px');
     await page.mouse.move(0, 0);
@@ -69,4 +70,13 @@ test('@smoke a tip follows a title that changes under the pointer, and shows for
     await expect(tip(page)).toHaveText('EraserE');
     await page.keyboard.press('Escape');
     await expect(tip(page)).toHaveCount(0);
+
+    // The control under the pointer doesn't take over from the one the keyboard moved to.
+    await page.getByTestId('touchup-tool-fill').hover();
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(600);
+    await expect(tip(page)).toHaveText('FillG');
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(600);
+    await expect(tip(page)).toHaveText('TextT');
 });
