@@ -5,6 +5,7 @@ import type { Filament } from '../src/types/index.ts';
 import { estimateHidingDistanceFromColor } from '../src/lib/colorUtils.ts';
 import {
     applyLibraryEdit,
+    applyLibraryEdits,
     editLibraryFilament,
     filamentKey,
     normalizeLibrary,
@@ -87,6 +88,24 @@ test('a library edit renames and recolors a profile filament but keeps its HD', 
         estimateHidingDistanceFromColor('#0000ff')
     );
     assert.equal(applyLibraryEdit(others, red, { ...red, name: 'Ruby' }), others);
+    // The same color stays as the profile writes it, which its calibration needs.
+    const long: Filament = { id: 'g', name: 'Gray', color: '#EEEEEE', td: 0.3, calibration };
+    const short = { name: 'Gray', color: '#eee' };
+    assert.equal(applyLibraryEdit([long], short, { ...short, name: 'Fog' })[0].color, '#EEEEEE');
+    // Another tab's edits arrive together, and one can give an entry the name another one had.
+    const blood: LibraryFilament = { ...red, id: 'b', name: 'Blood' };
+    assert.deepEqual(
+        applyLibraryEdits(
+            [red, blood],
+            [red, blood],
+            [
+                { ...red, name: 'Blood' },
+                { ...blood, name: 'Dark' },
+            ]
+        ).map(({ name }) => name),
+        ['Blood', 'Dark']
+    );
+    assert.equal(applyLibraryEdits(others, [red, blood], []), others);
     // Clearing a name leaves no empty field behind.
     assert.ok(!('name' in applyLibraryEdit([red], red, { ...red, name: undefined })[0]));
 });

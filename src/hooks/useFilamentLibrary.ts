@@ -16,6 +16,7 @@ import {
 } from '../lib/profileManager';
 import {
     applyLibraryEdit,
+    applyLibraryEdits,
     editLibraryFilament,
     filamentKey,
     findLibraryFilament,
@@ -115,11 +116,7 @@ export function useFilamentLibrary({
      */
     const reload = useCallback(() => {
         const next = loadFilamentLibrary();
-        const byId = new Map(next.map((entry) => [entry.id, entry]));
-        const working = libraryRef.current.reduce((filaments, before) => {
-            const after = byId.get(before.id);
-            return after ? applyLibraryEdit(filaments, before, after) : filaments;
-        }, filamentsRef.current);
+        const working = applyLibraryEdits(filamentsRef.current, libraryRef.current, next);
         setLibrary(next);
         if (working !== filamentsRef.current) setFilaments(working);
     }, [setLibrary, setFilaments]);
