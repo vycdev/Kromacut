@@ -184,7 +184,7 @@ Depois de a Pintura automática concluir o cálculo, o painel direito mostra um 
 | **Próximo passo** | O que fazer a seguir: imprimir uma Prova de paleta para as maiores cores simuladas, concluir uma prova de validação ou experimentar outro filamento. **Sugerir o próximo filamento** também está aqui. |
 | **Cores** | Cada cor da imagem ao lado da cor de impressão prevista, o seu ΔE, a origem da previsão e a sua parte da imagem. A pior cor fica assinalada. Ordene a lista por **Maior área** ou **Pior correspondência**. |
 | **Típico** / **Percentil 95** / **Pior** | **Típico** é a mediana do ΔE por área da imagem. No máximo, 5% da área da imagem com previsão está pior do que o **Percentil 95**. **Pior** é a pior cor individual. |
-| **Zonas de transição** e **Detalhes** | Recolhidos por predefinição. Detalhes contém a análise da separação de cores, os fatores da Confiança do resultado, o modelo de aparência e as estatísticas do otimizador descritas abaixo. |
+| **Zonas de transição** e **Detalhes** | Recolhidos por predefinição, mas a barra colorida da pilha de filamentos está sempre visível. Detalhes contém a análise da separação de cores, os fatores da Confiança do resultado, o modelo de aparência e as estatísticas do otimizador descritas abaixo. |
 
 Clique numa cor da lista **Cores** para ver onde está na imagem.
 

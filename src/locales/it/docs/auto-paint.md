@@ -184,7 +184,7 @@ Dopo il calcolo della pittura automatica, il riquadro destro mostra un selettore
 | **Passo successivo** | Cosa fare dopo: stampare una prova di tavolozza per i colori simulati più estesi, completare una prova di convalida o provare un altro filamento. Qui si trova anche **Suggerisci il prossimo filamento**. |
 | **Colori** | Ogni colore dell’immagine accanto al colore di stampa previsto, con il suo ΔE, l’origine della previsione e la sua quota dell’immagine. Il colore peggiore è contrassegnato. Ordina l’elenco per **Area maggiore** o **Scarto maggiore**. |
 | **Tipico** / **95° percentile** / **Peggiore** | **Tipico** è il ΔE mediano ponderato per area dell’immagine. Al massimo il 5% dell’area dell’immagine con una previsione è peggiore del **95° percentile**. **Peggiore** è il singolo colore peggiore. |
-| **Zone di transizione** e **Dettagli** | Comprimate per impostazione predefinita. Dettagli contiene il dettaglio della separazione dei colori, i fattori dell’affidabilità del risultato, il modello di aspetto e le statistiche dell’ottimizzatore descritti sotto. |
+| **Zone di transizione** e **Dettagli** | Comprimate per impostazione predefinita, ma la barra colorata della pila di filamenti resta sempre visibile. Dettagli contiene il dettaglio della separazione dei colori, i fattori dell’affidabilità del risultato, il modello di aspetto e le statistiche dell’ottimizzatore descritti sotto. |
 
 Fai clic su un colore nell’elenco **Colori** per vedere dove si trova nell’immagine.
 

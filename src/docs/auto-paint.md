@@ -184,7 +184,7 @@ After Auto-paint computes, the right pane shows a **3D model** / **Results** swi
 | **Next step**                                 | What to do next: print a Palette Proof for the largest simulated colors, complete a validation proof, or try another filament. **Suggest next filament** is here too.  |
 | **Colors**                                    | Each image color beside its predicted print color, its ΔE, where the prediction comes from, and its share of the image. The worst color is tagged. Sort the list by **Largest area** or **Worst match**. |
 | **Typical** / **95th percentile** / **Worst** | **Typical** is the median ΔE by image area. At most 5% of the image area with a prediction is worse than the **95th percentile**. **Worst** is the single worst color. |
-| **Transition zones** and **Details**          | Collapsed by default. Details holds the color separation breakdown, Result confidence factors, the appearance model, and optimizer statistics described below.         |
+| **Transition zones** and **Details**          | Collapsed by default, but the colored bar of the filament stack always shows. Details holds the color separation breakdown, Result confidence factors, the appearance model, and optimizer statistics described below.         |
 
 Click a color in the **Colors** list to see where it is in the image.
 

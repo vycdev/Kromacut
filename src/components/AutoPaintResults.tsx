@@ -462,6 +462,32 @@ function OptimizerStats({ result }: { result: AutoPaintResult }) {
     );
 }
 
+/** The filament stack in proportion, from the build plate on the left to the top on the right. */
+function StackBar({ result }: { result: AutoPaintResult }) {
+    const { t } = useTranslation('printing');
+    return (
+        <div className="space-y-1 px-4 pb-3 text-xs" data-testid="autopaint-results-stack-bar">
+            <div className="flex h-5 w-full overflow-hidden rounded-md border border-border/60">
+                {result.transitionZones.map((zone: TransitionZone, idx: number) => (
+                    <div
+                        key={`bar-${idx}`}
+                        className="h-full"
+                        style={{
+                            width: `${(zone.actualThickness / result.totalHeight) * 100}%`,
+                            backgroundColor: zone.filamentColor,
+                        }}
+                        title={`${zone.filamentColor} · ${fixed(zone.startHeight, 2)}–${fixed(zone.endHeight, 2)} mm · Δ${fixed(zone.actualThickness, 2)} mm`}
+                    />
+                ))}
+            </div>
+            <div className="flex justify-between text-muted-foreground">
+                <span>{t('autoPaintTab.0MmPlate')}</span>
+                <span>{t('autoPaintTab.topHeight', { height: fixed(result.totalHeight, 2) })}</span>
+            </div>
+        </div>
+    );
+}
+
 function TransitionZones({
     result,
     physicalLayerCount,
@@ -481,28 +507,6 @@ function TransitionZones({
                         {t('autoPaintTab.physicalLayers', { count: physicalLayerCount })}
                     </span>
                 )}
-            </div>
-            {/* Proportional stack bar: left = build plate, right = top */}
-            <div className="space-y-1">
-                <div className="flex h-5 w-full overflow-hidden rounded-md border border-border/60">
-                    {result.transitionZones.map((zone: TransitionZone, idx: number) => (
-                        <div
-                            key={`bar-${idx}`}
-                            className="h-full"
-                            style={{
-                                width: `${(zone.actualThickness / result.totalHeight) * 100}%`,
-                                backgroundColor: zone.filamentColor,
-                            }}
-                            title={`${zone.filamentColor} · ${fixed(zone.startHeight, 2)}–${fixed(zone.endHeight, 2)} mm · Δ${fixed(zone.actualThickness, 2)} mm`}
-                        />
-                    ))}
-                </div>
-                <div className="flex justify-between text-muted-foreground">
-                    <span>{t('autoPaintTab.0MmPlate')}</span>
-                    <span>
-                        {t('autoPaintTab.topHeight', { height: fixed(result.totalHeight, 2) })}
-                    </span>
-                </div>
             </div>
             <ul className="grid gap-1 sm:grid-cols-2">
                 {result.transitionZones.map((zone: TransitionZone, idx: number) => {
@@ -911,6 +915,7 @@ function FoldSection({
     id,
     title,
     meta,
+    overview,
     testId,
     open,
     onOpenChange,
@@ -919,6 +924,8 @@ function FoldSection({
     id: string;
     title: string;
     meta: React.ReactNode;
+    /** Shown under the title whether the section is open or closed. */
+    overview?: React.ReactNode;
     testId: string;
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -940,6 +947,7 @@ function FoldSection({
                 <span className="text-sm font-semibold">{title}</span>
                 <span className="ml-auto truncate text-xs text-muted-foreground">{meta}</span>
             </CollapsibleTrigger>
+            {overview}
             <CollapsibleContent className="px-4 pb-4">{children}</CollapsibleContent>
         </Collapsible>
     );
@@ -1401,6 +1409,7 @@ export default function AutoPaintResults({
                                 })}
                             </>
                         }
+                        overview={<StackBar result={result} />}
                     >
                         <TransitionZones
                             result={result}
