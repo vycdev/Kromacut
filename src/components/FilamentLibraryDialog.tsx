@@ -39,7 +39,14 @@ import { clampHd, HD_MAX, HD_MIN, hdText } from '../lib/hdField';
 
 /** Same height and border for the buttons beside a field. */
 const FIELD_BUTTON = 'h-9 border-input bg-card shadow-sm hover:border-input';
-const COLOR_COMMIT_MS = 200;
+
+/** Phones swap the list and the details, which hides the focused control; focus the other's. */
+function focusWhenShown(find: () => HTMLElement | null | undefined) {
+    requestAnimationFrame(() => {
+        const target = find();
+        if (target?.offsetParent) target.focus();
+    });
+}
 
 type LibraryEdit = (changes: Partial<Omit<LibraryFilament, 'id'>>) => void;
 
@@ -160,35 +167,23 @@ function StartingHd({ entry, onEdit }: { entry: LibraryFilament; onEdit: Library
 }
 
 /**
- * The color as the picker shows it. Dragging saves after a short pause; closing the library or
- * choosing another filament saves at once.
+ * The color as the picker shows it, saved once by `save` when the picker closes. Closing the
+ * library or choosing another filament saves it too.
  */
 function useColorDraft(entry: LibraryFilament, onEdit: LibraryEdit, open: boolean) {
     const [draft, setDraft] = useState<string | null>(null);
-    const picked = useRef<string | null>(null);
-    const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
     const save = () => {
-        clearTimeout(timer.current);
-        // A hex code still being typed stays a draft.
-        if (picked.current === null || !/^#[0-9a-f]{6}$/i.test(picked.current)) return;
-        const color = picked.current.toLowerCase();
-        picked.current = null;
+        const color = draft === null ? undefined : toHex6(draft)?.toLowerCase();
         setDraft(null);
-        if (color !== entry.color) onEdit({ color });
+        if (color && color !== entry.color.toLowerCase()) onEdit({ color });
     };
     const saveRef = useRef(save);
     saveRef.current = save;
-    const pick = (color: string) => {
-        picked.current = color;
-        setDraft(color);
-        clearTimeout(timer.current);
-        timer.current = setTimeout(() => saveRef.current(), COLOR_COMMIT_MS);
-    };
     useEffect(() => () => saveRef.current(), []);
     useEffect(() => {
         if (!open) saveRef.current();
     }, [open]);
-    return [draft ?? entry.color, pick] as const;
+    return { color: draft ?? entry.color, pick: setDraft, save };
 }
 
 function FilamentDetails({
@@ -213,7 +208,7 @@ function FilamentDetails({
     onDelete: () => void;
 }) {
     const { t, i18n } = useTranslation('printing');
-    const [color, pickColor] = useColorDraft(entry, onEdit, open);
+    const { color, pick, save: saveColor } = useColorDraft(entry, onEdit, open);
     const measured = usedIn.filter((profile) => profile.measured).map(({ name }) => name);
     const nameRef = useRef<HTMLInputElement>(null);
     useEffect(() => {
@@ -222,7 +217,7 @@ function FilamentDetails({
     return (
         <div className="flex min-h-full flex-col gap-4" data-testid="library-details">
             <div className="flex items-end gap-3">
-                <Popover>
+                <Popover onOpenChange={(shown) => !shown && saveColor()}>
                     <PopoverTrigger asChild>
                         <button
                             type="button"
@@ -236,8 +231,8 @@ function FilamentDetails({
                         <HexColorPickerBody
                             title={t('filamentRow.pickColor')}
                             color={color}
-                            onPickerChange={pickColor}
-                            onHexChange={pickColor}
+                            onPickerChange={pick}
+                            onHexChange={pick}
                             hexLabel={t('filamentRow.hex')}
                         />
                     </PopoverContent>
@@ -375,14 +370,16 @@ export function FilamentLibraryDialog({
     const importRef = useRef<HTMLInputElement>(null);
     const contentRef = useRef<HTMLDivElement>(null);
     const listRef = useRef<HTMLDivElement>(null);
-    const { library: entries, feedback, clearFeedback, edit } = library;
+    const backRef = useRef<HTMLButtonElement>(null);
+    const openerRef = useRef<Element | null>(null);
+    const { library: entries, feedback, finish, edit } = library;
 
     useEffect(() => {
         if (open) return;
         setQuery('');
         setCreatedId(null);
-        clearFeedback();
-    }, [open, clearFeedback]);
+        finish();
+    }, [open, finish]);
 
     const workingKeys = useMemo(() => new Set(filaments.map(filamentKey)), [filaments]);
     const groups = useMemo(() => {
@@ -447,7 +444,15 @@ export function FilamentLibraryDialog({
                 // The first field would open the keyboard on phones.
                 onOpenAutoFocus={(event) => {
                     event.preventDefault();
+                    openerRef.current = document.activeElement;
                     if (!createdId) contentRef.current?.focus();
+                }}
+                // Radix returns the focus only to a trigger, and this dialog has none.
+                onCloseAutoFocus={(event) => {
+                    const opener = openerRef.current;
+                    if (!(opener instanceof HTMLElement) || !opener.isConnected) return;
+                    event.preventDefault();
+                    opener.focus();
                 }}
                 tabIndex={-1}
             >
@@ -598,7 +603,10 @@ export function FilamentLibraryDialog({
                                                     <button
                                                         type="button"
                                                         aria-current={entry.id === shown?.id}
-                                                        onClick={() => onSelect(entry.id)}
+                                                        onClick={() => {
+                                                            onSelect(entry.id);
+                                                            focusWhenShown(() => backRef.current);
+                                                        }}
                                                         className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-md px-1.5 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                                                     >
                                                         <span
@@ -637,8 +645,16 @@ export function FilamentLibraryDialog({
                             type="button"
                             variant="ghost"
                             size="sm"
+                            ref={backRef}
                             className="-ml-2 mb-3 h-8 bg-transparent px-2 md:hidden"
-                            onClick={() => onSelect(null)}
+                            onClick={() => {
+                                onSelect(null);
+                                focusWhenShown(() =>
+                                    listRef.current?.querySelector<HTMLElement>(
+                                        '[aria-current="true"]'
+                                    )
+                                );
+                            }}
                         >
                             <ArrowLeft aria-hidden />
                             {t('filamentLibrary.back')}

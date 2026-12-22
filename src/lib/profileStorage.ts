@@ -313,13 +313,11 @@ function mergeListEdits(
         const original = id === undefined ? undefined : baseById.get(id);
         const untouched = original !== undefined && same(original, profile);
         if (!untouched) {
-            // The library is one record, so its filaments are merged one by one.
-            const library =
-                id === FILAMENT_LIBRARY_ID
-                    ? mergeLibraryEdits(profile, storedById.get(id), original)
-                    : null;
-            if (library) changed = true;
-            merged.push(library ?? profile);
+            // A library edit reaches many profiles, so a record both tabs changed keeps both edits.
+            const other = original && storedById.get(id!);
+            const both = other && mergeRecordEdits(profile, other, original, normalize);
+            if (both) changed = true;
+            merged.push(both ?? profile);
             continue;
         }
         const other = storedById.get(id!);
@@ -345,33 +343,54 @@ function mergeListEdits(
     return [...merged, ...added];
 }
 
-const libraryFilaments = (record: RawProfile | undefined): RawProfile[] => {
-    const filaments = (record as { filaments?: unknown } | undefined)?.filaments;
+type Fields = Record<string, unknown>;
+
+/**
+ * `mine` with what another tab changed in the same profile, library or filament. For a field both
+ * changed, this tab's value wins. Null when the other tab changed nothing.
+ */
+function mergeRecordEdits(
+    mine: RawProfile,
+    stored: RawProfile,
+    before: RawProfile,
+    normalize: (record: unknown) => unknown
+): RawProfile | null {
+    // One form for all three, so only real edits differ.
+    const ours = (normalize(mine) ?? mine) as Fields;
+    const theirs = normalize(stored) as Fields | null;
+    const base = normalize(before) as Fields | null;
+    if (!theirs || !base || JSON.stringify(theirs) === JSON.stringify(base)) return null;
+    const merged = { ...theirs };
+    for (const key of new Set([...Object.keys(base), ...Object.keys(ours)])) {
+        if (JSON.stringify(ours[key]) === JSON.stringify(base[key])) continue;
+        if (key in ours) merged[key] = ours[key];
+        else delete merged[key];
+    }
+    if (Array.isArray(ours.filaments)) {
+        merged.filaments =
+            mergeListEdits(
+                ours.filaments,
+                filamentsOf(theirs),
+                filamentsOf(base),
+                (filament) => filament
+            ) ?? ours.filaments;
+    }
+    return merged;
+}
+
+const filamentsOf = (record: RawProfile): RawProfile[] => {
+    const { filaments } = record as { filaments?: unknown };
     return Array.isArray(filaments) ? filaments : [];
 };
 
-function mergeLibraryEdits(
-    mine: RawProfile,
-    stored: RawProfile | undefined,
-    before: RawProfile | undefined
-): RawProfile | null {
-    if (!stored) return null;
-    const filaments = mergeListEdits(
-        libraryFilaments(mine),
-        libraryFilaments(stored),
-        libraryFilaments(before),
-        (filament) => filament
-    );
-    return filaments && ({ ...mine, filaments } as RawProfile);
-}
-
-/** Both libraries' filaments; `first` wins for one that is in both. */
-function joinLibraries(first: RawProfile, second: RawProfile): RawProfile {
-    const ids = new Set(libraryFilaments(first).map((filament) => filament?.id));
-    const added = libraryFilaments(second).filter((filament) => !ids.has(filament?.id));
+/** Both libraries' filaments; the library saved last wins for one that is in both. */
+function joinLibraries(a: RawProfile, b: RawProfile): RawProfile {
+    const [first, second] = updatedAt(b) > updatedAt(a) ? [b, a] : [a, b];
+    const ids = new Set(filamentsOf(first).map((filament) => filament?.id));
+    const added = filamentsOf(second).filter((filament) => !ids.has(filament?.id));
     return added.length === 0
         ? first
-        : ({ ...first, filaments: [...libraryFilaments(first), ...added] } as RawProfile);
+        : ({ ...first, filaments: [...filamentsOf(first), ...added] } as RawProfile);
 }
 
 let normalizeProfile: (profile: unknown) => unknown = (profile) => profile;
@@ -543,9 +562,7 @@ export function mergeStoredProfileLists(
         merged = local.map((profile) => {
             const other = profile ? indexedById.get(profile.id) : undefined;
             if (other && profile.id === FILAMENT_LIBRARY_ID) {
-                return updatedAt(other) > updatedAt(profile)
-                    ? joinLibraries(other, profile)
-                    : joinLibraries(profile, other);
+                return joinLibraries(profile, other);
             }
             return other && updatedAt(other) > updatedAt(profile) ? other : profile;
         });
