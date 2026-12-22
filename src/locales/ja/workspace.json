@@ -107,10 +107,22 @@
         "resetSettingDefault": "{{setting}}を初期値に戻す",
         "resetSetting": "{{setting}}をリセット",
         "group": {
+            "style": "スタイル",
             "light": "明るさ",
             "color": "カラー",
             "detail": "ディテール"
         },
+        "style": {
+            "blackAndWhite": "白黒",
+            "highContrast": "ハイコントラスト",
+            "sepia": "セピア",
+            "warm": "暖色",
+            "cool": "寒色",
+            "twoColors": "2色"
+        },
+        "styleDark": "暗部",
+        "styleLight": "明部",
+        "styleSwap": "色を入れ替える",
         "settingValue": "{{setting}}の値",
         "autoLight": "自動",
         "autoLightLabel": "自動（露出とコントラスト）",
@@ -397,6 +409,7 @@
         "temperature": "色温度",
         "tint": "色かぶり補正",
         "clarity": "明瞭度",
+        "styleStrength": "強さ",
         "stops": "段",
         "degrees": "度"
     },

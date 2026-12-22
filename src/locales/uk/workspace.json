@@ -111,10 +111,22 @@
     "resetSettingDefault": "Відновити типове значення: {{setting}}",
     "resetSetting": "Скинути: {{setting}}",
     "group": {
+      "style": "Стиль",
       "light": "Світло",
       "color": "Колір",
       "detail": "Деталі"
     },
+    "style": {
+      "blackAndWhite": "Чорно-білий",
+      "highContrast": "Високий контраст",
+      "sepia": "Сепія",
+      "warm": "Теплий",
+      "cool": "Холодний",
+      "twoColors": "Два кольори"
+    },
+    "styleDark": "Темний",
+    "styleLight": "Світлий",
+    "styleSwap": "Поміняти кольори місцями",
     "settingValue": "Значення: {{setting}}",
     "autoLight": "Авто",
     "autoLightLabel": "Авто: експозиція та контраст",
@@ -405,6 +417,7 @@
     "temperature": "Температура",
     "tint": "Відтінок",
     "clarity": "Чіткість",
+    "styleStrength": "Сила",
     "stops": "ступені",
     "degrees": "град."
   },

@@ -107,10 +107,22 @@
         "resetSettingDefault": "{{setting}} ডিফল্টে ফেরান",
         "resetSetting": "{{setting}} রিসেট করুন",
         "group": {
+            "style": "শৈলী",
             "light": "আলো",
             "color": "রঙ",
             "detail": "বিবরণ"
         },
+        "style": {
+            "blackAndWhite": "সাদা-কালো",
+            "highContrast": "উচ্চ কনট্রাস্ট",
+            "sepia": "সেপিয়া",
+            "warm": "উষ্ণ",
+            "cool": "শীতল",
+            "twoColors": "দুই রঙ"
+        },
+        "styleDark": "গাঢ়",
+        "styleLight": "হালকা",
+        "styleSwap": "রঙ অদলবদল করুন",
         "settingValue": "{{setting}}-এর মান",
         "autoLight": "অটো",
         "autoLightLabel": "অটো: এক্সপোজার ও কনট্রাস্ট",
@@ -397,6 +409,7 @@
         "temperature": "রঙের তাপমাত্রা",
         "tint": "টিন্ট",
         "clarity": "স্পষ্টতা",
+        "styleStrength": "তীব্রতা",
         "stops": "স্টপ",
         "degrees": "ডিগ্রি"
     },

@@ -11,6 +11,7 @@ import {
     readProjectState,
 } from '../src/lib/projectFile.ts';
 import {MAX_MAX_FILAMENTS_PER_LAYER, MIN_MAX_FILAMENTS_PER_LAYER} from '../src/lib/regionStacks.ts';
+import { SLIDER_DEFS } from '../src/lib/sliderDefs.ts';
 
 const image = new Blob(
     [
@@ -45,6 +46,20 @@ test('project ZIP round-trips the image, optional settings and custom palette me
         new Uint8Array(await reopened.image.arrayBuffer()),
         new Uint8Array(await image.arrayBuffer())
     );
+});
+
+test('a project keeps the live style, and writes nothing about styles without one', async () => {
+    const style = readProjectState({ adjustments: { contrast: 5, 'style.sepia': 70 } });
+    const plain = readProjectState({ adjustments: { contrast: 5 } });
+    const unknown = readProjectState({ adjustments: { contrast: 5, 'style.later': 70 } });
+    const reopened = await decodeProject(await encodeProject({ state: style, image }));
+    assert.equal(reopened.state.adjustments['style.sepia'], 70);
+    assert.equal(reopened.state.adjustments.contrast, 5);
+    assert.deepEqual(
+        Object.keys(plain.adjustments),
+        SLIDER_DEFS.map((slider) => slider.key)
+    );
+    assert.deepEqual(unknown, plain);
 });
 
 test('a project carries supplier colors into Closest filaments on a fresh device', async () => {

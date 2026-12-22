@@ -42,6 +42,8 @@ export const STORAGE_KEYS = {
     resizeMode: 'kromacut.ui.resizeMode.v1',
     borderTool: 'kromacut.ui.borderTool.v1',
     roundEdgesTool: 'kromacut.ui.roundEdgesTool.v1',
+    /** The colors last picked for the Two colors style (`imageStyles.ts`). */
+    twoColorStyle: 'kromacut.ui.twoColorStyle.v1',
     /** Whether the 2D view draws lines between pixels when zoomed in. */
     pixelGrid: 'kromacut.ui.pixelGrid.v1',
     /** Order of the Colors list in Results. */

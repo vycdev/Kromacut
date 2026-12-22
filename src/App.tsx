@@ -1456,7 +1456,9 @@ function App(): React.ReactElement | null {
                                             <div className={needsImage} inert={awaitingImage}>
                                                 <AdjustmentsPanel
                                                     disabled={imageEditBusy}
-                                                    key={adjustmentsEpoch}
+                                                    // The panels here count separately, so equal numbers must not
+                                                    // share a key: React would keep a stale copy.
+                                                    key={`adjustments-${adjustmentsEpoch}`}
                                                     defs={SLIDER_DEFS}
                                                     initial={adjustments}
                                                     onCommit={(vals) => {
@@ -1486,9 +1488,10 @@ function App(): React.ReactElement | null {
                                                             sampleCanvasPixels(imageCanvas, 512);
                                                         return pixels && autoLight(pixels);
                                                     }}
+                                                    image={imageCanvas}
                                                 />
                                                 <ImageResizePanel
-                                                    key={workspaceEpoch}
+                                                    key={`resize-${workspaceEpoch}`}
                                                     imageDimensions={imageDimensions}
                                                     disabled={imageToolDisabled}
                                                     onApply={resizeImage}

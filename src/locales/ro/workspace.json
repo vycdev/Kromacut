@@ -109,10 +109,22 @@
     "resetSettingDefault": "Restabilește valoarea implicită pentru {{setting}}",
     "resetSetting": "Resetează {{setting}}",
     "group": {
+      "style": "Stil",
       "light": "Lumină",
       "color": "Culoare",
       "detail": "Detalii"
     },
+    "style": {
+      "blackAndWhite": "Alb-negru",
+      "highContrast": "Contrast ridicat",
+      "sepia": "Sepia",
+      "warm": "Cald",
+      "cool": "Rece",
+      "twoColors": "Două culori"
+    },
+    "styleDark": "Închis",
+    "styleLight": "Deschis",
+    "styleSwap": "Inversează culorile",
     "settingValue": "Valoare: {{setting}}",
     "autoLight": "Auto",
     "autoLightLabel": "Auto: expunere și contrast",
@@ -401,6 +413,7 @@
     "temperature": "Temperatură",
     "tint": "Tentă",
     "clarity": "Claritate",
+    "styleStrength": "Intensitate",
     "stops": "trepte",
     "degrees": "grade"
   },
