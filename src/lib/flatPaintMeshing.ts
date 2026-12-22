@@ -656,11 +656,26 @@ async function splitPinchedVertices(
     {
         const lower = (h: number) => Math.min(indices[h], indices[next(h)]);
         const starts = new Int32Array(vertexCount + 1);
-        for (let h = 0; h < corners; h++) starts[lower(h) + 1]++;
-        for (let u = 0; u < vertexCount; u++) starts[u + 1] += starts[u];
+        for (let h = 0; h < corners; h++) {
+            starts[lower(h) + 1]++;
+            if (h % YIELD_CHECK_EVERY === 0) {
+                onProgress?.((0.08 * h) / corners);
+                await maybeYield();
+            }
+        }
+        for (let u = 0; u < vertexCount; u++) {
+            starts[u + 1] += starts[u];
+            if (u % YIELD_CHECK_EVERY === 0) await maybeYield();
+        }
         const grouped = new Int32Array(corners);
         const filled = starts.slice(0, vertexCount);
-        for (let h = 0; h < corners; h++) grouped[filled[lower(h)]++] = h;
+        for (let h = 0; h < corners; h++) {
+            grouped[filled[lower(h)]++] = h;
+            if (h % YIELD_CHECK_EVERY === 0) {
+                onProgress?.(0.08 + (0.1 * h) / corners);
+                await maybeYield();
+            }
+        }
         // For the current lower vertex: each upper vertex's first and last half-edge so far.
         const firstTo = new Int32Array(vertexCount).fill(-1);
         const lastTo = new Int32Array(vertexCount);
@@ -675,7 +690,7 @@ async function splitPinchedVertices(
                 mate[firstTo[v]] = h;
             }
             if (u % YIELD_CHECK_EVERY === 0) {
-                onProgress?.((0.35 * u) / vertexCount);
+                onProgress?.(0.18 + (0.17 * u) / vertexCount);
                 await maybeYield();
             }
         }

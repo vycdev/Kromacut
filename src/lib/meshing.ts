@@ -311,6 +311,7 @@ function triangulateBoundaryByEarClipping(
 }
 
 type Face = [number, number, number];
+type SharedFaces = readonly Readonly<Face>[];
 
 /**
  * Earcut may omit collinear boundary vertices. Restore those vertices so cap
@@ -333,8 +334,8 @@ export function triangulateBoundaryPreservingVertices(
 
 /**
  * {@link triangulateBoundaryPreservingVertices} for a mesher that makes the same outline over and
- * over: on other layers, and all over the grid. The usual triangulation only uses differences of
- * whole coordinate units, so an outline gets the same faces wherever it sits, and those are kept.
+ * over: on other layers, and all over the grid. The usual triangulation works in whole coordinate
+ * units, and exactly, so an outline gets the same faces wherever it sits, and those are kept.
  * The check of the mesh's own Float32 points depends on the place and runs every time, as does
  * the slower fallback. Outlines are `count` points in `xs` and `ys`, in Float32 mesh units; the
  * returned faces are shared, so they must not be changed.
@@ -345,7 +346,7 @@ export function createCapTriangulator(areaEpsilon: number) {
     const MAX_KEPT_VALUES = 1 << 20;
     let kept = new Float64Array(1 << 12);
     let keptLength = 0;
-    const keptFaces: (readonly Face[] | null)[] = [];
+    const keptFaces: (SharedFaces | null)[] = [];
     const keptStarts: number[] = [];
     // Open addressing: an outline's number plus one, or 0.
     let slots = new Int32Array(1 << 10);
@@ -362,7 +363,7 @@ export function createCapTriangulator(areaEpsilon: number) {
             h = Math.imul(h ^ values[start + i], 0x9e3779b1) ^ (h >>> 15);
         return (h ^ (h >>> 16)) >>> 0;
     };
-    const keep = (offsets: Float64Array, length: number, faces: readonly Face[] | null) => {
+    const keep = (offsets: Float64Array, length: number, faces: SharedFaces | null) => {
         if (keptLength + length + 1 > MAX_KEPT_VALUES) return;
         if (keptLength + length + 1 > kept.length) {
             const grown = new Float64Array(Math.max(kept.length * 2, keptLength + length + 1));
@@ -389,16 +390,27 @@ export function createCapTriangulator(areaEpsilon: number) {
     };
 
     let offsets = new Float64Array(64);
-    return (xs: Float32Array, ys: Float32Array, count: number): readonly Face[] | null => {
+    return (xs: Float32Array, ys: Float32Array, count: number): SharedFaces | null => {
         if (offsets.length < 2 * count) offsets = new Float64Array(4 * count);
         const rounded = (value: number) => Math.round(value * THREE_MF_COORD_SCALE);
         const x0 = rounded(xs[0]);
         const y0 = rounded(ys[0]);
+        let previousX = rounded(xs[count - 1]);
+        let widths = 0;
+        let farthestY = 0;
         for (let i = 0; i < count; i++) {
-            offsets[2 * i] = rounded(xs[i]) - x0;
-            offsets[2 * i + 1] = rounded(ys[i]) - y0;
+            const x = rounded(xs[i]);
+            const y = rounded(ys[i]);
+            offsets[2 * i] = x - x0;
+            offsets[2 * i + 1] = y - y0;
+            widths += Math.abs(x - previousX);
+            farthestY = Math.max(farthestY, Math.abs(y));
+            previousX = x;
         }
         const length = 2 * count;
+        // Earcut finds an outline's direction from x differences times sums of two y values. Past
+        // 2^53, which takes a very long outline, that can round differently from place to place.
+        const exact = widths * 2 * farthestY <= Number.MAX_SAFE_INTEGER;
         const place = () => {
             const points: Vector2[] = [];
             const roundedPoints: Vector2[] = [];
@@ -409,11 +421,11 @@ export function createCapTriangulator(areaEpsilon: number) {
             return { points, roundedPoints };
         };
         // Earcut drops a repeated last point from its input, so leave such outlines to it.
-        if (offsets[length - 2] === 0 && offsets[length - 1] === 0) {
+        if (!exact || (offsets[length - 2] === 0 && offsets[length - 1] === 0)) {
             const { points, roundedPoints } = place();
             return triangulateBoundaryPreservingVertices(points, roundedPoints, areaEpsilon);
         }
-        let faces: readonly Face[] | null | undefined;
+        let faces: SharedFaces | null | undefined;
         for (
             let slot = hash(offsets, 0, length) & (slots.length - 1);
             slots[slot] !== 0;

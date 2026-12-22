@@ -25,6 +25,16 @@ function outline(random: ReturnType<typeof seededRandom>): [number, number][] {
     );
 }
 
+/** The faces without anything remembered. */
+function fresh(xs: Float32Array, ys: Float32Array, areaEpsilon: number) {
+    const rounded = (value: number) => Math.round(value * 100_000);
+    return triangulateBoundaryPreservingVertices(
+        Array.from(xs, (x, i) => new Vector2(x, ys[i])),
+        Array.from(xs, (x, i) => new Vector2(rounded(x), rounded(ys[i]))),
+        areaEpsilon
+    );
+}
+
 test('remembered cap outlines get the faces a fresh triangulation gives', () => {
     const random = seededRandom(462);
     const outlines = Array.from({ length: 400 }, () => outline(random));
@@ -53,15 +63,31 @@ test('remembered cap outlines get the faces a fresh triangulation gives', () => 
             const [dx, dy] = [random.below(reach), random.below(reach)];
             const xs = Float32Array.from(shape, ([x]) => (x + dx) * pixelSize);
             const ys = Float32Array.from(shape, ([, y]) => (y + dy) * pixelSize);
-            const rounded = (value: number) => Math.round(value * 100_000);
-            const expected = triangulateBoundaryPreservingVertices(
-                shape.map((_, k) => new Vector2(xs[k], ys[k])),
-                shape.map((_, k) => new Vector2(rounded(xs[k]), rounded(ys[k]))),
-                areaEpsilon
-            );
+            const expected = fresh(xs, ys, areaEpsilon);
             if (!expected) refused++;
             assert.deepEqual(triangulate(xs, ys, shape.length), expected);
         }
     }
     assert.ok(refused > 100, 'some outlines have no sound cap');
+});
+
+test('an outline too long for exact arithmetic is triangulated where it is', () => {
+    // Very thin: rounding in Earcut's direction check turns it around when it moves.
+    const step = 3 / 1024;
+    const place = (y: number): [number, number][] => [
+        [0.00002, y + 2 * step],
+        [0.00001, y + 2 * step],
+        [16005, y + step],
+        [32010, y],
+    ];
+    const areaEpsilon = 1e-8;
+    const triangulate = createCapTriangulator(areaEpsilon);
+    const both = [0, 8192].map((y) => {
+        const xs = Float32Array.from(place(y), ([x]) => x);
+        const ys = Float32Array.from(place(y), ([, value]) => value);
+        const expected = fresh(xs, ys, areaEpsilon);
+        assert.deepEqual(triangulate(xs, ys, xs.length), expected);
+        return expected;
+    });
+    assert.notDeepEqual(both[0], both[1], 'the place matters here');
 });
