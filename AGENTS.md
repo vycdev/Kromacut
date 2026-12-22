@@ -101,27 +101,31 @@ adding a small regression test over relying on screenshots.
 Browser tests use Playwright. `npm run test:e2e` runs only the `@smoke` tests against the production
 build. Pages such as docs, landing, privacy, terms, 404, and i18n each have their own config in
 `tests/e2e/config/` and `test:e2e:*` script, because they need a different server or port. Run an
-area spec only through its own script; under another config it fails with a message naming the
-right one. Before a change lands, run `npm run test:e2e:all`. It runs `@smoke` and then every area
-suite, always on fresh servers, and fails if any suite fails or if any test is outside every suite.
-The pull request workflow (`.github/workflows/ci.yml`) runs the same suites, spread over parallel
-jobs by `scripts/run-e2e-suites.mjs --list`: `@smoke` is split by spec file into shards, and the
-area suites share a few jobs, balanced by the CI seconds in `scripts/e2e-durations.json` (those
-only balance the jobs; a missing file still runs). On pull requests CI skips the Rust tests unless
-`src-tauri`, `wasm`, `.github`, `scripts/build-wasm.mjs` or `public/version.json` changed (keep that
-list in `ci.yml` in step with files the Rust code reads), and skips the e2e suites when only root
-Markdown files, `.claude/CLAUDE.md`, `docs/` or `LICENSE` changed. CI runs unit tests with
-`npm run test:parallel`: the same files as `npm test`, each in its own process. Its e2e jobs set `KROMACUT_E2E_BUNDLE_ONLY`, so
-the web servers run `npm run build:bundle` instead of `npm run build`, skipping the type and
-translation checks that the checks job already runs. The `@full` export
-matrix in `kromacut-flow.spec.ts` is too slow for every change (its large-image cases allow 90
-minutes each), so it is excluded; run it with `test:e2e:matrix`, `test:e2e:stress`, or
-`test:e2e:full` when changing the main export flow. A new e2e test must be tagged `@smoke` or
-matched by an area config, and a new area config must be added to `scripts/run-e2e-suites.mjs`.
-`npm run test:e2e:firefox` compares image imports in Chromium, Firefox and WebKit, and on Windows
-`npm run test:e2e:webview2` runs the same cases in a built desktop app's WebView2. Both are listed
-as on-demand suites there, so CI does not run them; run them when changing image import or decode
-code.
+area spec only through its own script; under another config it fails with a message naming the right
+one. Before a change lands, run `npm run test:e2e:all`. It runs `@smoke` and then every area suite,
+always on fresh servers, and fails if any suite fails or if any test is outside every suite. The
+pull request workflow (`.github/workflows/ci.yml`) runs the same suites, spread over parallel jobs
+by `scripts/run-e2e-suites.mjs --list`: `@smoke` is split by spec file over all the jobs, and two of
+them also run the area suites, balanced by the CI seconds in `scripts/e2e-durations.json` (those
+only balance the jobs; a missing file still runs). A test much slower than the rest needs its own
+spec file, or the job that gets it finishes last. On pull requests CI skips the Rust tests unless
+`src-tauri`, `wasm`, `scripts/build-wasm.mjs`, `public/version.json`, `ci.yml` or an action the Rust
+jobs use changed (keep that list in `ci.yml` in step with files the Rust code reads), and skips the
+e2e suites when only root Markdown files, `.claude/CLAUDE.md`, `docs/` or `LICENSE` changed. The
+macOS Rust tests run only on pull requests into `main`, pushes to it and manual runs, because GitHub
+is often short of macOS runners, so a macOS-only break shows up there and not on `develop`. A push
+to `develop` skips the e2e suites when it merges a branch that already had all of `develop` and
+whose CI ran those suites and passed. CI runs unit tests with `npm run test:parallel`: the same
+files as `npm test`, each in its own process. Its e2e jobs set `KROMACUT_E2E_BUNDLE_ONLY`, so the
+web servers run `npm run build:bundle` instead of `npm run build`, skipping the type and translation
+checks that the checks job already runs. The `@full` export matrix in `kromacut-flow.spec.ts` is too
+slow for every change (its large-image cases allow 90 minutes each), so it is excluded; run it with
+`test:e2e:matrix`, `test:e2e:stress`, or `test:e2e:full` when changing the main export flow. A new
+e2e test must be tagged `@smoke` or matched by an area config, and a new area config must be added
+to `scripts/run-e2e-suites.mjs`. `npm run test:e2e:firefox` compares image imports in Chromium,
+Firefox and WebKit, and on Windows `npm run test:e2e:webview2` runs the same cases in a built
+desktop app's WebView2. Both are listed as on-demand suites there, so CI does not run them; run them
+when changing image import or decode code.
 
 ## Changelog Guidance
 

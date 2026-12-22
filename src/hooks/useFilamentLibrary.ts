@@ -144,6 +144,19 @@ export function useFilamentLibrary({
         saveFilamentLibrary(next);
     }, [profiles, filaments, fromProject, setLibrary]);
 
+    // An opened project replaces the working list, but the saved one follows library edits too. Its
+    // filaments need entries, so none is taken for a new filament. Mounting follows each opening.
+    useEffect(() => {
+        const project = new Set(loadProjectFilaments().keys);
+        const stored = loadAutoPaintPersisted()?.filaments ?? [];
+        const next = withFilaments(libraryRef.current, [
+            stored.filter((filament) => !project.has(filamentKey(filament))),
+        ]);
+        if (next === libraryRef.current) return;
+        setLibrary(next);
+        saveFilamentLibrary(next);
+    }, [setLibrary]);
+
     /**
      * Another tab saved the library, together with the profiles just reloaded. Its edits reach
      * this tab's working filaments too, which would otherwise come back as entries of their own.
@@ -210,6 +223,13 @@ export function useFilamentLibrary({
         [setFilaments]
     );
 
+    /** What a new entry must differ from: an opened project's filaments can lack an entry. */
+    const knownFilaments = () => [
+        ...libraryRef.current,
+        ...filamentsRef.current,
+        ...(loadAutoPaintPersisted()?.filaments ?? []),
+    ];
+
     /** A new gray filament, already in the working list. Returns its id. */
     const add = useCallback((): string | null => {
         const entry: LibraryFilament = {
@@ -217,12 +237,7 @@ export function useFilamentLibrary({
             color: NEW_FILAMENT_COLOR,
             td: estimateHidingDistanceFromColor(NEW_FILAMENT_COLOR),
         };
-        // An opened project's filaments, and the saved working list meanwhile, can lack an entry.
-        const known = [
-            ...libraryRef.current,
-            ...filamentsRef.current,
-            ...(loadAutoPaintPersisted()?.filaments ?? []),
-        ];
+        const known = knownFilaments();
         if (known.some((filament) => sameFilament(filament, entry))) {
             entry.name = deduplicateName(
                 filamentDisplayName(entry),
@@ -254,7 +269,7 @@ export function useFilamentLibrary({
                 id: randomUuid(),
                 name: deduplicateName(
                     `${filamentDisplayName(source)} (copy)`,
-                    libraryRef.current.map(filamentDisplayName)
+                    knownFilaments().map(filamentDisplayName)
                 ),
             };
             return commit([...libraryRef.current, copy]) ? copy.id : null;

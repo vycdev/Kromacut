@@ -1,12 +1,20 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openWithSample } from './helpers/sampleImage';
-import { currentSize, swatchTitles, undoButton } from './helpers/workspace';
+import {
+    currentSize,
+    setWasmEnabled,
+    encodedCanvasDigests,
+    installEncodedCanvasDigests,
+    swatchTitles,
+    undoButton,
+} from './helpers/workspace';
 
 const swatchCount = (page: Page) =>
     page.getByTitle('Number of opaque color swatches (transparent excluded)');
 
 test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => localStorage.clear());
+    // Clears localStorage too.
+    await installEncodedCanvasDigests(page, 1000, 835);
     await openWithSample(page);
     await expect(currentSize(page)).toContainText('1024 × 1024');
     await page.getByTestId('image-file-input').setInputFiles('tests/assets/rocco__source.png');
@@ -86,4 +94,54 @@ test('@smoke Merge small colors previews its count and merges in one Undo step',
     await undoButton(page).click();
     await expect(swatchCount(page)).toHaveText('64');
     expect(await swatchTitles(page)).toEqual(before);
+});
+
+test('@smoke Clean edges and Merge small colors give the same image with WebAssembly', async ({
+    page,
+}) => {
+    const wasmRequests: string[] = [];
+    const warnings: string[] = [];
+    page.on('request', (request) => {
+        if (request.url().endsWith('.wasm')) wasmRequests.push(request.url());
+    });
+    page.on('console', (message) => {
+        if (message.type() === 'warning') warnings.push(message.text());
+    });
+    const helper = page.getByTestId('color-cleanup-merge');
+    const count = helper.getByTestId('merge-result-count');
+    /** The encoded result of both actions and the merge preview, each from the same 64 colors. */
+    const results = async () => {
+        const digestOf = async (apply: () => Promise<void>) => {
+            const seen = (await encodedCanvasDigests(page)).length;
+            await apply();
+            await expect
+                .poll(async () => (await encodedCanvasDigests(page)).length)
+                .toBeGreaterThan(seen);
+            const digest = (await encodedCanvasDigests(page))[seen];
+            await expect(undoButton(page)).toBeEnabled();
+            await expect(swatchCount(page)).not.toHaveText('64');
+            await undoButton(page).click();
+            await expect(swatchCount(page)).toHaveText('64');
+            await expect(page.getByTestId('color-cleanup-clean-edges')).toBeEnabled();
+            return digest;
+        };
+        const cleaned = await digestOf(() => page.getByTestId('color-cleanup-clean-edges').click());
+        await page.getByTestId('color-cleanup-merge-toggle').click();
+        await expect(count).toHaveText(/^→ \d+ colors?$/);
+        const preview = await count.textContent();
+        const merged = await digestOf(() => helper.getByTestId('merge-apply').click());
+        await page.getByTestId('color-cleanup-merge-toggle').click();
+        await expect(helper).toBeHidden();
+        return { cleaned, preview, merged };
+    };
+    await setWasmEnabled(page, false);
+    const js = await results();
+    expect(js.cleaned).not.toBe(js.merged);
+    expect(wasmRequests).toEqual([]);
+
+    await setWasmEnabled(page, true);
+    expect(await results()).toEqual(js);
+    // Each job loads the kernels in its own worker.
+    expect(wasmRequests.length).toBeGreaterThan(0);
+    expect(warnings.filter((text) => text.includes('WebAssembly'))).toEqual([]);
 });

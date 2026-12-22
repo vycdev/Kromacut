@@ -23,6 +23,9 @@ export const STORAGE_KEYS = {
     palettesSelectedIds: 'kromacut.palettes.selectedIds',
     /** Layer heights, pixel size and smoothing (`printSettingsStorage.ts`). */
     printSettings: 'kromacut:3d-print-settings',
+    /** Saved print profiles (`printProfileStorage.ts`). */
+    printProfiles: 'kromacut.printProfiles.v1',
+    printProfilesUnreadable: 'kromacut.printProfiles.unreadable',
     cameraMode: 'kromacut:3d-camera-mode',
     previewRenderMode: 'kromacut:3d-preview-mode',
     previewColorMode: 'kromacut:3d-preview-color-mode',

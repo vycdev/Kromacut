@@ -68,6 +68,9 @@ import {
 } from './lib/historySteps';
 import { fitsProjectImage } from './lib/projectFile';
 import { UnsavedProjectDialog } from './components/UnsavedProjectDialog';
+import { ChangedProjectDialog } from './components/ChangedProjectDialog';
+import { useProjectFolder } from './hooks/useProjectFolder';
+import { projectProblem } from './lib/projectProblem';
 import { savePrintSettingsToStorage, type PrintSettings } from './lib/printSettingsStorage';
 import { useSwatches } from './hooks/useSwatches';
 import { useSwatchInspector } from './hooks/useSwatchInspector';
@@ -97,6 +100,7 @@ import { kromacutDataFileKind } from './lib/imageFile';
 import type { DesktopFileRequest } from './lib/desktopFileInbox';
 import { exportBuiltModel3mf, exportBuiltModelStl } from './lib/modelExport';
 import { export3mfOptionsFromState, modelBuildSettingsFromState } from './lib/headlessBuild';
+import { currentProfileSettings } from './lib/printProfile';
 import {
     DEFAULT_EXPORT_STEP,
     useAppHandlers,
@@ -732,6 +736,7 @@ function App(): React.ReactElement | null {
             // A notice about the previous project's undo steps no longer applies.
             projectHistory.dismissNotice();
             unsavedProject.markReplaced(url, 0, 0);
+            project.startNewProject();
         },
         adjustments,
         clearCurrent: () => {
@@ -797,7 +802,7 @@ function App(): React.ReactElement | null {
     // What the latest render offers, for work that resumes after brush strokes land.
     const settledRef = useRef<{
         imageReady: boolean;
-        save: () => Promise<boolean>;
+        save: typeof project.save;
         requestNewImage: (next: NewImage) => void;
         jumpTo: (src: string) => void;
     } | null>(null);
@@ -832,6 +837,10 @@ function App(): React.ReactElement | null {
     // The pixel size a 3D build would use now. The settings store holds the opened project's or
     // the saved print settings before the 3D controls first mount.
     const getPrintPixelSizeMm = () => buildSettings.pixelSize;
+    const getProfileLineWidthMm = () =>
+        buildSettings.printProfile?.settings.lineWidth === undefined
+            ? undefined
+            : buildSettings.ditherLineWidth;
     // Transparent margins are not printed, so the size covers the visible area, as in 3D.
     const printSizeMm = imageDimensions && {
         width: imageDimensions.opaqueWidth * buildSettings.pixelSize,
@@ -846,9 +855,12 @@ function App(): React.ReactElement | null {
         swatches.length > 0 &&
         swatches.every((swatch) => swatch.a === 0);
     const imageToolDisabled = !imageSrc || isCropMode || imageEditBusy || imageCanvasLoading;
+    const projectFolder = useProjectFolder();
     const projectBlocked =
         imageEditBusy ||
         recoveringImage ||
+        // Until then Save would download instead.
+        projectFolder.loading ||
         threeDBuildBusy ||
         // Opening a project replaces the model an export is still writing.
         exportingSTL ||
@@ -859,6 +871,7 @@ function App(): React.ReactElement | null {
         blocked: projectBlocked,
         untitled: t('workspace:project.untitled'),
         imageCanvas,
+        folder: projectFolder.folder,
         captureSettings: () => ({
             name: '',
             appVersion: __APP_VERSION__,
@@ -877,6 +890,7 @@ function App(): React.ReactElement | null {
                 slicerFirstLayerHeight: buildSettings.slicerFirstLayerHeight,
                 pixelSize: buildSettings.pixelSize,
                 smoothMeshingStrength: buildSettings.smoothMeshingStrength,
+                printProfile: buildSettings.printProfile,
             },
             working3D: buildSettings,
         }),
@@ -929,7 +943,7 @@ function App(): React.ReactElement | null {
     useEffect(() => {
         settledRef.current = {
             imageReady: !!imageCanvas,
-            save: project.saveToFile,
+            save: project.save,
             requestNewImage: decideNewImage,
             jumpTo: (src) => {
                 const undoIndex = past.lastIndexOf(src);
@@ -952,10 +966,10 @@ function App(): React.ReactElement | null {
         settledRef.current?.jumpTo(target);
     };
     /** Saves the project with every brush stroke made so far. */
-    const saveProject = async () =>
+    const saveProject = async (options?: { elsewhere?: boolean }) =>
         (await settleTouchUps()) && settledRef.current
-            ? settledRef.current.save()
-            : project.saveToFile();
+            ? settledRef.current.save(options)
+            : project.save(options);
     const closeShapeEdgeTool = useCallback(() => setShapeEdgeTool(null), []);
     const commonImageToolParams = {
         imageSrc,
@@ -1250,6 +1264,9 @@ function App(): React.ReactElement | null {
         exportObjectTo3MFBlob: (obj, onProgress, onZipProgress) =>
             exportBuiltModel3mf(obj, {
                 ...export3mfOptionsFromState(builtModelState),
+                printProfile:
+                    buildSettings.printProfile &&
+                    currentProfileSettings(buildSettings.printProfile.settings, buildSettings),
                 onProgress,
                 onZipProgress,
             }),
@@ -1276,6 +1293,8 @@ function App(): React.ReactElement | null {
             onNew={() => void requestNewImage({ kind: 'empty' })}
             onSave={saveProject}
             onRestore={project.restore}
+            folder={projectFolder.folder?.shelf.label ?? null}
+            onChooseFolder={projectFolder.choose}
         />
     );
     const previewActions = (
@@ -1389,6 +1408,7 @@ function App(): React.ReactElement | null {
                     docsOpen={docsOpen}
                     onBackToApp={backToApp}
                     onOpenDocs={openDocs}
+                    projectFolder={projectFolder}
                     slicer={
                         isTauri()
                             ? {
@@ -1608,6 +1628,7 @@ function App(): React.ReactElement | null {
                                                         imageSrc={imageSrc}
                                                         adjustments={adjustments}
                                                         getPixelSizeMm={getPrintPixelSizeMm}
+                                                        getLineWidthMm={getProfileLineWidthMm}
                                                         imageSize={imageDimensions}
                                                         disabled={imageToolDisabled}
                                                         onApplyMerge={(settings) =>
@@ -2076,18 +2097,24 @@ function App(): React.ReactElement | null {
                                 startNewImage(pendingNewImage);
                             } catch (error) {
                                 console.warn('Project could not be saved', error);
+                                const problem = projectProblem(error);
                                 alert(
-                                    failureText(
-                                        t('workspace:project.error'),
-                                        error,
-                                        t as MessageTranslator
-                                    )
+                                    problem
+                                        ? t(`workspace:project.${problem}`)
+                                        : failureText(
+                                              t('workspace:project.error'),
+                                              error,
+                                              t as MessageTranslator
+                                          )
                                 );
                             } finally {
                                 setSavingBeforeNewImage(false);
                             }
                         }}
                     />
+                )}
+                {project.changedFile && (
+                    <ChangedProjectDialog onChoose={project.changedFile.answer} />
                 )}
                 {desktopFile &&
                     (desktopFile.content === null || failedPaletteFileId === desktopFile.id) && (

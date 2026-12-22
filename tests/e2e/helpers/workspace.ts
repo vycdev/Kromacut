@@ -161,13 +161,13 @@ export async function installEncodedCanvasDigests(
 export const encodedCanvasDigests = (page: Page) =>
     page.evaluate(() => Promise.all((window as unknown as EncodedDigestsWindow).encodedDigests));
 
-/** Turns on experimental WebAssembly in Settings and closes the dialog. */
-export async function enableExperimentalWasm(page: Page): Promise<void> {
+/** Turns WebAssembly, which is on by default, off or back on in Settings. */
+export async function setWasmEnabled(page: Page, enabled: boolean): Promise<void> {
     await page.getByRole('button', { name: 'Open settings' }).click();
     const wasmSwitch = page.getByTestId('settings-wasm-switch');
-    await expect(wasmSwitch).toHaveAttribute('aria-checked', 'false');
+    await expect(wasmSwitch).toHaveAttribute('aria-checked', String(!enabled));
     await wasmSwitch.click();
-    await expect(wasmSwitch).toHaveAttribute('aria-checked', 'true');
+    await expect(wasmSwitch).toHaveAttribute('aria-checked', String(enabled));
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
 }

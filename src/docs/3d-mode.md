@@ -52,6 +52,20 @@ Changing **Layer height** resets manual thicknesses to the new regular step, the
 
 The fields accept broad application ranges: 0.01–10 mm/pixel for Pixel size, 0.01–10 mm for Layer height, and 0–10 mm for First layer. These are input limits, not recommended printer settings; the first color is still reconciled to its physical minimum. Use values your nozzle, material, and slicer support. A finer height changes Auto-paint's available recipes; it does not automatically make existing calibration compatible.
 
+### Print profiles
+
+A **print profile** saves your slicer settings once and writes them into every 3MF. Without one, the slicer opens the file with a generic **Kromacut** printer and factory defaults instead of your usual settings.
+
+1. In your slicer, set up any project with your usual printer and process, and save it as a 3MF.
+2. In **3D print settings**, click **Save** beside **No print profile**.
+3. Click **Read from slicer project** and choose that file. Name the profile and save it.
+
+The 3MF then opens with your own printer and process presets, and only the settings filled in here change. Every setting is optional: an empty one shows **From slicer** and keeps your preset's value. New profiles start with 1 wall loop and 100% infill, which keep color layers solid. Filaments without a slicer preset of their own use the first filament's preset from that project.
+
+This works in Bambu Studio, OrcaSlicer and Snapmaker Orca, when the presets are installed in the slicer that opens the file. Bambu Studio skips a profile that names no presets. STL files, calibration prints and PrusaSlicer don't use print profiles.
+
+Choosing a profile also sets **Layer height**, **First layer** and **Line width** where the profile has them. You can still edit them; **Save** keeps the change in the profile. The **⋯** menu edits, duplicates and deletes profiles, and shares them as `.kprint` files. A project keeps the profile it was saved with.
+
 ## Manual mode
 
 **Color slice heights** lists nontransparent **Image colors**. Each row has a drag handle, color swatch, thickness slider, and millimetre readout. That value is the color run's thickness, not its absolute top height. One run can span several slicer layers.

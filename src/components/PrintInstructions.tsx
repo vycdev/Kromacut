@@ -8,6 +8,7 @@ import type { InstructionBaseLayer, InstructionFiller, SmoothMeshingStrength } f
 import { fillerEmptyKey, fillerLoadKey, fillerSharePercent } from '../lib/fillerFilament';
 import { baseLayerInstructionKey } from '../lib/baseLayer';
 import { formatTrimmed } from '../lib/numberFormat';
+import { recommendedStrength } from '../lib/printProfile';
 import { INSTRUCTION_HEIGHT_DECIMALS } from '../lib/swapPlan';
 
 interface PrintInstructionsProps {
@@ -31,6 +32,8 @@ interface PrintInstructionsProps {
     filler?: InstructionFiller;
     /** Fixed base layer under the model (#95). */
     baseLayer?: InstructionBaseLayer;
+    /** Wall loops and infill percentage: the print profile's, or the recommended ones. */
+    strength?: { walls: number; infill: number };
     /** Identifies the built plan. Its swaps can be ticked off; another plan starts unticked. */
     builtPlanKey?: string;
     /** Changes when something else asks to see the instructions: opens the card. */
@@ -58,6 +61,7 @@ export default function PrintInstructions({
     smoothMeshingStrength = 'none',
     filler,
     baseLayer,
+    strength = recommendedStrength(),
     builtPlanKey,
     openRequest,
 }: PrintInstructionsProps) {
@@ -133,6 +137,7 @@ export default function PrintInstructions({
                             <Trans
                                 ns="printing"
                                 i18nKey="printInstructions.wallLoops"
+                                values={{ walls: strength.walls }}
                                 components={settingParts}
                             />
                         </div>
@@ -140,6 +145,7 @@ export default function PrintInstructions({
                             <Trans
                                 ns="printing"
                                 i18nKey="printInstructions.infill"
+                                values={{ infill: strength.infill }}
                                 components={settingParts}
                             />
                         </div>
