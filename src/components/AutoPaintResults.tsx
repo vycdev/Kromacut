@@ -38,6 +38,7 @@ import {
     saveResultsColorSort,
     type ResultsColorSort,
 } from '../lib/previewPrefs';
+import { InfoTip } from '@/components/ui/info-tip';
 import { SEGMENT_GROUP, segmentClass } from '@/components/ui/segmented';
 import { PREVIEW_PANE_IDS, RESULTS_SEPARATION_ID } from '../lib/previewPane';
 import { scrollToTopWithin } from '../lib/scrollWithin';
@@ -1087,6 +1088,14 @@ export default function AutoPaintResults({
         },
     ];
 
+    // One tip per number above, in the same order.
+    const kpiTips = [
+        t('autoPaintResults.tipConfidence'),
+        t('autoPaintResults.tipAverageDeltaE'),
+        t('autoPaintResults.tipCertainty'),
+        t('autoPaintResults.tipHeight'),
+    ];
+
     return (
         <div className="@container" data-testid="autopaint-results">
             <div className="mx-auto flex max-w-5xl gap-8 px-4 py-3.5 @lg:p-6">
@@ -1123,7 +1132,10 @@ export default function AutoPaintResults({
                                     <dt className="mt-0.5 text-xs text-muted-foreground">
                                         {kpi.label}
                                     </dt>
-                                    <dd className="text-xl font-bold tabular-nums">{kpi.value}</dd>
+                                    <dd className="flex items-center justify-between gap-2 text-xl font-bold tabular-nums">
+                                        {kpi.value}
+                                        <InfoTip label={kpi.label}>{kpiTips[index]}</InfoTip>
+                                    </dd>
                                 </div>
                             ))}
                         </dl>
