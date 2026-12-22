@@ -1,11 +1,5 @@
 import { parseHexRgb } from './colorSpace.ts';
-
-export interface PixelImage {
-    width: number;
-    height: number;
-    /** RGBA, four bytes per pixel. */
-    data: Uint8ClampedArray;
-}
+import { boundedSize, type PixelImage } from './predictedPrint.ts';
 
 /** How much of the other colors' brightness is left, so the picture stays recognizable. */
 const FADED_CONTRAST = 0.22;
@@ -19,9 +13,7 @@ export function spotlightColor(image: PixelImage, hex: string, maxSide: number):
     const target = parseHexRgb(hex);
     if (!target) return null;
     const { data } = image;
-    const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
-    const width = Math.max(1, Math.round(image.width * scale));
-    const height = Math.max(1, Math.round(image.height * scale));
+    const { width, height } = boundedSize(image, maxSide);
     const out = new Uint8ClampedArray(width * height * 4);
     const [r, g, b] = target;
     const brightness = (red: number, green: number, blue: number) =>

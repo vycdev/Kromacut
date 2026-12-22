@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { spotlightColor, type PixelImage } from '../lib/colorSpotlight';
+import { spotlightColor } from '../lib/colorSpotlight';
+import type { PixelImage } from '../lib/predictedPrint';
 
 /** Longest side of the drawn picture, enough for a sharp view on a high-density screen. */
 const MAX_SIDE = 1200;

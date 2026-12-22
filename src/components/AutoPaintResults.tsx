@@ -82,8 +82,6 @@ interface AutoPaintResultsProps {
     predictionBasis: ResultPredictionBasis;
     /** Turns on Enhanced color matching, so the build prints these matches. */
     onEnableEnhancedMatching: () => void;
-    /** The image as it will print, for showing where a color is. */
-    image?: RowSpotlight['image'];
     /** Open state of the collapsible sections, kept by the parent across recomputes. */
     openSections: ResultOpenSections;
     onOpenSectionsChange: (sections: ResultOpenSections) => void;
@@ -868,7 +866,7 @@ function NextFilamentSuggestion({
 function ColorName({ hex }: { hex: string }) {
     const name = suggestedFilamentName(hex);
     return (
-        <span className="row-span-2 flex min-w-0 flex-col gap-0.5 @lg:w-20 @lg:flex-shrink-0 @2xl:w-auto @2xl:flex-row @2xl:items-center @2xl:gap-3">
+        <span className="row-span-2 flex min-w-0 flex-col gap-0.5 @xl:w-20 @xl:flex-shrink-0 @2xl:w-auto @2xl:flex-row @2xl:items-center @2xl:gap-3">
             <span
                 className="truncate text-[13px] font-semibold text-foreground @2xl:w-28"
                 title={name}
@@ -899,7 +897,7 @@ function ColorRow({
     return (
         <li
             className={cn(
-                'grid grid-cols-[auto_auto_1fr_auto_auto] items-center gap-x-2.5 gap-y-0.5 border-b border-border/60 py-2 last:border-b-0 @lg:flex @lg:flex-wrap @lg:gap-x-3 @lg:gap-y-1',
+                'grid grid-cols-[auto_auto_1fr_auto_auto] items-center gap-x-2.5 gap-y-0.5 border-b border-border/60 py-2 last:border-b-0 @xl:flex @xl:flex-wrap @xl:gap-x-3 @xl:gap-y-1',
                 spotlight && SPOTLIGHT_ROW
             )}
             data-testid="autopaint-results-color"
@@ -917,14 +915,14 @@ function ColorRow({
                     predicted: color.predictedHex,
                 })}
             >
-                <span className="h-9 w-6 @lg:size-5" style={{ backgroundColor: color.targetHex }} />
+                <span className="h-9 w-6 @xl:size-5" style={{ backgroundColor: color.targetHex }} />
                 <span
-                    className="h-9 w-6 @lg:size-5"
+                    className="h-9 w-6 @xl:size-5"
                     style={{ backgroundColor: color.predictedHex }}
                 />
             </span>
             <ColorName hex={color.targetHex} />
-            <span className="hidden h-1.5 max-w-48 min-w-16 flex-1 overflow-hidden rounded-full bg-muted @lg:block">
+            <span className="hidden h-1.5 max-w-48 min-w-8 flex-1 overflow-hidden rounded-full bg-muted @xl:block">
                 <span
                     className="block h-full rounded-full bg-primary"
                     style={{
@@ -932,10 +930,10 @@ function ColorRow({
                     }}
                 />
             </span>
-            <span className="col-start-4 row-start-1 justify-self-end text-sm font-semibold tabular-nums @lg:w-16 @lg:flex-shrink-0">
+            <span className="col-start-4 row-start-1 justify-self-end text-sm font-semibold tabular-nums @xl:w-16 @xl:flex-shrink-0">
                 {t('autoPaintResults.deltaE', { value: fixed(color.deltaE, 1) })}
             </span>
-            <span className="col-start-3 row-start-1 @lg:w-14 @lg:flex-shrink-0">
+            <span className="col-start-3 row-start-1 @xl:w-22 @xl:flex-shrink-0">
                 {isWorst && (
                     <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
                         {t('autoPaintResults.worst')}
@@ -943,7 +941,7 @@ function ColorRow({
                 )}
             </span>
             {showMethod && (
-                <span className="col-start-3 row-start-2 flex items-center gap-1.5 text-xs text-muted-foreground @lg:min-w-28 @lg:shrink-0 @lg:whitespace-nowrap">
+                <span className="col-start-3 row-start-2 flex items-center gap-1.5 text-xs text-muted-foreground @xl:min-w-28 @xl:shrink-0 @xl:whitespace-nowrap">
                     <MethodIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
                     {color.method
                         ? t(`autoPaintResults.method.${color.method}`)
@@ -1203,7 +1201,6 @@ export default function AutoPaintResults({
     onOpenPaletteProof,
     predictionBasis,
     onEnableEnhancedMatching,
-    image,
     openSections,
     onOpenSectionsChange,
 }: AutoPaintResultsProps) {
@@ -1246,8 +1243,8 @@ export default function AutoPaintResults({
               });
     const [spotlightHex, setSpotlightHex] = React.useState<string | null>(null);
     const spotlightFor = (hex: string): RowSpotlight | undefined =>
-        image && {
-            image,
+        printableImage && {
+            image: printableImage,
             open: spotlightHex === hex,
             onToggle: () => setSpotlightHex((shown) => (shown === hex ? null : hex)),
         };
