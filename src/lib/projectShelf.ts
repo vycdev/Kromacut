@@ -1,0 +1,341 @@
+/**
+ * The place projects are saved in (#328): the folder the user chose, reached through the desktop
+ * app or a Chromium folder handle. Every backend names files, never paths, and writes only over
+ * the file the caller last saw, so a project is never replaced by accident. React-free.
+ */
+import { safeFileStem } from './fileName.ts';
+
+export const PROJECT_EXTENSION = '.kproj';
+
+/** A project file. Its time and size tell whether something else changed it. */
+export interface ShelfEntry {
+    /** The file name, with its extension. */
+    name: string;
+    /** Milliseconds since the Unix epoch. */
+    modified: number;
+    size: number;
+}
+
+export type ShelfProblem =
+    /** The folder is gone or unreachable, such as an unplugged drive. */
+    | 'missing'
+    /** The browser did not allow access to the folder. */
+    | 'denied'
+    /** The folder or the file cannot be written. */
+    | 'readOnly'
+    | 'full'
+    /** The project file is gone. */
+    | 'notFound'
+    /** Another file already has the name. */
+    | 'exists'
+    /** Something else changed the file since it was last read or saved here. */
+    | 'changed'
+    | 'failed';
+
+const PROBLEMS: ReadonlySet<string> = new Set<ShelfProblem>([
+    'missing',
+    'denied',
+    'readOnly',
+    'full',
+    'notFound',
+    'exists',
+    'changed',
+    'failed',
+]);
+
+export class ShelfError extends Error {
+    readonly problem: ShelfProblem;
+
+    constructor(problem: ShelfProblem, cause?: unknown) {
+        super(problem, { cause });
+        this.name = 'ShelfError';
+        this.problem = problem;
+    }
+}
+
+export interface ProjectShelf {
+    /** The folder's name, as shown to the user. */
+    label: string;
+    /** The full path, where one is known. */
+    location?: string;
+    list(): Promise<ShelfEntry[]>;
+    read(name: string): Promise<Blob>;
+    /**
+     * Writes the whole file or leaves it as it was. `expected` is the entry it replaces, or null
+     * for a new file: anything else in its place fails with `changed`, `exists` or `notFound`.
+     */
+    write(name: string, blob: Blob, expected: ShelfEntry | null): Promise<ShelfEntry>;
+    /** Renames without replacing another file. */
+    rename(from: string, to: string): Promise<ShelfEntry>;
+}
+
+/** Any backend error as a ShelfError. The desktop app rejects with a problem's name. */
+export function shelfError(error: unknown): ShelfError {
+    if (error instanceof ShelfError) return error;
+    if (typeof error === 'string') {
+        return new ShelfError(PROBLEMS.has(error) ? (error as ShelfProblem) : 'failed', error);
+    }
+    const name = error instanceof Error ? error.name : '';
+    if (name === 'NotAllowedError' || name === 'SecurityError') {
+        return new ShelfError('denied', error);
+    }
+    if (name === 'NoModificationAllowedError') return new ShelfError('readOnly', error);
+    if (name === 'QuotaExceededError') return new ShelfError('full', error);
+    if (name === 'NotFoundError') return new ShelfError('notFound', error);
+    return new ShelfError('failed', error);
+}
+
+const isProjectFile = (name: string) =>
+    !name.startsWith('.') && name.toLowerCase().endsWith(PROJECT_EXTENSION);
+
+/** A file name without its extension: the project name a saved file shows. */
+const projectStem = (fileName: string) =>
+    isProjectFile(fileName) ? fileName.slice(0, -PROJECT_EXTENSION.length) : fileName;
+
+/** File names that differ only in case or in how accents are stored clash on macOS and Windows. */
+const clashKey = (name: string) => name.normalize('NFC').toLowerCase();
+
+const sameEntry = (a: ShelfEntry | null, b: ShelfEntry | null) =>
+    a === b || (!!a && !!b && a.name === b.name && a.modified === b.modified && a.size === b.size);
+
+/** The first free file name for `stem`: "Fox", then "Fox (2)", "Fox (3)" and so on. */
+export function freeFileName(stem: string, entries: readonly ShelfEntry[], own?: string): string {
+    const taken = new Set(
+        entries.filter(({ name }) => name !== own).map(({ name }) => clashKey(name))
+    );
+    // Most file systems allow 255 bytes for a whole name.
+    const base = shorten(stem, 200);
+    for (let count = 1; ; count++) {
+        const name = `${count === 1 ? base : `${base} (${count})`}${PROJECT_EXTENSION}`;
+        if (!taken.has(clashKey(name))) return name;
+    }
+}
+
+/** `text` cut to at most `bytes` of UTF-8, between whole characters. */
+function shorten(text: string, bytes: number): string {
+    const encoder = new TextEncoder();
+    if (encoder.encode(text).length <= bytes) return text;
+    let kept = '';
+    let size = 0;
+    for (const character of text) {
+        size += encoder.encode(character).length;
+        if (size > bytes) break;
+        kept += character;
+    }
+    return kept.trim();
+}
+
+/** The project's file on the shelf, and the project name it was saved under. */
+export interface ShelfFile {
+    entry: ShelfEntry;
+    projectName: string;
+}
+
+export interface ShelfSave {
+    blob: Blob;
+    /** Empty for a project nobody has named. */
+    projectName: string;
+    /** File name for a project without a name. */
+    untitled: string;
+    /** The file the project was opened from or last saved to; null for a new project. */
+    file: ShelfFile | null;
+    /**
+     * What to do when something else changed that file: fail with `changed` (the default), replace
+     * it, or save beside it.
+     */
+    onChanged?: 'fail' | 'replace' | 'copy';
+}
+
+/**
+ * Saves a project to its own file, or to a new one with a free name. A project renamed since its
+ * last save renames its file. Never replaces a file that is not the project's.
+ */
+export async function saveToShelf(
+    shelf: ProjectShelf,
+    { blob, projectName, untitled, file, onChanged = 'fail' }: ShelfSave
+): Promise<ShelfFile> {
+    const stem = safeFileStem(projectName).replace(/^\.+/, '') || untitled;
+    const entries = await shelf.list();
+    let current = file && (entries.find(({ name }) => name === file.entry.name) ?? null);
+    if (file && current && !sameEntry(current, file.entry)) {
+        if (onChanged === 'fail') throw new ShelfError('changed');
+        if (onChanged === 'copy') current = null;
+    }
+    const saved = (entry: ShelfEntry): ShelfFile => ({
+        entry,
+        // A numbered file names the project too, so both show the same name.
+        projectName:
+            projectName && projectStem(entry.name) !== shorten(stem, 200)
+                ? projectStem(entry.name)
+                : projectName,
+    });
+    if (!current || !file) return saved(await createFree(shelf, stem, blob, entries));
+    if (projectName !== file.projectName) {
+        const renamed = freeFileName(stem, entries, current.name);
+        if (renamed !== current.name) {
+            // Write first: a failed save leaves the old file under its old name.
+            const written = await shelf.write(current.name, blob, current);
+            try {
+                return saved(await shelf.rename(written.name, renamed));
+            } catch (error) {
+                console.warn('The project was saved but its file could not be renamed', error);
+                return { entry: written, projectName };
+            }
+        }
+    }
+    const entry = await shelf.write(current.name, blob, current);
+    return { entry, projectName };
+}
+
+/** Writes a new file, moving on to the next free name when another program took this one. */
+async function createFree(
+    shelf: ProjectShelf,
+    stem: string,
+    blob: Blob,
+    entries: readonly ShelfEntry[]
+): Promise<ShelfEntry> {
+    let listed = entries;
+    for (let attempt = 0; ; attempt++) {
+        try {
+            return await shelf.write(freeFileName(stem, listed), blob, null);
+        } catch (error) {
+            if (shelfError(error).problem !== 'exists' || attempt >= 5) throw error;
+            listed = await shelf.list();
+        }
+    }
+}
+
+/**
+ * The entry an opened file is, so saving goes back to it: the same name, time and size as a file
+ * on the shelf. Null for a file from anywhere else.
+ */
+export async function shelfEntryFor(
+    shelf: ProjectShelf,
+    file: Pick<File, 'name' | 'lastModified' | 'size'>
+): Promise<ShelfEntry | null> {
+    const opened = { name: file.name, modified: file.lastModified, size: file.size };
+    return (await shelf.list()).find((entry) => sameEntry(entry, opened)) ?? null;
+}
+
+/** The project name an opened shelf file shows: its own, unless the file was renamed since. */
+export function openedProjectName(entry: ShelfEntry, savedName: string): string {
+    const stem = projectStem(entry.name);
+    return savedName && safeFileStem(savedName) !== stem ? stem : savedName;
+}
+
+/** The parts of the File System Access API used here; TypeScript's DOM types lack some. */
+export interface FolderHandle extends FileSystemDirectoryHandle {
+    queryPermission(options: { mode: 'readwrite' }): Promise<PermissionState>;
+    requestPermission(options: { mode: 'readwrite' }): Promise<PermissionState>;
+    values(): AsyncIterableIterator<FileSystemHandle>;
+}
+
+const isNotFound = (error: unknown) => error instanceof Error && error.name === 'NotFoundError';
+
+/** Projects in a folder a Chromium browser was given access to. */
+export function folderHandleShelf(folder: FolderHandle): ProjectShelf {
+    /** Runs `action`; a folder that is gone reads as `missing`, not as a missing file. */
+    const guarded = async <T>(action: () => Promise<T>): Promise<T> => {
+        try {
+            return await action();
+        } catch (error) {
+            if (shelfError(error).problem === 'notFound') {
+                // Listing a deleted or unplugged folder fails with the same error.
+                try {
+                    await folder.values().next();
+                } catch (listing) {
+                    throw new ShelfError(isNotFound(listing) ? 'missing' : 'failed', error);
+                }
+            }
+            throw shelfError(error);
+        }
+    };
+    const entryOf = (file: File): ShelfEntry => ({
+        name: file.name,
+        modified: file.lastModified,
+        size: file.size,
+    });
+    const find = async (name: string): Promise<File | null> => {
+        try {
+            return await (await folder.getFileHandle(name)).getFile();
+        } catch (error) {
+            if (isNotFound(error)) return null;
+            // A folder has the name.
+            if (error instanceof Error && error.name === 'TypeMismatchError') {
+                throw new ShelfError('exists', error);
+            }
+            throw error;
+        }
+    };
+    const shelf: ProjectShelf = {
+        label: folder.name,
+        list: () =>
+            guarded(async () => {
+                const entries: ShelfEntry[] = [];
+                for await (const handle of folder.values()) {
+                    if (handle.kind !== 'file' || !isProjectFile(handle.name)) continue;
+                    try {
+                        entries.push(entryOf(await (handle as FileSystemFileHandle).getFile()));
+                    } catch (error) {
+                        // Deleted while the folder was listed.
+                        if (!isNotFound(error)) throw error;
+                    }
+                }
+                return entries;
+            }),
+        read: (name) =>
+            guarded(async () => {
+                const file = await find(name);
+                if (!file) throw new ShelfError('notFound');
+                return file;
+            }),
+        write: (name, blob, expected) =>
+            guarded(async () => {
+                const found = await find(name);
+                if (!expected && found) throw new ShelfError('exists');
+                if (expected && !found) throw new ShelfError('notFound');
+                if (expected && found && !sameEntry(entryOf(found), expected)) {
+                    throw new ShelfError('changed');
+                }
+                const handle = await folder.getFileHandle(name, { create: true });
+                try {
+                    // The browser writes a temporary file and swaps it in when the stream closes.
+                    const stream = await handle.createWritable();
+                    try {
+                        await stream.write(blob);
+                        await stream.close();
+                    } catch (error) {
+                        await stream.abort().catch(() => undefined);
+                        throw error;
+                    }
+                } catch (error) {
+                    // `create` left an empty file behind.
+                    if (!expected) await folder.removeEntry(name).catch(() => undefined);
+                    throw error;
+                }
+                return entryOf(await handle.getFile());
+            }),
+        rename: (from, to) =>
+            guarded(async () => {
+                const handle = (await folder.getFileHandle(from)) as FileSystemFileHandle & {
+                    move?: (name: string) => Promise<void>;
+                };
+                const caseOnly = clashKey(from) === clashKey(to);
+                if (!caseOnly && (await find(to))) throw new ShelfError('exists');
+                if (caseOnly && !handle.move) return entryOf(await handle.getFile());
+                if (handle.move) {
+                    try {
+                        await handle.move(to);
+                        return entryOf(await (await folder.getFileHandle(to)).getFile());
+                    } catch (error) {
+                        // Some browsers have `move` only for their private file system.
+                        if (caseOnly || !(await find(from))) throw error;
+                    }
+                }
+                const entry = await shelf.write(to, await handle.getFile(), null);
+                await folder.removeEntry(from);
+                return entry;
+            }),
+    };
+    return shelf;
+}

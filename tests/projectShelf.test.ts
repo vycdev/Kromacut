@@ -1,0 +1,247 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+    folderHandleShelf,
+    freeFileName,
+    openedProjectName,
+    saveToShelf,
+    shelfEntryFor,
+    shelfError,
+    ShelfError,
+    type FolderHandle,
+    type ShelfEntry,
+} from '../src/lib/projectShelf.ts';
+import { projectProblem } from '../src/lib/projectProblem.ts';
+
+const notFound = () => new DOMException('gone', 'NotFoundError');
+
+/** A folder handle over a map, with the parts of the File System Access API the shelf uses. */
+function memoryFolder({ move = true } = {}) {
+    const files = new Map<string, File>();
+    const state = { gone: false, writable: true, clock: 1000 };
+    const add = (name: string, text: string) =>
+        files.set(name, new File([text], name, { lastModified: ++state.clock }));
+    const fileHandle = (name: string) => ({
+        kind: 'file',
+        name,
+        getFile: () =>
+            files.has(name) ? Promise.resolve(files.get(name)!) : Promise.reject(notFound()),
+        createWritable: () => {
+            if (!state.writable) {
+                return Promise.reject(new DOMException('no', 'NoModificationAllowedError'));
+            }
+            let text = '';
+            return Promise.resolve({
+                write: async (blob: Blob) => void (text = await blob.text()),
+                close: () => Promise.resolve(void add(name, text)),
+                abort: () => Promise.resolve(),
+            });
+        },
+        ...(move
+            ? {
+                  move: (to: string) => {
+                      const file = files.get(name)!;
+                      files.delete(name);
+                      files.set(to, new File([file], to, { lastModified: file.lastModified }));
+                      return Promise.resolve();
+                  },
+              }
+            : {}),
+    });
+    const handle = {
+        kind: 'directory',
+        name: 'Projects',
+        async *values() {
+            await Promise.resolve();
+            if (state.gone) throw notFound();
+            for (const name of [...files.keys()]) yield fileHandle(name);
+        },
+        getFileHandle: (name: string, options?: { create?: boolean }) => {
+            if (state.gone) return Promise.reject(notFound());
+            if (!files.has(name)) {
+                if (!options?.create) return Promise.reject(notFound());
+                add(name, '');
+            }
+            return Promise.resolve(fileHandle(name));
+        },
+        removeEntry: (name: string) =>
+            files.delete(name) ? Promise.resolve() : Promise.reject(notFound()),
+    };
+    const texts = async () =>
+        Object.fromEntries(
+            await Promise.all([...files].map(async ([name, file]) => [name, await file.text()]))
+        ) as Record<string, string>;
+    return {
+        shelf: folderHandleShelf(handle as unknown as FolderHandle),
+        files,
+        add,
+        state,
+        texts,
+    };
+}
+
+const blob = (text: string) => new Blob([text]);
+const rejectsWith = (problem: string) => (error: unknown) =>
+    error instanceof ShelfError && error.problem === problem;
+
+test('a new project gets a free name and never replaces another file', async () => {
+    const { shelf, add, texts } = memoryFolder();
+    add('Fox.kproj', 'someone else');
+    // The same file on macOS and Windows.
+    add('OWL.kproj', 'owl');
+    const fox = await saveToShelf(shelf, {
+        blob: blob('new'),
+        projectName: 'Fox',
+        untitled: 'Untitled',
+        file: null,
+    });
+    assert.equal(fox.entry.name, 'Fox (2).kproj');
+    // The project takes the numbered name, so both show the same.
+    assert.equal(fox.projectName, 'Fox (2)');
+    const owl = await saveToShelf(shelf, {
+        blob: blob('new owl'),
+        projectName: 'owl',
+        untitled: 'Untitled',
+        file: null,
+    });
+    assert.equal(owl.entry.name, 'owl (2).kproj');
+    assert.deepEqual(await texts(), {
+        'Fox.kproj': 'someone else',
+        'OWL.kproj': 'owl',
+        'Fox (2).kproj': 'new',
+        'owl (2).kproj': 'new owl',
+    });
+});
+
+test('an unnamed project saves as Untitled and stays unnamed', async () => {
+    const { shelf } = memoryFolder();
+    const save = { blob: blob('a'), projectName: '', untitled: 'Untitled', file: null };
+    const first = await saveToShelf(shelf, save);
+    assert.deepEqual([first.entry.name, first.projectName], ['Untitled.kproj', '']);
+    const second = await saveToShelf(shelf, save);
+    assert.deepEqual([second.entry.name, second.projectName], ['Untitled (2).kproj', '']);
+});
+
+for (const move of [true, false]) {
+    test(`saving again replaces the project's own file, and a new name renames it (move: ${move})`, async () => {
+        const { shelf, texts, add } = memoryFolder({ move });
+        add('Owl.kproj', 'owl');
+        let file = await saveToShelf(shelf, {
+            blob: blob('1'),
+            projectName: 'Fox',
+            untitled: 'Untitled',
+            file: null,
+        });
+        file = await saveToShelf(shelf, {
+            blob: blob('2'),
+            projectName: 'Fox',
+            untitled: 'Untitled',
+            file,
+        });
+        assert.deepEqual(await texts(), { 'Owl.kproj': 'owl', 'Fox.kproj': '2' });
+        file = await saveToShelf(shelf, {
+            blob: blob('3'),
+            projectName: 'Owl',
+            untitled: 'Untitled',
+            file,
+        });
+        assert.equal(file.entry.name, 'Owl (2).kproj');
+        assert.deepEqual(await texts(), { 'Owl.kproj': 'owl', 'Owl (2).kproj': '3' });
+    });
+}
+
+test('a file something else changed is kept until the user chooses', async () => {
+    const { shelf, add, texts } = memoryFolder();
+    const save = { projectName: 'Fox', untitled: 'Untitled' };
+    const file = await saveToShelf(shelf, { ...save, blob: blob('mine'), file: null });
+    add('Fox.kproj', 'theirs');
+    await assert.rejects(
+        saveToShelf(shelf, { ...save, blob: blob('mine 2'), file }),
+        rejectsWith('changed')
+    );
+    assert.deepEqual(await texts(), { 'Fox.kproj': 'theirs' });
+    const copy = await saveToShelf(shelf, {
+        ...save,
+        blob: blob('mine 2'),
+        file,
+        onChanged: 'copy',
+    });
+    assert.equal(copy.entry.name, 'Fox (2).kproj');
+    await saveToShelf(shelf, { ...save, blob: blob('mine 3'), file, onChanged: 'replace' });
+    assert.deepEqual(await texts(), { 'Fox.kproj': 'mine 3', 'Fox (2).kproj': 'mine 2' });
+});
+
+test('a project whose file was deleted saves as a new file', async () => {
+    const { shelf, files, texts } = memoryFolder();
+    const save = { projectName: 'Fox', untitled: 'Untitled' };
+    const file = await saveToShelf(shelf, { ...save, blob: blob('1'), file: null });
+    files.clear();
+    await saveToShelf(shelf, { ...save, blob: blob('2'), file });
+    assert.deepEqual(await texts(), { 'Fox.kproj': '2' });
+});
+
+test('a missing or read-only folder says so and leaves nothing behind', async () => {
+    const { shelf, state, texts } = memoryFolder();
+    const save = {
+        blob: blob('1'),
+        projectName: 'Fox',
+        untitled: 'Untitled',
+        file: null,
+    };
+    state.writable = false;
+    await assert.rejects(saveToShelf(shelf, save), rejectsWith('readOnly'));
+    assert.deepEqual(await texts(), {});
+    state.gone = true;
+    await assert.rejects(saveToShelf(shelf, save), rejectsWith('missing'));
+    await assert.rejects(shelf.read('Fox.kproj'), rejectsWith('missing'));
+});
+
+test('writes and renames check the file they replace', async () => {
+    const { shelf, add } = memoryFolder();
+    add('Fox.kproj', 'fox');
+    add('Owl.kproj', 'owl');
+    add('notes.txt', 'x');
+    add('.hidden.kproj', 'x');
+    const entries = await shelf.list();
+    assert.deepEqual(entries.map(({ name }) => name).sort(), ['Fox.kproj', 'Owl.kproj']);
+    await assert.rejects(shelf.write('Fox.kproj', blob('x'), null), rejectsWith('exists'));
+    await assert.rejects(shelf.write('Gone.kproj', blob('x'), entries[0]), rejectsWith('notFound'));
+    await assert.rejects(shelf.rename('Fox.kproj', 'Owl.kproj'), rejectsWith('exists'));
+    assert.equal(await (await shelf.read('Owl.kproj')).text(), 'owl');
+    // Changing only the case is the same file.
+    assert.equal((await shelf.rename('Fox.kproj', 'fox.kproj')).name, 'fox.kproj');
+});
+
+test('an opened file is recognized as the one on the shelf', async () => {
+    const { shelf, files, add } = memoryFolder();
+    add('Fox.kproj', 'fox');
+    const opened = files.get('Fox.kproj')!;
+    assert.equal((await shelfEntryFor(shelf, opened))?.name, 'Fox.kproj');
+    const elsewhere = new File(['fox'], 'Fox.kproj', { lastModified: 1 });
+    assert.equal(await shelfEntryFor(shelf, elsewhere), null);
+});
+
+test('file names stay valid, unique and within the limit', () => {
+    const entry = (name: string): ShelfEntry => ({ name, modified: 0, size: 0 });
+    // "é" stored as one character or as two is the same name.
+    assert.equal(freeFileName('Café', [entry('Café.kproj')]), 'Café (2).kproj');
+    assert.equal(freeFileName('Fox', [entry('Fox.kproj')], 'Fox.kproj'), 'Fox.kproj');
+    const long = freeFileName('狐'.repeat(200), []);
+    assert.ok(new TextEncoder().encode(long).length <= 220);
+    assert.equal(openedProjectName(entry('Fox.kproj'), 'Fox'), 'Fox');
+    assert.equal(openedProjectName(entry('a_b.kproj'), 'a/b'), 'a/b');
+    // Renamed in the file manager since it was saved.
+    assert.equal(openedProjectName(entry('Den.kproj'), 'Fox'), 'Den');
+    assert.equal(openedProjectName(entry('Untitled.kproj'), ''), '');
+});
+
+test('backend errors become problems the app can explain', () => {
+    assert.equal(shelfError('missing').problem, 'missing');
+    assert.equal(shelfError('Failed to run the folder picker').problem, 'failed');
+    assert.equal(shelfError(new DOMException('', 'NotAllowedError')).problem, 'denied');
+    assert.equal(shelfError(new DOMException('', 'QuotaExceededError')).problem, 'full');
+    assert.equal(projectProblem(new ShelfError('missing')), 'folderMissing');
+    assert.equal(projectProblem(new ShelfError('failed')), null);
+    assert.equal(projectProblem(new Error('version')), 'version');
+    assert.equal(projectProblem(new Error('other')), null);
+});

@@ -134,8 +134,18 @@ pub fn begin_safe_file_save<R: Runtime>(
     if is_in_app_local_data(&app, &path) {
         return Err("Files cannot be saved in the app's data folder".to_string());
     }
+    begin_save(&app, &state, path)
+}
+
+/// Starts a save to a destination that was already checked, and returns the temporary path the
+/// webview streams it into.
+pub(crate) fn begin_save<R: Runtime>(
+    app: &AppHandle<R>,
+    state: &SafeSaves,
+    path: PathBuf,
+) -> Result<String, String> {
     let temp = create_temp_sibling(&path)?;
-    if let Err(error) = scope.allow_file(&temp) {
+    if let Err(error) = app.fs_scope().allow_file(&temp) {
         discard_temp(&temp);
         return Err(format!("Failed to allow the temporary save file: {error}"));
     }
