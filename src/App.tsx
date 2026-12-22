@@ -1008,12 +1008,18 @@ function App(): React.ReactElement | null {
         beginEdit: imageActions.beginEdit,
     });
 
+    // Every stroke counts the colors again; the last picks stay until that is done.
+    const [toolColors, setToolColors] = useState<string[]>([]);
+    if (!swatchesLoading && toolColors !== borderTool.chipColors)
+        setToolColors(borderTool.chipColors);
+
     const turnImage = async (turn: ImageTurn) => {
         // Leaving Text places what was typed, so it turns with the image.
         if (touchUpTool === 'text') {
             setTouchUpTool(null);
             await afterNextPaint();
         }
+        canvasPreviewRef.current?.forgetLastStroke();
         imageActions.turnImage(turn);
     };
     const enterCrop = () => {
@@ -1374,7 +1380,7 @@ function App(): React.ReactElement | null {
             touchUpTextStyle={touchUpTextStyle}
             onTouchUpTextStyleChange={setTouchUpTextStyle}
             paletteColors={touchUpPaletteColors}
-            mostUsedColors={borderTool.chipColors}
+            mostUsedColors={toolColors}
             shapeEdgeTool={shapeEdgeTool}
             onShapeEdgeToolChange={handleShapeEdgeToolChange}
             shapeEdgeOptions={

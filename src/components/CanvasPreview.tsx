@@ -1971,6 +1971,9 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     drawWaitersRef.current.push(resolve);
                 });
             },
+            forgetLastStroke: () => {
+                strokeEndRef.current = null;
+            },
             trimCropSelection: () => {
                 const source = originalCanvasRef.current;
                 if (!source || !hasCurrentImagePixels()) return;

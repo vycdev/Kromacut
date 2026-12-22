@@ -417,9 +417,22 @@ test('@smoke image colors next to the tools are one-click picks', async ({ page 
     await chips.nth(1).click();
     await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true');
     const canvas = (await page.getByTestId('canvas-preview').boundingBox())!;
+    // The picks must not blink while the colors are counted again.
+    await page.evaluate(() => {
+        const row = document.querySelector('[data-testid="touchup-options"]')!;
+        const counts = Object.assign(window, { emptied: false });
+        new MutationObserver(() => {
+            if (!row.querySelector('[data-testid="touchup-image-color"]')) counts.emptied = true;
+        }).observe(row, { childList: true, subtree: true });
+    });
+    const [first] = await swatchTitles(page);
     await page.mouse.click(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
     await expect(undoButton(page)).toHaveAttribute('title', 'Undo Brush stroke');
     expect(await shownPixel(page, [60, 40], 30, 20)).toEqual([216, 216, 216, 255]);
+    await expect.poll(async () => (await swatchTitles(page))[0]).not.toBe(first);
+    expect(await page.evaluate(() => (window as unknown as { emptied: boolean }).emptied)).toBe(
+        false
+    );
     for (const key of ['g', 't']) {
         await page.keyboard.press(key);
         await expect(chips).toHaveCount(2);
@@ -616,4 +629,14 @@ test('@smoke Shift+click draws a straight line from the end of the last stroke',
     ])
         expect(await shownPixel(page, [60, 40], x, y), `${x},${y}`).toEqual([0, 0, 0, 255]);
     expect(await shownPixel(page, [60, 40], 41, 20)).toEqual([216, 216, 216, 255]);
+
+    // A flipped image keeps its size, but the stroke no longer ends there.
+    await page.getByTestId('turn-image-menu').click();
+    await page.getByTestId('turn-image-flipHorizontal').click();
+    await expect(undoButton(page)).toHaveAttribute('title', 'Undo Flip horizontally');
+    await page.keyboard.press('Escape');
+    await page.keyboard.down('Shift');
+    await page.mouse.move(...at(50, 5));
+    await expect(guide).toBeHidden();
+    await page.keyboard.up('Shift');
 });
