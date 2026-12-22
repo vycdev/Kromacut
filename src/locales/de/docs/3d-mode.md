@@ -169,7 +169,7 @@ Die Kamera bleibt in beiden Projektionen knapp außerhalb des Modells. Der ortho
 | **Bild speichern** | Die 3D-Ansicht als PNG ohne Bedienelemente herunterladen. | Keine. |
 | **Herunterladen** | Die erstellte STL oder 3MF exportieren. | Verwendet das zuletzt erstellte Modell, nicht noch nicht übernommene Seitenleisteneinstellungen. |
 
-Ansichtsmodus und Auswahl simuliert/physisch werden gespeichert. **Vorschaufarben** erscheint nur für ein erstelltes Autofärbungsmodell.
+Ansichtsmodus und Auswahl simuliert/physisch werden gespeichert. **Vorschaufarben** erscheint nur für ein erstelltes Autofärbungsmodell. Ziehe in **Schattiert** und **Transparent** den Punkt auf der kleinen Kugel im Ansichtsmenü, um das Licht zu bewegen. Tiefes Licht hebt flache Stufen hervor.
 
 ## Schichtvorschau
 

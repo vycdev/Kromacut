@@ -169,7 +169,7 @@ Camera rămâne imediat în afara modelului în ambele proiecții. Zoomul ortogr
 | **Salvează o imagine** | Descarcă vederea 3D ca PNG, fără controale. | Niciunul. |
 | **Descarcă** | Exportă STL sau 3MF generat. | Folosește ultimul model generat, nu setări laterale neaplicate. |
 
-Modul de vizualizare și alegerile simulate/fizice sunt memorate. **Culori de previzualizare** apare doar pentru un model de colorare automată generat.
+Modul de vizualizare și alegerile simulate/fizice sunt memorate. **Culori de previzualizare** apare doar pentru un model de colorare automată generat. În **Cu umbre** și **Transparent**, trage punctul de pe bila mică din meniul de vedere pentru a muta lumina. O lumină joasă scoate în evidență treptele mici.
 
 ## Previzualizarea straturilor
 

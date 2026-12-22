@@ -14,6 +14,7 @@ import type { CropShape } from '../lib/cropBox';
 import type { HistoryRow } from '../lib/historyTimeline';
 import { CropToolOptions } from './CropToolOptions';
 import { HistoryMenu } from './HistoryMenu';
+import { PreviewLightControl } from './PreviewLightControl';
 import type { PreviewColorMode, PreviewRenderMode, ShapeEdgeTool, TouchUpTool } from '@/types';
 import {
     ChevronDown,
@@ -341,6 +342,7 @@ function ViewMenu<T extends string>({
     ariaLabel,
     testId,
     wordsClass,
+    footer,
 }: {
     options: ReadonlyArray<ViewMenuOption<T>>;
     value: T;
@@ -351,6 +353,8 @@ function ViewMenu<T extends string>({
     testId: string;
     /** Hides the words on panes too narrow for them. */
     wordsClass: string;
+    /** More settings of the view, below the choices. */
+    footer?: React.ReactNode;
 }) {
     const [open, setOpen] = React.useState(false);
     const current = options.find((option) => option.value === value) ?? options[0];
@@ -405,6 +409,7 @@ function ViewMenu<T extends string>({
                         );
                     })}
                 </div>
+                {footer}
             </PopoverContent>
         </Popover>
     );
@@ -661,6 +666,11 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                         })}
                         testId="preview-render-mode"
                         wordsClass={viewWordsClass}
+                        footer={
+                            // The other two views are not lit.
+                            (previewRenderMode === 'shaded' ||
+                                previewRenderMode === 'transparent') && <PreviewLightControl />
+                        }
                     />
                 ),
             ],

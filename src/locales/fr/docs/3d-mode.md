@@ -169,7 +169,7 @@ La caméra reste juste à l’extérieur du modèle dans les deux projections. L
 | **Enregistrer une image** | Télécharger la vue 3D en PNG, sans les commandes. | Aucun. |
 | **Télécharger** | Exporter le STL ou 3MF généré. | Utilise le dernier modèle généré, pas les paramètres latéraux non appliqués. |
 
-Le mode de vue et le choix simulé/physique sont mémorisés. **Couleurs de l’aperçu** apparaît uniquement pour un modèle de peinture automatique déjà généré.
+Le mode de vue et le choix simulé/physique sont mémorisés. **Couleurs de l’aperçu** apparaît uniquement pour un modèle de peinture automatique déjà généré. En **Ombré** et **Transparent**, faites glisser le point de la petite boule du menu de vue pour déplacer la lumière. Une lumière basse fait ressortir les faibles marches.
 
 ## Aperçu des couches
 

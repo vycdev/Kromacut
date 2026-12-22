@@ -169,7 +169,7 @@ La cámara permanece justo fuera del modelo en ambas proyecciones. El zoom ortog
 | **Guardar una imagen** | Descargar la vista 3D como PNG, sin los controles. | Ninguno. |
 | **Descargar** | Exportar STL o 3MF generado. | Usa el último modelo, no ajustes laterales sin aplicar. |
 
-Se recuerdan el modo de vista y la elección simulada/física. **Colores de vista previa** solo aparece para un modelo generado de pintura automática.
+Se recuerdan el modo de vista y la elección simulada/física. **Colores de vista previa** solo aparece para un modelo generado de pintura automática. En **Sombreado** y **Transparente**, arrastra el punto de la pequeña bola del menú de vista para mover la luz. Una luz baja resalta los escalones poco profundos.
 
 ## Vista previa de capas
 

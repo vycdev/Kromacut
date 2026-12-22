@@ -2,6 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
+    DEFAULT_PREVIEW_LIGHT,
+    getPreviewLight,
+    previewLightDirection,
+    subscribePreviewLight,
+} from '../lib/previewLight.ts';
+import { castModelShadows, shadeModel } from '../lib/previewShadow.ts';
+import {
     currentCameraView,
     framePerspectiveCamera,
     keepCameraOutsideBounds,
@@ -13,6 +20,9 @@ import {
     type CameraView,
 } from '../lib/cameraProjection.ts';
 import { createPrintBed } from '../lib/printBed.ts';
+
+/** Strength of the preview's main light where it stands by default. */
+const KEY_LIGHT = 1.55;
 
 /** The app's `--canvas` colour behind the model. */
 const canvasColor = (dark: boolean) => (dark ? 0x0b0c0d : 0xeceff3);
@@ -48,7 +58,12 @@ export function useThreeScene(
     const requestRenderRef = useRef<(() => void) | null>(null);
     const switchCameraRef = useRef<((isOrtho: boolean) => void) | null>(null);
     const frameModelRef = useRef<((model: THREE.Box3, view: CameraView) => void) | null>(null);
-    const requestRender = useCallback(() => requestRenderRef.current?.(), []);
+    const updateLightRef = useRef<(() => void) | null>(null);
+    /** Draws the model after a change to it. */
+    const requestRender = useCallback(() => {
+        updateLightRef.current?.();
+        requestRenderRef.current?.();
+    }, []);
     const switchCamera = useCallback((isOrtho: boolean) => switchCameraRef.current?.(isOrtho), []);
     const showView = useCallback((view: CameraView) => {
         const model = cameraBoundsRef.current;
@@ -153,8 +168,8 @@ export function useThreeScene(
                 const hemiLight = new THREE.HemisphereLight(0xffffff, 0x657080, 0.85);
                 scene.add(hemiLight);
 
-                const key = new THREE.DirectionalLight(0xffffff, 1.55);
-                key.position.set(2, 3, 2);
+                const key = new THREE.DirectionalLight(0xffffff, KEY_LIGHT);
+                key.position.set(...previewLightDirection(DEFAULT_PREVIEW_LIGHT));
                 scene.add(key);
 
                 const fill = new THREE.DirectionalLight(0xe6efff, 0.75);
@@ -169,6 +184,36 @@ export function useThreeScene(
                 const modelGroup = new THREE.Group();
                 scene.add(modelGroup);
                 modelGroupRef.current = modelGroup;
+
+                // Where it stands by default the light casts no shadows. Moved, it does: from above
+                // nothing else would show the steps, whose walls are upright.
+                renderer.shadowMap.enabled = true;
+                const defaultHeight = key.position.normalize().z;
+                const updateLight = () => {
+                    const light = getPreviewLight();
+                    const direction = new THREE.Vector3(
+                        ...previewLightDirection(light)
+                    ).normalize();
+                    // A lower light is stronger, so that the tops keep their brightness.
+                    key.intensity = (KEY_LIGHT * defaultHeight) / direction.z;
+                    const bounds = cameraBoundsRef.current;
+                    if (light !== DEFAULT_PREVIEW_LIGHT && bounds) {
+                        const { maxTextureSize } = renderer.capabilities;
+                        castModelShadows(key, direction, bounds, maxTextureSize);
+                        shadeModel(modelGroup);
+                        return;
+                    }
+                    key.castShadow = false;
+                    key.target.position.set(0, 0, 0);
+                    key.target.updateMatrixWorld();
+                    key.position.copy(direction);
+                };
+                updateLight();
+                updateLightRef.current = updateLight;
+                const unsubscribeLight = subscribePreviewLight(() => {
+                    updateLight();
+                    requestRenderRef.current?.();
+                });
 
                 const material = new THREE.MeshStandardMaterial({
                     color: 0xffffff,
@@ -325,6 +370,9 @@ export function useThreeScene(
                     if (rafRef.current) cancelAnimationFrame(rafRef.current);
                     ro.disconnect();
                     themeObserver.disconnect();
+                    unsubscribeLight();
+                    updateLightRef.current = null;
+                    key.dispose();
                     discardModel(modelGroup);
                     controls.dispose();
                     material.dispose();

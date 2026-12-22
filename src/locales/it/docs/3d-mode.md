@@ -169,7 +169,7 @@ La fotocamera rimane appena fuori dal modello in entrambe le proiezioni. Lo zoom
 | **Salva un’immagine** | Scaricare la vista 3D come PNG, senza i comandi. | Nessuno. |
 | **Scarica** | Esportare lo STL o il 3MF generato. | Usa l’ultimo modello generato, non le impostazioni della barra laterale non applicate. |
 
-La modalità di visualizzazione e la scelta tra colori simulati e fisici vengono ricordate. **Colori anteprima** appare solo per un modello della pittura automatica già generato.
+La modalità di visualizzazione e la scelta tra colori simulati e fisici vengono ricordate. **Colori anteprima** appare solo per un modello della pittura automatica già generato. In **Ombreggiato** e **Trasparente**, trascina il punto sulla pallina nel menu della vista per spostare la luce. Una luce bassa mette in risalto i gradini più lievi.
 
 ## Anteprima degli strati
 

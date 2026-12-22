@@ -169,7 +169,7 @@ A câmara mantém-se junto ao modelo, mas no exterior, em ambas as projeções. 
 | **Guardar uma imagem** | Transferir a vista 3D como PNG, sem os controlos. | Nenhum. |
 | **Transferir** | Exportar STL ou 3MF gerado. | Usa o último modelo, não definições laterais por aplicar. |
 
-Modo de vista e escolha simulada/física são recordados. **Cores da pré-visualização** só aparece para um modelo automático gerado.
+Modo de vista e escolha simulada/física são recordados. **Cores da pré-visualização** só aparece para um modelo automático gerado. Em **Sombreado** e **Transparente**, arraste o ponto da pequena bola no menu de vista para mover a luz. Uma luz baixa realça os degraus pouco profundos.
 
 ## Pré-visualização de camadas
 

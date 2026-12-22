@@ -167,7 +167,7 @@ The camera stays just outside the model in both projections. Orthographic zoom i
 | **Save a picture** | Download the 3D view as a PNG, without the controls. | None. |
 | **Download**       | Export the built STL or 3MF.                                             | Uses the last built model, not unapplied sidebar settings.                        |
 
-View mode and simulated/physical choices are remembered. **Preview colors** appears only for a built Auto-paint model.
+View mode and simulated/physical choices are remembered. **Preview colors** appears only for a built Auto-paint model. In **Shaded** and **Transparent**, drag the dot on the small ball in the view menu to move the light. A low light brings out shallow steps.
 
 ## Layer preview
 

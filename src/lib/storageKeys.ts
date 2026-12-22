@@ -24,6 +24,8 @@ export const STORAGE_KEYS = {
     cameraMode: 'kromacut:3d-camera-mode',
     previewRenderMode: 'kromacut:3d-preview-mode',
     previewColorMode: 'kromacut:3d-preview-color-mode',
+    /** Where the 3D preview's light stands (`previewLight.ts`). */
+    previewLight: 'kromacut.ui.previewLight.v1',
     desktopSlicer: 'kromacut:desktop-slicer',
     autoPaintDiagnostics: 'kromacut:desktop-auto-paint-diagnostics',
     experimentalWasm: 'kromacut:experimental-wasm',
