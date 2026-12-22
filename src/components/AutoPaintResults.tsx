@@ -21,6 +21,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import type { AutoPaintResult, TransitionZone } from '../lib/autoPaint';
 import {
     summarizeAutoPaintResult,
+    swatchPixelCounts,
     type ResultColorSummary,
     type ResultNextStep,
     type ResultPredictionBasis,
@@ -58,6 +59,8 @@ interface AutoPaintResultsProps {
     autoPaintMaxHeight?: number;
     filaments: Filament[];
     imageSwatches: Array<{ hex: string; count?: number }>;
+    /** Average ΔE of the result before this one, for the same image colors. */
+    previousAverageDeltaE: number | null;
     addFilamentWithProps: (props: { color: string; td: number; name: string }) => void;
     onOpenPaletteProof: () => void;
     /**
@@ -107,6 +110,29 @@ const SECTION_IDS = {
     zones: 'autopaint-results-transition-zones',
     details: 'autopaint-results-details',
 } as const;
+
+/** How the average ΔE moved since the previous result, at the precision shown. */
+function AverageChange({ average, previous }: { average: number; previous: number }) {
+    const { t } = useTranslation('printing');
+    const difference = Number(average.toFixed(1)) - Number(previous.toFixed(1));
+    const value = fixed(previous, 1);
+    return (
+        <span
+            className={cn(
+                'inline-block text-xs font-medium',
+                difference < 0 ? 'text-primary' : 'text-muted-foreground'
+            )}
+            title={t('autoPaintTab.lowerIsBetter')}
+            data-testid="autopaint-results-average-change"
+        >
+            {difference === 0
+                ? t('autoPaintResults.averageSame')
+                : difference < 0
+                  ? t('autoPaintResults.averageDown', { value })
+                  : t('autoPaintResults.averageUp', { value })}
+        </span>
+    );
+}
 
 /** Percentage stat tile with a slim progress bar. */
 function ConfidenceStat({ label, value }: { label: string; value: number }) {
@@ -983,6 +1009,7 @@ export default function AutoPaintResults({
     autoPaintMaxHeight,
     filaments,
     imageSwatches,
+    previousAverageDeltaE,
     addFilamentWithProps,
     onOpenPaletteProof,
     predictionBasis,
@@ -991,14 +1018,10 @@ export default function AutoPaintResults({
     onOpenSectionsChange,
 }: AutoPaintResultsProps) {
     const { t } = useTranslation('printing');
-    const summary = React.useMemo(() => {
-        const pixelCounts = new Map<string, number>();
-        for (const swatch of imageSwatches) {
-            const key = swatch.hex.slice(0, 7).toLowerCase();
-            pixelCounts.set(key, (pixelCounts.get(key) ?? 0) + (swatch.count ?? 0));
-        }
-        return summarizeAutoPaintResult(result, { pixelCounts });
-    }, [result, imageSwatches]);
+    const summary = React.useMemo(
+        () => summarizeAutoPaintResult(result, { pixelCounts: swatchPixelCounts(imageSwatches) }),
+        [result, imageSwatches]
+    );
     const qualityLabel = translateMessage(confidenceLabelMessage(result.confidence));
     const qualityPercent = Math.round(result.confidence * 100);
     const knownMethodCount = Object.values(summary.methodCounts).reduce((a, b) => a + b, 0);
@@ -1065,7 +1088,17 @@ export default function AutoPaintResults({
             label: t('autoPaintResults.kpiConfidence', { label: qualityLabel }),
         },
         {
-            value: fixed(summary.error.average, 1),
+            value: (
+                <>
+                    {fixed(summary.error.average, 1)}{' '}
+                    {previousAverageDeltaE !== null && (
+                        <AverageChange
+                            average={summary.error.average}
+                            previous={previousAverageDeltaE}
+                        />
+                    )}
+                </>
+            ),
             label: t('autoPaintResults.kpiAverageDeltaE'),
         },
         {

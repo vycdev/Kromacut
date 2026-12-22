@@ -180,7 +180,7 @@ După ce colorarea automată termină calculul, panoul din dreapta afișează un
 
 | Secțiune | Ce afișează |
 | -------- | ----------- |
-| **Rezumat** | Cât de bine se potrivesc culorile și dacă sunt calibrate, plus ΔE mediu, certitudinea și înălțimea stivei. |
+| **Rezumat** | Cât de bine se potrivesc culorile și dacă sunt calibrate, plus ΔE mediu, certitudinea și înălțimea stivei. După o modificare, media arată și cum s-a schimbat. |
 | **Pasul următor** | Ce urmează: imprimă o probă de paletă pentru cele mai mari culori simulate, finalizează o probă de validare sau încearcă alt filament. **Sugerează următorul filament** se află tot aici. |
 | **Culori** | Fiecare culoare a imaginii lângă culoarea de imprimare prezisă, ΔE-ul ei, sursa predicției și ponderea ei în imagine. Cea mai slabă culoare este marcată. Sortează lista după **Suprafața cea mai mare** sau **Cea mai slabă potrivire**. |
 | **Tipic** / **Percentila 95** / **Cel mai slab** | **Tipic** este mediana ΔE după suprafața imaginii. Cel mult 5% din suprafața imaginii cu predicție iese mai rău decât **Percentila 95**. **Cel mai slab** este cea mai slabă culoare individuală. |

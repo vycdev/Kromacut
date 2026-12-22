@@ -180,7 +180,7 @@ Depois de a Pintura automática concluir o cálculo, o painel direito mostra um 
 
 | Secção | O que mostra |
 | ------ | ------------ |
-| **Resumo** | Quão bem as cores correspondem e se estão calibradas, além de ΔE médio, certeza e altura da pilha. |
+| **Resumo** | Quão bem as cores correspondem e se estão calibradas, além de ΔE médio, certeza e altura da pilha. Após uma alteração, a média indica também como variou. |
 | **Próximo passo** | O que fazer a seguir: imprimir uma Prova de paleta para as maiores cores simuladas, concluir uma prova de validação ou experimentar outro filamento. **Sugerir o próximo filamento** também está aqui. |
 | **Cores** | Cada cor da imagem ao lado da cor de impressão prevista, o seu ΔE, a origem da previsão e a sua parte da imagem. A pior cor fica assinalada. Ordene a lista por **Maior área** ou **Pior correspondência**. |
 | **Típico** / **Percentil 95** / **Pior** | **Típico** é a mediana do ΔE por área da imagem. No máximo, 5% da área da imagem com previsão está pior do que o **Percentil 95**. **Pior** é a pior cor individual. |

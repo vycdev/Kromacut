@@ -119,6 +119,18 @@ export interface SummarizeOptions {
 
 const hexKey = (hex: string) => hex.slice(0, 7).toLowerCase();
 
+/** Pixels per image color, for `SummarizeOptions.pixelCounts`. */
+export function swatchPixelCounts(
+    swatches: ReadonlyArray<{ hex: string; count?: number }>
+): Map<string, number> {
+    const counts = new Map<string, number>();
+    for (const swatch of swatches) {
+        const key = hexKey(swatch.hex);
+        counts.set(key, (counts.get(key) ?? 0) + (swatch.count ?? 0));
+    }
+    return counts;
+}
+
 export function summarizeAutoPaintResult(
     result: Pick<AutoPaintResult, 'confidence' | 'confidenceFactors' | 'finalStack'>,
     { pixelCounts }: SummarizeOptions = {}

@@ -19,6 +19,7 @@ import { useBuildSettings } from '../hooks/useBuildSettings';
 import { useProfileManager } from '../hooks/useProfileManager';
 import { useColorSlicing } from '../hooks/useColorSlicing';
 import { useSwapPlan } from '../hooks/useSwapPlan';
+import { usePreviousAverageDeltaE } from '../hooks/useResultTrend';
 import { useAutoPaintWorker } from '../hooks/useAutoPaintWorker';
 import { usePrintableFeatureSimulation } from '../hooks/usePrintableFeatureSimulation';
 import { useMultiHeadWorker } from '../hooks/useMultiHeadWorker';
@@ -330,6 +331,7 @@ export default function ThreeDControls({
         baseFilamentId: effectiveBaseId,
         appearance: profileManager.appearance,
     });
+    const previousAverageDeltaE = usePreviousAverageDeltaE(autoPaintResult, printableSwatches);
     const isAutoPaintComputing = isPrintableFeatureComputing || isOptimizerComputing;
     const autoPaintProgress = isPrintableFeatureComputing ? 0 : optimizerProgress;
     const autoPaintError = printableFeatureError ?? optimizerError;
@@ -868,6 +870,7 @@ export default function ThreeDControls({
                           autoPaintMaxHeight={autoPaintMaxHeight}
                           filaments={filaments}
                           imageSwatches={printableSwatches}
+                          previousAverageDeltaE={previousAverageDeltaE}
                           addFilamentWithProps={addFilamentWithProps}
                           onOpenPaletteProof={openPaletteProof}
                           predictionBasis={predictionBasis}
