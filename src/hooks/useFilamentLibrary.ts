@@ -142,7 +142,7 @@ export function useFilamentLibrary({
     // filaments need entries, so none is taken for a new filament. Mounting follows each opening.
     useEffect(() => {
         const stored = loadAutoPaintPersisted()?.filaments ?? [];
-        const next = withFilaments(libraryRef.current, [stored]);
+        const next = withFilaments(libraryRef.current, [stored], false);
         if (next === libraryRef.current) return;
         setLibrary(next);
         saveFilamentLibrary(next);
