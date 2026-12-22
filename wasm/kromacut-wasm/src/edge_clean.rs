@@ -77,7 +77,10 @@ pub struct EdgeCleanRun {
     /// pixel instead, and NONE for the others.
     pub indices: Vec<u16>,
     filled: usize,
-    lookup: Vec<u32>,
+    /// Where each red and green pair's 256 blues start in `lookup`, in rows, or NONE.
+    lookup_rows: Vec<u16>,
+    /// The palette index of each color, or NONE.
+    lookup: Vec<u16>,
     last: (u32, u16),
     cells: Vec<u16>,
     decided: Vec<u32>,
@@ -93,9 +96,6 @@ pub struct EdgeCleanRun {
     pub used: Vec<bool>,
 }
 
-/// Slots of the color table: at most `MAX_COLORS` + 1 colors ever go in.
-const LOOKUP_BITS: u32 = 11;
-
 impl EdgeCleanRun {
     pub fn new(width: usize, height: usize, hypot: Hypot) -> Self {
         Self {
@@ -106,7 +106,8 @@ impl EdgeCleanRun {
             counts: Vec::new(),
             indices: vec![NONE; width * height],
             filled: 0,
-            lookup: vec![0; 1 << LOOKUP_BITS],
+            lookup_rows: vec![NONE; 1 << 16],
+            lookup: Vec::new(),
             last: (u32::MAX, NONE),
             cells: Vec::new(),
             decided: Vec::new(),
@@ -142,26 +143,23 @@ impl EdgeCleanRun {
             }
             let key = u32::from(r) << 16 | u32::from(g) << 8 | u32::from(b);
             if key != self.last.0 {
-                // A slot holds the color's palette index plus one. The table is mostly empty, so
-                // probing ends however the colors hash.
-                let mask = (1usize << LOOKUP_BITS) - 1;
-                let mut at = (key.wrapping_mul(0x9e37_79b1) >> (32 - LOOKUP_BITS)) as usize;
-                let index = loop {
-                    match self.lookup[at] {
-                        0 => {
-                            if self.palette.len() == MAX_COLORS {
-                                return false;
-                            }
-                            self.palette.push(key);
-                            self.counts.push(0);
-                            self.lookup[at] = self.palette.len() as u32;
-                            break self.palette.len() - 1;
-                        }
-                        held if self.palette[held as usize - 1] == key => break held as usize - 1,
-                        _ => at = (at + 1) & mask,
+                // Two steps, by red and green and then by blue, so no palette makes this slow.
+                let row = &mut self.lookup_rows[(key >> 8) as usize];
+                if *row == NONE {
+                    *row = (self.lookup.len() / 256) as u16;
+                    self.lookup.resize(self.lookup.len() + 256, NONE);
+                }
+                let slot = &mut self.lookup[usize::from(*row) * 256 + usize::from(b)];
+                if *slot == NONE {
+                    if self.palette.len() == MAX_COLORS {
+                        return false;
                     }
-                };
-                self.last = (key, index as u16);
+                    *slot = self.palette.len() as u16;
+                    self.palette.push(key);
+                    self.counts.push(0);
+                }
+                let index = *slot;
+                self.last = (key, index);
             }
             *slot = self.last.1;
             self.counts[self.last.1 as usize] += 1;

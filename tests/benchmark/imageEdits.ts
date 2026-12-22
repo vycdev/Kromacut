@@ -118,7 +118,7 @@ const images: { name: string; build: () => Uint8ClampedArray | Promise<Uint8Clam
     { name: 'noise, 256 greys', build: () => paint(() => grey(Math.floor(random() * 256))) },
     { name: 'noise, half clear', build: () => paint(() => (random() < 0.5 ? RED : CLEAR)) },
     {
-        // Tiny hollow shapes: Round edges fills pixels here that have no shape color nearby.
+        // Tiny hollow shapes: at 10 px, Round edges fills pixels here with no shape color nearby.
         name: 'rings',
         build: () =>
             paint((x, y) => {
@@ -128,6 +128,16 @@ const images: { name: string; build: () => Uint8ClampedArray | Promise<Uint8Clam
             }),
     },
     { name: 'stripes', build: () => paint((x) => (x % 14 < 7 ? RED : CLEAR)) },
+    {
+        // Colors one apart in a simple multiplicative hash, which would share a table's slots.
+        name: 'colliding colors',
+        build: () =>
+            paint((x, y) => {
+                const p = y * width + x;
+                const key = 10946 * (p < 256 ? p : p % 2 ? 186 : 252);
+                return [key >> 16, (key >> 8) & 255, key & 255, 255];
+            }),
+    },
     {
         // Blocks of every color with a noisy pixel between them: many different cross-sections.
         name: 'blocks, 256 colors',
@@ -188,7 +198,7 @@ const edits: { name: string; js: Edit; wasm?: Edit }[] = [
                 omitAtRiskPixels: true,
             }),
     },
-    { name: 'round edges, 4 px', js: (d) => roundEdges(d, width, height, { radius: 4 }) },
+    { name: 'round edges, 10 px', js: (d) => roundEdges(d, width, height, { radius: 10 }) },
     { name: 'round edges, 32 px', js: (d) => roundEdges(d, width, height, { radius: 32 }) },
     {
         name: 'border, 8 px',
