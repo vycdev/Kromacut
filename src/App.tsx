@@ -1517,7 +1517,10 @@ function App(): React.ReactElement | null {
                                                 }}
                                                 algorithm={algorithm}
                                                 setAlgorithm={setAlgorithm}
-                                                onApply={() => applyQuantize(canvasPreviewRef)}
+                                                onApply={(chosen) =>
+                                                    applyQuantize(canvasPreviewRef, chosen)
+                                                }
+                                                compareImage={imageCanvas}
                                                 disabled={imageToolDisabled}
                                                 applying={isQuantizing}
                                                 checkedPaletteColors={checkedPaletteColors}

@@ -46,6 +46,8 @@ Estes métodos agrupam cores. Nenhum acrescenta pontilhamento espacial nem garan
 
 Não há algoritmo universalmente melhor. Examine o motivo, letras pequenas e detalhes importantes ao tamanho físico pretendido.
 
+O botão **Comparar algoritmos**, ao lado da lista, mostra lado a lado a sua imagem reduzida por cada um. Escolha um e prima **Aplicar** para o usar. As pré-visualizações usam uma cópia mais pequena da imagem, por isso as cores podem diferir ligeiramente do resultado final.
+
 ## Paletas fixas e de fornecedores
 
 Uma paleta fixa só oferece as cores escolhidas. Após a eventual primeira redução, cada píxel não transparente vai para a cor disponível mais próxima no espaço Lab. É correspondência de cores da imagem, não simulação ótica de filamento.

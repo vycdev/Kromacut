@@ -46,6 +46,8 @@ These methods group colors. None adds a spatial dither pattern or guarantees tha
 
 There is no universally best algorithm. Inspect the subject, small lettering, and important accents at the intended physical size.
 
+The button next to the list, **Compare algorithms**, shows your image reduced by each of them side by side. Pick one and choose **Apply** to use it. The previews use a smaller copy of the image, so the colors can differ slightly from the final result.
+
 ## Fixed and supplier palettes
 
 A fixed palette offers only its chosen colors. After any first-stage reduction, each nontransparent pixel maps to the nearest available color in Lab color space. This is image-color matching, not filament optical simulation.

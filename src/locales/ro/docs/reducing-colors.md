@@ -46,6 +46,8 @@ Aceste metode grupează culori. Niciuna nu adaugă un model spațial de ditherin
 
 Nu există un algoritm universal optim. Inspectează subiectul, literele mici și accentele importante la dimensiunea fizică dorită.
 
+Butonul **Compară algoritmii**, de lângă listă, arată alăturat imaginea ta redusă cu fiecare dintre ei. Alege unul și apasă **Aplică** pentru a-l folosi. Previzualizările folosesc o copie mai mică a imaginii, așa că nuanțele pot diferi puțin de rezultatul final.
+
 ## Palete fixe și de furnizor
 
 O paletă fixă oferă numai culorile sale selectate. După orice reducere din prima etapă, fiecare pixel netransparent este mapat la cea mai apropiată culoare disponibilă în spațiul de culoare Lab. Este potrivirea culorilor imaginii, nu simularea optică a filamentelor.
