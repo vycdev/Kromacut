@@ -184,7 +184,7 @@ export function useProjectWorkspace({
         const started = projectCount.current;
         const replaced = () => projectCount.current !== started;
         // One save at a time: a second one goes back to the file the first one makes.
-        if (running.current) {
+        while (running.current) {
             await running.current.catch(() => undefined);
             if (replaced()) return null;
         }
@@ -227,7 +227,9 @@ export function useProjectWorkspace({
                 canvas = createImageCanvas(decoded.image);
                 commit(state, decoded.url, canvas, decoded.sourceFile, history);
                 projectCount.current++;
-                const projectName = own ? openedProjectName(own.entry, state.name) : state.name;
+                const projectName = own
+                    ? openedProjectName(own.entry, state.name, untitled)
+                    : state.name;
                 ownFile.current = own && {
                     folder: own.folder,
                     file: { entry: own.entry, projectName },
