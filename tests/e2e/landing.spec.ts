@@ -591,6 +591,18 @@ test.describe('landing page smoke @smoke', () => {
         });
     }
 
+    test('the header language switch changes the page and the footer switch', async ({ page }) => {
+        await page.setViewportSize({ width: 1024, height: 800 });
+        await page.goto('/?landing=1');
+        const switcher = page.getByTestId('landing-community-links').getByRole('combobox', { name: 'Language' });
+        await switcher.click();
+        await page.getByRole('option', { name: 'Français', exact: true }).click();
+        await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+        await expect(page.getByTestId('app-language')).toHaveText('Français');
+        // The longest header names stay on one line at the narrowest full header.
+        expect((await page.locator('header').first().boundingBox())!.height).toBeLessThan(90);
+    });
+
     test('landing theme picker persists light mode', async ({ page }) => {
         await page.goto('/');
         await page.evaluate(() => localStorage.clear());
