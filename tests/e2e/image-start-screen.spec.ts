@@ -88,12 +88,14 @@ test('@smoke canvas arrows reveal hidden tools and disappear when they fit', asy
     await expect(right).toBeHidden();
     await expect(remove).toBeInViewport({ ratio: 1 });
 
-    // At 320 px Crop is partly clipped at the left edge when scrolled to the end.
+    // At 320 px Crop is clipped at the left edge when scrolled to the end.
     await page.setViewportSize({ width: 320, height: 768 });
     await page.getByTestId('preview-toolbar').evaluate((bar) => {
         bar.scrollTo({ left: bar.scrollWidth, behavior: 'instant' });
     });
     await page.getByRole('button', { name: 'Border', exact: true }).focus();
+    // Past Rotate and flip.
+    await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Shift+Tab');
     const crop = page.getByRole('button', { name: 'Crop', exact: true });
     await expect(crop).toBeFocused();
