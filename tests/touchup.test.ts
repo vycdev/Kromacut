@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+    brushOutlinePath,
     brushSpans,
     clipBrushSpans,
     floodFill,
@@ -74,6 +75,25 @@ test('brush size 4 is a hard-edged disc with cut corners', () => {
         spans.find((span) => span.dy === 0),
         { dy: 0, dx0: -1, dx1: 2 }
     );
+});
+
+test('the brush outline goes around exactly the pixels a stamp paints', () => {
+    for (const size of [1, 2, 3, 4, 9, 64]) {
+        // Shoelace area of the axis-aligned path.
+        let [x, y, area] = [0, 0, 0];
+        for (const [, command, a, b] of brushOutlinePath(size).matchAll(
+            /([MHV])(\d+)(?: (\d+))?/g
+        )) {
+            if (command === 'M') [x, y] = [Number(a), Number(b)];
+            else if (command === 'H') x = Number(a);
+            else {
+                area += x * (Number(a) - y);
+                y = Number(a);
+            }
+        }
+        const pixels = brushSpans(size).reduce((sum, s) => sum + s.dx1 - s.dx0 + 1, 0);
+        assert.equal(area, pixels, `size ${size}`);
+    }
 });
 
 test('odd brush sizes are symmetric around the cursor pixel', () => {
