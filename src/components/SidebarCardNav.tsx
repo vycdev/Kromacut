@@ -68,7 +68,8 @@ function cardInView(scroller: HTMLElement, ids: readonly string[]): string {
     let current = ids[0];
     for (const id of ids) {
         const card = findCard(scroller, id);
-        if (card && card.getBoundingClientRect().top <= line) current = id;
+        // Phones hide the cards until there is an image.
+        if (card?.offsetHeight && card.getBoundingClientRect().top <= line) current = id;
     }
     return current;
 }
@@ -108,7 +109,8 @@ export const SidebarCardNav: React.FC<{
             scroller.removeEventListener('scroll', update);
             for (const type of hand) scroller.removeEventListener(type, byHand);
         };
-    }, [cards, scrollerRef]);
+        // The first image shows the cards, without a scroll.
+    }, [cards, disabled, scrollerRef]);
 
     const jumpTo = (id: string) => {
         const scroller = scrollerRef.current;
