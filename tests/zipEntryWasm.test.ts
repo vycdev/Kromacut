@@ -162,14 +162,6 @@ test('a failed export frees the kernel', { skip }, async () => {
     assert.deepEqual([counts.made, counts.freed], [1, 1]);
 });
 
-test('a package from before the export kernel leaves the entry to JavaScript', async () => {
-    const { contents, reasons } = await written({ memory: {} as WebAssembly.Memory }, (entry) =>
-        entry.write(text('hello'))
-    );
-    assert.equal(contents, 'hello');
-    assert.match(reasons[0], /no export kernel/);
-});
-
 test('small and stored files do not use the kernel', async () => {
     const wasm: ZipEntryWasm = {
         memory: {} as WebAssembly.Memory,

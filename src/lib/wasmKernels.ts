@@ -67,7 +67,7 @@ export function loadWasmKernels(): Promise<WasmKernels | null> {
 /**
  * Stops handing out the kernels in this context: later loads reject with `reason`. After a kernel
  * traps, its instance may be left half-updated, so everything from then on runs in JavaScript. The
- * main thread uses this; a dedither worker is discarded after each job instead.
+ * main thread and the mesh worker use this; a dedither worker is discarded after each job instead.
  */
 export function retireWasmKernels(reason: string) {
     const retired = Promise.reject<WasmKernels | null>(
