@@ -78,6 +78,8 @@ interface PreviewActionsProps {
     pickFileButtonRef?: React.Ref<HTMLButtonElement>;
     /** Saves the 3D view as a PNG, without the controls. */
     onSavePicture?: () => Promise<void>;
+    /** There is no finished model to take a picture of. */
+    pictureDisabled?: boolean;
     /** Results cover the model, so its view buttons are left out. */
     resultsShown?: boolean;
     /** The built model is a Flat Paint slab or a multi-head build, so STL can't represent it. */
@@ -428,6 +430,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     downloadMenuButtonRef,
     pickFileButtonRef,
     onSavePicture,
+    pictureDisabled = false,
     resultsShown = false,
     stlUnavailable = false,
     modelExportDisabled = false,
@@ -722,7 +725,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                         size="icon"
                         title={t('previewActions.savePicture')}
                         aria-label={t('previewActions.savePicture')}
-                        disabled={modelExportDisabled}
+                        disabled={pictureDisabled}
                         onClick={() => void onSavePicture()}
                         data-testid="save-3d-picture"
                         className={TOOL_BTN}

@@ -533,7 +533,8 @@ function App(): React.ReactElement | null {
         if (resultsOpenedFor !== null) setResultsOpenedFor(null);
     } else if (autoPaintPaneStatus.available && resultsOpenedFor !== resultsKey) {
         setResultsOpenedFor(resultsKey);
-        if (!phone) setPreviewView('results');
+        // Not on phones, where full-height Results would hide the settings.
+        setPreviewView(phone ? 'model' : 'results');
     }
     const [lastBuildSignal, setLastBuildSignal] = useState(threeDBuildSignal);
     if (threeDBuildSignal !== lastBuildSignal) {
@@ -1088,6 +1089,7 @@ function App(): React.ReactElement | null {
             downloadMenuButtonRef={downloadMenuButtonRef}
             pickFileButtonRef={pickFileButtonRef}
             onSavePicture={onSavePicture}
+            pictureDisabled={!modelReady || threeDBuildBusy}
             resultsShown={resultsShown}
             stlUnavailable={builtModelStlUnavailable}
             modelExportDisabled={!builtModelValid || threeDBuildBusy}

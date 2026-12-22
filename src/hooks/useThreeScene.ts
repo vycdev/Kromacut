@@ -64,7 +64,7 @@ export function useThreeScene(
     /** The 3D view as it is on screen, without the controls over it. */
     const capturePicture = useCallback((): HTMLCanvasElement | null => {
         const renderer = rendererRef.current;
-        if (!renderer) return null;
+        if (!renderer || renderer.getContext().isContextLost()) return null;
         const picture = document.createElement('canvas');
         picture.width = renderer.domElement.width;
         picture.height = renderer.domElement.height;
