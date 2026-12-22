@@ -107,7 +107,7 @@ export const StylePresets: React.FC<StylePresetsProps> = ({
         <div
             role="group"
             aria-label={t('adjustmentsPanel.group.style')}
-            className="col-span-3 grid grid-cols-3 gap-2 p-0.5"
+            className="col-span-3 grid grid-cols-3 items-start gap-2 p-0.5"
         >
             {looks.map(({ id, values }) => {
                 const pressed = id === active;
