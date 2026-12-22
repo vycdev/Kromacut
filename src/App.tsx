@@ -54,7 +54,13 @@ import { useMediaQuery } from './hooks/useMediaQuery';
 import { useProjectWorkspace } from './hooks/useProjectWorkspace';
 import { useProjectHistory, type HistoryNotice } from './hooks/useProjectHistory';
 import { useUnsavedProject } from './hooks/useUnsavedProject';
-import { recordHistoryOp, type HistoryOp } from './lib/historySteps';
+import {
+    historyStepFor,
+    isPendingStep,
+    pendingStep,
+    recordHistoryOp,
+    type HistoryOp,
+} from './lib/historySteps';
 import { fitsProjectImage } from './lib/projectFile';
 import { UnsavedProjectDialog } from './components/UnsavedProjectDialog';
 import { savePrintSettingsToStorage, type PrintSettings } from './lib/printSettingsStorage';
@@ -67,6 +73,11 @@ import {
     useImageEditingActions,
 } from './hooks/useImageEditingActions';
 import { useImageHistoryShortcuts } from './hooks/useImageHistoryShortcuts';
+import { useCanvasShortcuts } from './hooks/useCanvasShortcuts';
+import { historyStepName, historyTimeline, type HistoryStepName } from './lib/historyTimeline';
+import { pixelGridPreference } from './lib/pixelGridPreference';
+import { BRUSH_SIZE, TEXT_SIZE } from './lib/touchup';
+import type { CropShape } from './lib/cropBox';
 import { useImageCanvas } from './hooks/useImageCanvas';
 import { useImageSessionRecovery } from './hooks/useImageSessionRecovery';
 import { useImageImport, type ImageImportError } from './hooks/useImageImport';
@@ -330,8 +341,24 @@ function App(): React.ReactElement | null {
     // The start screen takes focus on first load and after Remove image.
     const [focusStartScreen, setFocusStartScreen] = useState(true);
     const exportOverlayRef = useRef<HTMLDivElement | null>(null);
-    const [showCheckerboard, setShowCheckerboard] = useState<boolean>(false);
+    // The checker pattern shows by itself when the image has transparent parts. Turning it on or
+    // off holds until another image starts.
+    const [checkerboardChoice, setCheckerboardChoice] = useState<boolean | null>(null);
+    const [hasTransparency, setHasTransparency] = useState(false);
+    useEffect(() => {
+        // Between edits the colors are counted again; the last answer holds until then.
+        if (swatchesLoading || swatches.length === 0) return;
+        setHasTransparency(swatches.some((swatch) => swatch.a < 255));
+    }, [swatches, swatchesLoading]);
+    const showCheckerboard = checkerboardChoice ?? hasTransparency;
+    const resetCheckerboard = () => {
+        setCheckerboardChoice(null);
+        setHasTransparency(false);
+    };
+    const [pixelGrid, setPixelGrid] = useState(pixelGridPreference.get);
+    useEffect(() => pixelGridPreference.subscribe(setPixelGrid), []);
     const [isCropMode, setIsCropMode] = useState(false);
+    const [cropShape, setCropShape] = useState<CropShape>('free');
     const [hasValidCropSelection, setHasValidCropSelection] = useState(false);
     // 2D touch-up tools are session-only; image changes still use shared history.
     const [touchUpTool, setTouchUpTool] = useState<TouchUpTool | null>(null);
@@ -638,6 +665,7 @@ function App(): React.ReactElement | null {
         setImage,
         startImage: (url) => {
             replaceWorkspaceImage(url);
+            resetCheckerboard();
             // A notice about the previous project's undo steps no longer applies.
             projectHistory.dismissNotice();
             unsavedProject.markReplaced(url, 0, 0);
@@ -713,6 +741,11 @@ function App(): React.ReactElement | null {
     // The pixel size a 3D build would use now. The settings store holds the opened project's or
     // the saved print settings before the 3D controls first mount.
     const getPrintPixelSizeMm = () => buildSettings.pixelSize;
+    // Transparent margins are not printed, so the size covers the visible area, as in 3D.
+    const printSizeMm = imageDimensions && {
+        width: imageDimensions.opaqueWidth * buildSettings.pixelSize,
+        height: imageDimensions.opaqueHeight * buildSettings.pixelSize,
+    };
     // Apply renders in the background; image edits wait until it lands.
     const imageEditBusy = processingActive || swatchRemapping || imageActions.bakingAdjustments;
     // A fully transparent image has nothing to build; say so instead of a silent empty model.
@@ -784,13 +817,15 @@ function App(): React.ReactElement | null {
                     createBuildSettings(settings.working3D, settings.print)
                 );
                 resetBuild();
-                prepareImageCanvas(src, canvas, file);
+                // Without the placeholder file name, which would show in the history list.
+                prepareImageCanvas(src, canvas, new Blob([file], { type: file.type }));
                 invalidate();
             } catch (error) {
                 steps.discard();
                 throw error;
             }
             replaceWorkspaceImage(src, steps.past, steps.future);
+            resetCheckerboard();
             steps.commit();
             unsavedProject.markReplaced(src, steps.past.length, steps.future.length);
         },
@@ -858,6 +893,64 @@ function App(): React.ReactElement | null {
         disabled: mode !== '2d' || docsOpen || isCropMode || imageEditBusy,
         beginEdit: imageActions.beginEdit,
     });
+
+    const enterCrop = () => {
+        if (!imageSrc || !imageActions.beginEdit()) return;
+        setTouchUpTool(null);
+        setShapeEdgeTool(null);
+        setCropShape('free');
+        setIsCropMode(true);
+    };
+    useCanvasShortcuts({
+        enabled: mode === '2d' && !docsOpen && !!imageSrc,
+        toolsEnabled: !isCropMode && !imageEditBusy,
+        onTool: (tool) => {
+            if (tool === 'crop') enterCrop();
+            else if (tool !== touchUpTool) handleTouchUpToolChange(tool);
+        },
+        onFit: () => canvasPreviewRef.current?.fitView(),
+        onSizeStep: (step) => {
+            const clampTo =
+                ({ min, max }: { min: number; max: number }) =>
+                (size: number) =>
+                    Math.min(max, Math.max(min, size + step));
+            if (touchUpTool === 'brush' || touchUpTool === 'eraser')
+                setTouchUpBrushSize(clampTo(BRUSH_SIZE));
+            else if (touchUpTool === 'text') setTouchUpTextSize(clampTo(TEXT_SIZE));
+        },
+    });
+
+    // The history list and the names Undo and Redo show.
+    const openedAs = (src: string): HistoryStepName => {
+        if (src === sampleImage) return { kind: 'sample' };
+        const file = importedFileFor(src);
+        if (!file) return { kind: 'start' };
+        return file instanceof File && file.name
+            ? { kind: 'opened', values: { name: file.name } }
+            : { kind: 'openedImage' };
+    };
+    const historyRows = () => historyTimeline({ past, current: imageSrc, future, openedAs });
+    /** The edit between two neighboring images, when it is known. */
+    const editName = (src: string | null | undefined, previous: string | null | undefined) => {
+        if (!src || !previous) return undefined;
+        const { kind } = historyStepName(src, previous);
+        return kind === 'edit' ? undefined : t(`workspace:history.action.${kind}`);
+    };
+    // The image history starts from, for the compare button. Only the preview reads it.
+    const originalSrc = past[0];
+    const originalImage = useMemo(() => {
+        if (!originalSrc || isPendingStep(originalSrc) || !imageSrc) return null;
+        const sequence = [...past, imageSrc];
+        return {
+            src: originalSrc,
+            file: importedFileFor(originalSrc),
+            steps: sequence
+                .slice(1)
+                .map(
+                    (src, index) => pendingStep(src)?.step ?? historyStepFor(src, sequence[index])
+                ),
+        };
+    }, [originalSrc, past, imageSrc, importedFileFor]);
 
     const historyNoticeMessage = (notice: HistoryNotice) => {
         if (notice.kind === 'unreadable')
@@ -1047,15 +1140,19 @@ function App(): React.ReactElement | null {
             onRedo={() => {
                 if (imageActions.beginEdit()) redo();
             }}
-            onEnterCrop={() => {
-                if (!imageSrc || !imageActions.beginEdit()) return;
-                setTouchUpTool(null);
-                setShapeEdgeTool(null);
-                setIsCropMode(true);
+            undoName={editName(imageSrc, past.at(-1))}
+            redoName={editName(future.at(-1), imageSrc)}
+            historyRows={historyRows}
+            onHistoryJump={(offset) => {
+                if (imageActions.beginEdit()) void projectHistory.jump(offset);
             }}
+            onEnterCrop={enterCrop}
+            cropShape={cropShape}
+            onCropShapeChange={setCropShape}
+            showCheckerboard={showCheckerboard}
             onSaveCrop={imageActions.saveCrop}
             onCancelCrop={imageActions.cancelCrop}
-            onToggleCheckerboard={() => setShowCheckerboard((s) => !s)}
+            onToggleCheckerboard={() => setCheckerboardChoice(!showCheckerboard)}
             onPickFile={() => inputRef.current?.click()}
             pickFileDisabled={imageEditBusy}
             onClear={() => {
@@ -1429,6 +1526,11 @@ function App(): React.ReactElement | null {
                                             showCheckerboard={showCheckerboard}
                                             adjustments={adjustments}
                                             onCropSelectionChange={setHasValidCropSelection}
+                                            cropShape={cropShape}
+                                            original={originalImage}
+                                            printSizeMm={printSizeMm}
+                                            pixelGrid={pixelGrid}
+                                            onPixelGridChange={pixelGridPreference.save}
                                             touchUpTool={touchUpTool}
                                             touchUpDisabled={processingActive || swatchRemapping}
                                             touchUpPaused={imageActions.bakingAdjustments}

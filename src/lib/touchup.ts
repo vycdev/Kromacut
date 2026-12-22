@@ -7,6 +7,10 @@
 
 import { formatHexRgb, parseHexRgb } from './colorSpace.ts';
 
+/** Tool sizes in image pixels. */
+export const BRUSH_SIZE = { min: 1, max: 64 } as const;
+export const TEXT_SIZE = { min: 6, max: 128 } as const;
+
 /** A canvas-free view of RGBA pixel data (structurally matches ImageData). */
 export interface PixelSurface {
     data: Uint8ClampedArray;

@@ -43,6 +43,8 @@ export const STORAGE_KEYS = {
     resizeMode: 'kromacut.ui.resizeMode.v1',
     borderTool: 'kromacut.ui.borderTool.v1',
     roundEdgesTool: 'kromacut.ui.roundEdgesTool.v1',
+    /** Whether the 2D view draws lines between pixels when zoomed in. */
+    pixelGrid: 'kromacut.ui.pixelGrid.v1',
     /** Whether the 2D image shows beside the 3D model. */
     modelImage: 'kromacut.ui.modelImage.v1',
     theme: 'theme',

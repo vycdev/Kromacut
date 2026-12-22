@@ -14,8 +14,10 @@ import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 import {
     recordHistoryOp,
     recordTextTouchUp,
+    recordTouchUpTool,
     type HistoryOp,
     type TextTouchUp,
+    type TouchUpEditTool,
 } from '../lib/historySteps';
 import { resampleImage, type ResizeMode } from '../lib/resample';
 import { NARROW_MERGE_TOO_LARGE } from '../lib/narrowRegionMerge';
@@ -283,7 +285,7 @@ export function useImageEditingActions({
     };
     // CanvasPreview already binds asynchronous strokes to their source and tool session.
     const touchUpGeneration = operation.current.generation;
-    const commitTouchUp = (blob: Blob, text?: TextTouchUp) => {
+    const commitTouchUp = (blob: Blob, tool: TouchUpEditTool, text?: TextTouchUp) => {
         if (
             processingActive ||
             operation.current.busy ||
@@ -291,6 +293,7 @@ export function useImageEditingActions({
         )
             return;
         const url = commit(blob);
+        recordTouchUpTool(url, tool);
         if (text) recordTextTouchUp(url, text);
         return url;
     };

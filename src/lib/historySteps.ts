@@ -12,6 +12,7 @@ import { ROUND_EDGES_MAX_RADIUS, ROUND_EDGES_MIN_RADIUS } from './roundEdges.ts'
 import { sha256 } from './sha256.ts';
 import { BORDER_WIDTH_MAX, BORDER_WIDTH_MIN } from './shapeBorder.ts';
 import { SLIDER_DEFS } from './sliderDefs.ts';
+import type { TouchUpTool } from '../types/index.ts';
 
 export type Rgb = readonly [number, number, number];
 export type Rgba = readonly [number, number, number, number];
@@ -87,6 +88,9 @@ export interface TextTouchUp {
     x: number;
     y: number;
 }
+
+/** The touch-up tools that change pixels. */
+export type TouchUpEditTool = Exclude<TouchUpTool, 'picker'>;
 
 /** A recorded step: an operation, or the changed pixels pasted at (x, y). */
 export type StepDescriptor =
@@ -343,6 +347,8 @@ interface RecordedStep {
 const recorded = new Map<string, RecordedStep>();
 const checksums = new Map<string, string>();
 const textTouchUps = new Map<string, TextTouchUp>();
+/** The tool behind each touch-up of this session; projects don't store it. */
+const touchUpTools = new Map<string, TouchUpEditTool>();
 
 /** Records the text a touch-up placed in the history image `url`. */
 export function recordTextTouchUp(url: string, text: TextTouchUp): void {
@@ -351,6 +357,15 @@ export function recordTextTouchUp(url: string, text: TextTouchUp): void {
 
 export function textTouchUpFor(url: string): TextTouchUp | undefined {
     return textTouchUps.get(url);
+}
+
+/** Records the tool that made the history image `url`, to name its step. */
+export function recordTouchUpTool(url: string, tool: TouchUpEditTool): void {
+    touchUpTools.set(url, tool);
+}
+
+export function touchUpToolFor(url: string): TouchUpEditTool | undefined {
+    return touchUpTools.get(url);
 }
 
 /** Records how the history image `url` was made from the image `from`. */
@@ -411,6 +426,7 @@ export function pruneHistorySteps(retained: ReadonlySet<string>): void {
     for (const url of recorded.keys()) if (!retained.has(url)) recorded.delete(url);
     for (const url of checksums.keys()) if (!retained.has(url)) checksums.delete(url);
     for (const url of textTouchUps.keys()) if (!retained.has(url)) textTouchUps.delete(url);
+    for (const url of touchUpTools.keys()) if (!retained.has(url)) touchUpTools.delete(url);
     for (const id of pending.keys()) if (!retained.has(id)) pending.delete(id);
 }
 

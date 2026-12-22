@@ -296,10 +296,9 @@ export function useBorderTool({
                       canvas: shown.canvas,
                       offsetX: shown.offsetX,
                       offsetY: shown.offsetY,
-                      caption: t('borderTool.previewCaption'),
                   }
                 : null,
-        [active, shown, t]
+        [active, shown]
     );
 
     return {

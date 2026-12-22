@@ -13,7 +13,7 @@ Ce guide présente un projet courant, du chargement de l’image à l’export.
 
 Sans image chargée, l’aperçu 2D affiche une zone de dépôt. Faites-y glisser une image ou cliquez sur **Choisir une image**. Pour explorer d’abord, cliquez sur **Essayer un exemple** afin de charger le logo de Kromacut. Par la suite, le bouton **Choisir un fichier** de la barre d’outils de l’aperçu démarre un nouveau projet avec une autre image. Si l’image actuelle ou son historique d’annulation contient des modifications non enregistrées, Kromacut demande d’abord s’il faut choisir **Enregistrer le projet…**, **Ne pas enregistrer** ou **Annuler**.
 
-Après le chargement, utilisez la molette pour zoomer et faites glisser l’aperçu pour le déplacer. Si l’image contient de la transparence, le bouton de damier permet de mieux distinguer les zones transparentes.
+Après le chargement, utilisez la molette pour zoomer et faites glisser l’aperçu pour le déplacer. Si l’image contient de la transparence, un damier s’affiche derrière. Le bouton de damier l’active ou le masque.
 
 ## Régler l’image
 

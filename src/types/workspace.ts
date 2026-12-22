@@ -22,6 +22,8 @@ import type {
 
 export interface CanvasPreviewHandle {
     redraw: () => void;
+    /** Shows the whole image again. */
+    fitView: () => void;
     // promise-based helpers so callers can await the next draw cycle
     redrawAsync?: () => Promise<void>;
     waitForNextDraw?: () => Promise<void>;

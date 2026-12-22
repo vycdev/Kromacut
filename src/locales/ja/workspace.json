@@ -235,11 +235,18 @@
         "dragToChangeTheWrapWidth": "ドラッグして折り返し幅を変更",
         "resizeTextBox": "テキストボックスのサイズ変更",
         "imageDimensions": "{{width}} × {{height}} px",
-        "imageAndCropDimensions": "{{width}} × {{height}} px · 切り抜き：{{cropWidth}} × {{cropHeight}} px",
         "zoom": "ズーム",
         "zoomIn": "拡大",
         "zoomOut": "縮小",
-        "fit": "画像を画面に合わせる"
+        "fit": "画像を画面に合わせる",
+        "printSize": "{{width}} × {{height}} mm",
+        "holdForOriginal": "押している間、元画像を表示",
+        "original": "元画像",
+        "showingOriginal": "元画像を表示中",
+        "zoomLevel": "ズーム倍率",
+        "fitShort": "合わせる",
+        "pixelGrid": "ピクセルグリッド",
+        "pixelGridHint": "800% 以上で表示"
     },
     "previewActions": {
         "scrollToolsLeft": "ツールを左にスクロール",
@@ -269,7 +276,7 @@
         "redo": "やり直す",
         "crop": "切り抜き",
         "roundEdges": "角を丸める",
-        "saveCrop": "切り抜きを保存",
+        "saveCrop": "切り抜きを適用",
         "cancelCrop": "切り抜きをキャンセル",
         "downloadImage": "画像をダウンロード",
         "download3dModel": "3D モデルをダウンロード",
@@ -296,7 +303,11 @@
         "exportingProgress": "書き出し中… {{percent}}%",
         "useColor": "色 {{color}} を使う",
         "pixelSize": "{{size}} px",
-        "border": "縁取り"
+        "border": "縁取り",
+        "cancel": "キャンセル",
+        "apply": "適用",
+        "cropShape": "切り抜きの形",
+        "cropFree": "自由"
     },
     "slicerChooser": {
         "title": "スライサーで開く",
@@ -389,7 +400,6 @@
         "changes": "{{pixels}} px を変更。",
         "grows": "{{pixels}} px を変更。キャンバスは {{from}} から {{to}} に広がります。",
         "previewFailed": "縁取りをプレビューできませんでした。",
-        "previewCaption": "縁取りのプレビュー — 適用すると確定します",
         "pickHint": "画像をクリックして縁取りの色を選びます",
         "cancel": "キャンセル (Esc)",
         "apply": "縁取りを適用",
@@ -430,7 +440,6 @@
         "changes": "{{total}} px を変更：{{removed}} px を削除、{{added}} px を塗りつぶし。",
         "previewFailed": "角丸めをプレビューできませんでした。",
         "applyFailed": "角丸めを適用できませんでした。もう一度お試しください。",
-        "previewCaption": "角丸めのプレビュー — 適用すると確定します",
         "cancel": "キャンセル (Esc)",
         "apply": "角丸めを適用"
     },
@@ -520,7 +529,58 @@
         "failed": "再構築できなかった取り消し手順は削除されました（{{steps}}）。",
         "mismatch": "一部の取り消し手順が保存時と異なって見えます。このプロジェクトは Kromacut {{version}} で保存されました。正確に見るにはそのバージョンで開いてください。",
         "mismatchUnknown": "一部の取り消し手順が保存時と異なって見えます。別のバージョンの Kromacut でこのプロジェクトが保存された可能性があります。",
-        "dismiss": "取り消し履歴の通知を閉じる"
+        "dismiss": "取り消し履歴の通知を閉じる",
+        "title": "履歴",
+        "now": "現在",
+        "undoStep": "元に戻す: {{step}}",
+        "redoStep": "やり直す: {{step}}",
+        "step": {
+            "opened": "{{name}} を開きました",
+            "openedImage": "画像を開きました",
+            "sample": "サンプルを開きました",
+            "start": "最初の画像",
+            "quantize_other": "{{count}} 色に減色",
+            "quantizePalette": "パレットに減色",
+            "resize": "{{width}} × {{height}} にサイズ変更",
+            "crop": "{{width}} × {{height}} に切り抜き",
+            "adjust": "画像調整を適用",
+            "threshold": "色のしきい値を適用",
+            "dedither": "ディザを除去",
+            "narrowMerge": "細い領域を統合",
+            "remapColor": "色を変更",
+            "replaceColors": "色を置き換え",
+            "cleanEdges": "輪郭を整えました",
+            "mergeSmallColors": "小さな色を統合",
+            "border": "縁取りを追加",
+            "roundEdges": "角を丸めました",
+            "brush_other": "ブラシ {{count}} 回",
+            "eraser_other": "消しゴム {{count}} 回",
+            "fill": "領域を塗りつぶし",
+            "text": "文字を追加",
+            "touchUp": "ピクセルを修正",
+            "edit": "画像を編集"
+        },
+        "action": {
+            "quantize": "減色",
+            "quantizePalette": "減色",
+            "resize": "サイズ変更",
+            "crop": "切り抜き",
+            "adjust": "画像調整",
+            "threshold": "色のしきい値",
+            "dedither": "ディザ除去",
+            "narrowMerge": "細い領域を統合",
+            "remapColor": "色の変更",
+            "replaceColors": "色の置き換え",
+            "cleanEdges": "輪郭を整える",
+            "mergeSmallColors": "小さな色を統合",
+            "border": "縁取り",
+            "roundEdges": "角を丸める",
+            "brush": "ブラシ",
+            "eraser": "消しゴム",
+            "fill": "塗りつぶし",
+            "text": "文字",
+            "touchUp": "修正"
+        }
     },
     "communityLibrary": {
         "profilesTitle": "コミュニティのプロファイル",
@@ -554,5 +614,12 @@
         "sharedBy": "共有者：{{name}}",
         "contribute": "貢献する",
         "close": "閉じる"
+    },
+    "shortcuts": {
+        "title": "キーボードショートカット",
+        "paste": "画像を貼り付け",
+        "fit": "画面に合わせる",
+        "pickColor": "色を取得",
+        "toolSize": "ツールのサイズ"
     }
 }

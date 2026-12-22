@@ -49,6 +49,8 @@ A maioria das secções laterais pode recolher-se pelo título. Recolher esconde
 
 Em 2D, **Ctrl+Z** (**Cmd+Z** no macOS) anula e **Ctrl+Shift+Z** (**Cmd+Shift+Z**) refaz uma edição da imagem. No Windows e no Linux, **Ctrl+Y** também refaz. Os atalhos são ignorados em campos editáveis, caixas de diálogo, painéis emergentes, menus e listas abertas, durante o recorte ou o processamento e em 3D. Consulte [Atalhos do histórico 2D](image-adjustments#2d-history-shortcuts).
 
+Em 2D também funcionam teclas simples: **B** para Pincel, **E** para Borracha, **G** para Preenchimento, **T** para Texto, **I** para recolher uma cor, **C** para Recortar, **[** e **]** para o tamanho da ferramenta e **0** para ajustar a imagem. Prima **?**, ou o botão com o ponto de interrogação no cabeçalho, para a lista de todos os atalhos.
+
 ## Modo multiplaca experimental
 
 **Modo multiplaca** nas Definições é um fluxo inacabado. Guarda a preferência e pode mostrar uma animação, mas ainda não divide imagem, cria mosaicos, distribui objetos nem muda geometria exportada. Deixe desligado para imprimir normalmente. Não serve para caber um modelo demasiado grande na base.

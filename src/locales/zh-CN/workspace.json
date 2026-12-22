@@ -235,11 +235,18 @@
         "dragToChangeTheWrapWidth": "拖动以调整换行宽度",
         "resizeTextBox": "调整文本框尺寸",
         "imageDimensions": "{{width}} × {{height}} px",
-        "imageAndCropDimensions": "{{width}} × {{height}} px · 裁剪：{{cropWidth}} × {{cropHeight}} px",
         "zoom": "缩放",
         "zoomIn": "放大",
         "zoomOut": "缩小",
-        "fit": "使图像适合视图"
+        "fit": "使图像适合视图",
+        "printSize": "{{width}} × {{height}} mm",
+        "holdForOriginal": "按住查看原图",
+        "original": "原图",
+        "showingOriginal": "正在显示原图",
+        "zoomLevel": "缩放比例",
+        "fitShort": "适合",
+        "pixelGrid": "像素网格",
+        "pixelGridHint": "缩放至 800% 起显示"
     },
     "previewActions": {
         "scrollToolsLeft": "向左滚动工具栏",
@@ -269,7 +276,7 @@
         "redo": "重做",
         "crop": "裁剪",
         "roundEdges": "圆角边缘",
-        "saveCrop": "保存裁剪",
+        "saveCrop": "应用裁剪",
         "cancelCrop": "取消裁剪",
         "downloadImage": "下载图像",
         "download3dModel": "下载 3D 模型",
@@ -296,7 +303,11 @@
         "exportingProgress": "正在导出… {{percent}}%",
         "useColor": "使用颜色 {{color}}",
         "pixelSize": "{{size}} px",
-        "border": "描边"
+        "border": "描边",
+        "cancel": "取消",
+        "apply": "应用",
+        "cropShape": "裁剪形状",
+        "cropFree": "自由"
     },
     "slicerChooser": {
         "title": "在切片软件中打开",
@@ -389,7 +400,6 @@
         "changes": "更改 {{pixels}} px。",
         "grows": "更改 {{pixels}} px。画布从 {{from}} 扩大到 {{to}}。",
         "previewFailed": "无法预览描边。",
-        "previewCaption": "描边预览 — 应用后保留",
         "pickHint": "点击图像选取描边颜色",
         "cancel": "取消 (Esc)",
         "apply": "应用描边",
@@ -430,7 +440,6 @@
         "changes": "更改 {{total}} px：移除 {{removed}}，填充 {{added}}。",
         "previewFailed": "无法预览圆角效果。",
         "applyFailed": "无法应用圆角。请重试。",
-        "previewCaption": "圆角预览 — 应用后保留",
         "cancel": "取消 (Esc)",
         "apply": "应用圆角"
     },
@@ -520,7 +529,58 @@
         "failed": "无法重建的撤销步骤已被移除（{{steps}}）。",
         "mismatch": "部分撤销步骤与保存时看起来不同。此项目由 Kromacut {{version}} 保存；在该版本中打开即可准确查看。",
         "mismatchUnknown": "部分撤销步骤与保存时看起来不同，可能是因为此项目由其他版本的 Kromacut 保存。",
-        "dismiss": "关闭撤销历史提示"
+        "dismiss": "关闭撤销历史提示",
+        "title": "历史记录",
+        "now": "当前",
+        "undoStep": "撤销：{{step}}",
+        "redoStep": "重做：{{step}}",
+        "step": {
+            "opened": "已打开 {{name}}",
+            "openedImage": "已打开图像",
+            "sample": "已打开示例",
+            "start": "起始图像",
+            "quantize_other": "已减至 {{count}} 种颜色",
+            "quantizePalette": "已减至调色板颜色",
+            "resize": "已调整为 {{width}} × {{height}}",
+            "crop": "已裁剪为 {{width}} × {{height}}",
+            "adjust": "已应用图像调整",
+            "threshold": "已应用颜色阈值",
+            "dedither": "已去除抖色",
+            "narrowMerge": "已合并过窄区域",
+            "remapColor": "已更改颜色",
+            "replaceColors": "已替换颜色",
+            "cleanEdges": "已清理边缘",
+            "mergeSmallColors": "已合并小颜色",
+            "border": "已添加描边",
+            "roundEdges": "已将边缘变圆",
+            "brush_other": "{{count}} 笔画笔",
+            "eraser_other": "{{count}} 笔橡皮擦",
+            "fill": "已填充区域",
+            "text": "已添加文字",
+            "touchUp": "已修饰像素",
+            "edit": "已编辑图像"
+        },
+        "action": {
+            "quantize": "减少颜色",
+            "quantizePalette": "减少颜色",
+            "resize": "调整尺寸",
+            "crop": "裁剪",
+            "adjust": "图像调整",
+            "threshold": "颜色阈值",
+            "dedither": "去抖色",
+            "narrowMerge": "合并过窄区域",
+            "remapColor": "颜色更改",
+            "replaceColors": "颜色替换",
+            "cleanEdges": "清理边缘",
+            "mergeSmallColors": "合并小颜色",
+            "border": "描边",
+            "roundEdges": "圆角边缘",
+            "brush": "画笔",
+            "eraser": "橡皮擦",
+            "fill": "填充",
+            "text": "文字",
+            "touchUp": "修饰"
+        }
     },
     "communityLibrary": {
         "profilesTitle": "社区配置",
@@ -554,5 +614,12 @@
         "sharedBy": "分享者：{{name}}",
         "contribute": "参与贡献",
         "close": "关闭"
+    },
+    "shortcuts": {
+        "title": "键盘快捷键",
+        "paste": "粘贴图像",
+        "fit": "适合视图",
+        "pickColor": "拾取颜色",
+        "toolSize": "工具大小"
     }
 }

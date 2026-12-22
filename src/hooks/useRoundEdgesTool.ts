@@ -8,7 +8,6 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 import { recordHistoryOp } from '../lib/historySteps';
 import {
@@ -53,7 +52,6 @@ export function useRoundEdgesTool({
     commitImage,
     onClose,
 }: ShapeEdgeToolCommonParams) {
-    const { t } = useTranslation('workspace');
     const { run, cancel } = useShapeEdgesWorker();
     const [prefs, setPrefs] = useState<RoundEdgesPrefs>(loadRoundEdgesPrefs);
     const [applyFailedKey, setApplyFailedKey] = useState<string | null>(null);
@@ -162,10 +160,9 @@ export function useRoundEdgesTool({
                       canvas: shown.canvas,
                       offsetX: 0,
                       offsetY: 0,
-                      caption: t('roundEdgesTool.previewCaption'),
                   }
                 : null,
-        [active, shown, t]
+        [active, shown]
     );
 
     return {

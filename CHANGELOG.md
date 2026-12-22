@@ -11,6 +11,7 @@ All notable changes to Kromacut are documented in this file.
 - **2D image beside the model.** A small picture of the edited image sits next to the 3D model for comparison. It can be hidden, and starts hidden on phones.
 - **Zoom controls.** The 2D canvas has zoom buttons, a percentage and **Fit image in view**. Touch screens zoom by pinching.
 - **Search in the guides.** Search all guides in the current language and jump to the matching section.
+- **2D canvas.** The image keeps clear of the edges and the toolbar, with its print size in millimeters. A **History** list names every edit and jumps to any of them. Hold **Original** to compare your edits with the opened image. Crop keeps common shapes and works by touch. The zoom percentage opens a menu with an optional pixel grid, tool sizes can be typed, and the **?** button lists the new tool shortcuts. Transparent images start with the checker pattern on.
 
 ### Changed
 

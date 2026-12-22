@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openWithSample } from './helpers/sampleImage';
 import { uploadRectsPng } from './helpers/testImages';
-import { currentSize } from './helpers/workspace';
+import { currentSize, fittedImage } from './helpers/workspace';
 
 const colorCount = (page: Page) =>
     page.getByTitle('Number of opaque color swatches (transparent excluded)', { exact: true });
@@ -15,12 +15,8 @@ const swatchTitles = (page: Page, testId: 'swatch-grid' | 'swatch-list' = 'swatc
 
 /** Client point at the center of image pixel (x, y) on the fitted, unzoomed 2D canvas. */
 async function imagePoint(page: Page, x: number, y: number) {
-    const box = (await page.getByTestId('canvas-preview').boundingBox())!;
-    const scale = Math.min(box.width / 40, box.height / 10);
-    return {
-        x: box.x + (box.width - 40 * scale) / 2 + (x + 0.5) * scale,
-        y: box.y + (box.height - 10 * scale) / 2 + (y + 0.5) * scale,
-    };
+    const { box, scale, left, top } = await fittedImage(page, 40, 10);
+    return { x: box.x + left + (x + 0.5) * scale, y: box.y + top + (y + 0.5) * scale };
 }
 
 /** RGBA shown on the 2D canvas at image pixel (x, y). */
@@ -47,10 +43,7 @@ async function shownPixel(page: Page, x: number, y: number) {
 
 /** Every pixel of the 40×10 image as shown on the 2D canvas, row by row. */
 async function shownImage(page: Page) {
-    const box = (await page.getByTestId('canvas-preview').boundingBox())!;
-    const scale = Math.min(box.width / 40, box.height / 10);
-    const left = (box.width - 40 * scale) / 2;
-    const top = (box.height - 10 * scale) / 2;
+    const { scale, left, top } = await fittedImage(page, 40, 10);
     return page.getByTestId('canvas-preview').evaluate(
         (el, { left, top, scale }) => {
             const canvas = el.querySelector('canvas')!;

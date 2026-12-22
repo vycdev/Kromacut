@@ -1,0 +1,308 @@
+import { readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import { uploadRectsPng } from './helpers/testImages';
+import {
+    canvasSize,
+    chooseProjectAction,
+    fittedImage,
+    initAppStorage,
+    nudgeAdjustment,
+    openAutoPaintTab,
+    redoButton,
+    resizeApply,
+    swatchTitles,
+    undoButton,
+} from './helpers/workspace';
+
+const crop = (page: Page) => page.getByRole('button', { name: 'Crop', exact: true });
+const compare = (page: Page) => page.getByTestId('canvas-compare');
+const rows = (page: Page) => page.getByRole('dialog', { name: 'History' }).getByRole('button');
+
+/** RGBA shown at image pixel (x, y) of a fitted image. */
+async function shownPixel(page: Page, size: [number, number], x: number, y: number) {
+    const { scale, left, top } = await fittedImage(page, ...size);
+    return page.getByTestId('canvas-preview').evaluate(
+        (el, { px, py }) => {
+            const canvas = el.querySelector('canvas')!;
+            const dpr = canvas.width / canvas.clientWidth;
+            return [...canvas.getContext('2d')!.getImageData(px * dpr, py * dpr, 1, 1).data];
+        },
+        { px: left + (x + 0.5) * scale, py: top + (y + 0.5) * scale }
+    );
+}
+
+test.beforeEach(async ({ page }) => {
+    await initAppStorage(page, {
+        onceKey: 'canvas-tools-test',
+        storage: { 'kromacut.language.v1': 'en' },
+    });
+    // Counts decodes, which holding the compare button must not repeat.
+    await page.addInitScript(() => {
+        const counts = Object.assign(window, { decodes: 0 });
+        const bitmap = window.createImageBitmap.bind(window);
+        window.createImageBitmap = ((...args: Parameters<typeof createImageBitmap>) => {
+            counts.decodes++;
+            return bitmap(...args);
+        }) as typeof createImageBitmap;
+    });
+    await page.goto('/app');
+    await uploadRectsPng(page, 'view.png', 60, 40, [
+        [0, 0, 36, 40, '#202020'],
+        [36, 0, 24, 40, '#d8d8d8'],
+    ]);
+    await expect(canvasSize(page)).toHaveText('60 × 40 px');
+});
+
+test('@smoke the history list names every step and jumps back and forward', async ({ page }) => {
+    await page.keyboard.press('b');
+    const canvas = (await page.getByTestId('canvas-preview').boundingBox())!;
+    let painted = await swatchTitles(page);
+    for (const offset of [-60, 0, 60]) {
+        await page.mouse.click(
+            canvas.x + canvas.width / 2 + offset,
+            canvas.y + canvas.height / 2 + offset
+        );
+        // Saved as a step, and its colors counted.
+        await expect.poll(() => swatchTitles(page)).not.toEqual(painted);
+        await expect.poll(async () => (await swatchTitles(page)).length).toBe(3);
+        painted = await swatchTitles(page);
+        await expect(undoButton(page)).toHaveAttribute('title', 'Undo Brush stroke');
+    }
+    await page.keyboard.press('Escape');
+    await expect(resizeApply(page)).toBeEnabled();
+    await resizeApply(page).click();
+    await expect(canvasSize(page)).toHaveText('30 × 20 px');
+    await expect(undoButton(page)).toHaveAttribute('title', 'Undo Resize');
+
+    await page.getByTestId('history-menu').click();
+    await expect(rows(page)).toHaveText([
+        'Opened view.png',
+        '3 brush strokes',
+        'Resized to 30 × 20now',
+    ]);
+    // Four steps back in one go: the strokes and the resize become redo steps.
+    await rows(page).first().click();
+    await expect(canvasSize(page)).toHaveText('60 × 40 px');
+    await expect(rows(page)).toHaveText([
+        'Opened view.pngnow',
+        '3 brush strokes',
+        'Resized to 30 × 20',
+    ]);
+    await expect(undoButton(page)).toBeDisabled();
+    await expect(redoButton(page)).toHaveAttribute('title', 'Redo Brush stroke');
+    await rows(page).nth(1).click();
+    await expect.poll(() => swatchTitles(page)).toEqual(painted);
+    await rows(page).nth(2).click();
+    await expect(canvasSize(page)).toHaveText('30 × 20 px');
+    await expect(redoButton(page)).toBeDisabled();
+    // Undo still goes one stroke at a time from there.
+    await page.keyboard.press('Escape');
+    await undoButton(page).click();
+    await undoButton(page).click();
+    await page.getByTestId('history-menu').click();
+    await expect(rows(page)).toHaveText([
+        'Opened view.png',
+        '2 brush strokesnow',
+        '1 brush stroke',
+        'Resized to 30 × 20',
+    ]);
+});
+
+test('@smoke the history list jumps over steps an opened project has not rebuilt', async ({
+    page,
+}) => {
+    await crop(page).click();
+    await page.getByTestId('crop-shape-1:1').click();
+    await expect(page.getByTestId('crop-size')).toHaveText('40 × 40 px');
+    await page.getByRole('button', { name: 'Apply crop', exact: true }).click();
+    await expect(canvasSize(page)).toHaveText('40 × 40 px');
+    await expect(resizeApply(page)).toBeEnabled();
+    await resizeApply(page).click();
+    await expect(canvasSize(page)).toHaveText('20 × 20 px');
+    await expect(resizeApply(page)).toBeEnabled();
+    await resizeApply(page).click();
+    await expect(canvasSize(page)).toHaveText('10 × 10 px');
+    const saved = page.waitForEvent('download');
+    await chooseProjectAction(page, 'Save project');
+    const file = await (await saved).path();
+    await page.reload();
+    await page.getByTestId('project-file-input').setInputFiles({
+        name: 'steps.kproj',
+        mimeType: 'application/octet-stream',
+        buffer: readFileSync(file),
+    });
+    await page.getByRole('dialog').getByRole('button', { name: 'Open project' }).click();
+    await expect(page.getByText('Project opened.')).toBeVisible();
+
+    await page.getByTestId('history-menu').click();
+    await expect(rows(page)).toHaveText([
+        'Starting image',
+        'Cropped to 40 × 40',
+        'Resized to 20 × 20',
+        'Resized to 10 × 10now',
+    ]);
+    await rows(page).nth(0).click();
+    await expect(canvasSize(page)).toHaveText('60 × 40 px');
+    await rows(page).nth(2).click();
+    await expect(canvasSize(page)).toHaveText('20 × 20 px');
+    await rows(page).nth(1).click();
+    await expect(canvasSize(page)).toHaveText('40 × 40 px');
+    await expect(page.getByTestId('history-notice')).toHaveCount(0);
+});
+
+test('@smoke holding Original shows the opened image and leaves the edits alone', async ({
+    page,
+}) => {
+    const decodes = () => page.evaluate(() => (window as unknown as { decodes: number }).decodes);
+    await expect(compare(page)).toHaveCount(0);
+    await nudgeAdjustment(page);
+    // Live adjustments can be compared too, without decoding anything.
+    await expect(compare(page)).toBeVisible();
+    await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
+    await page.getByTestId('touchup-tool-fill').click();
+    await page.getByTestId('canvas-preview').click({ position: { x: 300, y: 400 } });
+    const edited = [0, 0, 0, 255];
+    await expect.poll(() => shownPixel(page, [60, 40], 10, 20)).toEqual(edited);
+    const before = await swatchTitles(page);
+    const loaded = await decodes();
+
+    for (let press = 0; press < 2; press++) {
+        await compare(page).focus();
+        await page.keyboard.down('Enter');
+        await expect(compare(page)).toHaveAttribute('aria-pressed', 'true');
+        await expect.poll(() => shownPixel(page, [60, 40], 10, 20)).toEqual([32, 32, 32, 255]);
+        // Painting is paused, and a download still holds the edits.
+        await page.getByTestId('canvas-preview').click({ position: { x: 300, y: 300 } });
+        await page.keyboard.up('Enter');
+        await expect.poll(() => shownPixel(page, [60, 40], 10, 20)).toEqual(edited);
+    }
+    // The first press decoded the original once; the second reused it.
+    expect(await decodes()).toBe(loaded + 1);
+    expect(await swatchTitles(page)).toEqual(before);
+});
+
+test('@smoke crop shapes keep whole pixels while dragging', async ({ page }) => {
+    await crop(page).click();
+    const size = page.getByTestId('crop-size');
+    await expect(size).toHaveText('60 × 40 px');
+    await page.getByTestId('crop-shape-4:3').click();
+    await expect(size).toHaveText('53 × 40 px');
+    await page.getByTestId('crop-shape-1:1').click();
+    await expect(size).toHaveText('40 × 40 px');
+    const corner = (await page.locator('.crop-box [data-handle="nw"]').boundingBox())!;
+    await page.mouse.move(corner.x + 9, corner.y + 9);
+    await page.mouse.down();
+    await page.mouse.move(corner.x + 180, corner.y + 90, { steps: 5 });
+    await page.mouse.up();
+    await expect(size).not.toHaveText('40 × 40 px');
+    const [width, height] = (await size.innerText()).match(/\d+/g)!;
+    expect(width).toBe(height);
+    await page.getByRole('button', { name: 'Apply crop', exact: true }).click();
+    await expect(canvasSize(page)).toHaveText(`${width} × ${height} px`);
+    await expect(undoButton(page)).toHaveAttribute('title', 'Undo Crop');
+});
+
+test('@smoke single-key shortcuts pick tools, and stay quiet while typing and in 3D', async ({
+    page,
+}) => {
+    const brush = page.getByTestId('touchup-tool-brush');
+    const sizeField = page.getByTestId('touchup-size');
+    for (const [key, tool] of [
+        ['e', 'eraser'],
+        ['g', 'fill'],
+        ['i', 'picker'],
+        ['b', 'brush'],
+    ]) {
+        await page.keyboard.press(key);
+        await expect(page.getByTestId(`touchup-tool-${tool}`)).toHaveAttribute(
+            'aria-pressed',
+            'true'
+        );
+    }
+    await page.keyboard.press(']');
+    await page.keyboard.press(']');
+    await page.keyboard.press('[');
+    await expect(sizeField).toHaveValue('5');
+    // Typing a size: above the largest, and keys that are shortcuts elsewhere.
+    await sizeField.fill('900');
+    await expect(sizeField).toHaveValue('64');
+    await sizeField.press('e');
+    await sizeField.press('[');
+    await expect(brush).toHaveAttribute('aria-pressed', 'true');
+    await sizeField.fill('12');
+    await sizeField.blur();
+    await expect(sizeField).toHaveValue('12');
+
+    await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+    await page.keyboard.press('0');
+    await expect(page.getByTestId('canvas-zoom-fit')).toBeDisabled();
+
+    // The list opens with ?, and the keys in it do nothing behind it.
+    await page.keyboard.press('?');
+    const list = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+    await expect(list).toBeVisible();
+    await page.keyboard.press('c');
+    await expect(page.getByTestId('crop-options')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(list).toHaveCount(0);
+    await page.keyboard.press('c');
+    await expect(page.getByTestId('crop-options')).toBeVisible();
+    await page.keyboard.press('b');
+    await expect(page.getByTestId('crop-options')).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    await openAutoPaintTab(page);
+    await page.keyboard.press('b');
+    await page.keyboard.press('c');
+    await page.getByRole('button', { name: '2D', exact: true }).click();
+    await expect(page.getByTestId('crop-options')).toHaveCount(0);
+    await expect(brush).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('@smoke the checker pattern follows transparency and the pixel grid is remembered', async ({
+    page,
+}) => {
+    const checker = page.getByRole('button', { name: 'Toggle checkerboard', exact: true });
+    await expect(checker).toHaveAttribute('aria-pressed', 'false');
+    await uploadRectsPng(page, 'cutout.png', 60, 40, [[10, 10, 20, 20, '#202020']]);
+    await expect(checker).toHaveAttribute('aria-pressed', 'true');
+    // Off stays off through an edit.
+    await checker.click();
+    await nudgeAdjustment(page);
+    await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
+    await expect(undoButton(page)).toHaveAttribute('title', 'Undo Adjustments');
+    await expect(checker).toHaveAttribute('aria-pressed', 'false');
+
+    // At 0.1 mm per pixel only the visible 20 × 20 pixels print.
+    await expect(page.getByTestId('canvas-size')).toContainText('2 × 2 mm');
+
+    const zoom = page.getByTestId('canvas-zoom-value');
+    const grid = page.getByTestId('pixel-grid-switch');
+    // Fitted, this small image is already past 800%. A grid line lies on the edge of pixel 15.
+    const { scale, left, top } = await fittedImage(page, 60, 40);
+    expect(scale).toBeGreaterThan(8);
+    const linePixel = () =>
+        page.getByTestId('canvas-preview').evaluate(
+            (el, { x, y }) => {
+                const canvas = el.querySelector('canvas')!;
+                const dpr = canvas.width / canvas.clientWidth;
+                const context = canvas.getContext('2d')!;
+                return [...context.getImageData(Math.round(x * dpr), y * dpr, 1, 1).data];
+            },
+            { x: left + 15 * scale, y: top + 15.5 * scale }
+        );
+    const plain = await linePixel();
+    await zoom.click();
+    await expect(grid).toHaveAttribute('aria-checked', 'false');
+    await grid.click();
+    await expect.poll(linePixel).not.toEqual(plain);
+    // At 400% it is gone, though still on.
+    await page.getByRole('button', { name: '400%', exact: true }).click();
+    await expect(zoom).toHaveText('400%');
+    await page.reload();
+    await uploadRectsPng(page, 'cutout.png', 60, 40, [[10, 10, 20, 20, '#202020']]);
+    await expect(canvasSize(page)).toHaveText('60 × 40 px');
+    await expect.poll(linePixel).not.toEqual(plain);
+    await zoom.click();
+    await expect(grid).toHaveAttribute('aria-checked', 'true');
+});

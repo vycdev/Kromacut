@@ -13,7 +13,7 @@ Questa guida segue un progetto tipico dal caricamento all’esportazione.
 
 Senza un’immagine caricata, la vista 2D mostra un’area di rilascio. Trascinaci un’immagine o fai clic su **Scegli immagine**. Per esplorare prima, fai clic su **Prova un esempio** per caricare il logo di Kromacut. In seguito, il pulsante **Scegli file** nella barra dell’anteprima avvia un nuovo progetto con un’altra immagine. Se l’immagine attuale o la sua cronologia di annullamento ha modifiche non salvate, Kromacut chiede prima se scegliere **Salva progetto…**, **Non salvare** o **Annulla**.
 
-Dopo il caricamento, usa la rotella per ingrandire e trascina per spostare la vista. Il pulsante della scacchiera rende più riconoscibili le aree trasparenti.
+Dopo il caricamento, usa la rotella per ingrandire e trascina per spostare la vista. Se l’immagine ha parti trasparenti, dietro compare una scacchiera. Il pulsante della scacchiera la mostra o la nasconde.
 
 ## Regolare l’immagine
 
