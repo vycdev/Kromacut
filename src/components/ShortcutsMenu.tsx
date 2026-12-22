@@ -53,12 +53,7 @@ export function ShortcutsMenu() {
             [t('printing:threeDView.nextLayer'), ['→']],
         ],
         [
-            [
-                (['tilted', 'top', 'front', 'bottom'] as const)
-                    .map((view) => t(`printing:threeDView.view.${view}`))
-                    .join(' / '),
-                Object.values(VIEW_KEYS),
-            ],
+            [t('printing:threeDView.quickViews'), Object.values(VIEW_KEYS)],
             [t('printing:threeDView.fitView'), [FIT_MODEL_KEY]],
         ],
     ];

@@ -1582,7 +1582,7 @@ export default function ThreeDView({
                     data-covers-model
                     className="absolute bottom-2 left-4 right-4 bg-background/90 backdrop-blur-sm border border-border/50 rounded-md px-3 py-1.5 shadow-lg z-10"
                 >
-                    <div className="flex items-center gap-2 sm:gap-3">
+                    <div className="flex items-center gap-2 @max-[32rem]:items-end sm:gap-3">
                         <div className="-ml-1.5 flex shrink-0 items-center gap-0.5">
                             <Button
                                 type="button"
@@ -1654,8 +1654,9 @@ export default function ThreeDView({
                                 {`${playSpeed}×`}
                             </Button>
                         </div>
-                        <div className="min-w-0 flex-1 space-y-1">
-                            <div className="flex items-center justify-between gap-3 text-xs leading-none">
+                        <div className="min-w-0 flex-1 space-y-1 @max-[32rem]:pt-4">
+                            {/* On a narrow pane the names take the full width above the buttons. */}
+                            <div className="flex items-center justify-between gap-3 text-xs leading-none @max-[32rem]:absolute @max-[32rem]:inset-x-3 @max-[32rem]:top-1.5">
                                 <span
                                     className="flex min-w-0 items-center gap-1.5 font-semibold tabular-nums"
                                     data-testid="layer-preview-layer"
