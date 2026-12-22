@@ -22,7 +22,8 @@ Die Karte zeigt **Pixelgröße** und **Linienbreite**, darunter **Schichthöhe**
 | **Erste Schicht** | Der erste Schritt über der Druckplatte. | Getrennt abgleichen. Die erste Farbe muss mindestens so dick sein wie der größere Wert aus regulärer und erster Schichthöhe. |
 | **Linienbreite** | Extrusionsbreite für die Prüfung druckbarer Details der Autofärbung und Höhen-Dithering. | Die geplante Slicer-Linienbreite verwenden, nicht Düsendurchmesser oder Pixelgröße. Ändert das Druckerprofil nicht. |
 | **Glatte Vernetzung** | Ersetzt pixelgestufte Grenzen durch geglättete, verbundene Konturen. | Ändert die Exportgeometrie, nicht nur die Beleuchtung. Fügt keine Bilddetails hinzu und bügelt die Oberfläche nicht. |
-| **Zurücksetzen** | Stellt 0,1 mm/Pixel, 0,12 mm reguläre Schichthöhe, 0,2 mm erste Schichthöhe und 0,42 mm Linienbreite wieder her und deaktiviert die Glättung. | Setzt auch manuelle Dicken auf Mindestwerte zurück, erhält aber die aktuelle Farbreihenfolge. |
+| **Filamentwechsel** | Legt fest, wie der Drucker das Filament wechselt. Mit **Von Hand** pausiert die 3MF-Datei bei jedem Wechsel. | Ändert die 3MF-Datei, nicht das Modell; ein Neuaufbau ist nicht nötig. Siehe [Pausen für Wechsel von Hand](generating-exporting-output#pauses-for-swaps-by-hand). |
+| **Zurücksetzen** | Stellt 0,1 mm/Pixel, 0,12 mm reguläre Schichthöhe, 0,2 mm erste Schichthöhe und 0,42 mm Linienbreite wieder her und deaktiviert die Glättung. | Setzt auch manuelle Dicken auf Mindestwerte zurück, erhält aber die aktuelle Farbreihenfolge. Filamentwechsel steht danach wieder auf **Automatisch**. |
 
 ### Pixelgröße ist nicht Düsengröße
 
@@ -68,7 +69,7 @@ Die Auswahl eines Profils setzt auch **Schichthöhe**, **Erste Schicht** und **L
 
 ## Manueller Modus
 
-**Farbschichthöhen** listet die nichttransparenten **Bildfarben** auf. Jede Zeile hat einen Ziehgriff, ein Farbfeld, einen Dickenregler und eine Millimeteranzeige. Der Wert ist die Dicke des Farbabschnitts, nicht dessen absolute Oberhöhe. Ein Abschnitt kann mehrere Slicer-Schichten umfassen.
+**Farbschichthöhen** listet die nichttransparenten **Bildfarben** auf. Jede Zeile hat einen Ziehgriff, ein Farbfeld, einen Dickenregler und die Dicke in Schichten und Millimetern. Der Wert ist die Dicke des Farbabschnitts, nicht dessen absolute Oberhöhe. Ein Abschnitt kann mehrere Slicer-Schichten umfassen.
 
 ![Drei manuelle Farbabschnitte ergeben aufsummierte Höhen; ein dickerer unterer Abschnitt hebt jede spätere Oberfläche an.](11_manual_layers.svg)
 
@@ -78,13 +79,13 @@ Setze beispielsweise Schwarz auf **0,20 mm**, Rot auf **0,16 mm** und Weiß auf 
 
 ### Farben umordnen
 
-Ziehe die Zeilen von oben nach unten in Druckreihenfolge. Die oberste Zeile beginnt auf der Druckplatte. Spätere Zeilen werden nur dort auf frühere gedruckt, wo das Bild sie benötigt; so entsteht das Stufenrelief. Eine verschobene Farbe erhält einen anderen Materialuntergrund, eine andere Oberflächenhöhe und eine andere Wechselfolge. Eine an die erste Stelle verschobene Zeile wird bei Bedarf auf das Minimum der ersten Schicht angehoben.
+Ziehe die Zeilen von oben nach unten in Druckreihenfolge. Die oberste Zeile beginnt auf der Druckplatte. Spätere Zeilen werden nur dort auf frühere gedruckt, wo das Bild sie benötigt; so entsteht das Stufenrelief. Eine verschobene Farbe erhält einen anderen Materialuntergrund, eine andere Oberflächenhöhe und eine andere Wechselfolge. Eine an die erste Stelle verschobene Zeile wird bei Bedarf auf das Minimum der ersten Schicht angehoben. Die Sortiertaste ordnet alle Farben von dunkel nach hell, von hell nach dunkel oder nach Häufigkeit und behält die Schichtzahl jeder Farbe bei.
 
 Manuelle Vorschau und Export verwenden Bildfarben, nicht das HD-Modell der Autofärbung. Dünnes Rot über Schwarz kann dunkler gedruckt werden als sein Farbfeld, auch wenn die manuelle Vorschau rot aussieht. Wähle Materialien und Dicken entsprechend.
 
 ### Dicken anpassen und zurücksetzen
 
-Ziehe einen Regler und lasse ihn zum Übernehmen los. Spätere Abschnitte werden in Schritten der **Schichthöhe** verändert. Der erste beginnt bei seinem Mindestwert und addiert reguläre Schritte. Ein dickerer unterer Abschnitt hebt alle späteren Oberflächen an und verschiebt ihre Wechsel, nicht nur Bereiche, in denen die untere Farbe sichtbar bleibt.
+Ziehe einen Regler und lasse ihn zum Übernehmen los. Oder klicke auf die Höhe und gib sie ein: Sie rastet auf ganze Schichten ein. Spätere Abschnitte werden in Schritten der **Schichthöhe** verändert. Der erste beginnt bei seinem Mindestwert und addiert reguläre Schritte. Ein dickerer unterer Abschnitt hebt alle späteren Oberflächen an und verschiebt ihre Wechsel, nicht nur Bereiche, in denen die untere Farbe sichtbar bleibt. **Schichten je Farbe** ganz oben gibt jeder Farbe dieselbe Anzahl Schichten.
 
 Das Zurücksetzen von **Farbschichthöhen** sortiert nach Helligkeit von dunkel nach hell und weist Mindestdicken zu. Das unterscheidet sich vom Zurücksetzen der **3D-Druckeinstellungen**, das auch physische Druckparameter ändert, aber die Reihenfolge erhält.
 
@@ -117,7 +118,7 @@ Glatte Vernetzung funktioniert auch mit [Flachdruck](flat-paint). Beide Ausricht
 
 Die Autofärbung nimmt echte Filamentfarben und **Deckdistanzen (HD)** entgegen, sagt Mischfarben voraus und ordnet Bildfarben druckbaren Höhen zu. [Steuerung der Autofärbung](auto-paint) erklärt sämtliche Einstellungen für Filamente, Abstimmung, Details und Zuverlässigkeit.
 
-Die Karte gliedert ihre Einstellungen in **Filamente**, **Größe**, **Farbabstimmung**, **Druckmethode** und **Optimierung**. **Basisschicht** und **Verdecktes Material** stehen zusammen über **Optimierung**. Fahre mit der Maus über das ⓘ neben einer Einstellung oder tippe darauf, um eine kurze Erklärung zu sehen.
+Die Karte gliedert ihre Einstellungen in **Filamente**, **Größe**, **Farbabstimmung**, **Druckmethode** und **Optimierung**. **Basisschicht** und **Verdecktes Material** stehen zusammen über **Optimierung**. Fahre mit der Maus über das ⓘ neben einer Einstellung oder tippe darauf, um eine kurze Erklärung zu sehen. **Mehr erfahren** öffnet darin den passenden Abschnitt der Anleitung.
 
 ## Filament-Deckdistanz kalibrieren
 

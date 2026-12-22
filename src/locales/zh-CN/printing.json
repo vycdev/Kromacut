@@ -232,6 +232,16 @@
         "colorHeightsOrOrderModified": "颜色高度或顺序已修改",
         "resetAllHeightsAndSortByLuminance": "重置所有高度并按亮度排序",
         "resetAllHeightsAndSorting": "重置所有高度与排序",
+        "layersPerColor": "每种颜色的层数",
+        "fewerLayers": "每种颜色减少一层",
+        "moreLayers": "每种颜色增加一层",
+        "mixedLayers": "不一",
+        "sortColors": "排序颜色",
+        "sort": {
+            "darkFirst": "从暗到亮",
+            "lightFirst": "从亮到暗",
+            "mostUsed": "用得最多的在前"
+        },
         "theImageHasMoreThan64UniqueColorsPlease": "图像含有超过64种不同颜色。请先在2D模式中使用“减少颜色”，再切换到3D模式。",
         "printInstructions": "打印说明",
         "noValidAutoPaintModel": "没有有效的自动配色模型",
@@ -311,7 +321,12 @@
         "smoothingMinimal": "轻度",
         "smoothingMedium": "中度",
         "smoothingAggressive": "强度",
-        "smoothingHelp": "平滑预览和导出模型的轮廓。中度保留原有的平滑效果。重新构建后应用。"
+        "smoothingHelp": "平滑预览和导出模型的轮廓。中度保留原有的平滑效果。重新构建后应用。",
+        "filamentSwaps": "更换耗材",
+        "aboutFilamentSwaps": "关于更换耗材",
+        "filamentSwapsHelp": "如果打印机只有一个喷嘴，且没有AMS或换头系统，请选择“手动”：3MF会在每次更换时暂停。同一层使用多种耗材时需要“自动”。",
+        "swapsAutomatic": "自动",
+        "swapsByHand": "手动"
     },
     "printProfile": {
         "choose": "打印配置",
@@ -381,6 +396,12 @@
         "fillerShare": "它占 {{share}}%，始终不可见。",
         "fillerPartlyNoFreeHead": "部分隐藏层保留各自的耗材，因为那里没有空闲打印头可用于隐藏层耗材。",
         "baseTitle": "底层",
+        "filamentEstimate": "耗材估算",
+        "filamentInfill": "100% 填充",
+        "filamentEstimateTip": "按 100% 填充、{{diameter}} mm PLA（{{density}} g/cm³）计算，不含冲刷、换料和支撑。",
+        "filamentAmount": "{{grams}} g · {{meters}} m",
+        "filamentCarrier": "透明耗材",
+        "filamentTotal": "合计",
         "baseBottom": "<swatch></swatch> {{name}} 在整个模型下方打印 {{thickness}} mm 的底层。",
         "baseBack": "<swatch></swatch> {{name}} 在板的背面、整幅图像后方打印底层。",
         "noClearOrTransparentCarrierObjectIsIncluded": "不包含透明承载层对象。",
@@ -391,6 +412,8 @@
         "afterPrintingFlipThePieceOverToViewThe": "打印后将作品翻过来查看图案。",
         "startWithColor": "起始颜色",
         "colorSwapPlan": "颜色更换计划",
+        "pausesInFile": "3MF会在每次更换时暂停。请在切片软件中保持上述层高。",
+        "swapsDone": "已完成 {{done}}/{{total}}",
         "onlyOneColorConfiguredNoSwapsNeeded": "只配置了一种颜色，无需换料。",
         "swapTo": "更换为",
         "heightsAreApproximateAlwaysConfirmInYourSlicerBefore": "高度为近似值。打印前请务必在切片软件中确认。",
@@ -405,7 +428,8 @@
         "tooManyColors_one": "调色板过大（{{count, number}}种颜色），已禁用换料说明。请先在2D模式中将图像减少到64色或以下。",
         "tooManyColors_other": "调色板过大（{{count, number}}种颜色），已禁用换料说明。请先在2D模式中将图像减少到64色或以下。",
         "swapToColor": "更换为<color>{{color}}</color>",
-        "atLayer": "在第<layer>{{layer}}</layer>层（约<height>{{height}} mm</height>）"
+        "atLayer": "在第<layer>{{layer}}</layer>层（约<height>{{height}} mm</height>）",
+        "showSwap": "在 3D 中显示"
     },
     "printableFeaturePreview": {
         "printableDetail": "可打印细节",
@@ -461,7 +485,10 @@
         "reorderColorDragHandle": "颜色排序拖动手柄",
         "dragToReorder": "拖动以调整顺序",
         "colorSwatch": "色块：{{hex}}",
-        "heightSlider": "{{hex}} 的高度"
+        "heightSlider": "{{hex}} 的高度",
+        "layerCount_one": "{{count, number}}层",
+        "layerCount_other": "{{count, number}}层",
+        "typeHeight": "{{hex}} 的高度（mm）"
     },
     "runtime": {
         "preparingMeshInputs": "正在准备网格输入",

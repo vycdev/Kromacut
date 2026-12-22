@@ -18,6 +18,8 @@ Această pagină reunește comenzile care afectează întreaga aplicație sau su
 | Ghiduri | Deschide aceste ghiduri. **Înapoi la aplicație** te readuce la lucru. |
 | Setări | Deschide dialogul de setări, inclusiv comenzile pentru limbă, temă, resurse și actualizări. |
 
+Pe ecranele mai mari, setările își arată secțiunile în stânga: **General**, **Avansat**, **Despre** și, în aplicația desktop, **Actualizări**. Pe telefon, totul apare pe o singură pagină.
+
 Selectorul de temă oferă **Sistem**, **Întunecată** și **Luminoasă**. **Sistem** urmează preferința de schemă cromatică a sistemului de operare sau browserului și se actualizează când aceasta se schimbă. Alegerea temei se salvează pentru sesiunile viitoare.
 
 Selectorul **Limbă** schimbă interfața, documentația, diagramele și paginile publice. Alege **Limba sistemului** pentru a urma o limbă acceptată a browserului sau sistemului de operare ori selectează engleză, franceză, germană, italiană, română, spaniolă, japoneză, chineză simplificată, hindi, portugheză europeană, ucraineană sau bengaleză. Alegerea se salvează local și nu schimbă imaginea, profilurile de filamente, setările de imprimare sau geometria generată. Resursele de traducere și fonturile sunt incluse în aplicația desktop; niciun serviciu online de traducere nu primește lucrările tale.
@@ -41,6 +43,8 @@ Folosește **Imagine 2D** și **Model 3D** pentru a comuta între pregătirea im
 Separatorul vertical dintre panoul de comenzi și previzualizare poate fi tras. Lărgește panoul din stânga când lucrezi cu setări detaliate sau previzualizarea când inspectezi imaginea ori modelul.
 
 Paginile documentației folosesc linkuri partajabile `/docs/...`. Deschiderea unui astfel de link te duce direct la ghidul corespunzător.
+
+Apasă **Ctrl+K** (**Cmd+K** pe macOS) sau lupa din antet pentru a căuta după nume orice instrument, vizualizare, card, setare sau ghid. Tastele săgeți aleg un rezultat, iar **Enter** îl deschide. O setare este doar arătată, niciodată modificată.
 
 Pe ecrane mici, extinde **Cuprins** pentru a alege un ghid sau **Pe această pagină** pentru a sări la o secțiune. Ambele se închid după selecție, lăsând spațiu de citit. Ilustrațiile pot fi deschise la dimensiune completă prin clic sau prin focalizarea linkului lor și apăsarea tastei Enter.
 
@@ -67,6 +71,8 @@ Folosește butonul de resetare din **Setări de imprimare 3D** pentru a reveni l
 Setările memorate sunt locale browserului/site-ului sau aplicației desktop curente. Nu sunt o copie de siguranță a imaginii ori un proiect complet salvat, iar browserele separate și aplicația desktop nu trebuie să le partajeze. Exportă paletele și profilurile importante înainte de a șterge datele aplicației/browserului. Încărcarea unui profil restaurează filamentele și datele sale, nu o imagine sau o geometrie deja generată.
 
 Profilurile de filament, cu datele lor de calibrare și de aspect, sunt păstrate în spațiul IndexedDB al browserului, mult mai mare decât cei câțiva megaocteți ai spațiului obișnuit al site-ului. Profilurile salvate de versiunile anterioare sunt mutate acolo automat, nemodificate, la prima deschidere a acestei versiuni. Dacă IndexedDB nu este disponibil, ca în unele ferestre private, profilurile rămân în spațiul obișnuit al site-ului, unde seturile de calibrare foarte mari pot să nu se salveze. Copia de recuperare a imaginii de lucru este păstrată tot în IndexedDB; vezi [Anulare, descărcare și golire](loading-images#undo-download-and-clear).
+
+**Datele tale**, în setări, arată aproximativ cât stochează Kromacut în acest browser sau în aplicația desktop. **Șterge…** elimină totul: imaginea deschisă cu pașii ei de anulare, profilurile de filamente cu calibrarea lor, paletele personalizate, profilurile de imprimare, copiile proiectelor din browser, filamentele curente și toate setările. Înainte poți salva proiectul, toate profilurile și paletele în fișiere și le poți importa mai târziu. Închide celelalte file Kromacut înainte de ștergere, deoarece o filă deschisă își poate salva din nou munca. Fișierele salvate sau exportate rămân, la fel și alegerea slicerului și fișierele de diagnosticare ale aplicației desktop.
 
 ## Starea salvată a colorării automate
 

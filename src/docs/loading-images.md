@@ -80,6 +80,8 @@ Reducing pixel dimensions reduces processing and geometry workload. Changing Pix
 | Text size             | Font size from 6 to 128 image pixels, default 24.                                                            | Larger text leaves larger features at a fixed physical scale; this is not a millimeter value.                       |
 | Font                  | Sans, Serif, Mono, or Oxanium, with or without bold. Sans is the standard font of your device.               | Bold strokes print more reliably. Placed text is pixels, so undo and saved projects keep its look on any device.     |
 
+Every color picker also lists the last eight colors you used, under **Recent**.
+
 ### Place text
 
 Select Text, click the image, and type. Enter adds a line. Drag the move handle above the box to reposition it, or its right-edge handle to adjust word wrapping. Size and color update the draft.
@@ -140,6 +142,10 @@ There is no automatic subject-selection or AI background-removal control. For a 
 The project's name is at the top of the window, or above the controls on phones. Click it to save, open or rename the project. A blue dot marks image edits that are not in a project file yet. Use **Save project** to pack the current image, adjustments, quantization settings, checked palettes, print settings, and working filaments into a `.kproj` file. Choose **Open project** and confirm to replace the current workspace. If a required custom palette is missing, the app adds a copy to your library. Built-in palettes are referenced by ID, and existing palettes and saved print defaults keep their values.
 
 **New project** in the same menu starts over without an image or undo steps; your filaments and print settings stay. The blue dot also marks changed filaments and print settings. Kromacut asks about unsaved changes before a new project starts.
+
+Choose a **Projects folder** in **Settings** to have **Save project** put every project there, one file each. A new project uses its name as the file name, with a number when the name is taken. Renaming a project renames its file at the next save. If another program changed the file, Kromacut asks whether to replace it or save a copy. **Save as…** still saves anywhere. This works in the desktop app and in Chrome, Edge and other Chromium browsers, which may ask for access to the folder again. Firefox and Safari download the file. Changing or forgetting the folder never moves or deletes projects.
+
+**Projects** in the same menu, or on the start screen, shows every project in the projects folder with its picture, name and last change. Click one to open it; Kromacut asks about unsaved changes first. You can search, sort by date or name, and use a card's **⋯** menu to rename, duplicate or delete a project. The desktop app can also show files in their folder, and moves deleted projects to the trash. In a browser they are deleted for good. Without a projects folder, the page shows copies of the last projects you saved. The browser may clear them, as Safari does after seven days without a visit, so keep the downloaded files.
 
 Projects also keep the 2D undo history: up to the latest 30 Undo and 30 Redo steps. Most edits are saved as the edit and its settings rather than as a copy of the image, so they add little to the file. The oldest kept step is saved as an image, and touch-ups save only the pixels they changed. After opening, **Undo** and **Redo** rebuild each step by repeating its edit. The first Undo after opening repeats every earlier step, which can take a while on large images; later ones are immediate.
 

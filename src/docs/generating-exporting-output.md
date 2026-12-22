@@ -60,10 +60,11 @@ The **Print instructions** panel gives you:
 
 - Recommended wall loops, infill, layer height, and first-layer height.
 - **Start with color**.
-- **Color swap plan** with layer numbers and approximate heights. After a build, tick each swap off as you print; the ticks clear when the plan changes.
+- **Color swap plan** with layer numbers and approximate heights. After a build, tick each swap off as you print; the ticks clear when the plan changes. Click a swap to see the model up to that layer.
 - A **Copy** button for the full plain-text plan.
 - A **Base layer** box naming the base filament, when Auto-paint uses a [base layer](auto-paint#base-layer).
 - A **Filler** box naming the filler filament, when Auto-paint uses a [filler](auto-paint#filler-for-hidden-material). In Flat Paint and Per-region stacks its 3MF object is named Filler, or it shares an object with a visible filament of the same kind. With the shared swap sequence there is no box: the swap plan includes the filler.
+- A **Filament estimate** after a build: grams and meters per filament at 100% infill, for 1.75 mm PLA. Purging, filament changes and supports are not included.
 
 Use the copied plan beside your slicer preview. The layer numbers depend on **Layer height** and **First layer**, so keep those values consistent. After a 3MF download, a short note lists the first steps, and **See instructions** opens this panel.
 
@@ -78,6 +79,17 @@ In Flat Paint mode there is no manual swap plan. The panel instead summarizes th
 A **Per-region stacks** relief has no swap plan either: export 3MF, assign each object to its filament (AMS or toolchanger required), and print it face-up without mirroring. Per-region stacks in Flat Paint follow the Flat Paint instructions above.
 
 With **Multi-head mode**, a successful build shows a **Head schedule** instead of the start color and swap plan: load the listed filaments into their numbered heads before printing, leave **EMPTY** heads unused, and reload only the marked heads at each layer checkpoint. If the build fell back to a single-head model, the normal start color and swap plan appear instead. See [Multi-head printing](multi-head-printing#head-schedule-and-export).
+
+## Pauses for swaps by hand
+
+If your printer has one nozzle and no AMS or toolchanger, set **Filament swaps** in **3D print settings** to **By hand**. The 3MF then pauses at every swap listed in **Print instructions**, so you don't add pauses in the slicer. This covers Manual and normal Auto-paint models. Flat Paint, Per-region stacks and Multi-head models keep **Automatic**. STL files have no pauses.
+
+1. Download the 3MF and open it as a project. If PrusaSlicer asks, keep **Open as project**.
+2. Choose your own printer and filament. Bambu Studio and Orca-based slicers use that printer's pause command. PrusaSlicer uses its color change command, usually `M600`.
+3. Set the first layer height from **Print instructions**. The regular layer height is saved with the model.
+4. Slice, then check the stops on the layer slider in the preview.
+
+Load the starting filament before printing, then the listed filament at each stop. The file has one filament, so the slicer can show the whole model in one color. If no stops appear, the printer profile has no pause command: add the one your printer supports, such as `M600` or `M25`.
 
 ## Recommended slicer setup
 

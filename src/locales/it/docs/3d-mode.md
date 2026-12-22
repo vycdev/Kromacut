@@ -22,7 +22,8 @@ La scheda mostra **Dimensione pixel** e **Larghezza linea**, poi **Altezza dello
 | **Primo strato** | Il primo passo sopra il piatto. | Va impostata separatamente. Il primo colore deve essere spesso almeno quanto il maggiore tra altezza regolare e altezza del primo strato. |
 | **Larghezza linea** | Larghezza di estrusione usata dai controlli dei dettagli stampabili e dal dithering dell’altezza della pittura automatica. | Usa la larghezza di linea prevista dallo slicer, non il diametro dell’ugello o la dimensione pixel. Non modifica il profilo della stampante. |
 | **Mesh levigata** | Trasforma i bordi a gradini dei pixel in contorni connessi levigati. | Modifica la geometria esportata, non solo l’illuminazione. Non aggiunge dettagli all’immagine e non stira la superficie. |
-| **Reimposta** | Ripristina 0,1 mm/pixel, strati regolari da 0,12 mm, primo strato da 0,2 mm, larghezza della linea da 0,42 mm e levigatura disattivata. | Riporta anche gli spessori manuali al minimo, mantenendo l’ordine attuale dei colori. |
+| **Cambi filamento** | Indica come la stampante cambia filamento. Con **A mano** il 3MF fa una pausa a ogni cambio. | Cambia il 3MF, non il modello, quindi non serve ricostruire. Vedi [Pause per i cambi a mano](generating-exporting-output#pauses-for-swaps-by-hand). |
+| **Reimposta** | Ripristina 0,1 mm/pixel, strati regolari da 0,12 mm, primo strato da 0,2 mm, larghezza della linea da 0,42 mm e levigatura disattivata. | Riporta anche gli spessori manuali al minimo, mantenendo l’ordine attuale dei colori. I cambi filamento tornano su **Automatico**. |
 
 ### La dimensione pixel non è la dimensione dell’ugello
 
@@ -68,7 +69,7 @@ Scegliere un profilo imposta anche **Altezza dello strato**, **Primo strato** e 
 
 ## Modalità manuale
 
-**Altezze degli strati colore** elenca i **Colori dell’immagine** non trasparenti. Ogni riga contiene una maniglia di trascinamento, un campione colore, un cursore dello spessore e il valore in millimetri. Questo valore è lo spessore della sequenza di quel colore, non l’altezza assoluta della sua sommità. Una sequenza può occupare più strati dello slicer.
+**Altezze degli strati colore** elenca i **Colori dell’immagine** non trasparenti. Ogni riga contiene una maniglia di trascinamento, un campione colore, un cursore dello spessore e lo spessore in strati e millimetri. Questo valore è lo spessore della sequenza di quel colore, non l’altezza assoluta della sua sommità. Una sequenza può occupare più strati dello slicer.
 
 ![Tre sequenze manuali formano altezze cumulative; aumentare una sequenza inferiore alza ogni superficie successiva.](11_manual_layers.svg)
 
@@ -78,13 +79,13 @@ Per esempio, imposta il nero a **0,20 mm**, il rosso a **0,16 mm** e il bianco a
 
 ### Riordinare i colori
 
-Trascina le righe dall’alto verso il basso nell’ordine di stampa. La prima riga parte dal piatto. Le righe successive si stampano sopra le precedenti solo dove l’immagine lo richiede, formando un rilievo a gradini. Spostare un colore cambia il materiale sottostante, l’altezza della superficie e la sequenza dei cambi. Una riga spostata al primo posto viene alzata al minimo del primo strato quando necessario.
+Trascina le righe dall’alto verso il basso nell’ordine di stampa. La prima riga parte dal piatto. Le righe successive si stampano sopra le precedenti solo dove l’immagine lo richiede, formando un rilievo a gradini. Spostare un colore cambia il materiale sottostante, l’altezza della superficie e la sequenza dei cambi. Una riga spostata al primo posto viene alzata al minimo del primo strato quando necessario. Il pulsante di ordinamento dispone tutti i colori dal più scuro al più chiaro, dal più chiaro al più scuro o per uso, e mantiene il numero di strati di ciascuno.
 
 L’anteprima e l’esportazione manuali usano i colori dell’immagine, non il modello HD della pittura automatica. Uno strato sottile di rosso sul nero può risultare più scuro del campione anche se l’anteprima manuale appare rossa. Scegli materiali e spessori di conseguenza.
 
 ### Regolare e reimpostare gli spessori
 
-Trascina un cursore e rilascialo per confermare. Le sequenze successive avanzano per passi pari a **Altezza dello strato**. La prima parte dal proprio minimo e aggiunge passi regolari. Aumentare una sequenza inferiore alza tutte le superfici successive e sposta i loro cambi, non solo le regioni dove il colore inferiore resta visibile.
+Trascina un cursore e rilascialo per confermare. Oppure fai clic sull’altezza e digitala: si allinea a strati interi. Le sequenze successive avanzano per passi pari a **Altezza dello strato**. La prima parte dal proprio minimo e aggiunge passi regolari. Aumentare una sequenza inferiore alza tutte le superfici successive e sposta i loro cambi, non solo le regioni dove il colore inferiore resta visibile. **Strati per colore**, in alto, assegna a ogni colore lo stesso numero di strati.
 
 La reimpostazione di **Altezze degli strati colore** ordina dal più scuro al più chiaro per luminanza e assegna gli spessori minimi. È diversa dalla reimpostazione delle **Impostazioni di stampa 3D**, che modifica anche i parametri fisici di stampa ma conserva l’ordine.
 
@@ -117,7 +118,7 @@ Mesh levigata funziona anche con [Pittura piatta](flat-paint). Entrambi gli orie
 
 La pittura automatica accetta colori reali dei filamenti e **Distanza di copertura (HD)**, prevede le miscele e associa i colori dell’immagine ad altezze stampabili. Leggi [Controlli della pittura automatica](auto-paint) per tutti i controlli di filamenti, corrispondenza, dettagli e affidabilità.
 
-La scheda raggruppa le impostazioni in **Filamenti**, **Dimensioni**, **Corrispondenza colori**, **Metodo di stampa** e **Ottimizzatore**. **Strato di base** e **Materiale nascosto** si trovano insieme sopra **Ottimizzatore**. Passa il puntatore sull’ⓘ accanto a un’impostazione o toccalo per una breve spiegazione.
+La scheda raggruppa le impostazioni in **Filamenti**, **Dimensioni**, **Corrispondenza colori**, **Metodo di stampa** e **Ottimizzatore**. **Strato di base** e **Materiale nascosto** si trovano insieme sopra **Ottimizzatore**. Passa il puntatore sull’ⓘ accanto a un’impostazione o toccalo per una breve spiegazione. Al suo interno, **Scopri di più** apre la sezione corrispondente della guida.
 
 ## Calibrare la distanza di copertura del filamento
 

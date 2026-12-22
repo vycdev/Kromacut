@@ -252,6 +252,12 @@ const CASES: Array<{ name: string; input: string; argv: string[]; stl: boolean }
     },
     { name: 'base layer and filler relief', input: 'base.kproj', argv: [], stl: true },
     {
+        name: 'relief with swap pauses',
+        input: 'base.kproj',
+        argv: ['--filament-swaps', 'by-hand'],
+        stl: false,
+    },
+    {
         name: 'Flat Paint with a filler',
         input: 'filler.kproj',
         argv: ['--mode', 'flat-paint'],

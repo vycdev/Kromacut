@@ -256,6 +256,16 @@
     "colorHeightsOrOrderModified": "Hauteurs ou ordre des couleurs modifiés",
     "resetAllHeightsAndSortByLuminance": "Réinitialiser toutes les hauteurs et trier par luminance",
     "resetAllHeightsAndSorting": "Réinitialiser toutes les hauteurs et le tri",
+    "layersPerColor": "Couches par couleur",
+    "fewerLayers": "Une couche de moins pour chaque couleur",
+    "moreLayers": "Une couche de plus pour chaque couleur",
+    "mixedLayers": "Mixte",
+    "sortColors": "Trier les couleurs",
+    "sort": {
+      "darkFirst": "Du sombre au clair",
+      "lightFirst": "Du clair au sombre",
+      "mostUsed": "Les plus utilisées d’abord"
+    },
     "theImageHasMoreThan64UniqueColorsPlease": "L’image contient plus de 64 couleurs distinctes. Utilisez « Réduire les couleurs » en mode 2D avant de passer en mode 3D.",
     "printInstructions": "Instructions d’impression",
     "noValidAutoPaintModel": "Aucun modèle de peinture automatique valide",
@@ -337,7 +347,12 @@
     "smoothingMinimal": "Minimal",
     "smoothingMedium": "Moyen",
     "smoothingAggressive": "Intensif",
-    "smoothingHelp": "Adoucit les contours du modèle dans l’aperçu et les exports. Moyen reproduit le lissage d’origine. Reconstruisez pour appliquer."
+    "smoothingHelp": "Adoucit les contours du modèle dans l’aperçu et les exports. Moyen reproduit le lissage d’origine. Reconstruisez pour appliquer.",
+    "filamentSwaps": "Changements de filament",
+    "aboutFilamentSwaps": "À propos des changements de filament",
+    "filamentSwapsHelp": "Choisissez À la main pour une imprimante à une seule buse, sans AMS ni changeur d’outil : le 3MF fait alors une pause à chaque changement. Plusieurs filaments dans une même couche exigent Automatique.",
+    "swapsAutomatic": "Automatique",
+    "swapsByHand": "À la main"
   },
   "printProfile": {
     "choose": "Profil d’impression",
@@ -407,6 +422,12 @@
     "fillerShare": "Il occupe {{share}} % et n’est jamais visible.",
     "fillerPartlyNoFreeHead": "Certaines couches cachées gardent leur propre filament, car aucune tête n’y est libre pour le filament caché.",
     "baseTitle": "Couche de base",
+    "filamentEstimate": "Estimation du filament",
+    "filamentInfill": "Remplissage à 100 %",
+    "filamentEstimateTip": "Suppose un remplissage à 100 % et du PLA de {{diameter}} mm à {{density}} g/cm³. La purge, les changements de filament et les supports s’y ajoutent.",
+    "filamentAmount": "{{grams}} g · {{meters}} m",
+    "filamentCarrier": "Filament transparent",
+    "filamentTotal": "Total",
     "baseBottom": "<swatch></swatch> {{name}} imprime la couche de base de {{thickness}} mm sous tout le modèle.",
     "baseBack": "<swatch></swatch> {{name}} imprime la couche de base au dos de la plaque, derrière toute l’image.",
     "noClearOrTransparentCarrierObjectIsIncluded": "Aucun objet support transparent n’est inclus.",
@@ -417,6 +438,8 @@
     "afterPrintingFlipThePieceOverToViewThe": "Après l’impression, retournez la pièce pour voir l’image.",
     "startWithColor": "Commencer avec la couleur",
     "colorSwapPlan": "Plan de changements de couleur",
+    "pausesInFile": "Le 3MF fait une pause à chaque changement. Gardez les hauteurs de couche ci-dessus dans le logiciel de tranchage.",
+    "swapsDone": "{{done}} sur {{total}} faits",
     "onlyOneColorConfiguredNoSwapsNeeded": "Une seule couleur configurée — aucun changement nécessaire.",
     "swapTo": "Passer à",
     "heightsAreApproximateAlwaysConfirmInYourSlicerBefore": "Les hauteurs sont approximatives. Vérifiez toujours dans votre logiciel de tranchage avant d’imprimer.",
@@ -432,6 +455,7 @@
     "tooManyColors_other": "Les instructions de changement sont désactivées pour les très grandes palettes ({{count, number}} couleurs). Réduisez d’abord l’image à 64 couleurs ou moins en mode 2D.",
     "swapToColor": "Passer à <color>{{color}}</color>",
     "atLayer": "à la couche <layer>{{layer}}</layer> (~<height>{{height}} mm</height>)",
+    "showSwap": "Afficher en 3D",
     "tooManyColors_many": "Les instructions de changement sont désactivées pour les très grandes palettes ({{count, number}} couleurs). Réduisez d’abord l’image à 64 couleurs ou moins en mode 2D."
   },
   "printableFeaturePreview": {
@@ -495,7 +519,11 @@
     "reorderColorDragHandle": "Réordonner la couleur — poignée de déplacement",
     "dragToReorder": "Faire glisser pour réordonner",
     "colorSwatch": "Échantillon de couleur : {{hex}}",
-    "heightSlider": "Hauteur de {{hex}}"
+    "heightSlider": "Hauteur de {{hex}}",
+    "layerCount_one": "{{count, number}} couche",
+    "layerCount_other": "{{count, number}} couches",
+    "layerCount_many": "{{count, number}} couches",
+    "typeHeight": "Hauteur de {{hex}} en mm"
   },
   "runtime": {
     "preparingMeshInputs": "Préparation des données du maillage",

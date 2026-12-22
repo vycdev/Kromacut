@@ -234,6 +234,16 @@
         "colorHeightsOrOrderModified": "रंगों की ऊँचाई या क्रम बदला गया",
         "resetAllHeightsAndSortByLuminance": "सभी ऊँचाइयाँ रीसेट करके चमक के अनुसार क्रम लगाएँ",
         "resetAllHeightsAndSorting": "सभी ऊँचाइयाँ और क्रम रीसेट करें",
+        "layersPerColor": "प्रति रंग परतें",
+        "fewerLayers": "हर रंग में एक परत कम",
+        "moreLayers": "हर रंग में एक परत ज़्यादा",
+        "mixedLayers": "मिश्रित",
+        "sortColors": "रंग क्रम में लगाएँ",
+        "sort": {
+            "darkFirst": "गहरे से हल्के",
+            "lightFirst": "हल्के से गहरे",
+            "mostUsed": "सबसे ज़्यादा उपयोग वाले पहले"
+        },
         "theImageHasMoreThan64UniqueColorsPlease": "चित्र में 64 से अधिक अलग रंग हैं। 3D मोड में जाने से पहले 2D मोड में “रंग घटाएँ” का उपयोग करें।",
         "printInstructions": "प्रिंट निर्देश",
         "noValidAutoPaintModel": "कोई मान्य स्वचालित रंगाई मॉडल नहीं",
@@ -313,7 +323,12 @@
         "smoothingMinimal": "न्यूनतम",
         "smoothingMedium": "मध्यम",
         "smoothingAggressive": "तीव्र",
-        "smoothingHelp": "पूर्वावलोकन और निर्यात में मॉडल की रूपरेखा को चिकना करता है। मध्यम पुराने चिकनेपन को बनाए रखता है। लागू करने के लिए फिर से बनाएँ।"
+        "smoothingHelp": "पूर्वावलोकन और निर्यात में मॉडल की रूपरेखा को चिकना करता है। मध्यम पुराने चिकनेपन को बनाए रखता है। लागू करने के लिए फिर से बनाएँ।",
+        "filamentSwaps": "फ़िलामेंट बदलाव",
+        "aboutFilamentSwaps": "फ़िलामेंट बदलाव के बारे में",
+        "filamentSwapsHelp": "एक नोज़ल वाले और बिना AMS या टूलचेंजर के प्रिंटर के लिए ‘हाथ से’ चुनें: तब 3MF हर बदलाव पर रुकता है। एक ही परत में कई फ़िलामेंट हों, तो ‘स्वचालित’ चाहिए।",
+        "swapsAutomatic": "स्वचालित",
+        "swapsByHand": "हाथ से"
     },
     "printProfile": {
         "choose": "प्रिंट प्रोफ़ाइल",
@@ -383,6 +398,12 @@
         "fillerShare": "यह {{share}}% भरता है और कभी दिखाई नहीं देता।",
         "fillerPartlyNoFreeHead": "कुछ छिपी परतें अपना ही फ़िलामेंट रखती हैं, क्योंकि वहाँ फ़िलर के लिए कोई हेड खाली नहीं।",
         "baseTitle": "बेस परत",
+        "filamentEstimate": "फ़िलामेंट का अनुमान",
+        "filamentInfill": "100% इन्फ़िल",
+        "filamentEstimateTip": "100% इन्फ़िल और {{density}} g/cm³ वाले {{diameter}} mm PLA के आधार पर। पर्ज, फ़िलामेंट बदलाव और सपोर्ट इसके अलावा हैं।",
+        "filamentAmount": "{{grams}} g · {{meters}} m",
+        "filamentCarrier": "पारदर्शी फ़िलामेंट",
+        "filamentTotal": "कुल",
         "baseBottom": "<swatch></swatch> {{name}} पूरे मॉडल के नीचे {{thickness}} mm की बेस परत प्रिंट करता है।",
         "baseBack": "<swatch></swatch> {{name}} स्लैब की पीठ पर, पूरी छवि के पीछे बेस परत प्रिंट करता है।",
         "noClearOrTransparentCarrierObjectIsIncluded": "कोई साफ़ या पारदर्शी वाहक ऑब्जेक्ट शामिल नहीं है।",
@@ -393,6 +414,8 @@
         "afterPrintingFlipThePieceOverToViewThe": "प्रिंट के बाद चित्र देखने के लिए टुकड़ा पलटें।",
         "startWithColor": "इस रंग से शुरू करें",
         "colorSwapPlan": "रंग बदलाव योजना",
+        "pausesInFile": "3MF हर बदलाव पर रुकता है। स्लाइसर में ऊपर दी गई परत की ऊँचाइयाँ न बदलें।",
+        "swapsDone": "{{total}} में से {{done}} पूरे",
         "onlyOneColorConfiguredNoSwapsNeeded": "केवल एक रंग चुना गया है — बदलाव नहीं चाहिए।",
         "swapTo": "इसमें बदलें",
         "heightsAreApproximateAlwaysConfirmInYourSlicerBefore": "ऊँचाइयाँ अनुमानित हैं। प्रिंट करने से पहले हमेशा स्लाइसर में पुष्टि करें।",
@@ -407,7 +430,8 @@
         "tooManyColors_one": "बहुत बड़े पैलेट ({{count, number}} रंग) के लिए बदलाव निर्देश बंद हैं। पहले 2D मोड में चित्र 64 या कम रंगों तक घटाएँ।",
         "tooManyColors_other": "बहुत बड़े पैलेट ({{count, number}} रंग) के लिए बदलाव निर्देश बंद हैं। पहले 2D मोड में चित्र 64 या कम रंगों तक घटाएँ।",
         "swapToColor": "<color>{{color}}</color> में बदलें",
-        "atLayer": "परत <layer>{{layer}}</layer> पर (~<height>{{height}} mm</height>)"
+        "atLayer": "परत <layer>{{layer}}</layer> पर (~<height>{{height}} mm</height>)",
+        "showSwap": "3D में दिखाएँ"
     },
     "printableFeaturePreview": {
         "printableDetail": "प्रिंट योग्य विवरण",
@@ -463,7 +487,10 @@
         "reorderColorDragHandle": "रंग का क्रम बदलने का ड्रैग हैंडल",
         "dragToReorder": "क्रम बदलने के लिए खींचें",
         "colorSwatch": "रंग नमूना: {{hex}}",
-        "heightSlider": "{{hex}} की ऊँचाई"
+        "heightSlider": "{{hex}} की ऊँचाई",
+        "layerCount_one": "{{count, number}} परत",
+        "layerCount_other": "{{count, number}} परतें",
+        "typeHeight": "{{hex}} की ऊँचाई, mm में"
     },
     "runtime": {
         "preparingMeshInputs": "मेश इनपुट तैयार हो रहे हैं",

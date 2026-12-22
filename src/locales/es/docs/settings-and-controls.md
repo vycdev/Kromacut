@@ -18,6 +18,8 @@ Esta página reúne controles que afectan a toda la aplicación o que es fácil 
 | Guías | Abre estas guías. **Volver a la aplicación** te devuelve a tu trabajo. |
 | Ajustes | Abre el diálogo con controles de idioma, tema, recursos y actualizaciones. |
 
+En pantallas grandes, los ajustes muestran sus secciones a la izquierda: **General**, **Avanzado**, **Acerca de** y, en la aplicación de escritorio, **Actualizaciones**. En el móvil, todo aparece en una sola página.
+
 El selector de tema ofrece **Sistema**, **Oscuro** y **Claro**. **Sistema** sigue la preferencia de colores del sistema operativo o navegador y se actualiza si cambia. La elección se guarda para futuras sesiones.
 
 El selector **Idioma** cambia interfaz, documentación, diagramas y páginas públicas. Elige **Idioma del sistema** para seguir un idioma compatible del navegador o sistema, o selecciona inglés, francés, alemán, italiano, rumano, español, japonés, chino simplificado, hindi, portugués europeo, ucraniano o bengalí. La elección se guarda localmente y no cambia ilustraciones, perfiles de filamentos, ajustes de impresión ni geometría generada. Las traducciones y fuentes se incluyen en la aplicación de escritorio; ningún servicio de traducción en línea recibe tu trabajo.
@@ -41,6 +43,8 @@ Usa **Imagen 2D** y **Modelo 3D** para alternar entre preparación de imagen y g
 Puedes arrastrar el separador vertical entre controles y vista previa. Amplía el panel izquierdo para trabajar con ajustes detallados o la vista para inspeccionar imagen o modelo.
 
 Las páginas de documentación usan enlaces compartibles `/docs/...`. Abrir uno lleva directamente a la guía correspondiente.
+
+Pulsa **Ctrl+K** (**Cmd+K** en macOS), o la lupa de la cabecera, para buscar por nombre cualquier herramienta, vista, tarjeta, ajuste o guía. Las flechas eligen un resultado e **Intro** lo abre. Un ajuste se muestra, nunca se cambia.
 
 En pantallas pequeñas, despliega **Contenido** para elegir guía o **En esta página** para saltar a una sección. Ambos se cierran tras seleccionar para dejar espacio de lectura. Las ilustraciones se abren a tamaño completo al pulsarlas o enfocar su enlace y pulsar Intro.
 
@@ -67,6 +71,8 @@ Usa el restablecimiento de **Ajustes de impresión 3D** para volver a los valore
 Los ajustes recordados son locales al navegador/sitio o aplicación de escritorio actual. No son una copia de la ilustración ni un proyecto completo, y otros navegadores o el escritorio no tienen por qué compartirlos. Exporta paletas y perfiles importantes antes de borrar datos. Cargar un perfil restaura filamentos y evidencia, no una imagen ni una malla ya generada.
 
 Los perfiles de filamento, con sus datos de calibración y de apariencia, se guardan en el almacenamiento IndexedDB del navegador, mucho mayor que los pocos megabytes del almacenamiento normal del sitio. Los perfiles guardados por versiones anteriores se trasladan allí automáticamente, sin cambios, la primera vez que se abre esta versión. Si IndexedDB no está disponible, como en algunas ventanas privadas, los perfiles se quedan en el almacenamiento normal del sitio, donde los conjuntos de calibración muy grandes pueden no guardarse. La copia de recuperación de la imagen de trabajo también se guarda en IndexedDB; consulta [Deshacer, descargar y borrar](loading-images#undo-download-and-clear).
+
+**Tus datos**, en los ajustes, muestra aproximadamente cuánto guarda Kromacut en este navegador o en la aplicación de escritorio. **Eliminar…** lo borra todo: la imagen abierta con sus pasos de deshacer, los perfiles de filamentos con su calibración, las paletas personalizadas, los perfiles de impresión, las copias de proyectos del navegador, los filamentos actuales y todos los ajustes. Antes puedes guardar el proyecto, todos los perfiles y las paletas en archivos e importarlos más tarde. Cierra las demás pestañas de Kromacut antes de eliminar, porque una pestaña abierta puede volver a guardar su trabajo. Los archivos guardados o exportados se conservan, igual que la elección de slicer y los archivos de diagnóstico de la aplicación de escritorio.
 
 ## Estado guardado de pintura automática
 

@@ -256,6 +256,16 @@
     "colorHeightsOrOrderModified": "Alturas ou ordem das cores alteradas",
     "resetAllHeightsAndSortByLuminance": "Repor todas as alturas e ordenar por luminância",
     "resetAllHeightsAndSorting": "Repor todas as alturas e a ordenação",
+    "layersPerColor": "Camadas por cor",
+    "fewerLayers": "Menos uma camada em cada cor",
+    "moreLayers": "Mais uma camada em cada cor",
+    "mixedLayers": "Misto",
+    "sortColors": "Ordenar cores",
+    "sort": {
+      "darkFirst": "Do escuro ao claro",
+      "lightFirst": "Do claro ao escuro",
+      "mostUsed": "Mais usadas primeiro"
+    },
     "theImageHasMoreThan64UniqueColorsPlease": "A imagem tem mais de 64 cores distintas. Use «Reduzir cores» no modo 2D antes de mudar para o modo 3D.",
     "printInstructions": "Instruções de impressão",
     "noValidAutoPaintModel": "Sem modelo de pintura automática válido",
@@ -337,7 +347,12 @@
     "smoothingMinimal": "Mínima",
     "smoothingMedium": "Média",
     "smoothingAggressive": "Intensa",
-    "smoothingHelp": "Suaviza os contornos do modelo na pré-visualização e nas exportações. Média mantém a suavização original. Reconstrua para aplicar."
+    "smoothingHelp": "Suaviza os contornos do modelo na pré-visualização e nas exportações. Média mantém a suavização original. Reconstrua para aplicar.",
+    "filamentSwaps": "Trocas de filamento",
+    "aboutFilamentSwaps": "Sobre as trocas de filamento",
+    "filamentSwapsHelp": "Escolha À mão para uma impressora com um só bico e sem AMS nem sistema de troca de ferramentas: o 3MF faz então uma pausa em cada troca. Vários filamentos na mesma camada exigem Automático.",
+    "swapsAutomatic": "Automático",
+    "swapsByHand": "À mão"
   },
   "printProfile": {
     "choose": "Perfil de impressão",
@@ -407,6 +422,12 @@
     "fillerShare": "Ocupa {{share}}% e nunca fica visível.",
     "fillerPartlyNoFreeHead": "Algumas camadas ocultas mantêm o seu próprio filamento, porque aí nenhuma cabeça está livre para o filamento oculto.",
     "baseTitle": "Camada de base",
+    "filamentEstimate": "Estimativa de filamento",
+    "filamentInfill": "Preenchimento 100%",
+    "filamentEstimateTip": "Pressupõe um preenchimento de 100% e PLA de {{diameter}} mm a {{density}} g/cm³. A purga, as trocas de filamento e os suportes acrescem.",
+    "filamentAmount": "{{grams}} g · {{meters}} m",
+    "filamentCarrier": "Filamento transparente",
+    "filamentTotal": "Total",
     "baseBottom": "<swatch></swatch> {{name}} imprime a camada de base de {{thickness}} mm sob todo o modelo.",
     "baseBack": "<swatch></swatch> {{name}} imprime a camada de base no verso da placa, atrás de toda a imagem.",
     "noClearOrTransparentCarrierObjectIsIncluded": "Não está incluído nenhum objeto de suporte transparente.",
@@ -417,6 +438,8 @@
     "afterPrintingFlipThePieceOverToViewThe": "Após a impressão, vire a peça para ver a imagem.",
     "startWithColor": "Começar com a cor",
     "colorSwapPlan": "Plano de trocas de cor",
+    "pausesInFile": "O 3MF faz uma pausa em cada troca. Mantenha no laminador as alturas de camada acima.",
+    "swapsDone": "{{done}} de {{total}} feitas",
     "onlyOneColorConfiguredNoSwapsNeeded": "Só está configurada uma cor — não são necessárias trocas.",
     "swapTo": "Trocar para",
     "heightsAreApproximateAlwaysConfirmInYourSlicerBefore": "As alturas são aproximadas. Confirme sempre no laminador antes de imprimir.",
@@ -432,6 +455,7 @@
     "tooManyColors_other": "As instruções de troca estão desativadas para paletas muito grandes ({{count, number}} cores). Primeiro reduza a imagem para 64 cores ou menos no modo 2D.",
     "swapToColor": "Trocar para <color>{{color}}</color>",
     "atLayer": "na camada <layer>{{layer}}</layer> (~<height>{{height}} mm</height>)",
+    "showSwap": "Mostrar em 3D",
     "tooManyColors_many": "As instruções de troca estão desativadas para paletas muito grandes ({{count, number}} cores). Primeiro reduza a imagem para 64 cores ou menos no modo 2D."
   },
   "printableFeaturePreview": {
@@ -495,7 +519,11 @@
     "reorderColorDragHandle": "Reordenar cor — pega de arrastamento",
     "dragToReorder": "Arraste para reordenar",
     "colorSwatch": "Amostra de cor: {{hex}}",
-    "heightSlider": "Altura de {{hex}}"
+    "heightSlider": "Altura de {{hex}}",
+    "layerCount_one": "{{count, number}} camada",
+    "layerCount_other": "{{count, number}} camadas",
+    "layerCount_many": "{{count, number}} camadas",
+    "typeHeight": "Altura de {{hex}} em mm"
   },
   "runtime": {
     "preparingMeshInputs": "A preparar os dados da malha",

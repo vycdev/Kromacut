@@ -9,7 +9,24 @@ description: Fiecare glisor de ton și culoare, efectul asupra culorilor țintă
 
 Ajustările schimbă imaginea țintă înainte de reducerea culorilor. Nu calibrează filamentul, nu schimbă distanța de acoperire și nu garantează că o culoare afișată poate fi imprimată fizic.
 
-Mișcă un glisor pentru a previzualiza efectul; previzualizarea se actualizează când închei interacțiunea. Toate pornesc de la zero. Săgeata de lângă un glisor sau un dublu clic pe numele lui îl resetează; resetarea panoului le readuce pe toate la valorile inițiale. Apasă pe o valoare ca să o tastezi; Enter confirmă, iar Escape anulează. **Auto** setează expunerea și contrastul după imagine, astfel încât tonurile să se întindă mai mult între negru și alb; celelalte glisoare rămân neschimbate. Dacă imaginea folosește deja toată gama, ambele devin zero.
+Mișcă un glisor pentru a previzualiza efectul; previzualizarea se actualizează când închei interacțiunea. Toate pornesc de la zero. Săgeata de lângă un glisor sau un dublu clic pe numele lui îl resetează; resetarea panoului le readuce pe toate la valorile inițiale și dezactivează stilul. Apasă pe o valoare ca să o tastezi; Enter confirmă, iar Escape anulează. **Auto** setează expunerea și contrastul după imagine, astfel încât tonurile să se întindă mai mult între negru și alb; celelalte glisoare rămân neschimbate. Dacă imaginea folosește deja toată gama, ambele devin zero.
+
+## Stiluri
+
+Miniaturile de sub **Stil** arată șase aspecte pe propria ta imagine. Apasă pe unul ca să îl previzualizezi și apasă din nou ca să îl dezactivezi. **Intensitate** amestecă aspectul cu imaginea, de la 1% la 100%.
+
+| Stil | Rezultat | Filamente de încercat |
+| --- | --- | --- |
+| Alb-negru | Nuanțe de gri. | Negru, gri, alb |
+| Contrast ridicat | Mai ales alb și negru, cu puține griuri între ele. | Negru, alb |
+| Sepia | De la maro închis la crem. | Negru, maro, bej |
+| Cald | De la maro închis, prin portocaliu, la galben pal. | Negru, maro, portocaliu, bej |
+| Rece | De la bleumarin, prin albastru, la albastru pal. | Albastru, cyan, alb |
+| Două culori | De la o culoare închisă la una deschisă, alese de tine. | Cele două culori alese |
+
+Un stil colorează fiecare pixel doar după luminozitate, așa că zonele care diferă numai prin culoare se pot contopi. Se aplică după glisoare: folosește **Expunere**, **Contrast** și celelalte glisoare de ton ca să alegi ce devine închis sau deschis. **Două culori** adaugă butoane pentru a alege culoarea **Închis** și culoarea **Deschis** și pentru a le inversa. Ultima pereche este reținută pe acest dispozitiv.
+
+Un stil schimbă doar imaginea. Zonele transparente rămân transparente, iar filamentele, paletele și setările de imprimare rămân neschimbate. Nici nu reduce culorile: apasă pe **Aplică**, apoi redu culorile ca de obicei.
 
 ## Comenzi pentru ton și culoare
 
@@ -47,7 +64,7 @@ Zone luminoase/Umbre acoperă intervale mai largi decât Alburi/Negruri. Interva
 
 ![Previzualizarea live pornește separat de la sursă. Aplică integrează acel aspect și resetează glisoarele; cuantizarea, exportul PNG și 3D folosesc apoi pixelii modificați.](33_adjustment_bake.svg)
 
-**Aplică** integrează aspectul curent în imaginea de bază, resetează glisoarele la zero și creează un pas în istoricul imaginii. Nu reduce culorile, nu generează modelul și nu schimbă setările de imprimare. Rămâne dezactivat până muți un glisor.
+**Aplică** integrează aspectul curent în imaginea de bază, resetează glisoarele la zero, dezactivează stilul și creează un pas în istoricul imaginii. Nu reduce culorile, nu generează modelul și nu schimbă setările de imprimare. Rămâne dezactivat până alegi un stil sau muți un glisor.
 
 Previzualizarea și Aplică rulează în fundal acolo unde este posibil. Cât timp rulează Aplică, controalele de ajustare așteaptă. Dacă o previzualizare eșuează, **Reîncearcă previzualizarea** recalculează setările curente. Dacă Aplică eșuează, imaginea curentă și valorile glisoarelor rămân neschimbate, ca să poți încerca din nou.
 

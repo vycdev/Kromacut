@@ -108,8 +108,7 @@ test.describe('sticky mobile landing CTA @smoke', () => {
         await expect(sticky).toBeVisible();
         // The shortcut comes last in the page, after the footer.
         await page
-            .getByRole('navigation', { name: 'Footer navigation' })
-            .getByTestId('app-language')
+            .getByTestId('landing-terms-link')
             .evaluate((element: HTMLElement) => element.focus({ preventScroll: true }));
         await page.keyboard.press('Tab');
         const stickyAction = sticky.getByRole('link', { name: 'Open Kromacut', exact: true });
@@ -171,7 +170,7 @@ test.describe('sticky mobile landing CTA @smoke', () => {
                 await expect(page.getByTestId('landing-final-cta')).toBeInViewport();
                 await expect(sticky).toBeHidden();
                 const footerLinks = page.getByRole('navigation', { name: 'Footer navigation' }).getByRole('link');
-                await expect(footerLinks).toHaveCount(8);
+                await expect(footerLinks).toHaveCount(9);
                 for (const link of await footerLinks.all()) {
                     await expect(link).toBeInViewport({ ratio: 1 });
                     expect(await link.evaluate(element => {

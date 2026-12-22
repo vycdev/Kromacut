@@ -22,7 +22,8 @@ Cardul afișează **Dimensiunea pixelului** și **Lățimea liniei**, apoi **În
 | **Primul strat** | Primul pas deasupra plăcii. | Potrivește-l separat. Prima culoare trebuie să aibă cel puțin valoarea mai mare dintre înălțimea normală și cea a primului strat. |
 | **Lățimea liniei** | Lățimea de extrudare folosită pentru verificările detaliilor imprimabile și ditheringul de înălțime din colorarea automată. | Potrivește-o cu lățimea de linie dorită în slicer, nu cu diametrul duzei sau dimensiunea pixelului. Nu schimbă profilul imprimantei. |
 | **Geometrie netezită** | Transformă limitele în trepte de pixeli în contururi conectate netezite. | Schimbă geometria exportată, nu doar iluminarea. Nu adaugă detalii imaginii și nu calcă suprafața. |
-| **Resetează** | Restabilește 0,1 mm/pixel, straturi normale de 0,12 mm, primul strat de 0,2 mm, lățimea liniei de 0,42 mm și netezirea dezactivată. | Resetează și grosimile manuale la minime, păstrând ordinea curentă a culorilor. |
+| **Schimbări de filament** | Arată cum schimbă imprimanta filamentul. Cu **Manual**, fișierul 3MF face o pauză la fiecare schimbare. | Modifică fișierul 3MF, nu modelul, deci nu este nevoie de reconstruire. Vezi [Pauze pentru schimbări manuale](generating-exporting-output#pauses-for-swaps-by-hand). |
+| **Resetează** | Restabilește 0,1 mm/pixel, straturi normale de 0,12 mm, primul strat de 0,2 mm, lățimea liniei de 0,42 mm și netezirea dezactivată. | Resetează și grosimile manuale la minime, păstrând ordinea curentă a culorilor. Schimbările de filament revin la **Automat**. |
 
 ### Dimensiunea pixelului nu este dimensiunea duzei
 
@@ -68,7 +69,7 @@ Alegerea unui profil setează și **Înălțimea stratului**, **Primul strat** �
 
 ## Modul Manual
 
-**Înălțimile secțiunilor de culoare** listează **Culorile imaginii** netransparente. Fiecare rând are un mâner de tragere, o mostră de culoare, un glisor de grosime și o valoare în milimetri. Valoarea reprezintă grosimea secvenței de culoare, nu înălțimea sa superioară absolută. O secvență poate acoperi mai multe straturi de slicer.
+**Înălțimile secțiunilor de culoare** listează **Culorile imaginii** netransparente. Fiecare rând are un mâner de tragere, o mostră de culoare, un glisor de grosime și grosimea în straturi și milimetri. Valoarea reprezintă grosimea secvenței de culoare, nu înălțimea sa superioară absolută. O secvență poate acoperi mai multe straturi de slicer.
 
 ![Trei secvențe manuale formează înălțimi cumulative; mărirea unei secvențe inferioare ridică fiecare suprafață ulterioară.](11_manual_layers.svg)
 
@@ -78,13 +79,13 @@ De exemplu, setează negrul la **0,20 mm**, roșul la **0,16 mm** și albul la *
 
 ### Reordonează culorile
 
-Trage rândurile de sus în jos în ordinea imprimării. Rândul de sus începe pe placă. Rândurile ulterioare se imprimă peste cele anterioare doar unde imaginea are nevoie de ele, formând relief în trepte. Mutarea unei culori îi schimbă materialul de dedesubt, înălțimea suprafeței și secvența de schimbări. Un rând mutat primul este ridicat la minimul primului strat, dacă este necesar.
+Trage rândurile de sus în jos în ordinea imprimării. Rândul de sus începe pe placă. Rândurile ulterioare se imprimă peste cele anterioare doar unde imaginea are nevoie de ele, formând relief în trepte. Mutarea unei culori îi schimbă materialul de dedesubt, înălțimea suprafeței și secvența de schimbări. Un rând mutat primul este ridicat la minimul primului strat, dacă este necesar. Butonul de sortare pune toate culorile de la închis la deschis, de la deschis la închis sau după utilizare și păstrează numărul de straturi al fiecăreia.
 
 Previzualizarea și exportul Manual folosesc culorile imaginii, nu modelul HD al colorării automate. Un strat subțire de roșu peste negru se poate imprima mai întunecat decât mostra, chiar dacă previzualizarea manuală pare roșie. Alege materialele și grosimile în consecință.
 
 ### Ajustează și resetează grosimile
 
-Trage un glisor și eliberează-l pentru confirmare. Secvențele ulterioare avansează în pași de **Înălțimea stratului**. Prima începe de la minim și adaugă pași normali. Mărirea unei secvențe inferioare ridică toate suprafețele ulterioare și mută schimbările lor, nu doar regiunile unde culoarea inferioară rămâne vizibilă.
+Trage un glisor și eliberează-l pentru confirmare. Sau apasă pe înălțime și scrie-o: se aliniază la straturi întregi. Secvențele ulterioare avansează în pași de **Înălțimea stratului**. Prima începe de la minim și adaugă pași normali. Mărirea unei secvențe inferioare ridică toate suprafețele ulterioare și mută schimbările lor, nu doar regiunile unde culoarea inferioară rămâne vizibilă. **Straturi per culoare**, sus, dă fiecărei culori același număr de straturi.
 
 Resetarea **Înălțimilor secțiunilor de culoare** sortează de la întunecat la luminos după luminanță și atribuie grosimi minime. Diferă de resetarea **Setărilor de imprimare 3D**, care schimbă și parametrii fizici, dar păstrează ordinea.
 
@@ -117,7 +118,7 @@ Geometria netezită funcționează și cu [Colorare plană](flat-paint). Ambele 
 
 Colorarea automată primește culori reale de filament și **Distanța de acoperire (HD)**, prezice amestecuri și mapează culorile imaginii la înălțimi imprimabile. Citește [Comenzi pentru colorarea automată](auto-paint) pentru toate comenzile de filament, potrivire, detaliu și încredere.
 
-Cardul își grupează setările în **Filamente**, **Dimensiune**, **Potrivirea culorilor**, **Metodă de imprimare** și **Optimizare**. **Strat de bază** și **Material ascuns** apar împreună deasupra secțiunii **Optimizare**. Treci cu mouse-ul peste ⓘ de lângă o setare sau atinge-l pentru o scurtă explicație.
+Cardul își grupează setările în **Filamente**, **Dimensiune**, **Potrivirea culorilor**, **Metodă de imprimare** și **Optimizare**. **Strat de bază** și **Material ascuns** apar împreună deasupra secțiunii **Optimizare**. Treci cu mouse-ul peste ⓘ de lângă o setare sau atinge-l pentru o scurtă explicație. **Află mai multe** deschide de acolo secțiunea corespunzătoare din ghid.
 
 ## Calibrarea distanței de acoperire a filamentului
 

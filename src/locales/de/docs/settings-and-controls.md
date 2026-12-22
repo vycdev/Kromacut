@@ -18,6 +18,8 @@ Diese Seite sammelt Funktionen, die die gesamte App betreffen oder leicht übers
 | Anleitungen | Öffnet diese Anleitungen. **Zurück zur App** führt zu deiner Arbeit zurück. |
 | Einstellungen | Öffnet den Einstellungsdialog mit Sprache, Darstellung, Ressourcen und Update-Funktionen. |
 
+Auf größeren Bildschirmen zeigen die Einstellungen ihre Bereiche links: **Allgemein**, **Erweitert**, **Über** und in der Desktop-App **Updates**. Auf Smartphones steht alles auf einer Seite.
+
 Die Darstellungsauswahl bietet **System**, **Dunkel** und **Hell**. **System** folgt dem Farbschema des Betriebssystems oder Browsers und aktualisiert sich, wenn diese Vorgabe geändert wird. Die Auswahl wird für spätere Sitzungen gespeichert.
 
 Die Auswahl **Sprache** ändert Oberfläche, Dokumentation, Diagramme und öffentliche Seiten. Wähle **Systemsprache**, um einer unterstützten Browser- oder Betriebssystemsprache zu folgen, oder wähle Englisch, Französisch, Deutsch, Italienisch, Rumänisch, Spanisch, Japanisch, vereinfachtes Chinesisch, Hindi, europäisches Portugiesisch, Ukrainisch oder Bengalisch. Die Auswahl wird lokal gespeichert und verändert weder Motiv, Filamentprofile, Druckeinstellungen noch erzeugte Geometrie. Übersetzungen und Schriften sind in der Desktop-App enthalten; kein Online-Übersetzungsdienst erhält deine Arbeit.
@@ -41,6 +43,8 @@ Mit **2D-Bild** und **3D-Modell** wechselst du zwischen Bildvorbereitung und Mod
 Die vertikale Trennlinie zwischen Steuerbereich und Vorschau lässt sich ziehen. Verbreitere den linken Bereich für detaillierte Einstellungen oder die Vorschau zum Untersuchen von Bild oder Modell.
 
 Dokumentationsseiten verwenden teilbare `/docs/...`-Links. Ein solcher Link öffnet direkt die passende Anleitung.
+
+Drücke **Strg+K** (**Cmd+K** unter macOS) oder die Lupe in der Kopfzeile, um jedes Werkzeug, jede Ansicht, Karte, Einstellung oder Anleitung nach Namen zu suchen. Mit den Pfeiltasten wählst du einen Treffer, **Enter** öffnet ihn. Eine Einstellung wird nur gezeigt, nie geändert.
 
 Klappe auf kleineren Bildschirmen **Inhalt** auf, um eine Anleitung zu wählen, oder **Auf dieser Seite**, um zu einem Abschnitt zu springen. Beide schließen sich nach der Auswahl, damit mehr Platz zum Lesen bleibt. Abbildungen lassen sich durch Anklicken oder durch Fokussieren ihres Links und Drücken von Enter in voller Größe öffnen.
 
@@ -67,6 +71,8 @@ Verwende die Rücksetz-Schaltfläche unter **3D-Druckeinstellungen**, um zu den 
 Gespeicherte Einstellungen gehören lokal zum aktuellen Browser und zur Website beziehungsweise zur Desktop-App. Sie sind weder eine Sicherung des Motivs noch ein vollständig gespeichertes Projekt. Verschiedene Browser und die Desktop-App müssen sie nicht teilen. Exportiere wichtige Paletten und Filamentprofile, bevor du App- oder Browserdaten löschst. Das Laden eines Profils stellt dessen Filamente und Daten wieder her, kein Bild und kein fertig erstelltes Netz.
 
 Filamentprofile mit ihren Kalibrierungs- und Erscheinungsdaten liegen im größeren IndexedDB-Speicher des Browsers statt in den wenigen Megabyte des gewöhnlichen Website-Speichers. Profile aus früheren Versionen werden beim ersten Öffnen dieser Version automatisch und unverändert dorthin verschoben. Ist IndexedDB nicht verfügbar, etwa in manchen privaten Fenstern, bleiben Profile im gewöhnlichen Website-Speicher, wo sehr große Kalibrierungssätze möglicherweise nicht gespeichert werden können. Auch die Wiederherstellungskopie des Arbeitsbilds liegt in IndexedDB; siehe [Rückgängig, Herunterladen und Leeren](loading-images#undo-download-and-clear).
+
+**Deine Daten** in den Einstellungen zeigt, wie viel Kromacut ungefähr in diesem Browser oder der Desktop-App speichert. **Löschen…** entfernt alles: das geöffnete Bild mit seinen Rückgängig-Schritten, Filamentprofile samt Kalibrierung, eigene Paletten, Druckprofile, die Browserkopien gespeicherter Projekte, die aktuellen Filamente und alle Einstellungen. Vorher kannst du Projekt, alle Profile und Paletten als Dateien speichern und später wieder importieren. Schließe vor dem Löschen andere Kromacut-Tabs, denn ein offener Tab kann seine Arbeit erneut speichern. Gespeicherte und exportierte Dateien bleiben erhalten, ebenso die Slicer-Auswahl und die Diagnosedateien der Desktop-App.
 
 ## Gespeicherter Zustand der Autofärbung
 

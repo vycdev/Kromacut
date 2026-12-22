@@ -28,6 +28,7 @@ export function ShortcutsMenu() {
     type Rows = Array<[label: string, keys: string[]]>;
     const columns: Rows[] = [
         [
+            [t('actionSearch.title'), [command, 'K']],
             [t('previewActions.undo'), [command, 'Z']],
             [t('previewActions.redo'), apple ? ['⇧', command, 'Z'] : [command, 'Y']],
             [t('project.save'), [command, 'S']],

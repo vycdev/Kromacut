@@ -60,10 +60,11 @@ El panel **Instrucciones de impresión** proporciona:
 
 - Perímetros, relleno, altura de capa y primera capa recomendados.
 - **Empezar con el color**.
-- **Plan de cambios de color** con números de capa y alturas aproximadas. Tras generar el modelo, marca cada cambio mientras imprimes; las marcas se borran cuando cambia el plan.
+- **Plan de cambios de color** con números de capa y alturas aproximadas. Tras generar el modelo, marca cada cambio mientras imprimes; las marcas se borran cuando cambia el plan. Haz clic en un cambio para ver el modelo hasta esa capa.
 - Un botón **Copiar** para el plan completo en texto sin formato.
 - Un recuadro **Capa base** que indica el filamento de la base, cuando la pintura automática usa una [capa base](auto-paint#base-layer).
 - Un recuadro **Filamento oculto** que indica el filamento oculto, cuando la pintura automática usa un [filamento oculto](auto-paint#filler-for-hidden-material). En pintura plana y con pilas por región su objeto 3MF se llama Filler, o comparte objeto con un filamento visible del mismo tipo. Con la secuencia de cambios compartida no hay recuadro: el plan de cambios incluye el filamento oculto.
+- Una **Estimación de filamento** tras crear el modelo: gramos y metros por filamento con un relleno del 100 %, para PLA de 1,75 mm. No incluye la purga, los cambios de filamento ni los soportes.
 
 Usa el plan copiado junto a la vista del laminador. Los números dependen de **Altura de capa** y **Primera capa**, así que mantén esos valores coherentes. Tras descargar un 3MF, una nota breve enumera los primeros pasos y **Ver instrucciones** abre este panel.
 
@@ -78,6 +79,17 @@ En pintura plana no hay plan manual de cambios. El panel resume el flujo multima
 Un relieve con **Pilas por región** tampoco tiene plan de cambios: exporta como 3MF, asigna cada objeto a su filamento (se necesita un AMS o un cambiador de herramientas) e imprímelo boca arriba sin reflejarlo. Las pilas por región en pintura plana siguen las instrucciones de pintura plana anteriores.
 
 Con el **Modo multicabezal**, una generación correcta muestra un **Programa de cabezales** en lugar del color inicial y el plan de cambios: antes de imprimir, carga los filamentos indicados en sus cabezales numerados, deja sin usar los cabezales marcados como **VACÍO** y recarga solo los cabezales marcados en cada punto de control de capa. Si la generación recurrió a un modelo de un solo cabezal, aparecen en su lugar el color inicial y el plan de cambios normales. Consulta [Impresión multicabezal](multi-head-printing#head-schedule-and-export).
+
+## Pausas para cambios a mano
+
+Si tu impresora tiene una sola boquilla y no tiene AMS ni cambiador de herramientas, pon **Cambios de filamento** en **A mano** en **Ajustes de impresión 3D**. El 3MF hará una pausa en cada cambio de las **Instrucciones de impresión**, sin que añadas pausas en el laminador. Sirve para modelos manuales y para la pintura automática normal. La pintura plana, las pilas por región y los modelos multicabezal siguen en **Automático**. Los archivos STL no tienen pausas.
+
+1. Descarga el 3MF y ábrelo como proyecto. Si PrusaSlicer pregunta, deja **Open as project**.
+2. Elige tu impresora y tu filamento. Bambu Studio y los laminadores basados en Orca usan el comando de pausa de esa impresora. PrusaSlicer usa su comando de cambio de color, normalmente `M600`.
+3. Pon la altura de la primera capa que indican las **Instrucciones de impresión**. La altura de capa normal se guarda con el modelo.
+4. Lamina y comprueba las paradas en el control de capas de la vista previa.
+
+Carga el filamento inicial antes de imprimir y, en cada parada, el filamento indicado. El archivo tiene un solo filamento, así que el laminador puede mostrar todo el modelo de un color. Si no aparecen paradas, el perfil de la impresora no tiene comando de pausa: añade el que admita tu impresora, por ejemplo `M600` o `M25`.
 
 ## Configuración recomendada del laminador
 

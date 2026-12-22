@@ -60,10 +60,11 @@ Le panneau **Instructions d’impression** fournit :
 
 - Les nombres de parois, le remplissage, la hauteur de couche et celle de première couche recommandés.
 - **Commencer avec la couleur**.
-- Le **Plan de changements de couleur**, avec numéros de couche et hauteurs approximatives. Après une génération, cochez chaque changement pendant l’impression ; les coches s’effacent quand le plan change.
+- Le **Plan de changements de couleur**, avec numéros de couche et hauteurs approximatives. Après une génération, cochez chaque changement pendant l’impression ; les coches s’effacent quand le plan change. Cliquez sur un changement pour voir le modèle jusqu’à cette couche.
 - Un bouton **Copier** pour le plan complet en texte brut.
 - Un encadré **Couche de base** qui nomme le filament de la base, lorsque la peinture automatique utilise une [couche de base](auto-paint#base-layer).
 - Un encadré **Filament caché** qui nomme le filament caché, lorsque la peinture automatique utilise un [filament caché](auto-paint#filler-for-hidden-material). En peinture à plat et avec les empilements par région, son objet 3MF est nommé Filler, ou il partage un objet avec un filament visible du même type. Avec la séquence de changements commune, il n’y a pas d’encadré : le plan de changements inclut le filament caché.
+- Une **Estimation du filament** après la génération : grammes et mètres par filament à 100 % de remplissage, pour du PLA de 1,75 mm. La purge, les changements de filament et les supports ne sont pas compris.
 
 Consultez le plan copié à côté de l’aperçu du logiciel de découpe. Les numéros de couche dépendent de **Hauteur de couche** et de **Première couche** : gardez ces valeurs cohérentes. Après le téléchargement d’un 3MF, une courte note liste les premières étapes et **Voir les instructions** ouvre ce panneau.
 
@@ -78,6 +79,17 @@ En peinture à plat, il n’y a pas de plan de changements manuels. Le panneau r
 Un relief en **Empilements par région** n’a pas non plus de plan de changements : exportez en 3MF, affectez chaque objet à son filament (AMS ou changeur d’outils requis) et imprimez face vers le haut, sans miroir. Les empilements par région en peinture à plat suivent les instructions de peinture à plat ci-dessus.
 
 Avec le **Mode multi-têtes**, une génération réussie affiche un **Planning des têtes** à la place de la couleur de départ et du plan de changements : avant l’impression, chargez les filaments indiqués dans leurs têtes numérotées, laissez inutilisées les têtes marquées **VIDE** et, à chaque point de contrôle de couche, ne rechargez que les têtes marquées. Si la génération s’est repliée sur un modèle à une seule tête, la couleur de départ et le plan de changements habituels s’affichent à la place. Consultez [Impression multi-têtes](multi-head-printing#head-schedule-and-export).
+
+## Pauses pour les changements à la main
+
+Si votre imprimante a une seule buse, sans AMS ni changeur d’outil, réglez **Changements de filament** sur **À la main** dans **Paramètres d’impression 3D**. Le 3MF fait alors une pause à chaque changement indiqué dans **Instructions d’impression**, sans que vous ayez à ajouter de pauses dans le logiciel de découpe. Cela concerne les modèles manuels et la peinture automatique normale. La peinture à plat, les empilements par région et les modèles multi-têtes restent sur **Automatique**. Les fichiers STL n’ont pas de pauses.
+
+1. Téléchargez le 3MF et ouvrez-le comme projet. Si PrusaSlicer pose la question, gardez **Open as project**.
+2. Choisissez votre imprimante et votre filament. Bambu Studio et les logiciels basés sur Orca utilisent la commande de pause de cette imprimante. PrusaSlicer utilise sa commande de changement de couleur, en général `M600`.
+3. Réglez la hauteur de première couche indiquée dans **Instructions d’impression**. La hauteur de couche normale est enregistrée avec le modèle.
+4. Découpez, puis vérifiez les arrêts sur le curseur des couches dans l’aperçu.
+
+Chargez le filament de départ avant l’impression, puis le filament indiqué à chaque arrêt. Le fichier ne contient qu’un filament : le logiciel peut donc afficher tout le modèle dans une seule couleur. Si aucun arrêt n’apparaît, le profil de l’imprimante n’a pas de commande de pause : ajoutez celle que votre imprimante accepte, par exemple `M600` ou `M25`.
 
 ## Paramètres de découpe recommandés
 

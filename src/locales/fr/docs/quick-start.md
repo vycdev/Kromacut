@@ -17,7 +17,7 @@ Après le chargement, utilisez la molette pour zoomer et faites glisser l’aper
 
 ## Régler l’image
 
-En **2D**, utilisez les **Réglages** avant de réduire les couleurs. L’exposition, le contraste, les hautes lumières, les ombres, les blancs, les noirs, la saturation, la vibrance, la teinte, la température, la nuance et la clarté peuvent tous modifier les couleurs trouvées par les outils de palette.
+En **2D**, utilisez les **Réglages** avant de réduire les couleurs. L’exposition, le contraste, les hautes lumières, les ombres, les blancs, les noirs, la saturation, la vibrance, la teinte, la température, la nuance et la clarté peuvent tous modifier les couleurs trouvées par les outils de palette. Un **Style** en haut du panneau, comme **Sépia**, recolore toute l’image en un clic.
 
 Cliquez sur **Appliquer** dans le panneau Réglages pour incorporer les réglages actuels à l’image avant de réduire les couleurs, de générer la géométrie 3D ou de la télécharger. Les réglages en direct ne sont qu’un aperçu, pas une mise à jour de l’image source. Consultez [Réglages d’image](image-adjustments) pour des exemples avant/après et le fonctionnement de la réinitialisation.
 

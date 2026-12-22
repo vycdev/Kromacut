@@ -9,7 +9,24 @@ description: Ogni cursore di tono e colore, il suo effetto sui colori obiettivo 
 
 Le regolazioni cambiano l’immagine obiettivo prima di ridurre colori. Non calibrano filamenti, cambiano HD né garantiscono stampabilità fisica del colore.
 
-Muovi un cursore per l’anteprima; si aggiorna quando termini l’interazione. Tutti partono da zero. La freccia accanto a un cursore, o un doppio clic sul suo nome, lo ripristina; il pannello li ripristina tutti. Fai clic su un valore per digitarlo; Invio conferma, Esc annulla. **Auto** imposta esposizione e contrasto in base all’immagine, così i toni si distribuiscono di più tra nero e bianco; gli altri cursori non cambiano. Se l’immagine usa già tutta la gamma, entrambi vanno a zero.
+Muovi un cursore per l’anteprima; si aggiorna quando termini l’interazione. Tutti partono da zero. La freccia accanto a un cursore, o un doppio clic sul suo nome, lo ripristina; il pannello li ripristina tutti e disattiva lo stile. Fai clic su un valore per digitarlo; Invio conferma, Esc annulla. **Auto** imposta esposizione e contrasto in base all’immagine, così i toni si distribuiscono di più tra nero e bianco; gli altri cursori non cambiano. Se l’immagine usa già tutta la gamma, entrambi vanno a zero.
+
+## Stili
+
+Le miniature sotto **Stile** mostrano sei effetti sulla tua immagine. Fai clic su uno per vederlo in anteprima e fai di nuovo clic per disattivarlo. **Intensità** mescola l’effetto con l’immagine, dall’1% al 100%.
+
+| Stile | Risultato | Filamenti da provare |
+| --- | --- | --- |
+| Bianco e nero | Toni di grigio. | Nero, grigio, bianco |
+| Alto contrasto | Soprattutto bianco e nero, con pochi grigi in mezzo. | Nero, bianco |
+| Seppia | Dal marrone scuro al crema. | Nero, marrone, beige |
+| Caldo | Dal marrone scuro al giallo pallido, passando per l’arancione. | Nero, marrone, arancione, beige |
+| Freddo | Dal blu navy all’azzurro pallido, passando per il blu. | Blu, ciano, bianco |
+| Due colori | Da un colore scuro a uno chiaro a tua scelta. | I due colori scelti |
+
+Uno stile colora ogni pixel solo in base alla sua luminosità, quindi le zone che differiscono solo nel colore possono fondersi. Agisce dopo i cursori: usa **Esposizione**, **Contrasto** e gli altri cursori dei toni per decidere cosa diventa scuro o chiaro. **Due colori** aggiunge pulsanti per scegliere il colore **Scuro** e quello **Chiaro** e per scambiarli. L’ultima coppia viene ricordata su questo dispositivo.
+
+Uno stile cambia solo l’immagine. Le zone trasparenti restano trasparenti, e filamenti, tavolozze e impostazioni di stampa non cambiano. Non riduce nemmeno i colori: fai clic su **Applica**, poi riduci i colori come al solito.
 
 ## Controlli di tono e colore
 
@@ -47,7 +64,7 @@ Tranne Esposizione, che si sposta a passi di 0,01, i cursori usano passi interi.
 
 ![L’anteprima deriva dalla sorgente. Applica incorpora l’aspetto e azzera cursori; quantizzazione, PNG e 3D usano poi quei pixel.](33_adjustment_bake.svg)
 
-**Applica** incorpora l’aspetto nell’immagine sottostante, azzera i cursori e crea un passo nello storico. Non riduce colori, genera modelli o cambia stampa. Resta disattivato finché non sposti un cursore.
+**Applica** incorpora l’aspetto nell’immagine sottostante, azzera i cursori, disattiva lo stile e crea un passo nello storico. Non riduce colori, genera modelli o cambia stampa. Resta disattivato finché non scegli uno stile o sposti un cursore.
 
 L’anteprima e Applica vengono eseguite in background quando possibile. Mentre Applica è in corso, i controlli di regolazione attendono. Se un’anteprima non riesce, **Riprova anteprima** ricalcola le impostazioni attuali. Se Applica non riesce, l’immagine e i valori dei cursori restano invariati, così puoi riprovare.
 

@@ -22,7 +22,8 @@ La carte affiche **Taille des pixels** et **Largeur de ligne**, puis **Hauteur d
 | **Première couche** | Premier palier au-dessus du plateau. | Faites-la correspondre séparément. La première couleur doit avoir au moins la plus grande des hauteurs normale et de première couche. |
 | **Largeur de ligne** | Largeur d’extrusion utilisée pour les contrôles de détails imprimables et le tramage de hauteur en peinture automatique. | Faites correspondre la largeur de ligne prévue dans le logiciel de découpe, pas le diamètre de buse ni la taille du pixel. Cela ne change pas le profil de l’imprimante. |
 | **Maillage lissé** | Remplace les frontières en escaliers de pixels par des contours connectés lissés. | Change la géométrie exportée, pas seulement l’éclairage. N’ajoute pas de détails à l’image et ne repasse pas la surface. |
-| **Réinitialiser** | Rétablit 0,1 mm/pixel, des couches normales de 0,12 mm, une première couche de 0,2 mm, une largeur de ligne de 0,42 mm et le lissage désactivé. | Rétablit aussi les épaisseurs manuelles minimales, en conservant l’ordre actuel des couleurs. |
+| **Changements de filament** | Indique comment l’imprimante change de filament. Avec **À la main**, le 3MF fait une pause à chaque changement. | Modifie le 3MF, pas le modèle : aucune reconstruction n’est nécessaire. Voir [Pauses pour les changements à la main](generating-exporting-output#pauses-for-swaps-by-hand). |
+| **Réinitialiser** | Rétablit 0,1 mm/pixel, des couches normales de 0,12 mm, une première couche de 0,2 mm, une largeur de ligne de 0,42 mm et le lissage désactivé. | Rétablit aussi les épaisseurs manuelles minimales, en conservant l’ordre actuel des couleurs. Les changements de filament reviennent à **Automatique**. |
 
 ### La taille du pixel n’est pas celle de la buse
 
@@ -68,7 +69,7 @@ Choisir un profil règle aussi **Hauteur de couche**, **Première couche** et **
 
 ## Mode Manuel
 
-**Épaisseurs des couleurs** répertorie les **Couleurs de l’image** non transparentes. Chaque ligne comporte une poignée de déplacement, un échantillon, un curseur d’épaisseur et une valeur en millimètres. Cette valeur est l’épaisseur de la séquence de couleur, pas la hauteur absolue de son sommet. Une séquence peut couvrir plusieurs couches du logiciel de découpe.
+**Épaisseurs des couleurs** répertorie les **Couleurs de l’image** non transparentes. Chaque ligne comporte une poignée de déplacement, un échantillon, un curseur d’épaisseur et l’épaisseur en couches et en millimètres. Cette valeur est l’épaisseur de la séquence de couleur, pas la hauteur absolue de son sommet. Une séquence peut couvrir plusieurs couches du logiciel de découpe.
 
 ![Trois séquences manuelles créent des hauteurs cumulées ; augmenter une séquence inférieure relève toutes les surfaces suivantes.](11_manual_layers.svg)
 
@@ -78,13 +79,13 @@ Par exemple, réglez le noir à **0,20 mm**, le rouge à **0,16 mm** et le blanc
 
 ### Réordonner les couleurs
 
-Faites glisser les lignes de haut en bas dans l’ordre d’impression. La première démarre sur le plateau. Les suivantes s’impriment sur les précédentes uniquement là où l’image les exige, formant un relief en paliers. Déplacer une couleur change son matériau de support, sa hauteur de surface et la séquence de changements. Une ligne déplacée en première position est relevée au minimum de première couche si nécessaire.
+Faites glisser les lignes de haut en bas dans l’ordre d’impression. La première démarre sur le plateau. Les suivantes s’impriment sur les précédentes uniquement là où l’image les exige, formant un relief en paliers. Déplacer une couleur change son matériau de support, sa hauteur de surface et la séquence de changements. Une ligne déplacée en première position est relevée au minimum de première couche si nécessaire. Le bouton de tri range toutes les couleurs du sombre au clair, du clair au sombre ou par fréquence, et conserve le nombre de couches de chacune.
 
 L’aperçu et l’export manuels utilisent les couleurs de l’image, pas le modèle HD de peinture automatique. Une fine couche rouge sur du noir peut s’imprimer plus sombre que son échantillon même si l’aperçu manuel paraît rouge. Choisissez les matériaux et épaisseurs en conséquence.
 
 ### Régler et réinitialiser les épaisseurs
 
-Déplacez un curseur puis relâchez-le pour valider. Les séquences suivantes avancent par pas de **Hauteur de couche**. La première part de son minimum et ajoute des pas normaux. Augmenter une séquence inférieure relève toutes les surfaces suivantes et déplace leurs changements, pas seulement les zones où la couleur inférieure reste visible.
+Déplacez un curseur puis relâchez-le pour valider. Ou cliquez sur la hauteur et saisissez-la : elle s’aligne sur des couches entières. Les séquences suivantes avancent par pas de **Hauteur de couche**. La première part de son minimum et ajoute des pas normaux. Augmenter une séquence inférieure relève toutes les surfaces suivantes et déplace leurs changements, pas seulement les zones où la couleur inférieure reste visible. **Couches par couleur**, en haut, donne le même nombre de couches à toutes les couleurs.
 
 La réinitialisation des **Épaisseurs des couleurs** trie du sombre au clair selon la luminance et attribue les épaisseurs minimales. Elle diffère de celle des **Paramètres d’impression 3D**, qui modifie aussi les paramètres physiques mais conserve l’ordre.
 
@@ -117,7 +118,7 @@ Le maillage lissé fonctionne aussi avec la [Peinture à plat](flat-paint). Les 
 
 La peinture automatique accepte les couleurs réelles de filament et leur **Distance de masquage (HD)**, prédit les mélanges et associe les couleurs de l’image à des hauteurs imprimables. Consultez [Commandes de peinture automatique](auto-paint) pour toutes les commandes de filaments, correspondance, détail et confiance.
 
-La carte regroupe ses réglages sous **Filaments**, **Taille**, **Correspondance des couleurs**, **Méthode d’impression** et **Optimiseur**. **Couche de base** et **Matière cachée** sont regroupées au-dessus de **Optimiseur**. Survolez ou touchez le ⓘ à côté d’un réglage pour afficher une courte explication.
+La carte regroupe ses réglages sous **Filaments**, **Taille**, **Correspondance des couleurs**, **Méthode d’impression** et **Optimiseur**. **Couche de base** et **Matière cachée** sont regroupées au-dessus de **Optimiseur**. Survolez ou touchez le ⓘ à côté d’un réglage pour afficher une courte explication. **En savoir plus** y ouvre la section correspondante du guide.
 
 ## Étalonner la distance de masquage des filaments
 

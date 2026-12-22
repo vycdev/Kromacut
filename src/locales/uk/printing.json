@@ -278,6 +278,16 @@
     "colorHeightsOrOrderModified": "Висоти або порядок кольорів змінено",
     "resetAllHeightsAndSortByLuminance": "Скинути всі висоти та впорядкувати за яскравістю",
     "resetAllHeightsAndSorting": "Скинути всі висоти та порядок",
+    "layersPerColor": "Шарів на колір",
+    "fewerLayers": "На один шар менше для кожного кольору",
+    "moreLayers": "На один шар більше для кожного кольору",
+    "mixedLayers": "Різні",
+    "sortColors": "Сортувати кольори",
+    "sort": {
+      "darkFirst": "Від темного до світлого",
+      "lightFirst": "Від світлого до темного",
+      "mostUsed": "Спершу найуживаніші"
+    },
     "theImageHasMoreThan64UniqueColorsPlease": "Зображення містить понад 64 різні кольори. Перш ніж переходити до режиму 3D, скористайтеся розділом «Зменшити кольори» в режимі 2D.",
     "printInstructions": "Інструкції з друку",
     "noValidAutoPaintModel": "Немає коректної моделі автофарбування",
@@ -361,7 +371,12 @@
     "smoothingMinimal": "Мінімальне",
     "smoothingMedium": "Середнє",
     "smoothingAggressive": "Інтенсивне",
-    "smoothingHelp": "Згладжує контури моделі в перегляді та експорті. Середнє зберігає попереднє згладжування. Перебудуйте для застосування."
+    "smoothingHelp": "Згладжує контури моделі в перегляді та експорті. Середнє зберігає попереднє згладжування. Перебудуйте для застосування.",
+    "filamentSwaps": "Заміна філаменту",
+    "aboutFilamentSwaps": "Про заміну філаменту",
+    "filamentSwapsHelp": "Виберіть «Вручну» для принтера з одним соплом без AMS чи системи зміни інструментів: тоді 3MF робить паузу на кожній заміні. Для кількох філаментів в одному шарі потрібен режим «Автоматично».",
+    "swapsAutomatic": "Автоматично",
+    "swapsByHand": "Вручну"
   },
   "printProfile": {
     "choose": "Профіль друку",
@@ -431,6 +446,12 @@
     "fillerShare": "Він займає {{share}}% і його ніколи не видно.",
     "fillerPartlyNoFreeHead": "Деякі приховані шари зберігають власний філамент, бо там для заповнювача немає вільної головки.",
     "baseTitle": "Шар основи",
+    "filamentEstimate": "Оцінка витрат філаменту",
+    "filamentInfill": "Заповнення 100%",
+    "filamentEstimateTip": "З розрахунку на заповнення 100% і PLA {{diameter}} мм густиною {{density}} г/см³. Продування, заміни філаменту й підтримки додаються окремо.",
+    "filamentAmount": "{{grams}} г · {{meters}} м",
+    "filamentCarrier": "Прозорий філамент",
+    "filamentTotal": "Разом",
     "baseBottom": "<swatch></swatch> {{name}} друкує шар основи товщиною {{thickness}} мм під усією моделлю.",
     "baseBack": "<swatch></swatch> {{name}} друкує шар основи на звороті пластини, позаду всього зображення.",
     "noClearOrTransparentCarrierObjectIsIncluded": "Прозорого об’єкта-основи не додано.",
@@ -441,6 +462,8 @@
     "afterPrintingFlipThePieceOverToViewThe": "Після друку переверніть виріб, щоб побачити зображення.",
     "startWithColor": "Почати з кольору",
     "colorSwapPlan": "План заміни кольорів",
+    "pausesInFile": "3MF робить паузу на кожній заміні. Збережіть у слайсері наведені вище висоти шарів.",
+    "swapsDone": "Готово {{done}} із {{total}}",
     "onlyOneColorConfiguredNoSwapsNeeded": "Налаштовано лише один колір — заміни не потрібні.",
     "swapTo": "Замінити на",
     "heightsAreApproximateAlwaysConfirmInYourSlicerBefore": "Висоти приблизні. Завжди перевіряйте їх у слайсері перед друком.",
@@ -456,6 +479,7 @@
     "tooManyColors_other": "Інструкції заміни вимкнено для дуже великих палітр ({{count, number}} кольору). Спочатку зменште кількість кольорів зображення до 64 або менше в режимі 2D.",
     "swapToColor": "Замінити на <color>{{color}}</color>",
     "atLayer": "на шарі <layer>{{layer}}</layer> (~<height>{{height}} mm</height>)",
+    "showSwap": "Показати в 3D",
     "tooManyColors_few": "Інструкції заміни вимкнено для дуже великих палітр ({{count, number}} кольору). Спочатку зменште кількість кольорів зображення до 64 або менше в режимі 2D.",
     "tooManyColors_many": "Інструкції заміни вимкнено для дуже великих палітр ({{count, number}} кольору). Спочатку зменште кількість кольорів зображення до 64 або менше в режимі 2D."
   },
@@ -527,7 +551,12 @@
     "reorderColorDragHandle": "Змінити порядок кольору — маркер перетягування",
     "dragToReorder": "Перетягніть для зміни порядку",
     "colorSwatch": "Зразок кольору: {{hex}}",
-    "heightSlider": "Висота для {{hex}}"
+    "heightSlider": "Висота для {{hex}}",
+    "layerCount_one": "{{count, number}} шар",
+    "layerCount_other": "{{count, number}} шару",
+    "layerCount_few": "{{count, number}} шари",
+    "layerCount_many": "{{count, number}} шарів",
+    "typeHeight": "Висота для {{hex}} у мм"
   },
   "runtime": {
     "preparingMeshInputs": "Підготовка вхідних даних сітки",

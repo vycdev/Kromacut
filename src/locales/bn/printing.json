@@ -234,6 +234,16 @@
         "colorHeightsOrOrderModified": "রঙের উচ্চতা বা ক্রম বদলানো হয়েছে",
         "resetAllHeightsAndSortByLuminance": "সব উচ্চতা রিসেট করে উজ্জ্বলতা অনুযায়ী সাজান",
         "resetAllHeightsAndSorting": "সব উচ্চতা ও সাজানো রিসেট করুন",
+        "layersPerColor": "প্রতি রঙে স্তর",
+        "fewerLayers": "প্রতিটি রঙে এক স্তর কম",
+        "moreLayers": "প্রতিটি রঙে এক স্তর বেশি",
+        "mixedLayers": "মিশ্র",
+        "sortColors": "রং সাজান",
+        "sort": {
+            "darkFirst": "গাঢ় থেকে হালকা",
+            "lightFirst": "হালকা থেকে গাঢ়",
+            "mostUsed": "বেশি ব্যবহৃত আগে"
+        },
         "theImageHasMoreThan64UniqueColorsPlease": "ছবিতে 64টির বেশি আলাদা রং আছে। 3D মোডে যাওয়ার আগে 2D মোডে “রঙ কমান” ব্যবহার করুন।",
         "printInstructions": "প্রিন্টের নির্দেশনা",
         "noValidAutoPaintModel": "বৈধ স্বয়ংক্রিয় রঙের মডেল নেই",
@@ -313,7 +323,12 @@
         "smoothingMinimal": "ন্যূনতম",
         "smoothingMedium": "মাঝারি",
         "smoothingAggressive": "তীব্র",
-        "smoothingHelp": "প্রিভিউ ও রপ্তানিতে মডেলের প্রান্ত মসৃণ করে। মাঝারি আগের মসৃণতা বজায় রাখে। প্রয়োগ করতে আবার তৈরি করুন।"
+        "smoothingHelp": "প্রিভিউ ও রপ্তানিতে মডেলের প্রান্ত মসৃণ করে। মাঝারি আগের মসৃণতা বজায় রাখে। প্রয়োগ করতে আবার তৈরি করুন।",
+        "filamentSwaps": "ফিলামেন্ট বদল",
+        "aboutFilamentSwaps": "ফিলামেন্ট বদল সম্পর্কে",
+        "filamentSwapsHelp": "একটি নোজলের এবং AMS বা টুলচেঞ্জার ছাড়া প্রিন্টারের জন্য ‘হাতে’ বেছে নিন: তখন 3MF প্রতিটি বদলে থামে। এক স্তরে একাধিক ফিলামেন্ট থাকলে ‘স্বয়ংক্রিয়’ লাগে।",
+        "swapsAutomatic": "স্বয়ংক্রিয়",
+        "swapsByHand": "হাতে"
     },
     "printProfile": {
         "choose": "প্রিন্ট প্রোফাইল",
@@ -383,6 +398,12 @@
         "fillerShare": "এটি {{share}}% ভরাট করে এবং কখনো দেখা যায় না।",
         "fillerPartlyNoFreeHead": "কিছু লুকানো স্তর নিজের ফিলামেন্টই রাখে, কারণ সেখানে ফিলারের জন্য কোনো হেড খালি নেই।",
         "baseTitle": "বেস স্তর",
+        "filamentEstimate": "ফিলামেন্টের আনুমানিক পরিমাণ",
+        "filamentInfill": "100% ইনফিল",
+        "filamentEstimateTip": "100% ইনফিল এবং {{density}} g/cm³ ঘনত্বের {{diameter}} mm PLA ধরে হিসাব করা। পার্জ, ফিলামেন্ট বদল ও সাপোর্ট এর বাইরে।",
+        "filamentAmount": "{{grams}} g · {{meters}} m",
+        "filamentCarrier": "স্বচ্ছ ফিলামেন্ট",
+        "filamentTotal": "মোট",
         "baseBottom": "<swatch></swatch> {{name}} পুরো মডেলের নিচে {{thickness}} mm বেস স্তর প্রিন্ট করে।",
         "baseBack": "<swatch></swatch> {{name}} স্ল্যাবের পিঠে, পুরো ছবির পেছনে বেস স্তর প্রিন্ট করে।",
         "noClearOrTransparentCarrierObjectIsIncluded": "কোনো পরিষ্কার বা স্বচ্ছ বাহক অবজেক্ট নেই।",
@@ -393,6 +414,8 @@
         "afterPrintingFlipThePieceOverToViewThe": "প্রিন্টের পরে ছবি দেখতে টুকরোটি উল্টান।",
         "startWithColor": "এই রং দিয়ে শুরু",
         "colorSwapPlan": "রং বদলের পরিকল্পনা",
+        "pausesInFile": "3MF প্রতিটি বদলে থামে। স্লাইসারে ওপরের স্তরের উচ্চতাগুলো বদলাবেন না।",
+        "swapsDone": "{{total}}টির মধ্যে {{done}}টি শেষ",
         "onlyOneColorConfiguredNoSwapsNeeded": "একটিই রং নির্ধারিত — বদল দরকার নেই।",
         "swapTo": "এতে বদলান",
         "heightsAreApproximateAlwaysConfirmInYourSlicerBefore": "উচ্চতা আনুমানিক। প্রিন্টের আগে সবসময় স্লাইসারে যাচাই করুন।",
@@ -407,7 +430,8 @@
         "tooManyColors_one": "খুব বড় প্যালেটে ({{count, number}}টি রং) বদলের নির্দেশনা বন্ধ। আগে 2D মোডে ছবি 64টি বা কম রঙে নামান।",
         "tooManyColors_other": "খুব বড় প্যালেটে ({{count, number}}টি রং) বদলের নির্দেশনা বন্ধ। আগে 2D মোডে ছবি 64টি বা কম রঙে নামান।",
         "swapToColor": "<color>{{color}}</color>-এ বদলান",
-        "atLayer": "স্তর <layer>{{layer}}</layer>-এ (~<height>{{height}} mm</height>)"
+        "atLayer": "স্তর <layer>{{layer}}</layer>-এ (~<height>{{height}} mm</height>)",
+        "showSwap": "3D-তে দেখান"
     },
     "printableFeaturePreview": {
         "printableDetail": "মুদ্রণযোগ্য খুঁটিনাটি",
@@ -463,7 +487,10 @@
         "reorderColorDragHandle": "রঙের ক্রম বদলানোর ড্র্যাগ হ্যান্ডল",
         "dragToReorder": "ক্রম বদলাতে টানুন",
         "colorSwatch": "রঙের নমুনা: {{hex}}",
-        "heightSlider": "{{hex}}-এর উচ্চতা"
+        "heightSlider": "{{hex}}-এর উচ্চতা",
+        "layerCount_one": "{{count, number}}টি স্তর",
+        "layerCount_other": "{{count, number}}টি স্তর",
+        "typeHeight": "{{hex}}-এর উচ্চতা, mm-এ"
     },
     "runtime": {
         "preparingMeshInputs": "মেশের ইনপুট প্রস্তুত হচ্ছে",

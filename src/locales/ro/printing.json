@@ -256,6 +256,16 @@
     "colorHeightsOrOrderModified": "Înălțimile sau ordinea culorilor au fost modificate",
     "resetAllHeightsAndSortByLuminance": "Resetează toate înălțimile și sortează după luminanță",
     "resetAllHeightsAndSorting": "Resetează toate înălțimile și sortarea",
+    "layersPerColor": "Straturi per culoare",
+    "fewerLayers": "Un strat mai puțin pentru fiecare culoare",
+    "moreLayers": "Un strat în plus pentru fiecare culoare",
+    "mixedLayers": "Mixt",
+    "sortColors": "Sortează culorile",
+    "sort": {
+      "darkFirst": "De la închis la deschis",
+      "lightFirst": "De la deschis la închis",
+      "mostUsed": "Cele mai folosite întâi"
+    },
     "theImageHasMoreThan64UniqueColorsPlease": "Imaginea are peste 64 de culori distincte. Folosește „Redu culorile” în modul 2D înainte de a trece la modul 3D.",
     "printInstructions": "Instrucțiuni de imprimare",
     "noValidAutoPaintModel": "Niciun model de colorare automată valid",
@@ -337,7 +347,12 @@
     "smoothingMinimal": "Minimă",
     "smoothingMedium": "Medie",
     "smoothingAggressive": "Intensă",
-    "smoothingHelp": "Netezește contururile modelului în previzualizare și exporturi. Medie păstrează netezirea originală. Reconstruiește pentru aplicare."
+    "smoothingHelp": "Netezește contururile modelului în previzualizare și exporturi. Medie păstrează netezirea originală. Reconstruiește pentru aplicare.",
+    "filamentSwaps": "Schimbări de filament",
+    "aboutFilamentSwaps": "Despre schimbările de filament",
+    "filamentSwapsHelp": "Alege Manual pentru o imprimantă cu o singură duză, fără AMS sau schimbător de unelte: fișierul 3MF face atunci o pauză la fiecare schimbare. Mai multe filamente în același strat necesită Automat.",
+    "swapsAutomatic": "Automat",
+    "swapsByHand": "Manual"
   },
   "printProfile": {
     "choose": "Profil de imprimare",
@@ -407,6 +422,12 @@
     "fillerShare": "Ocupă {{share}}% și nu se vede niciodată.",
     "fillerPartlyNoFreeHead": "Unele straturi ascunse își păstrează propriul filament, pentru că acolo niciun cap nu e liber pentru filamentul ascuns.",
     "baseTitle": "Strat de bază",
+    "filamentEstimate": "Estimare filament",
+    "filamentInfill": "Umplere 100%",
+    "filamentEstimateTip": "Presupune umplere de 100% și PLA de {{diameter}} mm la {{density}} g/cm³. Purjarea, schimbările de filament și suporturile se adaugă.",
+    "filamentAmount": "{{grams}} g · {{meters}} m",
+    "filamentCarrier": "Filament transparent",
+    "filamentTotal": "Total",
     "baseBottom": "<swatch></swatch> {{name}} imprimă stratul de bază de {{thickness}} mm sub tot modelul.",
     "baseBack": "<swatch></swatch> {{name}} imprimă stratul de bază pe spatele plăcii, în spatele întregii imagini.",
     "noClearOrTransparentCarrierObjectIsIncluded": "Nu este inclus niciun obiect suport incolor sau transparent.",
@@ -417,6 +438,8 @@
     "afterPrintingFlipThePieceOverToViewThe": "După imprimare, întoarce piesa pentru a vedea imaginea.",
     "startWithColor": "Începe cu această culoare",
     "colorSwapPlan": "Plan de schimbare a culorilor",
+    "pausesInFile": "Fișierul 3MF face o pauză la fiecare schimbare. Păstrează în slicer înălțimile straturilor de mai sus.",
+    "swapsDone": "{{done}} din {{total}} gata",
     "onlyOneColorConfiguredNoSwapsNeeded": "Este configurată o singură culoare — nu sunt necesare schimbări.",
     "swapTo": "Schimbă la",
     "heightsAreApproximateAlwaysConfirmInYourSlicerBefore": "Înălțimile sunt aproximative. Verifică întotdeauna în slicer înainte de imprimare.",
@@ -432,6 +455,7 @@
     "tooManyColors_other": "Instrucțiunile de schimbare sunt dezactivate pentru palete foarte mari ({{count, number}} de culori). Redu mai întâi imaginea la cel mult 64 de culori în modul 2D.",
     "swapToColor": "Schimbă la <color>{{color}}</color>",
     "atLayer": "la stratul <layer>{{layer}}</layer> (~<height>{{height}} mm</height>)",
+    "showSwap": "Arată în 3D",
     "tooManyColors_few": "Instrucțiunile de schimbare sunt dezactivate pentru palete foarte mari ({{count, number}} de culori). Redu mai întâi imaginea la cel mult 64 de culori în modul 2D."
   },
   "printableFeaturePreview": {
@@ -495,7 +519,11 @@
     "reorderColorDragHandle": "Reordonează culoarea — mâner de tragere",
     "dragToReorder": "Trage pentru reordonare",
     "colorSwatch": "Mostră de culoare: {{hex}}",
-    "heightSlider": "Înălțimea pentru {{hex}}"
+    "heightSlider": "Înălțimea pentru {{hex}}",
+    "layerCount_one": "{{count, number}} strat",
+    "layerCount_other": "{{count, number}} de straturi",
+    "layerCount_few": "{{count, number}} straturi",
+    "typeHeight": "Înălțimea pentru {{hex}} în mm"
   },
   "runtime": {
     "preparingMeshInputs": "Se pregătesc datele geometriei",

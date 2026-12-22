@@ -163,6 +163,7 @@ export const encodedCanvasDigests = (page: Page) =>
 /** Turns WebAssembly, which is on by default, off or back on in Settings. */
 export async function setWasmEnabled(page: Page, enabled: boolean): Promise<void> {
     await page.getByRole('button', { name: 'Open settings' }).click();
+    await page.getByTestId('settings-section-advanced').click();
     const wasmSwitch = page.getByTestId('settings-wasm-switch');
     await expect(wasmSwitch).toHaveAttribute('aria-checked', String(!enabled));
     await wasmSwitch.click();

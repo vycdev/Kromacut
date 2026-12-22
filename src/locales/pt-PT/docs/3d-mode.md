@@ -22,7 +22,8 @@ O cartão mostra **Tamanho do píxel** e **Largura de linha** e, a seguir, **Alt
 | **Primeira camada** | Primeiro passo acima da placa. | Corresponda separadamente. A primeira cor deve ter pelo menos a maior das alturas normal e inicial. |
 | **Largura de linha** | Extrusão usada nas verificações de detalhe e pontilhamento de altura. | Corresponda à linha prevista no laminador, não ao bico nem ao píxel. Não muda o perfil da impressora. |
 | **Malha suavizada** | Transforma fronteiras em degraus em contornos ligados suaves. | Muda geometria exportada, não só luz. Não acrescenta detalhe nem passa a ferro a superfície. |
-| **Repor** | Repõe 0,1 mm/píxel, camadas de 0,12 mm, primeira de 0,2 mm, largura de 0,42 mm e suavização desligada. | Também repõe espessuras manuais mínimas, preservando a ordem. |
+| **Trocas de filamento** | Indica como a impressora troca de filamento. Com **À mão**, o 3MF faz uma pausa em cada troca. | Muda o 3MF, não o modelo, por isso não é preciso reconstruir. Consulte [Pausas para trocas à mão](generating-exporting-output#pauses-for-swaps-by-hand). |
+| **Repor** | Repõe 0,1 mm/píxel, camadas de 0,12 mm, primeira de 0,2 mm, largura de 0,42 mm e suavização desligada. | Também repõe espessuras manuais mínimas, preservando a ordem. As trocas de filamento voltam a **Automático**. |
 
 ### O tamanho do píxel não é o do bico
 
@@ -68,7 +69,7 @@ Escolher um perfil também define **Altura de camada**, **Primeira camada** e **
 
 ## Modo Manual
 
-**Espessuras de cor** lista as **Cores da imagem** não transparentes. Cada linha tem pega, amostra, controlo de espessura e leitura em mm. O valor é a espessura da sequência, não a altura absoluta do topo. Pode abranger várias camadas do laminador.
+**Espessuras de cor** lista as **Cores da imagem** não transparentes. Cada linha tem pega, amostra, controlo de espessura e a espessura em camadas e mm. O valor é a espessura da sequência, não a altura absoluta do topo. Pode abranger várias camadas do laminador.
 
 ![Três sequências formam alturas acumuladas; aumentar uma inferior eleva todas as superfícies seguintes.](11_manual_layers.svg)
 
@@ -78,13 +79,13 @@ Por exemplo, preto **0,20 mm**, vermelho **0,16 mm** e branco **0,08 mm**, com c
 
 ### Reordenar cores
 
-Arraste linhas de cima para baixo pela ordem de impressão. A primeira começa na placa. As seguintes imprimem sobre anteriores só onde necessário, formando relevo. Mover uma cor muda suporte, altura de superfície e trocas. Ao passar para primeiro lugar, sobe ao mínimo inicial se preciso.
+Arraste linhas de cima para baixo pela ordem de impressão. A primeira começa na placa. As seguintes imprimem sobre anteriores só onde necessário, formando relevo. Mover uma cor muda suporte, altura de superfície e trocas. Ao passar para primeiro lugar, sobe ao mínimo inicial se preciso. O botão de ordenação coloca todas as cores do escuro ao claro, do claro ao escuro ou por uso, e mantém o número de camadas de cada uma.
 
 Vista e exportação manuais usam cores da imagem, não o modelo HD. Vermelho fino sobre preto pode imprimir mais escuro que a amostra, mesmo que a vista seja vermelha. Escolha materiais e espessuras em conformidade.
 
 ### Ajustar e repor espessuras
 
-Arraste e solte para confirmar. Sequências posteriores avançam por **Altura de camada**. A primeira parte do mínimo e acrescenta passos normais. Aumentar uma inferior eleva todas as superfícies e trocas seguintes, não apenas zonas onde a cor continua visível.
+Arraste e solte para confirmar. Ou clique na altura e escreva-a: ajusta-se a camadas inteiras. Sequências posteriores avançam por **Altura de camada**. A primeira parte do mínimo e acrescenta passos normais. Aumentar uma inferior eleva todas as superfícies e trocas seguintes, não apenas zonas onde a cor continua visível. **Camadas por cor**, no topo, dá a todas as cores o mesmo número de camadas.
 
 Repor **Espessuras de cor** ordena do escuro ao claro por luminância e atribui mínimos. Difere de repor **Definições de impressão 3D**, que também altera parâmetros físicos mas preserva a ordem.
 
@@ -117,7 +118,7 @@ Malha suavizada também funciona com [Pintura plana](flat-paint). Ambas as orien
 
 Aceita cores reais e **Distância de ocultação (HD)**, prevê misturas e mapeia cores para alturas imprimíveis. Consulte [Controlos de pintura automática](auto-paint) para filamentos, correspondência, detalhe e confiança.
 
-O cartão agrupa as definições em **Filamentos**, **Tamanho**, **Correspondência de cores**, **Método de impressão** e **Otimizador**. **Camada de base** e **Material oculto** ficam juntos acima de **Otimizador**. Passe o cursor sobre o ⓘ junto a uma definição ou toque nele para ver uma breve explicação.
+O cartão agrupa as definições em **Filamentos**, **Tamanho**, **Correspondência de cores**, **Método de impressão** e **Otimizador**. **Camada de base** e **Material oculto** ficam juntos acima de **Otimizador**. Passe o cursor sobre o ⓘ junto a uma definição ou toque nele para ver uma breve explicação. Nela, **Saber mais** abre a secção correspondente do guia.
 
 ## Calibrar a distância de ocultação
 

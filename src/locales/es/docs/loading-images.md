@@ -80,6 +80,8 @@ Reducir dimensiones en píxeles disminuye el procesamiento y la geometría. Camb
 | Tamaño de texto | Tamaño de fuente de 6 a 128 píxeles, con 24 por defecto. | Un texto mayor deja detalles mayores a una escala física fija; no es un valor en milímetros. |
 | Fuente | Sans, Serif, Mono u Oxanium, con o sin negrita. Sans es la fuente estándar de tu dispositivo. | Los trazos en negrita se imprimen mejor. El texto colocado son píxeles, así que al deshacer y en los proyectos guardados se ve igual en cualquier dispositivo. |
 
+Cada selector de color muestra también, en **Recientes**, los últimos ocho colores que has usado.
+
 ### Colocar texto
 
 Selecciona Texto, haz clic en la imagen y escribe. Intro añade una línea. Arrastra el control superior del cuadro para moverlo o el del borde derecho para ajustar el salto de línea. El tamaño y color actualizan el borrador.
@@ -139,6 +141,10 @@ No hay selección automática de sujeto ni eliminación de fondo por IA. Para un
 El nombre del proyecto está en la parte superior de la ventana o, en teléfonos, encima de los controles. Haz clic en él para guardar, abrir o cambiar el nombre del proyecto. Un punto azul indica cambios en la imagen que aún no están en un archivo de proyecto. **Guardar proyecto** reúne la imagen, los ajustes, la cuantización, las paletas marcadas, los parámetros de impresión y los filamentos de trabajo en un archivo `.kproj`. Confirma **Abrir proyecto** para sustituir la sesión. Si falta una paleta personalizada, se crea una copia. Se conservan los ajustes de impresión guardados.
 
 **Proyecto nuevo**, en el mismo menú, empieza de cero sin imagen ni pasos de deshacer; tus filamentos y ajustes de impresión se mantienen. El punto azul también marca los cambios en filamentos y ajustes de impresión. Kromacut pregunta por los cambios sin guardar antes de iniciar un proyecto nuevo.
+
+Elige una **Carpeta de proyectos** en **Ajustes** para que **Guardar proyecto** ponga allí cada proyecto, un archivo cada uno. Un proyecto nuevo usa su nombre como nombre de archivo, con un número si ya está ocupado. Al cambiar el nombre de un proyecto, su archivo cambia de nombre al guardar de nuevo. Si otro programa ha modificado el archivo, Kromacut pregunta si quieres reemplazarlo o guardar una copia. **Guardar como…** sigue guardando donde quieras. Funciona en la aplicación de escritorio y en Chrome, Edge y otros navegadores Chromium, que pueden volver a pedir acceso a la carpeta. Firefox y Safari descargan el archivo. Cambiar u olvidar la carpeta nunca mueve ni elimina proyectos.
+
+**Proyectos**, en el mismo menú o en la pantalla de inicio, muestra todos los proyectos de la carpeta de proyectos con su vista previa, nombre y último cambio. Haz clic en un proyecto para abrirlo; Kromacut pregunta antes por los cambios sin guardar. Puedes buscar, ordenar por fecha o nombre y usar el menú **⋯** de una tarjeta para cambiar el nombre, duplicar o eliminar un proyecto. La aplicación de escritorio también muestra los archivos en su carpeta y mueve los proyectos eliminados a la papelera. En un navegador se eliminan definitivamente. Sin carpeta de proyectos, la página muestra copias de los últimos proyectos guardados. El navegador puede borrarlas, por ejemplo Safari tras siete días sin visitas, así que conserva los archivos descargados.
 
 Los proyectos también guardan el historial de deshacer 2D: hasta los últimos 30 pasos de Deshacer y 30 de Rehacer. La mayoría de las ediciones se guardan como la edición y sus ajustes en vez de como una copia de la imagen, así que apenas aumentan el archivo. El paso más antiguo conservado se guarda como imagen, y los retoques solo guardan los píxeles que cambiaron. Tras abrir, **Deshacer** y **Rehacer** reconstruyen cada paso repitiendo su edición. El primer Deshacer tras abrir repite todos los pasos anteriores, lo que puede tardar en imágenes grandes; los siguientes son inmediatos.
 

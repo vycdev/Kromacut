@@ -80,6 +80,8 @@ Ridurre pixel diminuisce elaborazione e geometria. Cambiare solo Dimensione pixe
 | Dimensione testo | Font da 6 a 128 pixel, predefinito 24. | Testo maggiore lascia dettagli maggiori alla stessa scala; non è in millimetri. |
 | Carattere | Sans, Serif, Mono o Oxanium, con o senza grassetto. Sans è il carattere standard del dispositivo. | I tratti in grassetto si stampano meglio. Il testo inserito è fatto di pixel, quindi con Annulla e nei progetti salvati resta uguale su ogni dispositivo. |
 
+Ogni selettore di colore mostra anche, in **Recenti**, gli ultimi otto colori usati.
+
 ### Posizionare testo
 
 Seleziona Testo, fai clic e scrivi. Invio aggiunge una riga. Trascina la maniglia superiore per spostare o quella destra per cambiare il ritorno a capo. Dimensione e colore aggiornano la bozza.
@@ -139,6 +141,10 @@ Non c’è selezione automatica del soggetto o rimozione AI. Per sfondo uniforme
 Il nome del progetto è in alto nella finestra o, sui telefoni, sopra i controlli. Fai clic per salvare, aprire o rinominare il progetto. Un punto blu segnala modifiche all’immagine non ancora presenti in un file di progetto. **Salva progetto** raccoglie immagine, regolazioni, quantizzazione, tavolozze selezionate, impostazioni di stampa e filamenti di lavoro in un file `.kproj`. Conferma **Apri progetto** per sostituire la sessione. Una tavolozza personalizzata mancante viene copiata. Le impostazioni di stampa salvate restano disponibili.
 
 **Nuovo progetto**, nello stesso menu, ricomincia senza immagine né passaggi di annullamento; filamenti e impostazioni di stampa restano. Il punto blu segnala anche filamenti e impostazioni di stampa modificati. Kromacut chiede delle modifiche non salvate prima di iniziare un nuovo progetto.
+
+Scegli una **Cartella dei progetti** nelle **Impostazioni** perché **Salva progetto** metta lì ogni progetto, un file ciascuno. Un nuovo progetto usa il proprio nome come nome del file, con un numero se è già occupato. Rinominare un progetto rinomina il suo file al salvataggio successivo. Se un altro programma ha modificato il file, Kromacut chiede se sostituirlo o salvare una copia. **Salva con nome…** salva comunque dove vuoi. Funziona nell’app desktop e in Chrome, Edge e altri browser Chromium, che possono chiedere di nuovo l’accesso alla cartella. Firefox e Safari scaricano il file. Cambiare o dimenticare la cartella non sposta né elimina mai i progetti.
+
+**Progetti**, nello stesso menu o nella schermata iniziale, mostra tutti i progetti della cartella dei progetti con anteprima, nome e ultima modifica. Fai clic su un progetto per aprirlo; Kromacut chiede prima delle modifiche non salvate. Puoi cercare, ordinare per data o nome e usare il menu **⋯** di una scheda per rinominare, duplicare o eliminare un progetto. L’app desktop mostra anche i file nella loro cartella e sposta i progetti eliminati nel cestino. In un browser vengono eliminati definitivamente. Senza una cartella dei progetti, la pagina mostra copie degli ultimi progetti salvati. Il browser può cancellarle, ad esempio Safari dopo sette giorni senza visite, quindi conserva i file scaricati.
 
 I progetti conservano anche la cronologia di Annulla 2D: fino agli ultimi 30 passi di Annulla e 30 di Ripeti. La maggior parte delle modifiche viene salvata come operazione con le sue impostazioni anziché come copia dell’immagine, quindi pesa poco sul file. Il passo più vecchio conservato viene salvato come immagine, e i ritocchi salvano solo i pixel modificati. Dopo l’apertura, **Annulla** e **Ripeti** ricostruiscono ogni passo ripetendone la modifica. Il primo Annulla dopo l’apertura ripete tutti i passi precedenti e può richiedere tempo sulle immagini grandi; i successivi sono immediati.
 

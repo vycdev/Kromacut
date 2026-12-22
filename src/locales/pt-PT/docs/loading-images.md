@@ -80,6 +80,8 @@ Reduzir dimensões em píxeis diminui processamento e geometria. Alterar apenas 
 | Tamanho do texto | Fonte de 6 a 128 píxeis, predefinição 24. | Texto maior deixa detalhes maiores à mesma escala física; não é um valor em milímetros. |
 | Tipo de letra | Sans, Serif, Mono ou Oxanium, com ou sem negrito. Sans é o tipo de letra padrão do dispositivo. | Os traços a negrito imprimem-se melhor. O texto colocado são píxeis, por isso, ao anular e em projetos guardados, fica igual em qualquer dispositivo. |
 
+Cada seletor de cor mostra também, em **Recentes**, as últimas oito cores que usou.
+
 ### Colocar texto
 
 Selecione Texto, clique na imagem e escreva. Enter acrescenta uma linha. Arraste a pega acima da caixa para mover ou a da direita para ajustar a mudança de linha. Tamanho e cor atualizam o rascunho.
@@ -139,6 +141,10 @@ Não há seleção automática do motivo nem remoção por IA. Para um fundo uni
 O nome do projeto está no topo da janela ou, em telemóveis, acima dos controlos. Clique nele para guardar, abrir ou mudar o nome do projeto. Um ponto azul assinala alterações à imagem que ainda não estão num ficheiro de projeto. **Guardar projeto** inclui a imagem, os ajustes, a quantização, as paletas marcadas, as definições de impressão e os filamentos de trabalho num ficheiro `.kproj`. Confirme **Abrir projeto** para substituir a sessão. Uma paleta personalizada em falta é copiada. As predefinições de impressão são preservadas.
 
 **Novo projeto**, no mesmo menu, recomeça sem imagem nem passos de anulação; os filamentos e as definições de impressão mantêm-se. O ponto azul também assinala filamentos e definições de impressão alterados. O Kromacut pergunta pelas alterações por guardar antes de iniciar um novo projeto.
+
+Escolhe uma **Pasta de projetos** nas **Definições** para que **Guardar projeto** coloque lá cada projeto, um ficheiro cada. Um projeto novo usa o seu nome como nome do ficheiro, com um número se já estiver ocupado. Mudar o nome de um projeto muda o nome do ficheiro na gravação seguinte. Se outro programa tiver alterado o ficheiro, o Kromacut pergunta se queres substituí-lo ou guardar uma cópia. **Guardar como…** continua a guardar em qualquer local. Funciona na aplicação de ambiente de trabalho e no Chrome, no Edge e noutros navegadores Chromium, que podem voltar a pedir acesso à pasta. O Firefox e o Safari transferem o ficheiro. Mudar ou esquecer a pasta nunca move nem elimina projetos.
+
+**Projetos**, no mesmo menu ou no ecrã inicial, mostra todos os projetos da pasta de projetos com pré-visualização, nome e última alteração. Clica num projeto para o abrir; o Kromacut pergunta primeiro pelas alterações não guardadas. Podes procurar, ordenar por data ou nome e usar o menu **⋯** de um cartão para mudar o nome, duplicar ou eliminar um projeto. A aplicação de ambiente de trabalho também mostra os ficheiros na sua pasta e move os projetos eliminados para o lixo. Num navegador são eliminados definitivamente. Sem uma pasta de projetos, a página mostra cópias dos últimos projetos guardados. O navegador pode apagá-las, por exemplo o Safari após sete dias sem visitas, por isso conserva os ficheiros transferidos.
 
 Os projetos também guardam o histórico de anulação 2D: até aos últimos 30 passos de Anular e 30 de Refazer. A maioria das edições é guardada como a edição e as suas definições, e não como uma cópia da imagem, pelo que pouco acrescenta ao ficheiro. O passo mais antigo mantido é guardado como imagem, e os retoques só guardam os píxeis que alteraram. Após abrir, **Anular** e **Refazer** reconstroem cada passo repetindo a sua edição. O primeiro Anular após abrir repete todos os passos anteriores, o que pode demorar em imagens grandes; os seguintes são imediatos.
 

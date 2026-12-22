@@ -18,6 +18,8 @@ This page collects controls that affect the whole app or are easy to miss.
 | Guides        | Opens these guides. **Back to app** returns to your work.                      |
 | Settings      | Opens the settings dialog, including language, theme, resource, and update controls. |
 
+On larger screens, Settings lists its sections on the left: **General**, **Advanced**, **About**, and in the desktop app **Updates**. Phones show everything on one page.
+
 The theme selector offers **System**, **Dark**, and **Light**. **System** follows the operating system or browser color-scheme preference and updates when that preference changes. The theme choice is saved for later sessions.
 
 The **Language** selector changes the interface, documentation, diagrams, and public pages. Choose **System language** to follow a supported browser or operating-system language, or select English, French, German, Italian, Romanian, Spanish, Japanese, Simplified Chinese, Hindi, European Portuguese, Ukrainian, or Bengali. Your choice is saved locally and does not change your artwork, filament profiles, print settings, or generated geometry. Translation resources and fonts are bundled with the desktop app; no online translation service receives your work.
@@ -41,6 +43,8 @@ Use **2D image** and **3D model** to switch between image preparation and model 
 The vertical splitter between the controls panel and preview can be dragged. Make the left panel wider when working with detailed settings, or make the preview wider when inspecting the image or model.
 
 Documentation pages use shareable `/docs/...` links. Opening one of those links takes you directly to the matching guide.
+
+Press **Ctrl+K** (**Cmd+K** on macOS), or the magnifying glass in the header, to search for any tool, view, card, setting or guide by name. The arrow keys choose a result and **Enter** opens it. A setting is shown, never changed.
 
 On smaller screens, expand **Contents** to choose a guide or **On this page** to jump to a section. Both close after selection to leave room for reading. Illustrations can be opened at full size by clicking them or focusing their link and pressing Enter.
 
@@ -67,6 +71,8 @@ Use the reset button in **3D print settings** if you want to return to the secti
 Remembered settings are local to the current browser/site or desktop app. They are not a backup of the artwork or a complete saved project, and separate browsers or the desktop app need not share them. Export important palettes and filament profiles before clearing app/browser data. Loading a profile restores its filaments and evidence, not an image or a ready-built mesh.
 
 Filament profiles, with their calibration and appearance evidence, are kept in the browser's larger IndexedDB storage rather than the few megabytes of ordinary site storage. Profiles saved by earlier versions move there automatically the first time this version opens, unchanged. If IndexedDB is unavailable, as in some private windows, profiles stay in ordinary site storage, where very large calibration sets can fail to save. The recovery copy of the working image is kept in IndexedDB too; see [Undo, download, and clear](loading-images#undo-download-and-clear).
+
+**Your data** in Settings shows about how much Kromacut stores in this browser or desktop app. **Delete…** removes all of it: the open image with its undo steps, filament profiles with their calibration, custom palettes, print profiles, the browser's copies of saved projects, the current filaments, and every setting. You can save the project, both kinds of profiles, and palettes to files first, and import them again later. Close other Kromacut tabs before you delete, because an open tab can save its work again. Files you saved or exported stay, and so do the desktop app's slicer choice and diagnostics files.
 
 ## Saved Auto-paint state
 

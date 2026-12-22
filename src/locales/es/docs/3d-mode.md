@@ -22,7 +22,8 @@ La tarjeta muestra **Tamaño de píxel** y **Ancho de línea**, y debajo **Altur
 | **Primera capa** | Primer paso sobre la placa. | Hazla coincidir por separado. El primer color debe tener al menos la mayor de las alturas normal y primera. |
 | **Ancho de línea** | Ancho de extrusión para comprobar detalles imprimibles y tramado de altura. | Usa el ancho previsto del laminador, no diámetro de boquilla ni Tamaño de píxel. No cambia el perfil de impresora. |
 | **Malla suavizada** | Cambia límites escalonados por contornos conectados suavizados. | Cambia geometría exportada, no solo iluminación. No añade detalle ni alisa físicamente la superficie. |
-| **Restablecer** | Recupera 0,1 mm/píxel, capas normales de 0,12 mm, primera de 0,2 mm, ancho de línea de 0,42 mm y suavizado desactivado. | También devuelve grosores manuales al mínimo, manteniendo el orden actual. |
+| **Cambios de filamento** | Indica cómo cambia de filamento la impresora. Con **A mano**, el 3MF hace una pausa en cada cambio. | Cambia el 3MF, no el modelo, así que no hace falta reconstruir. Consulta [Pausas para cambios a mano](generating-exporting-output#pauses-for-swaps-by-hand). |
+| **Restablecer** | Recupera 0,1 mm/píxel, capas normales de 0,12 mm, primera de 0,2 mm, ancho de línea de 0,42 mm y suavizado desactivado. | También devuelve grosores manuales al mínimo, manteniendo el orden actual. Los cambios de filamento vuelven a **Automático**. |
 
 ### El tamaño de píxel no es el de la boquilla
 
@@ -68,7 +69,7 @@ Al elegir un perfil también se ajustan **Altura de capa**, **Primera capa** y *
 
 ## Modo Manual
 
-**Grosores de color** enumera los **Colores de la imagen** no transparentes. Cada fila tiene un control de arrastre, muestra, deslizador de grosor y valor en milímetros. El valor es el grosor de la secuencia de color, no su altura superior absoluta. Una secuencia puede abarcar varias capas del laminador.
+**Grosores de color** enumera los **Colores de la imagen** no transparentes. Cada fila tiene un control de arrastre, muestra, deslizador de grosor y el grosor en capas y milímetros. El valor es el grosor de la secuencia de color, no su altura superior absoluta. Una secuencia puede abarcar varias capas del laminador.
 
 ![Tres secuencias manuales forman alturas acumuladas; aumentar una inferior eleva todas las superficies posteriores.](11_manual_layers.svg)
 
@@ -78,13 +79,13 @@ Por ejemplo, define negro **0,20 mm**, rojo **0,16 mm** y blanco **0,08 mm**, co
 
 ### Reordenar colores
 
-Arrastra filas de arriba abajo en orden de impresión. La primera empieza en la placa. Las posteriores se imprimen sobre las anteriores solo donde la imagen las necesita, formando relieve. Mover un color cambia su respaldo, altura superficial y secuencia de cambios. Una fila movida al principio sube al mínimo de primera capa cuando hace falta.
+Arrastra filas de arriba abajo en orden de impresión. La primera empieza en la placa. Las posteriores se imprimen sobre las anteriores solo donde la imagen las necesita, formando relieve. Mover un color cambia su respaldo, altura superficial y secuencia de cambios. Una fila movida al principio sube al mínimo de primera capa cuando hace falta. El botón de ordenar coloca todos los colores de oscuro a claro, de claro a oscuro o por uso, y conserva el número de capas de cada uno.
 
 La vista y exportación manuales usan colores de imagen, no el modelo HD. Una capa roja fina sobre negro puede imprimirse más oscura que la muestra aunque la vista manual parezca roja. Elige materiales y grosores en consecuencia.
 
 ### Ajustar y restablecer grosores
 
-Arrastra y suelta un deslizador para confirmar. Las secuencias posteriores avanzan por **Altura de capa**. La primera empieza en su mínimo y añade pasos normales. Aumentar una inferior eleva todas las superficies siguientes y mueve sus cambios, no solo las regiones donde sigue visible ese color.
+Arrastra y suelta un deslizador para confirmar. O haz clic en la altura y escríbela: se ajusta a capas enteras. Las secuencias posteriores avanzan por **Altura de capa**. La primera empieza en su mínimo y añade pasos normales. Aumentar una inferior eleva todas las superficies siguientes y mueve sus cambios, no solo las regiones donde sigue visible ese color. **Capas por color**, arriba, da a todos los colores el mismo número de capas.
 
 Restablecer **Grosores de color** ordena de oscuro a claro por luminancia y asigna mínimos. Es distinto de restablecer **Ajustes de impresión 3D**, que también cambia parámetros físicos pero conserva el orden.
 
@@ -117,7 +118,7 @@ Malla suavizada también funciona con [Pintura plana](flat-paint). Ambas orienta
 
 Acepta colores reales y **Distancia de ocultación (HD)**, predice mezclas y asigna colores a alturas imprimibles. Lee [Controles de pintura automática](auto-paint) para todos los controles de filamento, correspondencia, detalle y confianza.
 
-La tarjeta agrupa sus ajustes en **Filamentos**, **Tamaño**, **Correspondencia de colores**, **Método de impresión** y **Optimizador**. **Capa base** y **Material oculto** aparecen juntos encima de **Optimizador**. Pasa el cursor por encima del ⓘ junto a un ajuste o tócalo para ver una breve explicación.
+La tarjeta agrupa sus ajustes en **Filamentos**, **Tamaño**, **Correspondencia de colores**, **Método de impresión** y **Optimizador**. **Capa base** y **Material oculto** aparecen juntos encima de **Optimizador**. Pasa el cursor por encima del ⓘ junto a un ajuste o tócalo para ver una breve explicación. En ella, **Más información** abre la sección correspondiente de la guía.
 
 ## Calibrar la distancia de ocultación del filamento
 

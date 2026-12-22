@@ -80,6 +80,8 @@ Reducerea dimensiunilor în pixeli reduce volumul de procesare și geometrie. Sc
 | Dimensiunea textului | Mărimea fontului de la 6 la 128 de pixeli ai imaginii, implicit 24. | Textul mai mare produce elemente mai mari la aceeași scară fizică; valoarea nu este în milimetri. |
 | Font | Sans, Serif, Mono sau Oxanium, cu sau fără aldin. Sans este fontul standard al dispozitivului. | Liniile aldine se tipăresc mai sigur. Textul plasat este format din pixeli, deci arată la fel pe orice dispozitiv după anulare și în proiectele salvate. |
 
+Fiecare selector de culoare arată și ultimele opt culori folosite, la **Recente**.
+
 ### Plasează textul
 
 Selectează Text, apasă pe imagine și scrie. Enter adaugă un rând. Trage mânerul de deplasare de deasupra casetei pentru repoziționare sau mânerul din dreapta pentru ajustarea încadrării cuvintelor. Dimensiunea și culoarea actualizează ciorna.
@@ -139,6 +141,10 @@ Nu există selecție automată a subiectului sau comandă AI de eliminare a fund
 Numele proiectului se află în partea de sus a ferestrei sau, pe telefoane, deasupra comenzilor. Apasă pe el pentru a salva, a deschide sau a redenumi proiectul. Un punct albastru marchează modificări ale imaginii care nu sunt încă într-un fișier de proiect. **Salvează proiectul** include imaginea, ajustările, cuantizarea, paletele bifate, setările de imprimare și filamentele de lucru într-un fișier `.kproj`. Confirmă **Deschide proiectul** pentru a înlocui sesiunea. O paletă personalizată absentă este copiată. Setările de imprimare salvate se păstrează.
 
 **Proiect nou**, din același meniu, o ia de la capăt fără imagine și fără pași de anulare; filamentele și setările de imprimare rămân. Punctul albastru marchează și filamentele sau setările de imprimare modificate. Kromacut te întreabă despre modificările nesalvate înainte de a începe un proiect nou.
+
+Alege un **Dosar de proiecte** în **Setări** pentru ca **Salvează proiectul** să pună acolo fiecare proiect, câte un fișier fiecare. Un proiect nou își folosește numele ca nume de fișier, cu un număr dacă numele este ocupat. Redenumirea unui proiect îi redenumește fișierul la următoarea salvare. Dacă alt program a modificat fișierul, Kromacut întreabă dacă să îl înlocuiască sau să salveze o copie. **Salvează ca…** salvează în continuare oriunde. Funcționează în aplicația desktop și în Chrome, Edge și alte browsere Chromium, care pot cere din nou acces la dosar. Firefox și Safari descarcă fișierul. Schimbarea sau uitarea dosarului nu mută și nu șterge niciodată proiecte.
+
+**Proiecte**, în același meniu sau pe ecranul de start, arată toate proiectele din dosarul de proiecte, cu previzualizare, nume și ultima modificare. Apasă pe un proiect pentru a-l deschide; Kromacut întreabă mai întâi despre modificările nesalvate. Poți căuta, sorta după dată sau nume și folosi meniul **⋯** al unui card pentru a redenumi, duplica sau șterge un proiect. Aplicația desktop arată și fișierele în dosarul lor și mută proiectele șterse la gunoi. Într-un browser sunt șterse definitiv. Fără un dosar de proiecte, pagina arată copii ale ultimelor proiecte salvate. Browserul le poate șterge, de exemplu Safari după șapte zile fără vizite, așa că păstrează fișierele descărcate.
 
 Proiectele păstrează și istoricul de anulare 2D: până la ultimii 30 de pași de anulare și 30 de refacere. Majoritatea editărilor se salvează ca editare cu setările ei, nu ca o copie a imaginii, deci adaugă puțin la fișier. Cel mai vechi pas păstrat se salvează ca imagine, iar retușurile salvează doar pixelii pe care i-au schimbat. După deschidere, **Anulează** și **Refă** reconstruiesc fiecare pas repetând editarea lui. Prima anulare după deschidere repetă toți pașii anteriori, ceea ce poate dura pe imagini mari; următoarele sunt imediate.
 
