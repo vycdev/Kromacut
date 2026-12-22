@@ -234,6 +234,12 @@
         "colorHeightsOrOrderModified": "রঙের উচ্চতা বা ক্রম বদলানো হয়েছে",
         "resetAllHeightsAndSortByLuminance": "সব উচ্চতা রিসেট করে উজ্জ্বলতা অনুযায়ী সাজান",
         "resetAllHeightsAndSorting": "সব উচ্চতা ও সাজানো রিসেট করুন",
+        "sortColors": "রং সাজান",
+        "sort": {
+            "darkFirst": "গাঢ় থেকে হালকা",
+            "lightFirst": "হালকা থেকে গাঢ়",
+            "mostUsed": "বেশি ব্যবহৃত আগে"
+        },
         "theImageHasMoreThan64UniqueColorsPlease": "ছবিতে 64টির বেশি আলাদা রং আছে। 3D মোডে যাওয়ার আগে 2D মোডে “রঙ কমান” ব্যবহার করুন।",
         "printInstructions": "প্রিন্টের নির্দেশনা",
         "noValidAutoPaintModel": "বৈধ স্বয়ংক্রিয় রঙের মডেল নেই",

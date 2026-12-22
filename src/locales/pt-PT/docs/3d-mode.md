@@ -64,7 +64,7 @@ Por exemplo, preto **0,20 mm**, vermelho **0,16 mm** e branco **0,08 mm**, com c
 
 ### Reordenar cores
 
-Arraste linhas de cima para baixo pela ordem de impressão. A primeira começa na placa. As seguintes imprimem sobre anteriores só onde necessário, formando relevo. Mover uma cor muda suporte, altura de superfície e trocas. Ao passar para primeiro lugar, sobe ao mínimo inicial se preciso.
+Arraste linhas de cima para baixo pela ordem de impressão. A primeira começa na placa. As seguintes imprimem sobre anteriores só onde necessário, formando relevo. Mover uma cor muda suporte, altura de superfície e trocas. Ao passar para primeiro lugar, sobe ao mínimo inicial se preciso. O botão de ordenação coloca todas as cores do escuro ao claro, do claro ao escuro ou por uso, e mantém o número de camadas de cada uma.
 
 Vista e exportação manuais usam cores da imagem, não o modelo HD. Vermelho fino sobre preto pode imprimir mais escuro que a amostra, mesmo que a vista seja vermelha. Escolha materiais e espessuras em conformidade.
 

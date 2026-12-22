@@ -64,7 +64,7 @@ Setze beispielsweise Schwarz auf **0,20 mm**, Rot auf **0,16 mm** und Weiß auf 
 
 ### Farben umordnen
 
-Ziehe die Zeilen von oben nach unten in Druckreihenfolge. Die oberste Zeile beginnt auf der Druckplatte. Spätere Zeilen werden nur dort auf frühere gedruckt, wo das Bild sie benötigt; so entsteht das Stufenrelief. Eine verschobene Farbe erhält einen anderen Materialuntergrund, eine andere Oberflächenhöhe und eine andere Wechselfolge. Eine an die erste Stelle verschobene Zeile wird bei Bedarf auf das Minimum der ersten Schicht angehoben.
+Ziehe die Zeilen von oben nach unten in Druckreihenfolge. Die oberste Zeile beginnt auf der Druckplatte. Spätere Zeilen werden nur dort auf frühere gedruckt, wo das Bild sie benötigt; so entsteht das Stufenrelief. Eine verschobene Farbe erhält einen anderen Materialuntergrund, eine andere Oberflächenhöhe und eine andere Wechselfolge. Eine an die erste Stelle verschobene Zeile wird bei Bedarf auf das Minimum der ersten Schicht angehoben. Die Sortiertaste ordnet alle Farben von dunkel nach hell, von hell nach dunkel oder nach Häufigkeit und behält die Schichtzahl jeder Farbe bei.
 
 Manuelle Vorschau und Export verwenden Bildfarben, nicht das HD-Modell der Autofärbung. Dünnes Rot über Schwarz kann dunkler gedruckt werden als sein Farbfeld, auch wenn die manuelle Vorschau rot aussieht. Wähle Materialien und Dicken entsprechend.
 

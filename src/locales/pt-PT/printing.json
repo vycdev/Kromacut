@@ -256,6 +256,12 @@
     "colorHeightsOrOrderModified": "Alturas ou ordem das cores alteradas",
     "resetAllHeightsAndSortByLuminance": "Repor todas as alturas e ordenar por luminância",
     "resetAllHeightsAndSorting": "Repor todas as alturas e a ordenação",
+    "sortColors": "Ordenar cores",
+    "sort": {
+      "darkFirst": "Do escuro ao claro",
+      "lightFirst": "Do claro ao escuro",
+      "mostUsed": "Mais usadas primeiro"
+    },
     "theImageHasMoreThan64UniqueColorsPlease": "A imagem tem mais de 64 cores distintas. Use «Reduzir cores» no modo 2D antes de mudar para o modo 3D.",
     "printInstructions": "Instruções de impressão",
     "noValidAutoPaintModel": "Sem modelo de pintura automática válido",

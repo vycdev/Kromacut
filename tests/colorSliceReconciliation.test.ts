@@ -4,8 +4,10 @@ import {
     isResetSliceState,
     luminanceSliceOrder,
     reconcileColorSlices,
+    reorderSliceHeights,
     resetSliceHeights,
     snapDisplayedSliceHeights,
+    sortedSliceOrder,
 } from '../src/lib/colorSliceReconciliation.ts';
 
 const black = { hex: '#000000', a: 255 };
@@ -145,4 +147,25 @@ test('reset state means dark-to-light order at minimum heights', () => {
     // Missing heights count as one layer.
     assert.equal(isResetSliceState([black, white], [0, 1], [0.2], 0.2, 0.2), true);
     assert.equal(isResetSliceState([], [], [], 0.2, 0.2), true);
+});
+
+test('sort orders are dark first, light first and most used first', () => {
+    const colors = [
+        { ...white, count: 5 },
+        { ...black, count: 5 },
+        { ...gray, count: 9 },
+    ];
+    assert.deepEqual(sortedSliceOrder(colors, 'darkFirst'), [1, 2, 0]);
+    assert.deepEqual(sortedSliceOrder(colors, 'lightFirst'), [0, 2, 1]);
+    // Equal counts keep the dark-first order.
+    assert.deepEqual(sortedSliceOrder(colors, 'mostUsed'), [2, 1, 0]);
+});
+
+test('sorting keeps every layer count, so sorting back restores the heights', () => {
+    // 0.12 mm layers on a 0.2 mm first layer: 1, 2 and 3 layers.
+    const heights = [0.2, 0.24, 0.36];
+    const there = reorderSliceHeights(heights, [0, 1, 2], [2, 1, 0], 0.12, 0.2);
+    assert.deepEqual(there, [0.12, 0.24, 0.44]);
+    assert.equal(snapDisplayedSliceHeights(there, [2, 1, 0], 0.12, 0.2), there);
+    assert.deepEqual(reorderSliceHeights(there, [2, 1, 0], [0, 1, 2], 0.12, 0.2), heights);
 });

@@ -232,6 +232,12 @@
         "colorHeightsOrOrderModified": "色の高さまたは順序を変更済み",
         "resetAllHeightsAndSortByLuminance": "すべての高さをリセットし、輝度順に並べる",
         "resetAllHeightsAndSorting": "高さと並び順をすべてリセット",
+        "sortColors": "色を並べ替え",
+        "sort": {
+            "darkFirst": "暗い順",
+            "lightFirst": "明るい順",
+            "mostUsed": "使用量の多い順"
+        },
         "theImageHasMoreThan64UniqueColorsPlease": "画像には64色を超える固有色があります。3Dモードに切り替える前に、2Dモードの「色数を減らす」を使ってください。",
         "printInstructions": "印刷手順",
         "noValidAutoPaintModel": "有効な自動ペイントモデルがありません",

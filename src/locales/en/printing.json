@@ -234,6 +234,12 @@
         "colorHeightsOrOrderModified": "Color heights or order modified",
         "resetAllHeightsAndSortByLuminance": "Reset all heights and sort by luminance",
         "resetAllHeightsAndSorting": "Reset all heights and sorting",
+        "sortColors": "Sort colors",
+        "sort": {
+            "darkFirst": "Dark to light",
+            "lightFirst": "Light to dark",
+            "mostUsed": "Most used first"
+        },
         "theImageHasMoreThan64UniqueColorsPlease": "The image has more than 64 unique colors. Use Reduce colors in 2D mode before switching to 3D mode.",
         "printInstructions": "Print instructions",
         "noValidAutoPaintModel": "No valid Auto-paint model",

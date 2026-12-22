@@ -234,6 +234,12 @@
     "colorHeightsOrOrderModified": "Farbhöhen oder Reihenfolge geändert",
     "resetAllHeightsAndSortByLuminance": "Alle Höhen zurücksetzen und nach Helligkeit sortieren",
     "resetAllHeightsAndSorting": "Alle Höhen und die Sortierung zurücksetzen",
+    "sortColors": "Farben sortieren",
+    "sort": {
+      "darkFirst": "Dunkel nach hell",
+      "lightFirst": "Hell nach dunkel",
+      "mostUsed": "Häufigste zuerst"
+    },
     "theImageHasMoreThan64UniqueColorsPlease": "Das Bild enthält mehr als 64 unterschiedliche Farben. Nutze vor dem Wechsel in den 3D-Modus „Farben reduzieren“ im 2D-Modus.",
     "printInstructions": "Druckanleitung",
     "noValidAutoPaintModel": "Kein gültiges Autofärbungsmodell",
