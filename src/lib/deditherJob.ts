@@ -6,6 +6,7 @@
 
 import { createDeditherRun, deditherChunkRows, type DeditherSettings } from './dedither.ts';
 import { createWasmDeditherRun, type DeditherWasm } from './deditherWasm.ts';
+import { WASM_MIN_PIXELS } from './experimentalFeatures.ts';
 
 export type DeditherBackend = 'js' | 'wasm';
 
@@ -16,7 +17,7 @@ export interface DeditherJobRequest {
     /** RGBA bytes, transferred. */
     pixels: ArrayBuffer;
     settings: DeditherSettings;
-    /** The kernel to try first; 'js' never loads WebAssembly. */
+    /** The kernel to try first; 'js' and small images never load WebAssembly. */
     backend: DeditherBackend;
 }
 
@@ -64,7 +65,7 @@ export async function runDeditherJob(
 
         let backend: DeditherBackend = 'js';
         let fallbackReason: string | undefined;
-        if (request.backend === 'wasm') {
+        if (request.backend === 'wasm' && width * height >= WASM_MIN_PIXELS) {
             try {
                 const wasm = await loadWasm();
                 if (!wasm) throw new Error('this build has no WebAssembly kernels');
