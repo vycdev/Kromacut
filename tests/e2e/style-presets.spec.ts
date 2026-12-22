@@ -116,14 +116,14 @@ test('@smoke the two colors are picked, swapped and remembered', async ({ page }
     await expect(preset(page, 'twoColors')).toBeEnabled();
     await preset(page, 'twoColors').click();
     for (const [id, hex] of [
-        ['style-dark', '#102030'],
+        ['style-dark', '#123'], // shorthand counts once the picker closes
         ['style-light', '#F0E0D0'],
     ]) {
         await page.getByTestId(id).click();
         await page.getByTestId(`${id}-hex`).fill(hex);
         await page.keyboard.press('Escape');
     }
-    const dark = '16,32,48,255';
+    const dark = '17,34,51,255';
     const light = '240,224,208,255';
     await expect.poll(() => columns(page)).toEqual([dark, dark, light, light]);
     await page.getByTestId('style-swap').click();
@@ -133,7 +133,7 @@ test('@smoke the two colors are picked, swapped and remembered', async ({ page }
     await expect(page.getByTestId('style-swap')).toHaveCount(0);
     await preset(page, 'twoColors').click();
     await expect(page.getByTestId('style-dark')).toHaveAccessibleName(/#f0e0d0/i);
-    await expect(page.getByTestId('style-light')).toHaveAccessibleName(/#102030/i);
+    await expect(page.getByTestId('style-light')).toHaveAccessibleName(/#112233/i);
 });
 
 test('@smoke a saved project replays applied styles and keeps the one being previewed', async ({

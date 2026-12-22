@@ -147,7 +147,7 @@ function steepen(brightness: number): number {
 }
 
 /** The style's color at each of the 256 brightness levels, as packed RGB bytes. */
-export function styleLookup(style: ImageStyle): Uint8Array {
+function styleLookup(style: ImageStyle): Uint8Array {
     const colors = style.colors ?? DEFAULT_STYLE_COLORS;
     const ramp: Ramp =
         style.id === 'twoColors'

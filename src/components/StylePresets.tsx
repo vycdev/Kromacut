@@ -172,8 +172,13 @@ function ColorButton({
         const hex = value.replace('#', '').trim().length === 6 ? normalizeHex(value) : null;
         if (hex && hex !== color) onChange(hex);
     };
+    const close = () => {
+        const hex = normalizeHex(draft);
+        if (hex && hex !== color) onChange(hex);
+        onDone();
+    };
     return (
-        <Popover onOpenChange={(open) => (open ? setDraft(color) : onDone())}>
+        <Popover onOpenChange={(open) => (open ? setDraft(color) : close())}>
             <PopoverTrigger asChild>
                 <Button
                     type="button"
