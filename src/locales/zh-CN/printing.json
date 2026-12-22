@@ -503,6 +503,7 @@
         "nextValidateBody": "Kromacut已有足够证据拟合其颜色模型，但还需要另一份已评估的配色校样来检验拟合效果。",
         "nextAddFilamentTitle": "尝试另一种耗材",
         "nextAddFilamentBody": "您的耗材无法呈现部分图像颜色（覆盖率{{percentage}}%）。可让Kromacut推荐一种。",
+        "nextSuggestBody": "查看哪种颜色最能改善此图像。",
         "nextNoneTitle": "可以构建",
         "nextNoneBody": "构建3D模型，并在切片软件中检查换色计划。",
         "openPaletteProof": "打开配色校样",

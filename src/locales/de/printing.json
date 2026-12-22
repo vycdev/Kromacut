@@ -507,6 +507,7 @@
     "nextValidateBody": "Kromacut hat genug Daten, um sein Farbmodell anzupassen, braucht aber eine weitere ausgewertete Palettenprobe, um die Anpassung zu prüfen.",
     "nextAddFilamentTitle": "Anderes Filament ausprobieren",
     "nextAddFilamentBody": "Deine Filamente erreichen einige Bildfarben nicht (Abdeckung {{percentage}} %). Lass dir von Kromacut eines empfehlen.",
+    "nextSuggestBody": "Sieh nach, welche Farbe dieses Bild am meisten verbessern würde.",
     "nextNoneTitle": "Bereit zum Erstellen",
     "nextNoneBody": "Erstelle das 3D-Modell und prüfe den Wechselplan in deinem Slicer.",
     "openPaletteProof": "Palettenprobe öffnen",

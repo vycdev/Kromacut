@@ -541,6 +541,7 @@
     "nextValidateBody": "Kromacut ha dati sufficienti per adattare il suo modello di colore, ma serve un’altra prova di tavolozza valutata per verificare l’adattamento.",
     "nextAddFilamentTitle": "Prova un altro filamento",
     "nextAddFilamentBody": "I tuoi filamenti non raggiungono alcuni colori dell’immagine (copertura {{percentage}}%). Chiedi a Kromacut di suggerirne uno.",
+    "nextSuggestBody": "Scopri quale colore migliorerebbe di più questa immagine.",
     "nextNoneTitle": "Pronto per la creazione",
     "nextNoneBody": "Crea il modello 3D e controlla il piano dei cambi nello slicer.",
     "openPaletteProof": "Apri prova di tavolozza",
