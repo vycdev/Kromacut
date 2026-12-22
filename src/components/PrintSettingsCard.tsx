@@ -418,7 +418,10 @@ export default function PrintSettingsCard({ modelSizeEstimate, onReset }: PrintS
                         >
                             {t('printSettingsCard.filamentSwaps')}
                         </label>
-                        <InfoTip label={t('printSettingsCard.aboutFilamentSwaps')}>
+                        <InfoTip
+                            label={t('printSettingsCard.aboutFilamentSwaps')}
+                            guide="generating-exporting-output#pauses-for-swaps-by-hand"
+                        >
                             {t('printSettingsCard.filamentSwapsHelp')}
                         </InfoTip>
                     </div>

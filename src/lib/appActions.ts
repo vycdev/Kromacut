@@ -2,17 +2,24 @@ import { fold } from './docs/search.ts';
 
 export type ActionGroup = 'project' | 'view' | 'tools' | 'goTo' | 'autoPaint' | 'help';
 
+export type ActionNeed = 'image' | 'model' | 'edit';
+
 export interface AppAction {
     /** Translation key of its name, the same one the control itself uses. */
     label: string;
+    /** What the name belongs to, a translation key shown before it: "Quick views: Top". */
+    of?: string;
     group: ActionGroup;
     /** More translation keys it is found by. */
     keywords?: readonly string[];
     /** The workspace it lives in. */
     mode?: '2d' | '3d';
-    needsImage?: boolean;
+    /** Without it the action is listed, but cannot be chosen. A model or an edit needs an image. */
+    needs?: ActionNeed;
     /** Controls to press first when the target is not on the page yet. */
     via?: readonly string[];
+    /** A preview toolbar button, which can be in the toolbar's More tools menu instead. */
+    inToolbar?: boolean;
     /** The collapsible card around the target, which is opened first. */
     card?: string;
     /**
@@ -37,20 +44,25 @@ const SETTINGS_BUTTON = 'header button[aria-label="{common:settings.open}"]';
 const AUTO_PAINT_TAB = '[role="tab"][id$="-trigger-autopaint"]';
 const MANUAL_TAB = '[role="tab"][id$="-trigger-manual"]';
 
+const HISTOGRAM = 'button[aria-label="{workspace:previewActions.histogram}"]';
+const VIEW_MODEL = byId('preview-view-model');
+const ZOOM_LEVEL = byId('canvas-zoom-value');
+
 const imageTool = (key: string, testId: string, keys?: string): AppAction => ({
     label: preview(key),
     group: 'tools',
     mode: '2d',
-    needsImage: true,
+    needs: 'image',
+    inToolbar: true,
     target: byId(testId),
     keys,
 });
-const card = (label: string, id: string, mode: '2d' | '3d', needsImage = false): AppAction => ({
+const card = (label: string, id: string, mode: '2d' | '3d', needs?: ActionNeed): AppAction => ({
     label,
     group: 'goTo',
     mode,
     card: id,
-    needsImage,
+    needs,
 });
 const autoPaintSetting = (label: string, testId: string): AppAction => ({
     label: `printing:${label}`,
@@ -61,10 +73,20 @@ const autoPaintSetting = (label: string, testId: string): AppAction => ({
     target: byId(testId),
     show: true,
 });
-const projectItem = (key: string, needsImage = false, keys?: string): AppAction => ({
+/** A control of the 3D view, which Results can cover. */
+const modelControl = (key: string, testId: string, keys?: string): AppAction => ({
+    label: `printing:threeDView.${key}`,
+    group: 'view',
+    mode: '3d',
+    needs: 'model',
+    via: [VIEW_MODEL],
+    target: byId(testId),
+    keys,
+});
+const projectItem = (key: string, needs?: ActionNeed, keys?: string): AppAction => ({
     label: `workspace:project.${key}`,
     group: 'project',
-    needsImage,
+    needs,
     via: [byId('project-menu')],
     target: '[data-project-menu] button',
     text: `workspace:project.${key}`,
@@ -78,9 +100,9 @@ const projectItem = (key: string, needsImage = false, keys?: string): AppAction 
  */
 export const APP_ACTIONS: readonly AppAction[] = [
     projectItem('new'),
-    projectItem('open', false, 'O'),
+    projectItem('open', undefined, 'O'),
     projectItem('all'),
-    projectItem('save', true, 'S'),
+    projectItem('save', 'image', 'S'),
     {
         label: 'workspace:startScreen.chooseImage',
         group: 'project',
@@ -91,14 +113,16 @@ export const APP_ACTIONS: readonly AppAction[] = [
         label: preview('downloadImage'),
         group: 'project',
         mode: '2d',
-        needsImage: true,
+        needs: 'image',
+        keywords: [preview('downloadPng'), preview('copyImage')],
+        inToolbar: true,
         target: 'button[aria-label="{workspace:previewActions.downloadImage}"]',
     },
     {
         label: 'printing:threeDControls.build3DModel',
         group: 'project',
         mode: '3d',
-        needsImage: true,
+        needs: 'image',
         target: byId('build-3d-model'),
     },
     {
@@ -106,8 +130,18 @@ export const APP_ACTIONS: readonly AppAction[] = [
         group: 'project',
         keywords: [preview('downloadStl'), preview('download3mf'), preview('openInSlicer')],
         mode: '3d',
-        needsImage: true,
+        needs: 'model',
+        inToolbar: true,
         target: byId('download-3d-model'),
+    },
+    {
+        label: preview('savePicture'),
+        group: 'project',
+        mode: '3d',
+        needs: 'model',
+        via: [VIEW_MODEL],
+        inToolbar: true,
+        target: byId('save-3d-picture'),
     },
     {
         label: 'workspace:modeTabs.image',
@@ -125,35 +159,95 @@ export const APP_ACTIONS: readonly AppAction[] = [
         label: 'printing:autoPaintResults.viewResults',
         group: 'view',
         mode: '3d',
-        needsImage: true,
+        needs: 'image',
         target: byId('preview-view-results'),
     },
     {
         label: 'workspace:canvasPreview.fit',
         group: 'view',
         mode: '2d',
-        needsImage: true,
-        target: byId('canvas-zoom-fit'),
+        needs: 'image',
+        // The smallest phones have it in the zoom menu only.
+        via: [ZOOM_LEVEL],
+        target: `${byId('canvas-zoom-fit')}, ${byId('canvas-zoom-fit-item')}`,
         keys: '0',
+    },
+    {
+        label: 'workspace:shortcuts.actualSize',
+        group: 'view',
+        mode: '2d',
+        needs: 'image',
+        via: [ZOOM_LEVEL],
+        target: byId('canvas-zoom-100'),
+        keys: '1',
+    },
+    {
+        label: 'workspace:canvasPreview.pixelGrid',
+        group: 'view',
+        mode: '2d',
+        needs: 'image',
+        via: [ZOOM_LEVEL],
+        target: byId('pixel-grid-switch'),
+        show: true,
+    },
+    {
+        // Of the image or the model, whichever shows.
+        label: 'printing:threeDView.fullScreen',
+        group: 'view',
+        needs: 'image',
+        target: `${byId('full-screen-canvas')}, ${byId('full-screen-3d-view')}`,
+    },
+    {
+        label: 'workspace:actionSearch.compareOriginal',
+        group: 'view',
+        mode: '2d',
+        needs: 'edit',
+        target: byId('canvas-compare'),
+    },
+    { ...imageTool('histogram', ''), group: 'view', target: HISTOGRAM },
+    {
+        ...imageTool('background', 'canvas-background-trigger'),
+        group: 'view',
+        keywords: ['checkerboard', 'white', 'black', 'plain'].map(preview),
     },
     {
         label: preview('3dPreviewView'),
         group: 'view',
         keywords: ['colorAccurate', 'shaded', 'transparent', 'wireframe'].map(preview),
         mode: '3d',
-        needsImage: true,
-        via: [byId('preview-view-model')],
+        needs: 'image',
+        via: [VIEW_MODEL],
+        inToolbar: true,
         target: byId('preview-render-mode-trigger'),
+    },
+    {
+        label: preview('reliefHeight'),
+        of: preview('3dPreviewView'),
+        group: 'view',
+        mode: '3d',
+        needs: 'image',
+        via: [VIEW_MODEL, byId('preview-render-mode-trigger')],
+        inToolbar: true,
+        target: '[data-testid^="relief-scale-"][aria-pressed="true"]',
+        show: true,
     },
     {
         label: preview('previewColors'),
         group: 'view',
         keywords: ['blendedColors', 'filamentColors'].map(preview),
         mode: '3d',
-        needsImage: true,
-        via: [byId('preview-view-model')],
+        needs: 'model',
+        via: [VIEW_MODEL],
+        inToolbar: true,
         target: byId('preview-color-mode-trigger'),
     },
+    ...(['tilted', 'top', 'front', 'bottom'] as const).map((view, index) => ({
+        ...modelControl(`view.${view}`, `3d-view-${view}`, String(index + 1)),
+        of: 'printing:threeDView.quickViews',
+    })),
+    modelControl('fitView', 'fit-3d-view', 'F'),
+    modelControl('playLayers', 'layer-preview-play'),
+    modelControl('singleLayer', 'layer-preview-single'),
     imageTool('brush', 'touchup-tool-brush', 'B'),
     imageTool('eraser', 'touchup-tool-eraser', 'E'),
     imageTool('fill', 'touchup-tool-fill', 'G'),
@@ -163,13 +257,34 @@ export const APP_ACTIONS: readonly AppAction[] = [
         ...imageTool('crop', '', 'C'),
         target: 'button[aria-label="{workspace:previewActions.crop}"]',
     },
+    {
+        ...imageTool('rotateFlip', 'turn-image-menu'),
+        keywords: ['rotateLeft', 'rotateRight', 'flipHorizontal', 'flipVertical'].map(preview),
+    },
     imageTool('border', 'shape-edge-tool-border'),
     imageTool('roundEdges', 'shape-edge-tool-round-edges'),
+    imageTool('measure', 'touchup-tool-measure', 'M'),
+    {
+        ...imageTool('undo', '', 'Z'),
+        mode: undefined,
+        command: true,
+        target: 'button[aria-label="{workspace:previewActions.undo}"]',
+    },
+    {
+        ...imageTool('redo', ''),
+        mode: undefined,
+        target: 'button[aria-label="{workspace:previewActions.redo}"]',
+    },
+    { ...imageTool('', 'history-menu'), label: 'workspace:history.title' },
+    {
+        ...imageTool('removeImage', ''),
+        target: 'button[aria-label="{workspace:previewActions.removeImage}"]',
+    },
     {
         label: 'workspace:threshold.title',
         group: 'tools',
         mode: '2d',
-        needsImage: true,
+        needs: 'image',
         card: 'tools',
         target: byId('threshold-open'),
     },
@@ -177,25 +292,35 @@ export const APP_ACTIONS: readonly AppAction[] = [
         label: 'workspace:nozzlePreview.title',
         group: 'tools',
         mode: '2d',
-        needsImage: true,
+        needs: 'image',
         card: 'tools',
         target: byId('nozzle-preview-open'),
     },
-    card('workspace:adjustmentsPanel.adjustments', 'adjustments', '2d', true),
+    card('workspace:adjustmentsPanel.adjustments', 'adjustments', '2d', 'image'),
     {
-        ...card('workspace:adjustmentsPanel.group.style', 'adjustments', '2d', true),
+        ...card('workspace:adjustmentsPanel.group.style', 'adjustments', '2d', 'image'),
         keywords: ['blackAndWhite', 'highContrast', 'sepia', 'warm', 'cool', 'twoColors'].map(
             (id) => `workspace:adjustmentsPanel.style.${id}`
         ),
         target: '[role="group"][aria-label="{workspace:adjustmentsPanel.group.style}"] button',
         show: true,
     },
-    card('workspace:imageResizePanel.resizeImage', 'resize-image', '2d', true),
-    card('workspace:deditherPanel.dedither', 'dedither', '2d', true),
+    card('workspace:imageResizePanel.resizeImage', 'resize-image', '2d', 'image'),
+    card('workspace:deditherPanel.dedither', 'dedither', '2d', 'image'),
     card('workspace:controlsPanel.quantizationSettings', 'quantization', '2d'),
-    card('workspace:swatchesPanel.imageColors', 'image-colors', '2d', true),
     {
-        ...card('workspace:colorCleanup.title', 'image-colors', '2d', true),
+        ...card('workspace:controlsPanel.compareAlgorithms', 'quantization', '2d', 'image'),
+        group: 'tools',
+        target: byId('compare-algorithms'),
+    },
+    card('workspace:swatchesPanel.imageColors', 'image-colors', '2d', 'image'),
+    {
+        ...card('workspace:swatchesPanel.mergeSeveral', 'image-colors', '2d', 'image'),
+        group: 'tools',
+        target: byId('swatch-merge-several'),
+    },
+    {
+        ...card('workspace:colorCleanup.title', 'image-colors', '2d', 'image'),
         target: byId('color-cleanup'),
         show: true,
     },
@@ -216,7 +341,7 @@ export const APP_ACTIONS: readonly AppAction[] = [
         keywords: ['printing:threeDControls.manual'],
         via: [MANUAL_TAB],
     },
-    card('printing:threeDControls.printInstructions', 'print-instructions', '3d', true),
+    card('printing:threeDControls.printInstructions', 'print-instructions', '3d', 'image'),
     autoPaintSetting('autoPaintTab.maxHeight', 'autopaint-max-height'),
     autoPaintSetting('autoPaintTab.enhancedColorMatching', 'autopaint-enhanced-color-match'),
     autoPaintSetting('autoPaintTab.flatPaint', 'autopaint-flat-paint'),

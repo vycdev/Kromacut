@@ -802,6 +802,9 @@
     "title": "Buscar acciones",
     "empty": "Sin resultados",
     "needsImage": "Necesita una imagen",
+    "needsModel": "Necesita un modelo 3D",
+    "needsEdit": "Necesita una edición",
+    "compareOriginal": "Comparar con el original",
     "view": "Vista",
     "goTo": "Ir a"
   },

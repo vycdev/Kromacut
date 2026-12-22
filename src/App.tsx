@@ -52,7 +52,7 @@ import { DeditherPanel } from './components/DeditherPanel';
 import { ToolsCard } from './components/ToolsCard';
 import { NozzlePreviewPanel } from './components/NozzlePreviewPanel';
 import { ImageResizePanel } from './components/ImageResizePanel';
-import { ADJUSTMENT_DEFAULTS } from './lib/applyAdjustments';
+import { ADJUSTMENT_DEFAULTS, isAllDefault } from './lib/applyAdjustments';
 import { SLIDER_DEFS } from './lib/sliderDefs';
 import ProjectMenu, { type ProjectMenuHandle } from './components/ProjectMenu';
 import DropOverlay from './components/DropOverlay';
@@ -1616,10 +1616,15 @@ function App(): React.ReactElement | null {
                     onBackToApp={backToApp}
                     actionSearch={
                         <ActionSearch
-                            hasImage={!!imageSrc}
+                            has={{
+                                image: !!imageSrc,
+                                model: modelReady && builtModelValid && !threeDBuildBusy,
+                                edit: originalImage !== null || !isAllDefault(adjustments),
+                            }}
                             onShowWorkspace={(next = mode) => {
                                 backToApp();
-                                handleModeChange(next);
+                                // The same mode keeps its full screen.
+                                if (next !== mode) handleModeChange(next);
                             }}
                         />
                     }
@@ -2358,7 +2363,8 @@ function App(): React.ReactElement | null {
                     className={cn(
                         'pointer-events-none fixed inset-x-0 bottom-0 z-50 flex max-h-dvh flex-col items-end gap-3 overflow-y-auto overscroll-contain p-4 sm:left-auto [&>*]:shrink-0',
                         // Clear of the 3D pane's Layer preview and fit button.
-                        (downloadNoteShown || (starPromptOpen && mode === '3d' && !workspaceCovered)) &&
+                        (downloadNoteShown ||
+                            (starPromptOpen && mode === '3d' && !workspaceCovered)) &&
                             'sm:pb-28'
                     )}
                 >

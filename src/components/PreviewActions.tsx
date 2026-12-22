@@ -584,7 +584,7 @@ function ReliefScaleControl({
             <span id={labelId} className="text-sm">
                 {t('previewActions.reliefHeight')}
             </span>
-            <InfoTip label={t('previewActions.reliefHeightTip')}>
+            <InfoTip label={t('previewActions.reliefHeightTip')} guide="3d-mode#preview-controls">
                 {t('previewActions.reliefHeightTip')}
             </InfoTip>
             <div
@@ -1444,7 +1444,11 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                                 <InfoTip
                                     key={touchUpTool}
                                     label={touchUpHints[touchUpTool]}
-                                    guide="loading-images#touch-up-pixels"
+                                    guide={
+                                        touchUpTool === 'text'
+                                            ? 'loading-images#place-text'
+                                            : 'loading-images#touch-up-pixels'
+                                    }
                                 >
                                     {touchUpHints[touchUpTool]}
                                 </InfoTip>

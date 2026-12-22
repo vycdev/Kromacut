@@ -44,7 +44,7 @@ Die vertikale Trennlinie zwischen Steuerbereich und Vorschau lässt sich ziehen.
 
 Dokumentationsseiten verwenden teilbare `/docs/...`-Links. Ein solcher Link öffnet direkt die passende Anleitung.
 
-Drücke **Strg+K** (**Cmd+K** unter macOS) oder die Lupe in der Kopfzeile, um jedes Werkzeug, jede Ansicht, Karte, Einstellung oder Anleitung nach Namen zu suchen. Mit den Pfeiltasten wählst du einen Treffer, **Enter** öffnet ihn. Eine Einstellung wird nur gezeigt, nie geändert.
+Drücke **Strg+K** (**Cmd+K** unter macOS) oder die Lupe in der Kopfzeile, um jedes Werkzeug, jede Ansicht, Karte, Einstellung oder Anleitung nach Namen zu suchen. Mit den Pfeiltasten wählst du einen Treffer, **Enter** öffnet ihn. Eine Einstellung wird nur gezeigt, nie geändert. Ein Werkzeug oder eine Ansicht, die schon an ist, geht dabei wieder aus.
 
 Klappe auf kleineren Bildschirmen **Inhalt** auf, um eine Anleitung zu wählen, oder **Auf dieser Seite**, um zu einem Abschnitt zu springen. Beide schließen sich nach der Auswahl, damit mehr Platz zum Lesen bleibt. Abbildungen lassen sich durch Anklicken oder durch Fokussieren ihres Links und Drücken von Enter in voller Größe öffnen.
 

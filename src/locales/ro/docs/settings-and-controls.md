@@ -44,7 +44,7 @@ Separatorul vertical dintre panoul de comenzi și previzualizare poate fi tras. 
 
 Paginile documentației folosesc linkuri partajabile `/docs/...`. Deschiderea unui astfel de link te duce direct la ghidul corespunzător.
 
-Apasă **Ctrl+K** (**Cmd+K** pe macOS) sau lupa din antet pentru a căuta după nume orice instrument, vizualizare, card, setare sau ghid. Tastele săgeți aleg un rezultat, iar **Enter** îl deschide. O setare este doar arătată, niciodată modificată.
+Apasă **Ctrl+K** (**Cmd+K** pe macOS) sau lupa din antet pentru a căuta după nume orice instrument, vizualizare, card, setare sau ghid. Tastele săgeți aleg un rezultat, iar **Enter** îl deschide. O setare este doar arătată, niciodată modificată. Un instrument sau o vizualizare deja activă se dezactivează.
 
 Pe ecrane mici, extinde **Cuprins** pentru a alege un ghid sau **Pe această pagină** pentru a sări la o secțiune. Ambele se închid după selecție, lăsând spațiu de citit. Ilustrațiile pot fi deschise la dimensiune completă prin clic sau prin focalizarea linkului lor și apăsarea tastei Enter.
 

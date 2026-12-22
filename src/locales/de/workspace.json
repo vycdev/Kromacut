@@ -792,6 +792,9 @@
     "title": "Aktionen suchen",
     "empty": "Keine Treffer",
     "needsImage": "Braucht ein Bild",
+    "needsModel": "Braucht ein 3D-Modell",
+    "needsEdit": "Braucht eine Bearbeitung",
+    "compareOriginal": "Mit dem Original vergleichen",
     "view": "Ansicht",
     "goTo": "Gehe zu"
   },

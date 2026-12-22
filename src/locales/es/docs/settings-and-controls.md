@@ -44,7 +44,7 @@ Puedes arrastrar el separador vertical entre controles y vista previa. Amplía e
 
 Las páginas de documentación usan enlaces compartibles `/docs/...`. Abrir uno lleva directamente a la guía correspondiente.
 
-Pulsa **Ctrl+K** (**Cmd+K** en macOS), o la lupa de la cabecera, para buscar por nombre cualquier herramienta, vista, tarjeta, ajuste o guía. Las flechas eligen un resultado e **Intro** lo abre. Un ajuste se muestra, nunca se cambia.
+Pulsa **Ctrl+K** (**Cmd+K** en macOS), o la lupa de la cabecera, para buscar por nombre cualquier herramienta, vista, tarjeta, ajuste o guía. Las flechas eligen un resultado e **Intro** lo abre. Un ajuste se muestra, nunca se cambia. Una herramienta o vista que ya está activa se desactiva.
 
 En pantallas pequeñas, despliega **Contenido** para elegir guía o **En esta página** para saltar a una sección. Ambos se cierran tras seleccionar para dejar espacio de lectura. Las ilustraciones se abren a tamaño completo al pulsarlas o enfocar su enlace y pulsar Intro.
 

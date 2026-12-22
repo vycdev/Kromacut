@@ -802,6 +802,9 @@
     "title": "Caută acțiuni",
     "empty": "Niciun rezultat",
     "needsImage": "Necesită o imagine",
+    "needsModel": "Necesită un model 3D",
+    "needsEdit": "Necesită o editare",
+    "compareOriginal": "Compară cu originalul",
     "view": "Vizualizare",
     "goTo": "Mergi la"
   },
