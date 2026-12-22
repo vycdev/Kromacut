@@ -99,6 +99,33 @@ export function mergeColor(data: Uint8ClampedArray, from: Rgba, to: Rgba): Uint3
     return pixels;
 }
 
+/** Indices of every pixel of any of `colors`, in scan order and in one pass. */
+export function findPixelsOfColors(data: ArrayLike<number>, colors: readonly Rgba[]): Uint32Array {
+    if (colors.length === 1) return findColorPixels(data, colors[0]);
+    // Any fully transparent pixel is the same swatch, whatever RGB it carries.
+    const pack = (r: number, g: number, b: number, a: number) =>
+        a === 0 ? 0 : ((r << 24) | (g << 16) | (b << 8) | a) >>> 0;
+    const wanted = new Set(colors.map((c) => pack(...c)));
+    const total = data.length >> 2;
+    const matches = new Uint32Array(total);
+    let count = 0;
+    for (let p = 0; p < total; p++) {
+        const i = p << 2;
+        if (wanted.has(pack(data[i], data[i + 1], data[i + 2], data[i + 3]))) matches[count++] = p;
+    }
+    return matches.slice(0, count);
+}
+
+/** Move every pixel of each color in `from` to `to`, in place, as `mergeColor` does for one. */
+export function mergeColors(data: Uint8ClampedArray, from: readonly Rgba[], to: Rgba): Uint32Array {
+    const pixels = findPixelsOfColors(
+        data,
+        from.filter((color) => !sameSwatchColor(color, to))
+    );
+    writePixels(data, pixels, to);
+    return pixels;
+}
+
 export interface TouchingColor {
     color: Rgba;
     /** Number of 4-connected pixel edges shared with the merged color. */

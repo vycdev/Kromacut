@@ -94,6 +94,8 @@ Al pasar el puntero sobre una muestra, enfocarla o abrirla, se atenúan los dem�
 
 Haz clic en una muestra para abrir **Fusionar con…** para ese color, con su porcentaje y su número de píxeles. Sugiere adónde podrían ir los píxeles: **Junto a él en la imagen** muestra los colores que comparten un borde con él (en un tono de desenfoque, las regiones entre las que se encuentra) y **Colores más parecidos** muestra los colores más cercanos por ΔE (CIEDE2000, más cualquier diferencia de alfa). También puedes hacer clic en la imagen para elegir cualquier color como destino. Mientras haya un destino elegido, la imagen previsualiza la fusión, con un pequeño primer plano de antes y después; nada cambia hasta que haces clic en **Fusionar con #…**, que es un solo paso de Deshacer. Escape o el botón de cerrar la descartan.
 
+Para fusionar varios colores a la vez, elige **Fusionar varios colores** y selecciónalos, o mantén pulsado Ctrl (⌘ en Mac) y haz clic en cada uno. Mayús+clic selecciona todo lo que hay entre dos muestras. Después elige cuál se queda, y **Fusionar con #…** lleva allí todos los demás en un solo paso de Deshacer.
+
 **Recolorear…** abre **Editar color** para cualquier color nuevo. Usa el selector RGBA o el campo hexadecimal y aplica. Seis dígitos cambian RGB conservando el alfa actual del selector; ocho incluyen el alfa explícitamente. Usa el control de transparencia o un sufijo alfa explícito cuando importe la opacidad.
 
 ![El reemplazo opaco recolorea cada coincidencia exacta, alfa cero quita esos píxeles y una fusión mueve los píxeles de un color a otro sin recortar agujeros.](35_swatch_operations.svg)

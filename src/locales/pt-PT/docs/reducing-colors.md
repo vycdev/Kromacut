@@ -94,6 +94,8 @@ Passar o ponteiro sobre uma amostra, focá-la ou abri-la escurece todas as outra
 
 Clique numa amostra para abrir **Fundir em…** para essa cor, com a sua percentagem e número de píxeis. Sugere para onde os píxeis podem ir: **Vizinhas na imagem** lista as cores que partilham uma aresta com ela (num tom de desfocagem, as regiões entre as quais se encontra) e **Cores mais próximas** lista as cores mais próximas por ΔE (CIEDE2000, mais qualquer diferença de alfa). Também pode clicar na imagem para escolher qualquer cor como destino. Enquanto houver um destino escolhido, a imagem pré-visualiza a fusão, com um pequeno grande plano antes/depois; nada muda até clicar em **Fundir em #…**, que é um único passo de Anular. Escape ou o botão de fechar descarta-a.
 
+Para fundir várias cores de uma vez, escolha **Fundir várias cores** e selecione-as, ou mantenha Ctrl (⌘ no Mac) premido e clique em cada uma. Shift+clique seleciona tudo entre duas amostras. Depois escolha qual fica: **Fundir em #…** move todas as outras para lá num único passo de Anular.
+
 **Recolorir…** abre **Editar cor** para qualquer cor nova. Use RGBA ou hexadecimal e aplique. Seis dígitos alteram RGB mantendo o alfa do seletor; oito incluem alfa explícito. Use transparência ou sufixo alfa explícito quando a opacidade importar.
 
 ![Substituição opaca recolore cada correspondência exata, alfa zero remove píxeis e uma fusão move os píxeis de uma cor para outra sem abrir buracos.](35_swatch_operations.svg)

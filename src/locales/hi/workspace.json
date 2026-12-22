@@ -237,6 +237,8 @@
         "recolor": "रंग बदलें…",
         "mergeIntoColor": "{{color}} में मिलाएँ",
         "chooseTarget": "लक्ष्य चुनें",
+        "mergeSeveral": "कई रंग मिलाएँ",
+        "mergeSeveralHint": "ऊपर दो या ज़्यादा रंग चुनें।",
         "deltaE": "ΔE {{value}}"
     },
     "filamentMatch": {
@@ -605,6 +607,7 @@
             "dedither": "डिथर हटाया",
             "narrowMerge": "संकरे क्षेत्र मिलाए",
             "remapColor": "रंग बदला",
+            "mergeColors": "रंग मिलाए",
             "replaceColors": "रंग बदले गए",
             "cleanEdges": "किनारे साफ़ किए",
             "mergeSmallColors": "छोटे रंग मिलाए",
@@ -629,6 +632,7 @@
             "dedither": "डिथर हटाएँ",
             "narrowMerge": "संकरे क्षेत्र मिलाएँ",
             "remapColor": "रंग परिवर्तन",
+            "mergeColors": "रंग मिलाएँ",
             "replaceColors": "रंग प्रतिस्थापन",
             "cleanEdges": "किनारे साफ़ करें",
             "mergeSmallColors": "छोटे रंग मिलाएँ",

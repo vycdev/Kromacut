@@ -94,6 +94,8 @@ Passare sopra, mettere a fuoco o aprire un campione attenua tutti gli altri colo
 
 Fai clic su un campione per aprire **Unisci a…** per quel colore, con quota e numero di pixel. Suggerisce dove potrebbero andare i pixel: **Confinanti nell'immagine** elenca i colori che condividono un bordo con esso (per un tono di sfocatura, le regioni tra cui si trova) e **Colori più vicini** elenca i colori più vicini per ΔE (CIEDE2000, più l’eventuale differenza di alfa). Puoi anche fare clic sull’immagine per scegliere qualsiasi colore come destinazione. Mentre è scelta una destinazione, l’immagine mostra l’anteprima dell’unione, con un piccolo ingrandimento prima/dopo; nulla cambia finché non fai clic su **Unisci a #…**, che è un solo passo Annulla. Esc o il pulsante di chiusura la scartano.
 
+Per unire più colori insieme, scegli **Unisci più colori** e selezionali, oppure tieni premuto Ctrl (⌘ su Mac) e fai clic su ciascuno. Maiusc+clic seleziona tutto ciò che sta tra due campioni. Poi scegli quale tenere: **Unisci a #…** vi sposta tutti gli altri in un solo passo Annulla.
+
 **Ricolora…** apre **Modifica colore** per qualsiasi nuovo colore. Usa RGBA o esadecimale, poi Applica. Sei cifre cambiano RGB mantenendo l’alfa corrente; otto includono alfa esplicito. Usa il controllo trasparenza o un suffisso alfa quando l’opacità conta.
 
 ![Sostituzione opaca ricolora ogni corrispondenza esatta, alfa zero rimuove pixel e un’unione sposta i pixel di un colore in un altro senza tagliare fori.](35_swatch_operations.svg)

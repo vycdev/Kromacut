@@ -237,6 +237,8 @@
     "recolor": "Umfärben…",
     "mergeIntoColor": "Mit {{color}} zusammenführen",
     "chooseTarget": "Ziel wählen",
+    "mergeSeveral": "Mehrere Farben zusammenführen",
+    "mergeSeveralHint": "Wähle oben mindestens zwei Farben aus.",
     "deltaE": "ΔE {{value}}"
   },
   "filamentMatch": {
@@ -605,6 +607,7 @@
       "dedither": "Raster geglättet",
       "narrowMerge": "Schmale Bereiche verschmolzen",
       "remapColor": "Farbe geändert",
+      "mergeColors": "Farben zusammengeführt",
       "replaceColors": "Farben ersetzt",
       "cleanEdges": "Kanten bereinigt",
       "mergeSmallColors": "Kleine Farben zusammengeführt",
@@ -629,6 +632,7 @@
       "dedither": "Raster glätten",
       "narrowMerge": "Schmale Bereiche verschmelzen",
       "remapColor": "Farbänderung",
+      "mergeColors": "Farben zusammenführen",
       "replaceColors": "Farbersetzung",
       "cleanEdges": "Kanten bereinigen",
       "mergeSmallColors": "Kleine Farben zusammenführen",

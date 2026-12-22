@@ -94,6 +94,8 @@ Hovering over, focusing, or opening a swatch dims every other color on the image
 
 Click a swatch to open **Merge into…** for that color, with its share and pixel count. It suggests where the pixels could go: **Touching it in the image** lists the colors that share an edge with it (for a blur tone, the regions it sits between), and **Closest colors** lists the nearest colors by ΔE (CIEDE2000, plus any difference in alpha). You can also click the image to pick any color as the target. While a target is chosen, the image previews the merge, with a small before/after close-up; nothing changes until you click **Merge into #…**, which is one Undo step. Escape or the close button discards it.
 
+To merge several colors at once, choose **Merge several colors** and select them, or hold Ctrl (⌘ on a Mac) and click each one. Shift-click selects everything between two swatches. Then pick which of them to keep, and **Merge into #…** moves all the others there as one Undo step.
+
 **Recolor…** opens **Edit color** for any new color. Use the RGBA picker or hex field, then Apply. Six-digit hex changes RGB while retaining the picker's current alpha; eight-digit hex explicitly includes alpha. Use the transparency control or an explicit alpha suffix when opacity matters.
 
 ![Opaque replacement recolors every exact match, alpha zero removes those pixels, and a merge moves one color's pixels into another without cutting holes.](35_swatch_operations.svg)

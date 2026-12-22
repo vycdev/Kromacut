@@ -245,6 +245,8 @@
     "recolor": "Перефарбувати…",
     "mergeIntoColor": "Об’єднати з {{color}}",
     "chooseTarget": "Виберіть колір",
+    "mergeSeveral": "Об’єднати кілька кольорів",
+    "mergeSeveralHint": "Виберіть вище два або більше кольорів.",
     "deltaE": "ΔE {{value}}"
   },
   "filamentMatch": {
@@ -621,6 +623,7 @@
       "dedither": "Згладжено дизеринг",
       "narrowMerge": "Об’єднано вузькі ділянки",
       "remapColor": "Змінено колір",
+      "mergeColors": "Об’єднано кольори",
       "replaceColors": "Замінено кольори",
       "cleanEdges": "Очищено краї",
       "mergeSmallColors": "Об’єднано малі кольори",
@@ -649,6 +652,7 @@
       "dedither": "Усунення дизерингу",
       "narrowMerge": "Об’єднати вузькі ділянки",
       "remapColor": "Зміна кольору",
+      "mergeColors": "Об’єднати кольори",
       "replaceColors": "Заміна кольорів",
       "cleanEdges": "Очистити краї",
       "mergeSmallColors": "Об’єднати малі кольори",

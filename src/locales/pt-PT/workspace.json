@@ -241,6 +241,8 @@
     "recolor": "Recolorir…",
     "mergeIntoColor": "Fundir em {{color}}",
     "chooseTarget": "Escolha um destino",
+    "mergeSeveral": "Fundir várias cores",
+    "mergeSeveralHint": "Selecione duas ou mais cores acima.",
     "deltaE": "ΔE {{value}}"
   },
   "filamentMatch": {
@@ -613,6 +615,7 @@
       "dedither": "Pontilhamento suavizado",
       "narrowMerge": "Zonas estreitas juntas",
       "remapColor": "Cor alterada",
+      "mergeColors": "Cores fundidas",
       "replaceColors": "Cores substituídas",
       "cleanEdges": "Contornos limpos",
       "mergeSmallColors": "Cores pequenas juntas",
@@ -639,6 +642,7 @@
       "dedither": "Remover pontilhamento",
       "narrowMerge": "Juntar zonas estreitas",
       "remapColor": "Alteração de cor",
+      "mergeColors": "Fundir cores",
       "replaceColors": "Substituição de cores",
       "cleanEdges": "Limpar contornos",
       "mergeSmallColors": "Juntar cores pequenas",

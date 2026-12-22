@@ -237,6 +237,8 @@
         "recolor": "重新着色…",
         "mergeIntoColor": "合并到 {{color}}",
         "chooseTarget": "选择目标",
+        "mergeSeveral": "合并多种颜色",
+        "mergeSeveralHint": "请在上方选择两种或更多颜色。",
         "deltaE": "ΔE {{value}}"
     },
     "filamentMatch": {
@@ -601,6 +603,7 @@
             "dedither": "已去除抖色",
             "narrowMerge": "已合并过窄区域",
             "remapColor": "已更改颜色",
+            "mergeColors": "已合并颜色",
             "replaceColors": "已替换颜色",
             "cleanEdges": "已清理边缘",
             "mergeSmallColors": "已合并小颜色",
@@ -623,6 +626,7 @@
             "dedither": "去抖色",
             "narrowMerge": "合并过窄区域",
             "remapColor": "颜色更改",
+            "mergeColors": "合并颜色",
             "replaceColors": "颜色替换",
             "cleanEdges": "清理边缘",
             "mergeSmallColors": "合并小颜色",

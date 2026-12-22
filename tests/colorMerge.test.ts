@@ -6,6 +6,7 @@ import {
     dimOtherColors,
     findColorPixels,
     mergeColor,
+    mergeColors,
     parseRgbaHex,
     rgbaToHex,
     swatchDistance,
@@ -238,4 +239,15 @@ test('dimming keeps the chosen color exact and darkens the rest without touching
             assert.equal(out[i], Math.round(data[i] * 0.25));
         }
     }
+});
+
+test('merging several colors at once equals merging them one by one', () => {
+    const { data } = image(ROWS, PALETTE);
+    const oneByOne = data.slice();
+    for (const color of [RED, BLUR, HOLE_B]) mergeColor(oneByOne, color, DARK);
+    // The kept color may be among the chosen ones; its own pixels don't count as changed.
+    const changed = mergeColors(data, [RED, BLUR, HOLE_B, DARK], DARK);
+    assert.deepEqual(data, oneByOne);
+    assert.equal(changed.length, 9 + 5 + 3);
+    assert.equal(findColorPixels(data, GLASS).length, 2);
 });
