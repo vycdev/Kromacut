@@ -30,6 +30,7 @@ Kromacut starts without an image, and image tools appear once one is loaded. **T
 | Zoom percentage | Opens a menu with 50% to 400%, **Fit** and **Pixel grid**, which draws lines between pixels from 800% zoom. |
 | Overview | Shows the whole image, with a frame around the part in view, while you are zoomed in. Drag the frame, or press the arrow keys, to move the view. |
 | Full screen | Hides the settings, so the canvas gets the whole window. Press the button again or Escape to bring them back. |
+| More tools | On narrow screens, holds the tools that do not fit in the toolbar. |
 
 The preview uses sharp pixel edges rather than smoothing them. Zoom in to find isolated pixels and narrow details.
 

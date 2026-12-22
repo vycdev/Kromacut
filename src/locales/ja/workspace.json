@@ -289,8 +289,7 @@
         "pixelGridHint": "800% 以上で表示"
     },
     "previewActions": {
-        "scrollToolsLeft": "ツールを左にスクロール",
-        "scrollToolsRight": "ツールを右にスクロール",
+        "moreTools": "その他のツール",
         "colorAccurate": "色を正確に表示",
         "wireframe": "ワイヤーフレーム",
         "transparent": "透過表示",

@@ -293,8 +293,7 @@
     "pixelGridHint": "A partir de 800% de zoom"
   },
   "previewActions": {
-    "scrollToolsLeft": "Deslocar ferramentas para a esquerda",
-    "scrollToolsRight": "Deslocar ferramentas para a direita",
+    "moreTools": "Mais ferramentas",
     "colorAccurate": "Cores fiéis",
     "wireframe": "Estrutura de arame",
     "transparent": "Transparente",

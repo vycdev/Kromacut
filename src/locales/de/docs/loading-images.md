@@ -30,6 +30,7 @@ Kromacut startet ohne Bild; die Bildwerkzeuge erscheinen, sobald eines geladen i
 | Zoom-Prozentwert | Öffnet ein Menü mit 50 % bis 400 %, **Einpassen** und **Pixelraster**, das ab 800 % Zoom Linien zwischen den Pixeln zeichnet. |
 | Übersicht | Zeigt beim Hineinzoomen das ganze Bild mit einem Rahmen um den sichtbaren Ausschnitt. Ziehe den Rahmen oder drücke die Pfeiltasten, um den Ausschnitt zu verschieben. |
 | Vollbild | Blendet die Einstellungen aus, sodass die Bildfläche das ganze Fenster bekommt. Drücke die Schaltfläche erneut oder Escape, um sie wieder einzublenden. |
+| Weitere Werkzeuge | Enthält auf schmalen Bildschirmen die Werkzeuge, die nicht in die Werkzeugleiste passen. |
 
 Die Vorschau stellt Pixelkanten scharf dar, statt sie zu glätten. Vergrößere das Bild, um einzelne Pixel und schmale Details zu finden.
 

@@ -30,6 +30,7 @@ Kromacut démarre sans image, et les outils d’image apparaissent une fois qu�
 | Pourcentage de zoom | Ouvre un menu avec 50 % à 400 %, **Ajuster** et **Grille de pixels**, qui trace des lignes entre les pixels à partir de 800 %. |
 | Vue d’ensemble | Quand vous zoomez, affiche l’image entière avec un cadre autour de la partie visible. Glissez le cadre ou utilisez les touches fléchées pour déplacer la vue. |
 | Plein écran | Masque les réglages pour donner toute la fenêtre au canevas. Appuyez de nouveau sur le bouton ou sur Échap pour les réafficher. |
+| Autres outils | Sur les écrans étroits, regroupe les outils qui ne tiennent pas dans la barre. |
 
 L’aperçu conserve les bords nets des pixels au lieu de les lisser. Zoomez pour repérer les pixels isolés et les détails étroits.
 

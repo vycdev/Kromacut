@@ -30,6 +30,7 @@ Kromacut pornește fără imagine, iar instrumentele pentru imagine apar după c
 | Procentul de zoom | Deschide un meniu cu 50% până la 400%, **Încadrează** și **Grilă de pixeli**, care trasează linii între pixeli de la zoom 800%. |
 | Vedere de ansamblu | Când ai mărit imaginea, o arată întreagă, cu un cadru în jurul părții vizibile. Trage cadrul sau apasă tastele săgeți pentru a deplasa vederea. |
 | Ecran complet | Ascunde setările, astfel încât pânza ocupă toată fereastra. Apasă din nou butonul sau Escape pentru a le readuce. |
+| Mai multe instrumente | Pe ecranele înguste, conține instrumentele care nu încap în bară. |
 
 Previzualizarea folosește margini clare ale pixelilor, fără netezire. Mărește pentru a găsi pixelii izolați și detaliile înguste.
 

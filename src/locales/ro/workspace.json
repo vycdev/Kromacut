@@ -293,8 +293,7 @@
     "pixelGridHint": "De la zoom 800%"
   },
   "previewActions": {
-    "scrollToolsLeft": "Derulează instrumentele spre stânga",
-    "scrollToolsRight": "Derulează instrumentele spre dreapta",
+    "moreTools": "Mai multe instrumente",
     "colorAccurate": "Culori fidele",
     "wireframe": "Cadru de muchii",
     "transparent": "Transparent",

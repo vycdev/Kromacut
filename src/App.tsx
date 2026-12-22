@@ -349,7 +349,7 @@ function App(): React.ReactElement | null {
     const downloadMenuButtonRef = useRef<HTMLButtonElement | null>(null);
     // Buttons that load or remove the image disappear with the start screen or the image
     // tools, so focus moves on: to Choose image after Remove, to Choose file after a sample.
-    const pickFileButtonRef = useRef<HTMLButtonElement | null>(null);
+    const pickFileButtonRef = useRef<Pick<HTMLButtonElement, 'focus'> | null>(null);
     const focusToolsAfterLoadRef = useRef(false);
     // The start screen takes focus on first load and after Remove image.
     const [focusStartScreen, setFocusStartScreen] = useState(true);
@@ -601,7 +601,6 @@ function App(): React.ReactElement | null {
         if (!imageSrc) return;
         if (focusToolsAfterLoadRef.current) {
             focusToolsAfterLoadRef.current = false;
-            // Without scrolling: on phones the toolbar row stays at its start (Undo).
             pickFileButtonRef.current?.focus({ preventScroll: true });
         }
     }, [imageSrc]);
