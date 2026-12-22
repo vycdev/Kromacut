@@ -41,6 +41,7 @@ import { MessageError } from '../src/lib/messageError.ts';
 import { formatEnglishMessage } from '../src/lib/i18n.ts';
 import type { ModelMeshPart } from '../src/types/modelMesh.ts';
 import type { ModelBuildStep } from '../src/lib/modelBuild.ts';
+import { loadExportKernel, skipWithoutWasm } from './helpers/wasmPackage.ts';
 
 let dir = '';
 
@@ -285,7 +286,10 @@ describe('mesh worker matches the page', () => {
                 assert.ok(modelBuildSettingsFromState(build.state).multiHeadPlan, 'routed');
             }
             const page = await pageBuild(build);
-            const { worker, parts, done } = await workerBuild(build);
+            const { worker, parts, done } = await workerBuild(
+                build,
+                workerHost({ loadWasm: loadExportKernel })
+            );
             assert.equal(done?.type, 'built');
             if (done?.type !== 'built') return;
             assertPartsMatchMeshes(parts, page.result.meshes);
@@ -297,24 +301,26 @@ describe('mesh worker matches the page', () => {
             const options = export3mfOptionsFromState(build.state);
             const image = build.source.image;
             const pageThreeMf = await seeded(() => exportObjectTo3MFBlob(page.root, options));
-            const { blob: workerThreeMf } = await seeded(() =>
-                workerExport(worker, {
-                    id: 2,
-                    buildId: 1,
-                    format: '3mf',
-                    parts: done.summary.exportsSolids ? [] : parts,
-                    options,
-                    sourceImage: {
-                        width: image.width,
-                        height: image.height,
-                        data: image.data.slice(),
-                    },
-                })
-            );
-            assert.deepEqual(
-                await threeMfEntries(workerThreeMf),
-                await threeMfEntries(pageThreeMf)
-            );
+            const pageEntries = await threeMfEntries(pageThreeMf);
+            for (const wasm of skipWithoutWasm ? [false] : [false, true]) {
+                const exported: Awaited<ReturnType<typeof workerExport>> = await seeded(() =>
+                    workerExport(worker, {
+                        id: wasm ? 4 : 2,
+                        buildId: 1,
+                        format: '3mf',
+                        parts: done.summary.exportsSolids ? [] : parts,
+                        options,
+                        sourceImage: {
+                            width: image.width,
+                            height: image.height,
+                            data: image.data.slice(),
+                        },
+                        wasm,
+                    })
+                );
+                assert.equal(exported.fallbackReason, undefined);
+                assert.deepEqual(await threeMfEntries(exported.blob), pageEntries);
+            }
 
             if (stl) {
                 const pageStl = await exportObjectToStlBlob(page.root);
@@ -336,6 +342,30 @@ describe('mesh worker matches the page', () => {
 });
 
 describe('mesh worker builds', () => {
+    test('a 3MF is still written when the WebAssembly kernel fails to load', async () => {
+        const retired: string[] = [];
+        for (const [loadWasm, reason] of [
+            [async () => null, /no WebAssembly kernels/],
+            [() => Promise.reject(new Error('404')), /404/],
+            [async () => ({ memory: {} as WebAssembly.Memory }), /no export kernel/],
+        ] as const) {
+            const build = await prepare('blocks.png');
+            const { worker, parts } = await workerBuild(
+                build,
+                workerHost({ loadWasm, retireWasm: (why) => retired.push(why) })
+            );
+            const request = { buildId: 1, format: '3mf', parts, sourceImage: null } as const;
+            const js = await seeded(() => workerExport(worker, { ...request, id: 2 }));
+            const wasm = await seeded(() =>
+                workerExport(worker, { ...request, id: 3, wasm: true })
+            );
+            assert.equal(js.fallbackReason, undefined);
+            assert.match(wasm.fallbackReason!, reason);
+            assert.deepEqual(await threeMfEntries(wasm.blob), await threeMfEntries(js.blob));
+        }
+        assert.equal(retired.length, 1, 'only kernels that ran are retired');
+    });
+
     test('a newer build stops the one before it', async () => {
         const build = await prepare('auto.kproj', '--smoothing', 'medium');
         const settings = meshWorkerSettings(modelBuildSettingsFromState(build.state))!;

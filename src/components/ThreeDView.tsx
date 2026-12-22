@@ -24,6 +24,7 @@ import {
     KROMACUT_SOURCE_IMAGE,
 } from '../lib/export3mf';
 import { exportObjectToStlBlob } from '../lib/exportStl';
+import { getWasmEnabled } from '../lib/experimentalFeatures';
 import type { RgbaRowSource } from '../lib/png';
 import {
     buildModelMeshes,
@@ -370,6 +371,7 @@ function workerModelExporter(
                         options,
                         onProgress: options.onProgress,
                         onZipProgress: options.onZipProgress,
+                        wasm: getWasmEnabled(),
                         sourceImage:
                             options.sourceImage === null ? null : canvasSourceImage(canvas),
                     }),

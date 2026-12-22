@@ -1,5 +1,7 @@
 import { Deflate } from 'fflate';
 import { crc32 } from './crc32.ts';
+import { meshRowsXml, type MeshRows } from './meshRows.ts';
+import { WasmZipDeflater, ZIP_INPUT_BYTES, type ZipEntryWasm } from './zipEntryWasm.ts';
 
 export { crc32 };
 
@@ -7,6 +9,8 @@ export { crc32 };
 export interface ZipEntryWriter {
     /** Compresses (or stores) and appends the next bytes of the file. */
     write(bytes: Uint8Array): void;
+    /** Appends mesh rows as text. */
+    writeRows(rows: MeshRows): void;
     /** Finishes the file. */
     close(): void;
     /**
@@ -22,6 +26,8 @@ export interface ZipEntryOptions {
      * compressed, such as PNG, where deflating again only costs time.
      */
     store?: boolean;
+    /** A large file, worth the archive's WebAssembly kernel if it has one. */
+    large?: boolean;
 }
 
 export interface StreamingZipWriterOptions {
@@ -31,6 +37,10 @@ export interface StreamingZipWriterOptions {
     date?: Date;
     /** Write Zip64 records even when every size fits in 32 bits. */
     forceZip64?: boolean;
+    /** Compresses `large` files; when it fails, fflate compresses the rest of the file. */
+    wasm?: ZipEntryWasm | null;
+    /** Called with the reason when the kernel fails; it is not used again. */
+    onWasmFailure?: (reason: string) => void;
 }
 
 const UINT32_MAX = 0xffffffff;
@@ -143,6 +153,8 @@ export class StreamingZipWriter {
     private readonly level: NonNullable<StreamingZipWriterOptions['level']>;
     private readonly stamp: { time: number; date: number };
     private readonly forceZip64: boolean;
+    private wasm: ZipEntryWasm | null;
+    private readonly onWasmFailure?: (reason: string) => void;
     private writing = false;
     private finished = false;
 
@@ -150,6 +162,8 @@ export class StreamingZipWriter {
         this.level = options.level ?? 1;
         this.stamp = dosDateTime(options.date ?? new Date());
         this.forceZip64 = options.forceZip64 ?? false;
+        this.wasm = options.wasm ?? null;
+        this.onWasmFailure = options.onWasmFailure;
     }
 
     /** Adds an empty folder entry. `name` ends with "/". */
@@ -172,33 +186,89 @@ export class StreamingZipWriter {
         let crc = 0;
         let size = 0;
         let closed = false;
-        const deflate = options.store
-            ? null
-            : new Deflate({ level: this.level }, (chunk) => {
-                  data.push(chunk as Uint8Array<ArrayBuffer>);
-              });
+        const createDeflate = () =>
+            new Deflate({ level: this.level }, (chunk) => {
+                data.push(chunk as Uint8Array<ArrayBuffer>);
+            });
+        let kernel: WasmZipDeflater | null = null;
+        // The kernel's output always ends on a byte boundary between deflate blocks, so after a
+        // failure fflate can add the rest of the file as further blocks.
+        const tryKernel = <T>(work: () => T): T | null => {
+            try {
+                return work();
+            } catch (error) {
+                kernel?.free();
+                kernel = null;
+                this.wasm = null;
+                this.onWasmFailure?.(error instanceof Error ? error.message : String(error));
+                return null;
+            }
+        };
+        if (this.wasm && options.large && !options.store) {
+            const wasm = this.wasm;
+            kernel = tryKernel(() => new WasmZipDeflater(wasm));
+        }
+        let deflate = options.store || kernel ? null : createDeflate();
+        const add = (piece: ReturnType<WasmZipDeflater['write']>) => {
+            data.push(piece.bytes);
+            size += piece.written;
+            crc = piece.crc;
+        };
+        const write = (bytes: Uint8Array) => {
+            if (closed) throw new Error(`ZIP entry already closed: ${name}`);
+            let start = 0;
+            while (kernel && start < bytes.length) {
+                const active: WasmZipDeflater = kernel;
+                const part = bytes.subarray(start, start + ZIP_INPUT_BYTES);
+                const piece = tryKernel(() => active.write(part));
+                if (!piece) break;
+                add(piece);
+                start += part.length;
+            }
+            const rest = bytes.subarray(start);
+            if (rest.length === 0) return;
+            crc = crc32(rest, crc);
+            size += rest.length;
+            // Stored bytes are kept, so copy them: the caller may reuse its buffer.
+            if (options.store) data.push(rest.slice() as Uint8Array<ArrayBuffer>);
+            else (deflate ??= createDeflate()).push(rest);
+        };
         return {
-            write: (bytes) => {
+            write,
+            writeRows: (rows) => {
                 if (closed) throw new Error(`ZIP entry already closed: ${name}`);
-                if (bytes.length === 0) return;
-                crc = crc32(bytes, crc);
-                size += bytes.length;
-                // Stored bytes are kept, so copy them: the caller may reuse its buffer.
-                if (deflate) deflate.push(bytes);
-                else data.push(bytes.slice() as Uint8Array<ArrayBuffer>);
+                const { kind, values } = rows;
+                const step = 3 * Math.floor(ZIP_INPUT_BYTES / values.BYTES_PER_ELEMENT / 3);
+                for (let at = 0; at < values.length; at += step) {
+                    const part = { kind, values: values.subarray(at, at + step) } as MeshRows;
+                    const active: WasmZipDeflater | null = kernel;
+                    const piece = active && tryKernel(() => active.writeRows(part));
+                    if (piece) add(piece);
+                    else write(new TextEncoder().encode(meshRowsXml(part)));
+                }
             },
             close: () => {
                 if (closed) return;
                 closed = true;
+                if (kernel) {
+                    const active: WasmZipDeflater = kernel;
+                    const piece = tryKernel(() => active.finish());
+                    if (piece) add(piece);
+                    active.free();
+                    kernel = null;
+                    if (!piece) deflate = createDeflate();
+                }
                 deflate?.push(new Uint8Array(0), true);
                 const compressedSize = data.size;
-                const method = deflate ? 8 : 0;
+                const method = options.store ? 0 : 8;
                 this.appendEntry(name, method, crc, compressedSize, size, data.take(), false);
                 this.writing = false;
             },
             abort: () => {
                 if (closed) return;
                 closed = true;
+                kernel?.free();
+                kernel = null;
                 data.take();
                 this.names.delete(name);
                 this.writing = false;

@@ -24,6 +24,8 @@ import type { RgbaImage, RgbaPixels, RgbaRowSource } from './png.ts';
 import { createWorkerClient } from './workerClient.ts';
 import { isOutOfMemoryError } from './failureMessage.ts';
 
+let warnedFallback = false;
+
 /** The worker could not run this job; the caller can do it on the page instead. */
 export class MeshWorkerUnavailableError extends Error {
     constructor(message: string) {
@@ -51,6 +53,8 @@ export interface MeshWorkerExport {
     options?: Export3MFOptions;
     /** The image a 3MF stores and makes thumbnails from; null leaves it out. */
     sourceImage?: RgbaPixels | null;
+    /** Write a 3MF with the WebAssembly kernel if it loads. */
+    wasm?: boolean;
     onProgress?: (progress: number) => void;
     onZipProgress?: (progress: { percent: number; currentFile?: string | null }) => void;
 }
@@ -218,6 +222,7 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
                         parts: job.parts,
                         options,
                         sourceImage,
+                        wasm: job.wasm,
                     }),
                     {
                         transfer: sourceImage
@@ -233,6 +238,12 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
                                     return undefined;
                                 case 'exported':
                                     if (message.stlStats) publishStlStats(message.stlStats);
+                                    if (message.fallbackReason && !warnedFallback) {
+                                        warnedFallback = true;
+                                        console.warn(
+                                            `3MF export used JavaScript instead of WebAssembly: ${message.fallbackReason}`
+                                        );
+                                    }
                                     return message.blob;
                                 case 'error':
                                     throw jobError(errorFromWorker(message));

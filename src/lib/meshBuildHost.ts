@@ -17,6 +17,7 @@ import {
     type MeshWorkerResponse,
 } from './meshWorkerProtocol.ts';
 import type { RgbaRowSource } from './png.ts';
+import type { ZipEntryWasm } from './zipEntryWasm.ts';
 
 /** PNG passes read sequentially, so there is at most one outstanding request on this port. */
 function remoteImage({ width, height, port }: MeshImagePort): RgbaRowSource {
@@ -44,6 +45,10 @@ export interface MeshBuildHostOptions {
     /** Shortest time between progress messages. */
     progressIntervalMs?: number;
     now?: () => number;
+    /** Loads the WebAssembly kernels, or null when this build has none. */
+    loadWasm?: () => Promise<ZipEntryWasm | null>;
+    /** Stops `loadWasm` from handing out kernels that failed while running. */
+    retireWasm?: (reason: string) => void;
 }
 
 /**
@@ -182,6 +187,7 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
             const meshes: ExportMesh[] = request.parts.map(exportMeshFromPart);
             let blob: Blob;
             let stlStats: CompactStlStats | undefined;
+            let fallbackReason: string | undefined;
             if (request.format === 'stl') {
                 blob = await exportModelToStlBlob({ meshes }, (value) => progress.push(value), {
                     onStats: (stats) => (stlStats = stats),
@@ -199,8 +205,22 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
                 } else if (meshes.length === 0) {
                     throw new Error('The model to export is no longer available');
                 }
+                let wasm: ZipEntryWasm | null = null;
+                if (request.wasm && options.loadWasm) {
+                    try {
+                        wasm = await options.loadWasm();
+                        if (!wasm) fallbackReason = 'this build has no WebAssembly kernels';
+                    } catch (error) {
+                        fallbackReason = error instanceof Error ? error.message : String(error);
+                    }
+                }
                 blob = await exportModelTo3MFBlob(model, {
                     ...request.options,
+                    wasm,
+                    onWasmFailure: (reason) => {
+                        fallbackReason = reason;
+                        options.retireWasm?.(reason);
+                    },
                     ...(sourceImage === null ? { sourceImage: null } : {}),
                     onProgress: (value) => progress.push(value),
                     onZipProgress: (value) => zip.push(value),
@@ -208,7 +228,13 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
             }
             progress.flush();
             zip.flush();
-            post({ type: 'exported', id, blob, ...(stlStats ? { stlStats } : {}) });
+            post({
+                type: 'exported',
+                id,
+                blob,
+                ...(stlStats ? { stlStats } : {}),
+                ...(fallbackReason ? { fallbackReason } : {}),
+            });
         } catch (error) {
             post({ type: 'error', id, ...workerErrorFields(error) });
         } finally {

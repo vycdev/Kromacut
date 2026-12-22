@@ -6,7 +6,12 @@
  */
 import { MINIMAL_PROJECT_SETTINGS } from './slicerDefaults.ts';
 import { escapeXmlAttribute } from './xml.ts';
-import { StreamingZipWriter, type ZipEntryOptions, type ZipEntryWriter } from './zipWriter.ts';
+import {
+    StreamingZipWriter,
+    type StreamingZipWriterOptions,
+    type ZipEntryOptions,
+    type ZipEntryWriter,
+} from './zipWriter.ts';
 
 export const MODEL_PATH = '3D/3dmodel.model';
 export const MODEL_SETTINGS_PATH = 'Metadata/model_settings.config';
@@ -202,6 +207,9 @@ export interface Package3mfOptions {
     overrides?: readonly { partName: string; contentType: string }[];
     /** Package relationships after the model and model_settings.config ones. */
     relationships?: readonly Package3mfRelationship[];
+    /** The WebAssembly kernel that writes the model faster, and what to do if it fails. */
+    wasm?: StreamingZipWriterOptions['wasm'];
+    onWasmFailure?: StreamingZipWriterOptions['onWasmFailure'];
 }
 
 /**
@@ -210,11 +218,13 @@ export interface Package3mfOptions {
  * and Zip64 keeps a model over 4 GB readable.
  */
 export class Package3mfWriter {
-    private readonly zip = new StreamingZipWriter({ level: 1 });
+    private readonly zip: StreamingZipWriter;
     private modelWritten = false;
     private metadataStarted = false;
 
     constructor(options: Package3mfOptions = {}) {
+        const { wasm, onWasmFailure } = options;
+        this.zip = new StreamingZipWriter({ level: 1, wasm, onWasmFailure });
         const overrides = (options.overrides ?? [])
             .map(
                 ({ partName, contentType }) =>
@@ -257,7 +267,7 @@ ${relationships}</Relationships>`
         if (this.metadataStarted) throw new Error('3MF model must come before Metadata/');
         this.modelWritten = true;
         this.zip.addDirectory('3D/');
-        return this.zip.beginFile(MODEL_PATH);
+        return this.zip.beginFile(MODEL_PATH, { large: true });
     }
 
     addModel(xml: string): void {

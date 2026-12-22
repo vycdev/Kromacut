@@ -52,7 +52,7 @@
         "slicerForget": "解除",
         "experimental": "試験的機能",
         "wasm": "WebAssembly による高速化",
-        "wasmDescription": "ディザ除去、減色（「色数を減らす」の「適用」）、「色の整理」を、より高速な WebAssembly カーネルで実行します。結果は同一です。読み込めない場合は通常版で実行します。",
+        "wasmDescription": "画像の編集と 3MF のダウンロードを高速化します。結果は同一です。読み込めない場合は通常版で実行します。",
         "wasmEnable": "試験的な WebAssembly による高速化を有効にする"
     },
     "diagnostics": {

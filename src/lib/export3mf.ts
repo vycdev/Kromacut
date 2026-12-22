@@ -43,6 +43,8 @@ import { applyMatrix4ToPoint, meshMatrix } from './exportMesh.ts';
 import { exportModelFromObject } from './exportObjectModel.ts';
 import type * as THREE from 'three';
 import type { SmoothMeshingStrength } from '../types';
+import { COORD_SCALE, meshRowsXml, type MeshRows } from './meshRows.ts';
+import type { ZipEntryWasm } from './zipEntryWasm.ts';
 import { yieldToEventLoop } from './yield.ts';
 
 export {
@@ -92,6 +94,9 @@ export interface Export3MFOptions {
      * `null` leaves the image out.
      */
     sourceImage?: RgbaPixels | null;
+    /** The WebAssembly kernel that writes the model faster; JavaScript takes over if it fails. */
+    wasm?: ZipEntryWasm | null;
+    onWasmFailure?: (reason: string) => void;
 }
 
 /**
@@ -249,6 +254,8 @@ export async function exportModelTo3MFBlob(
                   },
               ]
             : [],
+        wasm: options?.wasm,
+        onWasmFailure: options?.onWasmFailure,
     });
 
     const onProgress = options?.onProgress;
@@ -395,13 +402,23 @@ export async function exportModelTo3MFBlob(
         }
     };
 
+    // A long run of mesh rows goes to the package as numbers; a short one joins the text around it.
+    const ROWS_PER_WRITE = 16384;
+    const MIN_ROWS = 256;
+    const writeRows = (rows: MeshRows) => {
+        if (rows.values.length < 3 * MIN_ROWS) {
+            write(meshRowsXml(rows));
+            return;
+        }
+        flushXmlChunk();
+        modelXml.writeRows(rows);
+    };
+
     // IDs: 1 = BaseMaterials, 2..N = Objects
     const baseMatId = 1;
     let nextId = 2;
 
-    const COORD_SCALE = 100000;
     const toCoordUnits = (n: number) => Math.round(n * COORD_SCALE);
-    const formatCoord = (units: number) => (units / COORD_SCALE).toString();
     // XY extent of every written vertex, in coordinate units, to place the model on the plate.
     const plateBounds = emptyPlateBounds();
 
@@ -785,14 +802,13 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
             write(`  <vertices>
 `);
 
-            const exportVertexCount = exportVertexLength / 3;
             for (let j = 0; j < exportVertexLength; j += 3) {
-                const vertexIndex = j / 3;
                 addPlatePoint(plateBounds, exportVertexCoords[j], exportVertexCoords[j + 1]);
-                write(`   <vertex x="${formatCoord(exportVertexCoords[j])}" y="${formatCoord(exportVertexCoords[j + 1])}" z="${formatCoord(exportVertexCoords[j + 2])}" />
-`);
-
-                opsSinceYield++;
+            }
+            for (let j = 0; j < exportVertexLength; j += 3 * ROWS_PER_WRITE) {
+                const end = Math.min(exportVertexLength, j + 3 * ROWS_PER_WRITE);
+                writeRows({ kind: 'vertices', values: exportVertexCoords.subarray(j, end) });
+                opsSinceYield += (end - j) / 3;
                 if (opsSinceYield > YIELD_EVERY) {
                     opsSinceYield = 0;
                     reportMeshProgress(
@@ -800,7 +816,7 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
                         progressInSpan(
                             COLLECT_END,
                             VERTEX_WRITE_END - COLLECT_END,
-                            exportVertexCount > 0 ? (vertexIndex + 1) / exportVertexCount : 1
+                            end / exportVertexLength
                         )
                     );
                     await yieldToEventLoop();
@@ -814,11 +830,11 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
 
             let trianglesWritten = 0;
             for (const chunk of triangleChunks) {
-                for (let j = 0; j < chunk.length; j += 3) {
-                    write(`   <triangle v1="${chunk.data[j]}" v2="${chunk.data[j + 1]}" v3="${chunk.data[j + 2]}" />
-`);
-                    trianglesWritten++;
-                    opsSinceYield++;
+                for (let j = 0; j < chunk.length; j += 3 * ROWS_PER_WRITE) {
+                    const end = Math.min(chunk.length, j + 3 * ROWS_PER_WRITE);
+                    writeRows({ kind: 'triangles', values: chunk.data.subarray(j, end) });
+                    trianglesWritten += (end - j) / 3;
+                    opsSinceYield += (end - j) / 3;
                     if (opsSinceYield > YIELD_EVERY) {
                         opsSinceYield = 0;
                         reportMeshProgress(
@@ -826,7 +842,7 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
                             progressInSpan(
                                 VERTEX_WRITE_END,
                                 TRIANGLE_WRITE_END - VERTEX_WRITE_END,
-                                exportTriangleCount > 0 ? trianglesWritten / exportTriangleCount : 1
+                                trianglesWritten / exportTriangleCount
                             )
                         );
                         await yieldToEventLoop();

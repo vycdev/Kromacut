@@ -52,7 +52,7 @@
     "slicerForget": "Dimentica",
     "experimental": "Sperimentale",
     "wasm": "Accelerazione WebAssembly",
-    "wasmDescription": "Esegue la rimozione del dithering, la riduzione dei colori (Applica in «Riduci i colori») e «Ripulisci i colori» con kernel WebAssembly più veloci. I risultati sono identici; se non si caricano, viene usata la versione standard.",
+    "wasmDescription": "Velocizza le modifiche alle immagini e i download 3MF. I risultati sono identici; se non si carica, viene usata la versione standard.",
     "wasmEnable": "Abilita l’accelerazione WebAssembly sperimentale"
   },
   "diagnostics": {
