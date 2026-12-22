@@ -4,6 +4,7 @@
  * values. Unset values are left out, so a 3MF without any stays exactly as it was.
  */
 import type { FilamentSlicerSettings } from '../types/index.ts';
+import { toHex6 } from './colorUtils.ts';
 import type { SlicerPresetLink } from './slicerPresetLinks.ts';
 
 /** Filament types that Bambu Studio, OrcaSlicer and Snapmaker Orca all know by these names. */
@@ -191,15 +192,28 @@ export function applyFilamentSlicerSettings(
     );
 }
 
-/** Looks up a slot's settings by its color; the first filament with that color wins. */
-export function slicerSettingsByColor(
-    filaments: readonly { color: string; slicer?: FilamentSlicerSettings }[] | undefined,
-    normalize: (color: string) => string | null
-): (color: string | undefined) => FilamentSlicerSettings | undefined {
-    const byColor = new Map<string, FilamentSlicerSettings | undefined>();
-    for (const { color, slicer } of filaments ?? []) {
-        const key = normalize(color);
-        if (key && !byColor.has(key)) byColor.set(key, slicer);
-    }
-    return (color) => byColor.get((color && normalize(color)) || '');
+/** A 3MF filament slot: its color, and the material key its parts share, if they have one. */
+export interface FilamentSlot {
+    color: string | undefined;
+    materialKey?: string;
+}
+
+/**
+ * The settings of the filament each slot prints. A material key ends in the filament's id where
+ * filaments of one color get slots of their own. Otherwise the color tells, and filaments that
+ * share it but disagree get none, because the slot can only have one filament's settings.
+ */
+export function slicerSettingsForSlots(
+    slots: readonly FilamentSlot[],
+    filaments: readonly { id: string; color: string; slicer?: FilamentSlicerSettings }[]
+): (FilamentSlicerSettings | undefined)[] {
+    return slots.map(({ color, materialKey }) => {
+        const own = filaments.find(({ id }) => materialKey?.endsWith(`:${id}`));
+        if (own) return own.slicer;
+        const hex = color && toHex6(color);
+        const [first, ...others] = filaments.filter((filament) => toHex6(filament.color) === hex);
+        return others.every(({ slicer }) => sameFilamentSlicerSettings(slicer, first.slicer))
+            ? first?.slicer
+            : undefined;
+    });
 }

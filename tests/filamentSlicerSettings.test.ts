@@ -2,7 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 
-import type { Filament, FilamentSlicerSettings } from '../src/types/index.ts';
+import type {
+    Filament,
+    FilamentSlicerSettings,
+    ThreeDControlsStateShape,
+} from '../src/types/index.ts';
 import { exportObjectTo3MFBlob, type Export3MFOptions } from '../src/lib/export3mf.ts';
 import {
     applyLibraryEdit,
@@ -10,10 +14,13 @@ import {
     withLibrarySlicerSettings,
     type LibraryFilament,
 } from '../src/lib/filamentLibrary.ts';
-import { sanitizeFilamentSlicerSettings } from '../src/lib/filamentSlicerSettings.ts';
+import {
+    sanitizeFilamentSlicerSettings,
+    slicerSettingsForSlots,
+} from '../src/lib/filamentSlicerSettings.ts';
 import { buildProfileExportSnapshot, sanitizeProfileFilament } from '../src/lib/profileManager.ts';
 import { readProjectState } from '../src/lib/projectFile.ts';
-import { applySlicerPresetLinks } from '../src/lib/slicerPresetLinks.ts';
+import { export3mfOptionsFromState } from '../src/lib/headlessBuild.ts';
 import { read3mfArchive } from './helpers/archive3mf.ts';
 
 const red: Filament = { id: 'r', name: 'Red', color: '#ff0000', td: 0.2 };
@@ -150,13 +157,32 @@ test('a slicer profile is linked by name alone, next to slots without one', asyn
     });
 });
 
-test('a preset with changed settings is never based on itself', () => {
-    const settings: Record<string, unknown> = { filament_settings_id: ['a'] };
-    applySlicerPresetLinks(settings, {
-        filaments: [{ preset: 'Mine', parent: 'Mine', changedKeys: ['nozzle_temperature'] }],
-    });
-    assert.deepEqual(settings.inherits_group, ['', '', '']);
-    assert.deepEqual(settings.different_settings_to_system, ['', 'nozzle_temperature', '']);
+test('filaments of one color each keep their settings, or none where they share a slot', async () => {
+    const pla = { ...red, id: 'pla', slicer: { nozzleTemp: 205 } };
+    const petg = { ...red, id: 'petg', slicer: { nozzleTemp: 235 } };
+    const slots = [
+        { color: 'FF0000', materialKey: 'region-stack:petg' },
+        { color: 'FF0000', materialKey: 'region-stack:pla' },
+    ];
+    assert.deepEqual(slicerSettingsForSlots(slots, [pla, petg]), [petg.slicer, pla.slicer]);
+    const shared = [{ color: 'FF0000' }, { color: '0000FF' }, { color: undefined }];
+    assert.deepEqual(slicerSettingsForSlots(shared, [pla, petg, blue]), Array(3).fill(undefined));
+    assert.deepEqual(slicerSettingsForSlots(shared, [pla, { ...pla, id: 'same' }])[0], pla.slicer);
+
+    // Settings can change without a rebuild, but the parts keep the filaments they were built with.
+    const state = {
+        paintMode: 'autopaint',
+        filaments: [pla],
+        layerHeight: 0.2,
+        slicerFirstLayerHeight: 0.2,
+    } as unknown as ThreeDControlsStateShape;
+    const settingsNow = (...current: Filament[]) =>
+        export3mfOptionsFromState(state, current).filaments?.map(({ slicer }) => slicer);
+    assert.deepEqual(settingsNow({ ...pla, color: '#aa0000', slicer: { nozzleTemp: 210 } }), [
+        { nozzleTemp: 210 },
+    ]);
+    assert.deepEqual(settingsNow({ ...red, id: 'pla' }), [undefined]);
+    assert.deepEqual(settingsNow(petg), [pla.slicer]);
 });
 
 test('profiles, projects and the library carry the settings', () => {
@@ -173,6 +199,9 @@ test('profiles, projects and the library carry the settings', () => {
     // A library entry without settings takes a downloaded profile's.
     const entry: LibraryFilament = { ...red, id: 'lib' };
     assert.deepEqual(withFilaments([entry], [[red], [saved]]), [{ ...entry, slicer }]);
+    // An opened project never does that: its copy can be from before they were cleared.
+    assert.deepEqual(withFilaments([entry], [[saved]], false), [entry]);
+    assert.deepEqual(withFilaments([], [[saved]], false)[0].slicer, slicer);
     // Its own settings win over an older copy's, in every list.
     const library = [{ ...entry, slicer: { nozzleTemp: 220 } }];
     assert.equal(withFilaments(library, [[saved]]), library);

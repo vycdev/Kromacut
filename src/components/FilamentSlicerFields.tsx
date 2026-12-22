@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { InfoTip } from '@/components/ui/info-tip';
 import { Input } from '@/components/ui/input';
@@ -101,21 +101,31 @@ export function FilamentSlicerFields({
     profileNames,
 }: FilamentSlicerFieldsProps) {
     const { t } = useTranslation('printing');
-    // An option stays chosen while it is still empty, and what the others held comes back.
-    const [mode, setMode] = useState<Mode>(modeOf(settings));
+    // An option without settings yet stays open here, and the saved ones apply until it has some.
+    const [emptyMode, setEmptyMode] = useState<Mode | null>(null);
+    const savedMode = modeOf(settings);
+    const mode = emptyMode ?? savedMode;
+    // What each option held last, so looking at another one loses nothing.
     const kept = useRef<Partial<Record<Mode, FilamentSlicerSettings>>>({});
-    if (settings) kept.current[modeOf(settings)] = settings;
+    if (settings) kept.current[savedMode] = settings;
+    const shown = mode === savedMode ? (settings ?? {}) : {};
     const [profileDraft, setProfileDraft] = useState<string | null>(null);
+    // Settings from elsewhere, such as another tab, show as they are.
+    useEffect(() => {
+        if (settings) setEmptyMode(null);
+    }, [settings]);
 
     const choose = (next: Mode) => {
         if (next === mode) return;
-        setMode(next);
         setProfileDraft(null);
-        onChange(kept.current[next]);
+        const saved = next === savedMode ? settings : kept.current[next];
+        setEmptyMode(saved || next === 'default' ? null : next);
+        if (saved !== settings && (saved || next === 'default')) onChange(saved);
     };
     const change = (changes: FilamentSlicerSettings) => {
-        const next = sanitizeFilamentSlicerSettings({ ...settings, ...changes });
+        const next = sanitizeFilamentSlicerSettings({ ...shown, ...changes });
         if (!next) delete kept.current[mode];
+        setEmptyMode(next ? null : mode);
         onChange(next);
     };
 
@@ -175,12 +185,12 @@ export function FilamentSlicerFields({
                         autoComplete="off"
                         spellCheck={false}
                         placeholder={PROFILE_EXAMPLE}
-                        value={profileDraft ?? settings?.profile ?? ''}
+                        value={profileDraft ?? shown.profile ?? ''}
                         onChange={(event) => setProfileDraft(event.target.value)}
                         onBlur={() => {
                             if (profileDraft === null) return;
                             setProfileDraft(null);
-                            if (profileDraft.trim() !== (settings?.profile ?? '')) {
+                            if (profileDraft.trim() !== (shown.profile ?? '')) {
                                 change({ profile: profileDraft });
                             }
                         }}
@@ -206,7 +216,7 @@ export function FilamentSlicerFields({
                             {t('filamentLibrary.slicer.material')}
                         </Label>
                         <Select
-                            value={settings?.material ?? NO_MATERIAL}
+                            value={shown.material ?? NO_MATERIAL}
                             onValueChange={(material) =>
                                 change({
                                     material: material === NO_MATERIAL ? undefined : material,
@@ -230,7 +240,7 @@ export function FilamentSlicerFields({
                         <ValueField
                             key={name}
                             name={name}
-                            settings={settings ?? {}}
+                            settings={shown}
                             onChange={(value) => change({ [name]: value })}
                         />
                     ))}

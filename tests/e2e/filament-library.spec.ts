@@ -285,7 +285,12 @@ test('@smoke slicer settings reach the 3MF without a rebuild, and only the ones 
     expect((withValues.filament_flow_ratio as string[])[slot]).toBe('1.5');
     expect(withValues).not.toHaveProperty('hot_plate_temp');
 
+    // Looking at another option without filling it in keeps the saved settings.
     await names(page).first().click();
+    await mode('Slicer profile').click();
+    await library(page).getByRole('button', { name: 'Done', exact: true }).click();
+    await names(page).first().click();
+    await expect(field(page, 'Nozzle')).toHaveValue('225');
     await mode('Slicer profile').click();
     await library(page)
         .getByLabel('Filament profile in your slicer', { exact: true })
@@ -302,6 +307,22 @@ test('@smoke slicer settings reach the 3MF without a rebuild, and only the ones 
     await library(page).getByRole('button', { name: 'Done', exact: true }).click();
     const reset = await read3mfProjectSettings((await downloadModelFile(page, '3mf')).bytes);
     expect(reset).toEqual(plain);
+
+    // A profile that is already saved under another id still brings its slicer settings.
+    const [first] = await storedProfiles<Profile>(page);
+    const filaments = first.filaments.map((filament) => ({
+        ...filament,
+        slicer: { nozzleTemp: 215 },
+    }));
+    await page.getByTestId('autopaint-profile-import-input').setInputFiles({
+        name: 'same.kfil',
+        mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify({ ...first, id: 'same', filaments })),
+    });
+    await expect(page.getByText(/1 skipped/)).toBeVisible();
+    await expect
+        .poll(async () => (await storedLibrary(page))[0].slicer)
+        .toEqual({ nozzleTemp: 215 });
 });
 
 test('@smoke a library edit in another tab reaches this tab’s filaments', async ({

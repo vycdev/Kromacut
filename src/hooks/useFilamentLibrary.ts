@@ -90,10 +90,15 @@ export function useFilamentLibrary({
     );
 
     useEffect(() => {
-        const next = withFilaments(libraryRef.current, [
-            ...profiles.map((profile) => profile.filaments),
-            filaments,
-        ]);
+        // An opened project can be older than the library, so it never changes an entry's settings.
+        const next = withFilaments(
+            withFilaments(
+                libraryRef.current,
+                profiles.map((profile) => profile.filaments)
+            ),
+            [filaments],
+            false
+        );
         if (next !== libraryRef.current) {
             setLibrary(next);
             // A failed save loses nothing: these entries come from the filaments again next time.
@@ -229,6 +234,15 @@ export function useFilamentLibrary({
         [commit]
     );
 
+    /** Slicer settings from an imported profile, for entries without any. */
+    const takeSettings = useCallback(
+        (filaments: readonly Filament[]) => {
+            const next = withFilaments(libraryRef.current, [filaments]);
+            if (next !== libraryRef.current) commit(next);
+        },
+        [commit]
+    );
+
     const importFile = useCallback(
         async (file: File) => {
             let incoming: AutoPaintProfile[] | null = null;
@@ -247,7 +261,7 @@ export function useFilamentLibrary({
             }
             const next = withFilaments(libraryRef.current, [found]);
             const added = next.length - libraryRef.current.length;
-            if (added > 0 && !commit(next)) return;
+            if (next !== libraryRef.current && !commit(next)) return;
             setFeedback(messageCode('messages:library.added', { count: added }));
         },
         [commit]
@@ -299,6 +313,7 @@ export function useFilamentLibrary({
             setFeedback(null);
         }, []),
         reload,
+        takeSettings,
         edit,
         setInProfile,
         add,
@@ -312,5 +327,5 @@ export function useFilamentLibrary({
 
 export type FilamentLibraryState = Omit<
     ReturnType<typeof useFilamentLibrary>,
-    'libraryRef' | 'reload'
+    'libraryRef' | 'reload' | 'takeSettings'
 >;

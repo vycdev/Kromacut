@@ -67,13 +67,14 @@ export function normalizeLibrary(filaments: readonly Filament[]): LibraryFilamen
 
 /**
  * The library with an entry for every filament in `sources`. New entries start from the first
- * calibrated copy's hiding distance, or the first copy's. An entry without slicer settings takes
- * them from the first copy that has some, such as a downloaded profile's. Returns `library` itself
- * when nothing is missing.
+ * calibrated copy's hiding distance, or the first copy's. With `takeSettings`, an entry without
+ * slicer settings takes them from the first copy that has some, such as a downloaded profile's.
+ * Returns `library` itself when nothing is missing.
  */
 export function withFilaments(
     library: LibraryFilament[],
-    sources: Iterable<readonly Filament[]>
+    sources: Iterable<readonly Filament[]>,
+    takeSettings = true
 ): LibraryFilament[] {
     const known = new Map(library.map((entry) => [filamentKey(entry), entry]));
     const missing = new Map<string, Filament>();
@@ -82,7 +83,8 @@ export function withFilaments(
         for (const filament of filaments) {
             const key = filamentKey(filament);
             const entry = known.get(key);
-            if (filament.slicer && !entry?.slicer && !slicer.has(key)) {
+            const wanted = entry ? takeSettings && !entry.slicer : true;
+            if (filament.slicer && wanted && !slicer.has(key)) {
                 slicer.set(key, filament.slicer);
             }
             if (entry) continue;
