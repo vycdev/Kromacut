@@ -1688,8 +1688,7 @@ export function FilamentCalibrationDialog({
     const renderEmbeddedSurface = (
         icon: React.ReactNode,
         title: string,
-        panel: React.ReactNode,
-        footerClassName?: string
+        panel: React.ReactNode
     ) => (
         <>
             <AlertDialogHeader>
@@ -1699,7 +1698,10 @@ export function FilamentCalibrationDialog({
                 </AlertDialogTitle>
             </AlertDialogHeader>
             {panel}
-            <AlertDialogFooter className={footerClassName}>
+            {/* The Stack Matrix has only the ✕, except on phones, where it scrolls out of view. */}
+            <AlertDialogFooter
+                className={calibrationSurface === 'stack-matrix' ? 'sm:hidden' : undefined}
+            >
                 <Button variant="outline" onClick={handleClose}>
                     {t('hd.close')}
                 </Button>
@@ -1795,9 +1797,7 @@ export function FilamentCalibrationDialog({
                             profile={paletteProofProfile}
                             profileManager={profileManager}
                             heads={heads}
-                        />,
-                        // The ✕ is enough, except on phones, where it scrolls out of view.
-                        'sm:hidden'
+                        />
                     )
                 ) : (
                     <>
