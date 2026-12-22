@@ -47,6 +47,8 @@ Recorta márgenes innecesarios antes de reducir colores para que no compitan con
 
 La **Escala** va del **1 % al 100 %** y empieza en el **100 %**, que no cambia nada. Los botones de al lado pasan directamente al **25 %**, **50 %** o **75 %**. También puedes escribir un **Ancho** o un **Alto** en píxeles; el otro lado se ajusta solo. La línea sobre **Aplicar** muestra el tamaño antes y después. Haz clic en **Aplicar** para reducir. La flecha vuelve al 100 %; no restaura la imagen.
 
+**Boquilla** elige el tamaño en el que un píxel es tan ancho como una línea impresa, el **Ancho de línea** de los [ajustes de impresión 3D](3d-mode#effective-line-width). La boquilla no puede imprimir píxeles más finos, así que se pierde poco detalle visible y el modelo pesa menos. La impresión se encoge con los píxeles: después de **Aplicar**, pon **Tamaño de píxel** en 3D al valor indicado para conservar su tamaño.
+
 Elige cómo se combinan los píxeles. **Suave**, el predeterminado, mezcla píxeles vecinos. Va bien con fotos, pero puede introducir colores mezclados de borde y transparencia parcial, así que redimensiona antes de cuantizar o vuelve a reducir colores después. **Nítido** da a cada píxel nuevo el color exacto más frecuente del área que cubre, así que nunca añade un color. Úsalo en imágenes con los colores ya reducidos; las fotos quedan más dentadas. Kromacut recuerda la elección en este dispositivo, y ambos funcionan igual en cualquier navegador. Las aplicaciones repetidas reducen la imagen ya reducida: dos aplicaciones al 50 % dejan el 25 % de la anchura y altura originales. Usa Deshacer para recuperar detalle en vez de intentar ampliarlo aquí.
 
 ### Tamaño físico en 3D

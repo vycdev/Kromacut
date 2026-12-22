@@ -145,6 +145,7 @@
         "scale": "Scale",
         "resizePercentage": "Resize percentage",
         "quickSizes": "Quick sizes",
+        "nozzle": "Nozzle",
         "noImage": "No image",
         "afterResize": "After resize",
         "resizing": "Resizing...",
@@ -155,7 +156,11 @@
         "smoothHint": "Blends neighboring pixels. Best for photos before you reduce colors.",
         "sharpHint": "Keeps exact colors: each pixel takes the most common color in its area. Best after reducing colors.",
         "width": "Width",
-        "height": "Height"
+        "height": "Height",
+        "matchNozzle": "Match the nozzle",
+        "matchNozzleHint": "Makes one pixel as wide as one printed line: Line width in the 3D print settings, now {{size}} mm. The nozzle can't print finer pixels.",
+        "matchNozzleFits": "Already fits",
+        "matchNozzleKeepSize": "To keep the print {{width}} mm wide, set Pixel size in 3D to {{size}} mm."
     },
     "paletteManager": {
         "createNewPalette": "Create new palette",
