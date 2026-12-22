@@ -66,6 +66,7 @@ import {
     syncPreviewWireframeOverlayVisibility as syncPreviewWireframeVisibility,
 } from '../lib/previewWireframe';
 import type {
+    Filament,
     MultiHeadRoutingPlan,
     PreviewColorMode,
     PreviewRenderMode,
@@ -86,6 +87,7 @@ import { useEscapeKey } from '../hooks/canvasTools';
 import { cn } from '../lib/utils';
 import LayerSwapNumbers from './LayerSwapNumbers';
 import ModelSizeLabels from './ModelSizeLabels';
+import ModelSpotTip from './ModelSpotTip';
 import type { FillerModel } from '../lib/fillerFilament';
 import type { FillerSummary } from '../types';
 import ProgressOverlay from './ProgressOverlay';
@@ -110,6 +112,8 @@ interface ThreeDViewProps {
     colorOrder: number[]; // ordering (indices into swatches)
     swatches: { hex: string; a: number }[]; // filtered (non-transparent) swatches in original order
     filamentSwatches?: { hex: string; a: number }[]; // physical filament colors for preview/export overlays
+    /** The built model's Auto-paint filaments, whose names the layer bar shows. */
+    filaments?: Filament[];
     pixelSize?: number; // mm per pixel horizontally (X & Z). Default 0.01 => 100px = 1mm
     heightScale?: number; // vertical exaggeration (1 = real scale)
     rebuildSignal?: number;
@@ -420,6 +424,7 @@ export default function ThreeDView({
     colorOrder,
     swatches,
     filamentSwatches,
+    filaments,
     pixelSize = 0.01,
     heightScale = 1,
     rebuildSignal = 0,
@@ -540,6 +545,7 @@ export default function ThreeDView({
         cameraView,
         showView,
         capturePicture,
+        pickSpot,
         cameraBoundsRef,
         onViewChangeRef,
         sceneReady,
@@ -1317,6 +1323,16 @@ export default function ThreeDView({
                         cameraRef={cameraRef}
                         boundsRef={cameraBoundsRef}
                         onViewChangeRef={onViewChangeRef}
+                    />
+                )}
+                {modelReady && (
+                    <ModelSpotTip
+                        // What was under the pointer is gone once other layers show.
+                        key={`${previewMinHeight} ${previewHeight}`}
+                        paneRef={mountRef}
+                        pickSpot={pickSpot}
+                        layerHeights={flatPreviewHeights}
+                        filaments={filaments}
                     />
                 )}
             </div>

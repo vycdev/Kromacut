@@ -215,7 +215,9 @@ test('@smoke the 3D view jumps, steps, enlarges the image, saves a picture and f
     const canvas = (await page.locator('#preview-pane-model canvas').first().boundingBox())!;
     const [x, y] = [canvas.x + canvas.width / 2, canvas.y + canvas.height / 2];
     await page.mouse.move(x, y);
+    await expect(page.getByTestId('model-spot')).toContainText(/Layer \d+ of \d+/);
     await page.mouse.down();
+    await expect(page.getByTestId('model-spot')).toHaveCount(0);
     await page.mouse.move(x + 80, y, { steps: 4 });
     await page.mouse.up();
     await expect(page.locator('[data-testid^="3d-view-"][aria-pressed="true"]')).toHaveCount(0);

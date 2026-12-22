@@ -1890,6 +1890,11 @@ function App(): React.ReactElement | null {
                                                         builtModelValid ? imageCanvas : null
                                                     }
                                                     rebuildSignal={threeDBuildSignal}
+                                                    filaments={
+                                                        builtModelAutoPaint
+                                                            ? builtModelState.filaments
+                                                            : undefined
+                                                    }
                                                     autoPaintFilamentOrder={
                                                         builtModelState.autoPaintResult
                                                             ?.filamentOrder
