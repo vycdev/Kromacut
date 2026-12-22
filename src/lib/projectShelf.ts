@@ -65,8 +65,8 @@ export interface ProjectShelf {
      * for a new file: anything else in its place fails with `changed`, `exists` or `notFound`.
      */
     write(name: string, blob: Blob, expected: ShelfEntry | null): Promise<ShelfEntry>;
-    /** Renames without replacing another file. */
-    rename(from: string, to: string): Promise<ShelfEntry>;
+    /** Renames the file while it is still `from`, without replacing another. */
+    rename(from: ShelfEntry, to: string): Promise<ShelfEntry>;
 }
 
 /** Any backend error as a ShelfError. The desktop app rejects with a problem's name. */
@@ -181,7 +181,7 @@ export async function saveToShelf(
             // Write first: a failed save leaves the old file under its old name.
             const written = await shelf.write(current.name, blob, current);
             try {
-                return saved(await shelf.rename(written.name, renamed));
+                return saved(await shelf.rename(written, renamed));
             } catch (error) {
                 console.warn('The project was saved but its file could not be renamed', error);
                 return { entry: written, projectName };
@@ -340,8 +340,12 @@ export function folderHandleShelf(folder: FolderHandle): ProjectShelf {
                 }
                 return entryOf(await handle.getFile());
             }),
-        rename: (from, to) =>
+        rename: (seen, to) =>
             guarded(async () => {
+                const from = seen.name;
+                const found = await find(from);
+                if (!found) throw new ShelfError('notFound');
+                if (!sameEntry(entryOf(found), seen)) throw new ShelfError('changed');
                 const handle = (await folder.getFileHandle(from)) as FileSystemFileHandle & {
                     move?: (name: string) => Promise<void>;
                 };
