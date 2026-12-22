@@ -261,6 +261,8 @@
         "startLayer1": "Start layer 1",
         "start": "Start",
         "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
+        "reliefScale": "Height {{scale}}×",
+        "reliefScaleReset": "Show the true height",
         "swapLayer": "Swap layer {{layer}}",
         "height": "Height: {{height}} mm",
         "startSegment": "Start: {{color}} ({{height}} mm)",

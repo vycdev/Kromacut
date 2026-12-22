@@ -305,6 +305,8 @@
         "clickTheImageAndStartTyping": "画像をクリックして文字を入力",
         "clickTheImageToPickAColor": "画像をクリックして色を取得",
         "3dPreviewView": "3D プレビュー表示",
+        "reliefHeight": "高さ",
+        "reliefHeightTip": "プレビューだけを引き伸ばします。書き出しは変わりません。",
         "switchToPerspectiveCamera": "透視投影カメラに切り替え",
         "switchToOrthographicCamera": "平行投影カメラに切り替え",
         "undo": "元に戻す",

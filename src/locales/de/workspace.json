@@ -305,6 +305,8 @@
     "clickTheImageAndStartTyping": "Auf das Bild klicken und Text eingeben",
     "clickTheImageToPickAColor": "Auf das Bild klicken, um eine Farbe aufzunehmen",
     "3dPreviewView": "3D-Vorschauansicht",
+    "reliefHeight": "Höhe",
+    "reliefHeightTip": "Streckt nur die Vorschau. Exporte ändern sich nie.",
     "switchToPerspectiveCamera": "Zur perspektivischen Kamera wechseln",
     "switchToOrthographicCamera": "Zur orthografischen Kamera wechseln",
     "undo": "Rückgängig",

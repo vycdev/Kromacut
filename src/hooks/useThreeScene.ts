@@ -13,6 +13,7 @@ import {
     type CameraView,
 } from '../lib/cameraProjection.ts';
 import { createPrintBed } from '../lib/printBed.ts';
+import { renderStretched, stretchBounds } from '../lib/reliefScale.ts';
 
 /** The app's `--canvas` colour behind the model. */
 const canvasColor = (dark: boolean) => (dark ? 0x0b0c0d : 0xeceff3);
@@ -33,6 +34,9 @@ export function useThreeScene(
     const materialRef = useRef<THREE.MeshStandardMaterial | null>(null);
     // Original model bounds, set when framed; the constraint adds its keep-out margin.
     const cameraBoundsRef = useRef<THREE.Box3 | null>(null);
+    /** The built model's true bounds; the camera's are stretched by the relief scale. */
+    const modelBoundsRef = useRef<THREE.Box3 | null>(null);
+    const reliefScaleRef = useRef(1);
     const [sceneReady, setSceneReady] = useState(false);
     /** The preview cannot draw: WebGL did not start, or the browser took its context away. */
     const [previewFailure, setPreviewFailure] = useState<'unavailable' | 'lost' | null>(null);
@@ -60,7 +64,16 @@ export function useThreeScene(
     /** Shows a newly built model in its first view. */
     const frameModel = useCallback((model: THREE.Box3) => {
         chosenViewRef.current = 'tilted';
-        frameModelRef.current?.(model, 'tilted');
+        modelBoundsRef.current = model.clone();
+        frameModelRef.current?.(stretchBounds(model, reliefScaleRef.current), 'tilted');
+    }, []);
+    /** Shows the print `scale` times as tall, from where the camera is. */
+    const setReliefScale = useCallback((scale: number) => {
+        reliefScaleRef.current = scale;
+        if (cameraBoundsRef.current && modelBoundsRef.current)
+            cameraBoundsRef.current = stretchBounds(modelBoundsRef.current, scale);
+        requestRenderRef.current?.();
+        onViewChangeRef.current?.();
     }, []);
     /** Fits the model again, in the view chosen last. */
     const fitView = useCallback(() => showView(chosenViewRef.current), [showView]);
@@ -213,7 +226,16 @@ export function useThreeScene(
                         modelGroup.children.length > 0 &&
                         // Seen from below, the grid would cover the print's face.
                         cameraRef.current.position.z > cameraBoundsRef.current.min.z;
-                    rendererRef.current.render(sceneRef.current, cameraRef.current);
+                    const [renderer, scene, camera] = [
+                        rendererRef.current,
+                        sceneRef.current,
+                        cameraRef.current,
+                    ];
+                    // The model, and its wireframe while that shows.
+                    const groups = scene.children.filter((child) => child instanceof THREE.Group);
+                    renderStretched(groups, reliefScaleRef.current, () =>
+                        renderer.render(scene, camera)
+                    );
                     cameraMatrix.multiplyMatrices(
                         cameraRef.current.projectionMatrix,
                         cameraRef.current.matrixWorldInverse
@@ -375,6 +397,7 @@ export function useThreeScene(
         fitView,
         cameraView,
         showView,
+        setReliefScale,
         capturePicture,
         cameraBoundsRef,
         onViewChangeRef,

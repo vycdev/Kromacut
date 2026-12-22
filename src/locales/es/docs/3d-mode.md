@@ -163,6 +163,7 @@ La cámara permanece justo fuera del modelo en ambas proyecciones. El zoom ortog
 | **Sombreado** | Inspeccionar relieve iluminado y forma. | Solo vista; la luz cambia la apariencia del color. |
 | **Transparente** | Ver capas superpuestas. | Solo vista; no vuelve transparente el filamento. |
 | **Alámbrico** | Examinar aristas coloreadas por capa. | Solo vista; no son trayectorias de extrusión. |
+| **Altura** | Ver mejor un relieve bajo, en el menú de vista. | Solo vista previa. Las exportaciones conservan la altura real. |
 | **Colores de vista previa** | Elegir entre los **Colores mezclados** simulados y los **Colores de filamento** físicos. | Solo vista. Las exportaciones conservan asignaciones reales. |
 | **Cambiar cámara** | Perspectiva con profundidad u ortográfica sin acortamiento. | Solo vista. El ángulo de vista y la ampliación se conservan al cambiar de modo. |
 | **Deshacer / Rehacer** | Recorrer historial compartido de imagen. | No deshace campos 3D ni filamentos. Regenera tras cambiar la imagen. |

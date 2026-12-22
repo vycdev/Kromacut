@@ -261,6 +261,8 @@
         "startLayer1": "शुरुआती परत 1",
         "start": "शुरू",
         "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
+        "reliefScale": "ऊँचाई {{scale}}×",
+        "reliefScaleReset": "असली ऊँचाई दिखाएँ",
         "swapLayer": "बदलाव परत {{layer}}",
         "height": "ऊँचाई: {{height}} mm",
         "startSegment": "शुरू: {{color}} ({{height}} mm)",

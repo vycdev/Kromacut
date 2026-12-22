@@ -313,6 +313,8 @@
     "clickTheImageAndStartTyping": "Клацніть зображення й почніть вводити текст",
     "clickTheImageToPickAColor": "Клацніть зображення, щоб вибрати колір",
     "3dPreviewView": "Вигляд 3D-перегляду",
+    "reliefHeight": "Висота",
+    "reliefHeightTip": "Розтягує лише перегляд. Експорт не змінюється.",
     "switchToPerspectiveCamera": "Перемкнути на перспективну камеру",
     "switchToOrthographicCamera": "Перемкнути на ортографічну камеру",
     "undo": "Скасувати дію",

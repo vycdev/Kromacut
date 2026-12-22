@@ -285,6 +285,8 @@
     "startLayer1": "Inicio: capa 1",
     "start": "Inicio",
     "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
+    "reliefScale": "Altura {{scale}}×",
+    "reliefScaleReset": "Mostrar la altura real",
     "swapLayer": "Cambio en la capa {{layer}}",
     "height": "Altura: {{height}} mm",
     "startSegment": "Inicio: {{color}} ({{height}} mm)",

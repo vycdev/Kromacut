@@ -259,6 +259,8 @@
         "startLayer1": "起始层1",
         "start": "开始",
         "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
+        "reliefScale": "高度{{scale}}×",
+        "reliefScaleReset": "显示实际高度",
         "swapLayer": "换料层{{layer}}",
         "height": "高度：{{height}} mm",
         "startSegment": "开始：{{color}}（{{height}} mm）",

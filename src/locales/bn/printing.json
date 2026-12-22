@@ -261,6 +261,8 @@
         "startLayer1": "শুরুর স্তর 1",
         "start": "শুরু",
         "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
+        "reliefScale": "উচ্চতা {{scale}}×",
+        "reliefScaleReset": "আসল উচ্চতা দেখান",
         "swapLayer": "বদলের স্তর {{layer}}",
         "height": "উচ্চতা: {{height}} mm",
         "startSegment": "শুরু: {{color}} ({{height}} mm)",

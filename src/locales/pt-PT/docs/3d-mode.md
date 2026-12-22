@@ -163,6 +163,7 @@ A câmara mantém-se junto ao modelo, mas no exterior, em ambas as projeções. 
 | **Sombreado** | Examinar relevo iluminado e forma. | Só vista; a luz muda a cor aparente. |
 | **Transparente** | Ver camadas sobrepostas. | Só vista; não torna o filamento transparente. |
 | **Aramado** | Examinar arestas coloridas por camada. | Só vista; não são trajetórias de extrusão. |
+| **Altura** | Ver melhor um relevo baixo, no menu de vista. | Apenas pré-visualização. As exportações mantêm a altura real. |
 | **Cores da pré-visualização** | Escolher entre **Cores misturadas** simuladas e **Cores dos filamentos** físicas. | Só vista. Exportações mantêm materiais reais. |
 | **Alternar câmara** | Perspetiva com profundidade ou alinhamento ortográfico sem encurtamento. | Só vista. O ângulo de visão e a ampliação mantêm-se entre modos. |
 | **Anular / Refazer** | Percorrer histórico partilhado da imagem. | Não anula campos 3D nem filamentos. Regenere após mudar imagem. |

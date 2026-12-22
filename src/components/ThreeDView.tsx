@@ -81,6 +81,7 @@ import {
     Minimize2,
     Pause,
     Play,
+    X,
 } from 'lucide-react';
 import { useEscapeKey } from '../hooks/canvasTools';
 import { cn } from '../lib/utils';
@@ -132,6 +133,9 @@ interface ThreeDViewProps {
     /** Per-region filament stacks; every region prints its own stack instead of a shared prefix. */
     regionStackPlan?: RegionStackPlan;
     previewRenderMode?: PreviewRenderMode;
+    /** Shows the print this many times as tall, in the preview only. */
+    reliefScale?: number;
+    onReliefScaleReset?: () => void;
     /** Auto-paint 3D preview color source: simulated blend vs. physical filament colors. */
     previewColorMode?: PreviewColorMode;
     /** Signals that mesh generation has taken over from the parent's preparation overlay. */
@@ -440,6 +444,8 @@ export default function ThreeDView({
     flatPaintFaceUp = false,
     regionStackPlan,
     previewRenderMode = 'shaded',
+    reliefScale = 1,
+    onReliefScaleReset,
     previewColorMode = 'simulated',
     onBuildStarted,
     onBuildingChange,
@@ -539,6 +545,7 @@ export default function ThreeDView({
         fitView,
         cameraView,
         showView,
+        setReliefScale,
         capturePicture,
         cameraBoundsRef,
         onViewChangeRef,
@@ -663,6 +670,9 @@ export default function ThreeDView({
         if (!sceneReady) return;
         switchCamera(isOrtho);
     }, [isOrtho, sceneReady, switchCamera]);
+
+    // Before paint, so the size lines move with the model.
+    useLayoutEffect(() => setReliefScale(reliefScale), [reliefScale, setReliefScale]);
 
     const progressRef = useRef(0);
     const progressLastUpdateRef = useRef(0);
@@ -1409,6 +1419,19 @@ export default function ThreeDView({
                                 {slabLayout &&
                                     ` ${t('autoPaintTab.physicalLayers', { count: flatPreviewHeights.length - 1 })}`}
                             </div>
+                        )}
+                        {modelDimensions && reliefScale !== 1 && (
+                            <button
+                                type="button"
+                                onClick={onReliefScaleReset}
+                                title={t('threeDView.reliefScaleReset')}
+                                className="pointer-events-auto relative flex items-center gap-1 rounded-full bg-primary px-2 py-1 text-xs font-medium text-primary-foreground tabular-nums after:absolute after:-inset-1.5 hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                data-covers-model
+                                data-testid="relief-scale-chip"
+                            >
+                                {t('threeDView.reliefScale', { scale: reliefScale })}
+                                <X className="size-3" aria-hidden />
+                            </button>
                         )}
                         {topLeftAccessory && (
                             <div className="pointer-events-auto" data-covers-model>
