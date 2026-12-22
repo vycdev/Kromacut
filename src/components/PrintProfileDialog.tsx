@@ -469,7 +469,11 @@ export function PrintProfileDialog({
                         <Button type="button" variant="outline" onClick={onClose}>
                             {t('printProfile.cancel')}
                         </Button>
-                        <Button type="submit" data-testid="print-profile-save-dialog">
+                        <Button
+                            type="submit"
+                            disabled={reading}
+                            data-testid="print-profile-save-dialog"
+                        >
                             {t('printProfile.save')}
                         </Button>
                     </DialogFooter>
