@@ -23,7 +23,7 @@ Timpul de căutare depinde de numărul culorilor țintă distincte, nu doar de d
 
 | Comandă | Ce introduci sau faci | Efect |
 | ---------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| **Adaugă filament** | Creează un rând nou gri neutru. | Adaugă un material disponibil, nu un locaș fizic al imprimantei. |
+| **Adaugă filament** | Deschide [biblioteca de filamente](#filament-library) și bifează un filament sau creează unul nou. | Adaugă un material disponibil, nu un locaș fizic al imprimantei. |
 | **Mostră de culoare / Hex** | Alege culoarea opacă a filamentului sau introdu codul hexazecimal. | Schimbă amestecurile și culoarea materialului exportat. Introdu culoarea rolei reale, nu culoarea rezultatului dorit. |
 | **Nume** | Dă rolei o etichetă utilă. | O identifică. Un nume gol revine la o etichetă automată bazată pe culoare. |
 | **HD** | Distanță de acoperire la iluminare frontală, 0,01–2 mm. | HD mai mic acoperă mai repede culorile inferioare. HD mai mare necesită mai multă grosime și transmite mai mult la aceeași grosime. |
@@ -34,9 +34,19 @@ Timpul de căutare depinde de numărul culorilor țintă distincte, nu doar de d
 | **Elimină filamentul** | În meniul cipului de stare, elimină rândul. | Filamentul nu mai este disponibil. Profilurile salvate rămân neschimbate până la salvare. |
 | **Calibrează** | Deschide Distanță de acoperire, Probă de paletă sau Matrice de stive. | Înregistrează date fizice folosind [Fluxuri de calibrare](calibration-workflows). |
 
-Confirmarea unei valori HD, conversia TD sau folosirea **Estimează HD din culoare** șterge calibrarea HD stocată a acelui rând. Schimbarea culorii unui filament calibrat face calibrarea inactivă și folosește o estimare derivată din culoare. Revenirea la culoarea măsurată poate reactiva calibrarea păstrată, dacă nu a fost între timp ștearsă sau înlocuită. Schimbarea numelui nu este o măsurătoare.
+Confirmarea unei valori HD, conversia TD sau folosirea **Estimează HD din culoare** șterge calibrarea HD stocată a acelui rând. Schimbarea culorii unui filament calibrat face calibrarea inactivă și folosește o estimare derivată din culoare. Revenirea la culoarea măsurată poate reactiva calibrarea păstrată, dacă nu a fost între timp ștearsă sau înlocuită. Schimbarea numelui nu este o măsurătoare. Numele, marca și culoarea se editează în [biblioteca de filamente](#filament-library); apasă pe numele filamentului.
 
 Comportamentul măsurat al canalelor influențează atât culoarea prezisă, cât și grosimea tranziției. Dacă materialul sau procesul se schimbă, nu presupune că vechea previzualizare rămâne verificată.
+
+## Biblioteca de filamente
+
+Biblioteca arată fiecare filament o singură dată, pentru toate profilurile tale. Deschide-o cu **Adaugă filament**, din numele unui filament sau cu **Biblioteca de filamente…** din meniul **⋯**. Filamentele din profilurile salvate, importate și descărcate sunt adăugate automat. Același nume, aceeași marcă și aceeași culoare înseamnă același filament.
+
+- **Bifează** un filament ca să îl folosești în profilul curent.
+- **Numele, marca și culoarea** aparțin filamentului. O modificare se aplică fiecărui profil salvat care îl folosește. O culoare nouă dezactivează măsurătorile făcute pentru cea veche.
+- **HD inițial** este copiat când adaugi filamentul într-un profil. Apoi HD și calibrarea aparțin profilului: calibrarea într-un profil nu schimbă niciodată altul.
+- **Importă…** adaugă filamentele dintr-un profil sau dintr-o listă de role HueForge fără să creeze un profil. **Exportă** salvează toată biblioteca într-un fișier `.kfil`.
+- **Șterge** este disponibil când niciun profil nu mai folosește filamentul.
 
 ## Profiluri de filamente
 

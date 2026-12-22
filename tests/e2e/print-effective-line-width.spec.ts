@@ -64,6 +64,8 @@ test('@smoke effective line width lives in shared print settings and preserves s
     await expect(lineWidth).toBeVisible();
     await expect(lineWidth).toHaveValue('0.21');
     await page.getByRole('button', { name: 'Add filament', exact: true }).click();
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    await expect(page.getByTestId('filament-row')).toHaveCount(1);
     // The old control was conditional on having filaments, so check after adding one too.
     await expect(page.getByTestId('autopaint-effective-line-width')).toHaveCount(0);
     await expect(page.locator('#effective-line-width')).toHaveCount(1);

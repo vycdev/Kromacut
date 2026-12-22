@@ -23,7 +23,7 @@ Während der Filamentsuche beendet **Autofärbung abbrechen** den Hintergrundpro
 
 | Steuerelement | Eingabe oder Aktion | Wirkung |
 | ---------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| **Filament hinzufügen** | Eine neue neutralgraue Zeile anlegen. | Fügt ein verfügbares Material hinzu, keinen physischen Druckerschacht. |
+| **Filament hinzufügen** | Die [Filamentbibliothek](#filament-library) öffnen und ein Filament ankreuzen oder ein neues anlegen. | Fügt ein verfügbares Material hinzu, keinen physischen Druckerschacht. |
 | **Farbfeld / Hex** | Die deckende Filamentfarbe auswählen oder einen Hex-Wert eingeben. | Ändert Mischfarben und exportierte Materialfarbe. Gib die tatsächliche Spulenfarbe an, keine gewünschte Ausgabefarbe. |
 | **Name** | Die Spule sinnvoll benennen. | Identifiziert sie. Ein leerer Name wird durch eine automatische farbbasierte Bezeichnung ersetzt. |
 | **HD** | Deckdistanz unter Auflicht, 0,01 bis 2 mm. | Kürzere HD verdeckt untere Farben schneller. Längere HD benötigt mehr Dicke und lässt bei gleicher Dicke mehr durch. |
@@ -34,9 +34,19 @@ Während der Filamentsuche beendet **Autofärbung abbrechen** den Hintergrundpro
 | **Filament entfernen** | Im Menü des Status-Chips die Zeile entfernen. | Das Filament steht nicht mehr zur Verfügung. Gespeicherte Profile bleiben bis zum Speichern unverändert. |
 | **Kalibrieren** | Deckdistanz, Palettenprobe oder Stapelmatrix öffnen. | Physische Daten gemäß [Kalibrierabläufe](calibration-workflows) erfassen. |
 
-Das Übernehmen eines HD-Werts, Umrechnen von TD oder Verwenden von **HD aus Farbe schätzen** löscht die gespeicherte HD-Kalibrierung dieser Zeile. Wird die Farbe eines kalibrierten Filaments geändert, wird dessen Kalibrierung inaktiv und eine farbbasierte Schätzung verwendet. Die Rückkehr zur gemessenen Farbe kann erhaltene Kalibrierung wieder aktivieren, sofern sie zwischenzeitlich nicht gelöscht oder ersetzt wurde. Eine Namensänderung ist keine Messung.
+Das Übernehmen eines HD-Werts, Umrechnen von TD oder Verwenden von **HD aus Farbe schätzen** löscht die gespeicherte HD-Kalibrierung dieser Zeile. Wird die Farbe eines kalibrierten Filaments geändert, wird dessen Kalibrierung inaktiv und eine farbbasierte Schätzung verwendet. Die Rückkehr zur gemessenen Farbe kann erhaltene Kalibrierung wieder aktivieren, sofern sie zwischenzeitlich nicht gelöscht oder ersetzt wurde. Eine Namensänderung ist keine Messung. Name, Marke und Farbe bearbeitest du in der [Filamentbibliothek](#filament-library); klicke dazu auf den Namen des Filaments.
 
 Gemessenes Kanalverhalten beeinflusst sowohl die vorhergesagte Farbe als auch die Übergangsdicke. Gehe bei verändertem Material oder Prozess nicht davon aus, dass die alte Vorschau weiterhin bestätigt ist.
+
+## Filamentbibliothek
+
+Die Bibliothek führt jedes Filament einmal auf, für alle deine Profile. Öffne sie mit **Filament hinzufügen**, über den Namen eines Filaments oder mit **Filamentbibliothek…** im Menü **⋯**. Filamente aus gespeicherten, importierten und heruntergeladenen Profilen kommen automatisch hinein. Gleicher Name, gleiche Marke und gleiche Farbe gelten als dasselbe Filament.
+
+- Ein **angekreuztes** Filament wird im aktuellen Profil verwendet.
+- **Name, Marke und Farbe** gehören zum Filament. Eine Änderung gilt für jedes gespeicherte Profil, das es verwendet. Eine neue Farbe macht die für die alte Farbe erfassten Messungen inaktiv.
+- Die **Start-HD** wird kopiert, wenn du das Filament zu einem Profil hinzufügst. Danach gehören HD und Kalibrierung zum Profil: Eine Kalibrierung in einem Profil ändert kein anderes.
+- **Importieren…** übernimmt Filamente aus einem Profil oder einer HueForge-Spulenliste, ohne ein Profil anzulegen. **Exportieren** speichert die ganze Bibliothek als `.kfil`-Datei.
+- **Löschen** ist möglich, sobald kein Profil das Filament mehr verwendet.
 
 ## Filamentprofile
 

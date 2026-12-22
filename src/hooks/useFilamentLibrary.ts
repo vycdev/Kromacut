@@ -1,0 +1,263 @@
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import type { Filament, RuntimeMessage } from '../types';
+import { appearanceHasEvidence, type AutoPaintProfile } from '../lib/profileManager';
+import {
+    createProfile,
+    exportProfileBlob,
+    importableFilaments,
+    isNewerBuildProfile,
+    loadFilamentLibrary,
+    parseHueForgeCSV,
+    parseProfileFile,
+    profileFileName,
+    saveProfilesToStorage,
+} from '../lib/profileManager';
+import {
+    applyLibraryEdit,
+    editLibraryFilament,
+    findLibraryFilament,
+    sameFilament,
+    withFilaments,
+    type FilamentIdentity,
+    type LibraryFilament,
+} from '../lib/filamentLibrary';
+import { estimateHidingDistanceFromColor } from '../lib/colorUtils';
+import { filamentDisplayName } from '../lib/filamentNames';
+import { deduplicateName } from '../lib/nameUtils';
+import { messageCode } from '../lib/messageCode.ts';
+import { saveBlobToFile } from './saveBlobToFile';
+
+const NEW_FILAMENT_COLOR = '#808080';
+
+interface UseFilamentLibraryOptions {
+    profiles: AutoPaintProfile[];
+    /** The saved list as the latest save left it, before React renders it. */
+    profilesRef: RefObject<AutoPaintProfile[]>;
+    setProfiles: (profiles: AutoPaintProfile[]) => void;
+    activeProfile: AutoPaintProfile | undefined;
+    /** The working filaments, saved in a profile or not. */
+    filaments: Filament[];
+    setFilaments: (filaments: Filament[]) => void;
+}
+
+/**
+ * The shared filament library. Every filament in a saved profile or the working list has an
+ * entry, and an edit here reaches all of them; their hiding distances and calibration stay
+ * their own.
+ */
+export function useFilamentLibrary({
+    profiles,
+    profilesRef,
+    setProfiles,
+    activeProfile,
+    filaments,
+    setFilaments,
+}: UseFilamentLibraryOptions) {
+    const [library, setLibraryState] = useState(loadFilamentLibrary);
+    const libraryRef = useRef(library);
+    const setLibrary = useCallback((next: LibraryFilament[]) => {
+        libraryRef.current = next;
+        setLibraryState(next);
+    }, []);
+    const filamentsRef = useRef(filaments);
+    filamentsRef.current = filaments;
+    const activeProfileRef = useRef(activeProfile);
+    activeProfileRef.current = activeProfile;
+    const [feedback, setFeedback] = useState<RuntimeMessage | null>(null);
+
+    /** Saves the library, with profiles it changed, and shows both once stored. */
+    const commit = useCallback(
+        (next: LibraryFilament[], nextProfiles = profilesRef.current): boolean => {
+            if (!saveProfilesToStorage(nextProfiles, next)) {
+                setFeedback(messageCode('messages:library.saveFailed'));
+                return false;
+            }
+            setLibrary(next);
+            if (nextProfiles !== profilesRef.current) setProfiles(nextProfiles);
+            setFeedback(null);
+            return true;
+        },
+        [profilesRef, setLibrary, setProfiles]
+    );
+
+    useEffect(() => {
+        const next = withFilaments(libraryRef.current, [
+            ...profiles.map((profile) => profile.filaments),
+            filaments,
+        ]);
+        if (next === libraryRef.current) return;
+        setLibrary(next);
+        // A failed save loses nothing: these entries come from the filaments again next time.
+        saveProfilesToStorage(profilesRef.current, next);
+    }, [profiles, filaments, profilesRef, setLibrary]);
+
+    /** Another tab saved: its library is stored together with the profiles just reloaded. */
+    const reload = useCallback(() => setLibrary(loadFilamentLibrary()), [setLibrary]);
+
+    const edit = useCallback(
+        (id: string, changes: Partial<Omit<LibraryFilament, 'id'>>) => {
+            const before = libraryRef.current.find((entry) => entry.id === id);
+            if (!before) return;
+            const next = editLibraryFilament(libraryRef.current, id, changes, filamentDisplayName);
+            const after = next.find((entry) => entry.id === id)!;
+            const nextProfiles = profilesRef.current.map((profile) => {
+                // This build cannot save such a profile without losing what it cannot read.
+                if (isNewerBuildProfile(profile)) return profile;
+                const edited = applyLibraryEdit(profile.filaments, before, after);
+                return edited === profile.filaments
+                    ? profile
+                    : { ...profile, filaments: edited, updatedAt: Date.now() };
+            });
+            const changed = nextProfiles.some(
+                (profile, index) => profile !== profilesRef.current[index]
+            );
+            if (!commit(next, changed ? nextProfiles : undefined)) return;
+            let working = applyLibraryEdit(filamentsRef.current, before, after);
+            // A filament added since the last save still starts from the library.
+            const saved = activeProfileRef.current?.filaments ?? [];
+            if (
+                before.td !== after.td &&
+                !saved.some((filament) => sameFilament(filament, before))
+            ) {
+                working = working.map((filament) =>
+                    sameFilament(filament, after) &&
+                    !filament.calibration &&
+                    filament.td === before.td
+                        ? { ...filament, td: after.td }
+                        : filament
+                );
+            }
+            if (working !== filamentsRef.current) setFilaments(working);
+        },
+        [commit, profilesRef, setFilaments]
+    );
+
+    /** Adds the filament to the working list, or takes it out. */
+    const setInProfile = useCallback(
+        (filament: LibraryFilament, included: boolean) => {
+            const working = filamentsRef.current;
+            const others = working.filter((other) => !sameFilament(other, filament));
+            if (!included) {
+                if (others.length !== working.length) setFilaments(others);
+                return;
+            }
+            if (others.length !== working.length) return;
+            // Adding back a filament the saved profile has restores its calibration.
+            const saved = activeProfileRef.current?.filaments.find(
+                (other) =>
+                    sameFilament(other, filament) && !working.some(({ id }) => id === other.id)
+            );
+            setFilaments([
+                ...working,
+                saved ? { ...saved } : { ...filament, id: crypto.randomUUID() },
+            ]);
+        },
+        [setFilaments]
+    );
+
+    /** A new gray filament, already in the working list. Returns its id. */
+    const add = useCallback((): string | null => {
+        const existing = findLibraryFilament(libraryRef.current, { color: NEW_FILAMENT_COLOR });
+        const entry = existing ?? {
+            id: crypto.randomUUID(),
+            color: NEW_FILAMENT_COLOR,
+            td: estimateHidingDistanceFromColor(NEW_FILAMENT_COLOR),
+        };
+        if (!existing && !commit([...libraryRef.current, entry])) return null;
+        setInProfile(entry, true);
+        return entry.id;
+    }, [commit, setInProfile]);
+
+    const duplicate = useCallback(
+        (id: string): string | null => {
+            const source = libraryRef.current.find((entry) => entry.id === id);
+            if (!source) return null;
+            const copy: LibraryFilament = {
+                ...source,
+                id: crypto.randomUUID(),
+                name: deduplicateName(
+                    `${filamentDisplayName(source)} (copy)`,
+                    libraryRef.current.map(filamentDisplayName)
+                ),
+            };
+            return commit([...libraryRef.current, copy]) ? copy.id : null;
+        },
+        [commit]
+    );
+
+    const remove = useCallback(
+        (id: string) => commit(libraryRef.current.filter((entry) => entry.id !== id)),
+        [commit]
+    );
+
+    const importFile = useCallback(
+        async (file: File) => {
+            let incoming: AutoPaintProfile[] | null = null;
+            try {
+                const text = (await file.text()).replace(/^\uFEFF/, '');
+                incoming = /\.(csv|tsv)$/i.test(file.name)
+                    ? parseHueForgeCSV(text)
+                    : parseProfileFile(text);
+            } catch (error) {
+                console.warn('Reading the filament file failed', error);
+            }
+            const found = importableFilaments(incoming ?? []);
+            if (found.length === 0) {
+                setFeedback(messageCode('messages:library.noFilaments'));
+                return;
+            }
+            const next = withFilaments(libraryRef.current, [found]);
+            const added = next.length - libraryRef.current.length;
+            if (added > 0 && !commit(next)) return;
+            setFeedback(messageCode('messages:library.added', { count: added }));
+        },
+        [commit]
+    );
+
+    const exportFile = useCallback(async () => {
+        const profile = createProfile('Filament library', libraryRef.current);
+        try {
+            await saveBlobToFile(exportProfileBlob(profile), {
+                defaultFileName: profileFileName(profile.name),
+                extension: 'kfil',
+                filterName: messageCode('messages:files.profile'),
+            });
+        } catch (error) {
+            console.error('Filament library export failed', error);
+            setFeedback(messageCode('messages:profiles.exportFailed'));
+        }
+    }, []);
+
+    /** Saved profiles with this filament, and whether a new color would turn off measurements. */
+    const usage = useCallback(
+        (filament: FilamentIdentity) =>
+            profiles.flatMap((profile) => {
+                const used = profile.filaments.find((other) => sameFilament(other, filament));
+                if (!used) return [];
+                const measured = !!used.calibration || appearanceHasEvidence(profile.appearance);
+                return [{ id: profile.id, name: profile.name, measured }];
+            }),
+        [profiles]
+    );
+
+    return {
+        library,
+        libraryRef,
+        feedback,
+        clearFeedback: useCallback(() => setFeedback(null), []),
+        reload,
+        edit,
+        setInProfile,
+        add,
+        duplicate,
+        remove,
+        importFile,
+        exportFile,
+        usage,
+    };
+}
+
+export type FilamentLibraryState = Omit<
+    ReturnType<typeof useFilamentLibrary>,
+    'libraryRef' | 'reload'
+>;

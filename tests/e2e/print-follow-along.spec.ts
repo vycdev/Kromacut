@@ -48,9 +48,9 @@ test('@smoke a 3MF download says what to do next, and swaps can be ticked off', 
         /^Swap filament at layer \d+$/,
     ]);
     // Suggested names are only shown: the unnamed filaments export as before.
-    const names = page.getByTestId('filament-row').getByRole('textbox');
-    await expect(names.first()).toHaveValue(/^[A-Z][a-z ]+$/);
-    expect(await read3mfModelXml(bytes)).not.toContain(`"${await names.first().inputValue()}"`);
+    const names = page.getByTestId('filament-name');
+    await expect(names.first()).toHaveText(/^[A-Z][a-z ]+$/);
+    expect(await read3mfModelXml(bytes)).not.toContain(`"${await names.first().innerText()}"`);
 
     await note(page).getByRole('button', { name: 'See instructions' }).click();
     await expect(note(page)).toHaveCount(0);

@@ -8,8 +8,9 @@ import {
 } from './appearanceProfile.ts';
 import { FRONTLIT_TD_SCALE, sanitizeFrontlitCalibration } from './calibration.ts';
 import { normalizeHexColor, toHex6 } from './colorUtils.ts';
+import { normalizeLibrary, type LibraryFilament } from './filamentLibrary.ts';
 import { mergeImport, parseCollectionFile, type ImportSummary } from './collectionImport.ts';
-import { isTemplateProfileId } from './reservedIds.ts';
+import { FILAMENT_LIBRARY_ID, isTemplateProfileId } from './reservedIds.ts';
 import {
     readStoredProfiles,
     setStoredProfileNormalizer,
@@ -46,10 +47,20 @@ const LAST_PROFILE_KEY = STORAGE_KEYS.autoPaintLastProfileId;
 
 let cachedProfilesRaw: string | null | undefined;
 let cachedProfiles: AutoPaintProfile[] | undefined;
+let cachedLibrary: { filaments: LibraryFilament[]; updatedAt: number } = emptyLibrary();
 
-function rememberProfiles(raw: string | null, profiles: AutoPaintProfile[]): AutoPaintProfile[] {
+function emptyLibrary() {
+    return { filaments: [], updatedAt: 0 };
+}
+
+function rememberProfiles(
+    raw: string | null,
+    profiles: AutoPaintProfile[],
+    library: typeof cachedLibrary = emptyLibrary()
+): AutoPaintProfile[] {
     cachedProfilesRaw = raw;
     cachedProfiles = profiles;
+    cachedLibrary = library;
     return profiles;
 }
 
@@ -193,6 +204,11 @@ function newerRecordsEqual(
     return content(saved) === content(incoming);
 }
 
+/** True for a record a newer build saved; a library edit leaves it alone (see above). */
+export function isNewerBuildProfile(profile: AutoPaintProfile): boolean {
+    return newerProfileRecords.has(profile);
+}
+
 /** What saving writes for a profile: a newer build's record unchanged, or the profile itself. */
 function storedProfileRecord(profile: AutoPaintProfile): unknown {
     return newerProfileRecords.get(profile) ?? profile;
@@ -244,8 +260,16 @@ export function loadProfiles(): AutoPaintProfile[] {
         const raw = readStoredProfiles();
         if (raw === cachedProfilesRaw && cachedProfiles) return cachedProfiles;
         if (!raw) return rememberProfiles(raw, []);
-        const parsed = JSON.parse(raw) as AutoPaintProfile[];
-        if (!Array.isArray(parsed)) return rememberProfiles(raw, []);
+        const stored = JSON.parse(raw) as AutoPaintProfile[];
+        if (!Array.isArray(stored)) return rememberProfiles(raw, []);
+        const libraryRecord = sanitizeProfile(
+            stored.find((record) => record?.id === FILAMENT_LIBRARY_ID)
+        );
+        const library = {
+            filaments: normalizeLibrary(libraryRecord?.filaments ?? []),
+            updatedAt: libraryRecord?.updatedAt ?? 0,
+        };
+        const parsed = stored.filter((record) => record?.id !== FILAMENT_LIBRARY_ID);
         const hadReservedId = parsed.some(
             (p) => p && typeof p.id === 'string' && isTemplateProfileId(p.id)
         );
@@ -277,7 +301,7 @@ export function loadProfiles(): AutoPaintProfile[] {
         // Persist re-assigned template ids and repaired duplicate filament ids
         // so both migrations stay stable across reloads.
         const migrated = hadReservedId || hadDuplicateFilamentIds;
-        const migrationPersisted = migrated && saveProfilesToStorage(profiles);
+        const migrationPersisted = migrated && saveProfilesToStorage(profiles, library.filaments);
         if (migrationPersisted) {
             const lastProfileId = loadLastProfileId();
             const reassignedLastProfileId = lastProfileId
@@ -285,13 +309,36 @@ export function loadProfiles(): AutoPaintProfile[] {
                 : undefined;
             if (reassignedLastProfileId) saveLastProfileId(reassignedLastProfileId);
         }
-        return rememberProfiles(
-            migrationPersisted ? JSON.stringify(profiles.map(storedProfileRecord)) : raw,
-            profiles
-        );
+        // A saved migration is remembered already, as it was stored.
+        return migrationPersisted ? profiles : rememberProfiles(raw, profiles, library);
     } catch {
         return [];
     }
+}
+
+/** The stored filament library; empty until something is saved in it. */
+export function loadFilamentLibrary(): LibraryFilament[] {
+    loadProfiles();
+    return cachedLibrary.filaments;
+}
+
+/** The profile list as stored: the profiles, then the library's record when it has filaments. */
+function storedProfileListText(
+    profiles: AutoPaintProfile[],
+    library: typeof cachedLibrary
+): string {
+    const records = profiles.map(storedProfileRecord);
+    if (library.filaments.length > 0) {
+        records.push({
+            id: FILAMENT_LIBRARY_ID,
+            name: 'Filament library',
+            version: CURRENT_PROFILE_VERSION,
+            filaments: library.filaments,
+            createdAt: 0,
+            updatedAt: library.updatedAt,
+        } satisfies AutoPaintProfile);
+    }
+    return JSON.stringify(records);
 }
 
 /**
@@ -333,12 +380,20 @@ export function saveLastProfileId(id: string | null) {
  * Returns false when the list is refused or storage rejects it. With IndexedDB
  * the write finishes after this returns; profileStorage reports a late failure.
  */
-export function saveProfilesToStorage(profiles: AutoPaintProfile[]): boolean {
+export function saveProfilesToStorage(
+    profiles: AutoPaintProfile[],
+    /** The library to save with them; without it the stored one is kept. */
+    filaments: LibraryFilament[] = loadFilamentLibrary()
+): boolean {
     try {
         if (profiles.some((profile) => hasDuplicateFilamentIds(profile.filaments))) return false;
-        const raw = JSON.stringify(profiles.map(storedProfileRecord));
+        const library =
+            filaments === cachedLibrary.filaments
+                ? cachedLibrary
+                : { filaments, updatedAt: Date.now() };
+        const raw = storedProfileListText(profiles, library);
         writeStoredProfiles(raw);
-        rememberProfiles(raw, profiles);
+        rememberProfiles(raw, profiles, library);
         return true;
     } catch {
         return false;
@@ -478,6 +533,24 @@ function isUsableImportedFilament(filament: Filament): boolean {
     return toHex6(filament.color) !== null && filament.td <= MAX_IMPORTED_HIDING_DISTANCE;
 }
 
+/** Most filaments one file may add to the library: a large spool list, but not a broken file. */
+const MAX_IMPORTED_LIBRARY_FILAMENTS = 2000;
+
+/** Every usable filament in imported profiles, for the library. */
+export function importableFilaments(incoming: readonly AutoPaintProfile[]): Filament[] {
+    return incoming
+        .flatMap((raw) =>
+            Array.isArray(raw?.filaments)
+                ? sanitizeProfileFilaments(
+                      raw.filaments.slice(0, MAX_IMPORTED_LIBRARY_FILAMENTS),
+                      typeof raw.version === 'number' ? raw.version : 1
+                  )
+                : []
+        )
+        .filter(isUsableImportedFilament)
+        .slice(0, MAX_IMPORTED_LIBRARY_FILAMENTS);
+}
+
 export interface ImportResult extends ImportSummary<AutoPaintProfile> {
     profiles: AutoPaintProfile[];
 }
@@ -536,7 +609,8 @@ export function importProfiles(
                 raw.id &&
                 typeof raw.id === 'string' &&
                 !reservedIds?.has(raw.id) &&
-                !isTemplateProfileId(raw.id)
+                !isTemplateProfileId(raw.id) &&
+                raw.id !== FILAMENT_LIBRARY_ID
                     ? raw.id
                     : crypto.randomUUID(),
             name: raw.name,

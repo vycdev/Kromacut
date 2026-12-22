@@ -931,7 +931,7 @@ test('@smoke projects and filament profiles open when dropped anywhere, in 2D an
         ),
     });
     await expect(page.getByText(/1 imported/)).toBeVisible();
-    await expect(page.getByRole('textbox', { name: /name/i }).first()).toHaveValue('Coal');
+    await expect(page.getByTestId('filament-name')).toHaveText('Coal');
 
     const archive = new JSZip();
     archive.file(

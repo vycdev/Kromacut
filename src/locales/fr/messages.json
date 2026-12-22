@@ -311,5 +311,12 @@
   },
   "errors": {
     "outOfMemory": "Mémoire insuffisante. Fermez d’autres onglets, ou utilisez une image plus petite ou moins de couleurs."
+  },
+  "library": {
+    "saveFailed": "Impossible d’enregistrer la bibliothèque de filaments. Libérez de l’espace de stockage du navigateur puis réessayez.",
+    "noFilaments": "Aucun filament trouvé dans ce fichier.",
+    "added_one": "{{count}} filament ajouté.",
+    "added_other": "{{count}} filaments ajoutés.",
+    "added_many": "{{count}} de filaments ajoutés."
   }
 }

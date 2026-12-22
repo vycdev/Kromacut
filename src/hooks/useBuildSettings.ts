@@ -16,7 +16,6 @@ import {
     loadPrintSettingsFromStorage,
     savePrintSettingsToStorage,
 } from '../lib/printSettingsStorage';
-import { estimateHidingDistanceFromColor } from '../lib/colorUtils';
 
 type Setters = {
     [K in keyof BuildSettings as `set${Capitalize<K>}`]: (value: BuildSettings[K]) => void;
@@ -28,7 +27,6 @@ export interface BuildSettingsActions extends Setters {
     change: (changes: Partial<BuildSettings>) => void;
     /** The last profile's filaments, when 3D first opens without a saved working list. */
     loadStartupFilaments: (filaments: Filament[]) => void;
-    addFilament: () => void;
     addFilamentWithProps: (props: Omit<Filament, 'id'>) => void;
     updateFilament: (id: string, updates: Partial<Omit<Filament, 'id'>>) => void;
     /** Removing the filler or base filament sets it back to Auto or None. */
@@ -121,17 +119,6 @@ export function useBuildSettingsStore({
             loadStartupFilaments: (filaments) => {
                 setStartupFilaments(filaments);
                 dispatch({ type: 'setFilaments', filaments });
-            },
-            addFilament: () => {
-                const color = '#808080';
-                dispatch({
-                    type: 'addFilament',
-                    filament: {
-                        id: newFilamentId(),
-                        color,
-                        td: estimateHidingDistanceFromColor(color),
-                    },
-                });
             },
             addFilamentWithProps: (props) =>
                 dispatch({ type: 'addFilament', filament: { id: newFilamentId(), ...props } }),

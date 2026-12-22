@@ -20,6 +20,7 @@ import {
     transactionDone,
 } from './kromacutDb.ts';
 import { deduplicateName } from './nameUtils.ts';
+import { FILAMENT_LIBRARY_ID } from './reservedIds.ts';
 import { STORAGE_KEYS } from './storageKeys.ts';
 
 export const PROFILES_STORAGE_KEY = STORAGE_KEYS.autoPaintProfiles;
@@ -277,10 +278,20 @@ export function keepProfilesAddedElsewhere(
     const stored = parseList(current);
     const mine = parseList(ours);
     if (!stored || !mine) return ours;
-    const before = parseList(base) ?? [];
+    const merged = mergeListEdits(mine, stored, parseList(base) ?? []);
+    return merged ? JSON.stringify(merged) : ours;
+}
+
+/** The merged list, or null when `mine` can be stored as it is. */
+function mergeListEdits(
+    mine: RawProfile[],
+    stored: RawProfile[],
+    before: RawProfile[],
+    normalize = normalizeProfile
+): RawProfile[] | null {
     // Stored lists can be in an older form than the loaded ones this tab saves,
     // so profiles are compared in the form loading gives them.
-    const key = (profile: RawProfile) => JSON.stringify(normalizeProfile(profile));
+    const key = (profile: RawProfile) => JSON.stringify(normalize(profile));
     // Identical text needs no sanitizing, which keeps the usual case cheap.
     const same = (a: RawProfile, b: RawProfile) =>
         JSON.stringify(a) === JSON.stringify(b) || key(a) === key(b);
@@ -302,7 +313,13 @@ export function keepProfilesAddedElsewhere(
         const original = id === undefined ? undefined : baseById.get(id);
         const untouched = original !== undefined && same(original, profile);
         if (!untouched) {
-            merged.push(profile);
+            // The library is one record, so its filaments are merged one by one.
+            const library =
+                id === FILAMENT_LIBRARY_ID
+                    ? mergeLibraryEdits(profile, storedById.get(id), original)
+                    : null;
+            if (library) changed = true;
+            merged.push(library ?? profile);
             continue;
         }
         const other = storedById.get(id!);
@@ -324,8 +341,37 @@ export function keepProfilesAddedElsewhere(
     const added = stored.filter(
         (profile) => typeof profile?.id === 'string' && !known.has(profile.id)
     );
-    if (!changed && added.length === 0) return ours;
-    return JSON.stringify([...merged, ...added]);
+    if (!changed && added.length === 0) return null;
+    return [...merged, ...added];
+}
+
+const libraryFilaments = (record: RawProfile | undefined): RawProfile[] => {
+    const filaments = (record as { filaments?: unknown } | undefined)?.filaments;
+    return Array.isArray(filaments) ? filaments : [];
+};
+
+function mergeLibraryEdits(
+    mine: RawProfile,
+    stored: RawProfile | undefined,
+    before: RawProfile | undefined
+): RawProfile | null {
+    if (!stored) return null;
+    const filaments = mergeListEdits(
+        libraryFilaments(mine),
+        libraryFilaments(stored),
+        libraryFilaments(before),
+        (filament) => filament
+    );
+    return filaments && ({ ...mine, filaments } as RawProfile);
+}
+
+/** Both libraries' filaments; `first` wins for one that is in both. */
+function joinLibraries(first: RawProfile, second: RawProfile): RawProfile {
+    const ids = new Set(libraryFilaments(first).map((filament) => filament?.id));
+    const added = libraryFilaments(second).filter((filament) => !ids.has(filament?.id));
+    return added.length === 0
+        ? first
+        : ({ ...first, filaments: [...libraryFilaments(first), ...added] } as RawProfile);
 }
 
 let normalizeProfile: (profile: unknown) => unknown = (profile) => profile;
@@ -461,6 +507,8 @@ export function mergeStoredProfileLists(
             const other = profile ? indexedById.get(profile.id) : undefined;
             if (!other) {
                 merged.push(profile);
+            } else if (profile.id === FILAMENT_LIBRARY_ID) {
+                merged[merged.indexOf(other)] = joinLibraries(other, profile);
             } else if (JSON.stringify(other) !== JSON.stringify(profile)) {
                 // The copy's id comes from its content, so a repeated or concurrent
                 // migration of the same list adds it only once. A different profile
@@ -494,6 +542,11 @@ export function mergeStoredProfileLists(
         const localIds = new Set(local.map((profile) => profile?.id));
         merged = local.map((profile) => {
             const other = profile ? indexedById.get(profile.id) : undefined;
+            if (other && profile.id === FILAMENT_LIBRARY_ID) {
+                return updatedAt(other) > updatedAt(profile)
+                    ? joinLibraries(other, profile)
+                    : joinLibraries(profile, other);
+            }
             return other && updatedAt(other) > updatedAt(profile) ? other : profile;
         });
         for (const profile of indexed) {

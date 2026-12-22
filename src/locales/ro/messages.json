@@ -311,5 +311,12 @@
   },
   "errors": {
     "outOfMemory": "Memorie insuficientă. Închide alte file sau folosește o imagine mai mică ori mai puține culori."
+  },
+  "library": {
+    "saveFailed": "Biblioteca de filamente nu a putut fi salvată. Eliberează spațiu în browser și încearcă din nou.",
+    "noFilaments": "Nu s-au găsit filamente în acest fișier.",
+    "added_one": "{{count}} filament adăugat.",
+    "added_few": "{{count}} filamente adăugate.",
+    "added_other": "{{count}} de filamente adăugate."
   }
 }

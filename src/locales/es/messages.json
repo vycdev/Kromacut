@@ -311,5 +311,12 @@
   },
   "errors": {
     "outOfMemory": "No hay memoria suficiente. Cierra otras pestañas o usa una imagen más pequeña o menos colores."
+  },
+  "library": {
+    "saveFailed": "No se ha podido guardar la biblioteca de filamentos. Libera espacio de almacenamiento del navegador e inténtalo de nuevo.",
+    "noFilaments": "No se han encontrado filamentos en este archivo.",
+    "added_one": "{{count}} filamento añadido.",
+    "added_other": "{{count}} filamentos añadidos.",
+    "added_many": "{{count}} de filamentos añadidos."
   }
 }
