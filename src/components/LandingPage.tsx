@@ -10,6 +10,7 @@ import {
     FileText,
     Github,
     Heart,
+    ImagePlus,
     Maximize2,
     Menu,
     MessageCircle,
@@ -56,10 +57,12 @@ import narutoU1Finished from '../../assets/community/naruto-u1-finished.jpg';
 import innovationFundMedal from '../../assets/brand/badges/innovation-fund-medal.png';
 import redditIcon from '../assets/reddit.svg';
 import { APP_PATH, docsPath, publicPath } from '@/lib/routes';
+import DropOverlay from './DropOverlay';
 import HeroPreview from './HeroPreview';
 import LanguageSetting from './LanguageSetting';
 import PhotoViewer from './PhotoViewer';
 import PrintComparison from './PrintComparison';
+import { usePreventFileNavigation, useWindowFileDrop } from '@/hooks/useDropzone';
 import { useStickyMobileCta } from '@/hooks/useStickyMobileCta';
 import './landing-mobile-cta.css';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -691,8 +694,11 @@ function ThemePicker({ onChange, themeMode }: ThemePickerProps) {
     );
 }
 
-export default function LandingPage() {
+export default function LandingPage({ onOpenFile }: { onOpenFile: (file: File) => void }) {
     const { t } = useTranslation('public');
+    const imageInputRef = React.useRef<HTMLInputElement>(null);
+    const fileDragOver = useWindowFileDrop({ enabled: true, onFile: onOpenFile });
+    usePreventFileNavigation();
     const [themeMode, setTheme] = useThemeMode();
     const [menuOpen, setMenuOpen] = React.useState(false);
     React.useEffect(() => {
@@ -925,7 +931,39 @@ export default function LandingPage() {
                                 {t('landing.readTheQuickStart')}
                             </a>
                         </div>
-                        <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground sm:mt-8 sm:gap-y-3">
+                        <button
+                            type="button"
+                            data-testid="landing-choose-image"
+                            onClick={() => imageInputRef.current?.click()}
+                            className="mt-3 flex w-full max-w-xl cursor-pointer items-center gap-4 rounded-xl border-2 border-dashed border-blue-700/35 bg-card/60 p-4 text-left transition-colors hover:border-blue-700 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none dark:border-blue-300/35 dark:hover:border-blue-300"
+                        >
+                            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
+                                <ImagePlus aria-hidden="true" className="size-5" />
+                            </span>
+                            <span className="min-w-0">
+                                <span className="block font-bold pointer-coarse:hidden">
+                                    {t('landing.dropImage')}
+                                </span>
+                                <span className="hidden font-bold pointer-coarse:block">
+                                    {t('landing.chooseImage')}
+                                </span>
+                                <span className="block text-sm text-muted-foreground">
+                                    {t('landing.dropImageHint')}
+                                </span>
+                            </span>
+                        </button>
+                        <input
+                            ref={imageInputRef}
+                            type="file"
+                            accept="image/*"
+                            hidden
+                            data-testid="landing-image-input"
+                            onChange={(event) => {
+                                const file = event.target.files?.[0];
+                                if (file) onOpenFile(file);
+                            }}
+                        />
+                        <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground sm:gap-y-3">
                             {[
                                 t('landing.freeToUse'),
                                 t('landing.browserDesktop'),
@@ -1404,6 +1442,7 @@ export default function LandingPage() {
                     </div>
                 </nav>
             </footer>
+            {fileDragOver && <DropOverlay />}
             {showStickyCta && (
                 <div
                     data-testid="landing-sticky-cta"

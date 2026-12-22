@@ -12,7 +12,14 @@ import NotFoundPage from './components/NotFoundPage.tsx';
 import { AppErrorBoundary } from './components/AppErrorBoundary.tsx';
 import { applyThemeMode, getStoredThemeMode } from './lib/theme';
 import { applyAppSeo, applyHomeSeo } from './lib/seo';
-import { hasLaunched, selectRoute, shouldRedirectHomeToApp } from './lib/routes';
+import { handOverFile } from './lib/landingFile';
+import {
+    APP_PATH,
+    hasLaunched,
+    landingPath,
+    selectRoute,
+    shouldRedirectHomeToApp,
+} from './lib/routes';
 
 // Apply the saved theme preference before React paints.
 applyThemeMode(getStoredThemeMode());
@@ -50,37 +57,56 @@ void initializeAppLanguage().then(() => {
     syncEntrySeo();
     subscribeToLanguagePreference();
     i18n.on('languageChanged', syncEntrySeo);
-    createRoot(document.getElementById('root')!).render(
-        <StrictMode>
-            <I18nextProvider i18n={i18n}>
-                <QuickTips />
-                <AppErrorBoundary>
-                    {route === 'landing' ? (
-                        <LandingPage />
-                    ) : route === 'not-found' ? (
-                        <NotFoundPage />
-                    ) : (
-                        <Suspense
-                            fallback={
-                                <div
-                                    className="min-h-screen bg-background"
-                                    aria-label={i18n.t('navigation.loading')}
-                                />
-                            }
-                        >
-                            {route === 'privacy' ? (
-                                <PrivacyPage />
-                            ) : route === 'terms' ? (
-                                <TermsPage />
-                            ) : route === 'awards' ? (
-                                <AwardsPage />
-                            ) : (
-                                <App />
-                            )}
-                        </Suspense>
-                    )}
-                </AppErrorBoundary>
-            </I18nextProvider>
-        </StrictMode>
-    );
+    const root = createRoot(document.getElementById('root')!);
+    // The app takes the landing page's place, so the file it opens never leaves memory.
+    const openInApp = (file: File) => {
+        handOverFile(file);
+        window.history.replaceState(null, '', landingPath(false));
+        window.history.pushState(null, '', APP_PATH);
+        render('app');
+    };
+    // Back and Forward then move between the two pages, which only a reload can swap.
+    let shown = route;
+    window.addEventListener('popstate', () => {
+        const next = selectRoute(window.location.pathname, desktopRuntime);
+        const inApp = (page: typeof route) => page === 'app' || page === 'docs';
+        if (next !== shown && !(inApp(next) && inApp(shown))) window.location.reload();
+    });
+    const render = (page: typeof route) => {
+        shown = page;
+        root.render(
+            <StrictMode>
+                <I18nextProvider i18n={i18n}>
+                    <QuickTips />
+                    <AppErrorBoundary>
+                        {page === 'landing' ? (
+                            <LandingPage onOpenFile={openInApp} />
+                        ) : page === 'not-found' ? (
+                            <NotFoundPage />
+                        ) : (
+                            <Suspense
+                                fallback={
+                                    <div
+                                        className="min-h-screen bg-background"
+                                        aria-label={i18n.t('navigation.loading')}
+                                    />
+                                }
+                            >
+                                {page === 'privacy' ? (
+                                    <PrivacyPage />
+                                ) : page === 'terms' ? (
+                                    <TermsPage />
+                                ) : page === 'awards' ? (
+                                    <AwardsPage />
+                                ) : (
+                                    <App />
+                                )}
+                            </Suspense>
+                        )}
+                    </AppErrorBoundary>
+                </I18nextProvider>
+            </StrictMode>
+        );
+    };
+    render(route);
 });
