@@ -537,6 +537,12 @@
             "unknown": "Unknown"
         },
         "detailsHint": "Color separation, appearance model, confidence factors, optimizer",
+        "aboutCalibration": "How well the hiding distance of your filaments is known.",
+        "aboutCoverage": "How close your filaments can get to the image’s colors.",
+        "aboutCompression": "100% means the height limit cuts nothing.",
+        "aboutAlgorithm": "How the filament order was searched.",
+        "aboutIterations": "How many steps the search took.",
+        "detailsGuide": "More in the Auto-paint guide",
         "turnOn": "Turn on",
         "turnOnEnhanced": "Turn on Enhanced color matching",
         "colorsHintShort": "target · predicted · error",

@@ -533,6 +533,12 @@
             "unknown": "未知"
         },
         "detailsHint": "颜色区分、外观模型、置信度因素、优化器",
+        "aboutCalibration": "对耗材遮盖距离的了解有多准确。",
+        "aboutCoverage": "您的耗材能在多大程度上接近图像颜色。",
+        "aboutCompression": "100%表示高度上限没有削减任何内容。",
+        "aboutAlgorithm": "耗材顺序的搜索方式。",
+        "aboutIterations": "搜索所用的步数。",
+        "detailsGuide": "在自动配色指南中了解更多",
         "turnOn": "开启",
         "turnOnEnhanced": "开启增强颜色匹配",
         "colorsHintShort": "目标 · 预测 · 误差",

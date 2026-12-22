@@ -571,6 +571,12 @@
       "unknown": "Desconhecido"
     },
     "detailsHint": "Separação de cores, modelo de aparência, fatores de confiança, otimizador",
+    "aboutCalibration": "Com que precisão se conhece a distância de ocultação dos seus filamentos.",
+    "aboutCoverage": "Quanto os seus filamentos conseguem aproximar-se das cores da imagem.",
+    "aboutCompression": "100% significa que o limite de altura não corta nada.",
+    "aboutAlgorithm": "Como foi procurada a ordem dos filamentos.",
+    "aboutIterations": "Quantos passos a procura exigiu.",
+    "detailsGuide": "Mais no guia da Pintura automática",
     "turnOn": "Ativar",
     "turnOnEnhanced": "Ativar a correspondência de cores melhorada",
     "colorsHintShort": "alvo · previsto · erro",

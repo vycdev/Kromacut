@@ -571,6 +571,12 @@
       "unknown": "Necunoscut"
     },
     "detailsHint": "Separarea culorilor, model de aspect, factori de încredere, optimizator",
+    "aboutCalibration": "Cât de precis este cunoscută distanța de acoperire a filamentelor tale.",
+    "aboutCoverage": "Cât de aproape pot ajunge filamentele tale de culorile imaginii.",
+    "aboutCompression": "100% înseamnă că limita de înălțime nu taie nimic.",
+    "aboutAlgorithm": "Cum a fost căutată ordinea filamentelor.",
+    "aboutIterations": "Câți pași a necesitat căutarea.",
+    "detailsGuide": "Mai multe în ghidul de colorare automată",
     "turnOn": "Activează",
     "turnOnEnhanced": "Activează Potrivirea îmbunătățită a culorilor",
     "colorsHintShort": "țintă · prezis · eroare",

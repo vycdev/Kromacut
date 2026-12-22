@@ -571,6 +571,12 @@
       "unknown": "Inconnue"
     },
     "detailsHint": "Séparation des couleurs, modèle d’apparence, facteurs de confiance, optimiseur",
+    "aboutCalibration": "Avec quelle précision la distance de masquage de vos filaments est connue.",
+    "aboutCoverage": "À quel point vos filaments peuvent approcher les couleurs de l’image.",
+    "aboutCompression": "100 % signifie que la limite de hauteur ne retire rien.",
+    "aboutAlgorithm": "Comment l’ordre des filaments a été cherché.",
+    "aboutIterations": "Nombre d’étapes de la recherche.",
+    "detailsGuide": "En savoir plus dans le guide de la peinture automatique",
     "turnOn": "Activer",
     "turnOnEnhanced": "Activer la correspondance des couleurs améliorée",
     "colorsHintShort": "cible · prédite · écart",

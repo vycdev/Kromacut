@@ -4,6 +4,7 @@ import React from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import {
     Check,
+    BookOpen,
     ChevronRight,
     CircleHelp,
     Copy,
@@ -48,6 +49,7 @@ import {
 import { InfoTip } from '@/components/ui/info-tip';
 import { SEGMENT_GROUP, segmentClass } from '@/components/ui/segmented';
 import { PREVIEW_PANE_IDS, RESULTS_SEPARATION_ID } from '../lib/previewPane';
+import { openDocsAt } from '../lib/docs/navigation';
 import { scrollToTopWithin } from '../lib/scrollWithin';
 import type { PixelImage } from '../lib/predictedPrint';
 import { ResultComparison } from './ResultComparison';
@@ -143,22 +145,39 @@ const SECTION_IDS = {
 
 const COLOR_LIST_ID = 'autopaint-results-color-list';
 
-/** Percentage stat tile with a slim progress bar. */
-function ConfidenceStat({ label, value }: { label: string; value: number }) {
-    const pct = Math.round(value * 100);
+/** One factor in Details: its name and value, and a sentence that says what it means. */
+function DetailStat({
+    label,
+    value,
+    description,
+    share,
+}: {
+    label: string;
+    value: string;
+    description: string;
+    /** Draws a slim bar for a value between 0 and 1. */
+    share?: number;
+}) {
     return (
-        <div className="rounded-md border border-border/60 bg-background p-2 text-center">
-            <div className="mb-1 text-muted-foreground">{label}</div>
-            <div className="font-semibold tabular-nums text-foreground">{pct}%</div>
-            <div className="mt-1 h-1 overflow-hidden rounded-full bg-muted">
-                <div
-                    className="h-full rounded-full bg-primary"
-                    style={{ width: `${Math.max(4, Math.min(100, pct))}%` }}
-                />
+        <div className="space-y-1.5 rounded-md border border-border/60 bg-background p-2.5">
+            <div className="flex items-baseline justify-between gap-2">
+                <span className="text-muted-foreground">{label}</span>
+                <span className="font-semibold tabular-nums text-foreground">{value}</span>
             </div>
+            {share !== undefined && (
+                <div className="h-1 overflow-hidden rounded-full bg-muted">
+                    <div
+                        className="h-full rounded-full bg-primary"
+                        style={{ width: `${Math.max(4, Math.min(100, Math.round(share * 100)))}%` }}
+                    />
+                </div>
+            )}
+            <p className="text-muted-foreground">{description}</p>
         </div>
     );
 }
+
+const percent = (value: number) => `${Math.round(value * 100)}%`;
 
 function AppearanceModelStat({ result }: { result: AutoPaintResult }) {
     const { t } = useTranslation('printing');
@@ -433,43 +452,34 @@ function OptimizerStats({ result }: { result: AutoPaintResult }) {
                     )}
                 </span>
             </div>
-            <div className="grid grid-cols-3 gap-2">
-                {[
-                    {
-                        label: t('autoPaintTab.algorithm'),
-                        value: t(`autoPaintTab.algorithms.${metadata.algorithm}`, {
-                            defaultValue: metadata.algorithm.replace(/-/g, ' '),
-                        }),
-                        className: 'font-semibold capitalize',
-                    },
-                    {
-                        label: t('autoPaintTab.qualityScore'),
-                        value: partial
+            <div className="grid gap-2 @lg:grid-cols-3">
+                <DetailStat
+                    label={t('autoPaintTab.algorithm')}
+                    value={t(`autoPaintTab.algorithms.${metadata.algorithm}`, {
+                        defaultValue: metadata.algorithm.replace(/-/g, ' '),
+                    })}
+                    description={t('autoPaintResults.aboutAlgorithm')}
+                />
+                <DetailStat
+                    label={t('autoPaintTab.qualityScore')}
+                    value={
+                        partial
                             ? t('autoPaintTab.partialPalette')
                             : Number.isFinite(metadata.score)
                               ? fixed(metadata.score, 2)
-                              : t('autoPaintTab.unavailable'),
-                        title: partial
+                              : t('autoPaintTab.unavailable')
+                    }
+                    description={
+                        partial
                             ? t('autoPaintTab.someSourceColorsHadNoDistinctPrintableMatchInside')
-                            : t('autoPaintTab.lowerIsBetter'),
-                        className: 'font-semibold tabular-nums',
-                    },
-                    {
-                        label: t('autoPaintTab.iterations'),
-                        value: metadata.iterations.toLocaleString(i18n.resolvedLanguage),
-                        className: 'font-semibold tabular-nums',
-                    },
-                ].map((stat) => (
-                    <div
-                        key={stat.label}
-                        className="rounded-md border border-border/60 bg-background p-2 text-center"
-                    >
-                        <div className="mb-1 text-muted-foreground">{stat.label}</div>
-                        <div className={stat.className} title={stat.title}>
-                            {stat.value}
-                        </div>
-                    </div>
-                ))}
+                            : t('autoPaintTab.lowerIsBetter')
+                    }
+                />
+                <DetailStat
+                    label={t('autoPaintTab.iterations')}
+                    value={metadata.iterations.toLocaleString(i18n.resolvedLanguage)}
+                    description={t('autoPaintResults.aboutIterations')}
+                />
             </div>
         </div>
     );
@@ -1613,23 +1623,40 @@ export default function AutoPaintResults({
                                         })}
                                     </span>
                                 </div>
-                                <div className="grid grid-cols-3 gap-2">
-                                    <ConfidenceStat
+                                <div className="grid gap-2 @lg:grid-cols-3">
+                                    <DetailStat
                                         label={t('autoPaintTab.calibration')}
-                                        value={result.confidenceFactors.calibrationQuality}
+                                        value={percent(result.confidenceFactors.calibrationQuality)}
+                                        share={result.confidenceFactors.calibrationQuality}
+                                        description={t('autoPaintResults.aboutCalibration')}
                                     />
-                                    <ConfidenceStat
+                                    <DetailStat
                                         label={t('autoPaintTab.coverage')}
-                                        value={result.confidenceFactors.filamentCoverage}
+                                        value={percent(result.confidenceFactors.filamentCoverage)}
+                                        share={result.confidenceFactors.filamentCoverage}
+                                        description={t('autoPaintResults.aboutCoverage')}
                                     />
-                                    <ConfidenceStat
+                                    <DetailStat
                                         label={t('autoPaintTab.compression')}
-                                        value={result.confidenceFactors.compressionImpact}
+                                        value={percent(result.confidenceFactors.compressionImpact)}
+                                        share={result.confidenceFactors.compressionImpact}
+                                        description={t('autoPaintResults.aboutCompression')}
                                     />
                                 </div>
                             </div>
                             <AppearanceModelStat result={result} />
                             <OptimizerStats result={result} />
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    openDocsAt('auto-paint', 'transition-zones-and-confidence')
+                                }
+                                data-testid="autopaint-results-guide"
+                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                                <BookOpen className="h-3.5 w-3.5" aria-hidden />
+                                {t('autoPaintResults.detailsGuide')}
+                            </button>
                         </div>
                     </FoldSection>
                 </div>
