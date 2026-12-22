@@ -178,7 +178,10 @@ export const ImageResizePanel: React.FC<Props> = ({
                             <Label htmlFor="image-resize-percent-slider" className="font-medium">
                                 {t('imageResizePanel.scale')}
                             </Label>
-                            <InfoTip label={t('imageResizePanel.method')}>
+                            <InfoTip
+                                label={t('imageResizePanel.method')}
+                                guide="loading-images#resize-image"
+                            >
                                 {RESIZE_MODES.map((option) => (
                                     <p key={option} className="[&+p]:mt-1.5">
                                         <span className="font-semibold text-foreground">

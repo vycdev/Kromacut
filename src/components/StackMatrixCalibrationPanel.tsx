@@ -240,7 +240,10 @@ function LabelWithTip({ htmlFor, label, tip }: { htmlFor: string; label: string;
             </Label>
             {tip && (
                 <span className="-ml-5 inline-flex align-top">
-                    <InfoTip label={t('printing:autoPaintTab.aboutSetting', { setting: label })}>
+                    <InfoTip
+                        label={t('printing:autoPaintTab.aboutSetting', { setting: label })}
+                        guide="calibration-workflows#plan-the-board"
+                    >
                         {tip}
                     </InfoTip>
                 </span>
@@ -1940,6 +1943,7 @@ export default function StackMatrixCalibrationPanel({
                         label={t('printing:autoPaintTab.aboutSetting', {
                             setting: t('matrix.newStackMatrix'),
                         })}
+                        guide="calibration-workflows#stack-matrix-photograph-known-recipes"
                     >
                         {t('matrix.samplesColorRecipesUpToAThicknessCap')}
                     </InfoTip>

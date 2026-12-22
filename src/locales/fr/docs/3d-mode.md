@@ -117,7 +117,7 @@ Le maillage lissé fonctionne aussi avec la [Peinture à plat](flat-paint). Les 
 
 La peinture automatique accepte les couleurs réelles de filament et leur **Distance de masquage (HD)**, prédit les mélanges et associe les couleurs de l’image à des hauteurs imprimables. Consultez [Commandes de peinture automatique](auto-paint) pour toutes les commandes de filaments, correspondance, détail et confiance.
 
-La carte regroupe ses réglages sous **Filaments**, **Taille**, **Correspondance des couleurs**, **Méthode d’impression** et **Optimiseur**. **Couche de base** et **Matière cachée** sont regroupées au-dessus de **Optimiseur**. Survolez ou touchez le ⓘ à côté d’un réglage pour afficher une courte explication.
+La carte regroupe ses réglages sous **Filaments**, **Taille**, **Correspondance des couleurs**, **Méthode d’impression** et **Optimiseur**. **Couche de base** et **Matière cachée** sont regroupées au-dessus de **Optimiseur**. Survolez ou touchez le ⓘ à côté d’un réglage pour afficher une courte explication. **En savoir plus** y ouvre la section correspondante du guide.
 
 ## Étalonner la distance de masquage des filaments
 

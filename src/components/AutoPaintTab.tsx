@@ -112,6 +112,7 @@ function SwitchRow({
     testId,
     label,
     tip,
+    guide,
     aboutLabel,
     checked,
     onCheckedChange,
@@ -120,6 +121,7 @@ function SwitchRow({
     testId: string;
     label: string;
     tip?: string;
+    guide?: string;
     aboutLabel?: string;
     checked: boolean;
     onCheckedChange: (checked: boolean) => void;
@@ -131,7 +133,9 @@ function SwitchRow({
                     <Label htmlFor={id} className={LABEL}>
                         {label}
                     </Label>
-                    <InfoTip label={aboutLabel ?? label}>{tip}</InfoTip>
+                    <InfoTip label={aboutLabel ?? label} guide={guide}>
+                        {tip}
+                    </InfoTip>
                 </span>
             ) : (
                 <Label htmlFor={id} className={LABEL}>
@@ -152,6 +156,7 @@ function SelectRow({
     id,
     label,
     tip,
+    guide,
     aboutLabel,
     value,
     selectedLabel,
@@ -163,6 +168,7 @@ function SelectRow({
     id: string;
     label: string;
     tip?: string;
+    guide?: string;
     aboutLabel?: string;
     value: string;
     selectedLabel?: string;
@@ -176,7 +182,9 @@ function SelectRow({
             <Label htmlFor={id} className={LABEL}>
                 {label}
             </Label>
-            <InfoTip label={aboutLabel ?? label}>{tip}</InfoTip>
+            <InfoTip label={aboutLabel ?? label} guide={guide}>
+                {tip}
+            </InfoTip>
         </span>
     ) : (
         <Label
@@ -258,6 +266,7 @@ function ProfileFilamentSelectRow({
     testId,
     label,
     tip,
+    guide,
     defaultLabel,
     filaments,
     filamentId,
@@ -267,6 +276,7 @@ function ProfileFilamentSelectRow({
     testId: string;
     label: string;
     tip: string;
+    guide: string;
     defaultLabel: string;
     filaments: readonly Filament[];
     filamentId: string | null;
@@ -283,7 +293,9 @@ function ProfileFilamentSelectRow({
                 <Label htmlFor={id} className={LABEL}>
                     {label}
                 </Label>
-                <InfoTip label={t('autoPaintTab.aboutSetting', { setting: label })}>{tip}</InfoTip>
+                <InfoTip label={t('autoPaintTab.aboutSetting', { setting: label })} guide={guide}>
+                    {tip}
+                </InfoTip>
             </span>
             <Select
                 value={value}
@@ -349,6 +361,7 @@ function BaseSection({
                 testId="autopaint-base-select"
                 label={t('autoPaintTab.baseLayer')}
                 tip={t('autoPaintTab.baseLayerTip')}
+                guide="auto-paint#base-layer"
                 defaultLabel={t('autoPaintTab.baseNone')}
                 filaments={filaments}
                 filamentId={baseFilamentId}
@@ -380,6 +393,7 @@ function FillerSection({
                 testId="autopaint-filler-select"
                 label={t('autoPaintTab.hiddenMaterial')}
                 tip={t('autoPaintTab.hiddenMaterialTip')}
+                guide="auto-paint#filler-for-hidden-material"
                 defaultLabel={t('autoPaintTab.fillerAuto')}
                 filaments={filaments}
                 filamentId={fillerFilamentId}
@@ -1028,6 +1042,7 @@ export default function AutoPaintTab({
                                     tip={t(
                                         'autoPaintTab.onlyReplacesColorsUsedExclusivelyInTinyEnclosedSpecks'
                                     )}
+                                    guide="auto-paint#printable-detail"
                                     checked={omitAtRiskPixels}
                                     onCheckedChange={setOmitAtRiskPixels}
                                 />
@@ -1042,6 +1057,7 @@ export default function AutoPaintTab({
                                     label={t('autoPaintTab.enhancedColorMatching')}
                                     aboutLabel={about(t('autoPaintTab.enhancedColorMatching'))}
                                     tip={t('autoPaintTab.enhancedColorMatchingTip')}
+                                    guide="auto-paint#enhanced-color-matching"
                                     checked={enhancedColorMatch}
                                     onCheckedChange={setEnhancedColorMatch}
                                 />
@@ -1084,6 +1100,7 @@ export default function AutoPaintTab({
                                                             label={about(
                                                                 t('autoPaintTab.uniqueMatchLimitE')
                                                             )}
+                                                            guide="auto-paint#preserve-color-separation"
                                                         >
                                                             {t('autoPaintTab.separationLimitTip')}
                                                         </InfoTip>
@@ -1138,6 +1155,7 @@ export default function AutoPaintTab({
                                                         )
                                                     )}
                                                     tip={t('autoPaintTab.requireEveryColorTip')}
+                                                    guide="auto-paint#preserve-color-separation"
                                                     checked={failOnSeparationError}
                                                     onCheckedChange={setFailOnSeparationError}
                                                 />
@@ -1169,6 +1187,7 @@ export default function AutoPaintTab({
                                     label={t('autoPaintTab.flatPaint')}
                                     aboutLabel={about(t('autoPaintTab.flatPaint'))}
                                     tip={t('autoPaintTab.flatPaintTip')}
+                                    guide="flat-paint"
                                     checked={flatPaint}
                                     onCheckedChange={handleFlatPaintToggle}
                                 />
@@ -1191,6 +1210,7 @@ export default function AutoPaintTab({
                                     label={t('autoPaintTab.regionStacks')}
                                     aboutLabel={about(t('autoPaintTab.regionStacks'))}
                                     tip={t('autoPaintTab.regionStacksTip')}
+                                    guide="auto-paint#per-region-stacks"
                                     checked={regionStacks}
                                     onCheckedChange={handleRegionStacksToggle}
                                 />
@@ -1254,6 +1274,7 @@ export default function AutoPaintTab({
                                     label={t('multiHead.mode')}
                                     aboutLabel={about(t('multiHead.mode'))}
                                     tip={t('multiHead.tip', { heads: multiHeadCount })}
+                                    guide="multi-head-printing"
                                     checked={multiHeadMode}
                                     onCheckedChange={handleMultiHeadToggle}
                                 />
@@ -1295,6 +1316,7 @@ export default function AutoPaintTab({
                                             label={t('multiHead.searchDepth')}
                                             aboutLabel={about(t('multiHead.searchDepth'))}
                                             tip={t('multiHead.searchHelp')}
+                                            guide="multi-head-printing#choosing-filaments-per-window"
                                             value={multiHeadSearchDepth}
                                             onValueChange={(v) =>
                                                 setMultiHeadSearchDepth(
@@ -1312,6 +1334,7 @@ export default function AutoPaintTab({
                                             label={t('multiHead.colorGrouping')}
                                             aboutLabel={about(t('multiHead.colorGrouping'))}
                                             tip={t('multiHead.colorGroupingHelp')}
+                                            guide="multi-head-printing#color-grouping"
                                             value={multiHeadColorMode}
                                             selectedLabel={
                                                 multiHeadColorMode === 'color'
