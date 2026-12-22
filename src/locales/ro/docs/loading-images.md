@@ -23,7 +23,7 @@ Kromacut pornește fără imagine, iar instrumentele pentru imagine apar după c
 | ------------------- | ----------------------------------------------------------------------------------------- |
 | Rotița mouse-ului | Mărește în jurul indicatorului. Schimbă doar vederea, nu rezoluția imaginii sau dimensiunea imprimării. Butoanele din colț schimbă și ele zoomul, iar **Încadrează imaginea** arată din nou toată imaginea. Pe ecrane tactile, apropie sau depărtează două degete. |
 | Tragere cu butonul stâng | Deplasează vederea când nu este activ niciun instrument de retușare. |
-| Tragere cu butonul mijlociu | Deplasează vederea chiar și când este activ un instrument de retușare. |
+| Tragere cu butonul mijlociu sau cu **Spațiu** apăsat | Deplasează vederea chiar și când este activ un instrument. |
 | Comută tabla de șah | Afișează un model în spatele pixelilor transparenți. Modelul nu face parte din imagine sau imprimare. Se activează singur la imaginile cu părți transparente. |
 | Indicatorul dimensiunii imaginii | Afișează dimensiunile în pixeli și dimensiunea de imprimare a zonei vizibile la **Dimensiunea pixelului** curentă. |
 | Original | Ține apăsat pentru a vedea imaginea deschisă în locul editărilor tale. Apare după prima editare și nu schimbă nimic. |

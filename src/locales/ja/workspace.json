@@ -690,6 +690,8 @@
         "paste": "画像を貼り付け",
         "fit": "画面に合わせる",
         "pickColor": "色を取得",
-        "toolSize": "ツールのサイズ"
+        "toolSize": "ツールのサイズ",
+        "moveImage": "押している間、画像を移動",
+        "spaceKey": "スペース"
     }
 }

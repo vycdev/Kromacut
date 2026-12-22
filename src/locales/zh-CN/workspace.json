@@ -690,6 +690,8 @@
         "paste": "粘贴图像",
         "fit": "适合视图",
         "pickColor": "拾取颜色",
-        "toolSize": "工具大小"
+        "toolSize": "工具大小",
+        "moveImage": "按住移动图像",
+        "spaceKey": "空格"
     }
 }

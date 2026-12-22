@@ -696,6 +696,8 @@
     "paste": "Bild einfügen",
     "fit": "Bild einpassen",
     "pickColor": "Farbe aufnehmen",
-    "toolSize": "Werkzeuggröße"
+    "toolSize": "Werkzeuggröße",
+    "moveImage": "Halten, um das Bild zu verschieben",
+    "spaceKey": "Leertaste"
   }
 }

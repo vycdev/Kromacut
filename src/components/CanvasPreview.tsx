@@ -58,6 +58,7 @@ import {
     type CropShape,
 } from '../lib/cropBox';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { usePanKey } from '../hooks/usePanKey';
 import { formatFixed } from '../lib/numberFormat';
 import { opaqueBounds } from '../lib/modelBuild';
 import { nextAnimationFrame } from '@/lib/yield';
@@ -820,8 +821,12 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             !comparing &&
             imageLoaded &&
             hasCurrentImagePixels();
+        const panKey = usePanKey(
+            previewContainerRef,
+            imageLoaded && (!!touchUpTool || !!swatchPick || !!isCropMode)
+        );
         const showBrushOutline =
-            touchUpActive && (touchUpTool === 'brush' || touchUpTool === 'eraser');
+            touchUpActive && !panKey && (touchUpTool === 'brush' || touchUpTool === 'eraser');
         const brushOutlineRef = useRef<HTMLDivElement | null>(null);
         const onTouchUpExitRef = useRef(onTouchUpExit);
         onTouchUpExitRef.current = onTouchUpExit;
@@ -1178,7 +1183,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             return color;
         };
         const onSwatchPickPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-            if (!swatchPickActive || e.button !== 0) return;
+            if (!swatchPickActive || panKey || e.button !== 0) return;
             const color = readPixelAt(e.clientX, e.clientY);
             if (!color) return;
             e.preventDefault();
@@ -1480,7 +1485,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
 
         const onTouchUpPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
             const tool = touchUpTool;
-            if (!tool || !touchUpActive || e.button !== 0) return;
+            if (!tool || !touchUpActive || panKey || e.button !== 0) return;
             const original = originalCanvasRef.current;
             const octx = original?.getContext('2d');
             if (!original || !octx) return;
@@ -1606,10 +1611,11 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         const startPan = (e: React.MouseEvent) => {
             // prevent browser's native drag behavior when dragging quickly
             e.preventDefault();
-            if (e.button === 0 && (touchUpActive || swatchPickActive)) {
+            if (e.button === 0 && !panKey && (touchUpActive || swatchPickActive)) {
                 return;
             }
-            // Middle-drag always pans, so the view stays movable with a tool active.
+            // Middle-drag, or a drag with Space held, always pans, so the view stays movable
+            // with a tool active.
             if (e.button !== 0 && e.button !== 1) return;
             panningRef.current = true;
             panStartXRef.current = e.clientX;
@@ -1643,7 +1649,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         const onCropPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
             const start = selectionRef.current;
             const image = originalCanvasRef.current ?? committedCanvasRef.current;
-            if (e.button !== 0 || !start || !image) return;
+            if (e.button !== 0 || panKey || !start || !image) return;
             e.preventDefault();
             const box = e.currentTarget;
             const { pointerId, clientX, clientY } = e;
@@ -1974,7 +1980,11 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         return (
             <div
                 ref={previewContainerRef}
-                className="@container w-full h-full relative overflow-hidden bg-canvas"
+                className={cn(
+                    '@container w-full h-full relative overflow-hidden bg-canvas',
+                    panKey &&
+                        'cursor-grab active:cursor-grabbing [&_.crop-overlay_*]:cursor-[inherit]!'
+                )}
                 data-testid="canvas-preview"
                 data-swatch-pick={swatchPickActive ? 'on' : undefined}
                 onPointerDown={(e) => {
@@ -2006,11 +2016,15 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                         : null),
                     ...(touchUpActive
                         ? {
-                              cursor: touchUpTool === 'text' ? 'text' : 'crosshair',
+                              cursor: panKey
+                                  ? undefined
+                                  : touchUpTool === 'text'
+                                    ? 'text'
+                                    : 'crosshair',
                               touchAction: 'none',
                           }
                         : swatchPickActive
-                          ? { cursor: 'crosshair', touchAction: 'none' }
+                          ? { cursor: panKey ? undefined : 'crosshair', touchAction: 'none' }
                           : null),
                 }}
             >
@@ -2211,8 +2225,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     <div
                         className="crop-overlay"
                         onMouseDown={(e) => {
-                            // The middle button still moves the view.
-                            if (e.button === 1) return;
+                            // The middle button and Space still move the view.
+                            if (e.button === 1 || panKey) return;
                             e.preventDefault();
                             e.stopPropagation();
                         }}

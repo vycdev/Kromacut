@@ -23,7 +23,7 @@ Kromacut startet ohne Bild; die Bildwerkzeuge erscheinen, sobald eines geladen i
 | ------------------- | ----------------------------------------------------------------------------------------- |
 | Mausrad | Zoomt um den Mauszeiger. Das verändert nur die Ansicht, nicht die Bildauflösung oder Druckgröße. Die Schaltflächen in der Ecke zoomen ebenfalls, und **Bild einpassen** zeigt wieder das ganze Bild. Auf Touchscreens zoomst du mit zwei Fingern. |
 | Ziehen mit linker Maustaste | Verschiebt den Ausschnitt, wenn kein Retuschierwerkzeug aktiv ist. |
-| Ziehen mit mittlerer Maustaste | Verschiebt den Ausschnitt auch bei aktivem Retuschierwerkzeug. |
+| Ziehen mit mittlerer Maustaste oder mit gehaltener **Leertaste** | Verschiebt den Ausschnitt auch bei aktivem Werkzeug. |
 | Schachbrett umschalten | Zeigt ein Muster hinter transparenten Pixeln. Es gehört nicht zum Bild oder Druck. Bei Bildern mit transparenten Bereichen ist es von selbst eingeschaltet. |
 | Bildgrößenanzeige | Zeigt die Pixelabmessungen und die Druckgröße des sichtbaren Bereichs bei der aktuellen **Pixelgröße**. |
 | Original | Gedrückt halten, um statt deiner Bearbeitungen das geöffnete Bild zu sehen. Erscheint nach der ersten Bearbeitung und verändert nichts. |

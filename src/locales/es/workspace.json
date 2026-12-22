@@ -706,6 +706,8 @@
     "paste": "Pegar imagen",
     "fit": "Ajustar a la vista",
     "pickColor": "Tomar un color",
-    "toolSize": "Tamaño de la herramienta"
+    "toolSize": "Tamaño de la herramienta",
+    "moveImage": "Mantener para mover la imagen",
+    "spaceKey": "Espacio"
   }
 }
