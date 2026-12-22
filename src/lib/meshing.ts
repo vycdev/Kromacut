@@ -97,7 +97,15 @@ function progressInUnitSpan(index: number, count: number, start: number, span: n
     return Math.max(0, Math.min(1, start + Math.max(0, span) * fraction));
 }
 
-function repairBinaryCornerContacts(activePixels: PixelMask, width: number, height: number) {
+/**
+ * Fill a pixel wherever two regions of a layer touch only at a corner, which would not be
+ * manifold. Returns the mask itself when nothing needs filling.
+ */
+export function repairBinaryCornerContacts(
+    activePixels: PixelMask,
+    width: number,
+    height: number
+): PixelMask {
     let repaired: Uint8Array | null = null;
     const get = (index: number) => ((repaired ? repaired[index] : activePixels[index]) ? 1 : 0);
     const set = (index: number) => {
