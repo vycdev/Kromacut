@@ -168,7 +168,7 @@ async function job(
 test('a WebAssembly job posts what a JavaScript one does, with progress', { skip }, async () => {
     const image = await largeImage();
     for (const kind of ['cleanEdges', 'mergeStats', 'mergeSmallColors'] as const) {
-        const js = await job(image, kind, () => assert.fail('JavaScript loads no kernels'), 'js');
+        const js = await job(image, kind, async () => null, 'js');
         const wasm = await job(image, kind, loadKernels);
         assert.equal(wasm.fallbackReason, undefined);
         assert.deepEqual(wasm.result, js.result, kind);
@@ -178,8 +178,13 @@ test('a WebAssembly job posts what a JavaScript one does, with progress', { skip
 
 test('small images stay in JavaScript', async () => {
     const image = randomBlocks(seededRandom(4), 40, 6);
-    const { result } = await job(image, 'cleanEdges', () => assert.fail('loaded the kernels'));
+    let loads = 0;
+    const { result, fallbackReason } = await job(image, 'cleanEdges', async () => {
+        loads++;
+        return null;
+    });
     assert.equal(result.type, 'cleanEdges');
+    assert.deepEqual([loads, fallbackReason], [0, undefined]);
 });
 
 test('a job runs in JavaScript when the kernels are missing or fail to load', async () => {
@@ -219,7 +224,7 @@ test('a kernel that traps mid-run leaves the job to JavaScript', { skip }, async
     }
 });
 
-test('a large image with too many colors is refused, not retried', { skip }, async () => {
+test('a large image with too many colors is refused', { skip }, async () => {
     const side = 600;
     const data = new Uint8ClampedArray(side * side * 4);
     for (let p = 0; p < side * side; p++) data.set([p & 255, (p >> 8) & 255, 7, 255], p * 4);

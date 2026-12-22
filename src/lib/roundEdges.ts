@@ -30,7 +30,7 @@
  * pixel count. Pure and deterministic: no randomness, and every tie resolves by scan order.
  */
 
-import { squaredDistance } from './distanceTransform.ts';
+import { buildDistanceEnvelope, squaredDistance } from './distanceTransform.ts';
 import { STORAGE_KEYS } from './storageKeys.ts';
 import { readStorage, writeJsonStorage } from './storedPreference.ts';
 
@@ -81,9 +81,11 @@ const smallArea = (r: number) => Math.max(SPECK_SIZE + 1, Math.min((r * r) / 4, 
 
 /**
  * Finds the nearest site of a pixel by exact Euclidean distance; sites are the pixels where
- * `site[p]` is 1. Ties go to the leftmost site, then to the one above. The columns are prepared
- * once and each lookup then searches the columns around the pixel, which suits a few pixels that
- * are close to a site. A lookup without any site returns -1.
+ * `site[p]` is 1. Ties go to the leftmost site, then to the one above. A lookup without any site
+ * returns -1. The columns are prepared once, and each lookup searches the columns around the
+ * pixel, which is quick while a site is close. Once the lookups of one row have searched as many
+ * columns as it has, the whole row is solved at once, so a row looked up from end to end never
+ * costs more than a few passes over it, however far its sites are.
  */
 export function nearestSites(site: Uint8Array, w: number): (p: number) => number {
     const n = site.length;
@@ -95,24 +97,55 @@ export function nearestSites(site: Uint8Array, w: number): (p: number) => number
         const own = inColumn[p];
         if (below > p && (own < 0 || below - p < p - own)) inColumn[p] = below;
     }
+    // The row being looked up, the columns searched for it, and its answers once it is solved.
+    let row = -1;
+    let searched = 0;
+    let solved = false;
+    const answers = new Int32Array(w);
+    const squares = new Float64Array(w);
+    const locations = new Int32Array(w);
+    const intersections = new Float64Array(w + 1);
+    const solveRow = () => {
+        for (let c = 0; c < w; c++) {
+            const s = inColumn[row + c];
+            squares[c] = s < 0 ? Infinity : ((s - row - c) / w) ** 2;
+        }
+        solved = true;
+        if (!buildDistanceEnvelope(squares, locations, intersections, w)) {
+            answers.fill(-1);
+            return;
+        }
+        for (let c = 0, j = 0; c < w; c++) {
+            while (intersections[j + 1] < c) j++;
+            answers[c] = inColumn[row + locations[j]];
+        }
+    };
     return (p) => {
         const x = p % w;
-        const row = p - x;
-        let best = -1;
-        let bestD2 = Infinity;
-        for (let dx = 0; dx < w && dx * dx <= bestD2; dx++) {
-            for (const c of dx ? [x - dx, x + dx] : [x]) {
-                if (c < 0 || c >= w) continue;
-                const s = inColumn[row + c];
-                if (s < 0) continue;
-                const dy = (s - (row + c)) / w;
-                const d2 = dx * dx + dy * dy;
-                if (d2 > bestD2 || (d2 === bestD2 && c > best % w)) continue;
-                best = s;
-                bestD2 = d2;
-            }
+        if (p - x !== row) {
+            row = p - x;
+            searched = 0;
+            solved = false;
         }
-        return best;
+        let best = -1;
+        let bestColumn = -1;
+        let bestD2 = Infinity;
+        const consider = (c: number, dx: number) => {
+            const s = inColumn[row + c];
+            if (s < 0) return;
+            const dy = (s - row - c) / w;
+            const d2 = dx * dx + dy * dy;
+            if (d2 > bestD2 || (d2 === bestD2 && c > bestColumn)) return;
+            best = s;
+            bestColumn = c;
+            bestD2 = d2;
+        };
+        for (let dx = 0; !solved && dx < w && dx * dx <= bestD2; dx++) {
+            if (x >= dx) consider(x - dx, dx);
+            if (dx > 0 && x + dx < w) consider(x + dx, dx);
+            if (++searched > w) solveRow();
+        }
+        return solved ? answers[x] : best;
     };
 }
 
@@ -133,7 +166,8 @@ function coverDisks(
     h: number,
     keep: Uint8Array
 ) {
-    // At most one center per row and radius starts a span at a given pixel, so 16 bits hold it.
+    // A center can start or end a span at a given pixel only from up to 64 rows away and with one
+    // of 65 half spans, so each count stays below 129 × 65 and fits 16 bits.
     const steps = new Int16Array(w * h);
     // Half the span of each row of the disk, from its middle row out, by D².
     const spans: (number[] | undefined)[] = [];

@@ -117,6 +117,16 @@ const images: { name: string; build: () => Uint8ClampedArray | Promise<Uint8Clam
     { name: 'checkerboard', build: () => paint((x, y) => ((x + y) % 2 ? RED : CLEAR)) },
     { name: 'noise, 256 greys', build: () => paint(() => grey(Math.floor(random() * 256))) },
     { name: 'noise, half clear', build: () => paint(() => (random() < 0.5 ? RED : CLEAR)) },
+    {
+        // Tiny hollow shapes: Round edges fills pixels here that have no shape color nearby.
+        name: 'rings',
+        build: () =>
+            paint((x, y) => {
+                const [u, v] = [x % 9, y % 23];
+                const ring = v < 6 && u < 3 && (u === 1) === (v === 0 || v === 5);
+                return ring ? RED : CLEAR;
+            }),
+    },
     { name: 'stripes', build: () => paint((x) => (x % 14 < 7 ? RED : CLEAR)) },
     {
         // Blocks of every color with a noisy pixel between them: many different cross-sections.

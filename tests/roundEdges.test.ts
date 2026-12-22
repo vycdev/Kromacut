@@ -87,6 +87,25 @@ test('distances and nearest sites match brute force', () => {
     }
 });
 
+test('nearest sites stay exact on rows whose sites are far away or missing', () => {
+    // Looked up from end to end, each row searches enough columns to be solved at once.
+    const w = 90;
+    const h = 7;
+    for (const sites of [[], [4], [3 * w + 89], [2, 6 * w + 2, 80, 5 * w + 41]]) {
+        const site = new Uint8Array(w * h);
+        for (const s of sites) site[s] = 1;
+        const nearest = nearestSites(site, w);
+        // Leftmost first, then from the top, as ties go.
+        sites.sort((a, b) => (a % w) - (b % w) || a - b);
+        for (let p = 0; p < w * h; p++) {
+            const d2 = (s: number) =>
+                ((s % w) - (p % w)) ** 2 + (Math.floor(s / w) - Math.floor(p / w)) ** 2;
+            const best = Math.min(...sites.map(d2));
+            assert.equal(nearest(p), sites.find((s) => d2(s) === best) ?? -1, `pixel ${p}`);
+        }
+    }
+});
+
 test('random shapes round to the pinned result, with any settings', () => {
     // Taken from the first version of the tool, before its passes were made faster.
     const random = seededRandom(68);
