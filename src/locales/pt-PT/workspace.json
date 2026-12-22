@@ -348,6 +348,8 @@
     "previewColors": "Cores da pré-visualização",
     "previewColorsTitle": "Cores da pré-visualização: {{colors}}",
     "savePicture": "Guardar uma imagem",
+    "saveVideo": "Guardar um vídeo",
+    "savePictureOrVideo": "Guardar uma imagem ou um vídeo",
     "cancel": "Cancelar",
     "apply": "Aplicar",
     "cropShape": "Forma do recorte",

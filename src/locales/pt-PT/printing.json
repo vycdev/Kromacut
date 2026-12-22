@@ -297,6 +297,7 @@
     "fitView": "Ajustar o modelo à vista",
     "playLayers": "Reproduzir camadas",
     "pauseLayers": "Pausar",
+    "recordingVideo": "A gravar vídeo…",
     "layerOf": "Camada {{layer}} de {{total}}",
     "layerRange": "Camadas {{from}}–{{to}} de {{total}}",
     "imageInset": "Imagem 2D",

@@ -352,6 +352,8 @@
     "previewColors": "Кольори перегляду",
     "previewColorsTitle": "Кольори перегляду: {{colors}}",
     "savePicture": "Зберегти зображення",
+    "saveVideo": "Зберегти відео",
+    "savePictureOrVideo": "Зберегти зображення або відео",
     "cancel": "Скасувати",
     "apply": "Застосувати",
     "cropShape": "Форма обрізання",

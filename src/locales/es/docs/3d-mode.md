@@ -167,6 +167,7 @@ La cámara permanece justo fuera del modelo en ambas proyecciones. El zoom ortog
 | **Cambiar cámara** | Perspectiva con profundidad u ortográfica sin acortamiento. | Solo vista. El ángulo de vista y la ampliación se conservan al cambiar de modo. |
 | **Deshacer / Rehacer** | Recorrer historial compartido de imagen. | No deshace campos 3D ni filamentos. Regenera tras cambiar la imagen. |
 | **Guardar una imagen** | Descargar la vista 3D como PNG, sin los controles. | Ninguno. |
+| **Guardar un vídeo** | Grabar cómo crece la impresión capa a capa. Si giras el modelo mientras tanto, también gira en el vídeo. No aparece si el navegador no puede grabar. | Ninguno. |
 | **Descargar** | Exportar STL o 3MF generado. | Usa el último modelo, no ajustes laterales sin aplicar. |
 
 Se recuerdan el modo de vista y la elección simulada/física. **Colores de vista previa** solo aparece para un modelo generado de pintura automática.

@@ -273,6 +273,7 @@
         "fitView": "मॉडल को दृश्य में फ़िट करें",
         "playLayers": "परतें चलाएँ",
         "pauseLayers": "रोकें",
+        "recordingVideo": "वीडियो रिकॉर्ड हो रहा है…",
         "layerOf": "{{total}} में से परत {{layer}}",
         "layerRange": "{{total}} में से परतें {{from}}–{{to}}",
         "imageInset": "2D छवि",

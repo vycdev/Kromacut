@@ -344,6 +344,8 @@
         "previewColors": "预览颜色",
         "previewColorsTitle": "预览颜色：{{colors}}",
         "savePicture": "保存图片",
+        "saveVideo": "保存视频",
+        "savePictureOrVideo": "保存图片或视频",
         "cancel": "取消",
         "apply": "应用",
         "cropShape": "裁剪形状",

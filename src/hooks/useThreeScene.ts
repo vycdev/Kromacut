@@ -64,6 +64,17 @@ export function useThreeScene(
     }, []);
     /** Fits the model again, in the view chosen last. */
     const fitView = useCallback(() => showView(chosenViewRef.current), [showView]);
+    /** Draws the 3D view as it is on screen into a video frame, fitted when the pane changed. */
+    const drawView = useCallback((context: CanvasRenderingContext2D) => {
+        const view = rendererRef.current?.domElement;
+        if (!view) return;
+        const { width, height } = context.canvas;
+        const scale = Math.min(width / view.width, height / view.height);
+        const [w, h] = [view.width * scale, view.height * scale];
+        requestRenderRef.current?.();
+        context.clearRect(0, 0, width, height);
+        context.drawImage(view, (width - w) / 2, (height - h) / 2, w, h);
+    }, []);
     /** The 3D view as it is on screen, without the controls over it. */
     const capturePicture = useCallback((): HTMLCanvasElement | null => {
         const renderer = rendererRef.current;
@@ -376,6 +387,7 @@ export function useThreeScene(
         cameraView,
         showView,
         capturePicture,
+        drawView,
         cameraBoundsRef,
         onViewChangeRef,
         sceneReady,

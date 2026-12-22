@@ -344,6 +344,8 @@
         "previewColors": "Preview colors",
         "previewColorsTitle": "Preview colors: {{colors}}",
         "savePicture": "Save a picture",
+        "saveVideo": "Save a video",
+        "savePictureOrVideo": "Save a picture or video",
         "cancel": "Cancel",
         "apply": "Apply",
         "cropShape": "Crop shape",

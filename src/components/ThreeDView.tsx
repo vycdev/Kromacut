@@ -48,6 +48,7 @@ import {
 } from '../lib/modelExport';
 import type { ModelMeshPart } from '../types/modelMesh';
 import { useMeshBuildWorker } from '../hooks/useMeshBuildWorker';
+import { recordableVideoType, recordCanvas, videoSize } from '../lib/canvasRecording';
 import { clampProgress } from '../lib/progress';
 import {
     applyPreviewRenderMode,
@@ -81,6 +82,7 @@ import {
     Minimize2,
     Pause,
     Play,
+    X,
 } from 'lucide-react';
 import { useEscapeKey } from '../hooks/canvasTools';
 import { cn } from '../lib/utils';
@@ -98,6 +100,13 @@ import { segmentClass } from '@/components/ui/segmented';
 export interface ThreeDViewHandle {
     /** The model as it is on screen, without the controls; null when nothing can be drawn. */
     capturePicture: () => HTMLCanvasElement | null;
+    /** Records the print building up layer by layer; null when that was canceled. */
+    recordVideo: () => Promise<RecordedVideo | null>;
+}
+
+export interface RecordedVideo {
+    blob: Blob;
+    extension: string;
 }
 
 interface ThreeDViewProps {
@@ -172,6 +181,8 @@ const LAYER_PREVIEW_THUMB_SIZE_PX = 16;
 /** Play runs about this long, whatever the layer count, within the step limits. */
 const LAYER_PLAY_MS = 5000;
 const LAYER_PLAY_STEP_MS = { min: 40, max: 350 };
+/** How long a video shows the finished print. */
+const VIDEO_END_MS = 1200;
 
 function heightToPercent(height: number, maxHeight: number) {
     if (maxHeight <= 0) return 0;
@@ -540,13 +551,12 @@ export default function ThreeDView({
         cameraView,
         showView,
         capturePicture,
+        drawView,
         cameraBoundsRef,
         onViewChangeRef,
         sceneReady,
         previewFailure,
     } = useThreeScene(mountRef, setIsBuilding, discardModel, active);
-
-    useImperativeHandle(handleRef, () => ({ capturePicture }), [capturePicture]);
 
     const fullScreenButtonRef = useRef<HTMLButtonElement>(null);
     const leaveFullScreen = useCallback(() => {
@@ -742,18 +752,18 @@ export default function ThreeDView({
     const [playingLayers, setPlayingLayers] = useState(false);
     const canPlayLayers = active && modelReady && layerCount > 0;
     if (playingLayers && !canPlayLayers) setPlayingLayers(false);
+    const layerStepMs = Math.max(
+        LAYER_PLAY_STEP_MS.min,
+        Math.min(LAYER_PLAY_STEP_MS.max, LAYER_PLAY_MS / layerCount)
+    );
     useEffect(() => {
         if (!playingLayers) return;
-        const step = Math.max(
-            LAYER_PLAY_STEP_MS.min,
-            Math.min(LAYER_PLAY_STEP_MS.max, LAYER_PLAY_MS / layerCount)
-        );
         const timer = window.setTimeout(() => {
             if (topLayer >= layerCount) setPlayingLayers(false);
             else setPreviewHeight(flatPreviewHeights[topLayer + 1]);
-        }, step);
+        }, layerStepMs);
         return () => window.clearTimeout(timer);
-    }, [playingLayers, topLayer, layerCount, flatPreviewHeights]);
+    }, [playingLayers, topLayer, layerCount, layerStepMs, flatPreviewHeights]);
     const toggleLayerPlayback = () => {
         // At the top, start over from the lowest layer shown.
         if (!playingLayers && topLayer >= layerCount) {
@@ -761,6 +771,58 @@ export default function ThreeDView({
         }
         setPlayingLayers(!playingLayers);
     };
+
+    /** Percent of the video recorded so far, or null when none is being recorded. */
+    const [recorded, setRecorded] = useState<number | null>(null);
+    const recordingRef = useRef<AbortController | null>(null);
+    useEffect(() => {
+        // Another build, 2D or the results take the model away, and with it the recording.
+        if (!canPlayLayers) recordingRef.current?.abort();
+    }, [canPlayLayers]);
+    useEffect(() => () => recordingRef.current?.abort(), []);
+    const recordVideo = async (): Promise<RecordedVideo | null> => {
+        const type = recordableVideoType();
+        const view = mountRef.current?.querySelector('canvas');
+        if (!type || !view || !canPlayLayers || recordingRef.current) return null;
+        const canvas = document.createElement('canvas');
+        Object.assign(canvas, videoSize(view.width, view.height));
+        const context = canvas.getContext('2d');
+        if (!context) return null;
+
+        const recording = new AbortController();
+        recordingRef.current = recording;
+        const totalMs = layerCount * layerStepMs + VIDEO_END_MS;
+        setPlayingLayers(false);
+        try {
+            const blob = await recordCanvas(
+                canvas,
+                type,
+                (elapsedMs) => {
+                    const layer = Math.min(layerCount, 1 + Math.floor(elapsedMs / layerStepMs));
+                    setRecorded(Math.min(100, Math.floor((elapsedMs / totalMs) * 100)));
+                    setPreviewMinHeight(0);
+                    setPreviewHeight(flatPreviewHeights[layer]);
+                    // The layer bar follows with the next render; the frame needs the layer now.
+                    if (modelGroupRef.current) {
+                        applyPreviewLayerRange(modelGroupRef.current, 0, flatPreviewHeights[layer]);
+                        syncWireframeOverlayVisibility();
+                    }
+                    drawView(context);
+                    return elapsedMs < totalMs;
+                },
+                recording.signal
+            );
+            return blob && { blob, extension: type.extension };
+        } finally {
+            recordingRef.current = null;
+            setRecorded(null);
+            setPreviewMinHeight(previewMinHeight);
+            // Null once another build has started.
+            setPreviewHeight((height) => (height === null ? null : previewHeight));
+        }
+    };
+    useImperativeHandle(handleRef, () => ({ capturePicture, recordVideo }));
+
     const stepTopLayer = (step: -1 | 1) => {
         setPlayingLayers(false);
         setPreviewHeight(
@@ -1383,7 +1445,38 @@ export default function ThreeDView({
                     )}
                 >
                     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                        {modelDimensions && (
+                        {recorded !== null && (
+                            <div
+                                className="pointer-events-auto flex h-8 items-center gap-2 rounded-full border border-border bg-card pl-3 pr-1 text-xs font-medium tabular-nums shadow-sm"
+                                data-covers-model
+                                data-testid="recording-video"
+                            >
+                                <span
+                                    className="size-2 rounded-full bg-primary motion-safe:animate-pulse"
+                                    aria-hidden
+                                />
+                                <span
+                                    role="progressbar"
+                                    aria-label={t('threeDView.recordingVideo')}
+                                    aria-valuenow={recorded}
+                                >
+                                    {`${t('threeDView.recordingVideo')} ${recorded}%`}
+                                </span>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() => recordingRef.current?.abort()}
+                                    title={t('common:app.cancel')}
+                                    aria-label={t('common:app.cancel')}
+                                    data-testid="cancel-recording"
+                                    className="size-6 rounded-full"
+                                >
+                                    <X aria-hidden />
+                                </Button>
+                            </div>
+                        )}
+                        {modelDimensions && recorded === null && (
                             <div
                                 className="rounded-full bg-background/85 px-2 py-1 text-xs font-medium text-muted-foreground tabular-nums"
                                 data-covers-model
@@ -1497,6 +1590,8 @@ export default function ThreeDView({
                 <div
                     role="group"
                     aria-label={t('threeDView.layerPreview')}
+                    // While a video records, the bar shows its progress.
+                    inert={recorded !== null}
                     data-covers-model
                     className="absolute bottom-2 left-4 right-4 bg-background/90 backdrop-blur-sm border border-border/50 rounded-md px-3 py-1.5 shadow-lg z-10"
                 >

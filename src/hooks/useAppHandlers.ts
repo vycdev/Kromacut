@@ -12,6 +12,7 @@ import { saveBlobToFile } from './saveBlobToFile';
 import { canvasToPngBlob } from './canvasTools';
 import { openModelInSlicer, type SlicerApp } from '../lib/desktopSlicer';
 import type * as THREE from 'three';
+import type { RecordedVideo } from '../components/ThreeDView';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 import { recordHistoryOp } from '../lib/historySteps';
 import { mergeColor, parseRgbaHex, swatchRgba, type Rgba } from '../lib/colorMerge';
@@ -27,6 +28,8 @@ interface UseAppHandlersParams {
     canvasPreviewRef: RefObject<CanvasPreviewHandle | null>;
     /** The 3D view as it is on screen; null when it cannot be drawn. */
     capturePicture: () => HTMLCanvasElement | null;
+    /** Records the print building up; null when that was canceled. */
+    recordVideo: () => Promise<RecordedVideo | null>;
     imageSrc?: string | null;
     invalidate: () => void;
     setImage: (url: string, push?: boolean) => void;
@@ -154,6 +157,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         endExclusiveEdit,
         canvasPreviewRef,
         capturePicture,
+        recordVideo,
         imageSrc,
         invalidate,
         setImage,
@@ -226,6 +230,21 @@ export function useAppHandlers(params: UseAppHandlersParams) {
             alertFailure('messages:files.imageFailed', err);
         }
     }, [capturePicture]);
+
+    const onSaveVideo = useCallback(async () => {
+        try {
+            const video = await recordVideo();
+            if (!video) return;
+            await saveBlobToFile(video.blob, {
+                defaultFileName: exportFileName(video.extension, 'kromacut-3d'),
+                extension: video.extension,
+                filterName: messageCode('messages:files.video'),
+            });
+        } catch (err) {
+            console.warn('3D video could not be saved', err);
+            alertFailure('messages:files.videoFailed', err);
+        }
+    }, [recordVideo]);
 
     const runModelExport = useCallback(
         async (destination: ThreeMFDestination | 'stl') => {
@@ -509,6 +528,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
     return {
         onExportImage,
         onSavePicture,
+        onSaveVideo,
         onExportStl,
         onExport3MF,
         onOpenInSlicer,

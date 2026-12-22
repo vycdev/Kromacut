@@ -344,6 +344,8 @@
         "previewColors": "プレビューの色",
         "previewColorsTitle": "プレビューの色：{{colors}}",
         "savePicture": "画像を保存",
+        "saveVideo": "動画を保存",
+        "savePictureOrVideo": "画像または動画を保存",
         "cancel": "キャンセル",
         "apply": "適用",
         "cropShape": "切り抜きの形",

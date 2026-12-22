@@ -344,6 +344,8 @@
         "previewColors": "पूर्वावलोकन के रंग",
         "previewColorsTitle": "पूर्वावलोकन के रंग: {{colors}}",
         "savePicture": "चित्र सहेजें",
+        "saveVideo": "वीडियो सहेजें",
+        "savePictureOrVideo": "चित्र या वीडियो सहेजें",
         "cancel": "रद्द करें",
         "apply": "लागू करें",
         "cropShape": "क्रॉप का आकार",

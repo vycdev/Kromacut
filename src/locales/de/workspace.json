@@ -344,6 +344,8 @@
     "previewColors": "Vorschaufarben",
     "previewColorsTitle": "Vorschaufarben: {{colors}}",
     "savePicture": "Bild speichern",
+    "saveVideo": "Video speichern",
+    "savePictureOrVideo": "Bild oder Video speichern",
     "cancel": "Abbrechen",
     "apply": "Anwenden",
     "cropShape": "Form des Zuschnitts",

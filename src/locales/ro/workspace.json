@@ -348,6 +348,8 @@
     "previewColors": "Culorile previzualizării",
     "previewColorsTitle": "Culorile previzualizării: {{colors}}",
     "savePicture": "Salvează o imagine",
+    "saveVideo": "Salvează un videoclip",
+    "savePictureOrVideo": "Salvează o imagine sau un videoclip",
     "cancel": "Anulează",
     "apply": "Aplică",
     "cropShape": "Forma decupajului",

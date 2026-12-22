@@ -167,6 +167,7 @@ La fotocamera rimane appena fuori dal modello in entrambe le proiezioni. Lo zoom
 | **Cambio camera** | Passare dalla profondità prospettica all’allineamento ortografico senza scorcio. | Solo anteprima. Angolo di vista e zoom vengono mantenuti tra le modalità. |
 | **Annulla / Ripeti** | Percorrere la cronologia condivisa delle modifiche all’immagine. | Non annulla i campi 3D o le modifiche ai filamenti. Rigenera dopo una modifica all’immagine. |
 | **Salva un’immagine** | Scaricare la vista 3D come PNG, senza i comandi. | Nessuno. |
+| **Salva un video** | Registrare la stampa che cresce strato dopo strato. Se intanto giri il modello, gira anche nel video. Assente se il browser non può registrare. | Nessuno. |
 | **Scarica** | Esportare lo STL o il 3MF generato. | Usa l’ultimo modello generato, non le impostazioni della barra laterale non applicate. |
 
 La modalità di visualizzazione e la scelta tra colori simulati e fisici vengono ricordate. **Colori anteprima** appare solo per un modello della pittura automatica già generato.

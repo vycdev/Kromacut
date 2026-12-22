@@ -344,6 +344,8 @@
         "previewColors": "প্রিভিউয়ের রং",
         "previewColorsTitle": "প্রিভিউয়ের রং: {{colors}}",
         "savePicture": "ছবি সংরক্ষণ করুন",
+        "saveVideo": "ভিডিও সংরক্ষণ করুন",
+        "savePictureOrVideo": "ছবি বা ভিডিও সংরক্ষণ করুন",
         "cancel": "বাতিল",
         "apply": "প্রয়োগ করুন",
         "cropShape": "ক্রপের আকৃতি",

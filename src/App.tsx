@@ -27,6 +27,7 @@ import {
     type TouchUpTool,
 } from './types';
 import { messageCode, type MessageTranslator } from './lib/messageCode.ts';
+import { recordableVideoType } from './lib/canvasRecording';
 import { failureText } from './lib/failureMessage.ts';
 import ThreeDView, { type ThreeDViewHandle } from './components/ThreeDView';
 import ImageStartScreen from './components/ImageStartScreen';
@@ -1215,9 +1216,20 @@ function App(): React.ReactElement | null {
     useImagePaste({ enabled: filesEnabled, onFile: openImageFile });
     usePreventFileNavigation();
     const capturePicture = useCallback(() => threeDViewRef.current?.capturePicture() ?? null, []);
+    const [canRecordVideo] = useState(() => recordableVideoType() !== null);
+    const [recordingVideo, setRecordingVideo] = useState(false);
+    const recordVideo = useCallback(async () => {
+        setRecordingVideo(true);
+        try {
+            return (await threeDViewRef.current?.recordVideo()) ?? null;
+        } finally {
+            setRecordingVideo(false);
+        }
+    }, []);
     const {
         onExportImage,
         onSavePicture,
+        onSaveVideo,
         onExportStl,
         onExport3MF,
         onOpenInSlicer,
@@ -1229,6 +1241,7 @@ function App(): React.ReactElement | null {
         endExclusiveEdit: imageActions.endProcessingEdit,
         canvasPreviewRef,
         capturePicture,
+        recordVideo,
         imageSrc,
         invalidate,
         setImage,
@@ -1318,6 +1331,8 @@ function App(): React.ReactElement | null {
             downloadMenuButtonRef={downloadMenuButtonRef}
             pickFileButtonRef={pickFileButtonRef}
             onSavePicture={onSavePicture}
+            onSaveVideo={canRecordVideo ? onSaveVideo : undefined}
+            recordingVideo={recordingVideo}
             pictureDisabled={!modelReady || threeDBuildBusy}
             resultsShown={resultsShown}
             stlUnavailable={builtModelStlUnavailable}

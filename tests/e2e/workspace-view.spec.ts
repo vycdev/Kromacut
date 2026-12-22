@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { build3DModel } from './helpers/model3d';
 import { uploadRectsPng } from './helpers/testImages';
@@ -242,6 +242,7 @@ test('@smoke the 3D view jumps, steps, enlarges the image, saves a picture and f
 
     // The picture holds the drawn model, not an empty frame.
     const saved = page.waitForEvent('download');
+    await view('Save a picture or video').click();
     await view('Save a picture').click();
     const download = await saved;
     expect(download.suggestedFilename()).toMatch(/^kromacut-3d-.*\.png$/);
@@ -257,6 +258,22 @@ test('@smoke the 3D view jumps, steps, enlarges the image, saves a picture and f
         return new Set(new Uint32Array(pixels.buffer)).size;
     }, png);
     expect(colors).toBeGreaterThan(2);
+
+    // The video plays through every layer, then the layer range is back as it was.
+    await view('One layer back').click();
+    const layerShown = (await page.getByTestId('layer-preview-layer').textContent())!;
+    await view('Save a picture or video').click();
+    await view('Save a video').click();
+    await page.getByTestId('cancel-recording').click();
+    await expect(page.getByTestId('recording-video')).toHaveCount(0);
+    await expect(page.getByTestId('layer-preview-layer')).toHaveText(layerShown);
+    await view('Save a picture or video').click();
+    const recorded = page.waitForEvent('download');
+    await view('Save a video').click();
+    const video = await recorded;
+    expect(video.suggestedFilename()).toMatch(/^kromacut-3d-.*\.(mp4|webm)$/);
+    expect(statSync(await video.path()).size).toBeGreaterThan(5_000);
+    await expect(page.getByTestId('layer-preview-layer')).toHaveText(layerShown);
 
     const sidebar = page.getByTestId('workspace-sidebar');
     const width = async () =>

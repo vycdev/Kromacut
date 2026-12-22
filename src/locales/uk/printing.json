@@ -321,6 +321,7 @@
     "fitView": "Вмістити модель",
     "playLayers": "Відтворити шари",
     "pauseLayers": "Пауза",
+    "recordingVideo": "Запис відео…",
     "layerOf": "Шар {{layer}} з {{total}}",
     "layerRange": "Шари {{from}}–{{to}} з {{total}}",
     "imageInset": "2D-зображення",

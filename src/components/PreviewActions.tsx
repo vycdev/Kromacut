@@ -47,6 +47,7 @@ import {
     SquareRoundCorner,
     SquareSquare,
     Type,
+    Video,
 } from 'lucide-react';
 
 interface PreviewActionsProps {
@@ -94,6 +95,9 @@ interface PreviewActionsProps {
     pickFileButtonRef?: React.Ref<HTMLButtonElement>;
     /** Saves the 3D view as a PNG, without the controls. */
     onSavePicture?: () => Promise<void>;
+    /** Records the print building up; left out where the browser cannot. */
+    onSaveVideo?: () => Promise<void>;
+    recordingVideo?: boolean;
     /** There is no finished model to take a picture of. */
     pictureDisabled?: boolean;
     /** Results cover the model, so its view buttons are left out. */
@@ -499,6 +503,8 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     downloadMenuButtonRef,
     pickFileButtonRef,
     onSavePicture,
+    onSaveVideo,
+    recordingVideo = false,
     pictureDisabled = false,
     resultsShown = false,
     stlUnavailable = false,
@@ -531,6 +537,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     // state re-renders the whole app. The chosen color is committed on close.
     const [colorPopoverOpen, setColorPopoverOpen] = React.useState(false);
     const [draftColor, setDraftColor] = React.useState(touchUpColor);
+    const [pictureMenuOpen, setPictureMenuOpen] = React.useState(false);
     const shownTouchUpColor = colorPopoverOpen ? draftColor : touchUpColor;
     const previewModeOptions: Array<ViewMenuOption<PreviewRenderMode>> = [
         {
@@ -800,19 +807,72 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
         [
             [
                 'picture',
-                showModelViews && onSavePicture && (
-                    <Button
-                        size="icon"
-                        title={t('previewActions.savePicture')}
-                        aria-label={t('previewActions.savePicture')}
-                        disabled={pictureDisabled}
-                        onClick={() => void onSavePicture()}
-                        data-testid="save-3d-picture"
-                        className={TOOL_BTN}
-                    >
-                        <Camera className="w-4 h-4" />
-                    </Button>
-                ),
+                showModelViews &&
+                    onSavePicture &&
+                    (onSaveVideo ? (
+                        <Popover open={pictureMenuOpen} onOpenChange={setPictureMenuOpen}>
+                            <PopoverTrigger asChild>
+                                <Button
+                                    size="icon"
+                                    title={t('previewActions.savePictureOrVideo')}
+                                    aria-label={t('previewActions.savePictureOrVideo')}
+                                    disabled={pictureDisabled}
+                                    data-testid="picture-menu"
+                                    className={TOOL_BTN}
+                                >
+                                    <Camera className="w-4 h-4" />
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent
+                                align="end"
+                                className="w-auto min-w-48 p-1 flex flex-col gap-1"
+                            >
+                                {[
+                                    {
+                                        onClick: onSavePicture,
+                                        testId: 'save-3d-picture',
+                                        icon: (
+                                            <ImageIcon className="w-4 h-4 text-muted-foreground" />
+                                        ),
+                                        label: t('previewActions.savePicture'),
+                                    },
+                                    {
+                                        onClick: onSaveVideo,
+                                        testId: 'save-3d-video',
+                                        icon: <Video className="w-4 h-4 text-muted-foreground" />,
+                                        label: t('previewActions.saveVideo'),
+                                    },
+                                ].map((item) => (
+                                    <Button
+                                        key={item.testId}
+                                        variant="ghost"
+                                        onClick={() => {
+                                            setPictureMenuOpen(false);
+                                            void item.onClick();
+                                        }}
+                                        disabled={recordingVideo}
+                                        data-testid={item.testId}
+                                        className={MENU_ITEM_CLS}
+                                    >
+                                        {item.icon}
+                                        <span>{item.label}</span>
+                                    </Button>
+                                ))}
+                            </PopoverContent>
+                        </Popover>
+                    ) : (
+                        <Button
+                            size="icon"
+                            title={t('previewActions.savePicture')}
+                            aria-label={t('previewActions.savePicture')}
+                            disabled={pictureDisabled}
+                            onClick={() => void onSavePicture()}
+                            data-testid="save-3d-picture"
+                            className={TOOL_BTN}
+                        >
+                            <Camera className="w-4 h-4" />
+                        </Button>
+                    )),
             ],
             [
                 'download',

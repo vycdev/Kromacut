@@ -348,6 +348,8 @@
     "previewColors": "Colori dell’anteprima",
     "previewColorsTitle": "Colori dell’anteprima: {{colors}}",
     "savePicture": "Salva un’immagine",
+    "saveVideo": "Salva un video",
+    "savePictureOrVideo": "Salva un’immagine o un video",
     "cancel": "Annulla",
     "apply": "Applica",
     "cropShape": "Forma del ritaglio",

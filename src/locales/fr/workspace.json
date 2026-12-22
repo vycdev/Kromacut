@@ -348,6 +348,8 @@
     "previewColors": "Couleurs de l’aperçu",
     "previewColorsTitle": "Couleurs de l’aperçu : {{colors}}",
     "savePicture": "Enregistrer une image",
+    "saveVideo": "Enregistrer une vidéo",
+    "savePictureOrVideo": "Enregistrer une image ou une vidéo",
     "cancel": "Annuler",
     "apply": "Appliquer",
     "cropShape": "Forme du recadrage",

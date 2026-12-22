@@ -167,6 +167,7 @@ La caméra reste juste à l’extérieur du modèle dans les deux projections. L
 | **Basculer la caméra** | Alterner profondeur en perspective et alignement orthographique sans raccourcissement. | Aperçu uniquement. L’angle de vue et le zoom sont conservés d’un mode à l’autre. |
 | **Annuler / Rétablir** | Parcourir l’historique partagé de retouche d’image. | Pas un historique des champs 3D ou des filaments. Régénérez après une modification de l’image. |
 | **Enregistrer une image** | Télécharger la vue 3D en PNG, sans les commandes. | Aucun. |
+| **Enregistrer une vidéo** | Filmer l’impression qui se construit couche par couche. Tournez le modèle pendant ce temps : il tourne aussi dans la vidéo. Absent si le navigateur ne peut pas enregistrer. | Aucun. |
 | **Télécharger** | Exporter le STL ou 3MF généré. | Utilise le dernier modèle généré, pas les paramètres latéraux non appliqués. |
 
 Le mode de vue et le choix simulé/physique sont mémorisés. **Couleurs de l’aperçu** apparaît uniquement pour un modèle de peinture automatique déjà généré.

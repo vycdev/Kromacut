@@ -167,6 +167,7 @@ A câmara mantém-se junto ao modelo, mas no exterior, em ambas as projeções. 
 | **Alternar câmara** | Perspetiva com profundidade ou alinhamento ortográfico sem encurtamento. | Só vista. O ângulo de visão e a ampliação mantêm-se entre modos. |
 | **Anular / Refazer** | Percorrer histórico partilhado da imagem. | Não anula campos 3D nem filamentos. Regenere após mudar imagem. |
 | **Guardar uma imagem** | Transferir a vista 3D como PNG, sem os controlos. | Nenhum. |
+| **Guardar um vídeo** | Gravar a impressão a crescer camada a camada. Se rodar o modelo entretanto, ele também roda no vídeo. Não aparece se o navegador não puder gravar. | Nenhum. |
 | **Transferir** | Exportar STL ou 3MF gerado. | Usa o último modelo, não definições laterais por aplicar. |
 
 Modo de vista e escolha simulada/física são recordados. **Cores da pré-visualização** só aparece para um modelo automático gerado.
