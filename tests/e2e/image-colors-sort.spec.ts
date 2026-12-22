@@ -131,6 +131,33 @@ test('@smoke sorting the panel leaves 3D color order and heights alone', async (
     await expect.poll(rows).toEqual(before);
 });
 
+test('@smoke the readout does not move a color from under the pointer', async ({ page }) => {
+    await openWithSample(page);
+    await page.getByTestId('image-file-input').setInputFiles(await fourColors(page));
+    await expect(currentSize(page)).toContainText('40 × 10');
+    const swatch = page.getByTestId('swatch-grid').getByRole('button').nth(1);
+    const readout = page.getByTestId('swatch-readout');
+    const center = async () => {
+        const box = (await swatch.boundingBox())!;
+        return [box.x + box.width / 2, box.y + box.height / 2] as const;
+    };
+    // Scrolled to the end over the colors, the sidebar gets shorter as the pointer leaves.
+    const sidebar = page.getByTestId('workspace-sidebar');
+    await sidebar.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await page.mouse.move(...(await center()));
+    await expect(readout).toBeVisible();
+    await sidebar.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await page.mouse.move(700, 20);
+    await expect(readout).toHaveCount(0);
+
+    const [x, y] = await center();
+    await page.mouse.move(x, y);
+    await expect(readout).toBeVisible();
+    expect(Math.abs((await center())[1] - y)).toBeLessThan(2);
+    await page.mouse.click(x, y);
+    await expect(page.getByTestId('swatch-merge-popover')).toBeVisible();
+});
+
 async function fourColors(page: Page) {
     return makeRectsPngFile(page, 'shares.png', 40, 10, [
         [0, 0, 20, 10, '#ff0000'],

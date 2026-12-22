@@ -1424,8 +1424,10 @@ function App(): React.ReactElement | null {
                             {phone && projectMenu}
                             {/* Anchor absolute screen-reader labels inside the scroller so they
                                 cannot extend the document below the workspace. */}
+                            {/* No scroll anchoring while over the image colors: their readout comes and
+                                goes below them, and anchoring moved them from under the pointer. */}
                             <div
-                                className={`relative flex-1 overflow-auto p-4 ${previewOnly ? 'hidden' : ''}`}
+                                className={`relative flex-1 overflow-auto p-4 has-[[data-swatch-anchor]:hover]:[overflow-anchor:none] ${previewOnly ? 'hidden' : ''}`}
                                 data-testid="workspace-sidebar"
                             >
                                 {/* Always mounted, so 3D's Choose image can open it too. */}
