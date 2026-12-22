@@ -73,6 +73,7 @@ Integrierte Paletten sind schreibgeschützt; klone eine, um sie anzupassen. Eine
 | Hinzufügen | Fügt Farbwähler, Hex-Feld und optionalen Namen hinzu. Gültig sind `#RGB` oder `#RRGGBB`; ungültige Zeilen werden beim Speichern ausgelassen. |
 | Optionaler Farbname | Beschriftet eine Farbe, etwa mit einem Spulennamen. Beeinflusst die Zuordnung nicht. |
 | Augenschalter | Deaktiviert eine gespeicherte Farbe, ohne sie zu löschen. Mindestens eine gültige Farbe muss aktiviert bleiben. |
+| Ziehgriff | Verschiebt die Farbe in der Palette nach oben oder unten. Mit der Tastatur: Leertaste drücken, Pfeiltasten verwenden, dann erneut die Leertaste drücken. |
 | Zeile entfernen | Löscht die Zeile; die letzte Zeile lässt sich nicht entfernen. |
 | Klonen | Kopiert eine andere Palette als Automatisch in eine bearbeitbare eigene Palette und erhält Namen sowie Deaktivierungskennzeichen. |
 | Importieren | **Aus Datei…** liest eine `.kpal`-Datei und meldet importierte, überschriebene, doppelte oder umbenannte Einträge. Hakt gegebenenfalls nur die erste importierte Palette an. **Community-Paletten…** lädt eine Herstellerpalette herunter. |

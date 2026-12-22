@@ -87,3 +87,53 @@ test('@smoke a new palette can take the colors of the image', async ({ page }) =
     await dialog.getByRole('button', { name: 'Create palette', exact: true }).click();
     await expect(page.locator('#palette-select')).toContainText('From picture (3)');
 });
+
+test('@smoke palette colors can be put in another order', async ({ page }) => {
+    await page.goto('/app');
+    await uploadRectsPng(page, 'three.png', 40, 40, [
+        [0, 0, 40, 40, '#2040C0'],
+        [0, 0, 10, 10, '#E01010'],
+        [20, 0, 20, 10, '#10C020'],
+    ]);
+    await expect(page.getByTestId('swatch-grid').getByRole('button')).toHaveCount(3);
+    await page.getByTitle('Create new palette', { exact: true }).click();
+    const dialog = page.getByRole('alertdialog', { name: 'Create new palette' });
+    await dialog.getByTestId('palette-from-image').click();
+    const order = () =>
+        dialog
+            .getByPlaceholder('#RRGGBB')
+            .evaluateAll((inputs) => inputs.map((i) => (i as HTMLInputElement).value));
+    const handle = (n: number) => dialog.getByRole('button', { name: `Move color ${n}` });
+    expect(await order()).toEqual(['#2040c0', '#10c020', '#e01010']);
+
+    const from = (await handle(3).boundingBox())!;
+    const to = (await handle(1).boundingBox())!;
+    await page.mouse.move(from.x + 5, from.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(to.x + 5, to.y + 10, { steps: 8 });
+    await page.mouse.up();
+    await expect.poll(order).toEqual(['#e01010', '#2040c0', '#10c020']);
+
+    // Escape puts a picked-up color back and leaves the dialog open.
+    const status = dialog.getByRole('status');
+    const pickUp = async () => {
+        await page.keyboard.press('Space');
+        await expect(status).toContainText('to position 1 of 3');
+        // The arrow keys start to work a moment after the color is picked up.
+        await page.waitForTimeout(150);
+    };
+    await expect(status).toContainText('dropped at position 1');
+    await handle(1).focus();
+    await pickUp();
+    await page.keyboard.press('ArrowDown');
+    await expect(status).toContainText('position 2 of 3');
+    await page.keyboard.press('Escape');
+    await expect(status).toContainText('cancelled');
+    expect(await order()).toEqual(['#e01010', '#2040c0', '#10c020']);
+
+    await pickUp();
+    await page.keyboard.press('ArrowDown');
+    await expect(status).toContainText('position 2 of 3');
+    await page.keyboard.press('Space');
+    await expect.poll(order).toEqual(['#2040c0', '#e01010', '#10c020']);
+});

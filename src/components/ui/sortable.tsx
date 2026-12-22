@@ -51,10 +51,12 @@ function useSortableContext(consumerName: string) {
 interface SortableProps {
     value: string[];
     onValueChange?: (items: string[]) => void;
+    /** What screen readers call an item; its id by default. */
+    itemName?: (id: string) => string;
     children?: React.ReactNode;
 }
 
-function Sortable({ value, onValueChange, children }: SortableProps) {
+function Sortable({ value, onValueChange, itemName = String, children }: SortableProps) {
     const { t } = useTranslation('workspace');
     const id = React.useId();
     const [activeId, setActiveId] = React.useState<UniqueIdentifier | null>(null);
@@ -65,12 +67,11 @@ function Sortable({ value, onValueChange, children }: SortableProps) {
     );
 
     const onDragStart = React.useCallback((event: DragStartEvent) => {
-        if (!event.activatorEvent.defaultPrevented) setActiveId(event.active.id);
+        setActiveId(event.active.id);
     }, []);
 
     const onDragEnd = React.useCallback(
         (event: DragEndEvent) => {
-            if (event.activatorEvent.defaultPrevented) return;
             const { active, over } = event;
             if (over && active.id !== over.id) {
                 const activeIndex = value.indexOf(String(active.id));
@@ -84,9 +85,7 @@ function Sortable({ value, onValueChange, children }: SortableProps) {
         [value, onValueChange]
     );
 
-    const onDragCancel = React.useCallback((event: DragEndEvent) => {
-        if (!event.activatorEvent.defaultPrevented) setActiveId(null);
-    }, []);
+    const onDragCancel = React.useCallback(() => setActiveId(null), []);
 
     const announcements: Announcements = React.useMemo(() => {
         const moveText = (
@@ -98,7 +97,7 @@ function Sortable({ value, onValueChange, children }: SortableProps) {
             const overIndex = over.data.current?.sortable.index ?? 0;
             const activeIndex = active.data.current?.sortable.index ?? 0;
             return t(key, {
-                item: active.id.toString(),
+                item: itemName(String(active.id)),
                 direction: t(overIndex > activeIndex ? 'sortable.down' : 'sortable.up'),
                 position: overIndex + 1,
                 total: value.length,
@@ -107,7 +106,7 @@ function Sortable({ value, onValueChange, children }: SortableProps) {
         return {
             onDragStart: ({ active }) =>
                 t('sortable.grabbed', {
-                    item: active.id.toString(),
+                    item: itemName(String(active.id)),
                     position: (active.data.current?.sortable.index ?? 0) + 1,
                     total: value.length,
                 }),
@@ -116,19 +115,19 @@ function Sortable({ value, onValueChange, children }: SortableProps) {
             onDragEnd: ({ active, over }) =>
                 over
                     ? t('sortable.droppedAtPosition', {
-                          item: active.id.toString(),
+                          item: itemName(String(active.id)),
                           position: (over.data.current?.sortable.index ?? 0) + 1,
                           total: value.length,
                       })
-                    : t('sortable.droppedUnchanged', { item: active.id.toString() }),
+                    : t('sortable.droppedUnchanged', { item: itemName(String(active.id)) }),
             onDragCancel: ({ active }) =>
                 t('sortable.cancelled', {
-                    item: active.id.toString(),
+                    item: itemName(String(active.id)),
                     position: (active.data.current?.sortable.index ?? 0) + 1,
                     total: value.length,
                 }),
         };
-    }, [value.length, t]);
+    }, [value.length, itemName, t]);
 
     const screenReaderInstructions = React.useMemo(
         () => ({ draggable: t('sortable.instructionsVertical') }),

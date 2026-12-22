@@ -190,6 +190,8 @@
     "colorsWithDisabled_other": "Кольори ({{count}}, вимкнено: {{disabled}})",
     "disableColorNumber": "Вимкнути колір {{number}}",
     "enableColorNumber": "Увімкнути колір {{number}}",
+    "reorderColorNumber": "Перемістити колір {{number}}",
+    "dragToReorder": "Перетягніть для зміни порядку",
     "colorCount_few": "Кольори ({{count}})",
     "colorCount_many": "Кольори ({{count}})",
     "colorsWithDisabled_few": "Кольори ({{count}}, вимкнено: {{disabled}})",

@@ -186,6 +186,8 @@
         "colorsWithDisabled_other": "Colors ({{count}}, {{disabled}} disabled)",
         "disableColorNumber": "Disable color {{number}}",
         "enableColorNumber": "Enable color {{number}}",
+        "reorderColorNumber": "Move color {{number}}",
+        "dragToReorder": "Drag to reorder",
         "moreActions": "More palette actions",
         "exportKpal": "Export .kpal",
         "deletePalette": "Delete palette",

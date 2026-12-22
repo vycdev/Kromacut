@@ -188,6 +188,8 @@
     "colorsWithDisabled_other": "Colori ({{count}}, {{disabled}} disabilitati)",
     "disableColorNumber": "Disabilita il colore {{number}}",
     "enableColorNumber": "Abilita il colore {{number}}",
+    "reorderColorNumber": "Sposta il colore {{number}}",
+    "dragToReorder": "Trascina per riordinare",
     "colorCount_many": "Colori ({{count}})",
     "colorsWithDisabled_many": "Colori ({{count}}, {{disabled}} disabilitati)",
     "moreActions": "Altre azioni per la tavolozza",

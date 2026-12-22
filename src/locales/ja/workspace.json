@@ -186,6 +186,8 @@
         "colorsWithDisabled_other": "色（{{count}}、無効：{{disabled}}）",
         "disableColorNumber": "色 {{number}} を無効にする",
         "enableColorNumber": "色 {{number}} を有効にする",
+        "reorderColorNumber": "色 {{number}} を移動",
+        "dragToReorder": "ドラッグで並べ替え",
         "moreActions": "パレットのその他の操作",
         "exportKpal": ".kpal を書き出す",
         "deletePalette": "パレットを削除",
