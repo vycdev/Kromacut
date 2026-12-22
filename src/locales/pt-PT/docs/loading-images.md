@@ -67,7 +67,7 @@ Reduzir dimensões em píxeis diminui processamento e geometria. Alterar apenas 
 | Borracha | Usa o mesmo tamanho, mas escreve píxeis totalmente transparentes. | Remove material, podendo criar buracos ou separar peças. |
 | Preencher | Substitui a região clicada com RGB e alfa exatos. Ligações por bordos, não diagonais. | Recolore uma região ligada, não todas as ocorrências. Não existe tolerância fotográfica de cor. |
 | Escolher cor da imagem | Recolhe um píxel de origem não transparente e muda para Pincel. | Reutiliza a cor subjacente, não o efeito de um ajuste por aplicar. |
-| Cor da ferramenta | Escolha nas Cores da imagem, use o conta-gotas ou introduza seis dígitos hexadecimais. Fechar confirma. | Define a cor opaca de Pincel, Preencher ou Texto. |
+| Cor da ferramenta | Escolha nas Cores da imagem, use o conta-gotas ou introduza seis dígitos hexadecimais. Fechar confirma. As cores mais usadas da imagem estão ao lado, para escolha rápida. | Define a cor opaca de Pincel, Preencher ou Texto. |
 | Tamanho do texto | Fonte de 6 a 128 píxeis, predefinição 24. | Texto maior deixa detalhes maiores à mesma escala física; não é um valor em milímetros. |
 
 ### Colocar texto

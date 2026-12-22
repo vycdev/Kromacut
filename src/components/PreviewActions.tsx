@@ -14,6 +14,7 @@ import type { CropShape } from '../lib/cropBox';
 import type { HistoryRow } from '../lib/historyTimeline';
 import { CropToolOptions } from './CropToolOptions';
 import { HistoryMenu } from './HistoryMenu';
+import { ToolColorChips } from './ToolColorChips';
 import type { PreviewColorMode, PreviewRenderMode, ShapeEdgeTool, TouchUpTool } from '@/types';
 import {
     ChevronDown,
@@ -125,6 +126,8 @@ interface PreviewActionsProps {
     onTouchUpTextSizeChange?: (size: number) => void;
     /** Current image palette for palette-aware color selection */
     paletteColors?: string[];
+    /** The image's opaque colors, most used first. */
+    mostUsedColors?: string[];
     /** 2D shape-edge tool shown after crop; one at a time, like the touch-up tools. */
     shapeEdgeTool?: ShapeEdgeTool | null;
     onShapeEdgeToolChange?: (tool: ShapeEdgeTool | null) => void;
@@ -521,6 +524,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     touchUpTextSize = 24,
     onTouchUpTextSizeChange,
     paletteColors = [],
+    mostUsedColors = [],
     shapeEdgeTool = null,
     onShapeEdgeToolChange,
     shapeEdgeOptions,
@@ -1027,7 +1031,10 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
             {showTouchUpTools && touchUpTool && imageAvailable && (
                 <div className="@container flex w-full min-w-0 justify-end max-sm:px-2">
                     <div
-                        className="flex min-w-0 items-center gap-2 p-2 rounded-md border border-border/40 bg-card shadow-md"
+                        className={cn(
+                            'flex min-w-0 items-center gap-2 p-2 rounded-md border border-border/40 bg-card shadow-md',
+                            touchUpColorRelevant && 'flex-wrap'
+                        )}
                         data-testid="touchup-options"
                     >
                         {touchUpColorRelevant && onTouchUpColorChange && (
@@ -1072,6 +1079,13 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                                 </PopoverContent>
                             </Popover>
                         )}
+                        {touchUpColorRelevant && onTouchUpColorChange && (
+                            <ToolColorChips
+                                colors={mostUsedColors}
+                                value={touchUpColor}
+                                onChange={onTouchUpColorChange}
+                            />
+                        )}
                         {touchUpTool === 'eraser' && (
                             <div
                                 title={t('previewActions.theEraserPaintsTransparentPixels')}
@@ -1102,10 +1116,20 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                                 onChange={onTouchUpTextSizeChange}
                             />
                         )}
-                        <span className="hidden text-xs text-muted-foreground @min-[28rem]:inline">
+                        <span
+                            className={cn(
+                                'hidden text-xs text-muted-foreground',
+                                touchUpColorRelevant ? '@min-[48rem]:inline' : '@min-[28rem]:inline'
+                            )}
+                        >
                             {touchUpHints[touchUpTool]}
                         </span>
-                        <span className="flex @min-[28rem]:hidden">
+                        <span
+                            className={cn(
+                                'flex',
+                                touchUpColorRelevant ? '@min-[48rem]:hidden' : '@min-[28rem]:hidden'
+                            )}
+                        >
                             <InfoTip key={touchUpTool} label={touchUpHints[touchUpTool]}>
                                 {touchUpHints[touchUpTool]}
                             </InfoTip>
