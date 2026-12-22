@@ -233,6 +233,24 @@ test('@smoke the 3D view jumps, steps, enlarges the image, saves a picture and f
     await expect(layer).toHaveText(before);
     await expect(page.getByTestId('layer-preview-swap').first()).toBeVisible();
 
+    // The same from the keyboard. A button clicked before keeps the focus, but Space plays.
+    await page.keyboard.press('3');
+    await expect(view('Front')).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('ArrowLeft');
+    await expect(layer).not.toHaveText(before);
+    await page.keyboard.press('ArrowRight');
+    await expect(layer).toHaveText(before);
+    await view('Top').click();
+    await page.keyboard.press('Space');
+    await expect(view('Pause')).toBeVisible();
+    await page.keyboard.press('Space');
+    await expect(view('Play layers')).toBeVisible();
+    // Reached with Tab, the button is what Space presses.
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Space');
+    await expect(view('Front')).toHaveAttribute('aria-pressed', 'true');
+    await expect(view('Play layers')).toBeVisible();
+
     const enlarge = view('Enlarge 2D image');
     await enlarge.click();
     const enlarged = page.getByRole('dialog', { name: '2D image' });

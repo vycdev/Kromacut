@@ -52,6 +52,8 @@ En 2D, **Ctrl+Z** (**Cmd+Z** en macOS) deshace y **Ctrl+Mayús+Z** (**Cmd+Mayús
 
 En 2D también funcionan teclas sueltas: **B** para Pincel, **E** para Borrador, **G** para Relleno, **T** para Texto, **I** para tomar un color, **C** para Recortar, **[** y **]** para el tamaño de la herramienta y **0** para ajustar la imagen. Pulsa **?**, o el botón con el signo de interrogación del encabezado, para ver la lista de todos los atajos.
 
+En 3D, **Espacio** reproduce las capas, **←** y **→** avanzan una capa, **F** ajusta el modelo a la vista, y **1**, **2** y **3** lo muestran inclinado, desde arriba y de frente.
+
 ## Aceleración WebAssembly experimental
 
 La opción **Aceleración WebAssembly** de Ajustes ejecuta **Eliminar tramado** y la reducción de colores de **Aplicar** en **Reducir colores** con versiones WebAssembly más rápidas de los mismos pasos. También ejecuta **Limpiar bordes** y **Fusionar colores pequeños** en imágenes de unos 512 × 512 píxeles o más. La reducción de colores es la que más gana con fotos grandes. Está desactivada por defecto. El resultado es idéntico píxel a píxel, así que puedes activarla o desactivarla en cualquier momento. Si la versión WebAssembly no se puede cargar o ejecutar, la versión estándar toma el relevo y el paso termina igualmente. Las demás herramientas aún no cambian.

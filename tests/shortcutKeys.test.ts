@@ -20,4 +20,6 @@ test('shortcuts read the way each platform writes them', () => {
     assert.deepEqual(keysOf(ariaRedoKeys()), ['Ctrl', 'Y']);
     assert.deepEqual(keysOf('B'), ['B']);
     assert.deepEqual(keysOf(null), []);
+    assert.deepEqual(keysOf('ArrowLeft'), ['←']);
+    assert.deepEqual(keysOf('Space'), ['Space']);
 });

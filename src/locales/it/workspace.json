@@ -691,6 +691,7 @@
     "paste": "Incolla immagine",
     "fit": "Adatta alla vista",
     "pickColor": "Preleva un colore",
-    "toolSize": "Dimensione dello strumento"
+    "toolSize": "Dimensione dello strumento",
+    "space": "Spazio"
   }
 }

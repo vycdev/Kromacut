@@ -52,6 +52,8 @@ In 2D, **Ctrl+Z** (**Cmd+Z** on macOS) undoes and **Ctrl+Shift+Z** (**Cmd+Shift+
 
 Single keys work in 2D too: **B** for Brush, **E** for Eraser, **G** for Fill, **T** for Text, **I** to pick a color, **C** for Crop, **[** and **]** for the tool size, and **0** to fit the image. Press **?**, or the question mark button in the header, for a list of all shortcuts.
 
+In 3D, **Space** plays the layers, **←** and **→** move one layer, **F** fits the model, and **1**, **2** and **3** show it tilted, from the top and from the front.
+
 ## Experimental WebAssembly acceleration
 
 The **WebAssembly acceleration** switch in Settings runs **Dedither**, and the color reduction behind **Apply** in **Reduce colors**, with faster WebAssembly versions of the same steps. It also runs **Clean edges** and **Merge small colors** on images of about 512 × 512 pixels and up. Color reduction gains the most on large photos. The switch is off by default. The result is identical pixel for pixel, so you can switch it on or off at any time. If the WebAssembly version cannot load or run, the standard version takes over and the step still finishes. Other tools are not affected yet.
