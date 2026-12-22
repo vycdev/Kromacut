@@ -326,8 +326,8 @@ test('@smoke the checker pattern follows transparency and the pixel grid is reme
     // At 400% it is gone, though still on.
     await page.getByRole('button', { name: '400%', exact: true }).click();
     await expect(zoom).toHaveText('400%');
+    // The image comes back with the session.
     await page.reload();
-    await uploadRectsPng(page, 'cutout.png', 60, 40, [[10, 10, 20, 20, '#202020']]);
     await expect(canvasSize(page)).toHaveText('60 × 40 px');
     await expect.poll(linePixel).not.toEqual(plain);
     await zoom.click();
