@@ -222,7 +222,7 @@ Une fois la peinture automatique calculée, le volet de droite affiche un sélec
 | Section | Contenu |
 | ------- | ------- |
 | **Résumé** | La qualité de la correspondance des couleurs et leur étalonnage, plus le ΔE moyen, la certitude et la hauteur de l’empilement. |
-| **Zone importante** | Affichée dès qu’une partie de l’image est marquée : ΔE moyen dans la zone marquée et dans le reste de l’image, sans et avec les marques. |
+| **Zone importante** | Affichée quand les marques peuvent changer le modèle : ΔE moyen dans la zone marquée et dans le reste de l’image, sans et avec les marques. |
 | **Étape suivante** | Que faire ensuite : imprimer une épreuve de palette pour les plus grandes couleurs simulées, terminer une épreuve de validation ou essayer un autre filament. **Suggérer le prochain filament** se trouve aussi ici. |
 | **Couleurs** | Chaque couleur de l’image à côté de la couleur d’impression prédite, avec son ΔE, l’origine de la prédiction et sa part de l’image. La couleur la moins fidèle est signalée. Triez la liste par **Plus grande surface** ou **Plus grand écart**. |
 | **Typique** / **95e centile** / **Pire** | **Typique** est le ΔE médian pondéré par la surface de l’image. Au plus 5 % de la surface de l’image ayant une prédiction sont moins bons que le **95e centile**. **Pire** est la couleur la moins fidèle. |

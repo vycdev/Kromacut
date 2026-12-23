@@ -779,7 +779,7 @@ export default function ThreeDControls({
                 return;
             }
             const builds: ThreeDControlsStateShape[] = [];
-            for (const [index, { stack }] of candidates.entries()) {
+            for (const [index, { stack, swatches }] of candidates.entries()) {
                 const sliceData =
                     stack === autoPaintResult
                         ? autoPaintSliceData
@@ -802,7 +802,8 @@ export default function ThreeDControls({
                                 fingerprint: printableFeatureSimulation.fingerprint,
                             }),
                         },
-                        analyses[index] ?? null
+                        analyses[index] ?? null,
+                        importantAreaTargets && index === 0 ? swatches : undefined
                     )
                 );
             }
@@ -994,6 +995,15 @@ export default function ThreeDControls({
             !(regionStacksNotice && regionStacksFallbackFor === currentResultFingerprint),
     });
 
+    // Without Enhanced color matching the shared stack goes by brightness, so marks change nothing
+    // there. A Multi-head build that found no layout prints that stack too.
+    const importantAreaIgnored =
+        predictionBasis === 'brightness' ||
+        (predictionBasis === 'routed' &&
+            !!importantAreaTargets &&
+            buildIsCurrent &&
+            !builtState?.autoPaintResult?.importantArea);
+
     // Auto-paint's separation summary links to the full breakdown under Results > Details.
     const [separationDetailsRequest, setSeparationDetailsRequest] = useState(0);
     const showSeparationDetails = useCallback(() => {
@@ -1032,7 +1042,7 @@ export default function ThreeDControls({
                                       : undefined
                                   : autoPaintResult.importantArea
                           }
-                          hasImportantArea={!!importantAreaTargets}
+                          hasImportantArea={!!importantAreaTargets && !importantAreaIgnored}
                           onEnableEnhancedMatching={() => actions.setEnhancedColorMatch(true)}
                           openSections={resultsOpenSections}
                           onOpenSectionsChange={setResultsOpenSections}
@@ -1249,6 +1259,7 @@ export default function ThreeDControls({
                     printableFeatureIsComputing={isPrintableFeatureComputing}
                     filteredCount={printableSwatches.length}
                     hasImportantArea={!!importantArea}
+                    importantAreaIgnored={importantAreaIgnored}
                     importantAreaEmpty={
                         !!importantArea && !!printableFeatureSimulation && !importantAreaTargets
                     }

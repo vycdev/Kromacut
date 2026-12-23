@@ -6,6 +6,9 @@ import type { AutoPaintRepeatLimit, Filament, ImportantAreaMatch, Swatch } from 
 import {
     DEFAULT_TRANSITION_OPACITY,
     generateAutoLayers,
+    hexToRgb,
+    paletteEntryFor,
+    rgbToLab,
     type AutoPaintImageSwatch,
     type AutoPaintResult,
 } from './autoPaint.ts';
@@ -14,7 +17,7 @@ import { fingerprintAppearanceFilaments, type AppearanceProfileV1 } from './appe
 import type { OptimizerOptions } from './optimizer.ts';
 import type { PrintableFeatureSimulation } from './printableFeatures.ts';
 import { printableFirstLayerHeight } from './colorSliceHeight.ts';
-import { deltaE2000Lab } from './colorDifference.ts';
+import { deltaE2000, type Rgb } from './colorDifference.ts';
 import { MessageError } from './messageError.ts';
 
 export type RegionWeightingMode = 'uniform' | 'center' | 'edge';
@@ -208,17 +211,30 @@ function planLayers(
     );
 }
 
-/** The shared stack's error in the marked area and in the rest. */
-function stackAreaError(result: AutoPaintResult, colors: ImportantAreaTargets['colors']) {
-    const lab = ([L, a, b]: readonly [number, number, number]) => ({ L, a, b });
-    const deltaE = new Map(
-        result.finalStack.targetMappings.map((mapping) => [
-            mapping.targetColor.hex.toLowerCase(),
-            deltaE2000Lab(lab(mapping.targetLab), lab(mapping.predictedLab)),
+/** Error of each color in a shared stack as published, whether or not the stack planned for it. */
+export function stackColorError({
+    finalStack,
+}: AutoPaintResult): (hex: string) => number | undefined {
+    const rgb = ([r, g, b]: readonly [number, number, number]): Rgb => [r, g, b];
+    const predicted = new Map(
+        finalStack.targetMappings.map(({ targetColor, predictedColor }) => [
+            targetColor.hex.toLowerCase(),
+            predictedColor,
         ])
     );
-    return importantAreaError(colors, (hex) => deltaE.get(hex));
+    return (hex) => {
+        const { r, g, b } = hexToRgb(hex);
+        // A color without any regional weight is no target, but it still prints.
+        const color =
+            predicted.get(hex) ??
+            paletteEntryFor(finalStack, rgbToLab({ r, g, b }))?.predictedColor;
+        return color && deltaE2000([r, g, b], rgb(color.rgb));
+    };
 }
+
+/** The shared stack's error in the marked area and in the rest. */
+const stackAreaError = (result: AutoPaintResult, colors: ImportantAreaTargets['colors']) =>
+    importantAreaError(colors, stackColorError(result));
 
 /** Marks must bring the marked area at least this much closer to be worth another stack. */
 const IMPORTANT_AREA_MIN_GAIN = 0.01;
@@ -245,10 +261,7 @@ export function generateAutoPaintLayers(
     const { colors, plainSwatches } = importantArea;
     if (!request.enhancedColorMatch) {
         const plain = request.plainResult ?? planLayers(request, appearanceModel, plainSwatches);
-        return {
-            plainResult: plain,
-            result: { ...plain, importantArea: { after: stackAreaError(plain, colors) } },
-        };
+        return { plainResult: plain, result: plain };
     }
 
     // Both searches report into one progress bar.

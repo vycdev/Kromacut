@@ -42,7 +42,6 @@ import {
     formatFillerDelta,
 } from '../lib/fillerFilament';
 import { IMPORTANT_AREA_STRENGTH } from '../lib/importantArea';
-import { resultPredictionBasis } from '../lib/autoPaintResultSummary';
 import { effectiveBaseFilamentId } from '../lib/baseLayer';
 import { filamentDisplayName } from '../lib/filamentNames';
 import { useBuildSettings } from '../hooks/useBuildSettings';
@@ -635,6 +634,8 @@ interface AutoPaintTabProps {
     hasImportantArea?: boolean;
     /** The marks cover only pixels that don't print, so they change nothing. */
     importantAreaEmpty?: boolean;
+    /** Marks can't change this build, because brightness picks its layers. */
+    importantAreaIgnored?: boolean;
     /** Opens the 2D tool that marks it. */
     onMarkImportantArea?: () => void;
     paletteProofImageCanvas: HTMLCanvasElement | null;
@@ -670,6 +671,7 @@ export default function AutoPaintTab({
     filteredCount,
     hasImportantArea = false,
     importantAreaEmpty = false,
+    importantAreaIgnored = false,
     onMarkImportantArea,
     paletteProofImageCanvas,
     regionStacksNotice,
@@ -746,12 +748,6 @@ export default function AutoPaintTab({
         importCommunityProfile,
         library,
     } = profileManager;
-    const marksIgnored =
-        resultPredictionBasis({
-            enhancedColorMatch,
-            multiHeadActive: multiHeadMode && !flatPaint,
-            regionStacks,
-        }) === 'brightness';
     const optimizerGroup = `space-y-2 transition-opacity ${enhancedColorMatch ? 'opacity-100' : DIMMED}`;
     const { offered } = library;
     const { t, i18n } = useTranslation('printing');
@@ -1619,7 +1615,7 @@ export default function AutoPaintTab({
                                     onMark={
                                         paletteProofImageCanvas ? onMarkImportantArea : undefined
                                     }
-                                    ignored={marksIgnored}
+                                    ignored={importantAreaIgnored}
                                     empty={importantAreaEmpty}
                                     onEnableEnhanced={() => setEnhancedColorMatch(true)}
                                 />

@@ -37,7 +37,7 @@ test('routed builds fall back when the predicted gain does not justify the head 
     assert.equal(multiHeadBuildSnapshot({ ...state, multiHeadCount: 2 }, analysis).multiHeadMode, true);
 });
 
-test('without Enhanced color matching, marks never cost a usable multi-head layout', () => {
+test('without Enhanced color matching, the single-head stack never wins or reports a match', () => {
     const { state, analysis } = improvingAnalysisFixture();
     const autoPaintResult = structuredClone(state.autoPaintResult!);
     const [marked, other] = autoPaintResult.finalStack.targetMappings;
@@ -51,6 +51,9 @@ test('without Enhanced color matching, marks never cost a usable multi-head layo
     const rejected = multiHeadBuildSnapshot(build, { ...analysis, windows: [] });
     assert.equal(rejected.multiHeadMode, false);
     assert.equal(importantAreaBuild(rejected, usual, colors).multiHeadMode, true);
+    assert.equal(importantAreaBuild(usual, rejected, colors).multiHeadMode, true);
+    const unrouted = importantAreaBuild(rejected, undefined, colors);
+    assert.equal(unrouted.autoPaintResult!.importantArea, undefined);
 });
 
 test('predicted gain compares routed colors with the final stack, weighted by color usage', () => {
@@ -84,6 +87,9 @@ test('predicted gain compares routed colors with the final stack, weighted by co
     const gain = multiHeadPredictedGain(stack, layers, perColor);
     assert.ok(Math.abs(gain - (heavyError * 3) / 4) < 1e-9, `gain ${gain}`);
     assert.equal(multiHeadPredictedGain(stack, layers, new Map()), 0);
+    // An important area weighs the colors itself.
+    const marked = [{ hex: heavy.targetColor.hex, count: 1 }, { hex: light.targetColor.hex, count: 0 }];
+    assert.equal(multiHeadPredictedGain(stack, layers, perColor, marked), heavyError);
 });
 
 test('routed preview colors use the final stack appearance model', () => {

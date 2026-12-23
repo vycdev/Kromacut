@@ -257,9 +257,6 @@ export async function prepareBuild(
         typeof options['important-area'] === 'string'
             ? await loadImportantArea(context, options['important-area'], source.image)
             : source.importantArea;
-    if (importantArea && !settings.enhancedColorMatch && ['relief', 'flat-paint'].includes(mode)) {
-        context.warn('The important area changes nothing without --enhanced-match');
-    }
     let plan: AutoPaintPlan;
     try {
         plan = planAutoPaintBuild({
@@ -282,7 +279,11 @@ export async function prepareBuild(
     }
     for (const notice of plan.notices) context.warn(notice);
     if (importantArea && !plan.result.importantArea) {
-        context.warn('The important area covers no pixels that print');
+        context.warn(
+            plan.simulation.colorStats.some((color) => color.markedCount)
+                ? 'The important area changes nothing without --enhanced-match'
+                : 'The important area covers no pixels that print'
+        );
     }
     const buildImage = {
         data: plan.simulation.data,

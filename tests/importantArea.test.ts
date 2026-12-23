@@ -281,8 +281,7 @@ test('without Enhanced color matching, marks still reach the modes that route co
     const off = { enhancedColorMatch: false };
     const shared = plan(off, faceArea);
     assert.deepEqual(shared.result.layers, plan(off).result.layers);
-    assert.equal(shared.result.importantArea!.before, undefined);
-    assert.ok(shared.result.importantArea!.after.marked! > 0);
+    assert.equal(shared.result.importantArea, undefined);
 
     const regions = (value?: ImportantArea) =>
         plan({ ...off, regionStacks: true, regionStacksMaxFilaments: 3 }, value).regionStackPlan!;
@@ -388,6 +387,21 @@ test('the marked plan is kept only when it helps, and an earlier unmarked plan i
     const kept = generateAutoPaintLayers(everything, model).result;
     assert.deepEqual(kept.layers, run.plainResult!.layers);
     assert.equal(kept.importantArea!.after.rest, null);
+
+    // A marked color without regional weight is no target of the unmarked plan, but still prints.
+    const { plainSwatches, colors } = first.importantArea!;
+    const hex = colors.find(({ marked }) => marked)!.hex;
+    const corner = generateAutoPaintLayers(
+        {
+            ...first,
+            importantArea: {
+                plainSwatches: plainSwatches.map((s) => (s.hex === hex ? { ...s, count: 0 } : s)),
+                colors: colors.map((c) => ({ ...c, marked: c.hex === hex ? 1 : 0 })),
+            },
+        },
+        model
+    ).result.importantArea!;
+    assert.equal(typeof corner.before!.marked, 'number');
 });
 
 // ---------------------------------------------------------------------------------- projects

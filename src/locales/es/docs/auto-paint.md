@@ -222,7 +222,7 @@ Cuando la Pintura automática termina el cálculo, el panel derecho muestra un s
 | Sección | Qué muestra |
 | ------- | ----------- |
 | **Resumen** | Lo bien que coinciden los colores y si están calibrados, además del ΔE medio, la certeza y la altura de la pila. |
-| **Zona importante** | Aparece cuando hay una parte de la imagen marcada: ΔE medio en la zona marcada y en el resto de la imagen, sin las marcas y con ellas. |
+| **Zona importante** | Aparece cuando las marcas pueden cambiar el modelo: ΔE medio en la zona marcada y en el resto de la imagen, sin las marcas y con ellas. |
 | **Siguiente paso** | Qué hacer a continuación: imprimir una Prueba de paleta para los colores simulados más grandes, completar una prueba de validación o probar otro filamento. **Sugerir el siguiente filamento** también está aquí. |
 | **Colores** | Cada color de la imagen junto a su color de impresión previsto, su ΔE, el origen de la predicción y su proporción de la imagen. El peor color va marcado. Ordena la lista por **Mayor área** o **Peor coincidencia**. |
 | **Típico** / **Percentil 95** / **Peor** | **Típico** es la mediana de ΔE por área de imagen. Como mucho, el 5 % del área de la imagen con predicción está peor que el **Percentil 95**. **Peor** es el peor color individual. |

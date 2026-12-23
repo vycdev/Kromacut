@@ -17,7 +17,7 @@
  */
 
 import type { AutoPaintResult, RGB } from './autoPaint.ts';
-import { hexToRgb, mapTargetsToPrintablePalette, rgbToHex, rgbToLab } from './autoPaint.ts';
+import { hexToRgb, paletteEntryFor, rgbToHex, rgbToLab } from './autoPaint.ts';
 import { deltaE2000Lab, type Lab } from './colorDifference.ts';
 import {
     blendEffectiveTransition,
@@ -446,33 +446,7 @@ export function planRegionStacks(options: RegionStackPlanOptions): RegionStackPl
         if (planned.has(key) || !stack.palette.length) continue;
         planned.add(key);
         const lab = rgbToLab(hexToRgb(swatch.hex));
-        const [mapped] = mapTargetsToPrintablePalette(
-            stack.palette.map((entry) => ({
-                height: entry.height,
-                rgb: {
-                    r: entry.predictedColor.rgb[0],
-                    g: entry.predictedColor.rgb[1],
-                    b: entry.predictedColor.rgb[2],
-                },
-                lab: {
-                    L: entry.predictedLab[0],
-                    a: entry.predictedLab[1],
-                    b: entry.predictedLab[2],
-                },
-                surfaceEligible: entry.surfaceEligible,
-                predictionConfidence: entry.predictionConfidence,
-                exactAnchorId: entry.exactAnchorId,
-                exactAnchorTargetLab: entry.exactAnchorTargetLab
-                    ? {
-                          L: entry.exactAnchorTargetLab[0],
-                          a: entry.exactAnchorTargetLab[1],
-                          b: entry.exactAnchorTargetLab[2],
-                      }
-                    : undefined,
-            })),
-            [{ ...lab, weight: 1 }]
-        );
-        const entry = stack.palette[mapped.paletteIndex];
+        const entry = paletteEntryFor(stack, lab)!;
         targets.push({
             hex: rgbToHex(hexToRgb(swatch.hex)),
             lab,

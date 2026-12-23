@@ -395,7 +395,8 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
                     fingerprint: simulation.fingerprint,
                 },
             },
-            heads
+            heads,
+            weighBySwatches ? swatches : undefined
         );
     };
 

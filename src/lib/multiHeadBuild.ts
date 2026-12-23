@@ -1,6 +1,6 @@
 import type { MultiHeadRoutingPlan, ThreeDControlsStateShape } from '../types';
 import type { FinalPrintableStackSnapshot } from '../types/appearance';
-import { hexToRgb, rgbToHex } from './autoPaint.ts';
+import { hexToRgb, rgbToHex, type AutoPaintImageSwatch } from './autoPaint.ts';
 import { deltaE2000, type Rgb } from './colorDifference.ts';
 import { findLayerIdxAtHeight, type PrinterLayer } from './multiHeadAnalysis.ts';
 import { MAX_MULTI_HEAD_HEADS, type ColorFirstResult } from './multiHeadAnalysisColorFirst.ts';
@@ -249,12 +249,16 @@ export const MIN_MULTI_HEAD_PREDICTED_GAIN = 0.25;
 /**
  * Usage-weighted mean CIEDE2000 improvement of routed colors over the final
  * stack's own predictions. Pass colors corrected with the same appearance model.
+ * `swatches` weigh the colors in place of the stack's targets, as an important area does.
  */
 export function multiHeadPredictedGain(
     finalStack: FinalPrintableStackSnapshot,
     layers: PrinterLayer[],
-    perColorLayerColors: Map<string, string[]>
+    perColorLayerColors: Map<string, string[]>,
+    swatches?: readonly AutoPaintImageSwatch[]
 ): number {
+    const weights = swatches &&
+        new Map(swatches.map(({ hex, count }) => [rgbToHex(hexToRgb(hex)), count ?? 1]));
     const colorsByHex = new Map(
         [...perColorLayerColors].map(([hex, colors]) => [rgbToHex(hexToRgb(hex)), colors])
     );
@@ -263,11 +267,12 @@ export function multiHeadPredictedGain(
     for (const mapping of finalStack.targetMappings) {
         const colors = colorsByHex.get(mapping.targetColor.hex);
         const routedHex = colors?.[findLayerIdxAtHeight(layers, mapping.projectedHeight)];
-        if (!routedHex || mapping.usageWeight <= 0) continue;
+        const weight = weights ? (weights.get(mapping.targetColor.hex) ?? 0) : mapping.usageWeight;
+        if (!routedHex || weight <= 0) continue;
         const target = [...mapping.targetColor.rgb] as Rgb;
         const { r, g, b } = hexToRgb(routedHex);
-        totalWeight += mapping.usageWeight;
-        weightedGain += mapping.usageWeight * (
+        totalWeight += weight;
+        weightedGain += weight * (
             deltaE2000(target, [...mapping.predictedColor.rgb] as Rgb) - deltaE2000(target, [r, g, b])
         );
     }
@@ -276,11 +281,12 @@ export function multiHeadPredictedGain(
 
 /**
  * Publish a routed plan only when all its regions can use the scheduled heads
- * and its predicted colors are worth their head swaps.
+ * and its predicted colors are worth their head swaps, by the weight of `swatches` if given.
  */
 export function multiHeadBuildSnapshot(
     state: ThreeDControlsStateShape,
-    result: ColorFirstResult | null
+    result: ColorFirstResult | null,
+    swatches?: readonly AutoPaintImageSwatch[]
 ): ThreeDControlsStateShape {
     const headCount = state.multiHeadCount ?? 0;
     if (
@@ -303,7 +309,7 @@ export function multiHeadBuildSnapshot(
     );
     if (
         finalStack &&
-        multiHeadPredictedGain(finalStack, result.patchedLayers, perColorLayerColors) <
+        multiHeadPredictedGain(finalStack, result.patchedLayers, perColorLayerColors, swatches) <
             MIN_MULTI_HEAD_PREDICTED_GAIN
     ) {
         return singleHeadBuildSnapshot(state);

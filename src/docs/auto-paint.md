@@ -222,7 +222,7 @@ After Auto-paint computes, the right pane shows a **3D model** / **Results** swi
 | Section                                       | What it shows                                                                                                                                                          |
 | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Summary**                                   | How well the colors match and whether they are calibrated, plus average ΔE, certainty, and stack height. |
-| **Important area** | Shown once part of the image is marked: average ΔE in the marked area and in the rest of the picture, without and with the marks. |
+| **Important area** | Shown when marks can change the model: average ΔE in the marked area and in the rest of the picture, without and with the marks. |
 | **Next step**                                 | What to do next: print a Palette Proof for the largest simulated colors, complete a validation proof, or try another filament. **Suggest next filament** is here too.  |
 | **Colors**                                    | Each image color beside its predicted print color, its ΔE, where the prediction comes from, and its share of the image. The worst color is tagged. Sort the list by **Largest area** or **Worst match**. |
 | **Typical** / **95th percentile** / **Worst** | **Typical** is the median ΔE by image area. At most 5% of the image area with a prediction is worse than the **95th percentile**. **Worst** is the single worst color. |

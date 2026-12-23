@@ -195,9 +195,9 @@ test('@smoke Auto-paint plans for the marked area and reports it beside the rest
 
     // Without Enhanced color matching the marks change nothing, and the panel says so.
     await openAutoPaintTab(page);
-    await expect(report).toBeVisible({ timeout: 90_000 });
     const ignored = page.getByTestId('autopaint-important-area-ignored');
-    await expect(ignored).toBeVisible();
+    await expect(ignored).toBeVisible({ timeout: 90_000 });
+    await expect(report).toHaveCount(0);
     await expect(row.getByRole('slider')).toHaveAttribute('data-disabled', '');
     await ignored.getByRole('button').click();
     await expect(page.getByTestId('autopaint-enhanced-color-match')).toBeChecked();

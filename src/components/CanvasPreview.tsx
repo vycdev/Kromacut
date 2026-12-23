@@ -1688,7 +1688,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             e.preventDefault();
 
             if (tool === 'mark') {
-                if (!markLayerRef.current) return;
+                // A second finger waits for the first one's stroke to end.
+                if (!markLayerRef.current || markStrokeRef.current) return;
                 const stroke: MarkStroke = {
                     pointerId: e.pointerId,
                     lastPoint: { x: pt.x, y: pt.y },

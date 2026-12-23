@@ -776,7 +776,7 @@ describe('cli: autopaint', () => {
             ...['autopaint', 'stripes.png', '--profile', profilePath],
             ...['--important-area', 'mask.png']
         );
-        assert.match(text.stdout, /Important area \(50%\): ΔE00 [\d.]+, rest of the picture/);
+        assert.doesNotMatch(text.stdout, /Important area/);
         assert.match(text.stderr, /changes nothing without --enhanced-match/);
 
         // The image's top left corner is transparent.
