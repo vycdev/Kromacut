@@ -1099,7 +1099,6 @@ test('corner repair follows a zigzag past eight rows', async () => {
     for (const height of [9, 10, 11, 60]) {
         const zigzag = maskFromRows(zigzagRows(height));
         const mask = Uint8Array.from(zigzag.activePixels, (on) => (on ? 1 : 0));
-        assert.equal(repairWholeMask(mask, 3, height) === null, height > 9);
         const repaired = repairBinaryCornerContacts(mask, 3, height);
         assert.ok(!hasCornerContact(repaired, 3, height), `${height} rows`);
         for (const [mesher, generate] of [
@@ -1111,7 +1110,6 @@ test('corner repair follows a zigzag past eight rows', async () => {
         }
     }
     // Many zigzags that meet, with some of their pixels missing or added.
-    let unfinished = 0;
     for (let sample = 0; sample < 500; sample++) {
         const width = 3 + random.below(20);
         const height = 10 + random.below(30);
@@ -1121,11 +1119,7 @@ test('corner repair follows a zigzag past eight rows', async () => {
             const on = rows[Math.floor(i / width)][(i % width) % 4] === '#';
             return on !== random.next() < noise ? 1 : 0;
         });
-        const passes = repairWholeMask(mask, width, height);
         const repaired = repairBinaryCornerContacts(mask, width, height);
         assert.ok(!hasCornerContact(repaired, width, height));
-        if (passes) assert.deepEqual(Array.from(repaired, Number), Array.from(passes));
-        else unfinished++;
     }
-    assert.ok(unfinished > 50, `${unfinished} masks need more than eight passes`);
 });

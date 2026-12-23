@@ -129,50 +129,40 @@ export function repairBinaryCornerContacts(
     let repaired: Uint8Array | null = null;
     // Filling can make a new contact, so look again, but only at rows a filled pixel touches.
     const pending = new Uint8Array(height).fill(1);
+    const repairRow = (y: number) => {
+        pending[y] = 0;
+        const start = y * width + 1;
+        const end = start + width - 1;
+        let index = findCornerContact(repaired ?? activePixels, width, start, end);
+        if (index === -1) return false;
+        if (!repaired) {
+            repaired = new Uint8Array(activePixels.length);
+            for (let i = 0; i < repaired.length; i++) repaired[i] = activePixels[i] ? 1 : 0;
+        }
+        for (; index !== -1; index = findCornerContact(repaired, width, index, end)) {
+            // Always the empty one of the upper two pixels.
+            repaired[repaired[index] ? index - 1 : index] = 1;
+        }
+        pending[y] = 1;
+        if (y > 0) pending[y - 1] = 1;
+        return true;
+    };
     const maxPasses = 8;
     let changed = true;
     for (let pass = 0; changed && pass < maxPasses; pass++) {
         changed = false;
         for (let y = 0; y < height - 1; y++) {
-            if (!pending[y]) continue;
-            pending[y] = 0;
-            const start = y * width + 1;
-            const end = start + width - 1;
-            let index = findCornerContact(repaired ?? activePixels, width, start, end);
-            if (index === -1) continue;
-            if (!repaired) {
-                repaired = new Uint8Array(activePixels.length);
-                for (let i = 0; i < repaired.length; i++) repaired[i] = activePixels[i] ? 1 : 0;
-            }
-            for (; index !== -1; index = findCornerContact(repaired, width, index, end)) {
-                // Always the empty one of the upper two pixels.
-                repaired[repaired[index] ? index - 1 : index] = 1;
-            }
-            changed = true;
-            pending[y] = 1;
-            if (y > 0) pending[y - 1] = 1;
+            if (pending[y] && repairRow(y)) changed = true;
         }
     }
-    if (!changed || !repaired) return repaired ?? activePixels;
-
-    // A repair that climbs a zigzag moves one row per pass. Filling never changes the rows below,
-    // so one sweep from the bottom up settles what is left; the passes above stay so every other
-    // mask keeps its shape.
+    // Contacts climb a zigzag one row per pass. A filled pixel never affects the rows below, so
+    // one sweep from the bottom up closes the rest. The passes stay so that every mask they
+    // settle keeps its shape.
     for (let y = height - 2; y >= 0; y--) {
-        if (!pending[y]) continue;
-        const start = y * width + 1;
-        const end = start + width - 1;
-        let index = findCornerContact(repaired, width, start, end);
-        if (index !== -1 && y > 0) pending[y - 1] = 1;
-        while (index !== -1) {
-            const fill = repaired[index] ? index - 1 : index;
-            repaired[fill] = 1;
-            // The filled pixel can touch the one before it, too.
-            index = findCornerContact(repaired, width, Math.max(start, fill), end);
-        }
+        if (pending[y]) repairRow(y);
     }
 
-    return repaired;
+    return repaired ?? activePixels;
 }
 
 function countActivePixels(activePixels: PixelMask) {
