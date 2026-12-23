@@ -167,10 +167,12 @@ export function keptResultStats(
     };
 }
 
-/** Options that do nothing until the setting they belong to is on. */
+/**
+ * Options that do nothing until the setting they belong to is on. `failOnSeparationError` is not one:
+ * it is always part of the automatic seed.
+ */
 const DEPENDS_ON: Partial<Record<keyof BuildSettings, keyof BuildSettings>> = {
     separationMaxDeltaE: 'preserveSeparation',
-    failOnSeparationError: 'preserveSeparation',
     flatPaintFaceUp: 'flatPaint',
     regionStacksMaxFilaments: 'regionStacks',
     multiHeadCount: 'multiHeadMode',

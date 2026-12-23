@@ -224,6 +224,10 @@ test('different settings leave out the ones that do nothing in either build', ()
     assert.deepEqual(differentBuildSettings(base, { ...base, optimizerSeed: 3 }), [
         'optimizerSeed',
     ]);
+    // Without separation it still changes the automatic seed, and so the plan.
+    assert.deepEqual(differentBuildSettings(base, { ...base, failOnSeparationError: false }), [
+        'failOnSeparationError',
+    ]);
     const printProfile = { id: 'p1', name: 'Fast', settings: {} };
     assert.deepEqual(differentBuildSettings(base, { ...base, printProfile }), ['printProfile']);
     // These two only change the download; the model stays as it is.
