@@ -704,16 +704,6 @@ function App(): React.ReactElement | null {
         () => modelBuildSettingsFromState(builtModelState),
         [builtModelState]
     );
-    const builtFilaments = useMemo(
-        () =>
-            builtThreeDState &&
-            // The library of the build's own time: a canceled rebuild brings an older one back.
-            followLibrary(
-                builtThreeDState.filaments,
-                builtThreeDState.requestedLibrary ?? loadFilamentLibrary()
-            ),
-        [builtThreeDState]
-    );
     const builtMultiHeadPlan = builtModelSettings.multiHeadPlan;
     const builtRegionStackPlan = builtModelSettings.regionStackPlan;
     // What the built model's filler does, reported by the preview when it builds.
@@ -769,6 +759,11 @@ function App(): React.ReactElement | null {
     const compareShown = previewSwitchShown && previewView === 'compare' && !!selectedKept;
     /** Something other than the model fills the pane. */
     const reportShown = resultsShown || compareShown;
+    const handleBuildCanceled = (modelKept: boolean) => {
+        restoreShownState(modelKept);
+        // Compare's Rebuild button is gone while it builds, so the focus goes to its tab.
+        if (compareShown) document.getElementById(PREVIEW_TAB_IDS.compare)?.focus();
+    };
     // Results and Compare have no full screen; leaving the model for them brings the settings back.
     if (reportShown && modelFullScreen) setModelFullScreen(false);
     // Only the preview shows: the image or model in full screen, or a report on a phone. Phones
@@ -890,7 +885,6 @@ function App(): React.ReactElement | null {
     const [swatchRemapping, setSwatchRemapping] = useState(false);
     // An opened project's print settings, for taking back Remove image.
     const removedPrintSettingsRef = useRef(projectPrintSettings);
-    /** The kept results that went with the removed image, or null when it left steps behind. */
     const imageActions = useImageEditingActions({
         imageSrc,
         workspaceLock,
@@ -1578,7 +1572,12 @@ function App(): React.ReactElement | null {
                 ...export3mfOptionsFromState(
                     builtModelState,
                     effectiveFilamentSwaps(buildSettings),
-                    builtFilaments?.(loadFilamentLibrary())
+                    builtThreeDState
+                        ? followLibrary(
+                              builtThreeDState.filaments,
+                              keptResults.builtLibrary
+                          )(loadFilamentLibrary())
+                        : undefined
                 ),
                 printProfile:
                     buildSettings.printProfile &&
@@ -2430,7 +2429,7 @@ function App(): React.ReactElement | null {
                                                     onBuildStarted={handleBuildStarted}
                                                     onBuildFailed={handleBuildFailed}
                                                     onBuildingChange={setIsThreeDBuilding}
-                                                    onBuildCanceled={restoreShownState}
+                                                    onBuildCanceled={handleBuildCanceled}
                                                     buildOverlayHost={
                                                         compareShown ? buildOverlayHost : null
                                                     }

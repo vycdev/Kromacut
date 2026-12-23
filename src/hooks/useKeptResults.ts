@@ -463,6 +463,8 @@ export function useKeptResults(params: Params) {
         keepFailed,
         keep,
         remove,
+        /** The library that edits to the filaments of the model on screen are followed from. */
+        builtLibrary,
         replaceAll,
         setAside,
         putBack,

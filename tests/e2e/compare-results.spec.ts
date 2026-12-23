@@ -231,6 +231,7 @@ test('@smoke library edits outlast a build canceled in Compare and a removed ima
     await rebuild.click();
     await page.getByTestId('progress-cancel').click(TIMEOUT);
     await expect(compareTab(page)).toHaveAttribute('data-state', 'active');
+    await expect(compareTab(page)).toBeFocused();
     await expect(rebuild).toBeEnabled(TIMEOUT);
 
     // The model it left still downloads with the edits made after its own build.
