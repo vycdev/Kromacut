@@ -10,6 +10,7 @@ import { blendColors, hexToRgb, rgbToHex, type RGB } from './autoPaint.ts';
 import { channelHdsForSubstrate } from './calibration.ts';
 import { rgbToLab, type Rgb } from './colorDifference.ts';
 import { deltaE76Squared, srgbLuma } from './colorSpace.ts';
+import { expandShortHex } from './colorUtils.ts';
 import { fingerprintJson } from './fingerprint.ts';
 import { createProjectiveMapper, type MatrixPhotoPoint } from './stackMatrixPhotoAlignment.ts';
 import { planAdaptiveStackMatrix } from './stackMatrixPlanning.ts';
@@ -106,6 +107,10 @@ function decodeCombination(value: number, base: number, length: number): number[
     return stack;
 }
 
+/** Boards record six-digit colors, which is how Auto-paint writes the layers it compares them to. */
+const recordedColor = (filament: Pick<Filament, 'color'>) =>
+    expandShortHex(filament.color).toLowerCase();
+
 function stackLayers(
     filaments: readonly Filament[],
     backingIndex: number,
@@ -117,12 +122,12 @@ function stackLayers(
     return [
         ...foundationLayerThicknesses.map((thickness) => ({
             filamentId: backing.id,
-            filamentColor: backing.color.toLowerCase(),
+            filamentColor: recordedColor(backing),
             thickness,
         })),
         ...stack.map((filamentIndex) => ({
             filamentId: filaments[filamentIndex].id,
-            filamentColor: filaments[filamentIndex].color.toLowerCase(),
+            filamentColor: recordedColor(filaments[filamentIndex]),
             thickness: roundHeight(layerHeight),
         })),
     ];
@@ -361,8 +366,8 @@ export function buildStackMatrixCalibration(
         },
         filaments: filaments.map((filament) => ({
             id: filament.id,
-            color: filament.color.toLowerCase(),
-            name: filament.name || filament.brand || filament.color,
+            color: recordedColor(filament),
+            name: filament.name || filament.brand || expandShortHex(filament.color),
         })),
         backingFilamentIndex: backingIndex,
         foundationLayerThicknesses,
@@ -467,8 +472,8 @@ function buildAdaptiveStackMatrixCalibration(
         process: { filamentProfileFingerprint, layerHeight, firstLayerHeight, unknownFields: [] },
         filaments: filaments.map((filament) => ({
             id: filament.id,
-            color: filament.color.toLowerCase(),
-            name: filament.name || filament.brand || filament.color,
+            color: recordedColor(filament),
+            name: filament.name || filament.brand || expandShortHex(filament.color),
         })),
         backingFilamentIndex: backingIndex,
         foundationLayerThicknesses,

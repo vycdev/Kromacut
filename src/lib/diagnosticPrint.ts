@@ -7,6 +7,7 @@ import type {
 } from '../types/appearance';
 import { resolveAppearanceRankModel, type AppearanceFitContext } from './appearanceModel.ts';
 import { fingerprintAppearanceFilaments } from './appearanceProfile.ts';
+import { expandShortHex, normalizeHexColor } from './colorUtils.ts';
 import {
     createPriorEffectiveOpticsModel,
     minimumOpaqueFoundationThickness,
@@ -60,7 +61,9 @@ export function planDiagnosticStrip(
     )
         throw new Error('Use 2–12 patches with nonnegative integer top-layer counts (at most 100)');
     const find = (color: string) => {
-        const matches = filaments.filter((f) => f.color.toLowerCase() === color.toLowerCase());
+        const matches = filaments.filter(
+            (f) => normalizeHexColor(f.color, f.color) === normalizeHexColor(color, color)
+        );
         if (matches.length !== 1) throw new Error(`Filament ${color} is missing or ambiguous`);
         return matches[0];
     };
@@ -78,7 +81,7 @@ export function planDiagnosticStrip(
             const thickness = layers.length === 0 ? context.firstLayerHeight : context.layerHeight;
             layers.push({
                 filamentId: filament.id,
-                filamentColor: filament.color,
+                filamentColor: expandShortHex(filament.color),
                 startHeight,
                 endHeight: round(startHeight + thickness),
             });

@@ -143,11 +143,11 @@ const CONFIDENCE_THRESHOLD_GOOD = 0.7;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 /**
- * Calibration data stores six-digit colors. Validation stays that strict so imported profiles are
- * accepted or rejected exactly as before; parsing itself is the shared `parseHexRgb`.
+ * A calibration records filament colors as the profile writes them, so `#rgb` counts as its
+ * `#rrggbb` form. Unlike the shared `parseHexRgb`, stored colors may not have spaces around them.
  */
 function hexToRgb(hex: string): CalibrationRgb | null {
-    return /^#?[0-9a-f]{6}$/i.test(hex) ? parseHexRgb(hex) : null;
+    return hex === hex.trim() ? parseHexRgb(hex) : null;
 }
 
 const isFinitePositive = (value: unknown): value is number =>
