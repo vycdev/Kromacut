@@ -6,7 +6,7 @@
  * and to store in a project file. React-free and DOM-free: the command line reads areas too.
  */
 import type { GrownCanvas, StepDescriptor } from './historySteps.ts';
-import { turnValues, type ImageTurn } from './turnImage.ts';
+import { IMAGE_TURNS, turnValues, type ImageTurn } from './turnImage.ts';
 
 /** An immutable set of marked pixels in an image of `width` × `height`. Never empty. */
 export interface ImportantArea {
@@ -136,6 +136,8 @@ export function areaAfterStep(
     const { op } = step;
     if (op.type === 'crop') return moveArea(area, op.x, op.y, op.width, op.height);
     if (op.type === 'resize') return resizeArea(area, op.width, op.height);
+    const turn = IMAGE_TURNS.find((name) => name === op.type);
+    if (turn) return turnArea(area, turn);
     return area;
 }
 
