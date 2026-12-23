@@ -19,6 +19,7 @@ import {
     importCustomPalettes,
     parseCustomPaletteFile,
 } from '../src/lib/paletteManager.ts';
+import { normalizeHexColor } from '../src/lib/colorUtils.ts';
 import { normalizeSeparationMaxDeltaE } from '../src/lib/autoPaint.ts';
 import { SUPPLIER_PALETTE_PREFIX } from '../src/lib/reservedIds.ts';
 import {
@@ -192,25 +193,22 @@ export function selectFilaments(
 ): AutoPaintProfile['filaments'] {
     if (!selection?.length) return profile.filaments;
     const wanted = selection.map((item) => item.toLowerCase());
+    const matches = (filament: AutoPaintProfile['filaments'][number], item: string) => {
+        const color = filament.color.toLowerCase();
+        return (
+            filament.id.toLowerCase() === item ||
+            filament.name?.toLowerCase() === item ||
+            color === item ||
+            color === `#${item}` ||
+            // Without its `#`, a short code such as `fab` could also be a name.
+            (/^#|^.{6}$/.test(item) &&
+                normalizeHexColor(color, color) === normalizeHexColor(item, item))
+        );
+    };
     const chosen = profile.filaments.filter((filament) =>
-        wanted.some(
-            (item) =>
-                filament.id.toLowerCase() === item ||
-                filament.name?.toLowerCase() === item ||
-                filament.color.toLowerCase() === item ||
-                filament.color.toLowerCase() === `#${item}`
-        )
+        wanted.some((item) => matches(filament, item))
     );
-    const missing = wanted.filter(
-        (item) =>
-            !chosen.some(
-                (filament) =>
-                    filament.id.toLowerCase() === item ||
-                    filament.name?.toLowerCase() === item ||
-                    filament.color.toLowerCase() === item ||
-                    filament.color.toLowerCase() === `#${item}`
-            )
-    );
+    const missing = wanted.filter((item) => !chosen.some((filament) => matches(filament, item)));
     if (missing.length) {
         throw new CliError(
             'NOT_FOUND',
