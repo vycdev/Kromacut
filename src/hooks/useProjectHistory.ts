@@ -484,6 +484,7 @@ export function useProjectHistory({
                         (await inspectProjectImage(base.image).then(
                             () => true,
                             (error: Error) => {
+                                if (error instanceof DOMException) throw error;
                                 if (error.message !== 'tooLarge') lost++;
                                 return false;
                             }

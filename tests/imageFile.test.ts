@@ -313,11 +313,9 @@ test('isDamagedImage only reports bytes that can never be read again', async () 
     // A format this cannot check is not called damaged.
     assert.equal(await damaged(new Uint8Array([1, 2, 3]), 'image/avif'), false);
 
-    const failing = (name: string) =>
-        isDamagedImage({
-            type: 'image/png',
-            arrayBuffer: () => Promise.reject(new DOMException('', name)),
-        } as unknown as Blob);
-    assert.equal(await failing('NotFoundError'), true);
-    assert.equal(await failing('NotReadableError'), false);
+    const unreadable = {
+        type: 'image/png',
+        arrayBuffer: () => Promise.reject(new DOMException('', 'NotFoundError')),
+    } as unknown as Blob;
+    assert.equal(await isDamagedImage(unreadable), false);
 });

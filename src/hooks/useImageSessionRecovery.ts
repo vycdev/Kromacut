@@ -40,6 +40,7 @@ import {
 } from '../lib/imageSession';
 import type { useImageCanvas } from './useImageCanvas';
 import type { useImageHistory } from './useImageHistory';
+import { randomUuid } from '../lib/uuid';
 import { delay } from '../lib/yield';
 
 // Coalesce bursts such as touch-up strokes into one write.
@@ -195,7 +196,7 @@ export function useImageSessionRecovery({
                 if (closing && !held) return false;
                 const blob = held ?? (await (await fetch(src)).blob());
                 if (!force && bytes + blob.size > MAX_RECOVERED_BYTES) return false;
-                const id = crypto.randomUUID();
+                const id = randomUuid();
                 const area = importantAreaOf(src);
                 const record: StoredImageEntry = {
                     kind: file ? 'import' : 'edit',

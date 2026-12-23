@@ -1,11 +1,22 @@
 import { decodeImage } from './decodeImage.ts';
-import { decodeImageBlob, validateImageFile, type DecodedImage } from './imageFile.ts';
+import { decodeImageBlob, isImageFile, validateImageFile, type DecodedImage } from './imageFile.ts';
 
 const BITMAP_OPTIONS = { premultiplyAlpha: 'none' } as const;
 
-/** Import and restore an encoded file with the same pixel conversion policy. */
-export function validateCanvasImageFile(file: File) {
-    return validateImageFile(file, BITMAP_OPTIONS);
+/**
+ * Import and restore an encoded file with the same pixel conversion policy. A picked file is read
+ * from the disk each time, so the session keeps a copy: Undo and saving a project need it after
+ * the user moves or replaces the file.
+ */
+export async function validateCanvasImageFile(file: File) {
+    if (!isImageFile(file)) return validateImageFile(file);
+    const { name, type, lastModified } = file;
+    // An unreadable file goes on as it is and is refused as one.
+    const copy = await file.arrayBuffer().then(
+        (bytes) => new File([bytes], name, { type, lastModified }),
+        () => file
+    );
+    return validateImageFile(copy, BITMAP_OPTIONS);
 }
 
 /**

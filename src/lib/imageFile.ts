@@ -184,12 +184,13 @@ export async function isDamagedImage(image: Blob): Promise<boolean> {
     let bytes: Uint8Array;
     try {
         bytes = new Uint8Array(await image.arrayBuffer());
-    } catch (error) {
-        // Only this says that the data is gone; other read errors can pass.
-        return error instanceof DOMException && error.name === 'NotFoundError';
+    } catch {
+        // The bytes were never seen, and a later read may work.
+        return false;
     }
     if (!bytes.length || isTruncatedImageData(bytes)) return true;
     if (CHECKED_TYPES[image.type] && !hasKnownSignature(bytes)) return true;
-    // Inflating can run out of memory too, so only a wrong checksum counts.
-    return (await findPngDamage(bytes).catch(() => null)) === 'checksum';
+    const damage = await findPngDamage(bytes).catch(() => null);
+    // Inflating can run out of memory too, so image data that ends early proves nothing.
+    return damage !== null && damage !== 'incompleteImageData';
 }

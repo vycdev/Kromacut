@@ -424,7 +424,11 @@ async function withStorableImages(history: ProjectHistory): Promise<ProjectHisto
         step.kind === 'op' ||
         (await inspectProjectImage(step.image).then(
             () => true,
-            () => false
+            (error) => {
+                // Failing to read the image can pass; saving without it would lose the step.
+                if (error instanceof DOMException) throw error;
+                return false;
+            }
         ));
     let past = history.past;
     for (let index = past.length - 1; index >= 0; index--) {

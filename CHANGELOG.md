@@ -95,6 +95,8 @@ All notable changes to Kromacut are documented in this file.
 - **An opened project survives a reload.** After a crash or reload, an opened project kept its image but lost its name, filaments, print settings and unapplied adjustments. They now come back with it, and the blue dot still shows whether there is something to save.
 - **Fewer ways to lose an edit.** Changed adjustments, and an edited image that came back without its undo steps, now count as unsaved, so Kromacut asks before replacing them. An edit made just before closing or reloading the page is kept. Starting over in one tab no longer deletes the recovery copy of an image you changed in another.
 - **Projects with a damaged undo step save again.** One unreadable step made every save fail. It is now left out with the steps beyond it, and a note says so.
+- **Moving the original picture no longer breaks a session.** After the imported file was moved, renamed or replaced, saving the project failed and Undo could not return to the original. Kromacut now keeps its own copy while you work.
+- **Recovery over a local network address.** With Kromacut opened from another device over plain http, the image now comes back after a reload.
 - The request for a GitHub star waits until the download note is closed instead of covering the model.
 
 ## v4.5.0 - 2026-12-19

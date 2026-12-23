@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
+import { readFile, rm, writeFile } from 'node:fs/promises';
 import { decodeProject } from '../../src/lib/projectFile';
 import { STORAGE_KEYS, storedImageSession, storedJson } from './helpers/appStorage';
 import { fakeFolderPicker, folderFile, folderFiles } from './helpers/projectFolder';
@@ -163,6 +163,19 @@ test('@smoke an edit survives a reload right after it', async ({ page }) => {
     await expect(canvasSize(page, '24 × 16 px')).toBeVisible();
 });
 
+test('@smoke an image survives a reload over plain http', async ({ page }) => {
+    // Browsers leave randomUUID out on a page opened from another device's plain http address.
+    await page.addInitScript(() => {
+        delete (Crypto.prototype as unknown as { randomUUID?: unknown }).randomUUID;
+    });
+    await page.goto('/app');
+    await loadImage(page, 24, 16);
+    await resizeToHalf(page);
+    await recoveryCopy(page, 1);
+    await page.reload();
+    await expect(canvasSize(page, '12 × 8 px')).toBeVisible();
+});
+
 for (const steps of [1, 2]) {
     test(`@smoke a damaged undo step does not stop a project from being saved (${steps} saved)`, async ({
         page,
@@ -255,6 +268,25 @@ test('@smoke a passing decode failure never replaces a project with one that has
     await expect(unsavedDot(page)).toHaveCount(0);
     const saved = await decodeProject(new Blob([await folderFile(page, 'Untitled.kproj')]));
     expect(saved.history?.past).toHaveLength(2);
+});
+
+test('@smoke a project still saves after the imported file is moved', async ({
+    page,
+}, testInfo) => {
+    await page.goto('/app');
+    const picked = testInfo.outputPath('picked.png');
+    await writeFile(picked, (await image(page, 24, 16)).buffer);
+    await page.getByTestId('image-file-input').setInputFiles(picked);
+    await expect(canvasSize(page, '24 × 16 px')).toBeVisible();
+    await rm(picked);
+    await resizeToHalf(page);
+    await expect(canvasSize(page, '12 × 8 px')).toBeVisible();
+    const download = page.waitForEvent('download');
+    await chooseProjectAction(page, 'Save project');
+    const saved = await decodeProject(new Blob([await readFile((await (await download).path())!)]));
+    expect(saved.history?.past).toHaveLength(1);
+    await undoButton(page).click();
+    await expect(canvasSize(page, '24 × 16 px')).toBeVisible();
 });
 
 test('@smoke an edit made while a save waits for folder access is saved whole', async ({
