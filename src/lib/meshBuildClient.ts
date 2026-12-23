@@ -24,6 +24,8 @@ import type { RgbaImage, RgbaPixels, RgbaRowSource } from './png.ts';
 import { createWorkerClient } from './workerClient.ts';
 import { isOutOfMemoryError } from './failureMessage.ts';
 
+let warnedFallback = false;
+
 /** The worker could not run this job; the caller can do it on the page instead. */
 export class MeshWorkerUnavailableError extends Error {
     constructor(message: string) {
@@ -51,6 +53,8 @@ export interface MeshWorkerExport {
     options?: Export3MFOptions;
     /** The image a 3MF stores and makes thumbnails from; null leaves it out. */
     sourceImage?: RgbaPixels | null;
+    /** Write a 3MF with the WebAssembly kernel if it loads. */
+    wasm?: boolean;
     onProgress?: (progress: number) => void;
     onZipProgress?: (progress: { percent: number; currentFile?: string | null }) => void;
 }
@@ -61,7 +65,9 @@ export interface MeshBuildClient {
         image: ModelBuildImage,
         bounds: ModelBuildBounds,
         settings: ModelBuildSettings,
-        callbacks?: MeshWorkerBuildCallbacks
+        callbacks?: MeshWorkerBuildCallbacks,
+        /** A 3MF export of this build will ask for WebAssembly. */
+        wasm?: boolean
     ): Promise<MeshWorkerBuild | null>;
     /** Stops the build in flight, if any. */
     cancel(): void;
@@ -127,7 +133,7 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
     };
 
     return {
-        async build(image, bounds, settings, callbacks = {}) {
+        async build(image, bounds, settings, callbacks = {}, wasm = false) {
             const workerSettings = meshWorkerSettings(settings);
             if (!workerSettings) {
                 throw new MeshWorkerUnavailableError(
@@ -147,7 +153,14 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
                 return await client.request<MeshWorkerBuild | null>(
                     (id) => {
                         buildId = id;
-                        return { type: 'build', id, image: sent, bounds, settings: workerSettings };
+                        return {
+                            type: 'build',
+                            id,
+                            image: sent,
+                            bounds,
+                            settings: workerSettings,
+                            wasm,
+                        };
                     },
                     {
                         transfer: [sent.data.buffer],
@@ -190,11 +203,13 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
         },
         cancel,
         async export(job) {
-            // Callbacks stay here. Only the worker knows when the PNG encoder needs more rows.
+            // Callbacks stay here, and the worker loads its own kernels. Only the worker knows when
+            // the PNG encoder needs more rows.
             const options = job.options
                 ? (Object.fromEntries(
                       Object.entries(job.options).filter(
-                          ([key, value]) => typeof value !== 'function' && key !== 'sourceImage'
+                          ([key, value]) =>
+                              typeof value !== 'function' && key !== 'sourceImage' && key !== 'wasm'
                       )
                   ) as MeshWorker3mfOptions)
                 : undefined;
@@ -218,6 +233,7 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
                         parts: job.parts,
                         options,
                         sourceImage,
+                        wasm: job.wasm,
                     }),
                     {
                         transfer: sourceImage
@@ -233,6 +249,12 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
                                     return undefined;
                                 case 'exported':
                                     if (message.stlStats) publishStlStats(message.stlStats);
+                                    if (message.fallbackReason && !warnedFallback) {
+                                        warnedFallback = true;
+                                        console.warn(
+                                            `3MF export used JavaScript instead of WebAssembly: ${message.fallbackReason}`
+                                        );
+                                    }
                                     return message.blob;
                                 case 'error':
                                     throw jobError(errorFromWorker(message));
