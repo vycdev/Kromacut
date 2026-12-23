@@ -1,5 +1,5 @@
 import type { SmoothMeshingStrength } from '../types/index.ts';
-import { growableFloat64, growableInt32 } from './growable.ts';
+import { growableFloat64, growableInt32, PagedInt32 } from './growable.ts';
 import {
     createCapTriangulator,
     SMOOTHING_STEP,
@@ -27,7 +27,7 @@ export function createYield(options: MeshYieldOptions) {
 
 /** Moved grid vertices: `at` holds a vertex's place in `positions` plus one, or 0 if it stays. */
 interface MovedVertices {
-    at: Int32Array;
+    at: PagedInt32;
     /** An x/y pair per place. */
     positions: Float64Array;
 }
@@ -52,7 +52,7 @@ async function smoothBoundaries(
         await maybeYield();
     };
     const stride = width + 1;
-    const at = new Int32Array(stride * (height + 1));
+    const at = new PagedInt32(stride * (height + 1));
     const start = growableFloat64();
     // Two grid vertices per place, then their places; -1 where the vertex is a junction.
     const neighbors = growableInt32();
@@ -76,7 +76,7 @@ async function smoothBoundaries(
             const id = y * stride + x;
             start.push(x);
             start.push(y);
-            at[id] = start.length / 2;
+            at.set(id, start.length / 2);
             if (Number(up) + Number(down) + Number(left) + Number(right) === 2) {
                 neighbors.push(up ? id - stride : down ? id + stride : id - 1);
                 neighbors.push(right ? id + 1 : left ? id - 1 : id + stride);
@@ -91,8 +91,13 @@ async function smoothBoundaries(
         await report((0.09 * (y + 1)) / (height + 1));
     }
     const count = start.length / 2;
-    for (let i = 0; i < neighbors.length; i++) {
-        if (neighbors.data[i] >= 0) neighbors.data[i] = at[neighbors.data[i]] - 1;
+    const linkPlaces = (from: number, to: number) => {
+        const places = neighbors.data;
+        for (let i = from; i < to; i++) if (places[i] >= 0) places[i] = at.get(places[i]) - 1;
+    };
+    for (let from = 0; from < count * 2; from += YIELD_CHECK_EVERY) {
+        linkPlaces(from, Math.min(count * 2, from + YIELD_CHECK_EVERY));
+        await maybeYield();
     }
     await report(0.1);
 
@@ -192,7 +197,7 @@ export async function createFlatPaintTessellation(
     // cells trim that same diamond from their corners; no mask is independently
     // expanded, and no whole source pixel is recolored or added.
     /** Per grid vertex, its diamond's number plus one, or 0. */
-    const diamondAt = new Int32Array(gridPointCount);
+    const diamondAt = new PagedInt32(gridPointCount);
     const owners = growableInt32();
     const specialCells = new Uint8Array(width * height);
     const repairRow = (y: number) => {
@@ -211,7 +216,7 @@ export async function createFlatPaintTessellation(
             const ne = b > 0 && c > 0 && ((b === c && b !== a && b !== d) || (!a && !d));
             if (!nw && !ne) continue;
             owners.push(nw && (!ne || a < b) ? above + x - 1 : above + x);
-            diamondAt[y * stride + x] = owners.length;
+            diamondAt.set(y * stride + x, owners.length);
             specialCells[above + x - 1] = 1;
             specialCells[above + x] = 1;
             specialCells[below + x - 1] = 1;
@@ -226,11 +231,11 @@ export async function createFlatPaintTessellation(
     const pointCount = gridPointCount + owners.length * 4;
 
     const gridX = (x: number, y: number) => {
-        const place = moved ? moved.at[y * stride + x] : 0;
+        const place = moved ? moved.at.get(y * stride + x) : 0;
         return place === 0 ? x : moved!.positions[place * 2 - 2];
     };
     const gridY = (x: number, y: number) => {
-        const place = moved ? moved.at[y * stride + x] : 0;
+        const place = moved ? moved.at.get(y * stride + x) : 0;
         return place === 0 ? y : moved!.positions[place * 2 - 1];
     };
     const addGridPoint = (outline: Outline, x: number, y: number, across: number) => {
@@ -269,7 +274,7 @@ export async function createFlatPaintTessellation(
         const centerY = gridY(x, y);
         const neighborX = x + DIRECTION_X[direction];
         const neighborY = y + DIRECTION_Y[direction];
-        outline.ids[i] = gridPointCount + (diamondAt[y * stride + x] - 1) * 4 + direction;
+        outline.ids[i] = gridPointCount + (diamondAt.get(y * stride + x) - 1) * 4 + direction;
         outline.xs[i] = (centerX + (gridX(neighborX, neighborY) - centerX) * 0.1) * pixelSize;
         outline.ys[i] = (centerY + (gridY(neighborX, neighborY) - centerY) * 0.1) * pixelSize;
         outline.across[i] = across;
@@ -315,7 +320,7 @@ export async function createFlatPaintTessellation(
             else if (corner === 1 && x + 1 < width) side = cell + 1;
             else if (corner === 2 && y + 1 < height) side = cell + width;
             else if (corner === 3 && x > 0) side = cell - 1;
-            const diamond = diamondAt[cornerY * stride + cornerX];
+            const diamond = diamondAt.get(cornerY * stride + cornerX);
             if (diamond === 0) {
                 addCornerPoint(outline, cornerX, cornerY, cornerX === x, side);
                 continue;
@@ -359,7 +364,7 @@ export async function createFlatPaintTessellation(
         for (let corner = 0; corner < 4; corner++) {
             const cornerX = corner === 1 || corner === 2 ? x + 1 : x;
             const cornerY = corner >= 2 ? y + 1 : y;
-            const diamond = diamondAt[cornerY * stride + cornerX];
+            const diamond = diamondAt.get(cornerY * stride + cornerX);
             if (diamond === 0 || diamondOwners[diamond - 1] !== cell) continue;
             outlineDiamond(outline, cornerX, cornerY, cell);
             if (!emit()) return false;

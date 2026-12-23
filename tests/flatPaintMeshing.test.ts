@@ -436,7 +436,7 @@ test('Flat Paint masks stay exact when meshed at once or after a stopped mask (#
             masks.map((mask) => meshMask(mask, { ...pausing, cells: cellsOf(mask) }))
         );
         together.forEach(same);
-        // Every place a mask can stop, and then a different mask in the same buffers.
+        // A mask stopped early or late, and then a different mask in the same buffers.
         for (let stopAt = 1, stopped = true; stopped; stopAt += 7) {
             let yields = 0;
             const options = {
@@ -448,7 +448,10 @@ test('Flat Paint masks stay exact when meshed at once or after a stopped mask (#
             };
             stopped = await meshMask(masks[0], options).then(
                 () => false,
-                (error: Error) => error.message === 'stopped'
+                (error: Error) => {
+                    if (error.message !== 'stopped') throw error;
+                    return true;
+                }
             );
             same(await meshMask(masks[1], { ...noYield, cells: cellsOf(masks[1]) }), 1);
         }

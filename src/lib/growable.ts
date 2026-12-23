@@ -36,3 +36,43 @@ export class Growable<T extends NumberArray> {
 
 export const growableInt32 = () => new Growable((length) => new Int32Array(length));
 export const growableFloat64 = () => new Growable((length) => new Float64Array(length));
+
+const PAGE_BITS = 6;
+const PAGE_SIZE = 1 << PAGE_BITS;
+
+/**
+ * Integers by index, all 0 at first. Only short pages with something written to them take memory,
+ * so a few values scattered over a large image stay cheap.
+ */
+export class PagedInt32 {
+    /** Each page's place in `data`, in pages. Place 0 stays all zeros, for pages never written. */
+    private readonly pages: Int32Array;
+    private readonly data = growableInt32();
+
+    constructor(length: number) {
+        this.pages = new Int32Array(Math.ceil(length / PAGE_SIZE));
+        this.data.length = PAGE_SIZE;
+    }
+
+    get(index: number) {
+        return this.data.data[
+            (this.pages[index >> PAGE_BITS] << PAGE_BITS) | (index & (PAGE_SIZE - 1))
+        ];
+    }
+
+    set(index: number, value: number) {
+        let page = this.pages[index >> PAGE_BITS];
+        if (page === 0) {
+            page = this.data.length >> PAGE_BITS;
+            this.pages[index >> PAGE_BITS] = page;
+            this.data.reserve(PAGE_SIZE);
+            this.data.length += PAGE_SIZE;
+        }
+        this.data.data[(page << PAGE_BITS) | (index & (PAGE_SIZE - 1))] = value;
+    }
+
+    /** Sets everything back to 0. */
+    clear() {
+        this.data.data.fill(0, 0, this.data.length);
+    }
+}

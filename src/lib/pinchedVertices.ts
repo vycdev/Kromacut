@@ -1,6 +1,9 @@
 import { YIELD_CHECK_EVERY } from './flatPaintTessellation.ts';
 import { growableInt32 } from './growable.ts';
 
+/** A half-edge whose edge is pinched, before its mate is chosen. */
+const PINCHED = -2;
+
 const nextCorner = (h: number) => (h % 3 === 2 ? h - 2 : h + 1);
 
 /** Counts half-edges `from` up to `to` by lower vertex, one place on. */
@@ -135,7 +138,12 @@ export async function splitPinchedVertices(
         else pinched.set(first, [extras.data[i + 1], mate[first], first]);
         if (i % YIELD_CHECK_EVERY === 0) await maybeYield();
     }
-    if (unmatched !== 0 || sameWay.some((first) => !pinched.has(first))) {
+    let unpaired = unmatched !== 0;
+    for (let i = 0; i < sameWay.length; i++) {
+        if (!pinched.has(sameWay[i])) unpaired = true;
+        if (i % YIELD_CHECK_EVERY === 0) await maybeYield();
+    }
+    if (unpaired) {
         throw new Error('Flat Paint solid has an edge without two opposite triangles');
     }
 
@@ -189,7 +197,17 @@ export async function splitPinchedVertices(
         return order;
     };
     // Four corners per pinched edge, in order around it.
-    const firsts = [...pinched.keys()].sort((p, q) => p - q);
+    // Their first corners ascend: marked in `mate`, which `pair` writes again, and found by a
+    // scan, because sorting could not pause.
+    const firsts: number[] = [];
+    let marked = 0;
+    for (const first of pinched.keys()) {
+        mate[first] = PINCHED;
+        if (++marked % YIELD_CHECK_EVERY === 0) await maybeYield();
+    }
+    await inChunks(marked > 0 ? corners : 0, 0.45, 0.5, (from, to) => {
+        for (let h = from; h < to; h++) if (mate[h] === PINCHED) firsts.push(h);
+    });
     const pinches = new Int32Array(firsts.length * 4);
     for (let i = 0; i < firsts.length; i++) {
         const edges = pinched.get(firsts[i])!;
@@ -231,7 +249,10 @@ export async function splitPinchedVertices(
             mate[q] = p;
         }
     };
-    for (let i = 0; i < firsts.length; i++) pair(i);
+    for (let i = 0; i < firsts.length; i++) {
+        pair(i);
+        if (i % YIELD_CHECK_EVERY === 0) await maybeYield();
+    }
     for (let round = 0; firsts.length > 0; round++) {
         // Flip one shared edge per vertex sheet a round: each flip splits it.
         const claimed = new Set<number>();
