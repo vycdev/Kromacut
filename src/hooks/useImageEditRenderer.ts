@@ -80,6 +80,10 @@ export function useImageEditRenderer(imageSrc: string | null) {
         ) => {
             const done = getClient().narrowMerge(source, { adjustments }, settings, signal);
             merge.current = done;
+            const release = () => {
+                if (merge.current === done) merge.current = null;
+            };
+            done.then(release, release);
             return done;
         },
         [getClient]

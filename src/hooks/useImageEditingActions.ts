@@ -99,7 +99,7 @@ export function useImageEditingActions({
     const operation = useRef({ busy: false, generation: 0 });
     // Cancel Crop ends the crop session, so a crop still encoding cannot land afterwards.
     const cropSession = useRef(0);
-    const waitingForStrokes = useRef<Promise<void> | null>(null);
+    const waitingForStrokes = useRef<Promise<unknown> | null>(null);
     const beginEdit = () => {
         if (operation.current.busy || workspaceLock?.current) return null;
         const current = beginGuardedEdit();
@@ -134,24 +134,8 @@ export function useImageEditingActions({
     };
     const settlePendingTouchUps = async () => {
         const preview = canvasPreviewRef.current;
-        if (!preview?.hasPendingTouchUps?.()) return;
-        const settle = async () => {
-            await settleTouchUpsBeforeCapture(preview);
-            while (latestCanvasLoading.current) await afterNextPaint();
-        };
-        const waiting = settle();
-        waitingForStrokes.current = waiting;
-        try {
-            await waiting;
-        } finally {
-            if (waitingForStrokes.current === waiting) waitingForStrokes.current = null;
-        }
+        if (preview?.hasPendingTouchUps?.()) await settleTouchUpsBeforeCapture(preview);
     };
-    /**
-     * Null unless an edit is waiting for strokes; otherwise resolves once it has read the image.
-     * Leaving 2D sooner would drop the stroke and the edit.
-     */
-    const waitingEditRead = () => waitingForStrokes.current?.then(afterNextPaint) ?? null;
     // While an edit waits for strokes, or Apply adjustments renders, the edit controls, history
     // and touch-up input are paused and slider commits are ignored, so nothing changes the image
     // or the adjustments in between. Touch-up saves already queued still land.
@@ -176,11 +160,23 @@ export function useImageEditingActions({
         if (!canvasPreviewRef.current?.hasPendingTouchUps?.()) return begin();
         // An import already loading must not replace the image this edit waits for.
         cancelPendingImport();
-        return whileEditsPaused(async () => {
+        const waiting = whileEditsPaused(async () => {
             await settlePendingTouchUps();
+            while (latestCanvasLoading.current) await afterNextPaint();
             return begin();
         });
+        waitingForStrokes.current = waiting;
+        try {
+            return await waiting;
+        } finally {
+            if (waitingForStrokes.current === waiting) waitingForStrokes.current = null;
+        }
     };
+    /**
+     * Null unless an edit is waiting for strokes; otherwise resolves once it has read the image.
+     * Leaving 2D sooner would drop the stroke and the edit.
+     */
+    const waitingEditRead = () => waitingForStrokes.current?.then(afterNextPaint) ?? null;
     const beginSettledProcessingEdit = () => beginSettled(beginProcessingEdit);
     const commit = (blob: Blob, op?: HistoryOp) => {
         const url = createHistoryImageUrl(blob);
@@ -298,8 +294,7 @@ export function useImageEditingActions({
         await whileEditsPaused(async () => {
             let current: (() => boolean) | null = null;
             try {
-                await settlePendingTouchUps();
-                current = beginEdit();
+                current = await beginSettled(beginEdit);
                 if (!current || !canvasPreviewRef.current) return;
                 const blob = await canvasPreviewRef.current.exportAdjustedImageBlob?.(values);
                 if (!blob || !current()) return;
