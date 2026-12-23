@@ -1093,7 +1093,7 @@ export function generateAutoLayers(
         // out from under one must not count as lying there.
         const measured =
             !!appearanceModel?.effectiveOptics?.applied ||
-            filaments.some(({ calibration }) => calibration);
+            filaments.some((filament) => activeFrontlitCalibration(filament));
         const swapsToItself = (order: readonly Filament[]) =>
             order.some(({ id }, index) => id === order[index - 1]?.id);
 
