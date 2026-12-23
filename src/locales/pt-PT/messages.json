@@ -318,5 +318,12 @@
   },
   "errors": {
     "outOfMemory": "Memória insuficiente. Feche outros separadores ou use uma imagem mais pequena ou menos cores."
+  },
+  "library": {
+    "saveFailed": "Não foi possível guardar a biblioteca de filamentos. Liberte espaço de armazenamento do navegador e tente novamente.",
+    "noFilaments": "Nenhum filamento encontrado neste ficheiro.",
+    "added_one": "{{count}} filamento adicionado.",
+    "added_other": "{{count}} filamentos adicionados.",
+    "added_many": "{{count}} de filamentos adicionados."
   }
 }

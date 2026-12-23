@@ -314,5 +314,11 @@
     },
     "errors": {
         "outOfMemory": "Not enough memory. Close other tabs, or use a smaller image or fewer colors."
+    },
+    "library": {
+        "saveFailed": "The filament library could not be saved. Free browser storage and try again.",
+        "noFilaments": "No filaments found in this file.",
+        "added_one": "{{count}} filament added.",
+        "added_other": "{{count}} filaments added."
     }
 }

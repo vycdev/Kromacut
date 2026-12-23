@@ -1,6 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { PROFILES_KEY, storedProfiles, storedProfilesText } from './helpers/appStorage';
+import {
+    PROFILES_KEY,
+    storedLibrary,
+    storedProfiles,
+    storedProfilesText,
+} from './helpers/appStorage';
 import { filamentProfilePath, initAppStorage, openAutoPaintTab } from './helpers/workspace';
 
 async function openAutoPaint(page: Page) {
@@ -33,8 +38,10 @@ test('@smoke existing localStorage profiles move to IndexedDB once, unchanged', 
 
     await expect(profileSelect(page)).toContainText('Kept calibration');
     await expect.poll(() => localProfiles(page)).toBeNull();
-    // The migrated text is what localStorage held, byte for byte.
-    expect(await storedProfilesText(page)).toBe(seeded);
+    // The migrated text is what localStorage held, byte for byte, with the library added after it.
+    const migrated = `${seeded.slice(0, -1)},{"id":"library:filaments",`;
+    await expect.poll(async () => (await storedLibrary(page)).length).toBe(8);
+    expect((await storedProfilesText(page))?.slice(0, migrated.length)).toBe(migrated);
     expect(
         await page.evaluate(() => localStorage.getItem('kromacut.autopaint.lastProfileId'))
     ).toBe('kept-profile');
@@ -43,7 +50,7 @@ test('@smoke existing localStorage profiles move to IndexedDB once, unchanged', 
     await openAutoPaintTab(page);
     await expect(profileSelect(page)).toContainText('Kept calibration');
     expect(await localProfiles(page)).toBeNull();
-    expect(await storedProfilesText(page)).toBe(seeded);
+    expect((await storedProfilesText(page))?.slice(0, migrated.length)).toBe(migrated);
 });
 
 test('@smoke profiles larger than localStorage can hold are saved and survive a reload', async ({
@@ -103,8 +110,9 @@ test('@smoke without IndexedDB profiles keep saving to localStorage', async ({ p
         .getByTestId('autopaint-profile-import-input')
         .setInputFiles(filamentProfilePath('2_Colors.kapp'));
     await expect(page.getByText(/1 imported/)).toBeVisible();
+    await expect.poll(async () => (await storedLibrary(page)).length).toBe(2);
     const saved = JSON.parse((await localProfiles(page))!);
-    expect(saved.map((profile: { name: string }) => profile.name)).toEqual(['B&W']);
+    expect((await storedProfiles(page)).map((profile) => profile.name)).toEqual(['B&W']);
 
     await page.reload();
     await openAutoPaintTab(page);

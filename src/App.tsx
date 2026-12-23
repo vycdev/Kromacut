@@ -160,6 +160,7 @@ import { Button } from './components/ui/button';
 import { Loader, X } from 'lucide-react';
 import { delay } from './lib/yield';
 import { BuildSettingsContext, useBuildSettingsStore } from './hooks/useBuildSettings';
+import { useLibraryEditsWithoutControls } from './hooks/useFilamentLibrary';
 import { createBuildSettings } from './lib/buildSettings';
 import { CornerClose } from './components/ui/corner-close';
 
@@ -552,6 +553,11 @@ function App(): React.ReactElement | null {
         persistPrintSettings: hasMountedThreeDControls && !projectPrintSettings,
     });
     const buildSettings = buildSettingsStore.settings;
+    useLibraryEditsWithoutControls(
+        hasMountedThreeDControls,
+        buildSettings.filaments,
+        buildSettingsStore.actions.followLibrary
+    );
     const unsavedProject = useUnsavedProject(
         {
             imageSrc,

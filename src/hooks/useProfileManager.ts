@@ -43,6 +43,7 @@ import {
 import { isMessageCode, messageCode } from '../lib/messageCode.ts';
 import { importSummaryMessage } from '../lib/importSummary.ts';
 import { MessageError } from '../lib/messageError.ts';
+import { useFilamentLibrary } from './useFilamentLibrary';
 
 const PROFILE_STORAGE_FAILURE_MESSAGE = messageCode('messages:profiles.saveFailed');
 const PROFILE_BACKGROUND_SAVE_FAILURE_MESSAGE = messageCode(
@@ -61,6 +62,7 @@ export interface UseProfileManagerOptions {
     filaments: Filament[];
     /** Setter to replace the filament list when loading a profile. */
     setFilaments: (filaments: Filament[]) => void;
+    followLibrary: (filaments: Filament[]) => void;
     /** App-owned editor state also defers incoming desktop files. */
     showSaveNewPopover: boolean;
     setShowSaveNewPopover: (open: boolean) => void;
@@ -71,6 +73,7 @@ export interface UseProfileManagerOptions {
 export function useProfileManager({
     filaments,
     setFilaments,
+    followLibrary,
     showSaveNewPopover,
     setShowSaveNewPopover,
     showRenamePopover,
@@ -117,9 +120,22 @@ export function useProfileManager({
         () => profiles.find((profile) => profile.id === activeProfileId),
         [activeProfileId, profiles]
     );
+    const {
+        libraryRef,
+        reload: reloadLibrary,
+        ...library
+    } = useFilamentLibrary({
+        profiles,
+        profilesRef,
+        setProfiles,
+        activeProfile,
+        filaments,
+        setFilaments,
+        followLibrary,
+    });
     const persistAndCommit = useCallback(
         (updated: AutoPaintProfile[], onCommitted?: () => void) => {
-            if (!saveProfilesToStorage(updated)) {
+            if (!saveProfilesToStorage(updated, libraryRef.current)) {
                 setImportFeedback(PROFILE_STORAGE_FAILURE_MESSAGE);
                 return;
             }
@@ -127,7 +143,7 @@ export function useProfileManager({
             onCommitted?.();
             setImportFeedback(null);
         },
-        [setProfiles]
+        [setProfiles, libraryRef]
     );
 
     // Save New: always creates a new profile
@@ -240,11 +256,12 @@ export function useProfileManager({
                     ? { ...profile, appearance, updatedAt: Date.now() }
                     : profile
             );
-            if (!saveProfilesToStorage(updated)) throw new MessageError(messages.storage);
+            if (!saveProfilesToStorage(updated, libraryRef.current))
+                throw new MessageError(messages.storage);
             setProfiles(updated);
             return result;
         },
-        [activeProfile, activeProfileId, isDirty, setProfiles]
+        [activeProfile, activeProfileId, isDirty, setProfiles, libraryRef]
     );
 
     const handleRegisterPaletteProof = useCallback(
@@ -380,7 +397,7 @@ export function useProfileManager({
             }
             const result = importProfiles(profilesRef.current, incoming);
             if (result.imported.length > 0) {
-                if (!saveProfilesToStorage(result.profiles)) {
+                if (!saveProfilesToStorage(result.profiles, libraryRef.current)) {
                     setImportFeedback(messageCode('messages:profiles.importSaveFailed'));
                     return false;
                 }
@@ -400,7 +417,7 @@ export function useProfileManager({
             }
             return result.resolved.length > 0;
         },
-        [setProfiles, setFilaments]
+        [setProfiles, setFilaments, libraryRef]
     );
 
     /**
@@ -443,12 +460,18 @@ export function useProfileManager({
     );
     // Another tab's save must be the base for this panel's next save.
     useEffect(() => {
-        const unsubscribe = subscribeToStoredProfileChanges(() => setProfiles(loadProfiles()));
+        const unsubscribe = subscribeToStoredProfileChanges(() => {
+            setProfiles(loadProfiles());
+            reloadLibrary();
+        });
         // A refresh may have landed between the first render and this subscription.
         const latest = loadProfiles();
-        if (latest !== profilesRef.current) setProfiles(latest);
+        if (latest !== profilesRef.current) {
+            setProfiles(latest);
+            reloadLibrary();
+        }
         return unsubscribe;
-    }, [setProfiles]);
+    }, [setProfiles, reloadLibrary]);
     useEffect(() => {
         if (profileStorageDegraded()) setImportFeedback(PROFILE_STORAGE_DEGRADED_MESSAGE);
     }, []);
@@ -486,6 +509,7 @@ export function useProfileManager({
     }, [activeProfileId, profiles, showSaveNewPopover]);
 
     return {
+        library,
         profiles,
         activeProfileId,
         appearance: isDirty ? undefined : activeProfile?.appearance,

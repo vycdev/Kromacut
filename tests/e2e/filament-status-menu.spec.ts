@@ -47,10 +47,11 @@ const hdInput = (page: Page, index = 0) => page.getByTestId('filament-hd-input')
 test('@smoke a narrow tablet sidebar uses the wand so names fit', async ({ page }) => {
     await page.setViewportSize({ width: 820, height: 1180 });
     await openWithFilaments(page);
-    const name = page.getByTestId('filament-row').first().getByRole('textbox');
-    await expect(name).toHaveValue('Red');
+    const name = page.getByTestId('filament-name').first();
+    await expect(name).toHaveText('Red');
     await expect(chip(page).getByText('Estimate')).toBeHidden();
-    expect(await name.evaluate((input) => input.scrollWidth <= input.clientWidth)).toBe(true);
+    const text = name.getByText('Red');
+    expect(await text.evaluate((label) => label.scrollWidth <= label.clientWidth)).toBe(true);
     // A wide desktop sidebar keeps the label.
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect(chip(page).getByText('Estimate')).toBeVisible();
@@ -61,7 +62,7 @@ test('@smoke estimated and calibrated filaments stay on one row at 320px', async
     // Keep the fixture's longest confidence label as the calibration ages.
     await page.clock.setFixedTime(new Date('2026-11-15T12:00:00Z'));
     await openWithFilaments(page);
-    const name = page.getByTestId('filament-row').first().getByRole('textbox');
+    const name = page.getByTestId('filament-name').first();
     const checkRow = async () => {
         const top = (await name.boundingBox())!.y;
         expect((await hdInput(page).boundingBox())!.y).toBeCloseTo(top, 0);
@@ -69,15 +70,9 @@ test('@smoke estimated and calibrated filaments stay on one row at 320px', async
     };
     await expect(chip(page)).toHaveAccessibleName('HD status: Estimate');
     await expect(chip(page).getByText('Estimate')).toBeHidden();
-    await expect(name).toHaveValue('Red');
     // Unnamed filaments show a color name, and keep the hex code in a tooltip.
+    await expect(name).toHaveText('Red');
     await expect(name).toHaveAttribute('title', '#e02020');
-    await name.fill('Cherry');
-    await name.press('Enter');
-    await expect(name).toHaveValue('Cherry');
-    await name.clear();
-    await name.press('Enter');
-    await expect(name).toHaveValue('Red');
     await checkRow();
 
     await page
