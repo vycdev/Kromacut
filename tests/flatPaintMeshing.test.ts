@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
-import { createFlatPaintMesher } from '../src/lib/flatPaintMeshing.ts';
+import { createFlatPaintMesher, createFlatPaintSolidMesher } from '../src/lib/flatPaintMeshing.ts';
 import type { MeshData } from '../src/lib/meshing.ts';
+import { seededRandom } from './helpers/randomShapes.ts';
 import { inspectMeshIntegrity } from './meshDiagnostics.ts';
 import { logoFixturePath, maskFromPngAlpha } from './imageFixtures.ts';
 import { flatPaintPrecisionFixture } from './flatPaintPrecisionFixture.ts';
@@ -27,7 +28,7 @@ function masksFor(counts: Uint16Array) {
 function wallEdges(mesh: MeshData) {
     const edges = new Map<string, number>();
     for (let i = 0; i < mesh.indices.length; i += 3) {
-        const ids = mesh.indices.slice(i, i + 3);
+        const ids = Array.from(mesh.indices.slice(i, i + 3));
         const top = ids.filter((id) => mesh.positions[id * 3 + 2] === 1);
         const bottom = ids.filter((id) => mesh.positions[id * 3 + 2] === 0);
         if (top.length !== 2 || bottom.length !== 1) continue;
@@ -188,7 +189,7 @@ test('chunked Flat Paint relaxation preserves the geometry from before the respo
             for (const mask of masksFor(counts)) {
                 const mesh = await meshMask(mask, noYield);
                 hash.update(Buffer.from(mesh.positions.buffer)).update(
-                    JSON.stringify(mesh.indices)
+                    JSON.stringify(Array.from(mesh.indices))
                 );
             }
             assert.equal(hash.digest('hex'), hashes[index], `fixture ${fixture}, ${strength}`);
@@ -460,4 +461,81 @@ test('listed Flat Paint masks stay exact when meshed at once or after a failed m
     same(
         await Promise.all(masks.map((mask) => meshMask(mask, { ...noYield, cells: listed(mask) })))
     );
+});
+
+test('random layouts keep the exact meshes they had before the typed-array meshers', async () => {
+    const random = seededRandom(68);
+    const hash = createHash('sha256');
+    const add = (mesh: MeshData) =>
+        hash
+            .update(Float32Array.from(mesh.positions))
+            .update(Int32Array.from(mesh.indices))
+            .update(JSON.stringify([mesh.metrics!.activePixelCount, mesh.metrics!.vertexCount]));
+    for (let sample = 0; sample < 80; sample++) {
+        const width = 1 + random.below(18);
+        const height = 1 + random.below(18);
+        const colors = 1 + random.below(5);
+        const cell = 1 + random.below(4);
+        const noisy = random.next() < 0.5;
+        const labels = Uint16Array.from({ length: width * height }, (_, i) =>
+            noisy
+                ? random.below(colors + 1)
+                : (Math.floor((i % width) / cell) + Math.floor(i / width / cell)) % (colors + 1)
+        );
+        const strength = (['none', ...strengths] as const)[random.below(4)];
+        const pixelSize = [0.01, 0.1, 0.4][random.below(3)];
+        const layout = [labels, width, height, pixelSize, strength, noYield] as const;
+        const meshMask = await createFlatPaintMesher(...layout);
+        // Joining any colors, so cells can touch at a corner without a repair.
+        for (let k = 0; k < 3; k++) {
+            const joined = random.below(1 << (colors + 1)) & ~1;
+            const mask = Uint8Array.from(labels, (label) => (joined >> label) & 1);
+            const cells = [...mask.keys()].filter((i) => mask[i]);
+            const mesh = await meshMask(mask, noYield);
+            const listed = await meshMask(mask, { ...noYield, cells });
+            assert.deepEqual(listed.positions, mesh.positions);
+            assert.deepEqual(listed.indices, mesh.indices);
+            add(mesh);
+        }
+        // Columns that start and stop on any level, so solids touch themselves at edges and points.
+        const levels = [0, 0.2, 0.28, 0.36, 0.44, 0.52];
+        const runs = Array.from({ length: 6 }, () => {
+            const covered: number[] = [];
+            for (let level = random.below(3); level < 5; level += 1 + random.below(2)) {
+                const end = level + 1 + random.below(5 - level);
+                covered.push(level, end);
+                level = end;
+            }
+            return covered;
+        });
+        const profiles = Int32Array.from(labels, (label) => (label ? random.below(6) : -1));
+        const meshSolid = await createFlatPaintSolidMesher(...layout);
+        add(await meshSolid({ levels, profiles, runs }, noYield));
+    }
+    assert.equal(
+        hash.digest('hex'),
+        '894ac1271e1e8e92ee36c16fbe80191c454f77daab9b5266114bd3cbc4806543'
+    );
+});
+
+test('masks meshed at the same time, and after one fails, do not disturb each other', async () => {
+    const labels = Uint16Array.from({ length: 144 }, (_, i) => 1 + ((i * 7) % 3));
+    const meshMask = await createFlatPaintMesher(labels, 12, 12, 0.1, 'medium', noYield);
+    const masks = masksFor(labels);
+    const alone = [];
+    for (const mask of masks) alone.push(await meshMask(mask, noYield));
+    const pausing = { yieldIntervalMs: 0, onYield: () => new Promise<void>(setImmediate) };
+    let yields = 0;
+    const stopped = meshMask(masks[0], {
+        yieldIntervalMs: 0,
+        onYield: async () => {
+            if (++yields > 20) throw new Error('stopped');
+        },
+    });
+    await assert.rejects(stopped, /stopped/);
+    const together = await Promise.all(masks.map((mask) => meshMask(mask, pausing)));
+    for (const [i, mesh] of together.entries()) {
+        assert.deepEqual(mesh.positions, alone[i].positions);
+        assert.deepEqual(mesh.indices, alone[i].indices);
+    }
 });

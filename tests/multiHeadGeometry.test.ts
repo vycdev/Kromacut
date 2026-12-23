@@ -42,8 +42,7 @@ function trianglesAtPrintPrecision(mesh: MeshData) {
         [0, 1, 2].map((axis) => Math.round(mesh.positions[i * 3 + axis] * 100_000)).join(',')
     );
     return Array.from({ length: mesh.indices.length / 3 }, (_, i) =>
-        mesh.indices
-            .slice(i * 3, i * 3 + 3)
+        Array.from(mesh.indices.slice(i * 3, i * 3 + 3))
             .map((index) => vertices[index])
             .sort()
             .join('|')
@@ -55,7 +54,7 @@ function topBoundaryEdges(mesh: MeshData) {
     for (let i = 2; i < mesh.positions.length; i += 3) top = Math.max(top, mesh.positions[i]);
     const edges = new Map<string, number>();
     for (let i = 0; i < mesh.indices.length; i += 3) {
-        const vertices = mesh.indices.slice(i, i + 3);
+        const vertices = Array.from(mesh.indices.slice(i, i + 3));
         if (vertices.some((index) => mesh.positions[index * 3 + 2] !== top)) continue;
         const keys = vertices.map((index) =>
             [0, 1].map((axis) => Math.round(mesh.positions[index * 3 + axis] * 100_000)).join(',')
@@ -192,8 +191,11 @@ for (const strength of ['none', 'minimal', 'medium', 'aggressive'] as const) {
                 layerFilamentColors: built.autoPaintFilamentSwatches?.map((swatch) => swatch.hex),
             };
             const archive = await export3mfArchive(root, options);
-            const { modelXml: model, modelSettingsXml: settings, projectSettings: project } =
-                archive;
+            const {
+                modelXml: model,
+                modelSettingsXml: settings,
+                projectSettings: project,
+            } = archive;
             const objects = parseMeshObjects(model);
             assert.equal(
                 objects.length,
@@ -202,10 +204,7 @@ for (const strength of ['none', 'minimal', 'medium', 'aggressive'] as const) {
             );
             const materials = parseBaseMaterialNames(model).map((hex) => '#' + hex);
             const extruders = parseModelSettingsPartExtruders(settings);
-            assert.equal(
-                (project.nozzle_diameter as unknown[]).length,
-                state.multiHeadCount
-            );
+            assert.equal((project.nozzle_diameter as unknown[]).length, state.multiHeadCount);
             assert.deepEqual(project.filament_map, ['1', '2', '3']);
             assert.equal(project.filament_map_mode, 'Manual');
             const pauses = await archive.readRequiredText('Metadata/custom_gcode_per_layer.xml');

@@ -13,7 +13,8 @@ import { nextAnimationFrame } from './yield.ts';
 
 export interface MeshData {
     positions: Float32Array;
-    indices: number[];
+    /** Typed from the Flat Paint meshers, whose meshes are the largest. */
+    indices: number[] | Uint32Array;
     metrics?: MeshMetrics;
 }
 
@@ -78,7 +79,7 @@ type PixelMask = Uint8Array | Uint8ClampedArray | boolean[];
 // with that result, then uses one stable half-strength pass to remove residual
 // stair-step oscillation without enlarging the movement envelope.
 // Every move stays below half a pixel so neighboring grid vertices cannot cross.
-const SMOOTH_PRESETS = {
+export const SMOOTH_PRESETS = {
     minimal: { maxMove: 0.2, iterations: 2, relaxation: 0.5, finalRelaxation: 0.5 },
     medium: { maxMove: 0.49, iterations: 10, relaxation: 0.75, finalRelaxation: 0.75 },
     aggressive: { maxMove: 0.49, iterations: 11, relaxation: 0.75, finalRelaxation: 0.5 },
@@ -98,6 +99,24 @@ function progressInUnitSpan(index: number, count: number, start: number, span: n
 }
 
 /**
+ * The first pixel from `from` up to `end`, all in one row, that touches the pixel before it only
+ * at a corner through the row below: both columns change between the rows, in opposite directions.
+ * Returns -1 if there is none.
+ */
+function findCornerContact(pixels: PixelMask, width: number, from: number, end: number) {
+    let left = pixels[from - 1] ? 1 : 0;
+    let leftDiffers = left !== (pixels[from - 1 + width] ? 1 : 0);
+    for (let index = from; index < end; index++) {
+        const top = pixels[index] ? 1 : 0;
+        const differs = top !== (pixels[index + width] ? 1 : 0);
+        if (differs && leftDiffers && top !== left) return index;
+        left = top;
+        leftDiffers = differs;
+    }
+    return -1;
+}
+
+/**
  * Fill a pixel wherever two regions of a layer touch only at a corner, which would not be
  * manifold. Returns the mask itself when nothing needs filling.
  */
@@ -107,53 +126,30 @@ export function repairBinaryCornerContacts(
     height: number
 ): PixelMask {
     let repaired: Uint8Array | null = null;
-    const get = (index: number) => ((repaired ? repaired[index] : activePixels[index]) ? 1 : 0);
-    const set = (index: number) => {
-        if (!repaired) {
-            repaired = new Uint8Array(activePixels.length);
-            for (let i = 0; i < activePixels.length; i++) {
-                repaired[i] = activePixels[i] ? 1 : 0;
-            }
-        }
-
-        if (!repaired[index]) {
-            repaired[index] = 1;
-            return true;
-        }
-
-        return false;
-    };
-
-    let changed = true;
-    let pass = 0;
+    // Filling can make a new contact, so look again, but only at rows a filled pixel touches.
+    const pending = new Uint8Array(height).fill(1);
     const maxPasses = 8;
-
-    while (changed && pass < maxPasses) {
+    let changed = true;
+    for (let pass = 0; changed && pass < maxPasses; pass++) {
         changed = false;
-        pass++;
-
         for (let y = 0; y < height - 1; y++) {
-            const row = y * width;
-            const nextRow = row + width;
-
-            for (let x = 0; x < width - 1; x++) {
-                const topLeftIndex = row + x;
-                const topRightIndex = topLeftIndex + 1;
-                const bottomLeftIndex = nextRow + x;
-                const bottomRightIndex = bottomLeftIndex + 1;
-                const topLeft = get(topLeftIndex);
-                const topRight = get(topRightIndex);
-                const bottomLeft = get(bottomLeftIndex);
-                const bottomRight = get(bottomRightIndex);
-
-                if (topLeft && bottomRight && !topRight && !bottomLeft) {
-                    changed = set(topRightIndex) || changed;
-                }
-
-                if (topRight && bottomLeft && !topLeft && !bottomRight) {
-                    changed = set(topLeftIndex) || changed;
-                }
+            if (!pending[y]) continue;
+            pending[y] = 0;
+            const start = y * width + 1;
+            const end = start + width - 1;
+            let index = findCornerContact(repaired ?? activePixels, width, start, end);
+            if (index === -1) continue;
+            if (!repaired) {
+                repaired = new Uint8Array(activePixels.length);
+                for (let i = 0; i < repaired.length; i++) repaired[i] = activePixels[i] ? 1 : 0;
             }
+            for (; index !== -1; index = findCornerContact(repaired, width, index, end)) {
+                // Always the empty one of the upper two pixels.
+                repaired[repaired[index] ? index - 1 : index] = 1;
+            }
+            changed = true;
+            pending[y] = 1;
+            if (y > 0) pending[y - 1] = 1;
         }
     }
 
@@ -193,7 +189,7 @@ type MeshStage = 'rectangles' | 'caps' | 'collectWalls' | 'walls' | 'complete';
 export function meshStepLabel(mesher: MeshMetrics['mesher'], stage: MeshStage): MessageCode {
     return MESH_STEPS[mesher][stage];
 }
-const SMOOTHING_STEP = messageCode('printing:threeDView.generatingSmoothMesh');
+export const SMOOTHING_STEP = messageCode('printing:threeDView.generatingSmoothMesh');
 
 function triangleArea2(a: Vector2, b: Vector2, c: Vector2) {
     return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
@@ -472,11 +468,57 @@ export function createCapTriangulator(areaEpsilon: number) {
     };
 }
 
+// How often each pair of points forms an edge, for outlines of up to 64 points.
+const SMALL_OUTLINE = 64;
+const smallEdgeUses = new Uint8Array(SMALL_OUTLINE * SMALL_OUTLINE);
+
+/**
+ * The checks of {@link triangulateRounded} for a small outline, without its maps: whether the
+ * faces are a sound cap as they are, or undefined if Earcut left out a vertex on an outer edge.
+ */
+function isSoundSmallCap(faces: Face[], roundedPoints: Vector2[], count: number) {
+    const slot = (a: number, b: number) => (a < b ? a * SMALL_OUTLINE + b : b * SMALL_OUTLINE + a);
+    for (const [a, b, c] of faces) {
+        smallEdgeUses[slot(a, b)]++;
+        smallEdgeUses[slot(b, c)]++;
+        smallEdgeUses[slot(c, a)]++;
+    }
+    let sound = true;
+    let complete = true;
+    let outlineEdges = 0;
+    const checkEdge = (a: number, b: number) => {
+        const uses = smallEdgeUses[slot(a, b)];
+        const apart = Math.abs(a - b);
+        if (apart === 1 || apart === count - 1) {
+            outlineEdges++;
+            if (uses !== 1) sound = false;
+        } else if (uses === 1) complete = false;
+        else if (uses !== 2) sound = false;
+    };
+    for (const [a, b, c] of faces) {
+        checkEdge(a, b);
+        checkEdge(b, c);
+        checkEdge(c, a);
+        if (triangleArea2(roundedPoints[a], roundedPoints[b], roundedPoints[c]) <= Number.EPSILON)
+            sound = false;
+    }
+    for (const [a, b, c] of faces) {
+        smallEdgeUses[slot(a, b)] = 0;
+        smallEdgeUses[slot(b, c)] = 0;
+        smallEdgeUses[slot(c, a)] = 0;
+    }
+    return complete ? sound && outlineEdges === count : undefined;
+}
+
 /** Earcut's faces with every boundary vertex restored, or null if they are not a sound cap. */
 function triangulateRounded(roundedPoints: Vector2[], count: number): Face[] | null {
     const fastFaces = ShapeUtils.triangulateShape(roundedPoints, []).map(
         ([a, b, c]) => [a, b, c] as Face
     );
+    if (count <= SMALL_OUTLINE) {
+        const sound = isSoundSmallCap(fastFaces, roundedPoints, count);
+        if (sound !== undefined) return sound ? fastFaces : null;
+    }
     const boundaryEdgeKeys = new Set<number>();
     const edgeKey = (a: number, b: number) => (a < b ? a * count + b : b * count + a);
     for (let index = 0; index < count; index++) {
@@ -659,18 +701,15 @@ function createGridVertexMapper(
 
 type GridVertexMapper = (x: number, y: number) => [number, number];
 
-/** Chunk the shared rule without changing the order of any vertex calculations. */
-function* relaxBoundaryVertices(
+function createBoundaryVertexMapper(
     boundaryNeighbors: Map<number, Set<number>>,
     width: number,
     height: number,
-    strength: SmoothMeshingStrength,
-    pinJunctions: boolean
-): Generator<number, GridVertexMapper> {
+    strength: SmoothMeshingStrength
+): GridVertexMapper {
     const { maxMove, iterations, relaxation, finalRelaxation } =
         SMOOTH_PRESETS[strength === 'none' ? 'medium' : strength];
     const stride = width + 1;
-    const chunkSize = 256;
     // Resolve grid keys once. Each offset addresses an x/y pair in both buffers.
     const offsets = new Map<number, number>();
     let positions: number[] = [];
@@ -684,10 +723,8 @@ function* relaxBoundaryVertices(
     }
 
     const movable: { offset: number; x: number; y: number; neighbors: number[] }[] = [];
-    let processed = 0;
     for (const [key, neighbors] of boundaryNeighbors) {
-        // A pinned junction can still be a neighbor. Its coordinates stay fixed in both buffers.
-        if (neighbors.size >= 2 && (!pinJunctions || neighbors.size === 2)) {
+        if (neighbors.size >= 2) {
             const offset = offsetFor(key);
             movable.push({
                 offset,
@@ -696,14 +733,11 @@ function* relaxBoundaryVertices(
                 neighbors: Array.from(neighbors, offsetFor),
             });
         }
-        if (++processed % chunkSize === 0) yield (processed / boundaryNeighbors.size) * 0.1;
     }
-    yield 0.1;
 
     let next = positions.slice();
     for (let iteration = 0; iteration < iterations; iteration++) {
         const amount = iteration === iterations - 1 ? finalRelaxation : relaxation;
-        processed = 0;
         for (const { offset, x, y, neighbors } of movable) {
             let sumX = 0;
             let sumY = 0;
@@ -726,61 +760,14 @@ function* relaxBoundaryVertices(
             }
             next[offset] = Math.max(0, Math.min(width, targetX));
             next[offset + 1] = Math.max(0, Math.min(height, targetY));
-            if (++processed % chunkSize === 0) {
-                yield 0.1 + ((iteration + processed / movable.length) / iterations) * 0.9;
-            }
         }
         [positions, next] = [next, positions];
-        yield 0.1 + ((iteration + 1) / iterations) * 0.9;
     }
 
     return (x, y) => {
         const offset = offsets.get(y * stride + x);
         return offset === undefined ? [x, y] : [positions[offset], positions[offset + 1]];
     };
-}
-
-/** Ordinary smooth meshes keep their synchronous mapper and original geometry. */
-export function createBoundaryVertexMapper(
-    boundaryNeighbors: Map<number, Set<number>>,
-    width: number,
-    height: number,
-    strength: SmoothMeshingStrength,
-    pinJunctions = false
-): GridVertexMapper {
-    const work = relaxBoundaryVertices(boundaryNeighbors, width, height, strength, pinJunctions);
-    let step = work.next();
-    while (!step.done) step = work.next();
-    return step.value;
-}
-
-/** Flat Paint can yield during both graph initialization and every relaxation pass. */
-export async function createBoundaryVertexMapperAsync(
-    boundaryNeighbors: Map<number, Set<number>>,
-    width: number,
-    height: number,
-    strength: SmoothMeshingStrength,
-    pinJunctions = false,
-    options: MeshYieldOptions = {}
-): Promise<GridVertexMapper> {
-    const work = relaxBoundaryVertices(boundaryNeighbors, width, height, strength, pinJunctions);
-    const yieldIntervalMs = options.yieldIntervalMs ?? 8;
-    const yieldControl = options.onYield ?? nextAnimationFrame;
-    let lastYield = performance.now();
-    let step = work.next();
-    while (!step.done) {
-        options.onProgress?.({
-            phase: 'smoothing',
-            label: SMOOTHING_STEP,
-            progress: step.value,
-        });
-        if (performance.now() - lastYield >= yieldIntervalMs) {
-            await yieldControl();
-            lastYield = performance.now();
-        }
-        step = work.next();
-    }
-    return step.value;
 }
 
 /**
