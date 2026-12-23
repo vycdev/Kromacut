@@ -273,7 +273,10 @@ testWithStorage(
     'reserved palette migration leaves stored references unchanged when persistence fails',
     (storage) => {
         const storageKey = 'kromacut.palettes';
-        const raw = JSON.stringify([makePalette({ id: 'p4', name: 'Shadowing Built-in' })]);
+        const raw = JSON.stringify([
+            makePalette({ id: 'p4', name: 'Shadowing Built-in' }),
+            makePalette({ id: 'p4', name: 'Shadowing Built-in 2' }),
+        ]);
         storage.setItem(storageKey, raw);
         storage.setItem('kromacut.palettes.selected', 'p4');
         storage.setItem('kromacut.palettes.lastId', 'p4');
@@ -286,7 +289,9 @@ testWithStorage(
         try {
             const loaded = loadCustomPalettes(new Set(['auto', 'p4']));
             assert.notEqual(loaded[0].id, 'p4');
-            // Every palette change reads the list again and looks for the shown id.
+            assert.notEqual(loaded[1].id, loaded[0].id);
+            // Every palette change, here or in another tab, reads the list again and must find
+            // the same ids.
             assert.deepEqual(loadCustomPalettes(new Set(['auto', 'p4'])), loaded);
             assert.equal(storage.getItem(storageKey), raw);
             assert.equal(storage.getItem('kromacut.palettes.selected'), 'p4');
