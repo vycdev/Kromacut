@@ -371,6 +371,16 @@ export class SupersededImageSaveError extends Error {
     }
 }
 
+const sessionRecord = (
+    snapshot: ImageHistorySnapshot,
+    project: RecoveredProject | undefined
+): StoredImageSession => ({
+    version: IMAGE_SESSION_VERSION,
+    ...snapshot,
+    savedAt: Date.now(),
+    ...(project ? { project } : {}),
+});
+
 export async function writeImageSession(
     snapshot: ImageHistorySnapshot,
     stillCurrent: () => boolean = () => true,
@@ -407,13 +417,9 @@ export async function writeImageSession(
         for (const key of keys) {
             if (typeof key !== 'string' || !kept.has(key)) blobs.delete(key);
         }
-        const record: StoredImageSession = {
-            version: IMAGE_SESSION_VERSION,
-            ...snapshot,
-            savedAt: Date.now(),
-            ...(project ? { project } : {}),
-        };
-        transaction.objectStore(IMAGE_SESSION_STORE).put(record, SESSION_KEY);
+        transaction
+            .objectStore(IMAGE_SESSION_STORE)
+            .put(sessionRecord(snapshot, project), SESSION_KEY);
     };
     try {
         await done;
@@ -421,6 +427,27 @@ export async function writeImageSession(
         if (superseded) throw new SupersededImageSaveError();
         throw missing ? new MissingImageSnapshotError() : error;
     }
+}
+
+/**
+ * Stores the session as the page closes, with its new snapshots in `entries`. A closing page gets
+ * no more IndexedDB events, so all of it goes into one transaction that is committed at once.
+ * Snapshots the record no longer lists stay until the next save.
+ */
+export async function writeClosingImageSession(
+    snapshot: ImageHistorySnapshot,
+    entries: ReadonlyMap<string, StoredImageEntry>,
+    project?: RecoveredProject
+): Promise<void> {
+    const db = await openKromacutDb();
+    if (!db || !(await canStoreBlobs(db))) return;
+    const transaction = db.transaction([IMAGE_SESSION_STORE, IMAGE_BLOB_STORE], 'readwrite');
+    const done = transactionDone(transaction);
+    const blobs = transaction.objectStore(IMAGE_BLOB_STORE);
+    for (const [id, entry] of entries) blobs.put(entry, id);
+    transaction.objectStore(IMAGE_SESSION_STORE).put(sessionRecord(snapshot, project), SESSION_KEY);
+    transaction.commit?.();
+    await done;
 }
 
 /**

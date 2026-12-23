@@ -30,10 +30,12 @@ import {
     STARTER_IMAGE_ID,
     SupersededImageSaveError,
     storeImageEntry,
+    writeClosingImageSession,
     writeImageSession,
     type ImageHistorySnapshot,
     type RecoveredImageEntry,
     type RecoveredProject,
+    type StoredImageEntry,
 } from '../lib/imageSession';
 import type { useImageCanvas } from './useImageCanvas';
 import type { useImageHistory } from './useImageHistory';
@@ -156,12 +158,16 @@ export function useImageSessionRecovery({
         return ids;
     }, []);
 
-    /** Stores the plan's snapshots that fit the byte budget, then its record. */
+    /**
+     * Stores the plan's snapshots that fit the byte budget, then its record. While the page is
+     * closing it waits for nothing but what is in memory, and stores everything in one go.
+     */
     const storeSnapshot = useCallback(
-        async (plan: ImageHistorySnapshot) => {
+        async (plan: ImageHistorySnapshot, closing = false) => {
             const saver = saverRef.current;
             const kept = new Map<string, { id: string; size: number }>();
             let bytes = 0;
+            const unstored = new Map<string, StoredImageEntry>();
             // Uses the Blob each history URL already holds, one at a time, so
             // storing adds no copy in memory.
             const store = async (src: string, force: boolean) => {
@@ -171,7 +177,8 @@ export function useImageSessionRecovery({
                 // steps beyond it are not recovered either.
                 if (isPendingStep(src)) return false;
                 const known = saver.stored.get(src);
-                if (known) {
+                // Another tab may have deleted the current image, which there is no time to check.
+                if (known && !(closing && force)) {
                     if (!force && bytes + known.size > MAX_RECOVERED_BYTES) return false;
                     bytes += known.size;
                     kept.set(src, known);
@@ -179,17 +186,23 @@ export function useImageSessionRecovery({
                 }
                 const file = importedFileFor(src);
                 // Reading the URL back is only a fallback for images from elsewhere.
-                const blob = file ?? historyImageBlob(src) ?? (await (await fetch(src)).blob());
+                const held = file ?? historyImageBlob(src);
+                if (closing && !held) return false;
+                const blob = held ?? (await (await fetch(src)).blob());
                 if (!force && bytes + blob.size > MAX_RECOVERED_BYTES) return false;
                 const id = crypto.randomUUID();
                 const area = importantAreaOf(src);
-                await storeImageEntry(id, {
+                const record: StoredImageEntry = {
                     kind: file ? 'import' : 'edit',
                     blob,
                     ...(area ? { area } : {}),
-                });
+                };
                 const entry = { id, size: blob.size };
-                saver.stored.set(src, entry);
+                if (closing) unstored.set(id, record);
+                else {
+                    await storeImageEntry(id, record);
+                    saver.stored.set(src, entry);
+                }
                 kept.set(src, entry);
                 bytes += blob.size;
                 return true;
@@ -203,15 +216,16 @@ export function useImageSessionRecovery({
             const idOf = (src: string) =>
                 src === starterSrc ? STARTER_IMAGE_ID : kept.get(src)!.id;
             const captured = project.current?.capture();
-            await writeImageSession(
-                {
-                    current: idOf(keptPlan.current),
-                    past: keptPlan.past.map(idOf),
-                    future: keptPlan.future.map(idOf),
-                },
-                stillCurrent,
-                captured
-            );
+            const snapshot = {
+                current: idOf(keptPlan.current),
+                past: keptPlan.past.map(idOf),
+                future: keptPlan.future.map(idOf),
+            };
+            if (closing) {
+                await writeClosingImageSession(snapshot, unstored, captured);
+                return;
+            }
+            await writeImageSession(snapshot, stillCurrent, captured);
             saver.project = JSON.stringify(captured);
             // The write deleted every snapshot it did not list.
             saver.stored = kept;
@@ -320,6 +334,8 @@ export function useImageSessionRecovery({
             return;
         }
         saver.timer = window.setTimeout(() => void save(), SAVE_DELAY_MS);
+        // Known before the page can close, so a closing page has nothing to wait for.
+        void imageSessionStoresBytes();
     }, [save, starterSrc]);
 
     /** Call when what `project` captures may have changed. */
@@ -379,16 +395,31 @@ export function useImageSessionRecovery({
         const flush = () => {
             if (saverRef.current.timer !== null) void save();
         };
+        const onPageHide = () => {
+            const saver = saverRef.current;
+            if (saver.timer === null && !saver.saving) return;
+            const { imageSrc, past, future } = latestRef.current;
+            const plan = planImageSessionSnapshot(
+                imageSrc,
+                past,
+                future,
+                starterSrc,
+                saver.maxHistory
+            );
+            // The usual save goes on if the page stays after all.
+            if (plan) void storeSnapshot(plan, true).catch(() => {});
+            flush();
+        };
         const onVisibility = () => {
             if (document.visibilityState === 'hidden') flush();
         };
-        window.addEventListener('pagehide', flush);
+        window.addEventListener('pagehide', onPageHide);
         document.addEventListener('visibilitychange', onVisibility);
         return () => {
-            window.removeEventListener('pagehide', flush);
+            window.removeEventListener('pagehide', onPageHide);
             document.removeEventListener('visibilitychange', onVisibility);
         };
-    }, [save]);
+    }, [save, starterSrc, storeSnapshot]);
 
     useEffect(() => {
         let cancelled = false;
