@@ -89,16 +89,17 @@ function createCapper(
                 }
                 return;
             }
+            // A given mask is read before `open`, so parts of that which nothing was added to stay
+            // untouched, and so off memory.
+            const mask = outline.contacts ?? open;
             let w = 1;
-            while (x + w < width && open[cell + w] === 1) w++;
+            while (x + w < width && mask[cell + w] && open[cell + w] === 1) w++;
             open.fill(0, cell, cell + w);
             let h = 1;
             while (y + h < height) {
                 const row = cell + h * width;
-                // Leaves rows of `open` that nothing was added to untouched, and so off memory.
-                if (outline.contacts && !outline.contacts[row]) break;
                 let dx = 0;
-                while (dx < w && open[row + dx] === 1) dx++;
+                while (dx < w && mask[row + dx] && open[row + dx] === 1) dx++;
                 if (dx < w) break;
                 open.fill(0, row, row + w);
                 h++;
