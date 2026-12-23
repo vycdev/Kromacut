@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { downloadedPalette, routeCommunityCatalog } from './helpers/community';
 import { storedJson, STORAGE_KEYS } from './helpers/appStorage';
-import { choosePaletteAction } from './helpers/workspace';
+import { renderRectsPng } from './helpers/testImages';
+import { choosePaletteAction, openProjectArchive } from './helpers/workspace';
 
 /**
  * Focused UI coverage for advanced palette management (issue #26):
@@ -221,4 +222,32 @@ test('@smoke palettes saved in two tabs are all kept', async ({ context, page })
     await page.getByRole('button', { name: 'Save changes' }).click();
     await expect(paletteMenu(page)).toContainText('Edited two');
     await expect.poll(savedNames).toEqual(['From one', 'Edited two']);
+});
+
+test('@smoke a project keeps its palette when another tab has just saved the same one', async ({
+    page,
+}) => {
+    await page.goto('/app');
+    await expect(page.locator('#palette-select')).toBeVisible();
+    const palette = { name: 'My spools', version: 2, colors: ['#103050', '#E0C080'] };
+    // Stored, but this page has not heard of it: a page gets no event for its own write.
+    await page.evaluate(
+        ({ key, palette }) =>
+            localStorage.setItem(
+                key,
+                JSON.stringify([{ ...palette, id: 'saved', createdAt: 1, updatedAt: 1 }])
+            ),
+        { key: STORAGE_KEYS.palettes, palette }
+    );
+    await openProjectArchive(
+        page,
+        'Spools.kproj',
+        {
+            name: 'Spools',
+            quantize: { paletteIds: ['mine'], palettes: [{ ...palette, id: 'mine' }] },
+        },
+        await renderRectsPng(page, 8, 8, [[0, 0, 8, 8, '#103050']])
+    );
+    await expect(page.locator('#palette-select')).toContainText('My spools');
+    expect(await storedJson<{ id: string }[]>(page, STORAGE_KEYS.palettes)).toHaveLength(1);
 });

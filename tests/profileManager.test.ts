@@ -10,6 +10,7 @@ import {
     createProfile,
     exportProfileBlob,
     importProfiles,
+    loadFilamentLibrary,
     loadLastProfileId,
     loadProfiles,
     parseProfileFile,
@@ -17,6 +18,7 @@ import {
     profileFileName,
     renameProfile,
     sanitizeProfileFilament,
+    saveFilamentLibrary,
     saveProfilesToStorage,
     repairDuplicateFilamentIds,
     type AutoPaintProfile,
@@ -960,11 +962,13 @@ testWithStorage('saving keeps stored entries this build cannot read', (storage) 
         name: 'Good',
         filaments: [{ id: 'a', color: '#ffffff', td: 0.4 }],
     });
-    const unreadable = [{ id: 'odd', version: 99, title: 'From a newer build' }, null, 'text'];
-    storage.setItem(PROFILES_KEY, JSON.stringify([unreadable[0], good, ...unreadable.slice(1)]));
+    const unreadable = [{ id: 'tpl_odd', version: 99, title: 'From a newer build' }, null, 'text'];
+    const raw = JSON.stringify([unreadable[0], good, ...unreadable.slice(1)]);
+    storage.setItem(PROFILES_KEY, raw);
     const stored = () => JSON.parse(storage.getItem(PROFILES_KEY)!);
 
     const loaded = loadProfiles();
+    assert.equal(storage.getItem(PROFILES_KEY), raw, 'loading has nothing to repair');
     assert.deepEqual(
         loaded.map(({ id }) => id),
         ['good']
@@ -975,6 +979,19 @@ testWithStorage('saving keeps stored entries this build cannot read', (storage) 
     // Once each, however often it saves, and also when every profile is deleted.
     assert.ok(saveProfilesToStorage([]));
     assert.deepEqual(stored(), unreadable);
+});
+
+testWithStorage('a library this build cannot read is kept beside the one it saves', (storage) => {
+    const library = { id: 'library:filaments', version: 99, shelves: ['From a newer build'] };
+    storage.setItem(PROFILES_KEY, JSON.stringify([library]));
+    const filament = { id: 'a', color: '#ffffff', td: 0.4 };
+    assert.ok(saveFilamentLibrary([filament]));
+    assert.ok(saveProfilesToStorage([]));
+    storage.setItem(PROFILES_KEY, `${storage.getItem(PROFILES_KEY)} `);
+    assert.deepEqual(loadFilamentLibrary(), [filament]);
+    const stored = JSON.parse(storage.getItem(PROFILES_KEY)!);
+    assert.deepEqual(JSON.parse(stored[0]), library);
+    assert.equal(stored.length, 2);
 });
 
 testWithStorage('saving over a damaged profile list keeps its text', (storage) => {

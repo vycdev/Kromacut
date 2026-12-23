@@ -262,8 +262,9 @@ export function usePaletteManager() {
                     setImportFeedback(IMPORT_SAVE_FAILED_MESSAGE);
                     return false;
                 }
-                setCustomPalettes(result.palettes);
             }
+            // Also when it is not new: another tab may have saved it a moment ago.
+            setCustomPalettes(result.palettes);
             const saved = result.resolved[0];
             if (!saved) return false;
             // Filling a gap in an open project must preserve its other checks and the user's default.
@@ -320,8 +321,8 @@ export function usePaletteManager() {
                     setImportFeedback(IMPORT_SAVE_FAILED_MESSAGE);
                     return false;
                 }
-                setCustomPalettes(result.palettes);
             }
+            setCustomPalettes(result.palettes);
 
             setImportFeedback(importSummaryMessage(result, messageCode('messages:palettes.none')));
 
@@ -392,7 +393,7 @@ export function usePaletteManager() {
             kept.add(selected.id);
         }
         if (changed && !saveCustomPalettes(palettes)) throw new Error('storage');
-        if (changed) setCustomPalettes(palettes);
+        setCustomPalettes(palettes);
         projectPaletteIds.current = kept;
         setSelectedPaletteIdsState([...new Set(checked)]);
     }, []);

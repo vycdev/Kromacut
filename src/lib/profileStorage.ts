@@ -275,10 +275,10 @@ export function keepProfilesAddedElsewhere(
     base: string | null
 ): string {
     if (current === base || current === null) return ours;
-    const stored = parseList(current);
-    const mine = parseList(ours);
-    if (!stored || !mine) return ours;
-    const merged = mergeListEdits(mine, stored, parseList(base) ?? []);
+    const [mine, stored, before] = [ours, current, base].map(
+        (raw) => parseStoredRecords(raw) as RawProfile[]
+    );
+    const merged = mergeListEdits(mine, stored, before);
     return merged ? JSON.stringify(merged) : ours;
 }
 
@@ -334,14 +334,8 @@ function mergeListEdits(
             merged.push(other);
         }
     }
-    const known = new Set(
-        [...before, ...mine].flatMap((profile) =>
-            typeof profile?.id === 'string' ? [profile.id] : []
-        )
-    );
-    const added = stored.filter(
-        (profile) => typeof profile?.id === 'string' && !known.has(profile.id)
-    );
+    const known = new Set([...before, ...mine].map(identity));
+    const added = stored.filter((profile) => !known.has(identity(profile)));
     if (!changed && added.length === 0) return null;
     return [...merged, ...added];
 }
@@ -492,9 +486,17 @@ function updatedAt(profile: RawProfile): number {
         : -Infinity;
 }
 
+/**
+ * The stored records. Text that is not a list becomes one entry nothing can read, which every
+ * save then carries along instead of erasing it.
+ */
+export function parseStoredRecords(raw: string | null): unknown[] {
+    return raw ? (parseList(raw) ?? [raw]) : [];
+}
+
 /** What tells records apart: the id, or the content of an entry that has none. */
 const identity = (profile: RawProfile): string =>
-    typeof profile?.id === 'string' ? profile.id : JSON.stringify(profile);
+    typeof profile?.id === 'string' ? `id ${profile.id}` : JSON.stringify(profile);
 
 /**
  * Combines a localStorage list with the IndexedDB list without dropping either
@@ -521,7 +523,7 @@ export function mergeStoredProfileLists(
         if (marker?.base === profileListChecksum(indexedRaw ?? '')) return localRaw;
         source = 'degraded';
     }
-    const indexed = parseList(indexedRaw) ?? [];
+    const indexed = parseStoredRecords(indexedRaw) as RawProfile[];
     if (indexed.length === 0) return localRaw;
     const indexedById = new Map<string, RawProfile>();
     for (const profile of indexed) {
@@ -535,9 +537,9 @@ export function mergeStoredProfileLists(
         );
         for (const profile of local) {
             const other = indexedById.get(identity(profile));
-            if (!other) {
+            if (!indexedById.has(identity(profile))) {
                 merged.push(profile);
-            } else if (profile.id === FILAMENT_LIBRARY_ID) {
+            } else if (other && profile.id === FILAMENT_LIBRARY_ID) {
                 merged[merged.indexOf(other)] = joinLibraries(other, profile);
             } else if (JSON.stringify(other) !== JSON.stringify(profile)) {
                 // The copy's id comes from its content, so a repeated or concurrent

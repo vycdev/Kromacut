@@ -14,6 +14,7 @@ import { mergeImport, parseCollectionFile, type ImportSummary } from './collecti
 import { underscoredFileStem } from './fileName.ts';
 import { FILAMENT_LIBRARY_ID, isTemplateProfileId } from './reservedIds.ts';
 import {
+    parseStoredRecords,
     readStoredProfiles,
     setStoredProfileNormalizer,
     writeStoredProfiles,
@@ -225,15 +226,19 @@ export function storedProfileRecord(profile: AutoPaintProfile): unknown {
     return newerProfileRecords.get(profile) ?? profile;
 }
 
+type ReadableRecord = Record<string, unknown> & { id: string; name: string; filaments: unknown[] };
+
+function isReadableRecord(value: unknown): value is ReadableRecord {
+    return (
+        isRecord(value) &&
+        typeof value.id === 'string' &&
+        typeof value.name === 'string' &&
+        Array.isArray(value.filaments)
+    );
+}
+
 function sanitizeProfile(value: unknown): AutoPaintProfile | null {
-    if (!isRecord(value)) return null;
-    if (
-        typeof value.id !== 'string' ||
-        typeof value.name !== 'string' ||
-        !Array.isArray(value.filaments)
-    ) {
-        return null;
-    }
+    if (!isReadableRecord(value)) return null;
     const hadDuplicateFilamentIds = hasDuplicateFilamentIds(value.filaments);
     const version = typeof value.version === 'number' ? value.version : 1;
     const now = Date.now();
@@ -266,39 +271,30 @@ function sanitizeProfile(value: unknown): AutoPaintProfile | null {
 // Cross-tab saves compare stored profiles in the form loading gives them.
 setStoredProfileNormalizer(sanitizeProfile);
 
-/** The stored records. Text that is not a list becomes one entry nothing can read, so saves keep it. */
-function parseStoredRecords(raw: string | null): unknown[] {
-    if (!raw) return [];
-    try {
-        const stored: unknown = JSON.parse(raw);
-        if (Array.isArray(stored)) return stored;
-    } catch {
-        // Kept below.
-    }
-    return [raw];
-}
-
 const isLibraryRecord = (record: unknown) => isRecord(record) && record.id === FILAMENT_LIBRARY_ID;
+
+/** The stored records. A library this build cannot read becomes text, beside the one it saves. */
+function storedRecords(): unknown[] {
+    return parseStoredRecords(readStoredProfiles()).map((record) =>
+        isLibraryRecord(record) && !isReadableRecord(record) ? JSON.stringify(record) : record
+    );
+}
 
 export function loadProfiles(): AutoPaintProfile[] {
     try {
         const raw = readStoredProfiles();
         if (raw === cachedProfilesRaw && cachedProfiles) return cachedProfiles;
-        const stored = parseStoredRecords(raw);
+        const stored = storedRecords();
         const libraryRecord = sanitizeProfile(stored.find(isLibraryRecord));
         const library = {
             filaments: normalizeLibrary(libraryRecord?.filaments ?? []),
             updatedAt: libraryRecord?.updatedAt ?? 0,
         };
         const parsed = stored.filter((record) => !isLibraryRecord(record));
-        const hadReservedId = parsed.some(
-            (p) => isRecord(p) && typeof p.id === 'string' && isTemplateProfileId(p.id)
-        );
-        const hadDuplicateFilamentIds = parsed.some(
-            (profile) =>
-                isRecord(profile) &&
-                Array.isArray(profile.filaments) &&
-                hasDuplicateFilamentIds(profile.filaments)
+        const readable = parsed.filter(isReadableRecord);
+        const hadReservedId = readable.some((profile) => isTemplateProfileId(profile.id));
+        const hadDuplicateFilamentIds = readable.some((profile) =>
+            hasDuplicateFilamentIds(profile.filaments)
         );
         const reassignedProfileIds = new Map<string, string>();
         unreadableEntries = [];
@@ -449,7 +445,7 @@ export function saveProfilesToStorage(
 export function saveFilamentLibrary(filaments: LibraryFilament[]): boolean {
     try {
         const profiles = loadProfiles();
-        const stored = parseStoredRecords(readStoredProfiles());
+        const stored = storedRecords();
         const library = { filaments, updatedAt: Date.now() };
         const raw = storedProfileListText(
             stored.filter((record) => !isLibraryRecord(record)),

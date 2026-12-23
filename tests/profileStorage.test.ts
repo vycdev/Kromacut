@@ -301,20 +301,32 @@ test('merging keeps profiles from both copies and the newer version of each', ()
 });
 
 test('merging keeps entries without an id apart, and adds each only once', () => {
-    const local = JSON.stringify(['damaged text', { name: 'No id' }, { id: 'a' }]);
+    const local = JSON.stringify(['damaged text', { name: 'No id' }, null, { id: 'a' }]);
     const indexed = JSON.stringify([{ name: 'Another' }, { name: 'No id' }, null, { id: 'b' }]);
     const all = [
         'damaged text',
         { name: 'No id' },
+        null,
         { id: 'a' },
         { name: 'Another' },
-        null,
         { id: 'b' },
     ];
     assert.deepEqual(JSON.parse(mergeStoredProfileLists(local, indexed)!), all);
     const degraded = mergeStoredProfileLists(local, indexed, { source: 'degraded' })!;
     const text = (list: unknown[]) => list.map((entry) => JSON.stringify(entry)).sort();
     assert.deepEqual(text(JSON.parse(degraded)), text(all));
+    // Damaged text in IndexedDB joins the list too.
+    assert.deepEqual(JSON.parse(mergeStoredProfileLists('[{"id":"a"}]', '[{"id"')!), [
+        { id: 'a' },
+        '[{"id"',
+    ]);
+    // So do entries another tab stored since this tab's last read, unless this tab knows them.
+    const kept = keepProfilesAddedElsewhere(
+        JSON.stringify([{ id: 'mine' }, null]),
+        JSON.stringify([null, 'damaged text', { name: 'No id' }]),
+        JSON.stringify([null])
+    );
+    assert.deepEqual(JSON.parse(kept), [{ id: 'mine' }, null, 'damaged text', { name: 'No id' }]);
 });
 
 test('a failed background write falls back to localStorage', async () => {
