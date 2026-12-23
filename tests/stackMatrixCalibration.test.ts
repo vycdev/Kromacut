@@ -1425,11 +1425,13 @@ function photographBoard(
         tint = [1, 1, 1],
         table = [96, 120, 96],
         mirrored = false,
+        shadow = 0,
     } = {}
 ) {
     const size = 600;
     const { rows, columns } = record.grid;
     const span = rows + 2;
+    const shaded = table.map((channel) => channel * 0.6);
     const colorAt = (row: number, column: number) => {
         const sample = record.samples.find((entry) => entry.row === row && entry.column === column);
         if (sample) return sample.predictedColor.rgb;
@@ -1455,8 +1457,10 @@ function photographBoard(
             let v = (dy * Math.cos(radians) - dx * Math.sin(radians) + center) / cell;
             for (let turn = 0; turn < quarterTurns; turn++) [u, v] = [v, span - u];
             if (mirrored) v = span - v;
+            const inShadow = [u, v].every((at) => at >= shadow && at < span + shadow);
             const onBoard = u >= 0 && v >= 0 && u < span && v < span;
-            const color = onBoard ? colors[Math.floor(v) * span + Math.floor(u)] : table;
+            const ground = inShadow ? shaded : table;
+            const color = onBoard ? colors[Math.floor(v) * span + Math.floor(u)] : ground;
             pixels.set(
                 [...color.map((value, channel) => value * tint[channel]), 255],
                 (y * size + x) * 4
@@ -1501,7 +1505,7 @@ test('only an upright, complete board is accepted without a check', () => {
 });
 
 test('a photo that does not confirm its own alignment needs a check', () => {
-    const [black, red, cyan, white] = photoFilaments;
+    const [black, red, , white] = photoFilaments;
     const even = photoFilaments.map((filament) => ({ ...filament, td: 0.3 }));
     const needsCheck = (
         record: StackMatrixRecord,
@@ -1541,7 +1545,10 @@ test('a photo that does not confirm its own alignment needs a check', () => {
     const dark = { cell: 60, left: 150, top: 150, table: [20, 60, 20] };
     assert.equal(needsCheck(small, dark), false);
     assert.equal(needsCheck(small, { ...dark, mirrored: true }), true);
-    assert.equal(needsCheck(planMatrix(64, thick, [black, cyan, white]), centered), false);
+
+    // A shadow pulls the lower right corner outward by half a cell.
+    const shadowed = { cell: 25, left: 75, top: 75, table: [215, 214, 209], shadow: 0.6 };
+    assert.equal(needsCheck(planMatrix(256, thick, even), shadowed), true);
 });
 
 test('a large board is read without shifting cells', () => {

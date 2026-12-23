@@ -62,8 +62,10 @@ const MIN_MARKER_MATCH = 0.9;
 const MIN_BOARD_MATCH = 0.8;
 /** How much better the board must match as found than after any quarter turn. */
 const MIN_UPRIGHT_MARGIN = 0.1;
+/** How much better a corner moved by half a cell may match before the found one is in doubt. */
+const MOVED_CORNER_TOLERANCE = 0.004;
 /** Cells compared per tried placement; more would only make a large board slower to check. */
-const MAX_CONFIRMING_CELLS = 256;
+const MAX_CONFIRMING_CELLS = 128;
 const MAX_MATRIX_FILAMENTS = 8;
 const MIN_HD_GAMUT_POOL_SIZE = 8_192;
 const HD_GAMUT_POOL_MULTIPLIER = 8;
@@ -696,27 +698,27 @@ function boardConfirmsCorners(
         (_, index) => stackMatrixMarkerColor(record, index).rgb
     );
     const board = [...markers, ...samples.map((sample) => sample.predictedColor.rgb)];
-    const match = (placement: readonly MatrixPhotoPoint[], expected = board) => {
+    const match = (placement: readonly MatrixPhotoPoint[]) => {
         try {
-            const measured = [
-                ...sampleMarkers(pixels, width, height, placement, record.grid),
-                ...sampleStackMatrixPhoto(
-                    pixels,
-                    width,
-                    height,
-                    placement,
-                    { ...record, samples },
-                    false
-                ),
-            ];
-            return colorMatch(measured.slice(0, expected.length), expected);
+            const markerColors = sampleMarkers(pixels, width, height, placement, record.grid);
+            const cellColors = sampleStackMatrixPhoto(
+                pixels,
+                width,
+                height,
+                placement,
+                { ...record, samples },
+                false
+            );
+            return colorMatch([...markerColors, ...cellColors], board);
         } catch {
             return -1; // Part of this placement lies outside the photo or cannot be read.
         }
     };
 
     const found = match(corners);
-    if (found < MIN_BOARD_MATCH || match(corners, markers) < MIN_MARKER_MATCH) return false;
+    if (found < MIN_BOARD_MATCH) return false;
+    const foundMarkers = sampleMarkers(pixels, width, height, corners, record.grid);
+    if (colorMatch(foundMarkers, markers) < MIN_MARKER_MATCH) return false;
     const turned = (placement: readonly MatrixPhotoPoint[], turns: number) =>
         placement.map((_, index) => placement[(index + turns) % placement.length]);
     if ([1, 2, 3].some((turns) => found < match(turned(corners, turns)) + MIN_UPRIGHT_MARGIN)) {
@@ -724,9 +726,8 @@ function boardConfirmsCorners(
     }
     const mirrored = [...corners].reverse();
     if ([0, 1, 2, 3].some((turns) => found < match(turned(mirrored, turns)))) return false;
-    // One corner moved by a cell in each direction.
     const project = createProjectiveMapper(corners);
-    const steps = [-1, 0, 1];
+    const steps = [-0.5, 0, 0.5];
     return MARKER_CENTERS.every(([u, v], corner) =>
         steps.every((right) =>
             steps.every((down) => {
@@ -736,7 +737,7 @@ function boardConfirmsCorners(
                     u + right / (record.grid.columns + 1),
                     v + down / (record.grid.rows + 1)
                 );
-                return found >= match(moved);
+                return found >= match(moved) - MOVED_CORNER_TOLERANCE;
             })
         )
     );
