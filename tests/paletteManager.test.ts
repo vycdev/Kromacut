@@ -461,6 +461,8 @@ test('a checked palette another tab deleted keeps its place', () => {
     assert.deepEqual(ids([b, c, added], ['a', 'b']), ['a', 'b', 'c', 'added']);
     assert.deepEqual(ids([added], ['a', 'c']), ['a', 'c', 'added']);
     assert.deepEqual(ids([a, c], ['a']), ['a', 'c']);
+    // Deleted there with `a`, then imported again.
+    assert.deepEqual(ids([c, b], ['a', 'b', 'c']), ['a', 'b', 'c']);
     assert.deepEqual(keepCheckedPalettes([a, editedB], [a, b], ['b']), [a, editedB]);
 });
 

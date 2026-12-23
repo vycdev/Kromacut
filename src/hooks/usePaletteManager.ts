@@ -249,20 +249,20 @@ export function usePaletteManager() {
 
     /** Save a palette downloaded from the community catalog and check it. */
     const importCommunityPalette = useCallback(
-        (palette: CustomPalette): boolean => {
-            const result = importSupplierPalette(currentPalettes(), palette, RESERVED_PALETTE_IDS);
-            if (result.resolved.length > 0) {
-                if (!saveCustomPalettes(result.palettes)) {
-                    setImportFeedback(IMPORT_SAVE_FAILED_MESSAGE);
-                    return false;
-                }
+        (download: CustomPalette): boolean => {
+            const result = importSupplierPalette(currentPalettes(), download, RESERVED_PALETTE_IDS);
+            // A palette already listed is saved too, since another tab may have deleted it.
+            const saved = result.resolved.length > 0 && saveCustomPalettes(result.palettes);
+            if (result.imported.length > 0 && !saved) {
+                setImportFeedback(IMPORT_SAVE_FAILED_MESSAGE);
+                return false;
             }
             setCustomPalettes(result.palettes);
-            const saved = result.resolved[0];
-            if (!saved) return false;
+            const palette = result.resolved[0];
+            if (!palette) return false;
             // Filling a gap in an open project must preserve its other checks and the user's default.
-            if (!missingSuppliers.length) setSelectedPalette(saved.id);
-            setImportFeedback(messageCode('messages:palettes.downloaded', { name: saved.name }));
+            if (!missingSuppliers.length) setSelectedPalette(palette.id);
+            setImportFeedback(messageCode('messages:palettes.downloaded', { name: palette.name }));
             return true;
         },
         [currentPalettes, setSelectedPalette, missingSuppliers]
@@ -309,11 +309,11 @@ export function usePaletteManager() {
                   )
                 : parsed;
             const result = importCustomPalettes(currentPalettes(), incoming, RESERVED_PALETTE_IDS);
-            if (result.resolved.length > 0) {
-                if (!saveCustomPalettes(result.palettes)) {
-                    setImportFeedback(IMPORT_SAVE_FAILED_MESSAGE);
-                    return false;
-                }
+            // A palette already listed is saved too, since another tab may have deleted it.
+            const saved = result.resolved.length > 0 && saveCustomPalettes(result.palettes);
+            if (result.imported.length > 0 && !saved) {
+                setImportFeedback(IMPORT_SAVE_FAILED_MESSAGE);
+                return false;
             }
             setCustomPalettes(result.palettes);
 
