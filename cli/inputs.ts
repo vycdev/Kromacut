@@ -19,6 +19,7 @@ import {
     importCustomPalettes,
     parseCustomPaletteFile,
 } from '../src/lib/paletteManager.ts';
+import { normalizeHexColor } from '../src/lib/colorUtils.ts';
 import { normalizeSeparationMaxDeltaE } from '../src/lib/autoPaint.ts';
 import { SAVED_BUILD_SETTING_FALLBACKS } from '../src/lib/buildSettings.ts';
 import { SUPPLIER_PALETTE_PREFIX } from '../src/lib/reservedIds.ts';
@@ -193,25 +194,19 @@ export function selectFilaments(
 ): AutoPaintProfile['filaments'] {
     if (!selection?.length) return profile.filaments;
     const wanted = selection.map((item) => item.toLowerCase());
+    type ProfileFilament = AutoPaintProfile['filaments'][number];
+    const named = (filament: ProfileFilament, item: string) =>
+        filament.id.toLowerCase() === item || filament.name?.toLowerCase() === item;
+    const matches = (filament: ProfileFilament, item: string) =>
+        named(filament, item) ||
+        (normalizeHexColor(filament.color, filament.color.toLowerCase()) ===
+            normalizeHexColor(item, item) &&
+            // Without its `#`, a short code such as `fab` can also be a name, which goes first.
+            (item.length !== 3 || !profile.filaments.some((other) => named(other, item))));
     const chosen = profile.filaments.filter((filament) =>
-        wanted.some(
-            (item) =>
-                filament.id.toLowerCase() === item ||
-                filament.name?.toLowerCase() === item ||
-                filament.color.toLowerCase() === item ||
-                filament.color.toLowerCase() === `#${item}`
-        )
+        wanted.some((item) => matches(filament, item))
     );
-    const missing = wanted.filter(
-        (item) =>
-            !chosen.some(
-                (filament) =>
-                    filament.id.toLowerCase() === item ||
-                    filament.name?.toLowerCase() === item ||
-                    filament.color.toLowerCase() === item ||
-                    filament.color.toLowerCase() === `#${item}`
-            )
-    );
+    const missing = wanted.filter((item) => !chosen.some((filament) => matches(filament, item)));
     if (missing.length) {
         throw new CliError(
             'NOT_FOUND',
