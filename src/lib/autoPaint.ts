@@ -75,6 +75,7 @@ import {
     mapTargetsToPrintablePalette,
     weightedErrorPercentileFromOrdered,
     evaluateSequenceAgainstImage,
+    type MappedTarget,
 } from './autoPaintModel.ts';
 import {
     createShadingMatcher,
@@ -254,8 +255,8 @@ function buildFinalPrintableStackSnapshot(
         appearanceModel?: AppearanceRankModelV1;
         baseFilamentId?: string;
         baseZoneAdded?: boolean;
-        /** Maps colors for Keep shading instead of to their closest printable color. */
-        shading?: ShadingMatcher;
+        /** The colors Keep shading chose, instead of each one's closest printable color. */
+        shadedTargets?: MappedTarget[];
     }
 ): FinalPrintableStackSnapshot {
     const appearanceModel = settings.appearanceModel ?? createIdentityAppearanceRankModel();
@@ -506,7 +507,7 @@ function buildFinalPrintableStackSnapshot(
         predictionConfidence: entry.predictionConfidence,
     }));
     const mappedTargets =
-        settings.shading?.map(printablePalette) ??
+        settings.shadedTargets ??
         (palette.length > 0
             ? mapTargetsToPrintablePalette(
                   printablePalette,
@@ -1062,6 +1063,7 @@ export function generateAutoLayers(
     // --- STEP 2: DETERMINE FILAMENT ORDERING ---
     let sortedFilaments: Filament[];
     let optimizerResult: OptimizerResult | undefined;
+    let shadedTargets: MappedTarget[] | undefined;
     const shading =
         enhancedColorMatch && shadingBorders && !optimizerOptions?.preserveSeparation
             ? createShadingMatcher(shadingTargets(imageSwatches), shadingBorders, filaments.length)
@@ -1100,6 +1102,17 @@ export function generateAutoLayers(
                     undefined,
                     baseFilament
                 );
+            const scoreOrder = (order: readonly Filament[]) => {
+                const palette = paletteOf(order);
+                // A height limit can squeeze out a band and leave one filament on both sides of it,
+                // which would print a swap to itself.
+                const swapsToItself = palette.some(
+                    ({ filamentId, zoneIndex }, index) =>
+                        filamentId === palette[index - 1]?.filamentId &&
+                        zoneIndex !== palette[index - 1].zoneIndex
+                );
+                return swapsToItself ? Infinity : shading.score(palette, order.length - 1);
+            };
             let starts = [sortedFilaments, darkToLight];
             if (filaments.length <= 2) {
                 // Dark first, unless a low height limit leaves no room to show both.
@@ -1109,24 +1122,44 @@ export function generateAutoLayers(
                 const showsAll = darkToLight.every(({ id }) =>
                     shown.some(({ filamentId }) => filamentId === id)
                 );
-                starts = [showsAll ? darkToLight : sortedFilaments];
+                starts = [showsAll ? darkToLight : [...new Set(sortedFilaments)]];
             }
             const refined = refineOrderForShading(
                 starts,
                 filaments,
                 resolveMaxExtraRepeats({ ...optimizerOptions, allowRepeatedSwaps }),
-                (order) => shading.score(paletteOf(order), order.length - 1),
+                scoreOrder,
                 baseFilament !== undefined
             );
             sortedFilaments = refined.order;
+
+            // Plan only what the image's colors use: a band or layer above them never prints, so it
+            // must not count as height or a swap.
+            let palette = paletteOf(sortedFilaments);
+            shadedTargets = shading.map(palette);
+            const topUsed = () =>
+                palette[shadedTargets!.reduce((top, t) => Math.max(top, t.paletteIndex), -1)];
+            while (
+                sortedFilaments.length > 1 &&
+                shadedTargets.length > 0 &&
+                topUsed().zoneIndex !== palette.at(-1)!.zoneIndex
+            ) {
+                // Without the top band, a height limit squeezes the others less.
+                const shorter = sortedFilaments.slice(0, -1);
+                if (scoreOrder(shorter) === Infinity) break;
+                sortedFilaments = shorter;
+                palette = paletteOf(sortedFilaments);
+                shadedTargets = shading.map(palette);
+            }
             optimizerResult = {
-                order: refined.order,
-                score: refined.score,
+                order: sortedFilaments,
+                usedHeight: topUsed()?.height,
+                score: scoreOrder(sortedFilaments),
                 iterations: optimizerResult.iterations + refined.candidates,
                 converged: optimizerResult.converged,
                 cacheHit: optimizerResult.cacheHit,
                 resolvedAlgorithm: optimizerResult.resolvedAlgorithm,
-                extraRepeatCount: countExtraFilamentOccurrences(refined.order),
+                extraRepeatCount: countExtraFilamentOccurrences(sortedFilaments),
                 optimality: 'best-found',
             };
         }
@@ -1161,62 +1194,14 @@ export function generateAutoLayers(
     const { compressedZones, compressionRatio } = compressZones(zones, targetMaxHeight);
 
     // --- STEP 5: BUILD THE ACTUAL PRINTABLE STACK ---
-    let printableStack = trimPrintableAutoPaintStack(
+    const printableStack = trimPrintableAutoPaintStack(
         buildPrintableAutoPaintStack(compressedZones, layerHeight, firstLayerHeight),
-        optimizerOptions?.preserveSeparation ? optimizerResult?.usedHeight : undefined
+        optimizerOptions?.preserveSeparation || shadedTargets
+            ? optimizerResult?.usedHeight
+            : undefined
     );
     if (!printableStack.layers.some((layer) => layer.surfaceEligible !== false)) {
         throw new MessageError('messages:model.opaqueFoundation');
-    }
-    const snapshotSettings = {
-        layerHeight,
-        firstLayerHeight,
-        requestedMaxHeight: maxHeight,
-        printableMaxHeight: targetMaxHeight,
-        transitionOpacity: optimizerOptions?.transitionOpacity,
-        compressionRatio,
-        preserveSeparation: optimizerOptions?.preserveSeparation,
-        separationMaxDeltaE: optimizerOptions?.separationMaxDeltaE,
-        failOnSeparationError: optimizerOptions?.failOnSeparationError,
-        appearanceModel,
-        shading,
-        ...(baseFilament
-            ? {
-                  baseFilamentId: baseFilament.id,
-                  baseZoneAdded: sortedFilaments[0]?.id !== baseFilament.id,
-              }
-            : {}),
-    };
-    let finalStack = buildFinalPrintableStackSnapshot(
-        printableStack,
-        imageSwatches,
-        snapshotSettings
-    );
-    // Keep shading maps colors after the order is set. A top band none of them uses never prints, so
-    // it must not count as height or a swap either.
-    while (shading && optimizerResult) {
-        const usedZones = finalStack.targetMappings.reduce(
-            (most, { paletteIndex }) =>
-                Math.max(most, finalStack.layers[paletteIndex].zoneIndex + 1),
-            1
-        );
-        const unused = printableStack.zones.length - usedZones;
-        if (unused <= 0) break;
-        printableStack = trimPrintableAutoPaintStack(
-            printableStack,
-            printableStack.zones[usedZones - 1].endHeight
-        );
-        const order = optimizerResult.order.slice(0, -unused);
-        optimizerResult = {
-            ...optimizerResult,
-            order,
-            extraRepeatCount: countExtraFilamentOccurrences(order),
-        };
-        finalStack = buildFinalPrintableStackSnapshot(
-            printableStack,
-            imageSwatches,
-            snapshotSettings
-        );
     }
     const layers: AutoPaintLayer[] = printableStack.zones.map((zone) => ({
         filamentId: zone.filamentId,
@@ -1231,6 +1216,25 @@ export function generateAutoLayers(
 
     // --- STEP 6: CALCULATE CONFIDENCE METRICS ---
     const confidence = calculateAutoConfidence(imageSwatches, printedFilaments, compressionRatio);
+    const finalStack = buildFinalPrintableStackSnapshot(printableStack, imageSwatches, {
+        layerHeight,
+        firstLayerHeight,
+        requestedMaxHeight: maxHeight,
+        printableMaxHeight: targetMaxHeight,
+        transitionOpacity: optimizerOptions?.transitionOpacity,
+        compressionRatio,
+        preserveSeparation: optimizerOptions?.preserveSeparation,
+        separationMaxDeltaE: optimizerOptions?.separationMaxDeltaE,
+        failOnSeparationError: optimizerOptions?.failOnSeparationError,
+        appearanceModel,
+        shadedTargets,
+        ...(baseFilament
+            ? {
+                  baseFilamentId: baseFilament.id,
+                  baseZoneAdded: sortedFilaments[0]?.id !== baseFilament.id,
+              }
+            : {}),
+    });
     let colorSeparation: ColorSeparationReport | undefined;
     if (optimizerOptions?.preserveSeparation) {
         const sourceTargets = buildOptimizerImageTargets(imageSwatches);

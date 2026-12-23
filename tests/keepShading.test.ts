@@ -79,6 +79,9 @@ function printedShades(result: ReturnType<typeof plan>) {
     });
 }
 
+const highestSurface = (result: ReturnType<typeof plan>) =>
+    Math.max(...result.finalStack.targetMappings.map(({ projectedHeight }) => projectedHeight));
+
 test('borders count where colors touch, not across transparency', () => {
     // Two red columns, a transparent one, then blue: red and blue never touch.
     const apart = image(4, 3, (x) => (x === 2 ? null : x < 2 ? [200, 0, 0] : [0, 0, 200]));
@@ -173,8 +176,23 @@ test('a filament no color uses adds no height or swap', () => {
     const result = plan(logo, [RED, WHITE]);
     assert.deepEqual(result.filamentOrder, ['red']);
     assert.equal(result.finalStack.swapSequence.length, 1);
-    assert.equal(result.totalHeight, result.finalStack.totalHeight);
-    assert.equal(result.layers.at(-1)!.endHeight, result.totalHeight);
+    assert.equal(result.totalHeight, highestSurface(result));
+
+    // The top band stops at the highest layer a color uses.
+    const stripes = image(24, 24, (x) => (x < 12 ? [21, 21, 21] : [128, 128, 128]));
+    const partly = plan(stripes, [BLACK, WHITE, RED, BLUE]);
+    assert.equal(partly.totalHeight, highestSurface(partly));
+});
+
+test('a height limit never leaves a swap from a filament to itself', () => {
+    const stripes = image(24, 24, (x) =>
+        x < 8 ? [120, 60, 240] : x < 16 ? [240, 120, 240] : [0, 60, 240]
+    );
+    const { filamentOrder } = plan(stripes, [BLACK, WHITE, RED, BLUE], {
+        maxHeight: 0.7,
+        maxRepeatedSwaps: 2,
+    });
+    assert.ok(filamentOrder.every((id, index) => id !== filamentOrder[index - 1]));
 });
 
 test('two filaments over a Base layer add no band the image does not need', () => {
