@@ -129,6 +129,14 @@ test('two library entries never become the same filament', () => {
         editLibraryFilament(unnamed, '2', { color: '#000000' }, display)[1].name,
         '#000000 (2)'
     );
+    // Nor the same as a filament an opened project brought, which has no entry.
+    assert.equal(
+        editLibraryFilament(unnamed, '2', { color: '#ff0000' }, display, [
+            { color: '#ff0000' },
+            { color: '#808080' },
+        ])[1].name,
+        '#ff0000 (2)'
+    );
     assert.equal(normalizeLibrary([red, { ...red, id: 'copy' }]).length, 1);
 });
 

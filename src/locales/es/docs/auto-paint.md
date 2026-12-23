@@ -28,6 +28,7 @@ Durante la búsqueda de filamentos, **Cancelar pintura automática** detiene el 
 | **Nombre** | Da una etiqueta útil a la bobina. | La identifica. Vacío recupera una etiqueta automática basada en el color. |
 | **HD** | Distancia de ocultación frontal, de 0,01 a 2 mm. | Una HD menor oculta antes los colores inferiores. Una mayor requiere grosor y transmite más a igual espesor. |
 | **Chip de estado** | Revisa **Estimación** (icono de varita mágica en móviles estrechos) o la confianza calibrada; pasa el puntero para ver canales RGB. Haz clic para abrir el menú de HD de la fila. | Describe evidencia HD de esa fila, no precisión de toda la imagen. |
+| **Usar uno de los míos…** | En el menú del chip de estado, compara el plan con un filamento que tengas. | Solo sustituye el filamento cuando aceptas. Consulta [Usar uno de tus propios filamentos](#use-one-of-your-own-filaments). |
 | **Calibrar este filamento…** | En el menú del chip de estado, abre **Calibrar** con este filamento ya seleccionado. | Registra evidencia física solo para esta bobina. |
 | **Estimar HD a partir del color** | En el menú del chip de estado, estima la HD a partir del color de la muestra. | Suposición inicial, no medición. |
 | **Convertir desde TD…** | En el menú del chip de estado, introduce una distancia convencional de litofanía/retroiluminación y pulsa **Convertir**. | Convierte aproximadamente TD × 0,1, redondeada a 0,01 mm y limitada al intervalo HD. No conviertas otra vez una HD. |
@@ -40,13 +41,33 @@ El comportamiento medido por canal afecta tanto al color previsto como al grosor
 
 ## Biblioteca de filamentos
 
-La biblioteca muestra cada filamento una sola vez, para todos tus perfiles. Ábrela con **Añadir filamento**, desde el nombre de un filamento o con **Biblioteca de filamentos…** en el menú **⋯**. Los filamentos de perfiles guardados, importados y descargados se añaden automáticamente. Los que tienen el mismo nombre, marca y color cuentan como el mismo filamento.
+La biblioteca muestra cada filamento una sola vez, para todos tus perfiles. Ábrela con **Añadir filamento**, desde el nombre de un filamento o con **Biblioteca de filamentos…** en el menú **⋯**. Los filamentos de perfiles guardados, importados y descargados se añaden automáticamente. Los filamentos de un proyecto abierto no se añaden hasta que pulsas su nombre o los guardas en un perfil. Los que tienen el mismo nombre, marca y color cuentan como el mismo filamento.
 
 - **Marca** un filamento para usarlo en el perfil actual.
 - **El nombre, la marca y el color** pertenecen al filamento. Un cambio se aplica a todos los perfiles guardados que lo usan. Un color nuevo desactiva las mediciones hechas con el color anterior.
 - La **HD inicial** se copia al añadir el filamento a un perfil. Después, la HD y la calibración pertenecen al perfil: calibrar en uno nunca cambia otro.
 - **Importar…** añade filamentos de un perfil o de una lista de bobinas de HueForge sin crear un perfil. **Exportar** guarda toda la biblioteca como archivo `.kfil`.
 - **Eliminar** está disponible cuando ningún perfil usa el filamento.
+
+### Ajustes del laminador
+
+Un filamento puede llevar ajustes opcionales del laminador, que se escriben en el 3MF para ese filamento. Con **Por defecto** no se escribe nada.
+
+- **Perfil del laminador** nombra un perfil de filamento que tu laminador ya tiene. El 3MF se abre con ese perfil y todos sus ajustes, así que es lo más parecido a tu configuración habitual. Escribe el nombre exactamente como aparece en el laminador.
+- **Definir aquí** escribe solo los valores que introduces. Una temperatura vacía de primera capa sigue a las demás capas, y **Cama** se aplica a todos los tipos de placa.
+
+Si el laminador no tiene el perfil indicado, usa sus valores genéricos. En una impresora multicabezal, cada cabezal recibe los ajustes del filamento con el que empieza. Con **Cambios de filamento** en **A mano**, toda la impresión usa los ajustes del primer filamento. Bambu Studio solo lee los ajustes de filamento junto con un [perfil de impresión](3d-mode#print-profiles) que nombre tu impresora, o con cambios **A mano**. Las impresiones de calibración no llevan estos ajustes. Comprueba siempre las temperaturas en el laminador antes de imprimir. Los filamentos que comparten color y ranura necesitan los mismos ajustes; si no, no se escribe ninguno.
+
+## Usar uno de tus propios filamentos
+
+Para imprimir con un filamento que tienes en lugar de uno de la lista, abre el menú de su chip de estado y elige **Usar uno de los míos…**. Al abrir un proyecto, una nota sobre la lista cuenta sus filamentos que no están en tu biblioteca. **Usar el mío…** empieza allí por el primero.
+
+- Los filamentos más parecidos de tu biblioteca aparecen primero, según el color y la distancia de ocultación. **Parecido** significa un color similar y como máximo el doble o la mitad de HD. Una nota avisa cuando ninguno se parece. **En uso** marca un filamento que ya está en la lista; si lo eliges, queda un filamento menos.
+- La pintura automática planifica capas nuevas para el filamento elegido. **Ahora** y **Con …** muestran la imagen que imprime cada plan, calculada igual que el modelo 3D, con su diferencia media de color respecto a la imagen (ΔE, menos es mejor), la altura y los cambios.
+- Un filamento sin calibrar se marca como menos seguro. [Calíbralo](calibration-workflows) antes de fiarte de la imagen.
+- Nada cambia hasta que pulsas **Usar …**. Entonces el filamento ocupa el lugar del anterior, también como capa base o relleno. Un perfil guardado sigue igual hasta que lo guardas. **Deshacer** recupera el filamento anterior y su plan, hasta que vuelvas a cambiar la lista.
+
+Solo funciona con la pintura automática, porque el modo Manual imprime colores de la imagen y no tiene lista de filamentos. Si la imagen tiene muchísimos colores, pulsa **Iniciar pintura automática** para empezar a planificar.
 
 ## Perfiles de filamentos
 

@@ -105,6 +105,7 @@ test('@smoke the filament status chip replaces the wand and TD buttons with a ke
     await page.keyboard.press('Enter');
     const menu = page.getByRole('menu', { name: 'Hiding distance actions' });
     await expect(menu.getByRole('menuitem')).toHaveText([
+        'Use one of mine…',
         'Calibrate this filament…',
         'Estimate HD from color',
         'Convert from TD…',
@@ -114,11 +115,11 @@ test('@smoke the filament status chip replaces the wand and TD buttons with a ke
     await page.keyboard.press('ArrowDown');
     await expect(menu.getByRole('menuitem').nth(1)).toBeFocused();
     await page.keyboard.press('End');
-    await expect(menu.getByRole('menuitem').nth(3)).toBeFocused();
+    await expect(menu.getByRole('menuitem').nth(4)).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await expect(menu.getByRole('menuitem').first()).toBeFocused();
     await page.keyboard.press('ArrowUp');
-    await expect(menu.getByRole('menuitem').nth(3)).toBeFocused();
+    await expect(menu.getByRole('menuitem').nth(4)).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(menu).toHaveCount(0);
     await expect(chip(page)).toBeFocused();
@@ -129,7 +130,7 @@ test('@smoke the filament status chip replaces the wand and TD buttons with a ke
     await page.keyboard.press('Escape');
     await expect(chip(page)).toBeFocused();
     await page.keyboard.press('ArrowUp');
-    await expect(menu.getByRole('menuitem').nth(3)).toBeFocused();
+    await expect(menu.getByRole('menuitem').nth(4)).toBeFocused();
     await page.keyboard.press('Escape');
 });
 

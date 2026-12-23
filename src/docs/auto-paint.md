@@ -28,6 +28,7 @@ During the filament search, **Cancel Auto-paint** stops the background worker. A
 | **Name**                     | Give the spool a useful label.                                                                                           | Identifies it. A blank name returns to an automatic color-based label.                                             |
 | **HD**                       | Frontlit hiding distance, 0.01 to 2 mm.                                                                                  | Shorter HD hides lower colors faster. Longer HD needs more thickness and transmits more at the same thickness.     |
 | **Status chip**              | Inspect **Estimate** (wand icon on narrow phones) or a calibrated confidence label; hover for RGB-channel values. Click it to open the row's HD menu. | Describes HD evidence for this row, not whole-image accuracy.                                                      |
+| **Use one of mine…** | In the status chip menu, compare the plan with a filament you own. | Replaces the filament only when you accept. See [Use one of your own filaments](#use-one-of-your-own-filaments). |
 | **Calibrate this filament…** | In the status chip menu, open **Calibrate** with this filament already selected.                                         | Record physical evidence for just this spool.                                                                      |
 | **Estimate HD from color**   | In the status chip menu, estimate HD from the swatch color.                                                              | A starting guess, not a measurement.                                                                               |
 | **Convert from TD…**         | In the status chip menu, enter conventional lithophane/backlit Transmission Distance and press **Convert**.              | Converts approximately TD × 0.1, rounded to 0.01 mm and bounded to the HD range. Do not convert an HD value again. |
@@ -40,13 +41,33 @@ Measured channel behavior affects both predicted color and transition thickness.
 
 ## Filament library
 
-The library lists every filament once, for all your profiles. Open it with **Add filament**, from a filament's name, or with **Filament library…** in the **⋯** menu. Filaments from saved, imported and downloaded profiles are added automatically. The same name, brand and color count as the same filament.
+The library lists every filament once, for all your profiles. Open it with **Add filament**, from a filament's name, or with **Filament library…** in the **⋯** menu. Filaments from saved, imported and downloaded profiles are added automatically. Filaments from an opened project stay out until you click their name or save them in a profile. The same name, brand and color count as the same filament.
 
 - **Tick** a filament to use it in the current profile.
 - **Name, brand and color** belong to the filament. A change applies to every saved profile that uses it. A new color makes measurements taken for the old one inactive.
 - **Starting HD** is copied when you add the filament to a profile. After that, HD and calibration belong to the profile: calibrating in one profile never changes another.
 - **Import…** adds the filaments of a profile or a HueForge spool list without creating a profile. **Export** saves the whole library as a `.kfil` file.
 - **Delete** is available once no profile uses the filament.
+
+### Slicer settings
+
+A filament can carry optional slicer settings, written into the 3MF for that filament. With **Slicer default**, nothing is written.
+
+- **Slicer profile** names a filament profile your slicer already has. The 3MF opens with that profile and all its settings, so it is the closest to your usual setup. Type the name exactly as the slicer lists it.
+- **Set here** writes only the values you enter. An empty first-layer temperature follows the other layers, and **Bed** applies to every plate type.
+
+If the slicer doesn't have the named profile, it uses its generic defaults. On a multi-head printer, each head gets the settings of the filament it starts with. With **Filament swaps** set to **By hand**, the whole print uses the starting filament's settings. Bambu Studio reads filament settings only together with a [print profile](3d-mode#print-profiles) that names your printer, or with **By hand** swaps. Calibration prints don't carry these settings. Always check the temperatures in the slicer before printing. Filaments that share a color and a slot need the same settings, or none are written.
+
+## Use one of your own filaments
+
+To print with a filament you own instead of one in the list, open its status chip menu and choose **Use one of mine…**. After you open a project, a note above the list counts its filaments that aren't in your library. **Use mine…** there starts with the first of them.
+
+- The closest filaments in your library come first, by color and hiding distance. **Close** means a similar color and at most twice or half the HD. A note says when none is close. **In use** marks a filament that is already in the list; choosing it leaves one filament fewer.
+- Auto-paint plans new layers for the filament you pick. **Now** and **With …** show the picture each plan prints, predicted the same way as the 3D model, with its average color difference from the image (ΔE, lower is better), height and swaps.
+- A filament without calibration is marked as less certain. [Calibrate it](calibration-workflows) before you rely on the picture.
+- Nothing changes until you press **Use …**. The filament then takes the old one's place, also as base layer or filler. A saved profile stays as it is until you save it. **Undo** brings the old filament and its plan back, until you change the list again.
+
+This works in Auto-paint only, because Manual mode prints image colors and has no filament list. For an image with very many colors, press **Run Auto-paint** to start planning.
 
 ## Filament profiles
 

@@ -381,6 +381,15 @@ function validateProfile(
                 `${label} has calibration data Kromacut can't read. Calibrate it again and export.`
             );
         }
+        if (
+            isRecord(value) &&
+            value.slicer !== undefined &&
+            JSON.stringify(value.slicer) !== JSON.stringify(filament.slicer)
+        ) {
+            report.add(
+                `${label} has slicer settings Kromacut can't use. Set them again in the filament library and export.`
+            );
+        }
         filaments.push(filament);
     });
     if (raw.filaments.length === 0) report.add('The profile has no filaments.');

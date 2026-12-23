@@ -123,6 +123,7 @@ export function useProfileManager({
     const {
         libraryRef,
         reload: reloadLibrary,
+        takeSettings,
         ...library
     } = useFilamentLibrary({
         profiles,
@@ -403,6 +404,8 @@ export function useProfileManager({
                 }
                 setProfiles(result.profiles);
             }
+            // A profile that is already saved is skipped, but can still bring slicer settings.
+            takeSettings(result.accepted.flatMap(({ filaments }) => filaments));
 
             setImportFeedback(importSummaryMessage(result, messageCode('messages:profiles.none')));
 
@@ -417,7 +420,7 @@ export function useProfileManager({
             }
             return result.resolved.length > 0;
         },
-        [setProfiles, setFilaments, libraryRef]
+        [setProfiles, setFilaments, libraryRef, takeSettings]
     );
 
     /**
@@ -513,6 +516,14 @@ export function useProfileManager({
         profiles,
         activeProfileId,
         appearance: isDirty ? undefined : activeProfile?.appearance,
+        /** The appearance evidence a working list uses: the profile's, for its own filaments. */
+        appearanceFor: useCallback(
+            (working: Filament[]) =>
+                activeProfile && profileFilamentsEqual(activeProfile.filaments, working)
+                    ? activeProfile.appearance
+                    : undefined,
+            [activeProfile]
+        ),
         isDirty,
         showSaveNewPopover,
         setShowSaveNewPopover,

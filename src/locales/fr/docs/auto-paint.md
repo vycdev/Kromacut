@@ -28,6 +28,7 @@ Pendant la recherche de filaments, **Annuler la peinture automatique** arrête l
 | **Nom** | Donnez une étiquette utile à la bobine. | L’identifie. Un nom vide revient à une étiquette automatique fondée sur la couleur. |
 | **HD** | Distance de masquage en éclairage frontal, de 0,01 à 2 mm. | Une HD plus courte masque plus vite les couleurs inférieures. Une HD plus longue exige plus d’épaisseur et transmet davantage à épaisseur égale. |
 | **Pastille d’état** | Examinez **Estimation** (icône de baguette magique sur les téléphones à écran étroit) ou le niveau de confiance étalonné ; survolez pour les valeurs par canal RVB. Cliquez dessus pour ouvrir le menu HD de la ligne. | Décrit les observations HD de cette ligne, pas l’exactitude de toute l’image. |
+| **Utiliser l’un des miens…** | Dans le menu de la pastille d’état, comparez le plan avec un filament que vous possédez. | Ne remplace le filament que si vous acceptez. Voir [Utiliser l’un de vos propres filaments](#use-one-of-your-own-filaments). |
 | **Étalonner ce filament…** | Dans le menu de la pastille d’état, ouvre **Étalonner** avec ce filament déjà sélectionné. | Enregistrez des observations physiques pour cette seule bobine. |
 | **Estimer la HD à partir de la couleur** | Dans le menu de la pastille d’état, estime la HD à partir de la couleur de l’échantillon. | Estimation de départ, pas une mesure. |
 | **Convertir depuis TD…** | Dans le menu de la pastille d’état, saisissez la distance de transmission conventionnelle pour lithophanie/rétroéclairage et appuyez sur **Convertir**. | Convertit approximativement TD × 0,1, arrondi à 0,01 mm et borné à la plage HD. Ne reconvertissez pas une valeur HD. |
@@ -40,13 +41,33 @@ Le comportement mesuré des canaux affecte à la fois la couleur prédite et l�
 
 ## Bibliothèque de filaments
 
-La bibliothèque liste chaque filament une seule fois, pour tous vos profils. Ouvrez-la avec **Ajouter un filament**, depuis le nom d’un filament ou avec **Bibliothèque de filaments…** dans le menu **⋯**. Les filaments des profils enregistrés, importés et téléchargés y sont ajoutés automatiquement. Un même nom, une même marque et une même couleur désignent le même filament.
+La bibliothèque liste chaque filament une seule fois, pour tous vos profils. Ouvrez-la avec **Ajouter un filament**, depuis le nom d’un filament ou avec **Bibliothèque de filaments…** dans le menu **⋯**. Les filaments des profils enregistrés, importés et téléchargés y sont ajoutés automatiquement. Ceux d’un projet ouvert n’y entrent que si vous cliquez sur leur nom ou les enregistrez dans un profil. Un même nom, une même marque et une même couleur désignent le même filament.
 
 - **Cochez** un filament pour l’utiliser dans le profil actuel.
 - **Le nom, la marque et la couleur** appartiennent au filament. Une modification s’applique à tous les profils enregistrés qui l’utilisent. Une nouvelle couleur désactive les mesures faites pour l’ancienne.
 - La **HD de départ** est copiée quand vous ajoutez le filament à un profil. Ensuite, la HD et l’étalonnage appartiennent au profil : étalonner dans un profil n’en change jamais un autre.
 - **Importer…** ajoute les filaments d’un profil ou d’une liste de bobines HueForge sans créer de profil. **Exporter** enregistre toute la bibliothèque dans un fichier `.kfil`.
 - **Supprimer** est disponible quand plus aucun profil n’utilise le filament.
+
+### Réglages du trancheur
+
+Un filament peut porter des réglages de trancheur facultatifs, écrits dans le 3MF pour ce filament. Avec **Par défaut**, rien n’est écrit.
+
+- **Profil du trancheur** nomme un profil de filament que votre trancheur possède déjà. Le 3MF s’ouvre avec ce profil et tous ses réglages : c’est le plus proche de votre configuration habituelle. Saisissez le nom exactement comme le trancheur l’affiche.
+- **Définir ici** n’écrit que les valeurs saisies. Une température de première couche vide suit les autres couches, et **Plateau** s’applique à tous les types de plateau.
+
+Si le trancheur n’a pas le profil indiqué, il utilise ses valeurs génériques. Sur une imprimante multi-têtes, chaque tête reçoit les réglages du filament avec lequel elle commence. Avec **Changements de filament** sur **À la main**, toute l’impression utilise les réglages du premier filament. Bambu Studio ne lit les réglages de filament qu’avec un [profil d’impression](3d-mode#print-profiles) qui nomme votre imprimante, ou avec des changements **À la main**. Les impressions d’étalonnage ne portent pas ces réglages. Vérifiez toujours les températures dans le trancheur avant d’imprimer. Les filaments qui partagent une couleur et un emplacement doivent avoir les mêmes réglages, sinon aucun n’est écrit.
+
+## Utiliser l’un de vos propres filaments
+
+Pour imprimer avec un filament que vous possédez au lieu d’un filament de la liste, ouvrez le menu de sa pastille d’état et choisissez **Utiliser l’un des miens…**. Après l’ouverture d’un projet, une note au-dessus de la liste compte ses filaments absents de votre bibliothèque. **Utiliser le mien…** y commence par le premier.
+
+- Les filaments les plus proches de votre bibliothèque viennent en premier, selon la couleur et la distance de masquage. **Proche** signifie une couleur semblable et au plus le double ou la moitié de la HD. Une note indique quand aucun n’est proche. **Utilisé** marque un filament déjà dans la liste ; le choisir laisse un filament de moins.
+- La peinture automatique planifie de nouvelles couches pour le filament choisi. **Actuel** et **Avec …** montrent l’image imprimée par chaque plan, prédite comme le modèle 3D, avec son écart de couleur moyen par rapport à l’image (ΔE, plus bas est mieux), sa hauteur et ses échanges.
+- Un filament non étalonné est signalé comme moins sûr. [Étalonnez-le](calibration-workflows) avant de vous fier à l’image.
+- Rien ne change tant que vous n’appuyez pas sur **Utiliser …**. Le filament prend alors la place de l’ancien, y compris comme couche de base ou remplissage. Un profil enregistré reste tel quel jusqu’à ce que vous l’enregistriez. **Annuler** rétablit l’ancien filament et son plan, tant que vous ne modifiez pas de nouveau la liste.
+
+Cela ne fonctionne qu’avec la peinture automatique, car le mode Manuel imprime les couleurs de l’image et n’a pas de liste de filaments. Pour une image aux très nombreuses couleurs, appuyez sur **Lancer la peinture automatique** pour lancer la planification.
 
 ## Profils de filaments
 

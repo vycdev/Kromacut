@@ -15,6 +15,7 @@ import type { AutoPaintResult } from '../lib/autoPaint';
 import type {
     AutoPaintRepeatLimit,
     AutoPaintTransitionOpacity,
+    BuildSettings,
     Filament,
     RuntimeMessage,
     Swatch,
@@ -46,7 +47,12 @@ import {
 import type { AutoPaintDiagnosticRunInputV1 } from '../lib/autoPaintDiagnostics.ts';
 import { frontlitCalibrationDiagnostics } from '../lib/calibration.ts';
 import { needsAutoPaintSearchGuidance } from '../lib/autoPaintSearchPolicy.ts';
-import { importantAreaImageSwatches, type ImportantAreaTargets } from '../lib/autoPaintInputs.ts';
+import { effectiveBaseFilamentId } from '../lib/baseLayer.ts';
+import {
+    importantAreaImageSwatches,
+    type AutoPaintPlanRun,
+    type ImportantAreaTargets,
+} from '../lib/autoPaintInputs.ts';
 import { runWorkerRequest } from '../lib/workerClient.ts';
 
 declare const __APP_VERSION__: string;
@@ -92,6 +98,20 @@ export interface UseAutoPaintWorkerResult {
     isCancelled: boolean;
     start: () => void;
     cancel: () => void;
+    /**
+     * Identifies the inputs of a run: these settings, or with other filaments and base and the
+     * appearance evidence that goes with them.
+     */
+    keyFor: (
+        inputs?: Pick<BuildSettings, 'filaments' | 'baseFilamentId'> & {
+            appearance: AppearanceProfileV1 | undefined;
+        }
+    ) => string;
+    /**
+     * Shows a result computed elsewhere for the inputs `key` names. Change the settings in the same
+     * event. It is kept only while the inputs match, and computed again otherwise.
+     */
+    adopt: (plan: AutoPaintPlanRun, key: string) => void;
 }
 
 let nextRequestId = 1;
@@ -133,6 +153,13 @@ function isAutoPaintWorkerDiagnostic(
     return 'type' in response && response.type === 'diagnostic';
 }
 
+/** The filament fields a run reads. */
+function filamentListKey(filaments: readonly Filament[]): string {
+    return filaments
+        .map((f) => `${f.id}:${f.color}:${f.td}:${JSON.stringify(f.calibration ?? null)}`)
+        .join(';');
+}
+
 function useStableValueByKey<T>(value: T, key: string): T {
     const stableRef = useRef<{ key: string; value: T } | null>(null);
     if (!stableRef.current || stableRef.current.key !== key) {
@@ -156,6 +183,10 @@ function swatchesKey(swatches: AutoPaintWorkerRequest['imageSwatches']): string 
         .map((s) => `${s.hex}:${s.count}:${JSON.stringify(s.sampleContext ?? null)}`)
         .join(';');
 }
+const withFrozenStack = (result: AutoPaintResult): AutoPaintResult => ({
+    ...result,
+    finalStack: freezeWorkerValue(result.finalStack),
+});
 
 export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPaintWorkerResult {
     const {
@@ -253,15 +284,8 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
                 closeDiagnosticSession(id, 'run-error', { error: errorText });
             } else {
                 completedRequestKeyRef.current = result ? completedKey : null;
-                setPlainResult(plain);
-                setAutoPaintResult(
-                    result
-                        ? {
-                              ...result,
-                              finalStack: freezeWorkerValue(result.finalStack),
-                          }
-                        : undefined
-                );
+                setPlainResult(plain && withFrozenStack(plain));
+                setAutoPaintResult(result && withFrozenStack(result));
                 closeDiagnosticSession(id, 'run-complete', {
                     finalStackFingerprint: result?.finalStack.fingerprint ?? null,
                     totalHeight: result?.totalHeight ?? null,
@@ -272,11 +296,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
     );
 
     // Stabilize filaments and filtered with content-based keys.
-    const filamentsKey = useMemo(() => {
-        return filaments
-            .map((f) => `${f.id}:${f.color}:${f.td}:${JSON.stringify(f.calibration ?? null)}`)
-            .join(';');
-    }, [filaments]);
+    const filamentsKey = useMemo(() => filamentListKey(filaments), [filaments]);
 
     const { imageSwatches: selectedImageSwatches, importantArea } = useMemo(
         () => importantAreaImageSwatches(filtered, regionWeightingMode, importantAreaStrength),
@@ -309,11 +329,17 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
         () => serializeAppearanceProfile(stableAppearance),
         [stableAppearance]
     );
-    const settingsKey = useMemo(
-        () =>
+    const keyWith = useCallback(
+        (
+            filamentsKey: string,
+            baseFilamentId: string | null,
+            appearanceKey: string,
+            swatchKey = filteredKey
+        ) =>
             JSON.stringify([
                 paintMode,
                 filamentsKey,
+                swatchKey,
                 layerHeight,
                 slicerFirstLayerHeight,
                 autoPaintMaxHeight,
@@ -330,12 +356,10 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
                 baseFilamentId,
             ]),
         [
-            appearanceKey,
-            baseFilamentId,
             autoPaintMaxHeight,
             enhancedColorMatch,
             failOnSeparationError,
-            filamentsKey,
+            filteredKey,
             layerHeight,
             maxRepeatedSwaps,
             optimizerAlgorithm,
@@ -349,12 +373,23 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
         ]
     );
     const requestKey = useMemo(
-        () => JSON.stringify([settingsKey, filteredKey]),
-        [settingsKey, filteredKey]
+        () => keyWith(filamentsKey, baseFilamentId, appearanceKey),
+        [keyWith, filamentsKey, baseFilamentId, appearanceKey]
     );
     const plainRequestKey = useMemo(
-        () => JSON.stringify([settingsKey, plainFilteredKey]),
-        [settingsKey, plainFilteredKey]
+        () => keyWith(filamentsKey, baseFilamentId, appearanceKey, plainFilteredKey),
+        [keyWith, filamentsKey, baseFilamentId, appearanceKey, plainFilteredKey]
+    );
+    const keyFor = useCallback<UseAutoPaintWorkerResult['keyFor']>(
+        (inputs) =>
+            inputs
+                ? keyWith(
+                      filamentListKey(inputs.filaments),
+                      effectiveBaseFilamentId(inputs.baseFilamentId, inputs.filaments),
+                      fingerprintCompletedAppearanceEvidence(inputs.appearance)
+                  )
+                : requestKey,
+        [keyWith, requestKey]
     );
 
     /**
@@ -453,6 +488,19 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
         setDecision({ key: requestKey, action: 'cancel' });
         resetWorkerRequest('user-cancelled', 0, true);
     }, [clearTimers, requestKey, resetWorkerRequest]);
+
+    const adopt = useCallback<UseAutoPaintWorkerResult['adopt']>(
+        ({ result, plainResult }, key) => {
+            clearTimers();
+            resetWorkerRequest('result-adopted', 1);
+            completedRequestKeyRef.current = key;
+            setPlainResult(plainResult && withFrozenStack(plainResult));
+            setAutoPaintResult(withFrozenStack(result));
+            // The search it took is done, so a large one doesn't ask to start again.
+            setDecision({ key, action: 'run' });
+        },
+        [clearTimers, resetWorkerRequest]
+    );
 
     useEffect(() => {
         return () => {
@@ -687,5 +735,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
         isCancelled,
         start,
         cancel,
+        keyFor,
+        adopt,
     };
 }

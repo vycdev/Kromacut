@@ -227,6 +227,31 @@ export interface SupplierPaletteInfo {
     material: FilamentMaterial;
 }
 
+/** Optional slicer settings a filament carries into the 3MF (#331); unset ones are left out. */
+export interface FilamentSlicerSettings {
+    /** A filament profile the user's slicer has. It brings every setting, so no other is kept. */
+    profile?: string;
+    /** Filament type, by the slicers' name for it. */
+    material?: string;
+    /** Nozzle temperature in °C, and the first layer's when it differs. */
+    nozzleTemp?: number;
+    nozzleTempFirst?: number;
+    /** Bed temperature in °C, for every plate type, and the first layer's when it differs. */
+    bedTemp?: number;
+    bedTempFirst?: number;
+    flowRatio?: number;
+    /** Largest volumetric flow in mm³/s. */
+    maxFlow?: number;
+    pressureAdvance?: number;
+    /** Retraction length in mm. */
+    retraction?: number;
+    /** Retraction speed in mm/s. */
+    retractionSpeed?: number;
+    /** Part cooling fan limits in percent. */
+    fanMin?: number;
+    fanMax?: number;
+}
+
 export interface Filament {
     id: string;
     color: string;
@@ -234,6 +259,7 @@ export interface Filament {
     calibration?: FrontlitCalibration;
     name?: string;
     brand?: string;
+    slicer?: FilamentSlicerSettings;
 }
 
 /** The exact pixels after optional isolated-speck cleanup used by a built Auto-paint model. */

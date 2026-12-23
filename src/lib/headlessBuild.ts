@@ -8,6 +8,7 @@
 import type {
     AutoPaintRepeatLimit,
     AutoPaintTransitionOpacity,
+    BuildSettings,
     Filament,
     FilamentSwaps,
     FillerSummary,
@@ -29,6 +30,7 @@ import {
     printableSwatchesFromSimulation,
     runAutoPaint,
     importantAreaImageSwatches,
+    type AutoPaintPlanRun,
     type RegionWeightingMode,
 } from './autoPaintInputs.ts';
 import { reconcileColorOrder } from './colorOrder.ts';
@@ -182,6 +184,9 @@ export interface AutoPaintPlan {
     simulation: PrintableFeatureSimulation;
     printableSwatches: Swatch[];
     imageSwatches: AutoPaintImageSwatch[];
+    /** What Auto-paint found; the build may keep the plan made without the marks. */
+    search: AutoPaintPlanRun;
+    /** The stack the build prints. */
     result: AutoPaintResult;
     /** The built state, as the 3D panel hands it to the 3D view and exporters. */
     state: ThreeDControlsStateShape;
@@ -202,6 +207,19 @@ export interface AutoPaintPlanRequest {
     /** The marked part of the image, if any. */
     importantArea?: ImportantArea | null;
     onOptimizerProgress?: (iteration: number, total: number, bestScore: number) => void;
+    /** A finished Auto-paint search for these inputs, to plan its build without a new one. */
+    search?: AutoPaintPlanRun;
+}
+
+/** The app's build settings as this planner takes them. */
+export function headlessSettingsFromBuildSettings(
+    settings: BuildSettings
+): Pick<AutoPaintPlanRequest, 'filaments' | 'print' | 'autoPaint'> {
+    return {
+        filaments: settings.filaments,
+        print: settings,
+        autoPaint: { ...settings, maxHeight: settings.autoPaintMaxHeight },
+    };
 }
 
 /**
@@ -240,28 +258,30 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
         autoPaint.regionWeightingMode,
         autoPaint.importantAreaStrength
     );
-    const { result: planned, plainResult } = runAutoPaint({
-        filaments,
-        imageSwatches,
-        ...(importantArea && { importantArea }),
-        layerHeight: print.layerHeight,
-        firstLayerHeight: print.slicerFirstLayerHeight,
-        maxHeight: autoPaint.maxHeight,
-        enhancedColorMatch: autoPaint.enhancedColorMatch,
-        maxRepeatedSwaps: autoPaint.maxRepeatedSwaps,
-        optimizerOptions: {
-            algorithm: autoPaint.optimizerAlgorithm,
-            maxExtraRepeats: autoPaint.maxRepeatedSwaps,
-            transitionOpacity: autoPaint.transitionOpacity,
-            preserveSeparation: autoPaint.preserveSeparation,
-            separationMaxDeltaE: autoPaint.separationMaxDeltaE,
-            failOnSeparationError: autoPaint.failOnSeparationError,
-            ...(autoPaint.optimizerSeed !== undefined && { seed: autoPaint.optimizerSeed }),
-            ...(request.onOptimizerProgress && { onProgress: request.onOptimizerProgress }),
-        },
-        appearance,
-        baseFilamentId: effectiveBaseFilamentId(autoPaint.baseFilamentId, filaments),
-    });
+    const search: AutoPaintPlanRun =
+        request.search ??
+        runAutoPaint({
+            filaments,
+            imageSwatches,
+            ...(importantArea && { importantArea }),
+            layerHeight: print.layerHeight,
+            firstLayerHeight: print.slicerFirstLayerHeight,
+            maxHeight: autoPaint.maxHeight,
+            enhancedColorMatch: autoPaint.enhancedColorMatch,
+            maxRepeatedSwaps: autoPaint.maxRepeatedSwaps,
+            optimizerOptions: {
+                algorithm: autoPaint.optimizerAlgorithm,
+                maxExtraRepeats: autoPaint.maxRepeatedSwaps,
+                transitionOpacity: autoPaint.transitionOpacity,
+                preserveSeparation: autoPaint.preserveSeparation,
+                separationMaxDeltaE: autoPaint.separationMaxDeltaE,
+                failOnSeparationError: autoPaint.failOnSeparationError,
+                ...(autoPaint.optimizerSeed !== undefined && { seed: autoPaint.optimizerSeed }),
+                ...(request.onOptimizerProgress && { onProgress: request.onOptimizerProgress }),
+            },
+            appearance,
+            baseFilamentId: effectiveBaseFilamentId(autoPaint.baseFilamentId, filaments),
+        });
     const multiHeadRequested = autoPaint.multiHeadMode && !autoPaint.flatPaint;
     const regionStacksRequested = autoPaint.regionStacks && !multiHeadRequested;
     const ditherActive = autoPaint.heightDithering && !autoPaint.preserveSeparation;
@@ -379,12 +399,13 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
         );
     };
 
-    const planWithMarks = buildFrom(planned, imageSwatches, !!importantArea);
+    const planWithMarks = buildFrom(search.result, imageSwatches, !!importantArea);
     const routed =
         importantArea && (multiHeadRequested || regionStacksRequested)
             ? importantAreaBuild(
                   planWithMarks,
-                  plainResult && buildFrom(plainResult, importantArea.plainSwatches, false),
+                  search.plainResult &&
+                      buildFrom(search.plainResult, importantArea.plainSwatches, false),
                   importantArea.colors
               )
             : planWithMarks;
@@ -409,6 +430,7 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
         simulation,
         printableSwatches,
         imageSwatches,
+        search,
         result,
         state,
         multiHeadPlan: getMultiHeadRoutingPlan(state),
@@ -474,11 +496,15 @@ export function modelBuildSettingsFromState(state: ThreeDControlsStateShape): Mo
     };
 }
 
-/** The 3MF options the app's export passes for a built state. */
+/**
+ * The 3MF options the app's export passes for a built state. `filaments` are the ones it was built
+ * with, whose slicer settings can have changed since (`followLibrary`).
+ */
 export function export3mfOptionsFromState(
     state: ThreeDControlsStateShape,
     /** The app passes the current setting, which a build does not depend on. */
-    filamentSwaps: FilamentSwaps = state.filamentSwaps ?? 'automatic'
+    filamentSwaps: FilamentSwaps = state.filamentSwaps ?? 'automatic',
+    filaments: readonly Filament[] = state.filaments
 ): Omit<Export3MFOptions, 'onProgress' | 'onZipProgress' | 'metadataFiles'> {
     return {
         ...multiHeadExportOptions(getMultiHeadRoutingPlan(state)),
@@ -494,6 +520,7 @@ export function export3mfOptionsFromState(
             state.paintMode === 'autopaint'
                 ? state.autoPaintFilamentSwatches?.map((s) => s.hex)
                 : undefined,
+        filaments: state.paintMode === 'autopaint' ? filaments : undefined,
         ...(filamentSwaps === 'by-hand' ? { swapPauses: buildStateSwapPauses(state) } : {}),
     };
 }

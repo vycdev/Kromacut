@@ -7,6 +7,7 @@ import {
     type AppearanceProfileV1,
 } from './appearanceProfile.ts';
 import { FRONTLIT_TD_SCALE, sanitizeFrontlitCalibration } from './calibration.ts';
+import { sanitizeFilamentSlicerSettings } from './filamentSlicerSettings.ts';
 import { normalizeHexColor, toHex6 } from './colorUtils.ts';
 import { normalizeLibrary, type LibraryFilament } from './filamentLibrary.ts';
 import { mergeImport, parseCollectionFile, type ImportSummary } from './collectionImport.ts';
@@ -123,6 +124,8 @@ export function sanitizeProfileFilament(value: unknown): Filament | null {
     };
     if (typeof value.name === 'string') filament.name = value.name;
     if (typeof value.brand === 'string') filament.brand = value.brand;
+    const slicer = sanitizeFilamentSlicerSettings(value.slicer);
+    if (slicer) filament.slicer = slicer;
 
     const calibration = sanitizeFrontlitCalibration(value.calibration);
     if (calibration) {
@@ -518,7 +521,10 @@ export function deleteProfile(profiles: AutoPaintProfile[], id: string): AutoPai
     return profiles.filter((p) => p.id !== id);
 }
 
-/** Check if two filament arrays have identical persisted profile data (order-sensitive). */
+/**
+ * Check if two filament arrays have identical persisted profile data (order-sensitive). Slicer
+ * settings are left out: they belong to the filament library, not to one profile.
+ */
 const filamentCalibrationSignature = (filament: Filament) =>
     JSON.stringify(filament.calibration ?? null);
 
@@ -585,6 +591,8 @@ export function importableFilaments(incoming: readonly AutoPaintProfile[]): Fila
 
 export interface ImportResult extends ImportSummary<AutoPaintProfile> {
     profiles: AutoPaintProfile[];
+    /** Every usable profile in file order, also those skipped because a saved one is the same. */
+    accepted: AutoPaintProfile[];
 }
 
 /**
@@ -603,6 +611,7 @@ export function importProfiles(
 ): ImportResult {
     const result: ImportResult = {
         profiles: [...existing],
+        accepted: [],
         imported: [],
         resolved: [],
         skipped: [],
@@ -693,6 +702,7 @@ export function importProfiles(
                 // Two newer records can differ only in what this build cannot read.
                 (!newerRecord || newerRecordsEqual(newerProfileRecords.get(saved), newerRecord))
         );
+        result.accepted.push(profile);
         if (newerRecord && result.imported.includes(profile)) {
             newerProfileRecords.set(profile, {
                 ...structuredClone(newerRecord),
