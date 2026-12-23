@@ -1,7 +1,7 @@
 import type { CustomPalette, SupplierPaletteInfo } from '../types';
 import { mergeImport, parseCollectionFile, type ImportSummary } from './collectionImport.ts';
 import { underscoredFileStem } from './fileName.ts';
-import { stableHash32 } from './fingerprint.ts';
+import { fingerprintJson } from './fingerprint.ts';
 import { deduplicateName } from './nameUtils.ts';
 import { toHex6 } from './colorUtils.ts';
 import { normalizePaletteSelection } from './paletteSelection.ts';
@@ -168,7 +168,7 @@ export function loadCustomPalettes(reservedIds?: Set<string>): CustomPalette[] {
             .map((p) => {
                 if (reservedIds?.has(p.id)) {
                     migrated = true;
-                    let id = `${p.id}-${stableHash32(JSON.stringify(p)).toString(36)}`;
+                    let id = fingerprintJson(p.id, p);
                     while (usedIds.has(id)) id += '-2';
                     usedIds.add(id);
                     // Preserve the palette that a duplicated id resolved to
