@@ -300,6 +300,23 @@ test('merging keeps profiles from both copies and the newer version of each', ()
     assert.equal(mergeStoredProfileLists('null', indexed), null);
 });
 
+test('merging keeps entries without an id apart, and adds each only once', () => {
+    const local = JSON.stringify(['damaged text', { name: 'No id' }, { id: 'a' }]);
+    const indexed = JSON.stringify([{ name: 'Another' }, { name: 'No id' }, null, { id: 'b' }]);
+    const all = [
+        'damaged text',
+        { name: 'No id' },
+        { id: 'a' },
+        { name: 'Another' },
+        null,
+        { id: 'b' },
+    ];
+    assert.deepEqual(JSON.parse(mergeStoredProfileLists(local, indexed)!), all);
+    const degraded = mergeStoredProfileLists(local, indexed, { source: 'degraded' })!;
+    const text = (list: unknown[]) => list.map((entry) => JSON.stringify(entry)).sort();
+    assert.deepEqual(text(JSON.parse(degraded)), text(all));
+});
+
 test('a failed background write falls back to localStorage', async () => {
     const storage = createMemoryStorage();
     const store = createRecordStore();

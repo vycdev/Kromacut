@@ -408,6 +408,33 @@ test('@smoke a library edit in another tab reaches this tab’s filaments', asyn
     expect((await storedLibrary(page)).map(({ name }) => name)).toEqual(['Ruby', 'White']);
 });
 
+test('@smoke a profile deleted in another tab leaves its filaments ready to save again', async ({
+    context,
+    page,
+}) => {
+    await open3D(page, twoProfiles);
+    const menu = page.locator('#autopaint-profile-value');
+    await expect(menu).toContainText('First');
+    const other = await context.newPage();
+    await other.addInitScript(() => sessionStorage.setItem('filament-library-test', '1'));
+    await other.goto('/app');
+    await other.getByRole('button', { name: '3D model', exact: true }).click();
+    await chooseProfileAction(other, 'Delete profile');
+    await expect.poll(async () => (await storedProfiles(page)).length).toBe(1);
+
+    // This tab keeps the filaments, as an unsaved list instead of a profile with no name.
+    await expect(menu).toHaveText('Unsaved configuration');
+    await expect(names(page)).toHaveText(['Red', 'White']);
+    await page.getByTestId('autopaint-profile-save').click();
+    const name = page.getByPlaceholder('Profile name...');
+    await name.fill('Back again');
+    await name.press('Enter');
+    await expect(menu).toContainText('Back again');
+    await expect
+        .poll(async () => (await storedProfiles<{ name: string }>(page)).map((saved) => saved.name))
+        .toEqual(['Second', 'Back again']);
+});
+
 test('@smoke phones show the library list or one filament', async ({ browser }) => {
     const page = await browser.newPage({
         viewport: { width: 390, height: 800 },

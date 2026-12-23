@@ -106,6 +106,29 @@ test('a supplier download keeps its id beside an ordinary palette with the same 
 
 test('custom palette exports use kpal filenames', () => {
     assert.equal(customPaletteFileName('My Palette!'), 'My_Palette_.kpal');
+    assert.equal(customPaletteFileName('日本 ポスター'), '日本_ポスター.kpal');
+});
+
+test('an imported palette without a readable color is reported, not skipped silently', () => {
+    const { imported, rejected } = importCustomPalettes([], [
+        { name: 'Broken', colors: ['x', 'y'] },
+        { name: 'Good', colors: ['#fff'] },
+    ] as unknown as CustomPalette[]);
+    assert.deepEqual(
+        imported.map(({ name }) => name),
+        ['Good']
+    );
+    assert.deepEqual(rejected, ['Broken (no usable colors)']);
+});
+
+test('palettes can be made and imported where the browser has no crypto.randomUUID', (t) => {
+    // Browsers leave it out on a plain http address, such as a server on the local network.
+    Object.defineProperty(crypto, 'randomUUID', { configurable: true, value: undefined });
+    t.after(() => Reflect.deleteProperty(crypto, 'randomUUID'));
+    const created = createCustomPalette('Mine', ['#ffffff']);
+    const other = { ...created, id: '', name: 'Other', colors: ['#000000'] };
+    const { imported } = importCustomPalettes([created], [other]);
+    assert.equal(new Set([created.id, imported[0].id, '']).size, 3);
 });
 
 /** Run fn with isolated palette storage, reusing a shared test stub when one is installed. */

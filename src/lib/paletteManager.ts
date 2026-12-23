@@ -1,9 +1,11 @@
 import type { CustomPalette, SupplierPaletteInfo } from '../types';
 import { mergeImport, parseCollectionFile, type ImportSummary } from './collectionImport.ts';
+import { underscoredFileStem } from './fileName.ts';
 import { deduplicateName } from './nameUtils.ts';
 import { toHex6 } from './colorUtils.ts';
 import { normalizePaletteSelection } from './paletteSelection.ts';
 import { STORAGE_KEYS } from './storageKeys.ts';
+import { randomUuid } from './uuid.ts';
 
 /**
  * Palette record versions. Each change so far has been additive, so no migration runs on load:
@@ -162,7 +164,7 @@ export function loadCustomPalettes(reservedIds?: Set<string>): CustomPalette[] {
             .map((p) => {
                 if (reservedIds?.has(p.id)) {
                     migrated = true;
-                    const id = crypto.randomUUID();
+                    const id = randomUuid();
                     // Preserve the palette that a duplicated id resolved to
                     // before migration: custom palettes retain array-order
                     // precedence among themselves.
@@ -321,7 +323,7 @@ export function createCustomPalette(
 ): CustomPalette {
     const now = Date.now();
     return normalizeCustomPalette({
-        id: crypto.randomUUID(),
+        id: randomUuid(),
         name: name.trim(),
         version: CURRENT_PALETTE_VERSION,
         colors: [...colors],
@@ -382,7 +384,7 @@ export function clonePalette(
     const colors = converted.map((c) => c.hex);
     const now = Date.now();
     return normalizeCustomPalette({
-        id: crypto.randomUUID(),
+        id: randomUuid(),
         name: deduplicateName(
             `${source.label} (copy)`,
             existing.map((p) => p.name)
@@ -497,13 +499,16 @@ export function importCustomPalettes(
                 },
             ];
         });
-        if (validEntries.length === 0) continue;
+        if (validEntries.length === 0) {
+            result.rejected!.push(`${raw.name} (no usable colors)`);
+            continue;
+        }
 
         const now = Date.now();
         const incomingId =
             raw.id && typeof raw.id === 'string' && !reservedIds?.has(raw.id)
                 ? raw.id
-                : crypto.randomUUID();
+                : randomUuid();
         // Like a stored palette, a newer build's palette keeps the fields this build cannot read.
         const newer = typeof raw.version === 'number' && raw.version > CURRENT_PALETTE_VERSION;
         const palette: CustomPalette = normalizeCustomPalette({
@@ -575,7 +580,6 @@ export function exportCustomPaletteBlob(palette: CustomPalette): Blob {
     });
 }
 
-/** Sanitize a name for use as a filename. */
 export function customPaletteFileName(name: string): string {
-    return `${name.replace(/[^a-zA-Z0-9_-]/g, '_')}.kpal`;
+    return `${underscoredFileStem(name)}.kpal`;
 }

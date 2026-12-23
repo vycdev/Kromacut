@@ -492,6 +492,10 @@ function updatedAt(profile: RawProfile): number {
         : -Infinity;
 }
 
+/** What tells records apart: the id, or the content of an entry that has none. */
+const identity = (profile: RawProfile): string =>
+    typeof profile?.id === 'string' ? profile.id : JSON.stringify(profile);
+
 /**
  * Combines a localStorage list with the IndexedDB list without dropping either
  * side's profiles. Without a source marker, localStorage holds data from before
@@ -519,9 +523,9 @@ export function mergeStoredProfileLists(
     }
     const indexed = parseList(indexedRaw) ?? [];
     if (indexed.length === 0) return localRaw;
-    const indexedById = new Map<unknown, RawProfile>();
+    const indexedById = new Map<string, RawProfile>();
     for (const profile of indexed) {
-        if (profile && !indexedById.has(profile.id)) indexedById.set(profile.id, profile);
+        if (!indexedById.has(identity(profile))) indexedById.set(identity(profile), profile);
     }
     let merged: RawProfile[];
     if (source === 'degraded') {
@@ -530,7 +534,7 @@ export function mergeStoredProfileLists(
             indexed.flatMap((profile) => (typeof profile?.name === 'string' ? [profile.name] : []))
         );
         for (const profile of local) {
-            const other = profile ? indexedById.get(profile.id) : undefined;
+            const other = indexedById.get(identity(profile));
             if (!other) {
                 merged.push(profile);
             } else if (profile.id === FILAMENT_LIBRARY_ID) {
@@ -565,16 +569,16 @@ export function mergeStoredProfileLists(
             }
         }
     } else {
-        const localIds = new Set(local.map((profile) => profile?.id));
+        const localIds = new Set(local.map(identity));
         merged = local.map((profile) => {
-            const other = profile ? indexedById.get(profile.id) : undefined;
+            const other = indexedById.get(identity(profile));
             if (other && profile.id === FILAMENT_LIBRARY_ID) {
                 return joinLibraries(profile, other);
             }
             return other && updatedAt(other) > updatedAt(profile) ? other : profile;
         });
         for (const profile of indexed) {
-            if (profile && !localIds.has(profile.id)) merged.push(profile);
+            if (!localIds.has(identity(profile))) merged.push(profile);
         }
     }
     const mergedRaw = JSON.stringify(merged);

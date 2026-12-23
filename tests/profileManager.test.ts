@@ -55,6 +55,9 @@ const oldPhotoCalibration = {
 
 test('auto-paint profile exports use kfil filenames', () => {
     assert.equal(profileFileName('PLA Basic White'), 'PLA_Basic_White.kfil');
+    // Every alphabet keeps its letters; what a file system refuses is still replaced.
+    assert.equal(profileFileName('Мой профиль'), 'Мой_профиль.kfil');
+    assert.equal(profileFileName('红色 1/2: "x"'), '红色_1_2___x_.kfil');
 });
 
 test('OS-opened profile duplicates resolve to the saved item while preserving import safeguards', () => {
@@ -950,3 +953,40 @@ testWithStorage(
         assert.notEqual(result.profiles[1].id, 'newer-appearance');
     }
 );
+
+testWithStorage('saving keeps stored entries this build cannot read', (storage) => {
+    const good = makeProfile({
+        id: 'good',
+        name: 'Good',
+        filaments: [{ id: 'a', color: '#ffffff', td: 0.4 }],
+    });
+    const unreadable = [{ id: 'odd', version: 99, title: 'From a newer build' }, null, 'text'];
+    storage.setItem(PROFILES_KEY, JSON.stringify([unreadable[0], good, ...unreadable.slice(1)]));
+    const stored = () => JSON.parse(storage.getItem(PROFILES_KEY)!);
+
+    const loaded = loadProfiles();
+    assert.deepEqual(
+        loaded.map(({ id }) => id),
+        ['good']
+    );
+    assert.ok(saveProfilesToStorage(renameProfile(loaded, 'good', 'Renamed')));
+    assert.equal(stored()[0].name, 'Renamed');
+    assert.deepEqual(stored().slice(1), unreadable);
+    // Once each, however often it saves, and also when every profile is deleted.
+    assert.ok(saveProfilesToStorage([]));
+    assert.deepEqual(stored(), unreadable);
+});
+
+testWithStorage('saving over a damaged profile list keeps its text', (storage) => {
+    const damaged = '[{"id":"half","name":"Half writ';
+    storage.setItem(PROFILES_KEY, damaged);
+    assert.deepEqual(loadProfiles(), []);
+    const profile = makeProfile({ id: 'new', name: 'New', filaments: [] });
+    assert.ok(saveProfilesToStorage([profile]));
+    assert.deepEqual(
+        loadProfiles().map(({ id }) => id),
+        ['new']
+    );
+    const stored = JSON.parse(storage.getItem(PROFILES_KEY)!);
+    assert.equal(stored.at(-1), damaged);
+});

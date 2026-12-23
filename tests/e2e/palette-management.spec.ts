@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { downloadedPalette, routeCommunityCatalog } from './helpers/community';
+import { storedJson, STORAGE_KEYS } from './helpers/appStorage';
 import { choosePaletteAction } from './helpers/workspace';
 
 /**
@@ -179,4 +180,45 @@ test('@smoke several palettes can be checked at once and the saved single choice
     await page.keyboard.press('Escape');
     await expect(trigger).toContainText('Auto');
     await expect(finalColors).toBeEnabled();
+});
+
+test('@smoke palettes saved in two tabs are all kept', async ({ context, page }) => {
+    const other = await context.newPage();
+    const importPalette = (tab: Page, name: string, colors: string[]) =>
+        tab.locator('input[accept=".kpal,.json"]').setInputFiles({
+            name: 'palette.kpal',
+            mimeType: 'application/json',
+            buffer: Buffer.from(JSON.stringify({ name, version: 2, colors })),
+        });
+    const paletteMenu = (tab: Page) => tab.locator('#palette-select');
+    // Both tabs are open before either saves, so neither starts from the other's palette.
+    for (const tab of [page, other]) {
+        await tab.goto('/app');
+        await expect(paletteMenu(tab)).toBeVisible();
+    }
+    await importPalette(page, 'From one', ['#ff0000', '#00ff00']);
+    await expect(paletteMenu(page)).toContainText('From one');
+    await importPalette(other, 'From two', ['#0000ff', '#ffff00']);
+    await expect(paletteMenu(other)).toContainText('From two');
+
+    const savedNames = async () =>
+        (await storedJson<{ name: string }[]>(page, STORAGE_KEYS.palettes))?.map(
+            (palette) => palette.name
+        );
+    expect(await savedNames()).toEqual(['From one', 'From two']);
+    // The first tab lists the second one's palette without a reload.
+    await paletteMenu(page).click();
+    await page.getByRole('option', { name: /From one/ }).click();
+    await page.getByRole('option', { name: /From two/ }).click();
+    await page.keyboard.press('Escape');
+    await expect(paletteMenu(page)).toContainText('From two');
+
+    // Deleting it there while it is being edited here unchecks it, and Save keeps the edit.
+    await choosePaletteAction(page, 'Edit palette');
+    await page.getByLabel('Palette name').fill('Edited two');
+    await choosePaletteAction(other, 'Delete palette');
+    await expect(paletteMenu(page)).not.toContainText('From two');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(paletteMenu(page)).toContainText('Edited two');
+    await expect.poll(savedNames).toEqual(['From one', 'Edited two']);
 });
