@@ -13,6 +13,7 @@ export interface PrintableFeatureWorkerRequest {
     pixelSizeMm: number;
     lineWidthMm: number;
     omitAtRiskPixels: boolean;
+    measureShading: boolean;
 }
 
 export interface PrintableFeatureWorkerResponse {

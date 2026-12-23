@@ -700,7 +700,9 @@ function isValidSequence(sequence: Filament[], maxExtraRepeats: number): boolean
     );
 }
 
-function resolveMaxExtraRepeats(options: OptimizerOptions): number {
+export function resolveMaxExtraRepeats(
+    options: Pick<OptimizerOptions, 'maxExtraRepeats' | 'allowRepeatedSwaps'>
+): number {
     if (Number.isFinite(options.maxExtraRepeats)) {
         return Math.max(0, Math.min(MAX_EXTRA_REPEATS, Math.floor(options.maxExtraRepeats!)));
     }
@@ -772,7 +774,11 @@ function reportProgress(
     options.onProgress?.(Math.min(iteration, total), Math.max(total, 1), bestScore);
 }
 
-function withProgressSpan(options: OptimizerOptions, start: number, end: number): OptimizerOptions {
+export function withProgressSpan<T extends Partial<OptimizerOptions>>(
+    options: T,
+    start: number,
+    end: number
+): T {
     if (!options.onProgress) return { ...options, onProgress: undefined };
 
     return {

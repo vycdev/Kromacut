@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { flatPaintPrecisionFixture } from '../flatPaintPrecisionFixture';
 import { createFlatPaintMesher } from '../../src/lib/flatPaintMeshing';
 import { inspectMeshIntegrity } from '../meshDiagnostics';
-import { build3DModel, lastBuildRecord } from './helpers/model3d';
+import { build3DModel, detailPicker, lastBuildRecord } from './helpers/model3d';
 import { uploadStripesPng } from './helpers/testImages';
 import { initAppStorage, openAutoPaintTab } from './helpers/workspace';
 import { STORAGE_KEYS } from '../../src/lib/storageKeys';
@@ -214,10 +214,7 @@ test('@smoke enhanced matching preserves the artwork across both Flat Paint orie
         'data-state',
         'checked'
     );
-    await expect(page.getByTestId('autopaint-preserve-separation')).toHaveAttribute(
-        'data-state',
-        'checked'
-    );
+    await expect(detailPicker(page)).toHaveText('Color separation');
     let previousColors: string[] | undefined;
     for (const faceUp of [false, true]) {
         if (faceUp) await page.getByTestId('autopaint-flat-paint-face-up').click();

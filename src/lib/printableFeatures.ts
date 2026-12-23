@@ -1,5 +1,6 @@
 import { createCenterEdgeWeight } from './regionWeighting.ts';
 import { MessageError } from './messageError.ts';
+import { measureShadingBorders, type ShadingBorders } from './shadingBorders.ts';
 
 /** Image-space detail warnings; neither value means the pixel must be removed. */
 export const PRINTABLE_FEATURE_NEIGHBOR_TAKEOVER = 1;
@@ -37,6 +38,8 @@ export interface PrintableFeatureSimulation {
     data: Uint8ClampedArray;
     changeMask: Uint8Array;
     colorStats: PrintableFeatureColorStat[];
+    /** Where the printable colors touch, for Keep shading; only when asked for. */
+    shadingBorders?: ShadingBorders;
     diagnostics: PrintableFeatureDiagnostics;
     fingerprint: string;
 }
@@ -66,6 +69,8 @@ interface PrintableFeatureOptions {
     pixelSizeMm: number;
     lineWidthMm: number;
     omitAtRiskPixels?: boolean;
+    /** Also measure where the printable colors touch. */
+    measureShading?: boolean;
     /**
      * A precomputed `printableCorePixels` mask for the same data and line diameter, so a caller
      * that also needs the mask computes it once.
@@ -496,6 +501,9 @@ export function simulatePrintableFeatures(
         data: output,
         changeMask,
         colorStats,
+        ...(options.measureShading && {
+            shadingBorders: measureShadingBorders({ data: output, width, height }, colorStats),
+        }),
         diagnostics: {
             sourceOpaquePixelCount,
             printableOpaquePixelCount: sourceOpaquePixelCount,

@@ -262,12 +262,7 @@ for (const [mode, changes] of MODES) {
         for (const { positions } of built!.parts) {
             for (let i = 2; i < positions.length; i += 3) top = Math.max(top, positions[i]);
         }
-        // No color of this image reaches the top layers planned over the base.
-        const unused = mode === 'a base layer and a filler' ? 2 * settings.layerHeight : 0;
-        assert.ok(
-            Math.abs(top + unused - preview.height) < 1e-4,
-            `${top} against ${preview.height}`
-        );
+        assert.ok(Math.abs(top - preview.height) < 1e-4, `${top} against ${preview.height}`);
         assert.equal(
             preview.swaps === null,
             mode.startsWith('Flat Paint') || mode === 'per-region stacks'

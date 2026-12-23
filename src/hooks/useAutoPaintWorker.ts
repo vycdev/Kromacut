@@ -49,6 +49,7 @@ import { frontlitCalibrationDiagnostics } from '../lib/calibration.ts';
 import { needsAutoPaintSearchGuidance } from '../lib/autoPaintSearchPolicy.ts';
 import { effectiveBaseFilamentId } from '../lib/baseLayer.ts';
 import { weightAutoPaintImageSwatches } from '../lib/autoPaintInputs.ts';
+import type { ShadingBorders } from '../lib/shadingBorders.ts';
 import { runWorkerRequest } from '../lib/workerClient.ts';
 
 declare const __APP_VERSION__: string;
@@ -62,6 +63,8 @@ export interface UseAutoPaintWorkerOptions {
     slicerFirstLayerHeight: number;
     autoPaintMaxHeight?: number;
     enhancedColorMatch: boolean;
+    /** Where the image's colors touch, when Keep shading is on. */
+    shadingBorders?: ShadingBorders;
     preserveSeparation: boolean;
     separationMaxDeltaE: number;
     failOnSeparationError: boolean;
@@ -183,6 +186,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
         slicerFirstLayerHeight,
         autoPaintMaxHeight,
         enhancedColorMatch,
+        shadingBorders,
         preserveSeparation,
         separationMaxDeltaE,
         failOnSeparationError,
@@ -194,6 +198,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
         baseFilamentId = null,
         appearance,
     } = opts;
+    const shadingFingerprint = shadingBorders?.fingerprint ?? null;
 
     const [autoPaintResult, setAutoPaintResult] = useState<AutoPaintResult | undefined>(undefined);
     const [isComputing, setIsComputing] = useState(false);
@@ -292,6 +297,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
     // Keep stable references when only array identity changes but content does not.
     const stableFilaments = useStableValueByKey(filaments, filamentsKey);
     const stableImageSwatches = useStableValueByKey(selectedImageSwatches, filteredKey);
+    const stableShadingBorders = useStableValueByKey(shadingBorders, shadingFingerprint ?? '');
     const appearanceKey = useMemo(
         () => fingerprintCompletedAppearanceEvidence(appearance),
         [appearance]
@@ -311,6 +317,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
                 slicerFirstLayerHeight,
                 autoPaintMaxHeight,
                 enhancedColorMatch,
+                shadingFingerprint,
                 preserveSeparation,
                 separationMaxDeltaE,
                 failOnSeparationError,
@@ -335,6 +342,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
             preserveSeparation,
             regionWeightingMode,
             separationMaxDeltaE,
+            shadingFingerprint,
             slicerFirstLayerHeight,
             transitionOpacity,
         ]
@@ -417,7 +425,11 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
             ),
         [stableImageSwatches]
     );
-    const needsSearchGuidance = needsAutoPaintSearchGuidance(targetColorCount, enhancedColorMatch);
+    const needsSearchGuidance = needsAutoPaintSearchGuidance(
+        targetColorCount,
+        enhancedColorMatch,
+        shadingBorders !== undefined
+    );
     // A choice applies only until the inputs change. Do not restore an old
     // approval/cancellation when a user changes settings and then reverts them.
     useEffect(() => {
@@ -554,6 +566,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
                             firstLayerHeight: slicerFirstLayerHeight,
                             maxHeight: autoPaintMaxHeight ?? null,
                             enhancedColorMatch,
+                            keepShading: stableShadingBorders !== undefined,
                             maxRepeatedSwaps,
                             optimizerAlgorithm,
                             optimizerSeed: optimizerSeed ?? null,
@@ -587,6 +600,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
                         ...(optimizerSeed !== undefined && { seed: optimizerSeed }),
                     },
                     baseFilamentId,
+                    shadingBorders: stableShadingBorders,
                     appearanceJson: serializedAppearance,
                     diagnostics: diagnosticSession !== null,
                 };
@@ -659,6 +673,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
         handleWorkerResponse,
         stableFilaments,
         stableImageSwatches,
+        stableShadingBorders,
         serializedAppearance,
         clearTimers,
         cancelWorker,
