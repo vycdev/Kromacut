@@ -54,7 +54,7 @@ Majoritatea secțiunilor laterale pot fi restrânse apăsând titlul. Restrânge
 
 ## Accelerare WebAssembly experimentală
 
-Comutatorul **Accelerare WebAssembly** din Setări rulează **Eliminare dithering** și reducerea culorilor din spatele butonului **Aplică** din **Redu culorile** cu versiuni WebAssembly mai rapide ale acelorași pași. Rulează și **Curăță marginile** și **Unește culorile mici** la imagini de la circa 512 × 512 pixeli în sus. Reducerea culorilor câștigă cel mai mult la fotografiile mari. Este activat implicit. Rezultatul este identic pixel cu pixel, deci îl poți porni sau opri oricând. Dacă versiunea WebAssembly nu se poate încărca sau rula, preia versiunea standard și pasul se încheie oricum. Celelalte instrumente nu sunt încă afectate.
+Comutatorul **Accelerare WebAssembly** din Setări rulează **Eliminare dithering** și reducerea culorilor din spatele butonului **Aplică** din **Redu culorile** cu versiuni WebAssembly mai rapide ale acelorași pași. Rulează și **Curăță marginile** și **Unește culorile mici** la imagini de la circa 512 × 512 pixeli în sus. **Descarcă 3MF** scrie și comprimă modelul mai repede, iar fișierul conține același model. Reducerea culorilor câștigă cel mai mult la fotografiile mari. Este activat implicit. Rezultatul este identic pixel cu pixel, deci îl poți porni sau opri oricând. Dacă versiunea WebAssembly nu se poate încărca sau rula, preia versiunea standard și pasul se încheie oricum. Celelalte instrumente nu sunt încă afectate.
 
 ## Setările de imprimare salvate
 

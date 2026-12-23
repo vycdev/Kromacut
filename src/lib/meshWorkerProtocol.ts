@@ -28,10 +28,10 @@ export type MeshWorkerSettings = Omit<ModelBuildSettings, 'filler'> & {
     filler?: MeshWorkerFiller;
 };
 
-/** 3MF options without callbacks or source image, which the worker gets separately. */
+/** 3MF options without callbacks, source image or kernel, which the worker gets separately. */
 export type MeshWorker3mfOptions = Omit<
     Export3MFOptions,
-    'onProgress' | 'onZipProgress' | 'sourceImage'
+    'onProgress' | 'onZipProgress' | 'sourceImage' | 'wasm' | 'onWasmFailure'
 >;
 
 export interface MeshWorkerBuildSummary {
@@ -56,6 +56,8 @@ export type MeshWorkerRequest =
           image: ModelBuildImage;
           bounds: ModelBuildBounds;
           settings: MeshWorkerSettings;
+          /** Get the WebAssembly kernel ready for a 3MF export of this build. */
+          wasm?: boolean;
       }
     /** Stop a build; a newer build also stops the one before it. */
     | { type: 'cancel'; id: number }
@@ -70,6 +72,8 @@ export type MeshWorkerRequest =
           options?: MeshWorker3mfOptions;
           /** The image the 3MF stores and makes thumbnails from; null leaves it out. */
           sourceImage?: RgbaImage | MeshImagePort | null;
+          /** Write a 3MF with the WebAssembly kernel if it loads. */
+          wasm?: boolean;
       }
     /** Drop what the worker keeps for a build's export. */
     | { type: 'release'; buildId: number };
@@ -87,7 +91,14 @@ export type MeshWorkerResponse =
           progress?: number;
           zip?: { percent: number; currentFile?: string | null };
       }
-    | { type: 'exported'; id: number; blob: Blob; stlStats?: CompactStlStats };
+    | {
+          type: 'exported';
+          id: number;
+          blob: Blob;
+          stlStats?: CompactStlStats;
+          /** Why WebAssembly was asked for but JavaScript wrote some or all of the 3MF. */
+          fallbackReason?: string;
+      };
 
 /**
  * Build settings as plain data, or null when they hold something a worker can't rebuild
