@@ -818,7 +818,9 @@ export default function ThreeDControls({
 
     // A restore puts the settings and the profile back in one step, then builds once Auto-paint
     // has the plan for them. Changing a setting or cancelling Auto-paint meanwhile stops it.
-    const [restoring, setRestoring] = useState<RestoreRequest | null>(null);
+    const [restoring, setRestoring] = useState<
+        (RestoreRequest & { imageSrc: string | null }) | null
+    >(null);
     const handledRestoreRef = useRef(restoreRequest?.id);
     const restoreStartedAutoPaintRef = useRef(false);
     useEffect(() => {
@@ -832,9 +834,10 @@ export default function ThreeDControls({
         onRestoreStart?.({ settings, profileId: activeProfileId });
         actions.replace(restoreRequest.settings);
         restoreActiveProfile(restoreRequest.profileId);
-        setRestoring(restoreRequest);
+        setRestoring({ ...restoreRequest, imageSrc });
     }, [
         restoreRequest,
+        imageSrc,
         onRestoreStart,
         settings,
         activeProfileId,
@@ -847,7 +850,12 @@ export default function ThreeDControls({
     useEffect(() => {
         if (!restoring) return;
         // Another project or image withdraws the request.
-        if (!restoreRequest || settings !== restoring.settings || !imageCanvas) {
+        if (
+            !restoreRequest ||
+            settings !== restoring.settings ||
+            imageSrc !== restoring.imageSrc ||
+            !imageCanvas
+        ) {
             setRestoring(null);
             return;
         }
@@ -873,6 +881,7 @@ export default function ThreeDControls({
         restoring,
         restoreRequest,
         settings,
+        imageSrc,
         imageCanvas,
         isPrintableFeatureSettled,
         isAwaitingStart,

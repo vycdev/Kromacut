@@ -300,6 +300,7 @@ export function summarizeLayoutFiller(
     let filled = 0;
     let total = 0;
     let fillerGroup: string | undefined;
+    const printedHexes = new Set<string>();
     for (const part of withFiller.parts) {
         if (part.exportGroup === FLAT_PAINT_CARRIER_GROUP || part.kind === 'carrier') continue;
         const volume = part.activeCount * Math.max(0, part.topZ - part.baseZ);
@@ -307,7 +308,7 @@ export function summarizeLayoutFiller(
         if (part.filler) {
             filled += volume;
             fillerGroup = part.exportGroup;
-        }
+        } else if (volume > 0) printedHexes.add(part.filamentHex);
     }
     const alsoVisible =
         fillerGroup !== undefined &&
@@ -321,6 +322,7 @@ export function summarizeLayoutFiller(
         toolChangeDelta:
             estimateRegionStackToolChanges(after) - estimateRegionStackToolChanges(before),
         ...(peakLimit !== undefined && peak > peakLimit ? { peakFilaments: peak, peakLimit } : {}),
+        printedHexes: [...printedHexes],
         alsoVisible,
     };
 }
@@ -385,20 +387,24 @@ interface Phase {
 
 function phasesOf(plan: MultiHeadRoutingPlan): Phase[] {
     const phases: Phase[] = [
-        ...plan.multiHeadWindows.map((window, index): Phase => ({
-            kind: 'window',
-            start: window.windowStart,
-            end: window.windowEnd,
-            window,
-            runs: [...(plan.windowRunFilaments[index] ?? [])],
-            assignment: [...(plan.nozzleAssignments[index] ?? [])],
-        })),
-        ...plan.nonWindowedRanges.map((range): Phase => ({
-            kind: 'range',
-            start: range.rangeStart,
-            end: range.rangeEnd,
-            nozzleFilaments: [...range.nozzleFilaments],
-        })),
+        ...plan.multiHeadWindows.map(
+            (window, index): Phase => ({
+                kind: 'window',
+                start: window.windowStart,
+                end: window.windowEnd,
+                window,
+                runs: [...(plan.windowRunFilaments[index] ?? [])],
+                assignment: [...(plan.nozzleAssignments[index] ?? [])],
+            })
+        ),
+        ...plan.nonWindowedRanges.map(
+            (range): Phase => ({
+                kind: 'range',
+                start: range.rangeStart,
+                end: range.rangeEnd,
+                nozzleFilaments: [...range.nozzleFilaments],
+            })
+        ),
     ];
     return phases.sort((a, b) => a.start - b.start);
 }

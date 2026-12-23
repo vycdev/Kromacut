@@ -98,12 +98,23 @@ function builtFilaments(
             for (const nozzle of nozzles) if (!nozzle.empty) used.add(nozzle.filamentId);
         }
     } else {
+        // A shared-sequence filler prints whole layers in place of their filament.
+        const { startLayer = 0, sharedLayers = 0 } = state.builtFiller ?? {};
         const layers = state.autoPaintResult?.finalStack?.layers ?? [];
-        for (const layer of layers.slice(0, layerCount)) used.add(layer.filamentId);
+        layers.slice(0, layerCount).forEach((layer, index) => {
+            if (index < startLayer || index >= startLayer + sharedLayers) {
+                used.add(layer.filamentId);
+            }
+        });
     }
+    // In slabs the filler can also replace all of a filament.
+    const printed = fillerSummary?.printedHexes?.map((hex) => toHex6(hex));
     // A chosen filler can have nothing to fill.
-    if (state.builtFiller && fillerSummary?.share !== 0) used.add(state.builtFiller.filamentId);
-    return state.filaments.filter((filament) => used.has(filament.id));
+    const fillerId = fillerSummary?.share !== 0 ? state.builtFiller?.filamentId : undefined;
+    return state.filaments.filter(
+        ({ id, color }) =>
+            id === fillerId || (used.has(id) && (!printed || printed.includes(toHex6(color))))
+    );
 }
 
 /** The numbers a built Auto-paint state is compared by. */

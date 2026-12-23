@@ -906,6 +906,7 @@ export default function ThreeDView({
             if (previewFailure === 'unavailable' && rebuildSignal !== lastRebuildRef.current) {
                 lastRebuildRef.current = rebuildSignal;
                 onBuildStarted?.();
+                onBuildFailed?.();
             }
             return;
         }

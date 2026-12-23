@@ -1039,6 +1039,7 @@ function App(): React.ReactElement | null {
                 setIsCropMode(false);
                 setHasValidCropSelection(false);
                 handleModeChange('2d');
+                setPreviewView('model');
                 setHasMountedThreeDControls(false);
                 setProjectPrintSettings(settings.print);
                 buildSettingsStore.actions.replace(openedSettings);

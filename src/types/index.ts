@@ -301,6 +301,8 @@ export interface FillerSummary {
     /** Most filaments in one printed layer, when it is above `peakLimit`. */
     peakFilaments?: number;
     peakLimit?: number;
+    /** Slabs: colors of the filaments that still print beside the filler. */
+    printedHexes?: string[];
     /** The filler filament also prints visible material. */
     alsoVisible: boolean;
     /** Shared swap sequence: the filler is a normal swap step, not one more filament. */
