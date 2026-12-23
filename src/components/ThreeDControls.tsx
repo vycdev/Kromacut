@@ -348,6 +348,14 @@ export default function ThreeDControls({
         appearance: profileManager.appearance,
     });
     const isAutoPaintComputing = isPrintableFeatureComputing || isOptimizerComputing;
+    // The analysis starts one render after the image scan ends.
+    const isImageAnalyzing =
+        swatchesLoading ||
+        isPrintableFeatureComputing ||
+        (!!imageCanvas &&
+            filtered.length > 0 &&
+            !printableFeatureSimulation &&
+            !printableFeatureError);
     const autoPaintProgress = isPrintableFeatureComputing ? 0 : optimizerProgress;
     const autoPaintError = printableFeatureError ?? optimizerError;
     const autoPaintProgressPercent = Math.round(Math.max(0, Math.min(1, autoPaintProgress)) * 100);
@@ -415,7 +423,11 @@ export default function ThreeDControls({
     const undoReplacement = () => {
         if (!replacement) return;
         const { before, beforePlan } = replacement;
-        if (beforePlan) adoptAutoPaintResult(beforePlan.result, beforePlan.key);
+        // Other settings can have changed since, and then the old plan no longer fits them.
+        const appearance = profileManager.appearanceFor(before.filaments);
+        if (beforePlan && beforePlan.key === autoPaintKeyFor({ ...before, appearance })) {
+            adoptAutoPaintResult(beforePlan.result, beforePlan.key);
+        }
         actions.change(before);
         setReplacement(null);
     };
@@ -978,7 +990,7 @@ export default function ThreeDControls({
                     filtered={filtered}
                     currentResult={autoPaintResult}
                     currentPending={isAutoPaintComputing}
-                    isAnalyzing={swatchesLoading || isPrintableFeatureComputing}
+                    isAnalyzing={isImageAnalyzing}
                     keyFor={autoPaintKeyFor}
                     largeSearchColors={needsSearchGuidance ? targetColorCount : null}
                     onAccept={acceptReplacement}
