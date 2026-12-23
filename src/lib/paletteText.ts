@@ -1,7 +1,7 @@
 /** Hex codes in pasted text, such as a list, CSS variables, or a coolors.co link. */
 
-/** A pasted file could hold any number; a palette file holds at most this many colors. */
-const MAX_COLORS = 4096;
+/** A pasted file could hold any number; one more than a palette can have shows it is too many. */
+const MAX_COLORS = 4097;
 
 /**
  * The colors in `text` as `#RRGGBB`, in order, each once. Codes with a `#` can have 3, 4, 6 or 8

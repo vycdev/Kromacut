@@ -82,11 +82,18 @@ test('@smoke a 3MF download says what to do next, and swaps can be ticked off', 
     await page.getByRole('button', { name: 'Rebuild', exact: true }).click();
     await expect(page.getByTestId('download-built-model')).toBeEnabled();
     await expect(swap).toBeChecked();
-    await page.getByTestId('print-layer-height').fill('0.1');
-    await page.getByTestId('print-layer-height').blur();
+    const layerHeight = page.getByTestId('print-layer-height');
+    const firstHeight = await layerHeight.inputValue();
+    await layerHeight.fill('0.1');
+    await layerHeight.blur();
     await expect(swap).toBeChecked();
     await build3DModel(page);
     await expect(page.getByRole('checkbox').first()).not.toBeChecked();
+    // Going back to the first model starts over too.
+    await layerHeight.fill(firstHeight);
+    await layerHeight.blur();
+    await build3DModel(page);
+    await expect(swap).not.toBeChecked();
 });
 
 test('@smoke See instructions leaves full screen, and Results on phones', async ({ page }) => {

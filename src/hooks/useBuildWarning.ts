@@ -55,7 +55,7 @@ export function useBuildWarning({ imageSrc, imageCanvas }: UseBuildWarningOption
     const builtStateRef = useRef(builtThreeDState);
     builtStateRef.current = builtThreeDState;
     /** The settings of the finished model on screen, which a canceled build goes back to. */
-    const shownStateRef = useRef<ThreeDControlsStateShape | null>(null);
+    const [shownState, setShownState] = useState<ThreeDControlsStateShape | null>(null);
     const builtFlatPaint =
         builtThreeDState?.paintMode === 'autopaint' && !!builtThreeDState.flatPaint;
 
@@ -68,7 +68,7 @@ export function useBuildWarning({ imageSrc, imageCanvas }: UseBuildWarningOption
         }
         setIsBuildStarting(false);
         setBuiltThreeDState(null);
-        shownStateRef.current = null;
+        setShownState(null);
         clearLastBuiltMeshRef();
     }, [imageSrc]);
 
@@ -192,13 +192,16 @@ export function useBuildWarning({ imageSrc, imageCanvas }: UseBuildWarningOption
     }, []);
 
     const markModelShown = useCallback(() => {
-        shownStateRef.current = builtStateRef.current;
+        setShownState(builtStateRef.current);
     }, []);
 
     /** After a canceled build: the settings of the model it left on screen, or none. */
-    const restoreShownState = useCallback((modelKept: boolean) => {
-        setBuiltThreeDState(modelKept ? shownStateRef.current : null);
-    }, []);
+    const restoreShownState = useCallback(
+        (modelKept: boolean) => {
+            setBuiltThreeDState(modelKept ? shownState : null);
+        },
+        [shownState]
+    );
 
     /** Forgets the built model and the last build request, as an opened project starts fresh. */
     const resetBuild = useCallback(() => {
@@ -210,7 +213,7 @@ export function useBuildWarning({ imageSrc, imageCanvas }: UseBuildWarningOption
         setBuildWarning(null);
         setIsBuildStarting(false);
         setBuiltThreeDState(null);
-        shownStateRef.current = null;
+        setShownState(null);
         clearLastBuiltMeshRef();
     }, []);
 
@@ -219,6 +222,8 @@ export function useBuildWarning({ imageSrc, imageCanvas }: UseBuildWarningOption
         resetBuild,
         threeDBuildSignal,
         builtThreeDState,
+        /** Whether the model with those settings is finished, and not still building. */
+        builtModelShown: builtThreeDState !== null && builtThreeDState === shownState,
         builtFlatPaint,
         buildWarning,
         isBuildStarting,

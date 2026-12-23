@@ -11,7 +11,9 @@ const MORE_TOOLS = '[data-testid="more-tools"]';
 const EXIT_FULL_SCREEN = 'button[aria-label="{printing:threeDView.exitFullScreen}"]';
 
 const pause = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
-const isShown = (element: HTMLElement) => element.getClientRects().length > 0;
+/** The model stays in the page, inert, while Results cover it. */
+const isShown = (element: HTMLElement) =>
+    element.getClientRects().length > 0 && !element.closest('[inert]');
 
 const isClosed = (menu?: HTMLElement) => menu?.getAttribute('aria-expanded') === 'false';
 

@@ -52,6 +52,16 @@ test('@smoke the action search runs tools and opens views, cards, settings and g
     await expect(page.getByTestId('autopaint-flat-paint')).toBeInViewport();
     await expect(page.getByTestId('autopaint-flat-paint')).not.toBeChecked();
 
+    // Results cover the model, which a 3D view action brings back.
+    await page.getByTestId('build-3d-model').click();
+    await expect(page.getByTestId('download-built-model')).toBeEnabled();
+    await run(page, 'results', 'Results');
+    const results = page.getByTestId('preview-view-results');
+    await expect(results).toHaveAttribute('aria-selected', 'true');
+    await run(page, 'quick views front', 'Quick views: Front');
+    await expect(results).toHaveAttribute('aria-selected', 'false');
+    await expect(page.getByTestId('3d-view-front')).toHaveAttribute('aria-pressed', 'true');
+
     // Clear of the build button, which stays at the top of the sidebar.
     await run(page, 'print profile', 'Print profile');
     const printProfile = page.getByTestId('print-profile-select');
@@ -230,6 +240,10 @@ for (const [width, height] of [
         await chooseManualPaint(page);
         await build3DModel(page);
         await expect(page.getByTestId('3d-view-front')).toBeVisible();
+        await page.keyboard.press('ControlOrMeta+k');
+        await field(page).fill('preview colors');
+        await expect(page.getByRole('option').first()).toContainText('Needs Auto-paint');
+        await page.keyboard.press('Escape');
 
         for (const view of ['Top', 'Front', 'Bottom', 'Tilted']) {
             await run(page, `quick views ${view}`, `Quick views: ${view}`);

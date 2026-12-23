@@ -28,6 +28,8 @@ const NEED_LABELS: Record<ActionNeed, string> = {
     image: 'actionSearch.needsImage',
     model: 'actionSearch.needsModel',
     edit: 'actionSearch.needsEdit',
+    autoPaintModel: 'actionSearch.needsAutoPaint',
+    results: 'actionSearch.needsAutoPaint',
 };
 const GUIDE_LIMIT = 6;
 

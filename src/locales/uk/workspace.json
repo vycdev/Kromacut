@@ -817,6 +817,7 @@
         "goTo": "Перейти до",
         "needsModel": "Потрібна 3D-модель",
         "needsEdit": "Потрібна зміна",
+        "needsAutoPaint": "Потрібне автофарбування",
         "compareOriginal": "Порівняти з оригіналом"
     },
     "toolsCard": {

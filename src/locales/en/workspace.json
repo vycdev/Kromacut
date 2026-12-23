@@ -795,6 +795,7 @@
         "needsImage": "Needs an image",
         "needsModel": "Needs a 3D model",
         "needsEdit": "Needs an edit",
+        "needsAutoPaint": "Needs Auto-paint",
         "compareOriginal": "Compare with the original",
         "view": "View",
         "goTo": "Go to"

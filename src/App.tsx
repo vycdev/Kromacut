@@ -623,6 +623,7 @@ function App(): React.ReactElement | null {
         resetBuild,
         threeDBuildSignal,
         builtThreeDState,
+        builtModelShown,
         builtFlatPaint,
         buildWarning,
         isBuildStarting,
@@ -1636,6 +1637,9 @@ function App(): React.ReactElement | null {
                             has={{
                                 image: !!imageSrc,
                                 model: modelReady && builtModelValid && !threeDBuildBusy,
+                                autoPaintModel: builtThreeDState !== null && builtModelAutoPaint,
+                                // Known only once the 3D controls are there.
+                                results: mode === '2d' || autoPaintPaneStatus.available,
                                 edit: originalImage !== null || !isAllDefault(adjustments),
                             }}
                             onShowWorkspace={(next = mode) => {
@@ -1940,6 +1944,7 @@ function App(): React.ReactElement | null {
                                             imageCanvas={imageCanvas}
                                             imageDimensions={imageDimensions}
                                             builtState={builtThreeDState}
+                                            builtModelShown={builtModelShown}
                                             builtFillerSummary={builtFillerSummary}
                                             // A changed image outdates the model they measure.
                                             builtFilamentVolumes={

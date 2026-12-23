@@ -462,6 +462,9 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                                         variant="ghost"
                                         size="sm"
                                         className="h-7 px-2.5 text-xs gap-1 cursor-pointer"
+                                        disabled={
+                                            editor.colors.length >= MAX_IMPORTED_PALETTE_COLORS
+                                        }
                                         onClick={() =>
                                             setEditor((prev) => ({
                                                 ...prev,

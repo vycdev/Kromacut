@@ -49,6 +49,8 @@ interface PrintInstructionsProps {
     strength?: { walls: number; infill: number };
     /** Identifies the built plan. Its swaps can be ticked off; another plan starts unticked. */
     builtPlanKey?: string;
+    /** That plan's model is finished, and not still building. */
+    builtModelShown?: boolean;
     /** Changes when something else asks to see the instructions: opens the card. */
     openRequest?: number;
     /** Shows the built model up to a layer. */
@@ -86,6 +88,7 @@ export default function PrintInstructions({
     pausesInFile = false,
     strength = recommendedStrength(),
     builtPlanKey,
+    builtModelShown = false,
     openRequest,
     onShowLayer,
 }: PrintInstructionsProps) {
@@ -95,7 +98,9 @@ export default function PrintInstructions({
         planKey: builtPlanKey,
         done: NO_TICKS,
     });
-    // Ticks of another plan wait for a canceled build to bring that plan back.
+    // Another finished model starts over. Until then, canceling its build brings the ticks back.
+    if (builtModelShown && ticks.planKey !== builtPlanKey)
+        setTicks({ planKey: builtPlanKey, done: NO_TICKS });
     const done = ticks.planKey === builtPlanKey ? ticks.done : NO_TICKS;
     const toggleTick = (index: number) => {
         const next = new Set(done);

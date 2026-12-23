@@ -2,7 +2,7 @@ import { fold } from './docs/search.ts';
 
 export type ActionGroup = 'project' | 'view' | 'tools' | 'goTo' | 'autoPaint' | 'help';
 
-export type ActionNeed = 'image' | 'model' | 'edit';
+export type ActionNeed = 'image' | 'model' | 'edit' | 'autoPaintModel' | 'results';
 
 export interface AppAction {
     /** Translation key of its name, the same one the control itself uses. */
@@ -159,7 +159,7 @@ export const APP_ACTIONS: readonly AppAction[] = [
         label: 'printing:autoPaintResults.viewResults',
         group: 'view',
         mode: '3d',
-        needs: 'image',
+        needs: 'results',
         target: byId('preview-view-results'),
     },
     {
@@ -236,7 +236,7 @@ export const APP_ACTIONS: readonly AppAction[] = [
         group: 'view',
         keywords: ['blendedColors', 'filamentColors'].map(preview),
         mode: '3d',
-        needs: 'model',
+        needs: 'autoPaintModel',
         via: [VIEW_MODEL],
         inToolbar: true,
         target: byId('preview-color-mode-trigger'),

@@ -105,6 +105,8 @@ interface ThreeDControlsProps {
     onChooseImage?: () => void;
     /** A finished model is on screen. */
     modelReady?: boolean;
+    /** The model of `builtState` is finished, and not still building. */
+    builtModelShown?: boolean;
     /** Downloads the built model as 3MF. */
     onDownload3mf?: () => void;
     /** An export is already running. */
@@ -157,6 +159,7 @@ export default function ThreeDControls({
     onShowResults,
     onChooseImage,
     modelReady = false,
+    builtModelShown = false,
     onDownload3mf,
     exporting = false,
     instructionsRequest = 0,
@@ -1235,6 +1238,7 @@ export default function ThreeDControls({
                     pausesInFile={instructionSettings.filamentSwaps === 'by-hand'}
                     strength={recommendedStrength(printProfile?.settings)}
                     builtPlanKey={builtPlanKey}
+                    builtModelShown={builtModelShown}
                     openRequest={instructionsRequest}
                     onShowLayer={modelReady ? onShowLayer : undefined}
                 />

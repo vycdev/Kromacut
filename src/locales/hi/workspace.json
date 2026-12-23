@@ -795,6 +795,7 @@
         "needsImage": "एक चित्र चाहिए",
         "needsModel": "एक 3D मॉडल चाहिए",
         "needsEdit": "एक बदलाव चाहिए",
+        "needsAutoPaint": "स्वचालित रंगाई चाहिए",
         "compareOriginal": "मूल से तुलना करें",
         "view": "दृश्य",
         "goTo": "यहाँ जाएँ"

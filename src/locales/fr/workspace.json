@@ -807,6 +807,7 @@
         "goTo": "Aller à",
         "needsModel": "Nécessite un modèle 3D",
         "needsEdit": "Nécessite une modification",
+        "needsAutoPaint": "Nécessite la peinture automatique",
         "compareOriginal": "Comparer avec l’original"
     },
     "toolsCard": {
