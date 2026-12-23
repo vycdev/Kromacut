@@ -416,6 +416,8 @@ export interface ThreeDControlsStateShape {
     requestedSettings?: BuildSettings;
     /** The filament profile selected for the build, whose calibration shaped the plan. */
     requestedProfileId?: string | null;
+    /** The filament library when the build was asked for, to follow later edits of its filaments. */
+    requestedLibrary?: readonly Omit<Filament, 'calibration'>[];
     /** The print profile (#330) a headless build exports with; the app uses the panel's. */
     printProfile?: PrintProfile | null;
     layerHeight: number;

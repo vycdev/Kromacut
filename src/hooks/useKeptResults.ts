@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { BuildSettings, FillerSummary, ThreeDControlsStateShape } from '../types';
 import { requestBuiltPicture } from '../lib/builtPictureClient';
-import { withLibrarySlicerSettings } from '../lib/filamentLibrary';
+import { withLibrarySlicerSettings, type LibraryFilament } from '../lib/filamentLibrary';
 import { knownChecksum, pixelChecksum, rememberChecksum } from '../lib/historySteps';
 import {
     builtPlanFingerprint,
+    differentBuildSettings,
     downloadSettings,
     followLibraryEdits,
     followLibraryEditsInResult,
@@ -13,9 +14,11 @@ import {
     keptResultStats,
     MAX_KEPT_RESULTS,
     needsRebuild,
+    printsSame,
     type KeptResult,
     type RestorePoint,
     type RestoreRequest,
+    withNewEntries,
 } from '../lib/keptResults';
 import type { ModelBuildSettings } from '../lib/modelBuild';
 import {
@@ -182,9 +185,17 @@ export function useKeptResults(params: Params) {
             setRestore({ ...restore, before: { ...before, settings } });
         }
     }
-    /** The library when the model on screen was built. */
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    const builtLibrary = useMemo(() => lastFilamentLibrary(), [builtState]);
+    /** What edits to the filaments of the model on screen are followed from. */
+    const [built, setBuilt] = useState<{
+        state: typeof builtState;
+        library: readonly LibraryFilament[];
+    }>({ state: builtState, library });
+    const builtBefore =
+        built.state === builtState ? built.library : (builtState?.requestedLibrary ?? library);
+    const builtLibrary = withNewEntries(builtBefore, library);
+    if (built.state !== builtState || built.library !== builtLibrary) {
+        setBuilt({ state: builtState, library: builtLibrary });
+    }
 
     const ready =
         !!imageSrc &&
@@ -354,7 +365,11 @@ export function useKeptResults(params: Params) {
             request: next,
             result,
             // Using another one, or the same again, still leads back to the user's own settings.
-            before: settings === restore?.request.settings ? restore.before : null,
+            before:
+                restore &&
+                !differentBuildSettings(restore.request.settings, settings, printsSame).length
+                    ? restore.before
+                    : null,
             replaced: buildId,
         });
     };

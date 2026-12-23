@@ -12,7 +12,7 @@ import type {
 import type { BuiltPictureSummary } from './builtPicture.ts';
 import { BUILD_SETTING_KEYS } from './buildSettings.ts';
 import { toHex6 } from './colorUtils.ts';
-import { applyLibraryEdits, type LibraryFilament } from './filamentLibrary.ts';
+import { applyLibraryEdits, findLibraryFilament, type LibraryFilament } from './filamentLibrary.ts';
 import { faceDownBaseExtraThickness } from './flatPaint.ts';
 import type { MultiHeadScheduleEvent } from './multiHeadSchedule.ts';
 import { samePrintProfile } from './printProfile.ts';
@@ -194,7 +194,7 @@ export function sameFilament(a: Filament, b: Filament): boolean {
 }
 
 /** Whether two filaments print the same; a name or brand changes no plan and no model. */
-const printsSame = (a: Filament, b: Filament) =>
+export const printsSame = (a: Filament, b: Filament) =>
     a === b || sameFilament({ ...a, name: '', brand: '' }, { ...b, name: '', brand: '' });
 
 /** Settings that only change the downloaded file, never the model. */
@@ -211,6 +211,20 @@ export function needsRebuild(built: BuildSettings, current: BuildSettings): bool
     return differentBuildSettings(built, current, printsSame).some(
         (key) => !DOWNLOAD_ONLY.has(key)
     );
+}
+
+/**
+ * A library to follow edits from (`followLibraryEdits`), with the entries `now` has gained. A
+ * filament from an opened project can get its entry, and then a new name, after a build.
+ */
+export function withNewEntries(
+    before: readonly LibraryFilament[],
+    now: readonly LibraryFilament[]
+): readonly LibraryFilament[] {
+    const added = now.filter(
+        (entry) => !before.some(({ id }) => id === entry.id) && !findLibraryFilament(before, entry)
+    );
+    return added.length ? [...before, ...added] : before;
 }
 
 /**

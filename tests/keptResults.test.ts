@@ -21,6 +21,7 @@ import {
     MAX_KEPT_RESULTS,
     needsRebuild,
     type KeptResult,
+    withNewEntries,
 } from '../src/lib/keptResults.ts';
 import type { ModelBuildImage } from '../src/lib/modelBuild.ts';
 import {
@@ -266,6 +267,13 @@ test('a kept result follows library edits, but keeps the color its plan was made
 
     assert.equal(edit({ name: 'Coal', color: '#444444' }), kept);
     assert.equal(followLibraryEditsInResult(kept, library, library.slice(1)), kept);
+
+    // An entry made after the build, as for a filament from a project, is followed too.
+    const before = withNewEntries(library.slice(1), library);
+    const later = editLibraryFilament(library, first.id, { name: 'Coal' }, ({ name }) => name!);
+    const followed = followLibraryEditsInResult(kept, before, later);
+    assert.equal(followed.settings.filaments[0].name, 'Coal');
+    assert.equal(withNewEntries(library, later), library);
 });
 
 test('a build that fell back to the shared stack is another plan', () => {

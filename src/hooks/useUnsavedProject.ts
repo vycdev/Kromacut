@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { BuildSettings, Filament } from '../types';
 import { sameBuildSettings } from '../lib/buildSettings';
+import type { KeptResult } from '../lib/keptResults';
+
+type KeptItem = Pick<KeptResult, 'id' | 'settings'>;
 
 interface ProjectState {
     imageSrc: string | null;
@@ -8,7 +11,7 @@ interface ProjectState {
     future: readonly string[];
     settings: BuildSettings;
     /** Results set aside to compare, which a project keeps. */
-    kept: readonly unknown[];
+    kept: readonly KeptItem[];
     /** One more is being set aside. */
     keeping: boolean;
     /** Filaments of the last profile, loaded in place of an empty list when 3D first opens. */
@@ -22,12 +25,18 @@ interface ProjectMarker {
     /** New steps made so far; an edit after Undo replaces the redo steps with others. */
     edits: number;
     settings: BuildSettings;
-    kept: readonly unknown[];
+    kept: readonly KeptItem[];
 }
 
-const NOTHING_KEPT: readonly unknown[] = [];
-const sameItems = (a: readonly unknown[], b: readonly unknown[]) =>
-    a.length === b.length && a.every((item, index) => item === b[index]);
+const NOTHING_KEPT: readonly KeptItem[] = [];
+// Only a library edit changes a kept result, and it can be taken back.
+const sameItems = (a: readonly KeptItem[], b: readonly KeptItem[]) =>
+    a.length === b.length &&
+    a.every(
+        (item, index) =>
+            item === b[index] ||
+            (item.id === b[index].id && sameBuildSettings(item.settings, b[index].settings))
+    );
 
 /**
  * Tracks whether the image, its history, the 3D settings or the kept results changed since the
@@ -117,7 +126,7 @@ export function useUnsavedProject(
             past: number,
             future: number,
             settings: BuildSettings = latest.current.settings,
-            kept: readonly unknown[] = NOTHING_KEPT
+            kept: readonly KeptItem[] = NOTHING_KEPT
         ) => {
             clean.current = { imageSrc, past, future, edits: editCount() };
             cleanSettings.current = settings;

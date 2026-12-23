@@ -62,6 +62,7 @@ import {
 } from '../lib/threeDWorkLifecycle';
 import type { DesktopFileRequest } from '../lib/desktopFileInbox';
 import { needsRebuild, type RestorePoint, type RestoreRequest } from '../lib/keptResults';
+import { lastFilamentLibrary } from '../lib/profileManager';
 import { printInstructionSettings } from '../lib/printInstructionSettings';
 import { effectiveFilamentSwaps } from '../lib/swapPauses';
 import { recommendedStrength } from '../lib/printProfile';
@@ -634,6 +635,7 @@ export default function ThreeDControls({
     const handleApply = useCallback(async () => {
         if (!onChange || !imageCanvas) return;
         const isCurrentBuild = buildRevision.begin();
+        const requestedLibrary = lastFilamentLibrary();
         const {
             ditherLineWidth,
             filaments,
@@ -776,6 +778,7 @@ export default function ThreeDControls({
                 ...snapshot,
                 requestedSettings: settings,
                 requestedProfileId: activeProfileId,
+                requestedLibrary,
             });
             return;
         }
