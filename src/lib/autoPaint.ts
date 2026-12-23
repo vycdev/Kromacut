@@ -66,6 +66,8 @@ import {
     ceilAutoPaintHeightToPrintableStack,
     floorAutoPaintHeightToPrintableStack,
     buildPrintableAutoPaintStack,
+    fittedOpticsSource,
+    joinRepeatedZones,
     buildAchievableColorPalette,
     type AchievableColor,
     type SequenceScoringWorkspace,
@@ -185,15 +187,7 @@ function trimPrintableAutoPaintStack(
                   ...zone,
                   endHeight: totalHeight,
                   actualThickness: roundPrintableHeight(totalHeight - zone.startHeight),
-                  ...(zone.transitionOptics && zone.transitionOptics.maxFittedThickness > 0
-                      ? {
-                            opticsSource:
-                                totalHeight - zone.startHeight >
-                                zone.transitionOptics.maxFittedThickness + PRINTABLE_HEIGHT_EPSILON
-                                    ? ('matrix-continuation' as const)
-                                    : ('matrix-supported' as const),
-                        }
-                      : {}),
+                  ...fittedOpticsSource(zone, totalHeight - zone.startHeight),
               }
             : zone
     );
@@ -590,113 +584,6 @@ function buildFinalPrintableStackSnapshot(
     return freezeFinalPrintableStackSnapshot(snapshot);
 }
 
-// =============================================================================
-// IMAGE COLOR ANALYSIS
-// =============================================================================
-
-/**
- * Cluster image swatches into a smaller set of weighted representative colors.
- *
- * Uses greedy agglomerative clustering in Lab space:
- * 1. Convert all swatches to Lab, sorted by frequency (descending)
- * 2. For each swatch, merge into the nearest existing cluster if
- *    DeltaE < threshold, otherwise create a new cluster
- * 3. Cluster centroid is the weighted average of its members
- * 4. Normalize weights so they sum to 1.0
- *
- * This reduces thousands of unique image colors to ~20-40 representative
- * targets, weighted by how much of the image each color region covers.
- * The result is both faster scoring and smarter optimization —
- * dominant image colors have higher weight and drive filament selection.
- *
- * @param swatches - Image colors with optional pixel counts
- * @param maxClusters - Maximum number of clusters to produce (default 32)
- * @param threshold - DeltaE merge threshold (default 5.0)
- * @returns Weighted Lab targets, normalized so weights sum to 1.0
- */
-export function clusterImageColors(
-    swatches: AutoPaintImageSwatch[],
-    maxClusters: number = 32,
-    threshold: number = 5.0
-): WeightedLab[] {
-    if (swatches.length === 0) return [];
-
-    // Convert to Lab with counts
-    const items = swatches.map((s) => ({
-        lab: rgbToLab(hexToRgb(s.hex)),
-        count: s.count ?? 1,
-    }));
-
-    // Sort by count descending — most common colors seed clusters first
-    items.sort((a, b) => b.count - a.count);
-
-    // Greedy clustering
-    const clusters: Array<{
-        L: number;
-        a: number;
-        b: number;
-        totalCount: number;
-    }> = [];
-
-    for (const item of items) {
-        // Find nearest existing cluster
-        let bestIdx = -1;
-        let bestDistance = Infinity;
-
-        for (let ci = 0; ci < clusters.length; ci++) {
-            const c = clusters[ci];
-            const distance = optimizerColorDistance(item.lab, c);
-            if (distance < bestDistance) {
-                bestDistance = distance;
-                bestIdx = ci;
-            }
-        }
-
-        if (bestIdx >= 0 && bestDistance < threshold) {
-            // Merge into existing cluster (weighted centroid update)
-            const c = clusters[bestIdx];
-            const total = c.totalCount + item.count;
-            const w1 = c.totalCount / total;
-            const w2 = item.count / total;
-            c.L = c.L * w1 + item.lab.L * w2;
-            c.a = c.a * w1 + item.lab.a * w2;
-            c.b = c.b * w1 + item.lab.b * w2;
-            c.totalCount = total;
-        } else if (clusters.length < maxClusters) {
-            // Create new cluster
-            clusters.push({
-                L: item.lab.L,
-                a: item.lab.a,
-                b: item.lab.b,
-                totalCount: item.count,
-            });
-        } else {
-            // At max clusters — force-merge into nearest
-            if (bestIdx >= 0) {
-                const c = clusters[bestIdx];
-                const total = c.totalCount + item.count;
-                const w1 = c.totalCount / total;
-                const w2 = item.count / total;
-                c.L = c.L * w1 + item.lab.L * w2;
-                c.a = c.a * w1 + item.lab.a * w2;
-                c.b = c.b * w1 + item.lab.b * w2;
-                c.totalCount = total;
-            }
-        }
-    }
-
-    // Normalize weights to sum to 1.0
-    const totalPixels = clusters.reduce((s, c) => s + c.totalCount, 0);
-    if (totalPixels === 0) return [];
-
-    return clusters.map((c) => ({
-        L: c.L,
-        a: c.a,
-        b: c.b,
-        weight: c.totalCount / totalPixels,
-    }));
-}
-
 type DitherPaletteEntry = Pick<
     FinalStackPaletteEntrySnapshot,
     'height' | 'predictedLab' | 'surfaceEligible' | 'exactAnchorTargetLab' | 'predictionConfidence'
@@ -885,9 +772,6 @@ function findBestFilamentOrder(
 }
 
 /**
- * Advanced optimizer path using the shared variable-length sequence search.
- */
-/**
  * Convert the already-processed 2D palette into weighted optimizer targets
  * without applying another palette-reduction pass.
  */
@@ -945,6 +829,7 @@ function sortFilamentsByLuminance(
     return [...filaments].sort((a, b) => luminance.get(a)! - luminance.get(b)!);
 }
 
+/** Search the filament order with the shared variable-length sequence search. */
 function findBestFilamentOrderWithOptimizer(
     filaments: Filament[],
     imageSwatches: AutoPaintImageSwatch[],
@@ -1231,7 +1116,7 @@ export function generateAutoLayers(
     }
 
     // --- STEP 3: CALCULATE IDEAL HEIGHT WITH TRANSITION ZONES ---
-    const { idealHeight, zones } = calculateIdealHeight(
+    const { idealHeight, zones, transitionOver } = calculateIdealHeight(
         sortedFilaments,
         layerHeight,
         Math.max(firstLayerHeight, layerHeight),
@@ -1256,10 +1141,25 @@ export function generateAutoLayers(
     const { compressedZones, compressionRatio } = compressZones(zones, targetMaxHeight);
 
     // --- STEP 5: BUILD THE ACTUAL PRINTABLE STACK ---
-    const printableStack = trimPrintableAutoPaintStack(
-        buildPrintableAutoPaintStack(compressedZones, layerHeight, firstLayerHeight),
+    const trimmedStack = trimPrintableAutoPaintStack(
+        buildPrintableAutoPaintStack(
+            compressedZones,
+            layerHeight,
+            firstLayerHeight,
+            transitionOver
+        ),
         optimizerOptions?.preserveSeparation ? optimizerResult?.usedHeight : shaded?.height
     );
+    // Joined zones print the same layers, without a swap to the filament that is already loaded.
+    const { zones: joinedZones, joinedIndex } = joinRepeatedZones(trimmedStack.zones);
+    const printableStack: PrintableAutoPaintStack = {
+        ...trimmedStack,
+        zones: joinedZones,
+        layers: trimmedStack.layers.map((layer) => ({
+            ...layer,
+            zoneIndex: joinedIndex[layer.zoneIndex],
+        })),
+    };
     if (!printableStack.layers.some((layer) => layer.surfaceEligible !== false)) {
         throw new MessageError('messages:model.opaqueFoundation');
     }
@@ -1273,6 +1173,10 @@ export function generateAutoLayers(
     const printedFilaments = filamentOrder
         .map((id) => filaments.find((filament) => filament.id === id))
         .filter((filament): filament is Filament => filament !== undefined);
+
+    const baseZoneAdded = baseFilament !== undefined && sortedFilaments[0]?.id !== baseFilament.id;
+    /** What prints of the planned order, without a base layer added under it. */
+    const plannedFilaments = baseZoneAdded ? printedFilaments.slice(1) : printedFilaments;
 
     // --- STEP 6: CALCULATE CONFIDENCE METRICS ---
     const confidence = calculateAutoConfidence(imageSwatches, printedFilaments, compressionRatio);
@@ -1292,38 +1196,15 @@ export function generateAutoLayers(
         ...(baseFilament
             ? {
                   baseFilamentId: baseFilament.id,
-                  baseZoneAdded: sortedFilaments[0]?.id !== baseFilament.id,
+                  baseZoneAdded,
               }
             : {}),
     });
     let colorSeparation: ColorSeparationReport | undefined;
     if (optimizerOptions?.preserveSeparation) {
         const sourceTargets = buildOptimizerImageTargets(imageSwatches);
-        const palette = finalStack.palette.map((entry) => ({
-            surfaceEligible: entry.surfaceEligible,
-            height: entry.height,
-            lab: {
-                L: entry.predictedLab[0],
-                a: entry.predictedLab[1],
-                b: entry.predictedLab[2],
-            },
-            rgb: {
-                r: entry.predictedColor.rgb[0],
-                g: entry.predictedColor.rgb[1],
-                b: entry.predictedColor.rgb[2],
-            },
-            exactAnchorId: entry.exactAnchorId,
-            exactAnchorTargetLab: entry.exactAnchorTargetLab
-                ? {
-                      L: entry.exactAnchorTargetLab[0],
-                      a: entry.exactAnchorTargetLab[1],
-                      b: entry.exactAnchorTargetLab[2],
-                  }
-                : undefined,
-            predictionConfidence: entry.predictionConfidence,
-        }));
         colorSeparation = mapTargetsWithSeparation(
-            palette,
+            achievableColors(finalStack.palette),
             sourceTargets,
             optimizerOptions.separationMaxDeltaE
         ).report;
@@ -1368,7 +1249,7 @@ export function generateAutoLayers(
             iterations: optimizerResult.iterations,
             converged: optimizerResult.converged,
             cacheHit: optimizerResult.cacheHit || false,
-            extraRepeatCount: optimizerResult.extraRepeatCount ?? 0,
+            extraRepeatCount: countExtraFilamentOccurrences(plannedFilaments),
             repeatTiersEvaluated: optimizerResult.repeatTiersEvaluated ?? 1,
             minimizationEvaluations: optimizerResult.minimizationEvaluations ?? 0,
             optimality: optimizerResult.optimality ?? 'best-found',

@@ -355,10 +355,8 @@ export function planRegionStacks(options: RegionStackPlanOptions): RegionStackPl
     const maxLayers = Math.max(stack.layers.length, layersAtHeight(maxHeight));
     // Reuse the shared sequence's foundation thickness, so a stack that only
     // needs foundation lines up with every shared prefix.
-    const foundationLayers = Math.max(
-        1,
-        stack.layers.filter((layer) => layer.zoneIndex === stack.layers[0].zoneIndex).length
-    );
+    const { endHeight, minimumThickness = endHeight } = stack.zones[0];
+    const foundationLayers = Math.max(1, layersAtHeight(Math.min(minimumThickness, endHeight)));
 
     // Only filaments the optics model can predict take part; the shared
     // sequence's filaments always can, because it was built with this model.

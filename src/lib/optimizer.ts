@@ -200,6 +200,11 @@ export function compareSeparationSequenceEvaluations(
     leftExtraRepeats: number,
     rightExtraRepeats: number
 ): number {
+    // An order whose foundation doesn't fit under the height limit prints nothing, so it must not
+    // win on having fewer filaments when neither order keeps a color.
+    const leftFits = left.printableLayerCount > 0;
+    if (leftFits !== right.printableLayerCount > 0) return leftFits ? -1 : 1;
+
     const leftSeparation = left.separation;
     const rightSeparation = right.separation;
     const leftPreserved = leftSeparation?.uniquelyPreservedWithinThresholdCount ?? 0;
