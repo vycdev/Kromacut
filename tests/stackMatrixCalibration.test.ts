@@ -42,9 +42,10 @@ function completeMatrix(
     planned: StackMatrixRecord,
     colors:
         | Array<[number, number, number]>
-        | ((sample: StackMatrixRecord['samples'][number], index: number) => [number, number, number]) = (
-        sample
-    ) => [...sample.predictedColor.rgb],
+        | ((
+              sample: StackMatrixRecord['samples'][number],
+              index: number
+          ) => [number, number, number]) = (sample) => [...sample.predictedColor.rgb],
     extra: {
         photoName?: string;
         completedAt?: string;
@@ -52,7 +53,9 @@ function completeMatrix(
     } = {}
 ) {
     const resolved =
-        typeof colors === 'function' ? planned.samples.map((sample, i) => colors(sample, i)) : colors;
+        typeof colors === 'function'
+            ? planned.samples.map((sample, i) => colors(sample, i))
+            : colors;
     return matrix.completeStackMatrixCalibration(
         planned,
         resolved,
@@ -854,10 +857,9 @@ test('saved thick Matrix foundations and ungrouped cell positions survive import
         [2, 20, 1]
     );
     const modelXml = async (record: typeof original) =>
-        (await (await exportMatrix3mfZip(record)).file('3D/3dmodel.model')!.async('string')).replace(
-            / p:UUID="[^"]*"/g,
-            ''
-        );
+        (
+            await (await exportMatrix3mfZip(record)).file('3D/3dmodel.model')!.async('string')
+        ).replace(/ p:UUID="[^"]*"/g, '');
     assert.equal(await modelXml(restored), await modelXml(original));
     assert.deepEqual(appearance.stackMatrices[0], original);
 });
@@ -1147,7 +1149,11 @@ test('Stack Matrix LUT keeps exact recipes recovered by earlier compatible matri
     assert.ok(recovered, 'the exhaustive earlier matrix should contain a recipe absent later');
     const prefix = matrixPrefix(older, recovered.recipeFilamentIds);
 
-    const resolved = model.resolveAppearanceRankModel(labObj(recovered.predictedLab), fitted, prefix);
+    const resolved = model.resolveAppearanceRankModel(
+        labObj(recovered.predictedLab),
+        fitted,
+        prefix
+    );
 
     assert.equal(resolved.empiricalMatch?.kind, 'exact');
     assert.deepEqual(resolved.empiricalMatch?.lutIds, [`empirical-lut:${older.id}`]);
@@ -1245,7 +1251,10 @@ test('Stack Matrix aggregation combines overlapping interpolation from every com
                 baseColor[1] + sampleIndex,
                 baseColor[2] + sampleIndex,
             ],
-            { photoName: `matrix-${matrixIndex}.jpg`, completedAt: createdAt.replace('10:00', '11:00') }
+            {
+                photoName: `matrix-${matrixIndex}.jpg`,
+                completedAt: createdAt.replace('10:00', '11:00'),
+            }
         )
     );
     const fitted = fitMatrices(completed);
@@ -1416,10 +1425,9 @@ test('Stack Matrix completion preserves reviewed alignment evidence through sani
 /** A photo of `record` as its plan predicts it, lying on a plain table. */
 function photographBoard(
     record: StackMatrixRecord,
-    { left = 60, top = 60, quarterTurns = 0, angle = 0, tint = [1, 1, 1] } = {}
+    { cell = 48, left = 60, top = 60, quarterTurns = 0, angle = 0, tint = [1, 1, 1] } = {}
 ) {
     const size = 600;
-    const cell = 48;
     const { rows, columns } = record.grid;
     const span = rows + 2;
     const colorAt = (row: number, column: number) => {
@@ -1444,10 +1452,11 @@ function photographBoard(
             let v = (dy * Math.cos(radians) - dx * Math.sin(radians) + center) / cell;
             for (let turn = 0; turn < quarterTurns; turn++) [u, v] = [v, span - u];
             const onBoard = u >= 0 && v >= 0 && u < span && v < span;
-            const color = onBoard
-                ? colorAt(Math.floor(v) - 1, Math.floor(u) - 1)
-                : [96, 120, 96];
-            pixels.set([...color.map((value, channel) => value * tint[channel]), 255], (y * size + x) * 4);
+            const color = onBoard ? colorAt(Math.floor(v) - 1, Math.floor(u) - 1) : [96, 120, 96];
+            pixels.set(
+                [...color.map((value, channel) => value * tint[channel]), 255],
+                (y * size + x) * 4
+            );
         }
     }
     return { pixels, size };
@@ -1461,7 +1470,7 @@ const photoFilaments = [
 ];
 
 test('only an upright, complete board is accepted without a check', () => {
-    // Two filaments share marker colors, so their markers are the hardest to tell apart.
+    // Two filaments leave the fewest marker colors to go by.
     for (const count of [2, 3, 4]) {
         const record = planMatrix(64, { stackLayerCount: 6 }, photoFilaments.slice(0, count));
         assert.equal(record.grid.rows, record.grid.columns);
@@ -1487,9 +1496,43 @@ test('only an upright, complete board is accepted without a check', () => {
     }
 });
 
+test('a photo that does not confirm its own alignment needs a check', () => {
+    const [black, red, cyan, white] = photoFilaments;
+    const detect = (record: StackMatrixRecord, shot: Parameters<typeof photographBoard>[1]) => {
+        const { pixels, size } = photographBoard(record, shot);
+        return matrix.detectStackMatrixAlignment(pixels, size, size, record);
+    };
+
+    // The same black twice: turned upside down, the markers look just like upright ones.
+    const twins = planMatrix(64, { stackLayerCount: 6 }, [
+        black,
+        white,
+        red,
+        { ...black, id: 'black-2' },
+    ]);
+    assert.equal(detect(twins, {}).needsReview, false);
+    assert.equal(detect(twins, { quarterTurns: 2 }).needsReview, true);
+
+    // The gray top-right marker blends into the table, which pulls that corner inward.
+    const blended = planMatrix(
+        64,
+        { maximumRecipeThickness: 0.24, backingFilamentId: 'white' },
+        [black, red, cyan, white].map((filament) => ({ ...filament, td: 0.3 }))
+    );
+    const estimate = detect(blended, { cell: 42, left: 85, top: 47 });
+    assert.equal(estimate.method, 'detected');
+    assert.ok(estimate.confidence > 0.9);
+    assert.equal(estimate.needsReview, true);
+});
+
 test('a board turned 45 degrees gets usable starting corners instead of crossed ones', () => {
     const record = planMatrix(64, { stackLayerCount: 6 }, photoFilaments);
-    const { pixels, size } = photographBoard(record, { angle: 45 });
+    const { pixels, size } = photographBoard(record, {
+        cell: 36,
+        left: 120,
+        top: 120,
+        angle: 45,
+    });
     const { rows, columns } = record.grid;
     const estimate = matrix.detectStackMatrixAlignment(pixels, size, size, record);
     assert.equal(estimate.needsReview, true);

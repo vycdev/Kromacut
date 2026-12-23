@@ -56,6 +56,10 @@ export const STACK_MATRIX_DEFAULT_SAMPLES = 256;
 const MAX_RECORDED_NAME_LENGTH = 256;
 /** Below this, a detected board outline is a guess the user has to check. */
 const MIN_TRUSTED_ALIGNMENT_CONFIDENCE = 0.55;
+/** How closely the four markers must match the plan (1 is exact) to confirm where they are. */
+const MIN_MARKER_MATCH = 0.9;
+/** How much better than any quarter turn the whole board must match to confirm which way is up. */
+const MIN_UPRIGHT_MARGIN = 0.1;
 const MAX_MATRIX_FILAMENTS = 8;
 const MIN_HD_GAMUT_POOL_SIZE = 8_192;
 const HD_GAMUT_POOL_MULTIPLIER = 8;
@@ -646,31 +650,55 @@ function sampleMarkers(
     );
 }
 
-/** Each channel's difference from its mean over the four markers, so a color cast cancels out. */
-function markerContrast(colors: readonly CanonicalSrgbColor['rgb'][]): number[] {
-    const means = [0, 1, 2].map(
-        (channel) => colors.reduce((sum, color) => sum + color[channel], 0) / colors.length
-    );
-    return colors.flatMap((color) => color.map((value, channel) => value - means[channel]));
+/** Correlation of two color lists after removing each channel's mean, so a color cast cancels out. */
+function colorMatch(measured: readonly Rgb[], expected: readonly CanonicalSrgbColor['rgb'][]) {
+    let product = 0;
+    let measuredEnergy = 0;
+    let expectedEnergy = 0;
+    for (const channel of [0, 1, 2]) {
+        const mean = (colors: readonly (readonly number[])[]) =>
+            colors.reduce((sum, color) => sum + color[channel], 0) / colors.length;
+        const measuredMean = mean(measured);
+        const expectedMean = mean(expected);
+        measured.forEach((color, index) => {
+            const left = color[channel] - measuredMean;
+            const right = expected[index][channel] - expectedMean;
+            product += left * right;
+            measuredEnergy += left * left;
+            expectedEnergy += right * right;
+        });
+    }
+    return product / (Math.sqrt(measuredEnergy * expectedEnergy) || 1);
 }
 
 /**
- * True when the four markers fit the board better after a quarter, half or three-quarter turn.
- * The outline of a square board looks the same from every side, so only the markers can tell.
+ * True when the photo itself shows that `corners` are the markers in the right order. The outline
+ * alone cannot tell: a square board looks the same from every side, and a marker that blends into
+ * the table pulls its corner inward. Filaments can share colors, so the cells decide the turn.
  */
-function markersLookTurned(
-    measured: readonly CanonicalSrgbColor['rgb'][],
-    expected: readonly CanonicalSrgbColor['rgb'][]
+function boardConfirmsCorners(
+    pixels: Uint8ClampedArray,
+    width: number,
+    height: number,
+    corners: readonly MatrixPhotoPoint[],
+    record: StackMatrixCalibrationV1
 ): boolean {
-    const measuredContrast = markerContrast(measured);
-    const fits = [0, 1, 2, 3].map((turns) => {
-        const turned = expected.map((_, index) => expected[(index + turns) % expected.length]);
-        return markerContrast(turned).reduce(
-            (sum, value, index) => sum + value * measuredContrast[index],
-            0
-        );
+    const markers = record.cornerStacks.map(
+        (_, index) => stackMatrixMarkerColor(record, index).rgb
+    );
+    const board = [...markers, ...record.samples.map((sample) => sample.predictedColor.rgb)];
+    const readings = [0, 1, 2, 3].map((turns) => {
+        const turned = corners.map((_, index) => corners[(index + turns) % corners.length]);
+        return [
+            ...sampleMarkers(pixels, width, height, turned, record.grid),
+            ...sampleStackMatrixPhoto(pixels, width, height, turned, record, false),
+        ];
     });
-    return Math.max(...fits) > fits[0] + 1e-6;
+    const [upright, ...others] = readings.map((reading) => colorMatch(reading, board));
+    return (
+        colorMatch(readings[0].slice(0, markers.length), markers) >= MIN_MARKER_MATCH &&
+        upright >= Math.max(...others) + MIN_UPRIGHT_MARGIN
+    );
 }
 
 export interface StackMatrixPhotoAlignment extends MatrixCornerEstimate {
@@ -692,16 +720,13 @@ export function detectStackMatrixAlignment(
         estimate.confidence >= MIN_TRUSTED_ALIGNMENT_CONFIDENCE &&
         !estimate.clipped;
     if (!trusted) return { ...estimate, needsReview: true };
-    let turned = true;
+    let confirmed = false;
     try {
-        turned = markersLookTurned(
-            sampleMarkers(pixels, width, height, estimate.corners, record.grid),
-            record.cornerStacks.map((_, index) => stackMatrixMarkerColor(record, index).rgb)
-        );
+        confirmed = boardConfirmsCorners(pixels, width, height, estimate.corners, record);
     } catch {
-        // A marker without readable pixels cannot confirm the orientation.
+        // A cell without readable pixels cannot confirm anything.
     }
-    return { ...estimate, needsReview: turned };
+    return { ...estimate, needsReview: !confirmed };
 }
 
 export function sampleStackMatrixPhoto(

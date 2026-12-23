@@ -73,7 +73,7 @@ test('merge reads change the confidence but not the fitted hiding distance', () 
     assert.deepEqual(compute().confidence, plain.confidence);
 });
 
-test('recommended bases start with the darkest and never offer a base that cannot be read', () => {
+test('recommended bases start with the darkest and leave out the filament itself', () => {
     const filaments = [
         { id: 'white', color: '#f4f2ea', td: 0.9 },
         { id: 'black', color: '#101010', td: 0.1 },
