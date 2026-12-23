@@ -1220,18 +1220,18 @@ function App(): React.ReactElement | null {
                         : redoIndex >= 0
                           ? future.length - redoIndex
                           : 0;
-                // An edit started meanwhile reads the image the strokes left, so it goes first.
-                if (offset && !imageActions.areEditsPaused() && imageActions.beginEdit())
-                    void projectHistory.jump(offset);
+                if (offset && imageActions.beginEdit()) void projectHistory.jump(offset);
             },
         };
     });
     /** Goes to another step. Brush strokes still being saved land as steps of their own first. */
     const jumpInHistory = async (offset: number) => {
         const target = offset < 0 ? past.at(offset) : future.at(-offset);
-        if (!offset || !target) return;
+        if (!offset || !target || imageActions.areEditsPaused()) return;
+        const pauses = imageActions.editPauses();
         await settleTouchUps();
-        settledRef.current?.jumpTo(target);
+        // An edit started meanwhile works on the image the strokes left, so it goes first.
+        if (pauses === imageActions.editPauses()) settledRef.current?.jumpTo(target);
     };
     /** Saves the project with every brush stroke made so far. */
     const saveProject = async (options?: { elsewhere?: boolean }) =>

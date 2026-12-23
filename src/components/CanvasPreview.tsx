@@ -1629,7 +1629,10 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         const queueMarkCommit = (area: ImportantArea | null) => {
             const generation = externalImageGenerationRef.current;
             const current = () =>
-                mountedRef.current && externalImageGenerationRef.current === generation;
+                mountedRef.current &&
+                externalImageGenerationRef.current === generation &&
+                // Without its image, unless a newer stroke is about to replace it.
+                !(imageFailedRef.current && selfCommitSrcsRef.current.size === 0);
             if (markLayerRef.current) markLayerRef.current.area = area;
             pendingTouchUpCommitsRef.current += 1;
             pendingMarksRef.current += 1;
@@ -1638,14 +1641,13 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 try {
                     while (
                         current() &&
-                        !imageFailedRef.current &&
                         (selfCommitSrcsRef.current.size > 0 ||
                             !imageCanvasRef.current ||
                             committedCanvasRef.current !== imageCanvasRef.current)
                     ) {
                         await nextAnimationFrame();
                     }
-                    if (!current() || imageFailedRef.current) return;
+                    if (!current()) return;
                     url = onImportantAreaCommitRef.current?.(area);
                     if (typeof url === 'string') selfCommitSrcsRef.current.add(url);
                 } finally {

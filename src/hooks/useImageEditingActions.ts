@@ -141,8 +141,10 @@ export function useImageEditingActions({
     // or the adjustments in between. Touch-up saves already queued still land.
     const [editsPaused, setEditsPaused] = useState(false);
     const pauses = useRef(0);
+    const pausesStarted = useRef(0);
     const whileEditsPaused = async <T>(work: () => Promise<T>): Promise<T> => {
         pauses.current++;
+        pausesStarted.current++;
         setEditsPaused(true);
         try {
             return await work();
@@ -151,6 +153,8 @@ export function useImageEditingActions({
         }
     };
     const areEditsPaused = () => pauses.current > 0;
+    /** How many times edits have been paused, to tell whether one started since. */
+    const editPauses = () => pausesStarted.current;
     /**
      * Takes an edit guard with `begin` once strokes still being saved are in history: starting
      * first would refuse them, and the user would lose them.
@@ -490,6 +494,7 @@ export function useImageEditingActions({
         bakeAdjustments,
         editsPaused,
         areEditsPaused,
+        editPauses,
         waitingEditRead,
         captureThresholdSnapshot,
         commitAdjustedImage,

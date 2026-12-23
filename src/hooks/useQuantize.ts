@@ -34,8 +34,7 @@ interface Params {
     onPaletteGap?: (gap: AppliedPaletteGap | null) => void;
     imageSrc: string | null;
     setImage: (url: string | null, pushHistory?: boolean) => void;
-    /** The result's colors, listed before its image is ready; null takes them back. */
-    onImmediateSwatches: (colors: SwatchEntry[] | null) => void;
+    onImmediateSwatches: (colors: SwatchEntry[]) => void;
     onProgress?: (value: number) => void;
     onStage?: (stage: 'load' | 'algorithm' | 'post' | 'swatches' | 'final') => void;
     onStepChange?: (step: ProgressStep) => void;
@@ -213,7 +212,6 @@ export function useQuantize({
         ctx.putImageData(new ImageData(quantized.pixels, w, h), 0, 0);
         const measured = { gap: quantized.gap };
         if (quantized.swatches) {
-            onImmediateSwatches(quantized.swatches);
             reportStep(4, swatchLabel, 1);
         } else {
             console.warn('immediate swatches failed', quantized.swatchError);
@@ -221,15 +219,13 @@ export function useQuantize({
         bump(0.98);
         onStage?.('final');
         reportStep(5, ENCODING_LABEL, 0);
-        const outBlob = await canvasToPngBlob(c).catch(() => null);
+        const outBlob = await canvasToPngBlob(c);
         if (!current()) return;
-        if (!outBlob) {
-            // The image stays as it was, so its own colors go back in the list.
-            onImmediateSwatches(null);
-            throw new Error('The reduced image could not be encoded');
-        }
+        if (!outBlob) throw new Error('The reduced image could not be encoded');
         reportStep(5, ENCODING_LABEL, 1);
         bump(1);
+        // Only now: a result that is not saved must not leave its colors in the list.
+        if (quantized.swatches) onImmediateSwatches(quantized.swatches);
         const url = createHistoryImageUrl(outBlob);
         recordHistoryOp(url, latestImageSrc.current, op);
         setImage(url, true);
