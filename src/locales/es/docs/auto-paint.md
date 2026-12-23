@@ -15,7 +15,7 @@ Si aún no tienes filamentos, elige **Explorar perfiles de la comunidad** para d
 
 ## Paletas grandes y cancelación
 
-El tiempo de búsqueda depende de los colores de destino distintos, no solo de las dimensiones. A partir de 1024 colores, la coincidencia mejorada muestra consejos y espera a **Iniciar pintura automática**. Para fotos, prueba primero **2D → Reducir colores → Aplicar** con 16–32 colores. Desactivar el **Límite total de repeticiones** o elegir **Rápido** y **Compacto** también reduce el trabajo; estas opciones pueden cambiar el resultado. El acceso rápido configura las tres opciones y espera al inicio. No se reducen colores automáticamente. El umbral es un aviso basado en búsquedas Equilibrado con repeticiones medidas, no un límite de tiempo; las paletas más pequeñas también pueden ser lentas con búsquedas más profundas o más filamentos.
+El tiempo de búsqueda depende de los colores de destino distintos, no solo de las dimensiones. A partir de 1024 colores, la coincidencia mejorada muestra consejos y espera a **Iniciar pintura automática**. Para fotos, prueba primero **2D → Reducir colores → Aplicar** con 16–32 colores. Desactivar el **Límite total de repeticiones** o elegir **Rápido** y **Compacto** también reduce el trabajo; estas opciones pueden cambiar el resultado. El acceso rápido configura las tres opciones y espera al inicio. No se reducen colores automáticamente. El umbral es un aviso basado en búsquedas Equilibrado con repeticiones medidas, no un límite de tiempo; las paletas más pequeñas también pueden ser lentas con búsquedas más profundas o más filamentos. Con **Conservar sombreado** en **Detalle**, el valor predeterminado de las configuraciones nuevas, los colores parecidos se agrupan para la búsqueda, así que empieza sola.
 
 Durante la búsqueda de filamentos, **Cancelar pintura automática** detiene el proceso en segundo plano. La búsqueda queda detenida hasta **Iniciar pintura automática** o un cambio de ajustes. Cambiar los ajustes o pasar a 2D también cancela el trabajo activo. El progreso es aproximado, no una estimación de tiempo. La cancelación no crea un modelo nuevo; la vista anterior puede seguir visible. Tras el cálculo, elige **Construir modelo 3D**.
 
@@ -95,7 +95,7 @@ Consulta [Perfiles y paletas de la comunidad](community-profiles) para saber qu�
 
 ## Correspondencia estándar
 
-Con **Correspondencia de color mejorada desactivada**, Kromacut ordena los filamentos de oscuro a claro por luminancia y calcula transiciones. No sigue el orden de adición. El mapeo imagen-altura también usa luminancia: normaliza el brillo entre los píxeles no transparentes más oscuro y más claro, coloca ese intervalo entre la superficie de fundación y el tope y lo ajusta a capas imprimibles. Con una **Capa base**, los píxeles más oscuros van a la superficie prevista más oscura y no a la base al descubierto, que puede ser más clara. Dos matices distintos de igual brillo pueden recibir la misma altura, independientemente de su matiz. Repeticiones, separación, tramado de altura y optimizador están inactivos.
+Con **Correspondencia de color mejorada desactivada**, Kromacut ordena los filamentos de oscuro a claro por luminancia y calcula transiciones. No sigue el orden de adición. El mapeo imagen-altura también usa luminancia: normaliza el brillo entre los píxeles no transparentes más oscuro y más claro, coloca ese intervalo entre la superficie de fundación y el tope y lo ajusta a capas imprimibles. Con una **Capa base**, los píxeles más oscuros van a la superficie prevista más oscura y no a la base al descubierto, que puede ser más clara. Dos matices distintos de igual brillo pueden recibir la misma altura, independientemente de su matiz. Repeticiones y optimizador están inactivos.
 
 Usa esta base sencilla para relieves guiados por brillo. La correspondencia mejorada considera el color al elegir secuencia de materiales y asignaciones imprimibles, por lo que es adecuada cuando importan las diferencias de matiz.
 
@@ -142,11 +142,11 @@ Tras cambiar la opción, deja terminar el cálculo y pulsa otra vez **Generar mo
 
 ## Correspondencia de color mejorada
 
-Busca secuencias de materiales para la paleta 2D actual. Puede omitir filamentos sin cobertura útil. Ocho bobinas disponibles no tienen por qué producir ocho secuencias.
+Busca secuencias de materiales para la paleta 2D actual. Puede omitir filamentos sin cobertura útil. Ocho bobinas disponibles no tienen por qué producir ocho secuencias. En las configuraciones nuevas viene activada. Los ajustes y proyectos guardados antes conservan su elección.
 
 El optimizador no reduce otra vez en secreto la paleta preparada. Más colores originales requieren más trabajo. Prepara la imagen en [Reducir colores](reducing-colors) y valora después la apariencia alcanzable en 3D.
 
-Desactivar la mejora también desactiva separación y tramado de altura. Los cálculos nuevos cancelan los anteriores; el progreso es aproximado. Un fallo no recurre a un apilamiento manual sin relación. Un modelo anterior puede seguir visible hasta generar un resultado nuevo válido.
+Desactivar la mejora también desactiva **Detalle**. Los cálculos nuevos cancelan los anteriores; el progreso es aproximado. Un fallo no recurre a un apilamiento manual sin relación. Un modelo anterior puede seguir visible hasta generar un resultado nuevo válido.
 
 ### Límite total de repeticiones
 
@@ -158,9 +158,22 @@ _Secuencias y asignaciones conceptuales, no predicciones de materiales._
 
 Más repeticiones permiten una búsqueda más amplia y posiblemente más cambios al imprimir. El presupuesto es un techo. Las secuencias innecesarias pueden omitirse.
 
+### Detalle
+
+**Detalle** decide qué ocurre cuando varios colores de la imagen se imprimirían igual.
+
+| Opción | Qué hace |
+| --- | --- |
+| **Conservar sombreado** | El valor predeterminado de las configuraciones nuevas. Mantiene distintos los colores que se tocan, para que caras y cielos conserven su forma. Algunos colores coinciden un poco menos. |
+| **Colores más cercanos** | Da a cada color de la imagen su color imprimible más cercano. Los tonos parecidos pueden imprimirse como una sola zona plana. |
+| **Tramado** | Como **Colores más cercanos**, más pequeños bloques a alturas vecinas. Consulta [Tramado de altura](#height-dithering). |
+| **Separación de colores** | Da a cada color de la imagen un color imprimible propio, dentro de un límite de error. Adecuada para logotipos y letras. |
+
+Tus filamentos y el número de capas siguen limitando cuántos tonos se pueden imprimir. Con dos filamentos, **Conservar sombreado** normalmente imprime primero el más oscuro. Cuando un color exacto importe más que el sombreado, compáralo con **Colores más cercanos**.
+
 ### Conservar separación de colores
 
-La correspondencia normal puede asignar colores distintos al mismo resultado. Activa **Conservar separación de colores** cuando importen esas distinciones, como letras contra fondo o tonos contiguos de una cara.
+La correspondencia normal puede asignar colores distintos al mismo resultado. Elige **Separación de colores** en **Detalle** cuando importen esas distinciones, como letras contra fondo o tonos contiguos de una cara.
 
 El **Límite de correspondencia única (ΔE)** es la diferencia máxima estricta para que un color posea un resultado imprimible distinto. Intervalo: 1 a 100; defecto: 6. Valores menores exigen coincidencias más cercanas y difíciles. Valores mayores permiten más error, no mejores filamentos físicos.
 
@@ -172,11 +185,11 @@ El optimizador maximiza primero colores conservados y cobertura de la imagen. De
 
 Ante un fallo estricto, considera menos colores 2D, más altura o repeticiones, otro filamento adecuado, un límite ΔE mayor o fusión parcial. Elige el compromiso deseado en vez de subir un límite solo para descartar el error.
 
-La separación y el **Tramado de altura** son excluyentes. Activar uno desactiva el otro.
+**Detalle** admite una sola opción a la vez, así que la separación de colores no se combina con **Conservar sombreado** ni con **Tramado**.
 
 ## Tramado de altura
 
-Puede distribuir el error de redondeo en bloques pequeños a alturas imprimibles vecinas cuando la entrada contiene alturas entre fronteras disponibles. Esas diferencias pueden sugerir tonos intermedios a distancia. Requiere correspondencia mejorada y actúa sobre el mapa de alturas exportado, no la imagen 2D.
+Puede distribuir el error de redondeo en bloques pequeños a alturas imprimibles vecinas cuando la entrada contiene alturas entre fronteras disponibles. Esas diferencias pueden sugerir tonos intermedios a distancia. Requiere correspondencia mejorada y actúa sobre el mapa de alturas exportado, no la imagen 2D. Para usarlo, elige **Tramado** en **Detalle**.
 
 ![Mecanismo con alturas fraccionarias: ajuste directo frente a distribución del error entre alturas imprimibles cercanas.](16_height_dithering.svg)
 
@@ -203,7 +216,7 @@ _Pesos y opciones esquemáticos, no colores medidos ni cantidades exactas de cap
 
 El detalle afecta a las transiciones superiores, no a la exigencia de fundación opaca. No aumenta resolución ni reduce ancho de línea. Los colores añadidos pueden no ayudar a esta imagen.
 
-Con la misma semilla, los niveles heurísticos superiores conservan el mejor resultado del inferior. Sigue siendo optimización de predicciones. El orden base exacto comprueba 109 600 órdenes no vacíos con ocho filamentos y 986 409 con nueve. Las repeticiones usan refinamiento separado, no una demostración exhaustiva de todos los apilamientos repetidos.
+Con la misma semilla, los niveles heurísticos superiores conservan el mejor resultado del inferior, salvo con **Conservar sombreado**. Sigue siendo optimización de predicciones. El orden base exacto comprueba 109 600 órdenes no vacíos con ocho filamentos y 986 409 con nueve. Las repeticiones usan refinamiento separado, no una demostración exhaustiva de todos los apilamientos repetidos.
 
 ## Vista de resultados
 
@@ -220,6 +233,14 @@ Cuando la Pintura automática termina el cálculo, el panel derecho muestra un s
 ΔE compara un color objetivo con la predicción de Kromacut para él. Un ΔE pequeño solo significa que la predicción está cerca; una predicción simulada aún puede diferir de la impresión real. Con **Correspondencia de colores mejorada** desactivada, un modelo estándar fija las alturas según la luminancia y no según estas coincidencias, así que el informe indica que los colores listados son solo las coincidencias imprimibles más cercanas. Con **Modo multicabezal** o **Pilas por región**, la impresión puede usar pilas distintas de la secuencia compartida, así que el informe marca los colores listados y el ΔE como estimaciones.
 
 Cuando el modelo generado es anterior a los resultados actuales, la pestaña **Modelo 3D** muestra un punto y la vista 3D muestra una pequeña etiqueta **Desactualizado**. El modelo anterior sigue visible y aún puedes girarlo, ampliarlo y exportarlo. Pulsa **Regenerar** en la etiqueta, o **Generar modelo 3D**, cuando quieras que el modelo coincida con los resultados.
+
+## Comparar resultados
+
+Pulsa **Conservar este** en un modelo generado para apartarlo. Cambia los ajustes que quieras, genera el modelo de nuevo y abre **Comparar** para ver ambos uno al lado del otro: la imagen que imprime cada uno, su ΔE medio, altura, cambios de filamento y filamentos, y una lista de los ajustes que difieren. El verde marca el mejor número. La imagen y el ΔE usan los colores que el modelo imprime de verdad, así que pueden diferir de las coincidencias más cercanas de **Resultados**.
+
+**Usar este** restaura todos los ajustes del resultado conservado, incluidos sus filamentos y la semilla, y lo genera de nuevo. **Deshacer**, junto al modelo, vuelve a los ajustes que tenías antes. Si mientras tanto cambió la calibración o la versión de Kromacut, el plan puede ser distinto y un aviso lo indica.
+
+Puedes conservar hasta cuatro modelos de Pintura automática; las imágenes pequeñas sobre las tarjetas eligen cuál comparar. Tras editar la imagen 2D, los resultados conservados se mantienen, pero marcados como hechos con otra versión. Se guardan en los [archivos de proyecto](loading-images#save-and-open-projects). Cargar otra imagen los borra, y también recargar la página si no guardaste un proyecto.
 
 ## Zonas de transición y confianza
 
@@ -265,7 +286,7 @@ Activa **Pilas por región** para que cada color de la imagen tenga su propia pi
 - Varios filamentos comparten una misma capa impresa, por lo que se necesita una impresora multimaterial (AMS, CFS o cambiador de herramientas). Exporta en 3MF y asigna cada objeto de filamento en el laminador.
 - **Máx. filamentos por capa** (2–16, 4 por defecto) limita cuántos filamentos puede contener una capa. En pintura plana todos los colores terminan en la misma capa de la cara, así que el límite nunca baja de lo que ya necesita la pintura plana normal.
 - Las impresiones en relieve necesitan más cambios de herramienta que la secuencia compartida. Las placas de pintura plana suelen ser más delgadas, con aproximadamente el mismo número de cambios de herramienta.
-- El tramado de altura no se aplica, y las pilas por región no se pueden combinar con el modo multicabezal. Con la separación de colores activada, los colores que mantiene separados siguen separados también en sus propias pilas, dentro de su límite. Se planifican hasta 128 colores de la imagen, menos en imágenes muy grandes; con más, el modelo usa la secuencia compartida, así que reduce antes las paletas grandes en 2D.
+- El tramado de altura no se aplica, y las pilas por región no se pueden combinar con el modo multicabezal. Con la separación de colores activada, los colores que mantiene separados siguen separados también en sus propias pilas, dentro de su límite. Se planifican hasta 128 colores de la imagen, menos en imágenes muy grandes; con más, el modelo usa la secuencia compartida, así que reduce antes las paletas grandes en 2D. **Conservar sombreado** solo da forma a la secuencia compartida; la pila propia de una región busca su color más cercano.
 
 ## Capa base
 

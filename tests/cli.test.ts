@@ -690,6 +690,9 @@ describe('cli: autopaint', () => {
         const first = await cliJson(...args);
         const second = await cliJson(...args);
         assert.equal(first.code, 0);
+        // The second run may reuse the first one's search.
+        delete first.json.result.optimizer.cacheHit;
+        delete second.json.result.optimizer.cacheHit;
         assert.deepEqual(first.json.result, second.json.result);
         assert.equal(first.json.result.autoPaint.optimizerSeed, 1234);
     });
@@ -714,7 +717,9 @@ describe('cli: autopaint', () => {
             '--mode',
             'multi-head',
             '--heads',
-            '2'
+            '2',
+            // A well matched stack for three colors has no swaps for a second head to save.
+            '--no-enhanced-match'
         );
         assert.equal(multi.code, 0);
         assert.equal(multi.json.result.multiHead.heads, 2);
@@ -843,7 +848,7 @@ describe('cli: export', () => {
                 mode === 'multi-head' ? 'tpl_bambu-pla-basic' : profilePath,
                 '--mode',
                 mode,
-                ...(mode === 'multi-head' ? ['--heads', '2'] : []),
+                ...(mode === 'multi-head' ? ['--heads', '2', '--no-enhanced-match'] : []),
                 '-o',
                 `${mode}.3mf`
             );

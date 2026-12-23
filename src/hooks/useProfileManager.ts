@@ -192,6 +192,13 @@ export function useProfileManager({
         [profiles, setFilaments]
     );
 
+    /** Selects the profile a kept result was built with, without loading its filaments. */
+    const restoreActiveProfile = useCallback((id: string | null) => {
+        const known = profilesRef.current.some((profile) => profile.id === id) ? id : null;
+        setActiveProfileId(known);
+        saveLastProfileId(known);
+    }, []);
+
     const handleDeleteProfile = useCallback(
         (id: string) => {
             const updated = deleteProfileFromList(profilesRef.current, id);
@@ -540,6 +547,7 @@ export function useProfileManager({
         handleOverwriteProfile,
         handleRenameProfile,
         handleLoadProfile,
+        restoreActiveProfile,
         handleDeleteProfile,
         handleExportProfile,
         handleImportFile,

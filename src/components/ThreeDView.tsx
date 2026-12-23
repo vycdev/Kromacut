@@ -137,6 +137,8 @@ interface ThreeDViewProps {
     previewColorMode?: PreviewColorMode;
     /** Signals that mesh generation has taken over from the parent's preparation overlay. */
     onBuildStarted?: () => void;
+    /** The build ended in an error, which the preview shows. */
+    onBuildFailed?: () => void;
     /** Reports whether mesh generation is running, so the parent can block export meanwhile. */
     onBuildingChange?: (building: boolean) => void;
     /** Pauses continuous preview rendering while the retained 3D workspace is hidden. */
@@ -145,8 +147,11 @@ interface ThreeDViewProps {
     topLeftAccessory?: ReactNode;
     /** Shown in the top-right corner while there is a model. */
     topRightAccessory?: ReactNode;
-    /** Reports whether a finished model is on screen, so the parent can offer its download. */
-    onModelReadyChange?: (ready: boolean) => void;
+    /**
+     * Reports whether a finished model is on screen, so the parent can offer its download, and
+     * its height as the size label shows it.
+     */
+    onModelReadyChange?: (ready: boolean, heightMm: number) => void;
     /** Filler filament for hidden Auto-paint material (#275). */
     filler?: FillerModel;
     /** Reports what the built filler does, or null when the build has none. */
@@ -444,6 +449,7 @@ export default function ThreeDView({
     previewRenderMode = 'shaded',
     previewColorMode = 'simulated',
     onBuildStarted,
+    onBuildFailed,
     onBuildingChange,
     active = true,
     topLeftAccessory,
@@ -707,8 +713,8 @@ export default function ThreeDView({
     }, [onBuildingChange, isBuilding]);
     const modelReady = !!modelDimensions && maxModelHeight > 0 && !isBuilding && !buildError;
     useLayoutEffect(() => {
-        onModelReadyChange?.(modelReady);
-    }, [onModelReadyChange, modelReady]);
+        onModelReadyChange?.(modelReady, modelDimensions?.depth ?? 0);
+    }, [onModelReadyChange, modelReady, modelDimensions?.depth]);
 
     // Update mesh visibility based on preview height slider
     useEffect(() => {
@@ -900,6 +906,7 @@ export default function ThreeDView({
             if (previewFailure === 'unavailable' && rebuildSignal !== lastRebuildRef.current) {
                 lastRebuildRef.current = rebuildSignal;
                 onBuildStarted?.();
+                onBuildFailed?.();
             }
             return;
         }
@@ -1242,6 +1249,7 @@ export default function ThreeDView({
                 });
                 requestRender();
                 finishCurrentBuild();
+                onBuildFailed?.();
             });
         }, 120);
     }, [
@@ -1280,6 +1288,7 @@ export default function ThreeDView({
         clearWireframeOverlay,
         rebuildWireframeOverlay,
         onBuildStarted,
+        onBuildFailed,
         sceneReady,
         previewFailure,
         meshWorker,

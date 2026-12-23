@@ -21,6 +21,7 @@ import {
 } from '../src/lib/paletteManager.ts';
 import { normalizeHexColor } from '../src/lib/colorUtils.ts';
 import { normalizeSeparationMaxDeltaE } from '../src/lib/autoPaint.ts';
+import { SAVED_BUILD_SETTING_FALLBACKS } from '../src/lib/buildSettings.ts';
 import { SUPPLIER_PALETTE_PREFIX } from '../src/lib/reservedIds.ts';
 import {
     DEFAULT_HEADLESS_AUTO_PAINT,
@@ -452,7 +453,14 @@ export const AUTO_PAINT_OPTIONS: OptionSpec[] = [
     {
         name: 'enhanced-match',
         type: 'boolean',
-        description: 'Enhanced color matching: optimize filament order for the image colors',
+        description:
+            'Enhanced color matching: optimize filament order for the image colors (default: on)',
+    },
+    {
+        name: 'keep-shading',
+        type: 'boolean',
+        description:
+            'Keep image colors that touch apart so shading stays visible; turns on --enhanced-match (default: on, except in projects saved without it)',
     },
     {
         name: 'repeats',
@@ -610,10 +618,13 @@ export function resolveAutoPaintSettings(
     const working = project?.working3D ?? {};
     const base: HeadlessAutoPaintSettings = {
         ...DEFAULT_HEADLESS_AUTO_PAINT,
+        // As in the app, a project saved without these settings was built with them off.
+        ...(project ? SAVED_BUILD_SETTING_FALLBACKS : {}),
         ...Object.fromEntries(
             Object.entries({
                 maxHeight: working.autoPaintMaxHeight,
                 enhancedColorMatch: working.enhancedColorMatch,
+                keepShading: working.keepShading,
                 preserveSeparation: working.preserveSeparation,
                 separationMaxDeltaE: working.separationMaxDeltaE,
                 failOnSeparationError: working.failOnSeparationError,
@@ -638,11 +649,30 @@ export function resolveAutoPaintSettings(
     const mode = (options.mode as AutoPaintMode | undefined) ?? projectMode(project);
     const flag = (name: string, fallback: boolean) =>
         typeof options[name] === 'boolean' ? (options[name] as boolean) : fallback;
-    const preserveSeparation = flag('preserve-separation', base.preserveSeparation);
+    // The panel's Detail picker: Keep shading, separation and dithering exclude each other. One
+    // asked for here replaces the one a project or the defaults chose.
+    const detailAsked = ['preserve-separation', 'height-dithering', 'keep-shading'].find(
+        (name) => options[name] === true
+    );
+    const detailFlag = (name: string, fallback: boolean) =>
+        detailAsked ? detailAsked === name : flag(name, fallback);
+    // As in the panel, choosing Keep shading turns on the matching it needs.
+    const enhancedColorMatch = flag(
+        'enhanced-match',
+        base.enhancedColorMatch || detailAsked === 'keep-shading'
+    );
+    const preserveSeparation = detailFlag('preserve-separation', base.preserveSeparation);
+    const heightDithering =
+        !preserveSeparation && detailFlag('height-dithering', base.heightDithering);
     const settings: HeadlessAutoPaintSettings = {
         ...base,
         maxHeight: numberOption(options, 'max-height') ?? base.maxHeight,
-        enhancedColorMatch: flag('enhanced-match', base.enhancedColorMatch),
+        enhancedColorMatch,
+        keepShading:
+            enhancedColorMatch &&
+            !preserveSeparation &&
+            !heightDithering &&
+            detailFlag('keep-shading', base.keepShading),
         preserveSeparation,
         separationMaxDeltaE: normalizeSeparationMaxDeltaE(
             numberOption(options, 'separation-max-de') ?? base.separationMaxDeltaE
@@ -659,10 +689,7 @@ export function resolveAutoPaintSettings(
             options['transition-opacity'] !== undefined
                 ? (Number(options['transition-opacity']) as AutoPaintTransitionOpacity)
                 : base.transitionOpacity,
-        // The panel turns dithering off while separation is preserved.
-        heightDithering: preserveSeparation
-            ? false
-            : flag('height-dithering', base.heightDithering),
+        heightDithering,
         ditherLineWidth:
             numberOption(options, 'line-width') ??
             fileProfile?.settings.lineWidth ??

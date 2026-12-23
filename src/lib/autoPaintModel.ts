@@ -1134,12 +1134,15 @@ const MISSING_EXACT_ANCHOR_PENALTY = 20;
 /** Maximum ΔE-equivalent cost added for a wholly uncertain predicted color. */
 export const PREDICTION_UNCERTAINTY_PENALTY = 5;
 
-function predictionConfidenceValue(entry: AchievableColor): number {
+export function predictionConfidenceValue(entry: AchievableColor): number {
     // Legacy/manual palettes without diagnostics retain their historical score.
     return Math.max(0, Math.min(1, entry.predictionConfidence?.confidence ?? 1));
 }
 
-function exactAnchorMapping(palette: AchievableColor[], target: WeightedLab): MappedTarget | null {
+export function exactAnchorMapping(
+    palette: AchievableColor[],
+    target: WeightedLab
+): MappedTarget | null {
     let bestIndex = -1;
     let bestDistance = Infinity;
     for (let index = 0; index < palette.length; index++) {

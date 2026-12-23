@@ -13,6 +13,7 @@ import { fitAppearanceRankModel } from './appearanceModel.ts';
 import { fingerprintAppearanceFilaments, type AppearanceProfileV1 } from './appearanceProfile.ts';
 import type { OptimizerOptions } from './optimizer.ts';
 import type { PrintableFeatureSimulation } from './printableFeatures.ts';
+import type { ShadingBorders } from './shadingBorders.ts';
 import { printableFirstLayerHeight } from './colorSliceHeight.ts';
 
 export type RegionWeightingMode = 'uniform' | 'center' | 'edge';
@@ -99,6 +100,8 @@ export interface AutoPaintRunRequest {
     appearance?: AppearanceProfileV1;
     /** Fixed base layer filament under the stack (#95); null or missing is none. */
     baseFilamentId?: string | null;
+    /** Where the image's colors touch; given only to keep shading with enhanced matching. */
+    shadingBorders?: ShadingBorders;
 }
 
 /** Fit the profile's appearance evidence to this request's filaments and print grid. */
@@ -133,7 +136,8 @@ export function generateAutoPaintLayers(
         (request.maxRepeatedSwaps ?? 0) > 0,
         request.optimizerOptions,
         appearanceModel,
-        request.baseFilamentId
+        request.baseFilamentId,
+        request.shadingBorders
     );
 }
 
