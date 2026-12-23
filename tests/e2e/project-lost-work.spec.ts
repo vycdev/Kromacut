@@ -163,24 +163,30 @@ test('@smoke an edit survives a reload right after it', async ({ page }) => {
     await expect(canvasSize(page, '24 × 16 px')).toBeVisible();
 });
 
-test('@smoke a damaged undo step does not stop a project from being saved', async ({ page }) => {
-    await page.goto('/app');
-    await loadImage(page, 24, 16);
-    await resizeToHalf(page);
-    await expect(canvasSize(page, '12 × 8 px')).toBeVisible();
-    await resizeToHalf(page);
-    await expect(canvasSize(page, '6 × 4 px')).toBeVisible();
-    await recoveryCopy(page, 2);
-    await changeRecoveryCopy(page, 'damage-last-step');
-    await expect(canvasSize(page, '6 × 4 px')).toBeVisible();
-    const download = page.waitForEvent('download');
-    await chooseProjectAction(page, 'Save project');
-    const saved = await decodeProject(new Blob([await readFile((await (await download).path())!)]));
-    expect(saved.history?.past ?? []).toEqual([]);
-    await expect(page.getByTestId('history-notice')).toContainText('were left out of the project');
-    const header = new DataView(await saved.image.arrayBuffer());
-    expect([header.getUint32(16), header.getUint32(20)]).toEqual([6, 4]);
-});
+for (const steps of [1, 2]) {
+    test(`@smoke a damaged undo step does not stop a project from being saved (${steps} saved)`, async ({
+        page,
+    }) => {
+        await page.goto('/app');
+        await loadImage(page, 24, 16);
+        await resizeToHalf(page);
+        await expect(canvasSize(page, '12 × 8 px')).toBeVisible();
+        if (steps === 2) await resizeToHalf(page);
+        const size = steps === 2 ? [6, 4] : [12, 8];
+        await expect(canvasSize(page, `${size[0]} × ${size[1]} px`)).toBeVisible();
+        await recoveryCopy(page, steps);
+        await changeRecoveryCopy(page, 'damage-last-step');
+        await expect(canvasSize(page, `${size[0]} × ${size[1]} px`)).toBeVisible();
+        const download = page.waitForEvent('download');
+        await chooseProjectAction(page, 'Save project');
+        const file = await readFile((await (await download).path())!);
+        const saved = await decodeProject(new Blob([file]));
+        expect(saved.history?.past ?? []).toEqual([]);
+        await expect(page.getByTestId('history-notice')).toContainText('left out of the project');
+        const header = new DataView(await saved.image.arrayBuffer());
+        expect([header.getUint32(16), header.getUint32(20)]).toEqual(size);
+    });
+}
 
 test('@smoke moved adjustments are unsaved until they are saved', async ({ page }) => {
     await page.goto('/app');
@@ -216,6 +222,40 @@ async function openWithFolder(page: Page) {
     await expect(page.getByTestId('settings-project-folder-current')).toHaveText('My projects');
     await page.getByRole('button', { name: 'Close settings' }).click();
 }
+
+test('@smoke a passing decode failure never replaces a project with one that has fewer steps', async ({
+    page,
+}) => {
+    await openWithFolder(page);
+    await loadImage(page, 24, 16);
+    await resizeToHalf(page);
+    await expect(canvasSize(page, '12 × 8 px')).toBeVisible();
+    await chooseProjectAction(page, 'Save project');
+    const status = page.getByRole('region', { name: 'Project' }).getByRole('status');
+    await expect(status).toHaveText('Saved to My projects.');
+    const before = await folderFile(page, 'Untitled.kproj');
+    await resizeToHalf(page);
+    await expect(canvasSize(page, '6 × 4 px')).toBeVisible();
+
+    // The imported image, the first undo step, cannot be decoded for now, as when memory is low.
+    await page.evaluate(() => {
+        const decode = window.createImageBitmap;
+        Object.assign(window, {
+            decodeAgain: () => Object.assign(window, { createImageBitmap: decode }),
+            createImageBitmap: () => Promise.reject(new DOMException('', 'InvalidStateError')),
+        });
+    });
+    await chooseProjectAction(page, 'Save project');
+    await expect(page.getByRole('region', { name: 'Project' }).getByRole('alert')).toBeVisible();
+    expect(await folderFile(page, 'Untitled.kproj')).toEqual(before);
+    await expect(unsavedDot(page)).toBeVisible();
+
+    await page.evaluate(() => (window as unknown as { decodeAgain(): void }).decodeAgain());
+    await chooseProjectAction(page, 'Save project');
+    await expect(unsavedDot(page)).toHaveCount(0);
+    const saved = await decodeProject(new Blob([await folderFile(page, 'Untitled.kproj')]));
+    expect(saved.history?.past).toHaveLength(2);
+});
 
 test('@smoke an edit made while a save waits for folder access is saved whole', async ({
     page,

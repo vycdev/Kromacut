@@ -25,6 +25,7 @@ import {
     type StepDescriptor,
 } from '../lib/historySteps';
 import { loadImageCanvas } from '../lib/imageCanvas';
+import { isDamagedImage } from '../lib/imageFile';
 import {
     inspectProjectImage,
     MAX_PROJECT_HISTORY,
@@ -443,12 +444,23 @@ export function useProjectHistory({
             let kept = latest.current.past.slice(-MAX_PROJECT_HISTORY);
             let lost = 0;
             /**
-             * A step whose image is damaged or gone is left out with the steps beyond it, never
-             * the whole project.
+             * `describe`, or null for a step that needs a damaged image: it is left out with the
+             * steps beyond it, never the whole project. Any other failure can pass, so it stops
+             * the save instead of replacing a project with one that has fewer steps.
              */
-            const unreadable = (error: unknown) => {
-                console.warn('An undo step could not be saved', error);
-                return null;
+            const describeReadable = async (src: string, previous: string | null) => {
+                try {
+                    return await describe(src, previous);
+                } catch (error) {
+                    for (const url of [src, previous]) {
+                        const image = url && (importedFileFor(url) ?? historyImageBlob(url));
+                        if (image && (await isDamagedImage(image))) {
+                            console.warn('An undo step could not be saved', error);
+                            return null;
+                        }
+                    }
+                    throw error;
+                }
             };
             /**
              * The undo side as saved. Its oldest step is saved whole, so it needs pixels (a
@@ -465,13 +477,16 @@ export function useProjectHistory({
                         if (kept.length && isPendingStep(kept[0])) kept = kept.slice(1);
                         continue;
                     }
-                    const base = await describe(kept[0], null).catch(unreadable);
+                    const base = await describeReadable(kept[0], null);
                     if (!base) lost++;
                     const fits =
                         base?.kind === 'image' &&
                         (await inspectProjectImage(base.image).then(
                             () => true,
-                            () => false
+                            (error: Error) => {
+                                if (error.message !== 'tooLarge') lost++;
+                                return false;
+                            }
                         ));
                     if (!fits) {
                         kept = kept.slice(1);
@@ -480,7 +495,7 @@ export function useProjectHistory({
                     const steps: ProjectStep[] = [base];
                     while (steps.length < kept.length) {
                         const index = steps.length;
-                        const step = await describe(kept[index], kept[index - 1]).catch(unreadable);
+                        const step = await describeReadable(kept[index], kept[index - 1]);
                         if (!step) break;
                         steps.push(step);
                     }
@@ -494,7 +509,7 @@ export function useProjectHistory({
             let pastSteps = await describePast();
             let currentStep: Exclude<ProjectStep, { kind: 'image' }> | undefined;
             if (kept.length) {
-                const step = await describe(current, kept[kept.length - 1]).catch(unreadable);
+                const step = await describeReadable(current, kept[kept.length - 1]);
                 // The current image is on screen, so it is the step before it that is damaged.
                 if (!step) {
                     lost += kept.length;
@@ -504,10 +519,10 @@ export function useProjectHistory({
             const redoOrder = [...redoSteps].reverse().slice(0, MAX_PROJECT_HISTORY);
             let futureSteps: ProjectStep[] = [];
             for (const [index, src] of redoOrder.entries()) {
-                const step = await describe(
+                const step = await describeReadable(
                     src,
                     index === 0 ? current : redoOrder[index - 1]
-                ).catch(unreadable);
+                );
                 if (!step) {
                     lost += redoOrder.length - index;
                     break;
@@ -538,7 +553,7 @@ export function useProjectHistory({
             }
             return pastSteps.length || futureSteps.length ? history() : undefined;
         },
-        [appVersion, describe, rebuild]
+        [appVersion, describe, importedFileFor, rebuild]
     );
 
     /**

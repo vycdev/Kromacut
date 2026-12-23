@@ -1,5 +1,5 @@
 import { decodeImage } from './decodeImage.ts';
-import { isTruncatedImageData } from './imageTruncation.ts';
+import { hasKnownSignature, isTruncatedImageData } from './imageTruncation.ts';
 import { findPngDamage } from './pngIntegrity.ts';
 
 /**
@@ -168,4 +168,28 @@ export async function validateImageFile(
     }
     URL.revokeObjectURL(url);
     return { ok: false, reason: 'undecodable' };
+}
+
+const CHECKED_TYPES: Record<string, true> = {
+    'image/png': true,
+    'image/jpeg': true,
+    'image/webp': true,
+};
+
+/**
+ * Whether a stored image's own bytes are damaged, so it can never be read again. A decode can also
+ * fail for a passing reason, such as low memory; the bytes are then intact and this is false.
+ */
+export async function isDamagedImage(image: Blob): Promise<boolean> {
+    let bytes: Uint8Array;
+    try {
+        bytes = new Uint8Array(await image.arrayBuffer());
+    } catch (error) {
+        // Only this says that the data is gone; other read errors can pass.
+        return error instanceof DOMException && error.name === 'NotFoundError';
+    }
+    if (!bytes.length || isTruncatedImageData(bytes)) return true;
+    if (CHECKED_TYPES[image.type] && !hasKnownSignature(bytes)) return true;
+    // Inflating can run out of memory too, so only a wrong checksum counts.
+    return (await findPngDamage(bytes).catch(() => null)) === 'checksum';
 }
