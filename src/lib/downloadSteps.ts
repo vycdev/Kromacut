@@ -41,7 +41,7 @@ export function downloadSteps(
     return {
         kind: 'swaps',
         startColor: start?.swatch.hex ?? null,
-        ...(start?.filamentId ? { startFilamentId: start.filamentId } : {}),
+        ...(start?.filamentId === undefined ? {} : { startFilamentId: start.filamentId }),
         swapLayers: unique(plan.flatMap((entry) => (entry.type === 'swap' ? [entry.layer] : []))),
     };
 }

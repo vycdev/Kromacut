@@ -14,7 +14,7 @@ import type {
 import { baseLayerInstructionKey } from './baseLayer.ts';
 import { filamentDisplayName, filamentNameForColor } from './filamentNames.ts';
 import type { MessageTranslator } from './messageCode.ts';
-import { expandShortHex } from './colorUtils.ts';
+import { expandShortHex, normalizeHexColor } from './colorUtils.ts';
 import { trimDecimals } from './numberFormat.ts';
 import type { MultiHeadScheduleEvent } from './multiHeadSchedule.ts';
 import { printableFirstLayerHeight, printLayerStartingAt } from './colorSliceHeight.ts';
@@ -107,7 +107,8 @@ export function buildSwapPlan({
         const plan: SwapEntry[] = [];
         effectiveLayers.forEach((layer, idx) => {
             const sw: Swatch = { hex: expandShortHex(layer.filamentColor), a: 255 };
-            const filament = layer.filamentId ? { filamentId: layer.filamentId } : {};
+            const { filamentId } = layer;
+            const filament = filamentId === undefined ? {} : { filamentId };
             if (idx === 0) {
                 plan.push({ type: 'start', swatch: sw, ...filament });
             } else {
@@ -351,7 +352,8 @@ export function buildPrintInstructionsText(
             const shared = swapPlan.some(
                 (other) =>
                     other.filamentId !== entry.filamentId &&
-                    other.swatch.hex.toLowerCase() === hex.toLowerCase()
+                    normalizeHexColor(other.swatch.hex, other.swatch.hex) ===
+                        normalizeHexColor(hex, hex)
             );
             return shared ? `${hex} (${swapFilamentName(entry, filaments)})` : hex;
         };

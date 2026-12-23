@@ -8,6 +8,7 @@ import { constants } from 'node:fs';
 import {
     access,
     chmod,
+    lstat,
     mkdir,
     readFile,
     realpath,
@@ -113,21 +114,35 @@ export function createContext(options: {
  */
 async function replaceFile(path: string, bytes: Uint8Array | string): Promise<void> {
     const existing = await stat(path).catch(() => null);
-    // Devices and pipes, such as /dev/stdout, have nothing to replace.
-    if (existing && !existing.isFile()) return writeFile(path, bytes);
+    // Devices and pipes have nothing to replace, nor does /dev/stdout redirected to a file. A
+    // link without a target creates that target.
+    const inPlace = existing
+        ? !existing.isFile() || /^\/(dev|proc)\//.test(path)
+        : await lstat(path).then(
+              () => true,
+              () => false
+          );
+    if (inPlace) return writeFile(path, bytes);
     // Follow a link, and refuse a read-only file as writing into it would.
     const target = existing ? await realpath(path) : path;
     if (existing) await access(target, constants.W_OK);
     const temporary = join(dirname(target), `.${process.pid}-${randomUUID()}.kromacut-tmp`);
     try {
-        await writeFile(temporary, bytes, { flag: 'wx' });
+        await writeFile(temporary, bytes, {
+            flag: 'wx',
+            mode: existing ? existing.mode & 0o777 : 0o666,
+        });
+        // The umask can take permissions away from a new file.
         if (existing) await chmod(temporary, existing.mode);
         await rename(temporary, target);
     } catch (error) {
         await rm(temporary, { force: true });
-        // A folder that takes no new files can still hold a writable one.
-        const code = (error as NodeJS.ErrnoException).code;
-        if (existing && (code === 'EACCES' || code === 'EPERM')) return writeFile(target, bytes);
+        // A folder that takes no new files can still hold a writable one, and a mounted file can
+        // be written but not replaced.
+        const code = (error as NodeJS.ErrnoException).code ?? '';
+        if (existing && ['EACCES', 'EPERM', 'EBUSY'].includes(code)) {
+            return writeFile(target, bytes);
+        }
         throw error;
     }
 }

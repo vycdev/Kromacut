@@ -1308,6 +1308,20 @@ describe('cli: writing files', () => {
         assert.deepEqual(readdirSync(folder), ['print.3mf']);
     });
 
+    test('/dev/stdout can be redirected to a file', posix, () => {
+        const folder = mkdtempSync(join(dir, 'stdout-'));
+        const run = spawnSync(
+            'sh',
+            ['-c', 'exec "$@" > "$0"', join(folder, 'print.txt'), process.execPath]
+                .concat(['--no-warnings', '--experimental-strip-types'])
+                .concat([join(repoRoot, 'cli/run.ts'), 'export', join(dir, 'stripes.png'), '-q'])
+                .concat(['-o', join(folder, 'print.stl'), '--instructions', '/dev/stdout']),
+            { encoding: 'utf8' }
+        );
+        assert.equal(run.status, 0, run.stderr);
+        assert.match(readFileSync(join(folder, 'print.txt'), 'utf8'), /Color swap plan/);
+    });
+
     test(
         'replacing a file keeps its link and permissions, and a read-only file',
         posix,
@@ -1321,6 +1335,14 @@ describe('cli: writing files', () => {
             assert.ok(lstatSync(join(folder, 'link.stl')).isSymbolicLink());
             assert.equal(lstatSync(join(folder, 'real.stl')).mode & 0o777, 0o640);
             assert.ok(readFileSync(join(folder, 'real.stl')).length > 84);
+
+            symlinkSync('new.stl', join(folder, 'ahead.stl'));
+            assert.equal(
+                (await cli('export', 'stripes.png', '-o', join(folder, 'ahead.stl'))).code,
+                0
+            );
+            assert.ok(lstatSync(join(folder, 'ahead.stl')).isSymbolicLink());
+            assert.ok(readFileSync(join(folder, 'new.stl')).length > 84);
 
             // Root may write anywhere.
             if (process.getuid?.() === 0) return;
