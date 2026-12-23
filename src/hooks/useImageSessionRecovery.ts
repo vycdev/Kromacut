@@ -360,7 +360,8 @@ export function useImageSessionRecovery({
         // An image that is not stored yet takes the project along when it is.
         const current = saver.stored.get(imageSrc);
         if (current) {
-            updateStoredProject(current.id, captured).catch((error: unknown) =>
+            const known = new Set([...saver.stored.values()].map(({ id }) => id));
+            updateStoredProject(current.id, known, captured).catch((error: unknown) =>
                 console.warn('The project could not be kept for recovery', error)
             );
         }

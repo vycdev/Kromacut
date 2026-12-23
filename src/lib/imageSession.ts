@@ -441,11 +441,12 @@ export async function writeImageSession(
 }
 
 /**
- * Changes only the project of the stored session, and only while its image is `current`: the
- * session of another tab must stay.
+ * Changes only the project of the stored session, and only while its image is `current` and all its
+ * steps are `known`: the session of another tab must stay.
  */
 export async function updateStoredProject(
     current: string,
+    known: ReadonlySet<string>,
     project: RecoveredProject
 ): Promise<void> {
     const db = await openKromacutDb();
@@ -456,7 +457,12 @@ export async function updateStoredProject(
     const request = store.get(SESSION_KEY);
     request.onsuccess = () => {
         const record = parseImageSessionRecord(request.result);
-        if (record?.current === current) {
+        if (
+            record?.current === current &&
+            [...record.past, ...record.future].every(
+                (id) => id === STARTER_IMAGE_ID || known.has(id)
+            )
+        ) {
             store.put({ ...request.result, project }, SESSION_KEY);
         }
     };

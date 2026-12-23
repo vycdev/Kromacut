@@ -11,6 +11,8 @@ import {
     nudgeAdjustment,
     openAutoPaintTab,
     openProjectArchive,
+    redoButton,
+    renameProject,
     resizeToHalf,
     undoButton,
 } from './helpers/workspace';
@@ -332,8 +334,16 @@ test('@smoke changed settings in one tab leave the newer work of another alone',
     await expect(unsavedDot(other)).toBeVisible();
     await other.waitForTimeout(1000);
     expect((await storedImageSession(page))?.record?.current).toBe(newer);
+
+    // Also with the image both tabs share as the current one again, and the edit in Redo.
+    await undoButton(page).click();
+    await expect.poll(async () => (await storedImageSession(page))?.record?.future.length).toBe(1);
+    await renameProject(other, 'Other');
+    await other.waitForTimeout(500);
     await page.reload();
-    await expect(canvasSize(page, '12 × 8 px')).toBeVisible();
+    await expect(redoButton(page)).toBeEnabled();
+    await expect(page.getByTestId('project-menu')).toContainText('Untitled');
+    await expect(unsavedDot(page)).toBeVisible();
 });
 
 test('@smoke Undo after Remove image keeps its recovery copy with another tab open', async ({
