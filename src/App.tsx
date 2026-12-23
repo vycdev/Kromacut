@@ -696,6 +696,7 @@ function App(): React.ReactElement | null {
     const builtModelState = builtThreeDState ?? threeDState;
     const builtModelAutoPaint = builtModelState.paintMode === 'autopaint';
     const builtModelValid = !builtModelAutoPaint || builtModelState.autoPaintResult !== undefined;
+    const finishedModel = modelReady && builtModelValid && !threeDBuildBusy;
     // The same mapping the command line uses (src/lib/headlessBuild.ts), so the preview, the
     // exports and `kromacut export` cannot drift apart.
     const builtModelSettings = useMemo(
@@ -1636,8 +1637,8 @@ function App(): React.ReactElement | null {
                         <ActionSearch
                             has={{
                                 image: !!imageSrc,
-                                model: modelReady && builtModelValid && !threeDBuildBusy,
-                                autoPaintModel: builtThreeDState !== null && builtModelAutoPaint,
+                                model: finishedModel,
+                                autoPaintModel: finishedModel && builtModelAutoPaint,
                                 // Known only once the 3D controls are there.
                                 results: mode === '2d' || autoPaintPaneStatus.available,
                                 edit: originalImage !== null || !isAllDefault(adjustments),
@@ -1975,9 +1976,7 @@ function App(): React.ReactElement | null {
                                                     ? undefined
                                                     : () => inputRef.current?.click()
                                             }
-                                            modelReady={
-                                                modelReady && builtModelValid && !threeDBuildBusy
-                                            }
+                                            modelReady={finishedModel}
                                             onDownload3mf={onExport3MF}
                                             exporting={exportingSTL}
                                             instructionsRequest={instructionsRequest}

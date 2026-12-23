@@ -377,6 +377,7 @@ export default function PrintInstructions({
                                                     ) : (
                                                         <TickBox
                                                             checked={done.has(idx)}
+                                                            disabled={!builtModelShown}
                                                             onChange={() => toggleTick(idx)}
                                                             next={idx === nextSwap}
                                                         />
@@ -443,10 +444,12 @@ const SWAP_ROW =
 /** Ticks one swap off while printing. `next` marks the swap to do next. */
 function TickBox({
     checked,
+    disabled,
     onChange,
     next,
 }: {
     checked: boolean;
+    disabled: boolean;
     onChange: () => void;
     next: boolean;
 }) {
@@ -455,6 +458,7 @@ function TickBox({
             <input
                 type="checkbox"
                 checked={checked}
+                disabled={disabled}
                 onChange={onChange}
                 aria-current={next ? 'step' : undefined}
                 className="peer size-full cursor-pointer appearance-none rounded border-[1.5px] border-muted-foreground/40 bg-background transition-colors checked:border-primary checked:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"

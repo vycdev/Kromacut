@@ -61,6 +61,11 @@ test('@smoke the action search runs tools and opens views, cards, settings and g
     await run(page, 'quick views front', 'Quick views: Front');
     await expect(results).toHaveAttribute('aria-selected', 'false');
     await expect(page.getByTestId('3d-view-front')).toHaveAttribute('aria-pressed', 'true');
+    await run(page, 'results', 'Results');
+    await run(page, 'full screen', 'Full screen');
+    const exit = page.getByRole('button', { name: 'Exit full screen', exact: true });
+    await exit.click();
+    await expect(exit).toHaveCount(0);
 
     // Clear of the build button, which stays at the top of the sidebar.
     await run(page, 'print profile', 'Print profile');

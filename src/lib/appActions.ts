@@ -195,6 +195,7 @@ export const APP_ACTIONS: readonly AppAction[] = [
         label: 'printing:threeDView.fullScreen',
         group: 'view',
         needs: 'image',
+        via: [VIEW_MODEL],
         target: `${byId('full-screen-canvas')}, ${byId('full-screen-3d-view')}`,
     },
     {
