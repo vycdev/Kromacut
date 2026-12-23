@@ -29,7 +29,9 @@ import {
     setImageSnapshotsInUse,
     STARTER_IMAGE_ID,
     SupersededImageSaveError,
+    hasStoredImageSession,
     storeImageEntry,
+    updateStoredProject,
     writeClosingImageSession,
     writeImageSession,
     type ImageHistorySnapshot,
@@ -141,7 +143,7 @@ export function useImageSessionRecovery({
             past: readonly string[];
             future: readonly string[];
         } | null,
-        /** The project last stored or brought back, as JSON. */
+        /** The project last seen, as JSON. */
         project: null as string | null,
     });
     const channelRef = useRef<BroadcastChannel | null>(null);
@@ -215,18 +217,17 @@ export function useImageSessionRecovery({
             if (!stillCurrent()) throw new SupersededImageSaveError();
             const idOf = (src: string) =>
                 src === starterSrc ? STARTER_IMAGE_ID : kept.get(src)!.id;
-            const captured = project.current?.capture();
+            const captured = () => project.current?.capture();
             const snapshot = {
                 current: idOf(keptPlan.current),
                 past: keptPlan.past.map(idOf),
                 future: keptPlan.future.map(idOf),
             };
             if (closing) {
-                await writeClosingImageSession(snapshot, unstored, captured);
+                await writeClosingImageSession(snapshot, unstored, captured());
                 return;
             }
             await writeImageSession(snapshot, stillCurrent, captured);
-            saver.project = JSON.stringify(captured);
             // The write deleted every snapshot it did not list.
             saver.stored = kept;
         },
@@ -310,6 +311,8 @@ export function useImageSessionRecovery({
     const scheduleSave = useCallback(() => {
         const saver = saverRef.current;
         if (!saver.ready) return;
+        // Known before the page can close, so a closing page has nothing to wait for.
+        void imageSessionStoresBytes();
         if (saver.timer !== null) window.clearTimeout(saver.timer);
         const restored = saver.restoredState;
         const latest = latestRef.current;
@@ -334,8 +337,6 @@ export function useImageSessionRecovery({
             return;
         }
         saver.timer = window.setTimeout(() => void save(), SAVE_DELAY_MS);
-        // Known before the page can close, so a closing page has nothing to wait for.
-        void imageSessionStoresBytes();
     }, [save, starterSrc]);
 
     /** Call when what `project` captures may have changed. */
@@ -343,13 +344,21 @@ export function useImageSessionRecovery({
         const saver = saverRef.current;
         const { imageSrc } = latestRef.current;
         if (!saver.ready || !imageSrc || imageSrc === starterSrc) return;
-        const captured = JSON.stringify(project.current?.capture());
+        const captured = project.current?.capture();
+        const json = JSON.stringify(captured);
         // Bringing the project back changes it too, which is nothing new to store.
-        if (saver.restoredState) saver.project ??= captured;
-        if (saver.project === captured) return;
+        if (saver.restoredState) saver.project ??= json;
+        if (!captured || saver.project === json) return;
+        saver.project = json;
         saver.restoredState = null;
-        if (saver.timer === null) saver.timer = window.setTimeout(() => void save(), SAVE_DELAY_MS);
-    }, [project, save, starterSrc]);
+        // An image that is not stored yet takes the project along when it is.
+        const current = saver.stored.get(imageSrc);
+        if (current) {
+            updateStoredProject(current.id, captured).catch((error: unknown) =>
+                console.warn('The project could not be kept for recovery', error)
+            );
+        }
+    }, [project, starterSrc]);
 
     // Another tab's Remove image or new project cleared the session they share. The work in this
     // tab must still survive a crash, unless this tab only brought back what the other one removed.
@@ -357,7 +366,9 @@ export function useImageSessionRecovery({
         if (typeof BroadcastChannel === 'undefined') return;
         const channel = new BroadcastChannel(CLEARED_CHANNEL);
         channelRef.current = channel;
-        channel.onmessage = () => {
+        channel.onmessage = async () => {
+            // A background tab can hear of it late, when a third one has stored its work.
+            if (await hasStoredImageSession().catch(() => true)) return;
             const saver = saverRef.current;
             const { imageSrc } = latestRef.current;
             if (!saver.ready || saver.restoredState || !imageSrc || imageSrc === starterSrc) return;

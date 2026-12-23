@@ -441,7 +441,11 @@ export function useProjectHistory({
             // Strokes that landed together leave steps whose area was not worked out yet.
             const currentArea = importantAreaAt([...latest.current.past, current]);
             let kept = latest.current.past.slice(-MAX_PROJECT_HISTORY);
-            /** A step whose image is damaged or gone is left out, never the whole project. */
+            let lost = 0;
+            /**
+             * A step whose image is damaged or gone is left out with the steps beyond it, never
+             * the whole project.
+             */
             const unreadable = (error: unknown) => {
                 console.warn('An undo step could not be saved', error);
                 return null;
@@ -462,6 +466,7 @@ export function useProjectHistory({
                         continue;
                     }
                     const base = await describe(kept[0], null).catch(unreadable);
+                    if (!base) lost++;
                     const fits =
                         base?.kind === 'image' &&
                         (await inspectProjectImage(base.image).then(
@@ -481,6 +486,7 @@ export function useProjectHistory({
                     }
                     if (steps.length === kept.length) return steps;
                     // Start again after the step that cannot be read.
+                    lost += steps.length;
                     kept = kept.slice(steps.length);
                 }
                 return [];
@@ -490,8 +496,10 @@ export function useProjectHistory({
             if (kept.length) {
                 const step = await describe(current, kept[kept.length - 1]).catch(unreadable);
                 // The current image is on screen, so it is the step before it that is damaged.
-                if (!step) kept = pastSteps = [];
-                else if (step.kind !== 'image') currentStep = step;
+                if (!step) {
+                    lost += kept.length;
+                    kept = pastSteps = [];
+                } else if (step.kind !== 'image') currentStep = step;
             }
             const redoOrder = [...redoSteps].reverse().slice(0, MAX_PROJECT_HISTORY);
             let futureSteps: ProjectStep[] = [];
@@ -500,9 +508,13 @@ export function useProjectHistory({
                     src,
                     index === 0 ? current : redoOrder[index - 1]
                 ).catch(unreadable);
-                if (!step) break;
+                if (!step) {
+                    lost += redoOrder.length - index;
+                    break;
+                }
                 futureSteps.push(step);
             }
+            if (lost) setNotice({ kind: 'unreadable', count: lost });
             const history = (): ProjectHistory => ({
                 appVersion,
                 past: pastSteps,

@@ -384,7 +384,8 @@ const sessionRecord = (
 export async function writeImageSession(
     snapshot: ImageHistorySnapshot,
     stillCurrent: () => boolean = () => true,
-    project?: RecoveredProject
+    /** Read as the record is written, so it is never older than `updateStoredProject` calls. */
+    project: () => RecoveredProject | undefined = () => undefined
 ): Promise<void> {
     const db = await openKromacutDb();
     if (!db) throw new Error('IndexedDB is unavailable');
@@ -419,7 +420,7 @@ export async function writeImageSession(
         }
         transaction
             .objectStore(IMAGE_SESSION_STORE)
-            .put(sessionRecord(snapshot, project), SESSION_KEY);
+            .put(sessionRecord(snapshot, project()), SESSION_KEY);
     };
     try {
         await done;
@@ -427,6 +428,37 @@ export async function writeImageSession(
         if (superseded) throw new SupersededImageSaveError();
         throw missing ? new MissingImageSnapshotError() : error;
     }
+}
+
+/**
+ * Changes only the project of the stored session, and only while its image is `current`: the
+ * session of another tab must stay.
+ */
+export async function updateStoredProject(
+    current: string,
+    project: RecoveredProject
+): Promise<void> {
+    const db = await openKromacutDb();
+    if (!db) return;
+    const transaction = db.transaction(IMAGE_SESSION_STORE, 'readwrite');
+    const done = transactionDone(transaction);
+    const store = transaction.objectStore(IMAGE_SESSION_STORE);
+    const request = store.get(SESSION_KEY);
+    request.onsuccess = () => {
+        const record = parseImageSessionRecord(request.result);
+        if (record?.current === current) {
+            store.put({ ...request.result, project }, SESSION_KEY);
+        }
+    };
+    await done;
+}
+
+/** Whether a session is stored, from this tab or another one. */
+export async function hasStoredImageSession(): Promise<boolean> {
+    const db = await openKromacutDb();
+    if (!db) return false;
+    const store = db.transaction(IMAGE_SESSION_STORE).objectStore(IMAGE_SESSION_STORE);
+    return (await requestResult(store.count(SESSION_KEY))) > 0;
 }
 
 /**

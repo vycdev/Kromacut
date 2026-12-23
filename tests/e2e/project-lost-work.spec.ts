@@ -148,7 +148,7 @@ test('@smoke an opened project comes back after a reload with its name and setti
     expect(defaults?.pixelSize ?? 0.1).toBe(0.1);
 });
 
-test('@smoke an edit survives closing the page right after it', async ({ page }) => {
+test('@smoke an edit survives a reload right after it', async ({ page }) => {
     await page.goto('/app');
     await loadImage(page, 24, 16);
     await recoveryCopy(page, 0);
@@ -175,6 +175,7 @@ test('@smoke a damaged undo step does not stop a project from being saved', asyn
     await chooseProjectAction(page, 'Save project');
     const saved = await decodeProject(new Blob([await readFile((await (await download).path())!)]));
     expect(saved.history?.past ?? []).toEqual([]);
+    await expect(page.getByTestId('history-notice')).toContainText('were left out of the project');
     const header = new DataView(await saved.image.arrayBuffer());
     expect([header.getUint32(16), header.getUint32(20)]).toEqual([6, 4]);
 });
@@ -200,14 +201,23 @@ test('@smoke moved adjustments are unsaved until they are saved or put back', as
     await expect(unsavedDot(page)).toHaveCount(0);
 });
 
-test('@smoke an edit made while a save waits for folder access is saved whole', async ({
-    page,
-}) => {
+/** Opens the app and chooses a projects folder. */
+async function openWithFolder(page: Page) {
     await fakeFolderPicker(page);
     await initAppStorage(page, {
         onceKey: 'project-lost-work-test',
         storage: { 'kromacut.language.v1': 'en' },
     });
+    await page.goto('/app');
+    await page.getByRole('button', { name: 'Open settings' }).click();
+    await page.getByTestId('settings-project-folder-choose').click();
+    await expect(page.getByTestId('settings-project-folder-current')).toHaveText('My projects');
+    await page.getByRole('button', { name: 'Close settings' }).click();
+}
+
+test('@smoke an edit made while a save waits for folder access is saved whole', async ({
+    page,
+}) => {
     // The browser asks for access again, and the answer waits for `allowFolder`.
     await page.addInitScript(() => {
         const state = window as unknown as {
@@ -224,11 +234,7 @@ test('@smoke an edit made while a save waits for folder access is saved whole', 
             },
         });
     });
-    await page.goto('/app');
-    await page.getByRole('button', { name: 'Open settings' }).click();
-    await page.getByTestId('settings-project-folder-choose').click();
-    await expect(page.getByTestId('settings-project-folder-current')).toHaveText('My projects');
-    await page.getByRole('button', { name: 'Close settings' }).click();
+    await openWithFolder(page);
     await loadImage(page, 24, 16);
     await page.evaluate(() => {
         Object.assign(window, {
@@ -255,11 +261,6 @@ test('@smoke an edit made while a save waits for folder access is saved whole', 
 });
 
 test('@smoke an image too large for a project fails before a file is picked', async ({ page }) => {
-    await fakeFolderPicker(page);
-    await initAppStorage(page, {
-        onceKey: 'project-lost-work-test',
-        storage: { 'kromacut.language.v1': 'en' },
-    });
     // Picking an existing file empties it, so the dialog must not open for a save that will fail.
     await page.addInitScript(() => {
         Object.assign(window, {
@@ -270,11 +271,7 @@ test('@smoke an image too large for a project fails before a file is picked', as
             },
         });
     });
-    await page.goto('/app');
-    await page.getByRole('button', { name: 'Open settings' }).click();
-    await page.getByTestId('settings-project-folder-choose').click();
-    await expect(page.getByTestId('settings-project-folder-current')).toHaveText('My projects');
-    await page.getByRole('button', { name: 'Close settings' }).click();
+    await openWithFolder(page);
     await loadImage(page, 5000, 3500);
     await page.getByTestId('project-menu').click();
     await page.getByTestId('project-save-as').click();
@@ -316,4 +313,25 @@ test('@smoke clearing the workspace in one tab keeps the recovery copy of anothe
     await cleared();
     await page.waitForTimeout(1000);
     expect((await storedImageSession(page))?.record).toBeNull();
+});
+
+test('@smoke changed settings in one tab leave the newer work of another alone', async ({
+    page,
+    context,
+}) => {
+    await page.goto('/app');
+    await loadImage(page, 24, 16);
+    await recoveryCopy(page, 0);
+    const other = await context.newPage();
+    await other.goto('/app');
+    await expect(canvasSize(other, '24 × 16 px')).toBeVisible();
+    await resizeToHalf(page);
+    await recoveryCopy(page, 1);
+    const newer = (await storedImageSession(page))!.record!.current;
+    await nudgeAdjustment(other);
+    await expect(unsavedDot(other)).toBeVisible();
+    await other.waitForTimeout(1000);
+    expect((await storedImageSession(page))?.record?.current).toBe(newer);
+    await page.reload();
+    await expect(canvasSize(page, '12 × 8 px')).toBeVisible();
 });

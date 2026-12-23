@@ -164,7 +164,11 @@ export function useProjectWorkspace(options: Options) {
         };
     };
 
-    const encode = async (): Promise<EncodedProject> => {
+    /** The project as it is now, or null when another one replaced it. */
+    const encode = async (replaced: () => boolean): Promise<EncodedProject | null> => {
+        // A project may have started to open while the save waited for the user.
+        while (inFlight.current) await delay(16);
+        if (replaced()) return null;
         // Hold the workspace while the history is read: an edit or Undo meanwhile could
         // release images the save still needs.
         inFlight.current = true;
@@ -182,6 +186,7 @@ export function useProjectWorkspace(options: Options) {
                     }
                 }
                 await delay(16);
+                if (replaced()) return null;
             }
             throw new Error('image');
         } finally {
@@ -196,8 +201,9 @@ export function useProjectWorkspace(options: Options) {
     ): Promise<FinishedSave | null> => {
         // The browser may ask for access again, which it allows only right after the click.
         await into.ensureAccess();
-        if (replaced()) return null;
-        const { blob, name, startedWith } = await encode();
+        const encoded = await encode(replaced);
+        if (!encoded) return null;
+        const { blob, name, startedWith } = encoded;
         const own = ownFile.current?.folder === into ? ownFile.current.file : null;
         const write = async (target: ShelfFile | null): Promise<ShelfFile | null> => {
             try {
@@ -234,8 +240,10 @@ export function useProjectWorkspace(options: Options) {
         const picked = folder
             ? await pickProjectFile(fileName, translate('messages:files.project'))
             : undefined;
-        if (picked === null || replaced()) return null;
-        const { blob, name: savedName, startedWith } = await encode();
+        if (picked === null) return null;
+        const encoded = await encode(replaced);
+        if (!encoded) return null;
+        const { blob, name: savedName, startedWith } = encoded;
         const copy = ownFile.current?.folder === browserProjects ? ownFile.current.file : null;
         if (picked) await picked.write(blob);
         else if (

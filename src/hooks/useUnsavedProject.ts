@@ -88,7 +88,6 @@ export function useUnsavedProject(
         const marker = clean.current;
         if (now.imageSrc && !sameAdjustments(cleanAdjustments.current, now.adjustments))
             return true;
-        const keptChanged = now.keeping || !sameItems(cleanKept.current, now.kept);
         if (!marker) return now.past > 0 || now.future > 0;
         const sameSteps =
             marker.past === now.past &&
@@ -96,6 +95,7 @@ export function useUnsavedProject(
             marker.edits === editCount();
         // Remove image keeps the undo steps, so they are still unsaved changes; removing the
         // saved image itself loses nothing, nor does an empty workspace.
+        const keptChanged = now.keeping || !sameItems(cleanKept.current, now.kept);
         if (!now.imageSrc) return (!sameSteps || keptChanged) && (now.past > 0 || now.future > 0);
         return marker.imageSrc !== now.imageSrc || !sameSteps;
     }, [editCount]);
