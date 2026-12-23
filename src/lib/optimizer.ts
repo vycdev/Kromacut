@@ -1509,7 +1509,12 @@ export function optimizeFilamentOrder(
         }
     }
 
-    const search = (scoreSequence: SequenceScorer, opts: OptimizerOptions) => {
+    /** `knownBase` is the best order without repeats, when an exhaustive search already told it. */
+    const search = (
+        scoreSequence: SequenceScorer,
+        opts: OptimizerOptions,
+        knownBase?: OptimizerResult
+    ) => {
         let result: OptimizerResult;
         let repeatTiersEvaluated = 1;
 
@@ -1537,13 +1542,16 @@ export function optimizeFilamentOrder(
                         ? withProgressSpan(opts, progressStart, progressEnd).onProgress
                         : undefined,
                 };
-                const candidate = runResolvedOptimizer(
-                    resolved,
-                    filaments,
-                    scoreSequence,
-                    tierOptions,
-                    exactBase
-                );
+                const candidate =
+                    repeatLimit === 0 && knownBase
+                        ? { ...knownBase }
+                        : runResolvedOptimizer(
+                              resolved,
+                              filaments,
+                              scoreSequence,
+                              tierOptions,
+                              exactBase
+                          );
                 totalIterations += candidate.iterations;
                 candidate.separation = sequenceSeparationReport(candidate.order, scoringContext);
                 candidate.extraRepeatCount = countExtraFilamentOccurrences(candidate.order);
@@ -1568,9 +1576,9 @@ export function optimizeFilamentOrder(
                     break;
                 }
             }
-            result = retained!;
+            result = { ...retained!, iterations: totalIterations };
         } else {
-            result = runResolvedOptimizer(resolved, filaments, scoreSequence, opts);
+            result = knownBase ?? runResolvedOptimizer(resolved, filaments, scoreSequence, opts);
             if (scoringContext.preserveSeparation) {
                 result.separation = sequenceSeparationReport(result.order, scoringContext);
             }
@@ -1600,23 +1608,26 @@ export function optimizeFilamentOrder(
     // When no order keeps a color, one that doesn't fit under the height limit can win on having
     // fewer filaments, and nothing prints. Search again for one that fits, if any can.
     const fits = (order: Filament[]) => scoreSequence.evaluate(order).printableLayerCount > 0;
-    const foundation =
-        scoringContext.preserveSeparation && !fits(result.order)
-            ? filaments.find((filament) => fits([filament]))
-            : undefined;
-    if (foundation && exactBaseSearch && requestedRepeats === 0) {
-        // Every order was compared, so none keeps a color. One that fits tells the user so.
-        result = minimizeBySingleRemoval({ ...result, order: [foundation] }, scoreSequence).result;
-    } else if (foundation) {
-        const first = result;
-        // The first search already reported its progress up to the end.
-        ({ result, repeatTiersEvaluated } = search(rankFittingFirst(scoreSequence), {
-            ...opts,
-            onProgress: undefined,
-        }));
-        result.iterations += first.iterations;
-        result.minimizationEvaluations =
-            (first.minimizationEvaluations ?? 0) + (result.minimizationEvaluations ?? 0);
+    if (scoringContext.preserveSeparation && !fits(result.order)) {
+        const [foundation] = filaments
+            .filter((filament) => fits([filament]))
+            .sort((left, right) => scoreSequence.compare([left], [right]));
+        if (foundation) {
+            const first = result;
+            const order = [foundation];
+            ({ result, repeatTiersEvaluated } = search(
+                rankFittingFirst(scoreSequence),
+                // The first search already reported its progress up to the end.
+                { ...opts, onProgress: undefined },
+                // No order without repeats keeps a color, so the shortest that fits is the best.
+                exactBaseSearch
+                    ? { order, score: scoreSequence(order), iterations: 0, converged: true }
+                    : undefined
+            ));
+            result.iterations += first.iterations;
+            result.minimizationEvaluations =
+                (first.minimizationEvaluations ?? 0) + (result.minimizationEvaluations ?? 0);
+        }
     }
 
     const actualExtraRepeats = countExtraFilamentOccurrences(result.order);
