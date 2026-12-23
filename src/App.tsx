@@ -500,8 +500,16 @@ function App(): React.ReactElement | null {
     const [hasMountedThreeDControls, setHasMountedThreeDControls] = useState(false);
     const [, startThreeDControlsTransition] = useTransition();
     const cancelThreeDMountRef = useRef<CancelDeferredWork | null>(null);
+    // Set below, once the image actions exist.
+    const waitingEditRead = useRef<() => Promise<void> | null>(() => null);
+    const modeRequest = useRef(0);
     const handleModeChange = useCallback(
-        (nextMode: '2d' | '3d') => {
+        async (nextMode: '2d' | '3d') => {
+            const request = ++modeRequest.current;
+            // Leaving 2D unmounts the preview, so an edit waiting for a brush stroke reads it first.
+            const waiting = nextMode === '3d' && waitingEditRead.current();
+            if (waiting) await waiting;
+            if (request !== modeRequest.current) return;
             setMode(nextMode);
             setModelFullScreen(false);
             setCanvasFullScreen(false);
@@ -935,6 +943,7 @@ function App(): React.ReactElement | null {
         },
     });
     const [resizing, setResizing] = useState(false);
+    waitingEditRead.current = imageActions.waitingEditRead;
     const resizeImage: typeof imageActions.resizeCurrentImage = async (target, method) => {
         setResizing(true);
         try {
@@ -1221,14 +1230,6 @@ function App(): React.ReactElement | null {
         if (!offset || !target) return;
         await settleTouchUps();
         settledRef.current?.jumpTo(target);
-    };
-    const modeRequest = useRef(0);
-    /** Switches the view once an edit waiting for a brush stroke has read the image. */
-    const changeMode = async (next: '2d' | '3d') => {
-        const request = ++modeRequest.current;
-        const waiting = next === '3d' && imageActions.waitingEditRead();
-        if (waiting) await waiting;
-        if (request === modeRequest.current) handleModeChange(next);
     };
     /** Saves the project with every brush stroke made so far. */
     const saveProject = async (options?: { elsewhere?: boolean }) =>
@@ -1599,7 +1600,7 @@ function App(): React.ReactElement | null {
 
     // In 3D with Results, the actions join the view switch in a header row that wraps,
     // instead of floating over it.
-    const modeTabs = <ModeTabs mode={mode} onChange={(next) => void changeMode(next)} />;
+    const modeTabs = <ModeTabs mode={mode} onChange={handleModeChange} />;
     const projectMenu = (
         <ProjectMenu
             ref={projectMenuRef}
@@ -1804,7 +1805,7 @@ function App(): React.ReactElement | null {
                             onShowWorkspace={(next = mode) => {
                                 backToApp();
                                 // The same mode keeps its full screen.
-                                if (next !== mode) void changeMode(next);
+                                if (next !== mode) handleModeChange(next);
                             }}
                         />
                     }

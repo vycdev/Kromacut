@@ -92,6 +92,7 @@ All notable changes to Kromacut are documented in this file.
 - **Dedither applies adjustments once.** With sliders or a style still active, Dedither baked them into the image and left them on, so they showed twice. It now resets them, as **Apply** does.
 - **No lost brush strokes.** A stroke drawn just before **Reduce colors** or **Dedither** was dropped while it was still being saved, which takes longer on large images. It is now kept, with its own Undo step.
 - **Image edits say when they fail.** Reduce colors, Dedither, Resize image, Clean edges and Merge small colors could stop without a word when the browser could not save the result, and Image colors could then list colors the image doesn't have. Reduce colors also kept a copy of the image in memory after every Apply.
+- **Merge narrow regions survives the switch to 3D.** Opening **3D model** while the merge was still running cancelled it with a failure message. It now finishes, as the other image edits do.
 - **Same plan after opening a project.** Projects saved filament colors in capitals, which could give a different Auto-paint plan after opening. They now keep each color as you wrote it.
 - On phones in Manual mode, the 3D toolbar no longer covers the model size. **On this page** in Results marks the section you see at the end of the report, and resizing the 3D pane keeps the whole model in view.
 - Colors at the end of the sidebar no longer move from under the pointer, and the keyboard can reorder colors in the 3D color list again.

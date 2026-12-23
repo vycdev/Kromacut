@@ -648,6 +648,8 @@ test('@smoke Ctrl+Z ignores an open select list and follows the physical Z key',
     await expect(redo).toBeEnabled();
 });
 
+const everyRow = Array.from({ length: 64 }, (_, row) => row);
+
 test('@smoke a keyboard adjustment commits before dedither takes the edit lock', async ({
     page,
 }) => {
@@ -661,7 +663,7 @@ test('@smoke a keyboard adjustment commits before dedither takes the edit lock',
     await expect(page.getByTestId('dedither-apply')).toBeEnabled();
     await failProcessingEncodes(page, false);
     // Processing read the adjusted image, and the preview shows the slider's value.
-    expect(await processingInputs(page)).toEqual([false]);
+    expect(await processingInputs(page)).toEqual([everyRow]);
     await expect.poll(() => previewPixels(page)).not.toBe(before);
 });
 
@@ -681,7 +683,7 @@ test('@smoke a drag commit still pending a frame lands before dedither takes the
     });
     await expect(page.getByTestId('dedither-apply')).toBeEnabled();
     await failProcessingEncodes(page, false);
-    expect(await processingInputs(page)).toEqual([false]);
+    expect(await processingInputs(page)).toEqual([everyRow]);
     await expect.poll(() => previewPixels(page)).not.toBe(before);
 });
 
@@ -701,8 +703,32 @@ test('@smoke a slider value React has not rendered yet still commits on blur', a
     });
     await expect(page.getByTestId('dedither-apply')).toBeEnabled();
     await failProcessingEncodes(page, false);
-    expect(await processingInputs(page)).toEqual([false]);
+    expect(await processingInputs(page)).toEqual([everyRow]);
     await expect.poll(() => previewPixels(page)).not.toBe(before);
+});
+
+test('@smoke an earlier resize cannot land while an edit waits for a stroke', async ({ page }) => {
+    await holdNextEncoding(page);
+    await resizeToHalf(page);
+    await waitForEncoding(page);
+    const releaseResize = await page.evaluateHandle(
+        () => (window as unknown as HeldEncoding).releaseEncoding!
+    );
+    await page.evaluate(() => delete (window as unknown as HeldEncoding).releaseEncoding);
+    await strokeStillSaving(page);
+    const releaseStroke = await page.evaluateHandle(
+        () => (window as unknown as HeldEncoding).releaseEncoding!
+    );
+    await page.getByTestId('quantize-apply').click();
+    await releaseResize.evaluate((release) => release());
+    await page.waitForTimeout(300);
+    await expect(currentSize(page)).toContainText('64 × 64');
+    await releaseStroke.evaluate((release) => release());
+    await expect(page.getByTestId('quantize-apply')).toBeEnabled();
+
+    const history = await savedHistory(page);
+    expect(history.past.map((step) => step.kind)).toEqual(['image', 'patch']);
+    expect(history.current).toMatchObject({ kind: 'op', op: { type: 'quantize' } });
 });
 
 test('@smoke a resize clicked while a stroke is still saving is saved as a resize step', async ({
