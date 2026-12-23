@@ -43,6 +43,7 @@ All notable changes to Kromacut are documented in this file.
 - **Recent colors.** Every color picker remembers the last eight colors you used.
 - **Homepage.** Drop or choose an image to open it in the app; it stays on your device. The artwork and its finished print share one frame with a divider, the download button picks the file for your computer, community photos open on the page, and a short strip lists what a print needs.
 - **Guides.** Help tips have a **Learn more** link to the matching section, headings copy a link to themselves, and **/** opens the search.
+- **WebAssembly check for the Windows app (#68).** An on-demand test runs Reduce colors, Dedither, Clean edges, Merge small colors and the 3MF download in the built Windows app with WebAssembly on and off. It checks that every WebAssembly step really ran and that the results are identical.
 
 ### Changed
 
