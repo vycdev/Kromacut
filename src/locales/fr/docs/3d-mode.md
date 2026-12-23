@@ -67,6 +67,8 @@ Cela fonctionne dans Bambu Studio, OrcaSlicer et Snapmaker Orca, si les prérég
 
 Choisir un profil règle aussi **Hauteur de couche**, **Première couche** et **Largeur de ligne** quand le profil les contient. Vous pouvez toujours les modifier ; **Enregistrer** garde le changement dans le profil. Le menu **⋯** modifie, duplique et supprime les profils, et les partage en fichiers `.kprint`. Un projet garde le profil avec lequel il a été enregistré.
 
+Un profil peut aussi contenir votre **Plateau**, lu dans le même fichier ou saisi à la main. L’aperçu 3D le dessine autour de l’impression et signale quand elle est trop grande, même tournée de 90°. Les téléchargements ne changent pas.
+
 ## Mode Manuel
 
 **Épaisseurs des couleurs** répertorie les **Couleurs de l’image** non transparentes. Chaque ligne comporte une poignée de déplacement, un échantillon, un curseur d’épaisseur et l’épaisseur en couches et en millimètres. Cette valeur est l’épaisseur de la séquence de couleur, pas la hauteur absolue de son sommet. Une séquence peut couvrir plusieurs couches du logiciel de découpe.

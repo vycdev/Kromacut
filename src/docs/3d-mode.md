@@ -67,6 +67,8 @@ This works in Bambu Studio, OrcaSlicer and Snapmaker Orca, when the presets are 
 
 Choosing a profile also sets **Layer height**, **First layer** and **Line width** where the profile has them. You can still edit them; **Save** keeps the change in the profile. The **⋯** menu edits, duplicates and deletes profiles, and shares them as `.kprint` files. A project keeps the profile it was saved with.
 
+A profile can also have your **Print bed**, read from the same file or typed in. The 3D preview draws it around the print and says when the print is too big for it, even turned by 90°. Downloads don't change.
+
 ## Manual mode
 
 **Color slice heights** lists nontransparent **Image colors**. Each row has a drag handle, color swatch, thickness slider, and the thickness in layers and millimetres. That value is the color run's thickness, not its absolute top height. One run can span several slicer layers.

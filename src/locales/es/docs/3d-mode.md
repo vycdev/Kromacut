@@ -67,6 +67,8 @@ Funciona en Bambu Studio, OrcaSlicer y Snapmaker Orca, si los perfiles están in
 
 Al elegir un perfil también se ajustan **Altura de capa**, **Primera capa** y **Ancho de línea** si el perfil los incluye. Puedes seguir editándolos; **Guardar** conserva el cambio en el perfil. El menú **⋯** edita, duplica y elimina perfiles, y los comparte como archivos `.kprint`. Un proyecto conserva el perfil con el que se guardó.
 
+Un perfil también puede incluir tu **Cama**, leída del mismo archivo o escrita a mano. La vista previa 3D la dibuja alrededor de la impresión y avisa cuando la impresión no cabe, ni siquiera girada 90°. Las descargas no cambian.
+
 ## Modo Manual
 
 **Grosores de color** enumera los **Colores de la imagen** no transparentes. Cada fila tiene un control de arrastre, muestra, deslizador de grosor y el grosor en capas y milímetros. El valor es el grosor de la secuencia de color, no su altura superior absoluta. Una secuencia puede abarcar varias capas del laminador.

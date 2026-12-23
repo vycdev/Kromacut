@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Fragment, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FileDown, Loader2, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -28,6 +28,7 @@ import {
     PRINT_PROFILE_NOZZLES,
     readPrintProfileSettings,
 } from '../lib/printProfile';
+import { BED_SIDE, type PrinterBed } from '../lib/printerBed';
 import { readSlicerProject } from '../lib/slicerProjectPresets';
 import { formatTrimmed } from '../lib/numberFormat';
 
@@ -134,6 +135,7 @@ export function PrintProfileDialog({
     const [name, setName] = useState(initial.name);
     const [settings, setSettings] = useState(initial.settings);
     const [numbers, setNumbers] = useState(() => numberTexts(initial.settings));
+    const [bed, setBed] = useState(() => bedTexts(initial.settings));
     const [checked, setChecked] = useState(false);
     const [reading, setReading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -144,15 +146,19 @@ export function PrintProfileDialog({
         setSettings((current) => ({ ...current, ...changes }));
     const formatNumber = (value: number) => formatTrimmed(value, 3, i18n.resolvedLanguage);
 
-    const numberError = (key: NumberField): string | undefined => {
-        const text = numbers[key].trim();
-        if (!text) return undefined;
-        const [min, max] = PRINT_PROFILE_BOUNDS[key];
+    const rangeError = (
+        text: string,
+        [min, max]: readonly [number, number]
+    ): string | undefined => {
+        if (!text.trim()) return undefined;
         const value = Number(text);
         if (!(value >= min)) return t('runtime.minimumValue', { minimum: formatNumber(min) });
         if (value > max) return t('runtime.maximumValue', { maximum: formatNumber(max) });
         return undefined;
     };
+    const numberError = (key: NumberField) => rangeError(numbers[key], PRINT_PROFILE_BOUNDS[key]);
+    const bedProblem = (side: keyof PrinterBed) => rangeError(bed[side], BED_SIDE);
+    const bedError = bedProblem('width') ?? bedProblem('depth');
 
     const readProject = async (file: File) => {
         setReading(true);
@@ -161,6 +167,7 @@ export function PrintProfileDialog({
             const project = await readSlicerProject(file);
             // A printer with different nozzles has no single size, so an earlier one goes.
             set({ nozzle: undefined, ...project.settings });
+            setBed(bedTexts(project.settings));
             setNumbers((current) => ({ ...current, ...presentNumbers(project.settings) }));
             setName((current) => current.trim() || project.name);
         } catch (failure) {
@@ -188,6 +195,11 @@ export function PrintProfileDialog({
             document.getElementById(`${id}-${invalid}`)?.focus();
             return;
         }
+        if (bedError) {
+            const side = bedProblem('width') ? 'width' : 'depth';
+            document.getElementById(`${id}-bed-${side}`)?.focus();
+            return;
+        }
         const typed = Object.fromEntries(
             NUMBER_FIELDS.map((key) => [
                 key,
@@ -196,7 +208,15 @@ export function PrintProfileDialog({
         );
         const saved = onSave({
             name: name.trim(),
-            settings: readPrintProfileSettings({ ...settings, ...typed }),
+            settings: readPrintProfileSettings({
+                ...settings,
+                ...typed,
+                // One side is enough for a square bed.
+                bed: {
+                    width: Number(bed.width.trim() || bed.depth),
+                    depth: Number(bed.depth.trim() || bed.width),
+                },
+            }),
         });
         if (saved) onClose();
         else setError(t('messages:printProfiles.saveFailed'));
@@ -285,6 +305,7 @@ export function PrintProfileDialog({
     const nozzles = [...new Set([...PRINT_PROFILE_NOZZLES, settings.nozzle ?? 0.4])].sort(
         (a, b) => a - b
     );
+    const clearBedLabel = t('printProfile.clear', { setting: t('printProfile.bed') });
     const nameMissing = checked && !name.trim();
 
     return (
@@ -409,6 +430,74 @@ export function PrintProfileDialog({
                                     ) : null}
                                 </div>
                             ))}
+                            <div>
+                                <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_2rem] items-center gap-x-2">
+                                    <span className="text-sm">{t('printProfile.bed')}</span>
+                                    <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                                        {(['width', 'depth'] as const).map((side) => {
+                                            const label =
+                                                side === 'width'
+                                                    ? t('printProfile.bedWidth')
+                                                    : t('printProfile.bedDepth');
+                                            const problem = bedProblem(side);
+                                            const other = bed[side === 'width' ? 'depth' : 'width'];
+                                            return (
+                                                <Fragment key={side}>
+                                                    {side === 'depth' && <span aria-hidden>×</span>}
+                                                    <NumberInput
+                                                        id={`${id}-bed-${side}`}
+                                                        data-testid={`print-profile-bed-${side}`}
+                                                        aria-label={label}
+                                                        title={label}
+                                                        value={bed[side]}
+                                                        min={BED_SIDE[0]}
+                                                        max={BED_SIDE[1]}
+                                                        step={1}
+                                                        placeholder={
+                                                            other && formatNumber(Number(other))
+                                                        }
+                                                        aria-invalid={problem ? true : undefined}
+                                                        aria-describedby={
+                                                            problem ? `${id}-bed-error` : undefined
+                                                        }
+                                                        className={cn(
+                                                            'min-w-0 flex-1 text-foreground',
+                                                            problem &&
+                                                                'border-red-500 focus-visible:ring-red-500'
+                                                        )}
+                                                        onChange={(event) =>
+                                                            setBed((current) => ({
+                                                                ...current,
+                                                                [side]: event.target.value,
+                                                            }))
+                                                        }
+                                                    />
+                                                </Fragment>
+                                            );
+                                        })}
+                                        <span aria-hidden>mm</span>
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        className={cn(
+                                            'h-8 w-8 bg-transparent text-muted-foreground',
+                                            !bed.width && !bed.depth && 'invisible'
+                                        )}
+                                        aria-label={clearBedLabel}
+                                        title={clearBedLabel}
+                                        onClick={() => setBed({ width: '', depth: '' })}
+                                    >
+                                        <RotateCcw aria-hidden />
+                                    </Button>
+                                </div>
+                                {bedError && (
+                                    <p id={`${id}-bed-error`} className="mt-1 text-xs text-red-500">
+                                        {bedError}
+                                    </p>
+                                )}
+                            </div>
                         </Section>
 
                         <Section title={t('printProfile.quality')}>
@@ -494,6 +583,10 @@ function presentNumbers(settings: PrintProfileSettings) {
             String(settings[key]),
         ])
     );
+}
+
+function bedTexts({ bed }: PrintProfileSettings): Record<keyof PrinterBed, string> {
+    return { width: bed ? String(bed.width) : '', depth: bed ? String(bed.depth) : '' };
 }
 
 function numberTexts(settings: PrintProfileSettings) {

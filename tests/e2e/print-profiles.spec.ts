@@ -17,6 +17,7 @@ const slicerSettings = {
     layer_height: '0.08',
     initial_layer_print_height: '0.24',
     seam_position: 'back',
+    printable_area: ['0.5x1', '270.5x1', '270.5x271', '0.5x271'],
 };
 
 async function slicerProject() {
@@ -119,6 +120,36 @@ test('@smoke a print profile read from a slicer project goes into the 3MF', asyn
         'sparse_infill_density',
         'sparse_infill_pattern',
     ]);
+});
+
+test('@smoke a print profile’s bed says when the print is too big for it', async ({ page }) => {
+    await openPrintSettings(page);
+    await page.getByTestId('print-profile-save').click();
+    const dialog = page.getByTestId('print-profile-dialog');
+    const width = dialog.getByTestId('print-profile-bed-width');
+    const depth = dialog.getByTestId('print-profile-bed-depth');
+    await dialog.getByTestId('print-profile-read-input').setInputFiles(await slicerProject());
+    await expect(width).toHaveValue('270');
+    await expect(depth).toHaveValue('270');
+    await dialog.getByTestId('print-profile-save-dialog').click();
+    await chooseManualPaint(page);
+    await build3DModel(page);
+    const tooBig = page.getByTestId('too-big-for-bed');
+    await expect(page.getByTestId('model-size')).toBeVisible();
+    await expect(tooBig).toHaveCount(0);
+
+    // A bed takes both sides from one, and changes the preview without a new build.
+    await page.getByTestId('print-profile-menu').click();
+    await page.getByTestId('print-profile-edit').click();
+    await dialog.getByRole('button', { name: 'Clear Print bed' }).click();
+    await width.fill('5');
+    await dialog.getByTestId('print-profile-save-dialog').click();
+    await expect(dialog.getByText('Minimum value is 50')).toBeVisible();
+    await expect(width).toBeFocused();
+    await width.fill('60');
+    await dialog.getByTestId('print-profile-save-dialog').click();
+    await expect(tooBig).toHaveText('Too big for the print bed (60 × 60 mm)');
+    await expect(page.getByTestId('model-size')).toBeVisible();
 });
 
 test('@smoke print profiles can be shared as files and deleted', async ({ page }) => {

@@ -294,6 +294,23 @@ test('a preset saved inside a project links the system preset below it', () => {
     );
 });
 
+test('a profile keeps the print bed for the preview and never writes it into a 3MF', async () => {
+    const printable_area = ['0x0', '250x0', '250x210', '0x210'];
+    const { settings } = slicerProjectPresets({ ...savedConfig, printable_area });
+    assert.deepEqual(settings, { ...linked, bed: { width: 250, depth: 210 } });
+    assert.deepEqual(readPrintProfileSettings(settings), settings);
+    assert.deepEqual(
+        readPrintProfileSettings({ ...linked, bed: { width: 250, depth: 5 } }),
+        readPrintProfileSettings(linked)
+    );
+    const [withBed, without] = await Promise.all(
+        [settings, linked].map((printProfile) =>
+            exported({ layerHeight: 0.12, firstLayerHeight: 0.2, printProfile })
+        )
+    );
+    assert.deepEqual(withBed, without);
+});
+
 test('a printer with different nozzles keeps them', () => {
     const nozzle_diameter = ['0.4', '0.6', '0.4', '0.6'];
     const { settings } = slicerProjectPresets({ ...savedConfig, nozzle_diameter });

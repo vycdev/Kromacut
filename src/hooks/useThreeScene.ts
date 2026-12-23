@@ -7,6 +7,7 @@ import {
     framePerspectiveCamera,
     keepCameraOutsideBounds,
     matchOrthographicToPerspective,
+    withWholeDepth,
     orthographicFromPerspective,
     PREVIEW_CAMERA_UP,
     refitCameraToAspect,
@@ -15,6 +16,7 @@ import {
 } from '../lib/cameraProjection.ts';
 import { CAMERA_GLIDE_MS, createCameraGlide, readCameraPose } from '../lib/cameraGlide.ts';
 import { createPrintBed, PRINT_BED_NAME } from '../lib/printBed.ts';
+import type { PrinterBed } from '../lib/printerBed.ts';
 import type { PictureOptions } from '../lib/pictureOptions.ts';
 import { createModelPicker, type ModelSpot, type PanePlace } from '../lib/previewPick.ts';
 import { renderStretched, stretchBounds } from '../lib/reliefScale.ts';
@@ -37,7 +39,9 @@ function renderScene(
 ) {
     // The model, and its wireframe while that shows.
     const groups = scene.children.filter((child) => child instanceof THREE.Group);
-    renderStretched(groups, reliefScale, () => renderer.render(scene, camera));
+    withWholeDepth(camera, () =>
+        renderStretched(groups, reliefScale, () => renderer.render(scene, camera))
+    );
 }
 
 /** Where a point of the window is in the 3D pane. */
@@ -55,7 +59,9 @@ export function useThreeScene(
     mountRef: React.RefObject<HTMLDivElement | null>,
     setIsBuilding: (v: boolean) => void,
     discardModel: (group: THREE.Group) => void,
-    active = true
+    active = true,
+    /** The user's print bed, or null for a grid that follows the model. */
+    printerBed: PrinterBed | null = null
 ) {
     const rafRef = useRef<number | null>(null);
     const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
@@ -86,7 +92,14 @@ export function useThreeScene(
     const switchCameraRef = useRef<((isOrtho: boolean) => void) | null>(null);
     const frameModelRef = useRef<((model: THREE.Box3, view: CameraView) => void) | null>(null);
     const glideToRef = useRef<((model: THREE.Box3, view: CameraView) => void) | null>(null);
+    const printerBedRef = useRef(printerBed);
+    const placeBedRef = useRef<(() => void) | null>(null);
     const requestRender = useCallback(() => requestRenderRef.current?.(), []);
+    useEffect(() => {
+        printerBedRef.current = printerBed;
+        placeBedRef.current?.();
+        requestRenderRef.current?.();
+    }, [printerBed]);
     const switchCamera = useCallback((isOrtho: boolean) => switchCameraRef.current?.(isOrtho), []);
     const showView = useCallback((view: CameraView) => {
         const model = cameraBoundsRef.current;
@@ -407,6 +420,19 @@ export function useThreeScene(
                 };
                 switchCameraRef.current = switchCamera;
 
+                const placeBed = () => {
+                    const model = cameraBoundsRef.current;
+                    if (!model) return;
+                    const { current: size } = printerBedRef;
+                    bed.place(model, size);
+                    const cam = cameraRef.current;
+                    if (!size || !cam) return;
+                    // All of a bed much larger than the print shows after zooming out.
+                    cam.far = Math.max(cam.far, 8 * Math.max(size.width, size.depth));
+                    cam.updateProjectionMatrix();
+                };
+                placeBedRef.current = placeBed;
+
                 // Frames the model in perspective terms. An active orthographic camera takes the
                 // same framing, so rebuilding frames the model identically in both projections.
                 const frameModel = (model: THREE.Box3, view: CameraView) => {
@@ -430,7 +456,7 @@ export function useThreeScene(
                         matchOrthographicToPerspective(cam, persp, ctrl.target, paneAspect);
                     }
                     cameraBoundsRef.current = model.clone();
-                    bed.place(model);
+                    placeBed();
                     updateControls();
                 };
                 frameModelRef.current = frameModel;
@@ -527,6 +553,7 @@ export function useThreeScene(
                     switchCameraRef.current = null;
                     frameModelRef.current = null;
                     glideToRef.current = null;
+                    placeBedRef.current = null;
                     cameraBoundsRef.current = null;
                     setIsBuilding(false);
                     setSceneReady(false);

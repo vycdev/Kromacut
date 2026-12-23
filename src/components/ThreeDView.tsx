@@ -1,6 +1,6 @@
 import type { RegionStackPlan, RuntimeMessage, SmoothMeshingStrength } from '../types';
 import { useTranslation } from 'react-i18next';
-import { formatFixed } from '../lib/numberFormat';
+import { formatFixed, formatTrimmed } from '../lib/numberFormat';
 import { messageCode } from '../lib/messageCode.ts';
 import { errorMessage } from '../lib/messageError.ts';
 import { translateMessage } from '../lib/runtimeMessages';
@@ -86,6 +86,7 @@ import {
     Minimize2,
     Pause,
     Play,
+    TriangleAlert,
     X,
 } from 'lucide-react';
 import { layerPlayTick, loadPlaySpeed, nextPlaySpeed, savePlaySpeed } from '../lib/layerPlayback';
@@ -101,6 +102,7 @@ import type { PictureOptions } from '../lib/pictureOptions';
 import { trimPicture } from '../lib/trimPicture';
 import { modelFilamentVolumes, type FilamentVolume } from '../lib/filamentUse';
 import ProgressOverlay from './ProgressOverlay';
+import { placeOnBed, type PrinterBed } from '../lib/printerBed';
 import { printableFirstLayerHeight, printLayerStartingAt } from '../lib/colorSliceHeight';
 import { nextAnimationFrame } from '@/lib/yield';
 import { Button } from '@/components/ui/button';
@@ -157,6 +159,8 @@ interface ThreeDViewProps {
     onBuildStarted?: () => void;
     /** Reports a build stopped by the user, and whether the model before it is back on screen. */
     onBuildCanceled?: (modelKept: boolean) => void;
+    /** The print bed of the chosen print profile. */
+    printerBed?: PrinterBed | null;
     /** Where the build's progress shows while something covers this view. */
     buildOverlayHost?: HTMLElement | null;
     /** The build ended in an error, which the preview shows. */
@@ -502,6 +506,7 @@ export default function ThreeDView({
     previewColorMode = 'simulated',
     onBuildStarted,
     onBuildCanceled,
+    printerBed = null,
     buildOverlayHost,
     onBuildFailed,
     onBuildingChange,
@@ -627,7 +632,7 @@ export default function ThreeDView({
         onViewChangeRef,
         sceneReady,
         previewFailure,
-    } = useThreeScene(mountRef, setIsBuilding, discardModel, active);
+    } = useThreeScene(mountRef, setIsBuilding, discardModel, active, printerBed);
 
     const sizeLabelsRef = useRef<ModelSizeLabelsHandle>(null);
     const fullScreenButtonRef = useRef<HTMLButtonElement>(null);
@@ -1516,6 +1521,11 @@ export default function ThreeDView({
         previewSelectionRight
     )} 0 ${sliderCenterPercentCss(previewSelectionLeft)})`;
 
+    const tooBigForBed =
+        !!printerBed &&
+        !!modelDimensions &&
+        !placeOnBed(modelDimensions.width, modelDimensions.height, printerBed).fits;
+
     const buildOverlay = (
         <ProgressOverlay
             title={
@@ -1632,6 +1642,18 @@ export default function ThreeDView({
                                 })}
                                 {slabLayout &&
                                     ` ${t('autoPaintTab.physicalLayers', { count: flatPreviewHeights.length - 1 })}`}
+                            </div>
+                        )}
+                        {printerBed && tooBigForBed && (
+                            <div
+                                className="flex items-center gap-1 rounded-full bg-background/85 px-2 py-1 text-xs font-medium tabular-nums"
+                                data-covers-model
+                                data-testid="too-big-for-bed"
+                            >
+                                <TriangleAlert className="size-3.5 text-amber-500" aria-hidden />
+                                {t('threeDView.tooBigForBed', {
+                                    size: `${formatTrimmed(printerBed.width, 1, i18n.resolvedLanguage)} × ${formatTrimmed(printerBed.depth, 1, i18n.resolvedLanguage)} mm`,
+                                })}
                             </div>
                         )}
                         {modelDimensions && reliefScale !== 1 && (

@@ -1,3 +1,5 @@
+import type { PrinterBed } from '../lib/printerBed';
+
 /** Print profiles (#330): slicer settings a user saves once and gets in every 3MF. */
 
 /**
@@ -34,6 +36,8 @@ export type PrintProfileBrim =
 /** Every setting is optional: an unset one is left to the slicer. */
 export interface PrintProfileSettings {
     slicer?: SlicerPresets;
+    /** The printer's bed. The 3D preview draws it; it never goes into the 3MF. */
+    bed?: PrinterBed;
     /** Nozzle size in mm. */
     nozzle?: number;
     layerHeight?: number;

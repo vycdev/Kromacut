@@ -67,6 +67,8 @@ Das funktioniert in Bambu Studio, OrcaSlicer und Snapmaker Orca, wenn die Profil
 
 Die Auswahl eines Profils setzt auch **Schichthöhe**, **Erste Schicht** und **Linienbreite**, sofern das Profil sie enthält. Du kannst sie weiterhin ändern; **Speichern** übernimmt die Änderung ins Profil. Im Menü **⋯** bearbeitest, duplizierst und löschst du Profile und teilst sie als `.kprint`-Dateien. Ein Projekt behält das Profil, mit dem es gespeichert wurde.
 
+Ein Profil kann auch dein **Druckbett** enthalten, aus derselben Datei gelesen oder eingetippt. Die 3D-Vorschau zeichnet es um den Druck und sagt, wenn der Druck dafür zu groß ist, auch um 90° gedreht. Downloads ändern sich nicht.
+
 ## Manueller Modus
 
 **Farbschichthöhen** listet die nichttransparenten **Bildfarben** auf. Jede Zeile hat einen Ziehgriff, ein Farbfeld, einen Dickenregler und die Dicke in Schichten und Millimetern. Der Wert ist die Dicke des Farbabschnitts, nicht dessen absolute Oberhöhe. Ein Abschnitt kann mehrere Slicer-Schichten umfassen.

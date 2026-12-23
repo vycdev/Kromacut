@@ -5,6 +5,7 @@
  */
 import { unzipSync } from 'fflate';
 import type { PrintProfileSettings, SlicerPreset } from '../types/index.ts';
+import { bedFromPrintableArea } from './printerBed.ts';
 import {
     PRINT_PROFILE_BOUNDS,
     readPrintProfileSettings,
@@ -16,7 +17,7 @@ const MAX_PROJECT_BYTES = 1024 * 1024 * 1024;
 const MAX_SETTINGS_BYTES = 16 * 1024 * 1024;
 
 export interface SlicerProjectPresets {
-    /** The presets, nozzle size and layer heights. */
+    /** The presets, print bed, nozzle size and layer heights. */
     settings: PrintProfileSettings;
     /** A name for a profile made from them. */
     name: string;
@@ -87,6 +88,7 @@ export function slicerProjectPresets(config: Record<string, unknown>): SlicerPro
         .filter((size) => size >= min && size <= max);
     const settings = readPrintProfileSettings({
         slicer: { printer, process, filament, nozzles },
+        bed: bedFromPrintableArea(config.printable_area),
         // Heads with different nozzles stay as the slicer has them; one size would replace them all.
         nozzle: new Set(nozzles).size === 1 ? nozzles[0] : undefined,
         layerHeight: Number(strings(config.layer_height)[0] || NaN),

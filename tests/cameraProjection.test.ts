@@ -14,6 +14,7 @@ import {
     refitCameraToAspect,
     syncPerspectiveFromOrthographic,
     visibleViewHeight,
+    withWholeDepth,
 } from '../src/lib/cameraProjection.ts';
 
 const ASPECT = 16 / 9;
@@ -629,4 +630,14 @@ test('an approach centers a spot closer up without turning either camera', () =>
         assertClose(visibleViewHeight(camera, center), height * 0.4);
         assertVectorClose(camera.position.clone().sub(center).normalize(), direction, 'direction');
     }
+});
+
+test('an orthographic view draws what is behind its camera, and keeps its near plane', () => {
+    const camera = new THREE.OrthographicCamera(-100, 100, 100, -100, 1, 1000);
+    const behind = new THREE.Vector3(0, 0, 50);
+    const depth = () => behind.clone().project(camera).z;
+    assert.ok(depth() < -1);
+    withWholeDepth(camera, () => assert.ok(Math.abs(depth()) < 1));
+    assert.equal(camera.near, 1);
+    assert.ok(depth() < -1);
 });

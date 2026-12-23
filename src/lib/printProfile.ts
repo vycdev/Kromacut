@@ -12,6 +12,7 @@ import type {
     SlicerPresets,
     SlicerValue,
 } from '../types/index.ts';
+import { readPrinterBed } from './printerBed.ts';
 
 /** Ranges the profile editor accepts; a saved value outside them is ignored. */
 export const PRINT_PROFILE_BOUNDS = {
@@ -137,6 +138,8 @@ export function readPrintProfileSettings(value: unknown): PrintProfileSettings {
     const settings: PrintProfileSettings = {};
     const slicer = readSlicerPresets(input.slicer);
     if (slicer) settings.slicer = slicer;
+    const bed = readPrinterBed(input.bed);
+    if (bed) settings.bed = bed;
     for (const key of NUMBER_SETTINGS) {
         const number = input[key];
         if (!inRange(number, PRINT_PROFILE_BOUNDS[key])) continue;

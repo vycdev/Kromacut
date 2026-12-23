@@ -2432,6 +2432,9 @@ function App(): React.ReactElement | null {
                                                     onBuildFailed={handleBuildFailed}
                                                     onBuildingChange={setIsThreeDBuilding}
                                                     onBuildCanceled={handleBuildCanceled}
+                                                    printerBed={
+                                                        buildSettings.printProfile?.settings.bed
+                                                    }
                                                     buildOverlayHost={
                                                         compareShown ? buildOverlayHost : null
                                                     }

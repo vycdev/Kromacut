@@ -67,6 +67,8 @@ Funziona in Bambu Studio, OrcaSlicer e Snapmaker Orca, se i preset sono installa
 
 Scegliere un profilo imposta anche **Altezza dello strato**, **Primo strato** e **Larghezza linea**, se il profilo li contiene. Puoi ancora modificarli; **Salva** mantiene la modifica nel profilo. Il menu **⋯** modifica, duplica ed elimina i profili e li condivide come file `.kprint`. Un progetto mantiene il profilo con cui è stato salvato.
 
+Un profilo può contenere anche il tuo **Piano**, letto dallo stesso file o inserito a mano. L’anteprima 3D lo disegna intorno alla stampa e avvisa quando la stampa è troppo grande, anche ruotata di 90°. I download non cambiano.
+
 ## Modalità manuale
 
 **Altezze degli strati colore** elenca i **Colori dell’immagine** non trasparenti. Ogni riga contiene una maniglia di trascinamento, un campione colore, un cursore dello spessore e lo spessore in strati e millimetri. Questo valore è lo spessore della sequenza di quel colore, non l’altezza assoluta della sua sommità. Una sequenza può occupare più strati dello slicer.

@@ -67,6 +67,8 @@ Funcționează în Bambu Studio, OrcaSlicer și Snapmaker Orca, dacă presetări
 
 Alegerea unui profil setează și **Înălțimea stratului**, **Primul strat** și **Lățimea liniei**, dacă profilul le conține. Le poți edita în continuare; **Salvează** păstrează modificarea în profil. Meniul **⋯** editează, duplică și șterge profiluri și le partajează ca fișiere `.kprint`. Un proiect păstrează profilul cu care a fost salvat.
 
+Un profil poate avea și **Pat**, citit din același fișier sau introdus manual. Previzualizarea 3D îl desenează în jurul printului și anunță când printul nu încape, nici rotit cu 90°. Descărcările nu se schimbă.
+
 ## Modul Manual
 
 **Înălțimile secțiunilor de culoare** listează **Culorile imaginii** netransparente. Fiecare rând are un mâner de tragere, o mostră de culoare, un glisor de grosime și grosimea în straturi și milimetri. Valoarea reprezintă grosimea secvenței de culoare, nu înălțimea sa superioară absolută. O secvență poate acoperi mai multe straturi de slicer.
