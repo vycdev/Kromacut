@@ -174,6 +174,8 @@ export interface ScoringContext {
     appearanceModel?: AppearanceRankModelV1;
     /** Fixed base layer under every candidate sequence (#95). */
     baseFilament?: Filament;
+    /** Rank orders whose foundation doesn't fit under the height limit after all that do. */
+    fittingFirst?: boolean;
 }
 
 export interface SequenceScorer {
@@ -200,11 +202,6 @@ export function compareSeparationSequenceEvaluations(
     leftExtraRepeats: number,
     rightExtraRepeats: number
 ): number {
-    // An order whose foundation doesn't fit under the height limit prints nothing, so it must not
-    // win on having fewer filaments when neither order keeps a color.
-    const leftFits = left.printableLayerCount > 0;
-    if (leftFits !== right.printableLayerCount > 0) return leftFits ? -1 : 1;
-
     const leftSeparation = left.separation;
     const rightSeparation = right.separation;
     const leftPreserved = leftSeparation?.uniquelyPreservedWithinThresholdCount ?? 0;
@@ -399,6 +396,7 @@ function canonicalOptimizerInput(
         ...(context.baseFilament
             ? { baseFilament: filamentOpticalFingerprint(context.baseFilament) }
             : {}),
+        ...(context.fittingFirst ? { fittingFirst: true } : {}),
         algorithm,
         seed: seed ?? null,
         tuning: tuningFingerprint(options),
@@ -587,6 +585,10 @@ export function createSequenceScorer(
     score.compare = (left, right) => {
         const leftEvaluation = evaluate(left);
         const rightEvaluation = evaluate(right);
+        if (context.fittingFirst) {
+            const leftFits = leftEvaluation.printableLayerCount > 0;
+            if (leftFits !== rightEvaluation.printableLayerCount > 0) return leftFits ? -1 : 1;
+        }
         if (context.preserveSeparation) {
             const separationComparison = compareSeparationSequenceEvaluations(
                 leftEvaluation,
@@ -1583,6 +1585,24 @@ export function optimizeFilamentOrder(
             evaluations: minimized.evaluations,
             evaluation: scoreSequence.evaluate(result.order),
         });
+    }
+
+    // When no order keeps a color, one that doesn't fit under the height limit can win on having
+    // fewer filaments, and nothing prints. Search again for one that fits, if any can.
+    const fits = (order: Filament[]) => scoreSequence.evaluate(order).printableLayerCount > 0;
+    if (
+        scoringContext.preserveSeparation &&
+        !scoringContext.fittingFirst &&
+        !fits(result.order) &&
+        filaments.some((filament) => fits([filament]))
+    ) {
+        const fitting = optimizeFilamentOrder(
+            filaments,
+            { ...context, fittingFirst: true },
+            { ...options, seed }
+        );
+        if (opts.cachingEnabled) globalCache.set(cacheKey, fitting);
+        return fitting;
     }
 
     const actualExtraRepeats = countExtraFilamentOccurrences(result.order);

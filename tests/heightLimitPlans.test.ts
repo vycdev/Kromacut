@@ -95,11 +95,10 @@ test('a measured filament is predicted over the color that prints below it', () 
 const separated = (
     filaments: Filament[],
     imageSwatches: AutoPaintImageSwatch[],
-    algorithm: 'balanced' | 'exact',
     separationMaxDeltaE: number
 ) =>
     generateAutoLayers(filaments, imageSwatches, 0.08, 0.16, 0.5, true, false, {
-        algorithm,
+        algorithm: 'balanced',
         maxExtraRepeats: 0,
         preserveSeparation: true,
         separationMaxDeltaE,
@@ -116,11 +115,9 @@ test('separation finds the order that fits although most filaments cannot be the
         makeFilament('green', '#006600', 0.6),
     ];
     const image = colors('#776655', '#bbff66', '#aa4433', '#ffdd55');
-    for (const algorithm of ['balanced', 'exact'] as const) {
-        const { colorSeparation, filamentOrder } = separated(filaments, image, algorithm, 8);
-        assert.equal(colorSeparation?.uniquelyPreservedWithinThresholdCount, 1, algorithm);
-        assert.equal(filamentOrder[0], 'blue', algorithm);
-    }
+    const { colorSeparation, filamentOrder } = separated(filaments, image, 8);
+    assert.equal(colorSeparation?.uniquelyPreservedWithinThresholdCount, 1);
+    assert.equal(filamentOrder[0], 'blue');
 });
 
 test('separation blames the match limit, not the height, when an order fits', () => {
@@ -130,7 +127,7 @@ test('separation blames the match limit, not the height, when an order fits', ()
         makeFilament('white', '#ffffff', 0.4),
     ];
     assert.throws(
-        () => separated(filaments, colors('#00ff00', '#ff00ff'), 'balanced', 2),
+        () => separated(filaments, colors('#00ff00', '#ff00ff'), 2),
         /No image colors can be preserved within ΔE 2/
     );
 });

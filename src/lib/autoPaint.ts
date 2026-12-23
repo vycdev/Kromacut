@@ -975,8 +975,8 @@ export function generateAutoLayers(
     if (shading) {
         const darkToLight = sortFilamentsByLuminance(filaments, appearanceModel);
         const transitionThicknesses = new Map<string, number>();
-        // Measured filaments print differently over each color, so what a height limit squeezes
-        // out from under one must not count as lying there.
+        // With measured filaments, orders that lose one to a height limit are left out. Their
+        // predictions are right, but allowing them would change existing plans.
         const measured =
             !!appearanceModel?.effectiveOptics?.applied ||
             filaments.some((filament) => activeFrontlitCalibration(filament));

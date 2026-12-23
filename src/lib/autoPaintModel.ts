@@ -850,8 +850,8 @@ export function fittedOpticsSource(
 }
 
 /**
- * Join zones of one filament that a height limit left on top of each other by squeezing out what
- * was between them. `joinedIndex` gives each zone's place in the result.
+ * Join zones of one filament that lie on top of each other, because a height limit squeezed out
+ * what was between them or the search dropped it. `joinedIndex` gives each zone's place in the result.
  */
 export function joinRepeatedZones(zones: readonly TransitionZone[]): {
     zones: TransitionZone[];
