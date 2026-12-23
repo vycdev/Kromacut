@@ -502,7 +502,7 @@
         "close": "Close · ΔE {{deltaE}} · HD {{hd}}",
         "different": "Different · ΔE {{deltaE}} · HD {{hd}}",
         "loaded": "In use",
-        "noneClose": "None of yours is close to this color.",
+        "noneClose": "None of yours is a close match.",
         "empty": "Your library has no other filaments.",
         "now": "Now",
         "with": "With {{name}}",

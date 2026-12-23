@@ -502,7 +502,7 @@
     "close": "Ähnlich · ΔE {{deltaE}} · HD {{hd}}",
     "different": "Anders · ΔE {{deltaE}} · HD {{hd}}",
     "loaded": "In Verwendung",
-    "noneClose": "Keines deiner Filamente kommt dieser Farbe nahe.",
+    "noneClose": "Keines deiner Filamente ist ähnlich.",
     "empty": "Deine Bibliothek enthält keine weiteren Filamente.",
     "now": "Jetzt",
     "with": "Mit {{name}}",

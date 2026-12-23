@@ -55,6 +55,8 @@ interface ReplaceFilamentDialogProps {
     /** The plan in place, once Auto-paint has one, or whether it is being worked out. */
     currentResult?: AutoPaintResult;
     currentPending: boolean;
+    /** The image is still being read, so how many colors to search is not known yet. */
+    isAnalyzing: boolean;
     /** Names a plan's inputs: the settings in place, or with other filaments. */
     keyFor: (
         inputs?: ReplacedFilaments & { appearance: AppearanceProfileV1 | undefined }
@@ -78,6 +80,7 @@ export function ReplaceFilamentDialog({
     filtered,
     currentResult,
     currentPending,
+    isAnalyzing,
     keyFor,
     largeSearchColors,
     onAccept,
@@ -123,15 +126,18 @@ export function ReplaceFilamentDialog({
     // Without a plan in place, one is worked out here too, so there is always a picture to compare.
     const plansNow =
         !!currentResult || (!currentPending && (largeSearchColors === null || startedFor.size > 0));
-    // The Auto-paint key leaves the filler out, since it only changes the build.
-    const previewKey = (key: string, { fillerFilamentId }: ReplacedFilaments) =>
-        JSON.stringify([key, fillerFilamentId]);
+    // The Auto-paint key leaves the filler out, since it only changes the build. A result that is
+    // dropped after another tab's edit must not be planned as the one for the new settings.
+    const previewKey = (key: string, { fillerFilamentId }: ReplacedFilaments, planned = false) =>
+        JSON.stringify([key, fillerFilamentId, planned]);
     const now = usePlanPreview(
-        canCompare && plansNow ? previewKey(keyFor(), settings) : null,
+        canCompare && plansNow ? previewKey(keyFor(), settings, !!currentResult) : null,
         request(settings, currentResult)
     );
     const then = usePlanPreview(
-        canCompare && !waitsForStart && next && nextKey ? previewKey(nextKey, next) : null,
+        canCompare && !isAnalyzing && !waitsForStart && next && nextKey
+            ? previewKey(nextKey, next)
+            : null,
         request({ ...settings, ...next })
     );
 
@@ -359,7 +365,7 @@ export function ReplaceFilamentDialog({
                                             : t('replaceFilament.title', { name: targetName }),
                                         picture: then.plan?.picture ?? null,
                                         stats: statsFor(then.plan, now.plan, next?.filaments ?? []),
-                                        busy: then.isPlanning,
+                                        busy: then.isPlanning || isAnalyzing,
                                         children: then.plan ? undefined : thenNote,
                                     },
                                 ]}

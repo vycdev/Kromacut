@@ -535,7 +535,7 @@
     "close": "Proche · ΔE {{deltaE}} · HD {{hd}}",
     "different": "Différent · ΔE {{deltaE}} · HD {{hd}}",
     "loaded": "Utilisé",
-    "noneClose": "Aucun des vôtres n’est proche de cette couleur.",
+    "noneClose": "Aucun des vôtres n’est proche.",
     "empty": "Votre bibliothèque ne contient aucun autre filament.",
     "now": "Actuel",
     "with": "Avec {{name}}",

@@ -120,6 +120,12 @@ export function useFilamentLibrary({
         [setLibrary, setProfiles]
     );
 
+    /** Filaments entries must not be taken for: an opened project's can lack an entry. */
+    const unlistedFilaments = () => [
+        ...filamentsRef.current,
+        ...(loadAutoPaintPersisted()?.filaments ?? []),
+    ];
+
     const [fromProject, setFromProject] = useState(loadProjectFilaments);
     /** Working filaments an opened project brought that have no entry; one of each. */
     const missing = useMemo(() => {
@@ -172,7 +178,13 @@ export function useFilamentLibrary({
         (id: string, changes: Partial<Omit<LibraryFilament, 'id'>>) => {
             const before = libraryRef.current.find((entry) => entry.id === id);
             if (!before) return;
-            const next = editLibraryFilament(libraryRef.current, id, changes, filamentDisplayName);
+            const next = editLibraryFilament(
+                libraryRef.current,
+                id,
+                changes,
+                filamentDisplayName,
+                unlistedFilaments()
+            );
             const after = next.find((entry) => entry.id === id)!;
             const nextProfiles = profilesRef.current.map((profile) => {
                 // This build cannot save such a profile without losing what it cannot read.
@@ -223,13 +235,6 @@ export function useFilamentLibrary({
         [setFilaments]
     );
 
-    /** What a new entry must differ from: an opened project's filaments can lack an entry. */
-    const knownFilaments = () => [
-        ...libraryRef.current,
-        ...filamentsRef.current,
-        ...(loadAutoPaintPersisted()?.filaments ?? []),
-    ];
-
     /** A new gray filament, already in the working list. Returns its id. */
     const add = useCallback((): string | null => {
         const entry: LibraryFilament = {
@@ -237,7 +242,7 @@ export function useFilamentLibrary({
             color: NEW_FILAMENT_COLOR,
             td: estimateHidingDistanceFromColor(NEW_FILAMENT_COLOR),
         };
-        const known = knownFilaments();
+        const known = [...libraryRef.current, ...unlistedFilaments()];
         if (known.some((filament) => sameFilament(filament, entry))) {
             entry.name = deduplicateName(
                 filamentDisplayName(entry),
@@ -269,7 +274,7 @@ export function useFilamentLibrary({
                 id: randomUuid(),
                 name: deduplicateName(
                     `${filamentDisplayName(source)} (copy)`,
-                    knownFilaments().map(filamentDisplayName)
+                    [...libraryRef.current, ...unlistedFilaments()].map(filamentDisplayName)
                 ),
             };
             return commit([...libraryRef.current, copy]) ? copy.id : null;

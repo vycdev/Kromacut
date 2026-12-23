@@ -535,7 +535,7 @@
     "close": "Apropiat · ΔE {{deltaE}} · HD {{hd}}",
     "different": "Diferit · ΔE {{deltaE}} · HD {{hd}}",
     "loaded": "În uz",
-    "noneClose": "Niciunul dintre ale tale nu este apropiat de această culoare.",
+    "noneClose": "Niciunul dintre ale tale nu este apropiat.",
     "empty": "Biblioteca ta nu are alte filamente.",
     "now": "Acum",
     "with": "Cu {{name}}",

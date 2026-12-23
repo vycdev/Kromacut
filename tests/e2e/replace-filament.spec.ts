@@ -184,7 +184,7 @@ test('@smoke replacing says when nothing is close and never lists a filament twi
     const green = { id: 'green', name: 'Leaf Green', color: '#2f9e44', td: 0.4 };
     await openProject(page, { filaments: [black, green, white] }, ['Black', 'Leaf Green', 'White']);
     await openMenuItem(page, 'Leaf Green');
-    await expect(dialog(page)).toContainText('None of yours is close to this color.');
+    await expect(dialog(page)).toContainText('None of yours is a close match.');
     await dialog(page).getByRole('searchbox').fill('whi');
     await expect(options(page)).toHaveCount(1);
     await expect(options(page)).toContainText('In use');

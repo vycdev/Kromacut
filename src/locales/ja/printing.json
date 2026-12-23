@@ -499,7 +499,7 @@
         "close": "近い · ΔE {{deltaE}} · HD {{hd}}",
         "different": "異なる · ΔE {{deltaE}} · HD {{hd}}",
         "loaded": "使用中",
-        "noneClose": "この色に近い手持ちのフィラメントはありません。",
+        "noneClose": "近い手持ちのフィラメントはありません。",
         "empty": "ライブラリに他のフィラメントはありません。",
         "now": "現在",
         "with": "{{name}}を使用",

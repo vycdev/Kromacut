@@ -499,7 +499,7 @@
         "close": "接近 · ΔE {{deltaE}} · HD {{hd}}",
         "different": "不同 · ΔE {{deltaE}} · HD {{hd}}",
         "loaded": "使用中",
-        "noneClose": "您的耗材中没有接近此颜色的。",
+        "noneClose": "您的耗材中没有接近的。",
         "empty": "您的耗材库中没有其他耗材。",
         "now": "当前",
         "with": "使用{{name}}",

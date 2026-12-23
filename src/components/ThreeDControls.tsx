@@ -975,6 +975,7 @@ export default function ThreeDControls({
                     filtered={filtered}
                     currentResult={autoPaintResult}
                     currentPending={isAutoPaintComputing}
+                    isAnalyzing={isPrintableFeatureComputing}
                     keyFor={autoPaintKeyFor}
                     largeSearchColors={needsSearchGuidance ? targetColorCount : null}
                     onAccept={acceptReplacement}

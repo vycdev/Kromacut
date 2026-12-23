@@ -535,7 +535,7 @@
     "close": "Parecido · ΔE {{deltaE}} · HD {{hd}}",
     "different": "Diferente · ΔE {{deltaE}} · HD {{hd}}",
     "loaded": "Em uso",
-    "noneClose": "Nenhum dos seus está perto desta cor.",
+    "noneClose": "Nenhum dos seus é parecido.",
     "empty": "A sua biblioteca não tem outros filamentos.",
     "now": "Agora",
     "with": "Com {{name}}",
