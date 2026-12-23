@@ -92,7 +92,7 @@ export async function expectKeyboardEmailRevealAndCopy(
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(CONTACT_EMAIL);
 }
 
-/** Scrolls the landing page to the bottom and verifies nothing covers its 8 footer links. */
+/** Scrolls the landing page to the bottom and verifies nothing covers its 9 footer links. */
 export async function scrollToLandingFooterAndCheckLinks(page: Page) {
     const landing = page.getByTestId('landing-page');
     await expect(landing).toBeVisible();
@@ -107,7 +107,7 @@ export async function scrollToLandingFooterAndCheckLinks(page: Page) {
     await expect(page.getByTestId('landing-sticky-cta')).toHaveCount(0);
     const footer = page.getByRole('navigation', { name: 'Footer navigation' });
     const footerLinks = footer.getByRole('link');
-    await expect(footerLinks).toHaveCount(8);
+    await expect(footerLinks).toHaveCount(9);
     for (const link of await footerLinks.all()) {
         await expect(link).toBeInViewport({ ratio: 1 });
         const bounds = await link.boundingBox();

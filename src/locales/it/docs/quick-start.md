@@ -13,11 +13,11 @@ Questa guida segue un progetto tipico dal caricamento all’esportazione.
 
 Senza un’immagine caricata, la vista 2D mostra un’area di rilascio. Trascinaci un’immagine o fai clic su **Scegli immagine**. Per esplorare prima, fai clic su **Prova un esempio** per caricare il logo di Kromacut. In seguito, il pulsante **Scegli file** nella barra dell’anteprima avvia un nuovo progetto con un’altra immagine. Se l’immagine attuale o la sua cronologia di annullamento ha modifiche non salvate, Kromacut chiede prima se scegliere **Salva progetto…**, **Non salvare** o **Annulla**.
 
-Dopo il caricamento, usa la rotella per ingrandire e trascina per spostare la vista. Se l’immagine ha parti trasparenti, dietro compare una scacchiera. Il pulsante della scacchiera la mostra o la nasconde.
+Dopo il caricamento, usa la rotella per ingrandire e trascina per spostare la vista. Se l’immagine ha parti trasparenti, dietro compare una scacchiera. Il pulsante dello sfondo la cambia in bianco, nero o neutro.
 
 ## Regolare l’immagine
 
-In **2D**, usa **Regolazioni** prima di ridurre i colori. Esposizione, contrasto, luci, ombre, bianchi, neri, saturazione, vividezza, tonalità, temperatura, tinta e chiarezza possono cambiare i colori trovati dagli strumenti della tavolozza.
+In **2D**, usa **Regolazioni** prima di ridurre i colori. Esposizione, contrasto, luci, ombre, bianchi, neri, saturazione, vividezza, tonalità, temperatura, tinta e chiarezza possono cambiare i colori trovati dagli strumenti della tavolozza. Uno **Stile** in alto, come **Seppia**, ricolora tutta l’immagine con un clic.
 
 Fai clic su **Applica** nel pannello Regolazioni per incorporare l’aspetto corrente prima di ridurre colori, generare geometria o scaricare. Le regolazioni live sono solo un’anteprima, non una sorgente aggiornata. Vedi [Regolazioni dell’immagine](image-adjustments) per esempi prima/dopo e ripristino.
 
@@ -67,7 +67,7 @@ Per una prima prova:
 2. Imposta ogni colore il più accuratamente possibile.
 3. Imposta **HD**. Fai clic sul chip di stato del filamento: **Stima HD dal colore** va bene per sperimentare e **Converti da TD…** converte una TD convenzionale (≈10 volte HD); valori calibrati danno in genere i risultati migliori.
 4. Lascia inizialmente **Altezza massima** su **Auto**.
-5. Attiva **Corrispondenza colori avanzata** se mancano colori importanti o vuoi cercare un ordine migliore.
+5. Lascia attiva **Corrispondenza colori avanzata** con **Dettaglio** su **Mantieni sfumature**. Prova **Colori più vicini** se i colori esatti contano più delle sfumature, o **Separazione dei colori** per loghi e scritte.
 
 Dopo il calcolo, verifica transizioni e affidabilità prima di esportare. Una bassa affidabilità indica spesso un colore utile mancante, HD da calibrare o altezza massima troppo restrittiva.
 

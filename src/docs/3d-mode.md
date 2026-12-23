@@ -22,7 +22,8 @@ The card shows **Pixel size** and **Line width**, then **Layer height** and **Fi
 | **First layer**    | The first step above the plate.                                                                           | Match this separately. The first color must be at least the greater of regular and first-layer heights.             |
 | **Line width**     | The extrusion width used for Auto-paint's printable-detail checks and height dithering.                   | Match your slicer's intended line width, not nozzle diameter or Pixel size. It does not change the printer profile. |
 | **Smooth meshing**       | Changes pixel-stepped boundaries to smoothed connected contours.                                                    | Changes exported geometry, not just lighting. It does not add image detail or iron the surface.                     |
-| **Reset**          | Restores 0.1 mm/pixel, 0.12 mm regular layers, 0.2 mm first layer, 0.42 mm line width, and smoothing off. | Also resets manual thicknesses to minimums, preserving current color order.                                         |
+| **Filament swaps** | How the printer changes filament. **By hand** makes the 3MF pause at every swap. | Changes the 3MF, not the model, so no rebuild is needed. See [Pauses for swaps by hand](generating-exporting-output#pauses-for-swaps-by-hand). |
+| **Reset**          | Restores 0.1 mm/pixel, 0.12 mm regular layers, 0.2 mm first layer, 0.42 mm line width, and smoothing off. | Also resets manual thicknesses to minimums, preserving current color order. Filament swaps returns to **Automatic**. |
 
 ### Pixel size is not nozzle size
 
@@ -52,9 +53,23 @@ Changing **Layer height** resets manual thicknesses to the new regular step, the
 
 The fields accept broad application ranges: 0.01–10 mm/pixel for Pixel size, 0.01–10 mm for Layer height, and 0–10 mm for First layer. These are input limits, not recommended printer settings; the first color is still reconciled to its physical minimum. Use values your nozzle, material, and slicer support. A finer height changes Auto-paint's available recipes; it does not automatically make existing calibration compatible.
 
+### Print profiles
+
+A **print profile** saves your slicer settings once and writes them into every 3MF. Without one, the slicer opens the file with a generic **Kromacut** printer and factory defaults instead of your usual settings.
+
+1. In your slicer, set up any project with your usual printer and process, and save it as a 3MF.
+2. In **3D print settings**, click **Save** beside **No print profile**.
+3. Click **Read from slicer project** and choose that file. Name the profile and save it.
+
+The 3MF then opens with your own printer and process presets, and only the settings filled in here change. Every setting is optional: an empty one shows **From slicer** and keeps your preset's value. New profiles start with 1 wall loop and 100% infill, which keep color layers solid. Filaments without a slicer preset of their own use the first filament's preset from that project.
+
+This works in Bambu Studio, OrcaSlicer and Snapmaker Orca, when the presets are installed in the slicer that opens the file. Bambu Studio skips a profile that names no presets. STL files, calibration prints and PrusaSlicer don't use print profiles.
+
+Choosing a profile also sets **Layer height**, **First layer** and **Line width** where the profile has them. You can still edit them; **Save** keeps the change in the profile. The **⋯** menu edits, duplicates and deletes profiles, and shares them as `.kprint` files. A project keeps the profile it was saved with.
+
 ## Manual mode
 
-**Color slice heights** lists nontransparent **Image colors**. Each row has a drag handle, color swatch, thickness slider, and millimetre readout. That value is the color run's thickness, not its absolute top height. One run can span several slicer layers.
+**Color slice heights** lists nontransparent **Image colors**. Each row has a drag handle, color swatch, thickness slider, and the thickness in layers and millimetres. That value is the color run's thickness, not its absolute top height. One run can span several slicer layers.
 
 ![Three manual runs form cumulative heights; increasing a lower run raises every later surface.](11_manual_layers.svg)
 
@@ -64,13 +79,13 @@ For example, set black to **0.20 mm**, red to **0.16 mm**, and white to **0.08 m
 
 ### Reorder colors
 
-Drag rows top to bottom in printing order. The top row starts on the plate. Later rows print on earlier ones only where the image needs them, forming stepped relief. Moving a color changes its backing material, surface height, and swap sequence. A row moved into first place is raised to the first-layer minimum when needed.
+Drag rows top to bottom in printing order. The top row starts on the plate. Later rows print on earlier ones only where the image needs them, forming stepped relief. Moving a color changes its backing material, surface height, and swap sequence. A row moved into first place is raised to the first-layer minimum when needed. The sort button puts all colors dark to light, light to dark, or most used first, and keeps each color's number of layers.
 
 Manual preview and export use image colors, not the Auto-paint HD model. Thin red over black can print darker than its swatch even when the manual preview looks red. Choose materials and thicknesses accordingly.
 
 ### Adjust and reset thicknesses
 
-Drag a slider and release to commit. Later runs step by **Layer height**. The first starts at its minimum and adds regular steps. Increasing a lower run raises all later surfaces and moves their swaps, not just regions where the lower color remains visible.
+Drag a slider and release to commit. Or click the height and type one: it snaps to whole layers. Later runs step by **Layer height**. The first starts at its minimum and adds regular steps. Increasing a lower run raises all later surfaces and moves their swaps, not just regions where the lower color remains visible. **Layers per color** at the top gives every color the same number of layers.
 
 The **Color slice heights** reset sorts dark to light by luminance and assigns minimum thicknesses. It differs from resetting **3D print settings**, which also changes physical print parameters but preserves order.
 
@@ -101,7 +116,7 @@ Smooth meshing also works with [Flat Paint](flat-paint). Both orientations keep 
 
 Auto-paint accepts real filament colors and **Hiding distance (HD)**, predicts blends, and maps image colors onto printable heights. Read [Auto-paint controls](auto-paint) for every filament, matching, detail, and confidence control.
 
-The card groups its settings under **Filaments**, **Size**, **Color matching**, **Print method**, and **Optimizer**. **Base layer** and **Hidden material** sit together above **Optimizer**. Hover over or tap the ⓘ next to a setting for a short explanation.
+The card groups its settings under **Filaments**, **Size**, **Color matching**, **Print method**, and **Optimizer**. **Base layer** and **Hidden material** sit together above **Optimizer**. Hover over or tap the ⓘ next to a setting for a short explanation. **Learn more** in it opens the matching guide section.
 
 ## Calibrating filament hiding distance
 
@@ -125,7 +140,7 @@ Set **Line width** in **3D print settings**, then use **Preview** in Auto-paint 
 
 ## Enhanced color matching
 
-Search material orders with repeats, distinct-color requirements, or spatial height dithering. These trade color coverage, thickness, swaps, and computation. See [Enhanced color matching](auto-paint#enhanced-color-matching).
+Search material orders with repeats, and choose under **Detail** how shading is handled: **Keep shading**, **Closest colors**, **Dithering**, or **Color separation**. See [Enhanced color matching](auto-paint#enhanced-color-matching).
 
 ## Flat Paint
 
@@ -133,7 +148,7 @@ Make a multi-material slab instead of stepped relief, either face-down with a cl
 
 ## Optimizer settings
 
-**Algorithm**, **Region priority**, **Transition detail**, and **Seed** tune matching, not printer speed. See [Optimizer settings](auto-paint#optimizer-settings).
+**Algorithm**, **Region priority**, **Important area**, **Transition detail**, and **Seed** tune matching, not printer speed. See [Optimizer settings](auto-paint#optimizer-settings).
 
 ## Transition zones and confidence
 
@@ -149,9 +164,9 @@ Photograph a saved recipe board, verify alignment, and save measured colors for 
 
 ## Preview controls
 
-Drag with the primary mouse button to orbit, use the wheel to zoom, and drag with the secondary button to pan. Camera movement never changes physical dimensions. The grid under the model has 10 mm squares for prints up to 400 mm. A small picture of your 2D image sits beside the model; close it with its **✕**, and bring it back from the same corner.
+Drag with the primary mouse button to orbit, use the wheel to zoom, and drag with the secondary button to pan. Camera movement never changes physical dimensions. The grid under the model has 10 mm squares for prints up to 400 mm. A small picture of your 2D image sits beside the model; close it with its **✕**, and bring it back from the same corner. Rest the mouse on the print to see the layer, height and filament there.
 
-**Tilted**, **Top** and **Front** jump to a view. Dragging sideways turns the print on its bed. **Fit model in view** fits the view you chose last. The width and depth are written along the print’s edges. **Full screen** hides the settings; press Escape to bring them back. Click the small picture to see the 2D image large over the model.
+**Tilted**, **Top**, **Front** and **Bottom** jump to a view. **Bottom** shows the artwork of a face-down Flat Paint print. Dragging sideways turns the print on its bed. **Fit model in view** fits the view you chose last. The width and depth are written along the print’s edges. **Full screen** hides the settings; press Escape to bring them back. Click the small picture to see the 2D image large over the model. Double-click a spot on the model to center it and move closer; double-click beside the model to fit it again.
 
 The camera stays just outside the model in both projections. Orthographic zoom is limited so switching to Perspective also keeps the camera outside.
 
@@ -161,17 +176,18 @@ The camera stays just outside the model in both projections. Orthographic zoom i
 | **Shaded**         | Inspect lit relief and shape.                                            | Preview only; lighting changes apparent color.                                    |
 | **Transparent**    | See overlapping layers.                                                  | Preview only; does not make filament transparent.                                 |
 | **Wireframe**      | Inspect layer-colored feature edges.                                     | Preview only; not extrusion toolpaths.                                            |
+| **Height**         | See a low relief more clearly, in the view menu.                         | Preview only. Exports keep the true height.                                       |
 | **Preview colors** | Switch between Auto-paint’s simulated **Blended colors** and the physical **Filament colors**. | Preview only. Exports keep real material assignments.                             |
 | **Camera toggle**  | Perspective depth versus orthographic alignment without foreshortening.  | Preview only. Viewing angle and zoom carry over between modes.                    |
 | **Undo / Redo**    | Step through shared image-edit history.                                  | Not an undo stack for 3D fields or filament edits. Rebuild after an image change. |
-| **Save a picture** | Download the 3D view as a PNG, without the controls. | None. |
+| **Save a picture** | Download the model as you see it as a PNG with a transparent background, cut to its size. You can keep the background, add the bed and the sizes, or double the resolution. | None. |
 | **Download**       | Export the built STL or 3MF.                                             | Uses the last built model, not unapplied sidebar settings.                        |
 
 View mode and simulated/physical choices are remembered. **Preview colors** appears only for a built Auto-paint model.
 
 ## Layer preview
 
-Drag the bottom bar's lower and upper handles to isolate a height range. Positions snap to the layer grid. Hover over material segments for start or swap information. **Play layers** stacks the print one layer at a time, and the bar names the current layer and its filament. The numbers under the bar are the layers where the filament changes. The arrows beside Play move one layer.
+Drag the bottom bar's lower and upper handles to isolate a height range. Positions snap to the layer grid. Hover over material segments for start or swap information. **Play layers** stacks the print one layer at a time, and the bar names the current layer and its filament. The numbers under the bar are the layers where the filament changes. The arrows beside Play move one layer. The number after them is the play speed: 1×, 2× or 4×. **Show one layer at a time**, at the end of the bar, hides every other layer; Play, the arrows and the handles then move through them.
 
 Focus either handle and use the arrow keys to move one printed layer at a time. Shift+arrow or Page Up/Down moves ten layers; Home/End moves to a range limit. The handles cannot cross.
 

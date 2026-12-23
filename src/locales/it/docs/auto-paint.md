@@ -15,7 +15,7 @@ Se non hai ancora filamenti, scegli **Sfoglia i profili della community** per sc
 
 ## Palette grandi e annullamento
 
-Il tempo di ricerca dipende dai colori di destinazione distinti, non solo dalle dimensioni. Da 1.024 colori, la corrispondenza avanzata mostra indicazioni e attende **Avvia pittura automatica**. Per le foto, prova prima **2D → Riduci i colori → Applica** con 16–32 colori. Disattivare il **Limite totale ripetizioni** o scegliere **Veloce** e **Compatto** riduce anche il lavoro; queste scelte possono cambiare il risultato. La scorciatoia imposta tutte e tre le opzioni, poi attende l’avvio. Nessun colore viene ridotto automaticamente. La soglia è un avviso basato su ricerche Bilanciato con ripetizioni, non un limite di tempo; anche palette più piccole possono essere lente con ricerche più approfondite o più filamenti.
+Il tempo di ricerca dipende dai colori di destinazione distinti, non solo dalle dimensioni. Da 1.024 colori, la corrispondenza avanzata mostra indicazioni e attende **Avvia pittura automatica**. Per le foto, prova prima **2D → Riduci i colori → Applica** con 16–32 colori. Disattivare il **Limite totale ripetizioni** o scegliere **Veloce** e **Compatto** riduce anche il lavoro; queste scelte possono cambiare il risultato. La scorciatoia imposta tutte e tre le opzioni, poi attende l’avvio. Nessun colore viene ridotto automaticamente. La soglia è un avviso basato su ricerche Bilanciato con ripetizioni, non un limite di tempo; anche palette più piccole possono essere lente con ricerche più approfondite o più filamenti. Con **Mantieni sfumature** in **Dettaglio**, il valore predefinito delle nuove configurazioni, i colori simili vengono raggruppati per la ricerca, che quindi parte da sola.
 
 Durante la ricerca dei filamenti, **Annulla pittura automatica** interrompe il processo in background. La ricerca resta ferma fino a **Avvia pittura automatica** o a una modifica delle impostazioni. Anche modificare le impostazioni o passare a 2D annulla il lavoro attivo. La percentuale è approssimativa, non una stima del tempo. L’annullamento non crea un nuovo modello; l’anteprima precedente può restare visibile. Al termine del calcolo, scegli **Crea modello 3D**.
 
@@ -23,20 +23,51 @@ Durante la ricerca dei filamenti, **Annulla pittura automatica** interrompe il p
 
 | Controllo | Cosa inserire o fare | Effetto |
 | ---------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| **Aggiungi filamento** | Crea una nuova riga grigio neutro. | Aggiunge un materiale disponibile, non uno slot fisico della stampante. |
+| **Aggiungi filamento** | Apri la [libreria filamenti](#filament-library) e seleziona un filamento, oppure creane uno nuovo. | Aggiunge un materiale disponibile, non uno slot fisico della stampante. |
 | **Campione colore / Esadecimale** | Scegli il colore opaco del filamento o inserisci il codice esadecimale. | Modifica le miscele e il colore del materiale esportato. Inserisci il colore reale della bobina, non un colore finale desiderato. |
 | **Nome** | Assegna alla bobina un’etichetta utile. | La identifica. Un nome vuoto ripristina l’etichetta automatica basata sul colore. |
 | **HD** | Distanza di copertura con luce frontale, da 0,01 a 2 mm. | Una HD più corta nasconde prima i colori sottostanti. Una HD più lunga richiede più spessore e trasmette più luce a parità di spessore. |
 | **Chip di stato** | Esamina **Stima** (icona della bacchetta magica sui telefoni con schermo stretto) o il livello di affidabilità calibrato; passa sopra per i valori dei canali RGB. Fai clic per aprire il menu HD della riga. | Descrive i dati HD di questa riga, non la precisione dell’intera immagine. |
+| **Usa uno dei miei…** | Nel menu del chip di stato, confronta il piano con un filamento che possiedi. | Sostituisce il filamento solo quando accetti. Vedi [Usa uno dei tuoi filamenti](#use-one-of-your-own-filaments). |
 | **Calibra questo filamento…** | Nel menu del chip di stato, apri **Calibra** con questo filamento già selezionato. | Registra dati fisici solo per questa bobina. |
 | **Stima HD dal colore** | Nel menu del chip di stato, stima la HD dal colore del campione. | È un’ipotesi iniziale, non una misura. |
 | **Converti da TD…** | Nel menu del chip di stato, inserisci una distanza di trasmissione convenzionale per litofanie/retroilluminazione e premi **Converti**. | Converte approssimativamente TD × 0,1, arrotonda a 0,01 mm e limita all’intervallo HD. Non convertire nuovamente un valore già espresso in HD. |
 | **Rimuovi filamento** | Nel menu del chip di stato, rimuovi la riga. | Quel filamento non è più disponibile. I profili salvati restano invariati fino al salvataggio. |
 | **Calibra** | Apri Distanza di copertura, Prova di tavolozza o Matrice di pile. | Registra dati fisici seguendo i [Flussi di calibrazione](calibration-workflows). |
 
-Confermare un valore HD, convertire TD o usare **Stima HD dal colore** cancella la calibrazione HD memorizzata per quella riga. Cambiare il colore di un filamento calibrato rende inattiva la calibrazione e usa una stima ricavata dal colore. Tornare al colore misurato può riattivare la calibrazione conservata, purché nel frattempo non sia stata cancellata o sostituita. Cambiare il nome non costituisce una misura.
+Confermare un valore HD, convertire TD o usare **Stima HD dal colore** cancella la calibrazione HD memorizzata per quella riga. Cambiare il colore di un filamento calibrato rende inattiva la calibrazione e usa una stima ricavata dal colore. Tornare al colore misurato può riattivare la calibrazione conservata, purché nel frattempo non sia stata cancellata o sostituita. Cambiare il nome non costituisce una misura. Nome, marca e colore si modificano nella [libreria filamenti](#filament-library); fai clic sul nome del filamento.
 
 Il comportamento misurato dei canali influenza sia il colore previsto sia lo spessore delle transizioni. Se cambiano materiale o processo, non dare per verificata la vecchia anteprima.
+
+## Libreria filamenti
+
+La libreria elenca ogni filamento una sola volta, per tutti i tuoi profili. Aprila con **Aggiungi filamento**, dal nome di un filamento o con **Libreria filamenti…** nel menu **⋯**. I filamenti dei profili salvati, importati e scaricati vengono aggiunti automaticamente. Quelli di un progetto aperto restano fuori finché non fai clic sul loro nome o non li salvi in un profilo. Stesso nome, stessa marca e stesso colore indicano lo stesso filamento.
+
+- **Seleziona** un filamento per usarlo nel profilo attuale.
+- **Nome, marca e colore** appartengono al filamento. Una modifica vale per ogni profilo salvato che lo usa. Un nuovo colore disattiva le misure fatte per quello precedente.
+- L’**HD iniziale** viene copiata quando aggiungi il filamento a un profilo. Poi HD e calibrazione appartengono al profilo: calibrare in uno non cambia mai un altro.
+- **Importa…** aggiunge i filamenti di un profilo o di un elenco di bobine HueForge senza creare un profilo. **Esporta** salva l’intera libreria come file `.kfil`.
+- **Elimina** è disponibile quando nessun profilo usa più il filamento.
+
+### Impostazioni dello slicer
+
+Un filamento può avere impostazioni facoltative dello slicer, scritte nel 3MF per quel filamento. Con **Predefinite** non viene scritto nulla.
+
+- **Profilo dello slicer** indica un profilo filamento che il tuo slicer ha già. Il 3MF si apre con quel profilo e tutte le sue impostazioni, quindi è la scelta più vicina alla tua configurazione abituale. Scrivi il nome esattamente come appare nello slicer.
+- **Imposta qui** scrive solo i valori inseriti. Una temperatura del primo strato vuota segue gli altri strati e **Piatto** vale per ogni tipo di piatto.
+
+Se lo slicer non ha il profilo indicato, usa i suoi valori generici. Su una stampante multi-testina ogni testina riceve le impostazioni del filamento con cui inizia. Con **Cambi filamento** su **A mano**, tutta la stampa usa le impostazioni del primo filamento. Bambu Studio legge le impostazioni del filamento solo insieme a un [profilo di stampa](3d-mode#print-profiles) che indica la tua stampante, oppure con i cambi **A mano**. Le stampe di calibrazione non contengono queste impostazioni. Controlla sempre le temperature nello slicer prima di stampare. I filamenti che condividono colore e slot devono avere le stesse impostazioni, altrimenti non ne viene scritta nessuna.
+
+## Usa uno dei tuoi filamenti
+
+Per stampare con un filamento che possiedi al posto di uno della lista, apri il menu del suo chip di stato e scegli **Usa uno dei miei…**. Dopo l’apertura di un progetto, una nota sopra la lista conta i suoi filamenti che non sono nella tua libreria. **Usa il mio…** parte dal primo.
+
+- I filamenti più simili della tua libreria sono in cima, per colore e distanza di copertura. **Simile** significa un colore simile e al massimo il doppio o la metà della HD. Una nota avvisa quando nessuno è simile. **In uso** indica un filamento già nella lista; se lo scegli, resta un filamento in meno.
+- La pittura automatica pianifica nuovi strati per il filamento scelto. **Ora** e **Con …** mostrano l’immagine stampata da ciascun piano, prevista come il modello 3D, con la differenza media di colore dall’immagine (ΔE, più basso è meglio), l’altezza e i cambi.
+- Un filamento non calibrato è segnalato come meno certo. [Calibralo](calibration-workflows) prima di fidarti dell’immagine.
+- Nulla cambia finché non premi **Usa …**. Il filamento prende allora il posto del precedente, anche come strato di base o riempitivo. Un profilo salvato resta com’è finché non lo salvi. **Annulla azione** ripristina il vecchio filamento e il suo piano, finché non modifichi di nuovo la lista.
+
+Funziona solo con la pittura automatica, perché la modalità Manuale stampa i colori dell’immagine e non ha una lista di filamenti. Per un’immagine con moltissimi colori, premi **Avvia pittura automatica** per avviare la pianificazione.
 
 ## Profili filamenti
 
@@ -64,7 +95,7 @@ Vedi [Profili e tavolozze della community](community-profiles) per il significat
 
 ## Corrispondenza standard
 
-Con **Corrispondenza colori avanzata disattivata**, Kromacut ordina i filamenti dal più scuro al più chiaro per luminanza e ne calcola le transizioni. Non segue l’ordine di aggiunta delle righe. Anche la mappatura dall’immagine all’altezza usa la luminanza: normalizza la luminosità tra i pixel non trasparenti più scuri e più chiari, colloca quell’intervallo tra la superficie della base e la sommità della pila, poi lo allinea agli strati stampabili. Con uno **Strato di base**, i pixel più scuri vanno alla superficie prevista più scura anziché alla base scoperta, che può essere più chiara. Due tinte diverse con la stessa luminosità possono quindi ricevere la stessa altezza, indipendentemente dalla tinta. Ripetizioni, separazione, dithering dell’altezza e controlli dell’ottimizzatore sono inattivi.
+Con **Corrispondenza colori avanzata disattivata**, Kromacut ordina i filamenti dal più scuro al più chiaro per luminanza e ne calcola le transizioni. Non segue l’ordine di aggiunta delle righe. Anche la mappatura dall’immagine all’altezza usa la luminanza: normalizza la luminosità tra i pixel non trasparenti più scuri e più chiari, colloca quell’intervallo tra la superficie della base e la sommità della pila, poi lo allinea agli strati stampabili. Con uno **Strato di base**, i pixel più scuri vanno alla superficie prevista più scura anziché alla base scoperta, che può essere più chiara. Due tinte diverse con la stessa luminosità possono quindi ricevere la stessa altezza, indipendentemente dalla tinta. Ripetizioni e controlli dell’ottimizzatore sono inattivi.
 
 Usa questa base più semplice per un rilievo guidato dalla luminosità. La corrispondenza avanzata considera il colore dell’immagine sia nella scelta della sequenza dei materiali sia nell’assegnazione dei colori stampabili, quindi è la modalità adatta quando le differenze di tinta sono importanti.
 
@@ -111,11 +142,11 @@ Dopo aver cambiato l’interruttore, lascia che la pittura automatica completi i
 
 ## Corrispondenza colori avanzata
 
-La corrispondenza avanzata cerca sequenze di materiali per la tavolozza 2D attuale. Può escludere filamenti che non aggiungono copertura utile. Otto bobine disponibili non devono necessariamente produrre otto sequenze.
+La corrispondenza avanzata cerca sequenze di materiali per la tavolozza 2D attuale. Può escludere filamenti che non aggiungono copertura utile. Otto bobine disponibili non devono necessariamente produrre otto sequenze. Nelle nuove configurazioni è attiva. Le impostazioni e i progetti già salvati mantengono la loro scelta.
 
 L’ottimizzatore non riduce di nuovo la tavolozza preparata senza dirtelo. Più colori sorgente richiedono più lavoro. Prepara l’immagine in [Riduzione dei colori](reducing-colors), poi valuta in 3D l’aspetto ottenibile.
 
-Disattivare la corrispondenza avanzata disabilita anche separazione e dithering dell’altezza. I nuovi calcoli annullano quelli precedenti; l’avanzamento è approssimativo. Un calcolo fallito non può ripiegare su una pila manuale non correlata. Un vecchio modello generato può rimanere visibile finché non generi un nuovo risultato valido.
+Disattivare la corrispondenza avanzata disattiva anche **Dettaglio**. I nuovi calcoli annullano quelli precedenti; l’avanzamento è approssimativo. Un calcolo fallito non può ripiegare su una pila manuale non correlata. Un vecchio modello generato può rimanere visibile finché non generi un nuovo risultato valido.
 
 ### Limite totale di ripetizioni
 
@@ -127,9 +158,22 @@ _Sequenze e assegnazioni concettuali, non previsioni dei materiali._
 
 Più ripetizioni consentono una ricerca più ampia e potenzialmente più cambi di materiale durante la stampa. Il limite è un tetto. Le sequenze non necessarie possono essere escluse.
 
+### Dettaglio
+
+**Dettaglio** decide cosa succede quando più colori dell’immagine verrebbero stampati uguali.
+
+| Scelta | Effetto |
+| --- | --- |
+| **Mantieni sfumature** | Il valore predefinito delle nuove configurazioni. Tiene distinti i colori dell’immagine che si toccano, così volti e cieli mantengono la forma. Alcuni colori corrispondono un po’ meno. |
+| **Colori più vicini** | Dà a ogni colore dell’immagine il colore stampabile più vicino. Tonalità simili possono diventare un’unica area piatta. |
+| **Dithering** | Come **Colori più vicini**, più piccoli blocchi ad altezze vicine. Vedi [Dithering dell’altezza](#height-dithering). |
+| **Separazione dei colori** | Dà a ogni colore dell’immagine un colore stampabile proprio, entro un limite di errore. Adatta a loghi e scritte. |
+
+I filamenti e il numero di strati limitano comunque quante tonalità si possono stampare. Con due filamenti, **Mantieni sfumature** di solito stampa prima il più scuro. Quando un colore esatto conta più delle sfumature, confronta con **Colori più vicini**.
+
 ### Mantieni la separazione dei colori
 
-La corrispondenza ordinaria può associare colori diversi dell’immagine alla stessa uscita. Abilita **Mantieni la separazione dei colori** quando queste distinzioni contano, per esempio per scritte rispetto allo sfondo o tonalità adiacenti di un volto.
+La corrispondenza ordinaria può associare colori diversi dell’immagine alla stessa uscita. Scegli **Separazione dei colori** in **Dettaglio** quando queste distinzioni contano, per esempio per scritte rispetto allo sfondo o tonalità adiacenti di un volto.
 
 **Limite di corrispondenza univoca (ΔE)** è una differenza cromatica massima rigida affinché un colore dell’immagine abbia una propria uscita stampabile distinta. Intervallo: da 1 a 100; valore predefinito: 6. Valori inferiori richiedono corrispondenze più vicine e sono più difficili da soddisfare. Valori superiori consentono più errore, non migliorano i filamenti fisici.
 
@@ -141,11 +185,11 @@ L’ottimizzatore massimizza prima i colori mantenuti e la copertura dell’imma
 
 In caso di errore nella modalità rigorosa, valuta meno colori 2D, più altezza o ripetizioni, un altro filamento adatto, un limite ΔE maggiore o un’unione parziale. Scegli il compromesso che desideri davvero, anziché alzare un limite solo per far sparire l’errore.
 
-Separazione e **Dithering dell’altezza** si escludono a vicenda. Attivare uno disattiva l’altro.
+**Dettaglio** ammette una sola scelta alla volta, quindi la separazione dei colori non si combina con **Mantieni sfumature** né con **Dithering**.
 
 ## Dithering dell’altezza
 
-Il dithering dell’altezza può distribuire l’errore di arrotondamento su piccoli blocchi ad altezze stampabili vicine quando i dati in ingresso contengono altezze intermedie tra i confini disponibili degli strati. Queste differenze di altezza possono suggerire toni intermedi osservando da una certa distanza. Richiede la corrispondenza avanzata e agisce sulla mappa delle altezze esportata, non sull’immagine 2D sorgente.
+Il dithering dell’altezza può distribuire l’errore di arrotondamento su piccoli blocchi ad altezze stampabili vicine quando i dati in ingresso contengono altezze intermedie tra i confini disponibili degli strati. Queste differenze di altezza possono suggerire toni intermedi osservando da una certa distanza. Richiede la corrispondenza avanzata e agisce sulla mappa delle altezze esportata, non sull’immagine 2D sorgente. Per usarlo, scegli **Dithering** in **Dettaglio**.
 
 ![Meccanismo del dithering dell’altezza in presenza di altezze frazionarie: allineamento diretto confrontato con la distribuzione dell’errore di arrotondamento tra altezze stampabili vicine.](16_height_dithering.svg)
 
@@ -167,28 +211,51 @@ _Pesi e scelte schematici, non colori misurati o conteggi esatti degli strati. L
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Algoritmo** | **Veloce:** ricerca più limitata e veloce. **Bilanciato:** predefinito per uso generale. **Accurato:** affinamento più profondo con più punti di partenza. **Approfondito:** ricerca più ampia e costosa. **Ordine base esatto:** enumera gli ordini applicabili senza ripetizioni. |
 | **Priorità delle regioni** | **Uniforme:** uguale peso per tutti i pixel. **Ponderata al centro:** favorisce i colori vicino al centro. **Ponderata ai bordi:** favorisce i colori vicino ai bordi dell’immagine. Modifica le priorità della corrispondenza, non il ritaglio o l’estrusione. |
+| **Area importante** | **Segna in 2D** apre lo strumento che segna ciò che deve corrispondere meglio. Il cursore imposta quanto contano i segni, 50% come impostazione predefinita. Vedi [Area importante](#important-area). |
 | **Dettaglio delle transizioni** | **Compatto (80%)**, **Dettagliato (90%, predefinito)**, **Massimo (95%)** impostano i punti finali di opacità delle transizioni. Valori superiori consentono transizioni più alte e più colori intermedi stampabili, salvo convergenza anticipata e limite di altezza. |
 | **Seme (facoltativo)** | **Automatico** usa un seme stabile ricavato dai dati in ingresso. Inserisci un intero per confrontare una ricerca deterministica diversa; svuota il campo per ripristinare Automatico. Non è un cursore della qualità. |
 
 Il dettaglio delle transizioni influenza le transizioni superiori dei materiali, non il requisito della base opaca. Non aumenta la risoluzione dell’immagine e non restringe la larghezza della linea. I colori di transizione aggiunti potrebbero non aiutare l’immagine attuale.
 
-A parità di seme, i livelli euristici superiori conservano il risultato migliore del livello inferiore. Resta comunque un’ottimizzazione di previsioni. Ordine base esatto controlla 109.600 ordini non vuoti con otto filamenti e 986.409 con nove. Le ripetizioni usano un affinamento separato, non una verifica esaustiva di ogni pila con ripetizioni.
+A parità di seme, i livelli euristici superiori conservano il risultato migliore del livello inferiore, tranne con **Mantieni sfumature**. Resta comunque un’ottimizzazione di previsioni. Ordine base esatto controlla 109.600 ordini non vuoti con otto filamenti e 986.409 con nove. Le ripetizioni usano un affinamento separato, non una verifica esaustiva di ogni pila con ripetizioni.
+
+## Area importante
+
+Segna un volto o una scritta [in 2D](loading-images#mark-the-important-area) e la pittura automatica favorisce i colori in quel punto. I pixel segnati si dividono la percentuale del cursore e tutta l’immagine si divide il resto, quindi un segno piccolo conta quanto uno grande. Con più filamenti i segni ottengono di più; con soli due cambiano raramente qualcosa.
+
+Con **Corrispondenza colori avanzata** attiva, la pittura automatica pianifica una volta senza i segni e una volta con i segni. Usa il secondo piano solo se l’area segnata si avvicina di più. **Risultati** mostra entrambi i valori per l’area segnata e per il resto dell’immagine, così vedi quanto perde il resto. I segni contano per colore: una parete dello stesso colore di un volto cambia insieme a esso. Con **Mantieni sfumature** i segni rafforzano anche le sfumature in quel punto, così un volto segnato risulta meno piatto.
+
+- I modelli normali e **Pittura piatta** richiedono **Corrispondenza colori avanzata**. Senza, è la luminosità a decidere gli strati e i segni non cambiano nulla.
+- **Pile per regione** e **Modalità multi-testa** usano i segni con o senza di essa. Lì si confrontano i modelli finiti, quindi **Risultati** mostra l’area segnata dopo che hai creato il modello.
 
 ## Vista dei risultati
 
-Dopo il calcolo della pittura automatica, il riquadro destro mostra un selettore **Modello 3D** / **Risultati**. **Risultati** si apre la prima volta che compaiono dei risultati e ogni **Crea modello 3D** torna a **Modello 3D**. Un nuovo calcolo mantiene la vista scelta. Sui telefoni i **Risultati** occupano tutto lo schermo e si aprono solo quando li scegli.
+Dopo il calcolo della pittura automatica, il riquadro destro mostra un selettore **Modello 3D** / **Risultati**. **Risultati** si apre la prima volta che compaiono dei risultati e ogni **Crea modello 3D** torna a **Modello 3D**. Un nuovo calcolo mantiene la vista scelta. Sui telefoni i **Risultati** occupano tutto lo schermo e si aprono solo quando li scegli. Iniziano con la tua immagine e la stampa prevista; trascina il divisore per confrontarle.
 
 | Sezione | Contenuto |
 | ------- | --------- |
 | **Riepilogo** | Quanto corrispondono i colori e se sono calibrati, oltre a ΔE medio, certezza e altezza della pila. |
+| **Area importante** | Compare quando i segni possono cambiare il modello: ΔE medio nell’area segnata e nel resto dell’immagine, senza e con i segni. |
 | **Passo successivo** | Cosa fare dopo: stampare una prova di tavolozza per i colori simulati più estesi, completare una prova di convalida o provare un altro filamento. Qui si trova anche **Suggerisci il prossimo filamento**. |
 | **Colori** | Ogni colore dell’immagine accanto al colore di stampa previsto, con il suo ΔE, l’origine della previsione e la sua quota dell’immagine. Il colore peggiore è contrassegnato. Ordina l’elenco per **Area maggiore** o **Scarto maggiore**. |
 | **Tipico** / **95° percentile** / **Peggiore** | **Tipico** è il ΔE mediano ponderato per area dell’immagine. Al massimo il 5% dell’area dell’immagine con una previsione è peggiore del **95° percentile**. **Peggiore** è il singolo colore peggiore. |
-| **Zone di transizione** e **Dettagli** | Comprimate per impostazione predefinita. Dettagli contiene il dettaglio della separazione dei colori, i fattori dell’affidabilità del risultato, il modello di aspetto e le statistiche dell’ottimizzatore descritti sotto. |
+| **Zone di transizione** e **Dettagli** | Comprimate per impostazione predefinita, ma la barra colorata della pila di filamenti resta sempre visibile. Dettagli contiene il dettaglio della separazione dei colori, i fattori dell’affidabilità del risultato, il modello di aspetto e le statistiche dell’ottimizzatore descritti sotto. |
+
+Fai clic su un colore nell’elenco **Colori** per vedere dove si trova nell’immagine.
 
 Il ΔE confronta un colore obiettivo con la previsione di Kromacut per quel colore. Un ΔE basso significa solo che la previsione è vicina; una previsione simulata può comunque differire dalla stampa reale. Con **Corrispondenza colori avanzata** disattivata, un modello standard imposta le altezze in base alla luminanza anziché a queste corrispondenze, quindi il report indica che i colori elencati sono solo le corrispondenze stampabili più vicine. Con **Modalità multi-testa** o **Pile per regione**, la stampa può usare pile diverse dalla sequenza condivisa, quindi il report contrassegna i colori elencati e i ΔE come stime.
 
 Quando il modello creato è più vecchio dei risultati attuali, la scheda **Modello 3D** mostra un punto e la vista mostra una piccola etichetta **Obsoleto**. Il vecchio modello resta visibile e puoi ancora ruotarlo, ingrandirlo ed esportarlo. Fai clic su **Ricrea** nell’etichetta, o su **Crea modello 3D**, quando vuoi che il modello corrisponda ai risultati.
+
+**Copia**, accanto al titolo **Colori**, copia l’elenco negli appunti come tabella, pronta da incollare in un foglio di calcolo.
+
+## Confrontare i risultati
+
+Fai clic su **Conserva questo** su un modello creato per metterlo da parte. Cambia le impostazioni che vuoi, crea di nuovo il modello e apri **Confronta** per vederli fianco a fianco: l’immagine che ciascuno stampa, il ΔE medio, l’altezza, i cambi di filamento e i filamenti, e un elenco delle impostazioni diverse. Il verde indica il valore migliore. L’immagine e il ΔE usano i colori che il modello stampa davvero, quindi possono differire dalle corrispondenze più vicine in **Risultati**.
+
+**Usa questo** ripristina tutte le impostazioni del risultato conservato, compresi filamenti e seme, e lo crea di nuovo. **Annulla** accanto al modello torna alle impostazioni precedenti. Non cambia l’[area importante](#important-area) dell’immagine. Se nel frattempo è cambiata quest’ultima, la calibrazione o la versione di Kromacut, il piano può essere diverso e una nota lo segnala.
+
+Puoi conservare fino a quattro modelli di pittura automatica; le piccole immagini sopra le schede scelgono quale confrontare. Dopo una modifica all’immagine 2D i risultati conservati restano, ma sono segnalati come creati da un’altra versione. Vengono salvati nei [file di progetto](loading-images#save-and-open-projects). Caricare un’altra immagine li cancella, e così anche ricaricare la pagina senza aver salvato un progetto.
 
 ## Zone di transizione e affidabilità
 
@@ -234,7 +301,7 @@ Attiva **Pile per regione** per dare a ogni colore dell’immagine la propria pi
 - Più filamenti condividono uno stesso strato stampato, quindi serve una stampante multimateriale (AMS, CFS o cambio utensile). Esporta in 3MF e assegna ogni oggetto filamento nello slicer.
 - **Filamenti max per strato** (2–16, predefinito 4) limita quanti filamenti può contenere uno strato. Nella pittura piatta tutti i colori terminano sullo stesso strato di faccia, quindi il limite non scende mai sotto quanto già richiesto dalla normale pittura piatta.
 - Le stampe in rilievo richiedono più cambi utensile rispetto alla sequenza condivisa. Le lastre della pittura piatta risultano di solito più sottili, con circa lo stesso numero di cambi utensile.
-- Il dithering dell’altezza non si applica, e le pile per regione non si possono combinare con la modalità multi-testa. Con la preservazione della separazione dei colori attiva, i colori che tiene separati restano separati anche sulle proprie pile, entro il suo limite. Vengono pianificati fino a 128 colori dell’immagine, meno per immagini molto grandi; oltre questo limite il modello usa la sequenza condivisa, quindi riduci prima le palette grandi in 2D.
+- Il dithering dell’altezza non si applica, e le pile per regione non si possono combinare con la modalità multi-testa. Con la preservazione della separazione dei colori attiva, i colori che tiene separati restano separati anche sulle proprie pile, entro il suo limite. Vengono pianificati fino a 128 colori dell’immagine, meno per immagini molto grandi; oltre questo limite il modello usa la sequenza condivisa, quindi riduci prima le palette grandi in 2D. **Mantieni sfumature** agisce solo sulla sequenza condivisa; la pila propria di una regione punta al suo colore più vicino.
 
 ## Strato di base
 

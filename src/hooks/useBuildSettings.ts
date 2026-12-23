@@ -4,6 +4,9 @@ import {
     BUILD_SETTING_KEYS,
     buildSettingsReducer,
     createBuildSettings,
+    detailModeOf,
+    detailModeSettings,
+    type DetailMode,
 } from '../lib/buildSettings';
 import {
     loadAutoPaintPersisted,
@@ -16,7 +19,6 @@ import {
     loadPrintSettingsFromStorage,
     savePrintSettingsToStorage,
 } from '../lib/printSettingsStorage';
-import { estimateHidingDistanceFromColor } from '../lib/colorUtils';
 
 type Setters = {
     [K in keyof BuildSettings as `set${Capitalize<K>}`]: (value: BuildSettings[K]) => void;
@@ -28,7 +30,8 @@ export interface BuildSettingsActions extends Setters {
     change: (changes: Partial<BuildSettings>) => void;
     /** The last profile's filaments, when 3D first opens without a saved working list. */
     loadStartupFilaments: (filaments: Filament[]) => void;
-    addFilament: () => void;
+    /** The working filaments after a library edit another tab made and saved. */
+    followLibrary: (filaments: Filament[]) => void;
     addFilamentWithProps: (props: Omit<Filament, 'id'>) => void;
     updateFilament: (id: string, updates: Partial<Omit<Filament, 'id'>>) => void;
     /** Removing the filler or base filament sets it back to Auto or None. */
@@ -49,6 +52,8 @@ export interface BuildSettingsStore {
     hasWorkingStateRef: { current: boolean };
     /** What `loadStartupFilaments` loaded: like saved settings, not a change the user made. */
     startupFilaments: Filament[] | null;
+    /** Off while a project is open, whose settings leave the saved ones alone. */
+    persistAutoPaint: boolean;
 }
 
 export interface UseBuildSettingsStoreOptions {
@@ -87,9 +92,11 @@ export function useBuildSettingsStore({
     const [startupFilaments, setStartupFilaments] = useState<Filament[] | null>(null);
     const settingsRef = useRef(settings);
     settingsRef.current = settings;
-    // Turning enhanced matching off clears these two, and the panel then hides them. Turning it
-    // back on in the same session brings them back.
-    const clearedWithEnhancedRef = useRef<Partial<BuildSettings>>({});
+    // Turning enhanced matching off clears the Detail choice, and the panel then hides it. Turning
+    // it back on in the same session brings it back; otherwise it starts with Keep shading.
+    const detailBeforeOffRef = useRef<DetailMode>('shading');
+
+    const followedRef = useRef<Filament[] | null>(null);
 
     const actions = useMemo<BuildSettingsActions>(() => {
         const change = (changes: Partial<BuildSettings>) => dispatch({ type: 'change', changes });
@@ -105,16 +112,13 @@ export function useBuildSettingsStore({
             setEnhancedColorMatch: (enhancedColorMatch) => {
                 if (enhancedColorMatch === settingsRef.current.enhancedColorMatch) return;
                 if (enhancedColorMatch) {
-                    change({ enhancedColorMatch, ...clearedWithEnhancedRef.current });
+                    // A project can have dithering or separation on without enhanced matching.
+                    const current = detailModeOf(settingsRef.current);
+                    const detail = current === 'closest' ? detailBeforeOffRef.current : current;
+                    change({ enhancedColorMatch, ...detailModeSettings(detail) });
                     return;
                 }
-                const { preserveSeparation, heightDithering } = settingsRef.current;
-                // They exclude each other, so at most one was on.
-                clearedWithEnhancedRef.current = preserveSeparation
-                    ? { preserveSeparation }
-                    : heightDithering
-                      ? { heightDithering }
-                      : {};
+                detailBeforeOffRef.current = detailModeOf(settingsRef.current);
                 change({ enhancedColorMatch });
             },
             setFilaments: (filaments) => dispatch({ type: 'setFilaments', filaments }),
@@ -122,16 +126,9 @@ export function useBuildSettingsStore({
                 setStartupFilaments(filaments);
                 dispatch({ type: 'setFilaments', filaments });
             },
-            addFilament: () => {
-                const color = '#808080';
-                dispatch({
-                    type: 'addFilament',
-                    filament: {
-                        id: newFilamentId(),
-                        color,
-                        td: estimateHidingDistanceFromColor(color),
-                    },
-                });
+            followLibrary: (filaments) => {
+                followedRef.current = filaments;
+                dispatch({ type: 'setFilaments', filaments });
             },
             addFilamentWithProps: (props) =>
                 dispatch({ type: 'addFilament', filament: { id: newFilamentId(), ...props } }),
@@ -140,7 +137,7 @@ export function useBuildSettingsStore({
             resetPrintSettings: () => dispatch({ type: 'resetPrintSettings' }),
             replace: (next) => {
                 hasWorkingStateRef.current = true;
-                clearedWithEnhancedRef.current = {};
+                detailBeforeOffRef.current = 'shading';
                 dispatch({ type: 'replace', settings: next });
             },
         };
@@ -157,10 +154,27 @@ export function useBuildSettingsStore({
         if (previous && sameAutoPaintPersisted(previous, settings)) return;
         const saved = pickAutoPaintPersisted(settings);
         lastSavedAutoPaintRef.current = saved;
+        // The tab that edited the library saved the edit. This tab's settings can be older than
+        // the stored ones, so following along must not replace them.
+        const { filaments } = settings;
+        if (
+            previous &&
+            filaments === followedRef.current &&
+            sameAutoPaintPersisted({ ...previous, filaments }, settings)
+        ) {
+            return;
+        }
         saveAutoPaintPersisted(saved);
     }, [persistAutoPaint, settings]);
 
-    const { layerHeight, slicerFirstLayerHeight, pixelSize, smoothMeshingStrength } = settings;
+    const {
+        layerHeight,
+        slicerFirstLayerHeight,
+        pixelSize,
+        smoothMeshingStrength,
+        filamentSwaps,
+        printProfile,
+    } = settings;
     useEffect(() => {
         if (!persistPrintSettings) return;
         savePrintSettingsToStorage({
@@ -168,6 +182,8 @@ export function useBuildSettingsStore({
             slicerFirstLayerHeight,
             pixelSize,
             smoothMeshingStrength,
+            filamentSwaps,
+            printProfile,
         });
     }, [
         persistPrintSettings,
@@ -175,11 +191,13 @@ export function useBuildSettingsStore({
         slicerFirstLayerHeight,
         pixelSize,
         smoothMeshingStrength,
+        filamentSwaps,
+        printProfile,
     ]);
 
     return useMemo(
-        () => ({ settings, actions, hasWorkingStateRef, startupFilaments }),
-        [settings, actions, startupFilaments]
+        () => ({ settings, actions, hasWorkingStateRef, startupFilaments, persistAutoPaint }),
+        [settings, actions, startupFilaments, persistAutoPaint]
     );
 }
 

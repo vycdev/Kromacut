@@ -40,7 +40,7 @@ Die einzelnen Rücksetz-Pfeile stellen Stärke 4 beziehungsweise 1 Durchlauf wie
 ## Anwenden und prüfen
 
 1. Klicke zuerst bei aktiven Bildanpassungen auf **Anwenden**. Die Rasterglättung liest die angepasste Ansicht. Durch vorheriges Übernehmen vermeidest du, dass dieselben laufenden Anpassungen zusätzlich auf das bereinigte Ergebnis wirken.
-2. Beginne mit einem Durchlauf. Die Stärke ist standardmäßig 4; probiere niedrigere Werte, wenn feine Details wichtig sind.
+2. Beginne mit einem Durchlauf. Die Stärke ist standardmäßig 4; probiere niedrigere Werte, wenn feine Details wichtig sind. Die zwei Bilder unter den Reglern zeigen einen vergrößerten Ausschnitt deines Bildes, vorher und nachher, und folgen den Reglern.
 3. Klicke auf **Anwenden** und prüfe anschließend Konturen, Schrift und transparente Kanten bei hoher Vergrößerung.
 4. Mache die Änderung rückgängig, bevor du eine andere Einstellung am gleichen Ausgangsbild vergleichst.
 
@@ -59,7 +59,7 @@ Prüfe die Konturen danach mit starker Vergrößerung. Kanten bereinigen schiebt
 
 ## Düsengrößen-Vorschau
 
-Öffne im 2D-Modus in der Karte **Werkzeuge** die **Düsengrößen-Vorschau**. Sie zeigt zwei Vorschauen des Bildes in seiner Druckgröße nebeneinander, zu Beginn mit einer Linienbreite von **0,42 mm** und **0,21 mm**. Die Startgröße ist die sichtbare Bildbreite mal **Pixelgröße** aus den [3D-Druckeinstellungen](3d-mode). Die Vorschau ändert nie das Bild, seinen Rückgängig-Verlauf oder die Druckeinstellungen; nur **Schmale Bereiche verschmelzen** (siehe unten) bearbeitet das Bild.
+Öffne im 2D-Modus in der Karte **Werkzeuge** die **Düsengrößen-Vorschau**. Sie zeigt zwei Vorschauen des Bildes in seiner Druckgröße nebeneinander, zu Beginn mit einer Linienbreite von **0,42 mm** und **0,21 mm**. Die Startgröße ist die sichtbare Bildbreite mal **Pixelgröße** aus den [3D-Druckeinstellungen](3d-mode). Die Vorschau ändert nie das Bild, seinen Rückgängig-Verlauf oder die Druckeinstellungen; nur **Schmale Bereiche verschmelzen** (siehe unten) bearbeitet das Bild. Legt das gewählte [Druckprofil](3d-mode#print-profiles) eine Linienbreite fest, beginnt die erste Vorschau damit.
 
 Sie ist eine **geometrische Schätzung**, kein geslicter Werkzeugpfad. Sie berücksichtigt nur die Farbbereiche des Bildes, die Druckgröße und die Linienbreite. Extrusion, Wände, Füllung und das Mischen von Farben werden nicht modelliert, prüfe das Ergebnis also in deinem Slicer.
 

@@ -1,14 +1,17 @@
 import { useTranslation } from 'react-i18next';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { RgbaColorPicker } from '@/components/ui/localized-color-picker';
+import { RecentColors } from '@/components/ui/recent-colors';
+import { rememberColor } from '@/lib/recentColors';
 import { formatHexByte, formatHexRgb, parseHexRgb } from '@/lib/colorSpace';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { CollapsibleCard } from '@/components/CollapsibleCard';
-import { Pipette, X } from 'lucide-react';
+import { Merge, Pipette, X } from 'lucide-react';
 import { Popover, PopoverAnchor } from '@/components/ui/popover';
 import { SwatchMergePopover } from '@/components/SwatchMergePopover';
+import { SwatchMergeGroup } from '@/components/SwatchMergeGroup';
 import type { FilamentMatch, SwatchInspector } from '@/types/workspace';
 import { FilamentMatchPanel } from '@/components/FilamentMatchPanel';
 import {
@@ -42,7 +45,7 @@ interface Props {
     /** Highlight, merge target, and pick-from-image state shared with the canvas. */
     inspector: SwatchInspector;
     /** Starts a merge; false when it can't start yet (another edit is being saved). */
-    onSwatchMerge?: (from: SwatchEntry, to: SwatchEntry) => boolean;
+    onSwatchMerge?: (from: readonly SwatchEntry[], to: SwatchEntry) => boolean;
     /** Starts a recolor; false when it can't start yet. */
     onSwatchApply?: (original: SwatchEntry, newHex: string) => boolean;
     /** Closest reference filaments for a color, shared with the canvas preview. */
@@ -101,13 +104,8 @@ export const SwatchesPanel: React.FC<Props> = ({
         setFocusedKey(key);
         if (key) setLastPointer('focus');
     }, []);
-    const { select, setHighlightKey, reset: resetInspector } = inspector;
+    const { select, group, setGroup, setHighlightKey, reset: resetInspector } = inspector;
     const selectedKey = inspector.selected ? swatchKey(inspector.selected) : null;
-    // Clicking the open swatch again closes its popover.
-    const onPick = useCallback(
-        (s: PanelSwatch) => select(swatchKey(s) === selectedKey ? null : s),
-        [select, selectedKey]
-    );
     const updateView = useCallback(
         (patch: Partial<SwatchViewPrefs>) => {
             const next = { ...view, ...patch };
@@ -128,6 +126,33 @@ export const SwatchesPanel: React.FC<Props> = ({
             nontransparentPixels: pixelCount ? Math.max(0, pixelCount - transparent) : undefined,
         });
     }, [swatches, view.sort, cap, pixelCount]);
+    const chosenKeys = useMemo(() => group && new Set(group.swatches.map(swatchKey)), [group]);
+    // Where a Shift-click range starts: the swatch clicked last.
+    const lastPickRef = useRef<string | null>(null);
+    const onPick = useCallback(
+        (s: PanelSwatch, event: React.MouseEvent) => {
+            const key = swatchKey(s);
+            const start = lastPickRef.current;
+            lastPickRef.current = key;
+            if (!group && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
+                // Clicking the open swatch again closes its popover.
+                select(key === selectedKey ? null : s);
+                return;
+            }
+            // Closing the popover must not take the focus from the swatch clicked now.
+            if (selectedKey) skipReturnFocusRef.current = true;
+            // The color whose popover is open is the first one chosen.
+            const keys = new Set(chosenKeys ?? (selectedKey ? [selectedKey] : []));
+            const at = ordered.findIndex((e) => swatchKey(e.swatch) === key);
+            const from = ordered.findIndex((e) => swatchKey(e.swatch) === start);
+            if (event.shiftKey && from >= 0) {
+                const range = ordered.slice(Math.min(at, from), Math.max(at, from) + 1);
+                for (const entry of range) keys.add(swatchKey(entry.swatch));
+            } else if (!keys.delete(key)) keys.add(key);
+            setGroup([...keys]);
+        },
+        [group, chosenKeys, selectedKey, ordered, select, setGroup]
+    );
     // Derived, so a color that left with the last edit never shows in the readout.
     const shown = useMemo(() => {
         // Resolve each key on its own: a color removed by an edit falls back to the other.
@@ -211,13 +236,13 @@ export const SwatchesPanel: React.FC<Props> = ({
         [t]
     );
     const label = useCallback(
-        (s: PanelSwatch, share: number) =>
+        (s: PanelSwatch, share: number, name?: string) =>
             s.a === 0
                 ? t('swatchesPanel.transparentAccessibleName', {
                       count: s.count.toLocaleString(locale),
                   })
                 : t('swatchesPanel.swatchAccessibleName', {
-                      color: s.hex,
+                      color: name ? `${s.hex} ${name}` : s.hex,
                       alpha: s.a,
                       share: formatShare(share, locale),
                       count: s.count.toLocaleString(locale),
@@ -232,6 +257,7 @@ export const SwatchesPanel: React.FC<Props> = ({
         label,
         locale,
         selectedKey,
+        chosenKeys,
     };
     const [pickerColor, setPickerColor] = useState<string>('#000000');
     const [rgba, setRgba] = useState<{
@@ -284,7 +310,15 @@ export const SwatchesPanel: React.FC<Props> = ({
             {/* Kept outside the swatch list, which empties while an edited image is recounted. */}
             <ResetOnUnmount onUnmount={resetInspector} />
             {/* Stays mounted while an edited image is recounted, so focus has somewhere to stay. */}
-            <div ref={panelRef} tabIndex={-1} className="outline-none" data-testid="swatch-panel">
+            <div
+                ref={panelRef}
+                tabIndex={-1}
+                className="outline-none"
+                data-testid="swatch-panel"
+                onKeyDown={(e) => {
+                    if (e.key === 'Escape' && group) setGroup(null);
+                }}
+            >
                 {swatches.length === 0 ? (
                     <div
                         className="py-4 text-center text-sm text-muted-foreground rounded-lg bg-muted/30"
@@ -308,6 +342,20 @@ export const SwatchesPanel: React.FC<Props> = ({
                                 onClick={() => inspector.setPickActive(!inspector.pickActive)}
                             >
                                 <Pipette aria-hidden />
+                            </Button>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant={group ? 'default' : 'outline'}
+                                className="h-9 w-9 px-0"
+                                disabled={!inspector.enabled || !onSwatchMerge}
+                                aria-pressed={!!group}
+                                aria-label={t('swatchesPanel.mergeSeveral')}
+                                title={t('swatchesPanel.mergeSeveral')}
+                                data-testid="swatch-merge-several"
+                                onClick={() => setGroup(group ? null : [])}
+                            >
+                                <Merge aria-hidden />
                             </Button>
                         </SwatchViewControls>
                         <Popover
@@ -340,8 +388,7 @@ export const SwatchesPanel: React.FC<Props> = ({
                                 <SwatchMergePopover
                                     swatch={inspector.selected}
                                     share={inspector.selectedShare}
-                                    touching={inspector.touching}
-                                    closest={inspector.closest}
+                                    suggestions={inspector.suggestions}
                                     target={inspector.target}
                                     onTarget={inspector.setTarget}
                                     onRecolor={() => {
@@ -365,7 +412,7 @@ export const SwatchesPanel: React.FC<Props> = ({
                                         const from = inspector.selected;
                                         const to = inspector.target;
                                         // Not started (a touch-up is still being saved): stay open.
-                                        if (!from || !to || !onSwatchMerge?.(from, to)) return;
+                                        if (!from || !to || !onSwatchMerge?.([from], to)) return;
                                         // The merged color's swatch goes away and the list is
                                         // recounted; keep focus in the card.
                                         skipReturnFocusRef.current = true;
@@ -385,6 +432,27 @@ export const SwatchesPanel: React.FC<Props> = ({
                                 />
                             ) : null}
                         </Popover>
+                        {group && (
+                            <SwatchMergeGroup
+                                group={group}
+                                onTarget={(s) =>
+                                    setGroup(group.swatches.map(swatchKey), swatchKey(s))
+                                }
+                                onMerge={() => {
+                                    const { swatches: chosen, target } = group;
+                                    if (!target) return;
+                                    const from = chosen.filter((s) => s !== target);
+                                    // Not started (a touch-up is still being saved): stay open.
+                                    if (!onSwatchMerge?.(from, target)) return;
+                                    panelRef.current?.focus();
+                                    setGroup(null);
+                                }}
+                                onClose={() => {
+                                    panelRef.current?.focus();
+                                    setGroup(null);
+                                }}
+                            />
+                        )}
                         {readout && <SwatchReadout shown={readout} locale={locale} />}
                         {filamentMatch ? (
                             <FilamentMatchPanel
@@ -456,6 +524,15 @@ export const SwatchesPanel: React.FC<Props> = ({
                                 />
                             </div>
 
+                            <RecentColors
+                                className="mx-auto w-[200px]"
+                                onPick={(hex) => {
+                                    const rgb = readRgb(hex.slice(1));
+                                    setRgba((p) => ({ ...p, ...rgb }));
+                                    setPickerColor(formatRgbaHex(rgb.r, rgb.g, rgb.b, rgba.a));
+                                }}
+                            />
+
                             {/* Hex input and Preview in a row */}
                             <div className="space-y-2">
                                 <label className="text-xs font-medium text-foreground">
@@ -515,6 +592,7 @@ export const SwatchesPanel: React.FC<Props> = ({
                                         // Not started yet (another edit is being saved): stay open.
                                         if (onSwatchApply && !onSwatchApply(openSwatch, hex))
                                             return;
+                                        if (hex.slice(7) !== '00') rememberColor(hex.slice(0, 7));
                                         // The recolored swatch is recounted away; keep focus in
                                         // the card (Cancel and Escape go back to the swatch).
                                         panelRef.current?.focus();

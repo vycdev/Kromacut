@@ -40,7 +40,7 @@ Las flechas de restablecimiento de cada campo recuperan intensidad 4 o pasadas 1
 ## Aplicar e inspeccionar
 
 1. **Aplica** primero los ajustes activos. Eliminar tramado lee la vista ajustada; incorporarlos antes evita dejar ajustes en directo activos sobre el resultado limpio.
-2. Empieza con una pasada. La intensidad predeterminada es 4; prueba valores menores si importan los detalles finos.
+2. Empieza con una pasada. La intensidad predeterminada es 4; prueba valores menores si importan los detalles finos. Las dos miniaturas bajo los deslizadores muestran un trozo ampliado de tu imagen, antes y después, y siguen los ajustes.
 3. Haz clic en **Aplicar** y examina contornos, letras y bordes transparentes con mucho aumento.
 4. Deshaz antes de comparar otro ajuste con la misma imagen inicial.
 
@@ -59,7 +59,7 @@ Revisa después los contornos con mucho zoom. Limpiar bordes lleva cada píxel m
 
 ## Vista previa según el tamaño de boquilla
 
-En 2D, abre **Vista previa según el tamaño de boquilla** en la tarjeta **Herramientas**. Muestra dos vistas previas de la imagen a su tamaño de impresión, una junto a otra, empezando con un ancho de línea de **0,42 mm** y de **0,21 mm**. El tamaño inicial es el ancho visible de la imagen por el **Tamaño de píxel** de los [Ajustes de impresión 3D](3d-mode). La vista previa nunca cambia la imagen, su historial de deshacer ni los ajustes de impresión; solo **Fusionar zonas estrechas** (más abajo) edita la imagen.
+En 2D, abre **Vista previa según el tamaño de boquilla** en la tarjeta **Herramientas**. Muestra dos vistas previas de la imagen a su tamaño de impresión, una junto a otra, empezando con un ancho de línea de **0,42 mm** y de **0,21 mm**. El tamaño inicial es el ancho visible de la imagen por el **Tamaño de píxel** de los [Ajustes de impresión 3D](3d-mode). La vista previa nunca cambia la imagen, su historial de deshacer ni los ajustes de impresión; solo **Fusionar zonas estrechas** (más abajo) edita la imagen. Si el [perfil de impresión](3d-mode#print-profiles) elegido define un ancho de línea, la primera vista previa empieza con ese valor.
 
 Es una **estimación geométrica**, no una trayectoria laminada. Solo tiene en cuenta las zonas de color de la imagen, el tamaño de impresión y el ancho de línea. La extrusión, las paredes, el relleno y la mezcla de colores no se modelan, así que comprueba el resultado en tu laminador.
 

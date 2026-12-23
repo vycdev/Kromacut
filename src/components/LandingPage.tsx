@@ -2,14 +2,15 @@ import { Trans, useTranslation } from 'react-i18next';
 import {
     ArrowRight,
     ArrowUpRight,
-    Award,
     BookOpen,
     Check,
     ChevronDown,
     Download,
-    FileText,
     Github,
     Heart,
+    ImagePlus,
+    Layers,
+    Maximize2,
     Menu,
     MessageCircle,
     Minus,
@@ -17,7 +18,7 @@ import {
     Moon,
     Plus,
     Ruler,
-    ShieldCheck,
+    Spool,
     Sun,
 } from 'lucide-react';
 import React from 'react';
@@ -54,21 +55,24 @@ import narutoU1Preview from '../../assets/community/naruto-u1-kromacut-preview.j
 import narutoU1Finished from '../../assets/community/naruto-u1-finished.jpg';
 import innovationFundMedal from '../../assets/brand/badges/innovation-fund-medal.png';
 import redditIcon from '../assets/reddit.svg';
-import { APP_PATH, docsPath, publicPath } from '@/lib/routes';
+import { desktopDownloads, detectDesktopSystem } from '@/lib/desktopDownloads';
+import { APP_PATH, docsPath } from '@/lib/routes';
+import DropOverlay from './DropOverlay';
 import HeroPreview from './HeroPreview';
 import LanguageSetting from './LanguageSetting';
+import PhotoViewer from './PhotoViewer';
+import PrintComparison from './PrintComparison';
+import SiteFooter from './SiteFooter';
+import { usePreventFileNavigation, useWindowFileDrop } from '@/hooks/useDropzone';
 import { useStickyMobileCta } from '@/hooks/useStickyMobileCta';
 import './landing-mobile-cta.css';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useThemeMode } from '@/hooks/useThemeMode';
+import { siteLinks } from '@/lib/siteFooter';
 import type { ThemeMode } from '@/lib/theme';
 
 const links = {
-    releases: 'https://github.com/vycdev/Kromacut/releases',
-    github: 'https://github.com/vycdev/Kromacut',
-    discord: 'https://discord.gg/nU63sFMcnX',
-    reddit: 'https://www.reddit.com/r/kromacut/',
-    patreon: 'https://www.patreon.com/cw/vycdev',
+    ...siteLinks,
     snapmakerInnovationFund: 'https://www.snapmaker.com/innovation-fund',
 };
 
@@ -103,6 +107,29 @@ const workflow = [
     },
 ];
 
+/** A filament printer; Lucide's printer is one for paper. */
+function FilamentPrinter(props: React.SVGProps<SVGSVGElement>) {
+    return (
+        <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            {...props}
+        >
+            <path d="M4 21V4a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v17M2 21h20M4 7h5m6 0h5M9 5h6v5l-3 3-3-3zM8 17h8" />
+        </svg>
+    );
+}
+
+const needs = [
+    { icon: FilamentPrinter, title: 'landing.needPrinter', text: 'landing.needPrinterText' },
+    { icon: Spool, title: 'landing.needFilaments', text: 'landing.needFilamentsText' },
+    { icon: Layers, title: 'landing.needSlicer', text: 'landing.needSlicerText' },
+];
+
 /** What Multi-head mode plans for the Mount Fuji model in the hero, from its exported 3MF. */
 const headPlan = [
     { head: 1, name: 'landing.filamentGreen', color: '#8ba53f', from: 1, to: 4 },
@@ -125,7 +152,7 @@ interface ShowcasePhoto {
     alt: string;
     kind: string;
     note?: string;
-    // Only the thumbnail is framed. The link opens the original photo or screenshot.
+    // Only the thumbnail is framed. The viewer shows the whole photo or screenshot.
     crop?: Pick<React.CSSProperties, 'objectPosition' | 'scale' | 'transformOrigin'>;
 }
 
@@ -411,6 +438,8 @@ function ShowcaseCard({
 }) {
     const { t } = useTranslation('public');
     const { artwork, photos, post, thumbnail } = project;
+    const [openPhoto, setOpenPhoto] = React.useState<number | null>(null);
+    const photoOpener = React.useRef<HTMLElement>(null);
     const frame =
         thumbnail === 'square'
             ? 'aspect-square'
@@ -468,6 +497,15 @@ function ShowcaseCard({
                         href={item.image}
                         target="_blank"
                         rel="noopener noreferrer"
+                        aria-haspopup="dialog"
+                        onClick={(event) => {
+                            // Ctrl- or Cmd-click still opens the photo in a new tab.
+                            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+                                return;
+                            event.preventDefault();
+                            photoOpener.current = event.currentTarget;
+                            setOpenPhoto(index);
+                        }}
                         aria-label={t('landing.openPhoto', {
                             title: project.title,
                             kind: t(item.kind),
@@ -486,7 +524,7 @@ function ShowcaseCard({
                                     className={`h-full w-full ${item.crop ? 'object-cover' : 'object-contain'}`}
                                     style={item.crop}
                                 />
-                                <ArrowUpRight
+                                <Maximize2
                                     aria-hidden
                                     className="absolute right-2 top-2 size-6 rounded-md bg-black/70 p-1 text-white ring-1 ring-white/25"
                                 />
@@ -539,6 +577,21 @@ function ShowcaseCard({
                     )}
                 </footer>
             )}
+            {openPhoto !== null && (
+                <PhotoViewer
+                    title={project.title}
+                    photos={photos.map((item) => ({
+                        src: item.image,
+                        alt: t(item.alt),
+                        caption: t(item.kind),
+                        note: item.note && t(item.note),
+                    }))}
+                    index={openPhoto}
+                    opener={photoOpener}
+                    onIndexChange={setOpenPhoto}
+                    onClose={() => setOpenPhoto(null)}
+                />
+            )}
         </article>
     );
 }
@@ -546,46 +599,36 @@ function ShowcaseCard({
 interface CommunityLinksProps {
     children?: React.ReactNode;
     className: string;
-    labelClassName?: string;
     testId?: string;
 }
 
-function CommunityLinks({
-    children,
-    className,
-    labelClassName = 'sr-only',
-    testId,
-}: CommunityLinksProps) {
+function CommunityLinks({ children, className, testId }: CommunityLinksProps) {
     const { t } = useTranslation('public');
     const linkClassName =
-        'inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+        'inline-flex min-h-11 items-center justify-center rounded-md px-3 text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
     const items = [
         {
             href: links.github,
             ariaLabel: t('landing.kromacutOnGitHub'),
             title: 'GitHub',
-            label: 'GitHub',
             icon: <Github aria-hidden="true" className="h-4 w-4" />,
         },
         {
             href: links.discord,
             ariaLabel: t('landing.joinKromacutOnDiscord'),
             title: 'Discord',
-            label: 'Discord',
             icon: <MessageCircle aria-hidden="true" className="h-4 w-4 text-indigo-400" />,
         },
         {
             href: links.reddit,
             ariaLabel: t('landing.rKromacutOnReddit'),
             title: 'Reddit',
-            label: 'Reddit',
             icon: <img src={redditIcon} alt="" className="h-4 w-4 dark:invert" />,
         },
         {
             href: links.patreon,
             ariaLabel: t('landing.supportKromacutOnPatreon'),
-            title: 'Patreon',
-            label: t('landing.support'),
+            title: t('landing.support'),
             icon: <Heart aria-hidden="true" className="h-4 w-4 text-rose-400" />,
         },
     ];
@@ -603,7 +646,6 @@ function CommunityLinks({
                     className={linkClassName}
                 >
                     {item.icon}
-                    <span className={labelClassName}>{item.label}</span>
                 </a>
             ))}
             {children}
@@ -662,8 +704,64 @@ function ThemePicker({ onChange, themeMode }: ThemePickerProps) {
     );
 }
 
-export default function LandingPage() {
+const systemNames = { mac: 'Mac', windows: 'Windows', linux: 'Linux' };
+
+/** The desktop app for the visitor's system. Phones and unknown systems get the releases page. */
+function DesktopDownloadLinks() {
     const { t } = useTranslation('public');
+    const system = detectDesktopSystem(navigator);
+    const [main, ...others] = system ? desktopDownloads(system, __APP_VERSION__) : [];
+    const fileNames: Record<string, string> = {
+        intelMac: t('landing.intelMac'),
+        offlineInstaller: t('landing.offlineInstaller'),
+        deb: '.deb',
+        rpm: '.rpm',
+    };
+    const linkClass =
+        'inline-flex min-h-11 items-center underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-6';
+
+    return (
+        <>
+            <a
+                href={main?.href ?? links.releases}
+                target={main ? undefined : '_blank'}
+                rel={main ? undefined : 'noopener noreferrer'}
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-background px-5 py-2.5 font-bold transition-colors motion-reduce:transition-none hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+                <Download aria-hidden="true" className="h-4 w-4" />
+                {system
+                    ? t('landing.downloadFor', { system: systemNames[system] })
+                    : t('landing.desktopReleases')}
+            </a>
+            {main && (
+                <p
+                    data-testid="landing-other-downloads"
+                    className="col-span-full flex flex-wrap justify-center gap-x-5 text-sm text-muted-foreground"
+                >
+                    {others.map(({ id, href }) => (
+                        <a key={id} href={href} className={linkClass}>
+                            {fileNames[id]}
+                        </a>
+                    ))}
+                    <a
+                        href={links.releases}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={linkClass}
+                    >
+                        {t('landing.allReleases')}
+                    </a>
+                </p>
+            )}
+        </>
+    );
+}
+
+export default function LandingPage({ onOpenFile }: { onOpenFile: (file: File) => void }) {
+    const { t } = useTranslation('public');
+    const imageInputRef = React.useRef<HTMLInputElement>(null);
+    const fileDragOver = useWindowFileDrop({ enabled: true, onFile: onOpenFile });
+    usePreventFileNavigation();
     const [themeMode, setTheme] = useThemeMode();
     const [menuOpen, setMenuOpen] = React.useState(false);
     React.useEffect(() => {
@@ -690,61 +788,6 @@ export default function LandingPage() {
         { href: docsPath('overview'), label: t('landing.docs') },
         { href: links.releases, label: t('landing.releases'), external: true },
     ];
-    const footerLinkClassName =
-        'inline-flex min-h-11 items-center gap-2 rounded-md px-1 transition-colors motion-reduce:transition-none hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:wrap-anywhere [&>svg]:shrink-0';
-    const footerGroupClassName =
-        'grid grid-cols-2 items-center gap-x-3 gap-y-0 sm:flex sm:flex-wrap sm:gap-x-6 sm:gap-y-3 lg:justify-end';
-    const footerCommunityLinks = [
-        {
-            href: docsPath('overview'),
-            label: t('landing.docs'),
-            icon: <BookOpen aria-hidden="true" className="h-4 w-4" />,
-        },
-        {
-            href: links.releases,
-            label: t('landing.releases'),
-            external: true,
-            icon: <Download aria-hidden="true" className="h-4 w-4" />,
-        },
-        {
-            href: links.github,
-            label: 'GitHub',
-            external: true,
-            icon: <Github aria-hidden="true" className="h-4 w-4" />,
-        },
-        {
-            href: links.discord,
-            label: 'Discord',
-            external: true,
-            icon: <MessageCircle aria-hidden="true" className="h-4 w-4" />,
-        },
-        {
-            href: links.patreon,
-            label: t('landing.supportKromacut'),
-            external: true,
-            icon: <Heart aria-hidden="true" className="h-4 w-4" />,
-        },
-    ];
-    const footerUtilityLinks = [
-        {
-            href: publicPath('/awards'),
-            testId: 'landing-awards-link',
-            label: t('navigation.awards'),
-            icon: <Award aria-hidden="true" className="h-4 w-4" />,
-        },
-        {
-            href: publicPath('/privacy'),
-            testId: 'landing-privacy-link',
-            label: t('landing.privacy'),
-            icon: <ShieldCheck aria-hidden="true" className="h-4 w-4" />,
-        },
-        {
-            href: publicPath('/terms'),
-            testId: 'landing-terms-link',
-            label: t('landing.terms'),
-            icon: <FileText aria-hidden="true" className="h-4 w-4" />,
-        },
-    ];
 
     return (
         <main
@@ -769,7 +812,7 @@ export default function LandingPage() {
                     <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(71,85,105,0.12)_1px,transparent_1px),linear-gradient(to_bottom,rgba(71,85,105,0.12)_1px,transparent_1px)] bg-[size:3rem_3rem] [mask-image:linear-gradient(to_bottom,black,transparent_88%)] dark:bg-[linear-gradient(to_right,rgba(148,163,184,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(148,163,184,0.06)_1px,transparent_1px)]" />
                 </div>
 
-                <header className="mx-auto flex max-w-7xl items-center justify-between gap-2 border-b border-slate-200/80 bg-white/55 px-4 py-3 backdrop-blur-xl max-lg:w-full md:gap-6 md:px-8 md:py-5 lg:px-10 dark:border-transparent dark:bg-transparent">
+                <header className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 px-4 py-3 md:gap-6 md:px-8 md:py-5 lg:gap-3 lg:px-10 xl:gap-6">
                     <a
                         href={APP_PATH}
                         aria-label="Kromacut"
@@ -782,7 +825,7 @@ export default function LandingPage() {
                     </a>
                     <nav
                         aria-label={t('landing.mainNavigation')}
-                        className="hidden items-center gap-7 text-sm font-semibold text-muted-foreground lg:flex"
+                        className="hidden items-center text-sm font-semibold whitespace-nowrap text-muted-foreground lg:flex xl:gap-4"
                     >
                         {primaryNavItems.map((item) => (
                             <a
@@ -798,16 +841,16 @@ export default function LandingPage() {
                     </nav>
                     <CommunityLinks
                         testId="landing-community-links"
-                        className="hidden items-center gap-1 lg:flex"
-                        labelClassName="hidden xl:inline"
+                        className="ml-auto hidden shrink-0 items-center lg:flex xl:gap-1"
                     >
+                        <LanguageSetting iconOnly />
                         <ThemePicker themeMode={themeMode} onChange={setTheme} />
                     </CommunityLinks>
                     <a
                         href={APP_PATH}
                         data-testid="landing-open-app"
                         ref={headerActionRef}
-                        className="group inline-flex min-h-11 items-center gap-2 rounded-lg bg-foreground px-3 py-2 text-sm font-bold text-background shadow-lg shadow-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background motion-safe:transition-transform motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 sm:px-4"
+                        className="group inline-flex min-h-11 items-center gap-2 rounded-lg bg-foreground px-3 lg:shrink-0 lg:whitespace-nowrap py-2 text-sm font-bold text-background shadow-lg shadow-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background motion-safe:transition-transform motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 sm:px-4"
                     >
                         {t('landing.openKromacut')}
                         <ExternalArrow />
@@ -825,7 +868,7 @@ export default function LandingPage() {
                         <PopoverContent
                             align="end"
                             aria-label={t('landing.mobileNavigation')}
-                            className="max-h-[var(--radix-popover-content-available-height)] w-64 overflow-y-auto p-2"
+                            className="max-h-[var(--radix-popover-content-available-height)] w-72 overflow-y-auto p-2"
                             onCloseAutoFocus={(event) => {
                                 // Keep focus at the in-page link's destination.
                                 if (document.activeElement?.id === 'workflow')
@@ -853,6 +896,7 @@ export default function LandingPage() {
                                 testId="landing-mobile-community-links"
                                 className="mt-1 flex items-center justify-center gap-1 border-t border-border/50 pt-1"
                             >
+                                <LanguageSetting iconOnly />
                                 <ThemePicker themeMode={themeMode} onChange={setTheme} />
                             </CommunityLinks>
                         </PopoverContent>
@@ -896,7 +940,39 @@ export default function LandingPage() {
                                 {t('landing.readTheQuickStart')}
                             </a>
                         </div>
-                        <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground sm:mt-8 sm:gap-y-3">
+                        <button
+                            type="button"
+                            data-testid="landing-choose-image"
+                            onClick={() => imageInputRef.current?.click()}
+                            className="mt-3 flex w-full max-w-xl cursor-pointer items-center gap-4 rounded-xl border-2 border-dashed border-blue-700/35 bg-card/60 p-4 text-left transition-colors hover:border-blue-700 hover:bg-card sm:mt-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none dark:border-blue-300/35 dark:hover:border-blue-300"
+                        >
+                            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
+                                <ImagePlus aria-hidden="true" className="size-5" />
+                            </span>
+                            <span className="min-w-0">
+                                <span className="block font-bold pointer-coarse:hidden">
+                                    {t('landing.dropImage')}
+                                </span>
+                                <span className="hidden font-bold pointer-coarse:block">
+                                    {t('landing.chooseImage')}
+                                </span>
+                                <span className="block text-sm text-muted-foreground">
+                                    {t('landing.dropImageHint')}
+                                </span>
+                            </span>
+                        </button>
+                        <input
+                            ref={imageInputRef}
+                            type="file"
+                            accept="image/*"
+                            hidden
+                            data-testid="landing-image-input"
+                            onChange={(event) => {
+                                const file = event.target.files?.[0];
+                                if (file) onOpenFile(file);
+                            }}
+                        />
+                        <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground sm:gap-y-3">
                             {[
                                 t('landing.freeToUse'),
                                 t('landing.browserDesktop'),
@@ -954,6 +1030,32 @@ export default function LandingPage() {
             </div>
 
             <section
+                data-testid="landing-needs"
+                aria-labelledby="landing-needs-title"
+                className="border-t border-slate-200/90 dark:border-border/70"
+            >
+                <div className="mx-auto grid max-w-7xl gap-x-5 gap-y-6 px-5 py-8 sm:grid-cols-3 sm:px-8 sm:py-10 lg:grid-cols-4 lg:px-10">
+                    <h2
+                        id="landing-needs-title"
+                        className="text-2xl font-extrabold tracking-tight sm:col-span-full lg:col-span-1 lg:self-center"
+                    >
+                        {t('landing.needTitle')}
+                    </h2>
+                    {needs.map(({ icon: Icon, title, text }) => (
+                        <div key={title} className="flex items-start gap-3">
+                            <span className="grid size-11 shrink-0 place-items-center rounded-lg border border-border bg-card text-blue-700 dark:text-blue-300">
+                                <Icon aria-hidden="true" className="size-5" />
+                            </span>
+                            <div>
+                                <p className="font-bold">{t(title)}</p>
+                                <p className="text-sm text-muted-foreground">{t(text)}</p>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </section>
+
+            <section
                 id="workflow"
                 tabIndex={-1}
                 className="scroll-mt-8 border-y border-slate-200/90 bg-white/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring dark:border-border/70 dark:bg-card/30"
@@ -998,27 +1100,7 @@ export default function LandingPage() {
             </section>
 
             <section className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-12 sm:px-8 sm:py-20 md:py-28 lg:grid-cols-[1.05fr_0.95fr] lg:px-10">
-                <div className="relative grid grid-cols-2 items-center gap-3">
-                    <div className="aspect-[4/3] overflow-hidden rounded-xl border border-border shadow-xl">
-                        <img
-                            src={photo}
-                            alt={t('landing.original2DArtwork')}
-                            loading="lazy"
-                            className="h-full w-full object-cover"
-                        />
-                    </div>
-                    <div className="aspect-[4/3] overflow-hidden rounded-xl border border-primary/40 bg-muted shadow-xl shadow-primary/10">
-                        <img
-                            src={printed}
-                            alt={t('landing.finishedKromacutPrint')}
-                            loading="lazy"
-                            className="h-full w-full object-cover"
-                        />
-                    </div>
-                    <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-border bg-background p-1.5 text-primary shadow-lg sm:p-3">
-                        <ArrowRight aria-hidden="true" className="size-4 sm:size-5" />
-                    </div>
-                </div>
+                <PrintComparison />
                 <div className="max-w-xl">
                     <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-700 dark:text-blue-300">
                         {t('landing.builtForRealPrints')}
@@ -1097,23 +1179,23 @@ export default function LandingPage() {
                             <ExternalArrow />
                         </a>
                     </div>
-                    <figure className="rounded-xl border border-slate-200/90 bg-white/90 px-5 pb-4 pt-2 shadow-md shadow-slate-200/60 sm:px-7 dark:border-border dark:bg-card dark:shadow-none">
-                        <ul>
+                    <figure className="rounded-xl border border-slate-200/90 bg-white/90 px-4 pb-4 pt-2 shadow-md shadow-slate-200/60 sm:px-7 dark:border-border dark:bg-card dark:shadow-none">
+                        <ul className="grid grid-cols-[auto_auto_1fr_auto] gap-x-2 sm:gap-x-4">
                             {headPlan.map(({ head, name, color, from, to }) => (
                                 <li
                                     key={head}
-                                    className="flex items-center gap-3 border-b border-border py-4 text-sm sm:gap-4 sm:text-base"
+                                    className="col-span-full grid grid-cols-subgrid items-center border-b border-border py-4 text-sm sm:text-base"
                                 >
-                                    <span className="w-24 shrink-0 font-bold">
+                                    <span className="font-bold whitespace-nowrap sm:min-w-24">
                                         {t('landing.multiHeadHead', { head })}
                                     </span>
                                     <span
                                         aria-hidden="true"
-                                        className="h-6 w-6 shrink-0 rounded-full border border-black/15 dark:border-white/25"
+                                        className="h-6 w-6 rounded-full border border-black/15 dark:border-white/25"
                                         style={{ backgroundColor: color }}
                                     />
-                                    <span className="min-w-0 flex-1">{t(name)}</span>
-                                    <span className="text-right text-muted-foreground">
+                                    <span>{t(name)}</span>
+                                    <span className="text-right whitespace-nowrap text-muted-foreground">
                                         {t('landing.multiHeadLayers', { from, to })}
                                     </span>
                                 </li>
@@ -1320,7 +1402,7 @@ export default function LandingPage() {
                             {t('landing.startWithAnImageFinishWithAPrint')}
                         </p>
                     </div>
-                    <div className="flex flex-wrap gap-3 max-sm:w-full max-sm:flex-col max-sm:text-center max-sm:[&>a]:justify-center">
+                    <div className="grid shrink-0 gap-3 max-sm:w-full sm:grid-cols-2 [&>a]:justify-center">
                         <a
                             ref={finalActionRef}
                             data-testid="landing-final-cta"
@@ -1330,71 +1412,13 @@ export default function LandingPage() {
                             {t('landing.openKromacut')}
                             <ExternalArrow />
                         </a>
-                        <a
-                            href={links.releases}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-background px-5 py-2.5 font-bold transition-colors motion-reduce:transition-none hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                            <Download aria-hidden="true" className="h-4 w-4" />
-                            {t('landing.desktopReleases')}
-                        </a>
+                        <DesktopDownloadLinks />
                     </div>
                 </div>
             </section>
 
-            <footer className="mx-auto grid max-w-7xl gap-8 px-5 py-10 sm:px-8 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:gap-x-12 lg:px-10">
-                <div>
-                    <a
-                        href={APP_PATH}
-                        className="inline-flex min-h-11 items-center gap-3 font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                        <img src={logo} alt="" className="h-8 w-auto" /> Kromacut
-                    </a>
-                    <p className="mt-3 max-w-sm text-sm leading-6 text-muted-foreground">
-                        {t('landing.openSourceToolsForTurningImagesIntoColorLayered3D')}
-                    </p>
-                </div>
-                <nav
-                    aria-label={t('landing.footerNavigation')}
-                    className="flex min-w-0 flex-col gap-2 text-sm text-muted-foreground sm:gap-3"
-                >
-                    <div
-                        data-testid="landing-footer-community"
-                        className={`${footerGroupClassName} max-sm:[&>a:last-child]:col-span-2`}
-                    >
-                        {footerCommunityLinks.map((item) => (
-                            <a
-                                key={item.href}
-                                href={item.href}
-                                target={item.external ? '_blank' : undefined}
-                                rel={item.external ? 'noopener noreferrer' : undefined}
-                                className={footerLinkClassName}
-                            >
-                                {item.icon}
-                                {item.label}
-                            </a>
-                        ))}
-                    </div>
-                    <div
-                        data-testid="landing-footer-utility"
-                        className={`${footerGroupClassName} max-sm:border-t max-sm:pt-2 max-sm:[&_button]:h-auto max-sm:[&_button]:py-0.5 max-sm:[&_button>span]:whitespace-normal max-sm:[&_button>span]:wrap-anywhere max-sm:[&_button>span]:text-left`}
-                    >
-                        {footerUtilityLinks.map((item) => (
-                            <a
-                                key={item.href}
-                                href={item.href}
-                                data-testid={item.testId}
-                                className={footerLinkClassName}
-                            >
-                                {item.icon}
-                                {item.label}
-                            </a>
-                        ))}
-                        <LanguageSetting compact />
-                    </div>
-                </nav>
-            </footer>
+            <SiteFooter />
+            {fileDragOver && <DropOverlay />}
             {showStickyCta && (
                 <div
                     data-testid="landing-sticky-cta"

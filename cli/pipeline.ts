@@ -23,6 +23,8 @@ import {
     type ModelBuildResult,
 } from '../src/lib/modelBuild.ts';
 import { KROMACUT_BUILD_EXPORT_MESHES, KROMACUT_SOURCE_IMAGE } from '../src/lib/export3mf.ts';
+import { describePrintProfile } from '../src/lib/printProfile.ts';
+import { expandShortHex } from '../src/lib/colorUtils.ts';
 import { summarizeAutoPaintResult } from '../src/lib/autoPaintResultSummary.ts';
 import { printLayerStartingAt, printableFirstLayerHeight } from '../src/lib/colorSliceHeight.ts';
 import type { Swatch, ThreeDControlsStateShape } from '../src/types/index.ts';
@@ -30,6 +32,8 @@ import type { OptionSpec, ParsedOptions } from './args.ts';
 import type { CommandContext } from './context.ts';
 import { CliError, usage } from './errors.ts';
 import {
+    loadImportantArea,
+    loadPrintProfile,
     loadProfile,
     loadSource,
     opaqueSwatches,
@@ -197,7 +201,8 @@ export async function prepareBuild(
     forcedMode?: 'autopaint'
 ): Promise<PreparedBuild> {
     const source = await loadSource(context, sourcePath);
-    const print = resolvePrintSettings(options, source.project);
+    const printProfile = await loadPrintProfile(context, options);
+    const print = resolvePrintSettings(options, source.project, printProfile);
     if (
         print.layerHeight >
         printableFirstLayerHeight(print.layerHeight, print.slicerFirstLayerHeight) + 1e-9
@@ -221,6 +226,9 @@ export async function prepareBuild(
     }
 
     if (paintMode === 'manual') {
+        if (options['important-area'] || options['important-strength']) {
+            throw usage('--important-area and --important-strength apply to Auto-paint only');
+        }
         const stack = manualColorStack(filtered, print, {
             colorOrder: resolveManualOrder(options.order as string[] | undefined, filtered),
             colorSliceHeights: resolveManualHeights(
@@ -245,10 +253,14 @@ export async function prepareBuild(
     }
     const { profile, source: profileSource } = await resolveFilaments(context, options, source);
     const filaments = selectFilaments(profile, options.filaments as string[] | undefined);
-    const { settings, mode } = resolveAutoPaintSettings(options, source.project);
+    const { settings, mode } = resolveAutoPaintSettings(options, source.project, printProfile);
     context.log(
         `Auto-paint: ${filtered.length} image colors, ${filaments.length} filaments, ${mode} layout`
     );
+    const importantArea =
+        typeof options['important-area'] === 'string'
+            ? await loadImportantArea(context, options['important-area'], source.image)
+            : source.importantArea;
     let plan: AutoPaintPlan;
     try {
         plan = planAutoPaintBuild({
@@ -258,6 +270,7 @@ export async function prepareBuild(
             appearance: profile.appearance,
             print,
             autoPaint: settings,
+            importantArea,
             onOptimizerProgress: (iteration, total) =>
                 context.progress('Optimizing filament stack', total > 0 ? iteration / total : 0),
         });
@@ -269,6 +282,14 @@ export async function prepareBuild(
         );
     }
     for (const notice of plan.notices) context.warn(notice);
+    if (importantArea && !plan.simulation.colorStats.some((color) => color.markedCount)) {
+        context.warn('The important area covers no pixels that print');
+    } else if (importantArea && !plan.result.importantArea && mode !== 'multi-head') {
+        // Multi-head has its own notice, and may find a layout at another strength.
+        context.warn('The important area changes nothing without --enhanced-match');
+    } else if (!importantArea && options['important-strength']) {
+        context.warn('--important-strength changes nothing without an important area');
+    }
     const buildImage = {
         data: plan.simulation.data,
         width: plan.simulation.width,
@@ -336,7 +357,7 @@ export async function buildModel(
     return { root, result, stlUnavailable };
 }
 
-const hex = (value: string) => value.slice(0, 7).toUpperCase();
+const hex = (value: string) => expandShortHex(value.slice(0, 7)).toUpperCase();
 
 /** Machine-readable description of a build: stack, swaps, colors and Auto-paint quality. */
 export function describeBuild(build: PreparedBuild) {
@@ -361,7 +382,13 @@ export function describeBuild(build: PreparedBuild) {
             modelWidthMm: build.bounds.boxW * print.pixelSize,
             modelDepthMm: build.bounds.boxH * print.pixelSize,
         },
-        print: { ...print, printableFirstLayerHeight: firstLayer },
+        print: {
+            ...print,
+            ...(print.printProfile
+                ? { printProfile: describePrintProfile(print.printProfile) }
+                : {}),
+            printableFirstLayerHeight: firstLayer,
+        },
         swapPlan,
     };
     if (build.paintMode === 'manual') {
@@ -404,13 +431,16 @@ export function describeBuild(build: PreparedBuild) {
         color: hex(color),
     });
     const diagnostics = plan.simulation.diagnostics;
+    // Without a marked area, its strength and match say nothing.
+    const { importantAreaStrength, ...settings } = auto.settings;
     return {
         ...base,
         paintMode: 'autopaint' as const,
         mode: auto.mode,
         profile: { ...auto.profile, filamentCount: state.filaments.length },
         autoPaint: {
-            ...auto.settings,
+            ...settings,
+            ...(result.importantArea && { importantAreaStrength }),
             maxHeight: auto.settings.maxHeight ?? null,
             optimizerSeed: auto.settings.optimizerSeed ?? null,
         },
@@ -455,6 +485,7 @@ export function describeBuild(build: PreparedBuild) {
                   }
                 : null,
         },
+        ...(result.importantArea && { importantArea: result.importantArea }),
         quality: {
             confidence: result.confidence,
             label: summary.qualityLabel,

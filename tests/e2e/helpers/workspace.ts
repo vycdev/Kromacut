@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
+import JSZip from 'jszip';
 
 export const testAssetPath = (relativePath: string) =>
     fileURLToPath(new URL(`../../assets/${relativePath}`, import.meta.url));
@@ -160,13 +161,14 @@ export async function installEncodedCanvasDigests(
 export const encodedCanvasDigests = (page: Page) =>
     page.evaluate(() => Promise.all((window as unknown as EncodedDigestsWindow).encodedDigests));
 
-/** Turns on experimental WebAssembly in Settings and closes the dialog. */
-export async function enableExperimentalWasm(page: Page): Promise<void> {
+/** Turns WebAssembly, which is on by default, off or back on in Settings. */
+export async function setWasmEnabled(page: Page, enabled: boolean): Promise<void> {
     await page.getByRole('button', { name: 'Open settings' }).click();
+    await page.getByTestId('settings-section-advanced').click();
     const wasmSwitch = page.getByTestId('settings-wasm-switch');
-    await expect(wasmSwitch).toHaveAttribute('aria-checked', 'false');
+    await expect(wasmSwitch).toHaveAttribute('aria-checked', String(!enabled));
     await wasmSwitch.click();
-    await expect(wasmSwitch).toHaveAttribute('aria-checked', 'true');
+    await expect(wasmSwitch).toHaveAttribute('aria-checked', String(enabled));
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
 }
@@ -205,4 +207,25 @@ export async function renameProject(page: Page, name: string): Promise<void> {
 export async function choosePaletteAction(page: Page, name: string): Promise<void> {
     await page.getByTestId('palette-more').click();
     await page.getByRole('button', { name, exact: true }).click();
+}
+
+/** Opens a project file made of `state` and one image, and confirms the replacement. */
+export async function openProjectArchive(
+    page: Page,
+    name: string,
+    state: Record<string, unknown>,
+    imageBytes: Buffer
+) {
+    const archive = new JSZip();
+    archive.file('project.json', JSON.stringify({ format: 'kromacut-project', version: 1, state }));
+    archive.file('image.png', imageBytes);
+    await page.getByTestId('project-file-input').setInputFiles({
+        name,
+        mimeType: 'application/zip',
+        buffer: await archive.generateAsync({ type: 'nodebuffer' }),
+    });
+    await page
+        .getByRole('dialog', { name: 'Open project' })
+        .getByRole('button', { name: 'Open project', exact: true })
+        .click();
 }

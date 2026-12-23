@@ -1,7 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { STORAGE_KEYS } from './helpers/appStorage';
 import { installDesktopSaveMock } from './helpers/fakeDesktop';
-import { build3DModel, downloadModelFile, read3mfModelXml } from './helpers/model3d';
+import {
+    build3DModel,
+    chooseDetail,
+    detailPicker,
+    downloadModelFile,
+    read3mfModelXml,
+} from './helpers/model3d';
 import { uploadStripesPng } from './helpers/testImages';
 import {
     chooseProfileAction,
@@ -44,31 +50,56 @@ test('@smoke a 3MF download says what to do next, and swaps can be ticked off', 
     await expect(note(page)).toContainText(`${download.suggestedFilename()} saved`);
     await expect(note(page).getByRole('listitem')).toHaveText([
         'Open it in your slicer',
-        /^Start with #[0-9a-f]{6}$/i,
+        /^Start with [A-Z][a-z ]+ #[0-9a-f]{6}$/,
         /^Swap filament at layer \d+$/,
     ]);
     // Suggested names are only shown: the unnamed filaments export as before.
-    const names = page.getByTestId('filament-row').getByRole('textbox');
-    await expect(names.first()).toHaveValue(/^[A-Z][a-z ]+$/);
-    expect(await read3mfModelXml(bytes)).not.toContain(`"${await names.first().inputValue()}"`);
+    const names = page.getByTestId('filament-name');
+    await expect(names.first()).toHaveText(/^[A-Z][a-z ]+$/);
+    expect(await read3mfModelXml(bytes)).not.toContain(`"${await names.first().innerText()}"`);
 
     await note(page).getByRole('button', { name: 'See instructions' }).click();
     await expect(note(page)).toHaveCount(0);
-    const swap = page.getByRole('checkbox', { name: /^Swap to #[0-9a-f]{6} at layer \d+/i });
+    const swap = page.getByRole('checkbox', {
+        name: /^Swap to [A-Z][a-z ]+ #[0-9a-f]{6} at layer \d+/,
+    });
     await expect(swap).toBeInViewport();
     await swap.focus();
     await page.keyboard.press('Space');
     await expect(swap).toBeChecked();
 
+    // The rest of the row shows the print up to that swap, and leaves the tick alone.
+    const showSwap = page.getByRole('button', { name: /^Swap to .+ at layer \d+/ });
+    const layer = (await showSwap.locator('xpath=..').innerText()).match(/at layer (\d+)/)![1];
+    await showSwap.click();
+    await expect(page.getByTestId('layer-preview-layer')).toContainText(`Layer ${layer} of `);
+    await expect(swap).toBeChecked();
+    // Showing one layer at a time ends there, since the print is more than one layer.
+    const single = page.getByTestId('layer-preview-single');
+    await single.click();
+    await expect(single).toHaveAttribute('aria-pressed', 'true');
+    await showSwap.click();
+    await expect(single).toHaveAttribute('aria-pressed', 'false');
+    const bottom = page.getByTestId('layer-preview-range').getByRole('slider').first();
+    await expect(bottom).toHaveAttribute('aria-valuenow', '0');
+    await expect(page.getByTestId('layer-preview-layer')).toContainText(`Layer ${layer} of `);
+
     // Ticks belong to the built plan: a rebuild of the same model keeps them, another clears them.
     await page.getByRole('button', { name: 'Rebuild', exact: true }).click();
     await expect(page.getByTestId('download-built-model')).toBeEnabled();
     await expect(swap).toBeChecked();
-    await page.getByTestId('print-layer-height').fill('0.1');
-    await page.getByTestId('print-layer-height').blur();
+    const layerHeight = page.getByTestId('print-layer-height');
+    const firstHeight = await layerHeight.inputValue();
+    await layerHeight.fill('0.1');
+    await layerHeight.blur();
     await expect(swap).toBeChecked();
     await build3DModel(page);
     await expect(page.getByRole('checkbox').first()).not.toBeChecked();
+    // Going back to the first model starts over too.
+    await layerHeight.fill(firstHeight);
+    await layerHeight.blur();
+    await build3DModel(page);
+    await expect(swap).not.toBeChecked();
 });
 
 test('@smoke See instructions leaves full screen, and Results on phones', async ({ page }) => {
@@ -97,6 +128,8 @@ test('@smoke swaps of a Manual model are unticked when a rebuild changes only a 
     const swaps = page.getByRole('checkbox', { name: /^Swap to / });
     await swaps.first().click();
     await expect(swaps.first()).toBeChecked();
+    await expect(page.getByText(`1 of ${await swaps.count()} done`)).toBeVisible();
+    await expect(swaps.nth(1)).toHaveAttribute('aria-current', 'step');
     // The last color ends the print, so its height changes no swap.
     const plan = page.getByText(/^at layer \d+/);
     const before = await plan.allTextContents();
@@ -109,9 +142,8 @@ test('@smoke swaps of a Manual model are unticked when a rebuild changes only a 
     await expect(swaps.first()).not.toBeChecked();
 });
 
-test('@smoke options that apply while Enhanced color matching is off stay visible', async ({
-    page,
-}) => {
+/** Opens saved settings that dither without Enhanced color matching. */
+async function openDitheringAlone(page: Page) {
     await initAppStorage(page, {
         onceKey: 'hidden-options-test',
         storage: {
@@ -127,11 +159,25 @@ test('@smoke options that apply while Enhanced color matching is off stay visibl
     await page.goto('/app');
     await uploadStripesPng(page, 'dithered.png', 32, 16, ['#000000', '#ffffff']);
     await openAutoPaintTab(page);
-    const dithering = page.getByTestId('autopaint-height-dithering');
     await expect(page.getByTestId('autopaint-enhanced-color-match')).not.toBeChecked();
-    await expect(dithering).toBeChecked();
-    await dithering.click();
-    await expect(dithering).toHaveCount(0);
+    await expect(detailPicker(page)).toHaveText('Dithering');
+}
+
+test('@smoke options that apply while Enhanced color matching is off stay visible', async ({
+    page,
+}) => {
+    await openDitheringAlone(page);
+    await chooseDetail(page, 'Closest colors');
+    await expect(detailPicker(page)).toHaveCount(0);
+});
+
+test('@smoke turning Enhanced color matching on keeps the Detail choice a project has', async ({
+    page,
+}) => {
+    await openDitheringAlone(page);
+    await page.getByTestId('autopaint-enhanced-color-match').click();
+    await expect(page.getByTestId('autopaint-enhanced-color-match')).toBeChecked();
+    await expect(detailPicker(page)).toHaveText('Dithering');
 });
 
 test('@smoke a cancelled desktop save shows no next steps', async ({ page }) => {
@@ -198,13 +244,14 @@ test('@smoke the profile menu works by keyboard and switched-off options keep th
     await page.keyboard.press('Escape');
 
     const enhanced = page.getByTestId('autopaint-enhanced-color-match');
-    const dithering = page.getByTestId('autopaint-height-dithering');
+    const detail = detailPicker(page);
     if (await enhanced.isChecked()) await enhanced.click();
-    await expect(dithering).toHaveCount(0);
+    await expect(detail).toHaveCount(0);
     await enhanced.click();
-    await dithering.click();
+    await expect(detail).toHaveText('Keep shading');
+    await chooseDetail(page, 'Dithering');
     await enhanced.click();
-    await expect(dithering).toHaveCount(0);
+    await expect(detail).toHaveCount(0);
     await enhanced.click();
-    await expect(dithering).toBeChecked();
+    await expect(detail).toHaveText('Dithering');
 });

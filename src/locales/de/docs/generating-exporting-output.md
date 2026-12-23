@@ -27,7 +27,7 @@ Zeigt Kromacut eine **Leistungswarnung**, kann die Erstellung wegen Bildgröße,
 
 Klicke auf **3D-Modell erstellen**, wenn Vorschau und Exportgeometrie die aktuellen 3D-Einstellungen widerspiegeln sollen.
 
-Während der Erstellung zeigt Kromacut Fortschritte wie das Einlesen von Bildfarbschichten, Zuordnen von Bildfarben oder Erstellen von Farbschichten. Die Exportfunktionen sind wieder sinnvoll nutzbar, sobald die Fortschrittsanzeige verschwindet und das aktualisierte Modell geprüft werden kann.
+Während der Erstellung zeigt Kromacut Fortschritte wie das Einlesen von Bildfarbschichten, Zuordnen von Bildfarben oder Erstellen von Farbschichten. Die Exportfunktionen sind wieder sinnvoll nutzbar, sobald die Fortschrittsanzeige verschwindet und das aktualisierte Modell geprüft werden kann. **Abbrechen** auf der Fortschrittskarte stoppt die Erstellung und holt das vorherige Modell zurück, sofern es nicht zu groß war, um im Speicher zu bleiben. Auch der Browser-Tab zeigt den Prozentwert und meldet **Fertig**, wenn du beim Abschluss in einem anderen Fenster warst.
 
 Ein neu berechneter Stapel der Autofärbung ist nicht dasselbe wie ein neu erstelltes Netz. Der Export verwendet das zuletzt erstellte Modell; die Druckanweisungen bleiben an diesen Modellstand gebunden. Warte nach Bildänderungen, Profilwechseln, gespeicherter Kalibrierung oder geänderten Druckeinstellungen auf die aktuelle Berechnung und erstelle das Modell vor dem Export erneut. Eine ältere Vorschau kann sichtbar bleiben, während neue Einstellungen berechnet oder verworfen werden. Ihre Anzeige beweist nicht, dass die neuen Einstellungen erfolgreich waren.
 
@@ -60,10 +60,11 @@ Der Bereich **Druckanweisungen** enthält:
 
 - Empfohlene Wandschleifen, Füllung, Schichthöhe und Höhe der ersten Schicht.
 - **Mit Farbe beginnen**.
-- Einen **Farbwechselplan** mit Schichtnummern und ungefähren Höhen. Nach dem Erstellen kannst du jeden Wechsel beim Drucken abhaken; die Häkchen verschwinden, wenn sich der Plan ändert.
+- Einen **Farbwechselplan** mit Schichtnummern und ungefähren Höhen. Nach dem Erstellen kannst du jeden Wechsel beim Drucken abhaken; die Häkchen verschwinden, wenn sich der Plan ändert. Klicke auf einen Wechsel, um das Modell bis zu dieser Schicht zu sehen.
 - Eine Schaltfläche **Kopieren** für den vollständigen Plan als Klartext.
 - Einen Kasten **Basisschicht**, der das Basisfilament nennt, wenn die Autofärbung eine [Basisschicht](auto-paint#base-layer) verwendet.
 - Einen Kasten **Füllung**, der das Füllfilament nennt, wenn die Autofärbung eine [Füllung](auto-paint#filler-for-hidden-material) verwendet. Beim Flachdruck und bei Stapeln pro Region heißt ihr 3MF-Objekt Filler, oder sie teilt sich ein Objekt mit einem sichtbaren Filament derselben Sorte. Bei der gemeinsamen Wechselfolge gibt es keinen Kasten: Der Wechselplan enthält die Füllung.
+- Eine **Filamentschätzung** nach dem Erstellen: Gramm und Meter je Filament bei 100 % Fülldichte, für 1,75-mm-PLA. Spülen, Filamentwechsel und Stützen sind nicht enthalten.
 
 Nutze den kopierten Plan neben der Slicer-Vorschau. Die Schichtnummern hängen von **Schichthöhe** und **Erste Schicht** ab; halte diese Werte daher konsistent. Nach einem 3MF-Download nennt ein kurzer Hinweis die ersten Schritte; **Anleitung ansehen** öffnet diesen Bereich.
 
@@ -79,6 +80,17 @@ Ein Relief mit **Stapel pro Region** hat ebenfalls keinen Wechselplan: Exportier
 
 Im **Mehrkopfmodus** zeigt eine erfolgreiche Erstellung statt Startfarbe und Wechselplan einen **Druckkopfplan**: Lade vor dem Druck die aufgeführten Filamente in ihre nummerierten Druckköpfe, lass als **LEER** markierte Köpfe unbenutzt und lade an jedem Schichtkontrollpunkt nur die markierten Köpfe neu. Ist die Erstellung auf ein Einkopfmodell zurückgefallen, erscheinen stattdessen die normale Startfarbe und der Wechselplan. Siehe [Mehrkopfdruck](multi-head-printing#head-schedule-and-export).
 
+## Pausen für Wechsel von Hand
+
+Hat dein Drucker nur eine Düse und weder AMS noch Werkzeugwechsler, stelle **Filamentwechsel** in den **3D-Druckeinstellungen** auf **Von Hand**. Die 3MF-Datei pausiert dann bei jedem Wechsel aus der **Druckanleitung**, sodass du im Slicer keine Pausen hinzufügen musst. Das gilt für manuelle Modelle und normale Autofärbung. Flachdruck, Stapel pro Region und Mehrkopfmodelle bleiben bei **Automatisch**. STL-Dateien enthalten keine Pausen.
+
+1. Lade die 3MF-Datei herunter und öffne sie als Projekt. Falls PrusaSlicer fragt, lass **Open as project** ausgewählt.
+2. Wähle deinen eigenen Drucker und dein Filament. Bambu Studio und Orca-basierte Slicer verwenden den Pausenbefehl dieses Druckers. PrusaSlicer verwendet den Befehl für den Farbwechsel, meist `M600`.
+3. Stelle die erste Schichthöhe aus der **Druckanleitung** ein. Die reguläre Schichthöhe ist im Modell gespeichert.
+4. Slice das Modell und prüfe die Stopps am Schichtregler der Vorschau.
+
+Lade vor dem Druck das Startfilament und bei jedem Stopp das angegebene Filament. Die Datei enthält nur ein Filament, daher kann der Slicer das ganze Modell in einer Farbe zeigen. Erscheinen keine Stopps, fehlt im Druckerprofil ein Pausenbefehl: Trage den Befehl ein, den dein Drucker unterstützt, zum Beispiel `M600` oder `M25`.
+
 ## Empfohlene Slicer-Einstellungen
 
 Kromacut empfiehlt:
@@ -87,6 +99,8 @@ Kromacut empfiehlt:
 - Füllung: `100%`
 - Schichthöhe: der unter **Druckanweisungen** angegebene Wert
 - Höhe der ersten Schicht: der unter **Druckanweisungen** angegebene Wert
+
+Ein [Druckprofil](3d-mode#print-profiles) schreibt deine eigenen Werte und die Profile deines Slicers in die 3MF.
 
 Prüfe vor dem Drucken immer die Slicer-Vorschau. Höhen sind Näherungswerte, und Slicer können Schichtwechsel je nach Einstellung der ersten Schicht unterschiedlich darstellen.
 

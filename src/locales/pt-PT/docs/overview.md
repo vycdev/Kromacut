@@ -58,7 +58,7 @@ Comece pela tarefa que pretende realizar. Cada guia explica os controlos, as int
 A área de trabalho tem três zonas principais:
 
 - O cabeçalho tem o logótipo do Kromacut, o nome do projeto com o seu menu e os botões **Guias** e **Definições**. As Definições incluem o tema, o idioma, as ligações para a comunidade, a escolha do laminador e as opções experimentais. Consulte [Controlos do cabeçalho](settings-and-controls#header-controls).
-- O painel esquerdo contém os controlos do modo atual.
+- O painel esquerdo contém os controlos do modo atual. Os ícones no topo levam a cada cartão.
     - Em **2D**, mostra ajustes, redimensionamento, remoção de pontilhamento, quantização com paletas personalizadas, cores da imagem, limiares de cor e a pré-visualização por tamanho do bico.
     - Em **3D**, mostra definições de impressão, controlos manuais, de pintura automática e instruções de impressão.
 - A pré-visualização principal mostra a imagem 2D ou o modelo 3D.

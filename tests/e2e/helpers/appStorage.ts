@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { FILAMENT_LIBRARY_ID } from '../../../src/lib/reservedIds';
 import { STORAGE_KEYS } from '../../../src/lib/storageKeys';
 
 export { STORAGE_KEYS };
@@ -39,7 +40,8 @@ export async function storedAutoPaint(page: Page): Promise<StoredAutoPaint> {
 export function storedProfilesText(page: Page): Promise<string | null> {
     return page.evaluate(async (key) => {
         const local = localStorage.getItem(key);
-        if (local !== null) return local;
+        // The desktop specs run without IndexedDB, so an empty list is all there is.
+        if (local !== null || !window.indexedDB) return local;
         const db = await new Promise<IDBDatabase | null>((resolve) => {
             const request = indexedDB.open('kromacut');
             request.onupgradeneeded = () => request.transaction?.abort();
@@ -60,8 +62,29 @@ export function storedProfilesText(page: Page): Promise<string | null> {
     }, PROFILES_KEY);
 }
 
+async function storedProfileRecords(page: Page) {
+    return JSON.parse((await storedProfilesText(page)) ?? '[]') as Record<string, unknown>[];
+}
+
+/** The saved profiles, without the filament library stored beside them. */
 export async function storedProfiles<T = Record<string, unknown>>(page: Page): Promise<T[]> {
-    return JSON.parse((await storedProfilesText(page)) ?? '[]') as T[];
+    const records = await storedProfileRecords(page);
+    return records.filter((record) => record.id !== FILAMENT_LIBRARY_ID) as T[];
+}
+
+export interface StoredLibraryFilament {
+    id: string;
+    name?: string;
+    brand?: string;
+    color: string;
+    td: number;
+    slicer?: object;
+}
+
+export async function storedLibrary(page: Page): Promise<StoredLibraryFilament[]> {
+    const records = await storedProfileRecords(page);
+    const library = records.find((record) => record.id === FILAMENT_LIBRARY_ID);
+    return (library?.filaments ?? []) as StoredLibraryFilament[];
 }
 
 /** Replaces the stored profile list wherever the app currently keeps it. */

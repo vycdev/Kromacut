@@ -13,11 +13,11 @@ Este guia percorre um projeto habitual, do carregamento da imagem à exportaçã
 
 Sem nenhuma imagem carregada, a vista 2D mostra uma zona para largar. Arraste uma imagem para lá ou clique em **Escolher imagem**. Para explorar primeiro, clique em **Experimentar um exemplo** para carregar o logótipo do Kromacut. Mais tarde, o botão **Escolher ficheiro** na barra da pré-visualização inicia um novo projeto com outra imagem. Se a imagem atual ou o seu histórico de anulação tiver alterações por guardar, o Kromacut pergunta primeiro se pretende **Guardar projeto…**, **Não guardar** ou **Cancelar**.
 
-Depois, use a roda do rato para ampliar e arraste a pré-visualização para a deslocar. Se houver transparência, aparece um padrão de xadrez por trás. O botão de xadrez mostra-o ou oculta-o.
+Depois, use a roda do rato para ampliar e arraste a pré-visualização para a deslocar. Se houver transparência, aparece um padrão de xadrez por trás. O botão do fundo muda-o para branco, preto ou liso.
 
 ## Ajustar a imagem
 
-Em **2D**, use **Ajustes** antes de reduzir cores. Exposição, contraste, altas luzes, sombras, brancos, pretos, saturação, vivacidade, matiz, temperatura, tonalidade e claridade podem alterar as cores encontradas pelas ferramentas de paleta.
+Em **2D**, use **Ajustes** antes de reduzir cores. Exposição, contraste, altas luzes, sombras, brancos, pretos, saturação, vivacidade, matiz, temperatura, tonalidade e claridade podem alterar as cores encontradas pelas ferramentas de paleta. Um **Estilo** no topo, como **Sépia**, recolore toda a imagem com um clique.
 
 Clique em **Aplicar** no painel Ajustes para incorporar os ajustes atuais na imagem antes de reduzir cores, gerar geometria 3D ou transferir. Os ajustes em direto são apenas uma pré-visualização, não uma atualização da imagem de origem. Consulte [Ajustes de imagem](image-adjustments) para exemplos antes/depois e comportamento de reposição.
 
@@ -67,7 +67,7 @@ Numa primeira utilização:
 2. Defina a cor de cada um com a maior exatidão possível.
 3. Defina a **HD**. Clique no chip de estado do filamento: **Estimar HD a partir da cor** serve para experimentar e **Converter de TD…** converte uma TD convencional (≈10 vezes a HD); distâncias calibradas costumam dar melhores resultados.
 4. Deixe inicialmente **Altura máxima** em **Auto**.
-5. Ative **Correspondência de cor melhorada** se o primeiro resultado falhar cores importantes ou quiser procurar uma ordem melhor de filamentos.
+5. Deixe **Correspondência de cores melhorada** ativada com **Detalhe** em **Manter sombreado**. Experimente **Cores mais próximas** se as cores exatas importarem mais do que o sombreado, ou **Separação de cores** para logótipos e letras.
 
 Após o cálculo, verifique zonas de transição e detalhes de confiança antes de exportar. Baixa confiança costuma indicar falta de uma cor útil, necessidade de calibrar HD ou uma altura máxima demasiado restritiva.
 

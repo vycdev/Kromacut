@@ -58,7 +58,7 @@ Parti dall’attività che vuoi svolgere. Ogni guida spiega controlli, interazio
 L’area di lavoro ha tre zone principali:
 
 - L’intestazione contiene il logo di Kromacut, il nome del progetto con il suo menu e i pulsanti **Guide** e **Impostazioni**. Impostazioni contiene tema, lingua, collegamenti alla comunità, la scelta dello slicer e le opzioni sperimentali. Vedi [Controlli dell’intestazione](settings-and-controls#header-controls).
-- Il pannello sinistro contiene i controlli della modalità corrente.
+- Il pannello sinistro contiene i controlli della modalità corrente. Le icone in alto portano a ogni scheda.
     - In **2D**, mostra regolazioni, ridimensionamento, rimozione dithering, quantizzazione con tavolozze personalizzate, colori dell’immagine, soglie di colore e l’anteprima per dimensione dell’ugello.
     - In **3D**, mostra impostazioni di stampa, controlli Manuale e Pittura automatica e istruzioni di stampa.
 - L’anteprima principale mostra la tela 2D o il modello 3D.

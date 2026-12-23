@@ -27,8 +27,8 @@ Une ligne de filament décrit une vraie bobine, pas une couleur d’image souhai
 
 | Commande | Fonction | Conséquence importante |
 | -------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Échantillon / Hex | Définit la couleur opaque nominale du filament | La modifier désactive l’étalonnage d’éprouvette mesuré pour l’ancienne couleur et change la compatibilité avec les observations d’apparence enregistrées. |
-| Nom | Donne une étiquette lisible à la bobine | Changer l’étiquette ne change pas l’optique. Enregistrez avant de suivre des épreuves ou matrices. |
+| Échantillon / Hex | Définit la couleur opaque nominale du filament ([bibliothèque de filaments](auto-paint#filament-library)) | La modifier désactive l’étalonnage d’éprouvette mesuré pour l’ancienne couleur et change la compatibilité avec les observations d’apparence enregistrées. |
+| Nom | Donne une étiquette lisible à la bobine ([bibliothèque de filaments](auto-paint#filament-library)) | Changer l’étiquette ne change pas l’optique. |
 | Champ HD | Saisit la distance de masquage frontale en mm, de 0,01 à 2 | Une HD plus grande nécessite généralement davantage d’épaisseur pour masquer le substrat. Valider une valeur manuelle efface l’étalonnage d’éprouvette. |
 | Pastille d’état | Affiche Estimation (icône de baguette magique sur les téléphones à écran étroit) ou la qualité d’un étalonnage mesuré. Cliquez dessus pour ouvrir le menu HD de la ligne | Survolez pour examiner les HD par canal. Le libellé ne garantit pas qu’une œuvre terminée corresponde à sa source. |
 | Étalonner ce filament… | Dans le menu de la pastille d’état, ouvre l’étalonnage avec ce filament déjà sélectionné | Même méthode que **Étalonner**, en partant de cette bobine. |

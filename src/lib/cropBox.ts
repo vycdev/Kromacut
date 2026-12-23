@@ -50,6 +50,38 @@ export function fitCropShape(base: CropRect, shape: CropShape): CropRect {
     };
 }
 
+/**
+ * `rect` with one side set to `value` pixels, around the same center where the image has room. A
+ * shape sets the other side too, and limits both to the largest box that fits.
+ */
+export function sizeCrop(
+    rect: CropRect,
+    side: 'width' | 'height',
+    value: number,
+    image: Size,
+    shape: CropShape = 'free'
+): CropRect {
+    const ratio = cropRatio(shape);
+    const wanted = Math.max(1, Math.round(value));
+    let size: Size;
+    if (ratio === null) {
+        size = { width: rect.width, height: rect.height };
+        size[side] = Math.min(wanted, image[side]);
+    } else {
+        const width = side === 'width' ? wanted : wanted * ratio;
+        size = sides(Math.min(width, image.width, image.height * ratio), ratio, image);
+    }
+    return {
+        x: clamp(Math.round(rect.x + (rect.width - size.width) / 2), 0, image.width - size.width),
+        y: clamp(
+            Math.round(rect.y + (rect.height - size.height) / 2),
+            0,
+            image.height - size.height
+        ),
+        ...size,
+    };
+}
+
 export function moveCrop(rect: CropRect, dx: number, dy: number, image: Size): CropRect {
     return {
         ...rect,

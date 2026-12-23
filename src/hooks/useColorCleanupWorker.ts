@@ -2,11 +2,13 @@
  * Runs Image colors cleanup jobs in a Web Worker.
  *
  * `run()` transfers the pixel buffer to a fresh worker and resolves with the job's result, or
- * null if it was cancelled. Calling it again or `cancel()` stops the run in flight.
+ * null if it was cancelled. Calling it again or `cancel()` stops the run in flight. With
+ * WebAssembly on, large images try the WebAssembly kernel first.
  */
 
 import { useCallback } from 'react';
 import type { ColorCleanupJobRequest, ColorCleanupJobResponse } from '../lib/colorCleanupJob';
+import { getWasmEnabled } from '../lib/experimentalFeatures';
 import { runPixelJob, type PixelJob } from '../lib/workerClient';
 import { useWorkerJob } from './useWorkerJob';
 
@@ -15,10 +17,15 @@ type ResultOf<K extends ColorCleanupJobRequest['kind']> = Extract<
     { type: K }
 >;
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
-export type ColorCleanupJobInput = DistributiveOmit<ColorCleanupJobRequest, 'id' | 'pixels'>;
+export type ColorCleanupJobInput = DistributiveOmit<
+    ColorCleanupJobRequest,
+    'id' | 'pixels' | 'backend'
+>;
 
 /** The worker refused an image with more colors than Clean edges and Merge small colors allow. */
 export class TooManyColorsError extends Error {}
+
+let warnedFallback = false;
 
 /** The worker job for one cleanup action; also used to replay project history. */
 export function colorCleanupJob<J extends ColorCleanupJobInput>(
@@ -40,9 +47,21 @@ export function colorCleanupJob<J extends ColorCleanupJobInput>(
                 if (response.tooManyColors) throw new TooManyColorsError(response.error);
                 throw new Error(response.error);
             }
+            if (response.fallbackReason && !warnedFallback) {
+                warnedFallback = true;
+                console.warn(
+                    `Color cleanup used JavaScript instead of WebAssembly: ${response.fallbackReason}`
+                );
+            }
             return response as ResultOf<J['kind']>;
         },
-        buildRequest: (id, buffer) => ({ ...job, id, pixels: buffer }) as ColorCleanupJobRequest,
+        buildRequest: (id, buffer) =>
+            ({
+                ...job,
+                id,
+                pixels: buffer,
+                backend: getWasmEnabled() ? 'wasm' : 'js',
+            }) as ColorCleanupJobRequest,
     };
 }
 

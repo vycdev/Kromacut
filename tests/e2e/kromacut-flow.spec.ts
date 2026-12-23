@@ -3,6 +3,7 @@ import { mkdir, open as openFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NOTIFICATIONS_URL } from '../../src/lib/notifications';
+import { chooseDetail } from './helpers/model3d';
 
 type ImageCase = {
     name: string;
@@ -290,7 +291,7 @@ async function runFlow(
             await page
                 .getByRole('option', { name: 'Up to 2 extra appearances', exact: true })
                 .click();
-            await setSwitch(page, 'autopaint-height-dithering', true);
+            await chooseDetail(page, 'Dithering');
 
             await waitForAutoPaintIdle(page, profile.colorCount >= 8 ? 3 * 60 * 1000 : 90 * 1000);
 

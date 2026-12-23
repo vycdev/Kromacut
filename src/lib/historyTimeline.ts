@@ -5,6 +5,7 @@
  */
 import {
     historyStepFor,
+    isMarkStep,
     pendingStep,
     textTouchUpFor,
     touchUpToolFor,
@@ -20,6 +21,8 @@ export type HistoryStepKind =
     | 'text'
     /** Pixels changed by a touch-up, without knowing which tool. */
     | 'touchUp'
+    /** The important area was marked, erased or cleared. */
+    | 'mark'
     | 'edit'
     | 'opened'
     | 'openedImage'
@@ -52,6 +55,7 @@ export function historyStepName(src: string, previous: string): HistoryStepName 
             return { kind: op.type, values: { width: op.width, height: op.height } };
         return { kind: op.type };
     }
+    if (isMarkStep(src, previous) || (step?.kind === 'patch' && step.mark)) return { kind: 'mark' };
     const tool = touchUpToolFor(src);
     if (tool) return { kind: tool };
     if (textTouchUpFor(src) || (step?.kind === 'patch' && step.text)) return { kind: 'text' };
@@ -68,8 +72,9 @@ interface HistoryState {
 }
 
 /**
- * The whole history, oldest first. Brush strokes in a row are one row, as are eraser strokes; the
- * current image always has its own end of a row, so undone strokes stay apart from kept ones.
+ * The whole history, oldest first. Brush strokes in a row are one row, as are eraser strokes and
+ * marks; the current image always has its own end of a row, so undone strokes stay apart from kept
+ * ones.
  */
 export function historyTimeline({ past, current, future, openedAs }: HistoryState): HistoryRow[] {
     const entries = past.map((src, index) => ({ src, offset: index - past.length }));
@@ -80,7 +85,7 @@ export function historyTimeline({ past, current, future, openedAs }: HistoryStat
     entries.forEach(({ src, offset }, index) => {
         const name = index === 0 ? openedAs(src) : historyStepName(src, entries[index - 1].src);
         const last = rows.at(-1);
-        const stroke = name.kind === 'brush' || name.kind === 'eraser';
+        const stroke = ['brush', 'eraser', 'mark'].includes(name.kind);
         if (stroke && last?.kind === name.kind && last.offset > 0 === offset > 0) {
             rows[rows.length - 1] = {
                 ...last,

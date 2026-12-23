@@ -40,7 +40,7 @@ Les flèches de réinitialisation rétablissent l’intensité à 4 ou les passe
 ## Appliquer et examiner
 
 1. **Appliquez** d’abord les réglages actifs. Le détramage lit la vue ajustée ; les incorporer d’abord évite de laisser des réglages en direct actifs sur le résultat nettoyé.
-2. Commencez avec une seule passe. L’intensité est de 4 par défaut ; essayez des valeurs inférieures si les détails fins sont importants.
+2. Commencez avec une seule passe. L’intensité est de 4 par défaut ; essayez des valeurs inférieures si les détails fins sont importants. Les deux vignettes sous les curseurs montrent un morceau agrandi de votre image, avant et après, et suivent les réglages.
 3. Cliquez sur **Appliquer**, puis examinez les contours, les lettres et les bords transparents avec un fort zoom.
 4. Annulez avant de comparer un autre réglage sur la même image de départ.
 
@@ -59,7 +59,7 @@ Vérifiez ensuite les contours avec un fort zoom. Nettoyer les bords place chaqu
 
 ## Aperçu selon la taille de buse
 
-En 2D, ouvrez **Aperçu selon la taille de buse** dans la carte **Outils**. Il affiche deux aperçus de l'image à sa taille d'impression, côte à côte, avec au départ une largeur de ligne de **0,42 mm** et de **0,21 mm**. La taille de départ est la largeur visible de l'image multipliée par la **Taille des pixels** des [Paramètres d'impression 3D](3d-mode). L'aperçu ne modifie jamais l'image, son historique d'annulation ni les réglages d'impression ; seul **Fusionner les zones étroites** (ci-dessous) modifie l'image.
+En 2D, ouvrez **Aperçu selon la taille de buse** dans la carte **Outils**. Il affiche deux aperçus de l'image à sa taille d'impression, côte à côte, avec au départ une largeur de ligne de **0,42 mm** et de **0,21 mm**. La taille de départ est la largeur visible de l'image multipliée par la **Taille des pixels** des [Paramètres d'impression 3D](3d-mode). L'aperçu ne modifie jamais l'image, son historique d'annulation ni les réglages d'impression ; seul **Fusionner les zones étroites** (ci-dessous) modifie l'image. Si le [profil d’impression](3d-mode#print-profiles) choisi définit une largeur de ligne, le premier aperçu commence avec elle.
 
 C'est une **estimation géométrique**, pas un parcours d'outil tranché. Elle ne tient compte que des zones de couleur de l'image, de la taille d'impression et de la largeur de ligne. L'extrusion, les parois, le remplissage et le mélange des couleurs ne sont pas modélisés : vérifiez le résultat dans votre trancheur.
 

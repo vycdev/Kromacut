@@ -11,7 +11,7 @@ Beginne hier, wenn ein Ergebnis falsch aussieht oder eine Funktion deaktiviert i
 
 ## Die Autofärbung ist bei einem kleinen Foto langsam
 
-Ein kleines, nicht quantisiertes Foto kann Tausende verschiedene Farben enthalten, die für viele Stapel bewertet werden. Farben unter **2D → Farben reduzieren → Anwenden** reduzieren (mit 16–32 beginnen), Wiederholungen ausschalten oder **Schnell / Kompakt** wählen. Ab 1.024 Zielfarben zeigt der erweiterte Farbabgleich Hinweise und wartet auf **Autofärbung starten**. **Autofärbung abbrechen** stoppt die laufende Suche; zum Fortsetzen neu starten oder Einstellungen ändern. Die Prozentzahl ist keine Zeitschätzung. Siehe [Autofärbung](auto-paint).
+Ein kleines, nicht quantisiertes Foto kann Tausende verschiedene Farben enthalten, die für viele Stapel bewertet werden. Farben unter **2D → Farben reduzieren → Anwenden** reduzieren (mit 16–32 beginnen), Wiederholungen ausschalten oder **Schnell / Kompakt** wählen. Ab 1.024 Zielfarben zeigt der erweiterte Farbabgleich Hinweise und wartet auf **Autofärbung starten**. **Autofärbung abbrechen** stoppt die laufende Suche; zum Fortsetzen neu starten oder Einstellungen ändern. Die Prozentzahl ist keine Zeitschätzung. **Schattierung erhalten** gruppiert ähnliche Farben und startet ohne zu warten. Siehe [Autofärbung](auto-paint).
 
 ## Ein Bild Lässt Sich Nicht Öffnen
 
@@ -60,6 +60,7 @@ Häufige Ursachen:
 - **Maximale Höhe** staucht die Übergangszonen zu stark.
 - Die Optimierung benötigt aktivierte **Verbesserte Farbabstimmung**.
 - Das wichtige Motiv liegt in der Mitte oder an den Rändern, aber **Bereichspriorität** steht auf **Gleichmäßig**.
+- Das wichtige Motiv nimmt wenig Bildfläche ein. [Markiere es](loading-images#mark-the-important-area), damit seine Farben mehr zählen.
 
 Kalibriere deine Filamente und öffne **Ergebnisse**, um Hinweise zu finden: Die Liste **Farben** zeigt, welche Farben abweichen, und **Nächster Schritt** sagt, was du drucken oder hinzufügen solltest.
 
@@ -67,7 +68,7 @@ Prüfe die Zeile **Erscheinungsmodell** gesondert. Ein hoher Gesamtwert garantie
 
 ## Ein Schalter hat einen anderen ausgeschaltet
 
-**Farbtrennung erhalten** und **Höhen-Dithering** schließen sich weiterhin aus, da sie Quellfarben unterschiedlich auf druckbare Höhen abbilden. **Flachdruck** und **Mehrkopfmodus** schalten sich gegenseitig aus, ebenso **Mehrkopfmodus** und **Stapel pro Region**. Das Ausschalten von **Verbesserte Farbabstimmung** schaltet auch **Farbtrennung erhalten** und **Höhen-Dithering** aus. **Glatte Vernetzung** und **Flachdruck** lassen sich gemeinsam verwenden; baue nach Änderungen neu. Siehe [Flachdruck](flat-paint) und [Autofärbung](auto-paint).
+**Flachdruck** und **Mehrkopfmodus** schalten sich gegenseitig aus, ebenso **Mehrkopfmodus** und **Stapel pro Region**. Das Ausschalten von **Verbesserte Farbabstimmung** blendet auch **Details** aus; schaltest du sie vor dem Neuladen wieder ein, ist deine Auswahl wieder da. **Glatte Vernetzung** und **Flachdruck** lassen sich gemeinsam verwenden; baue nach Änderungen neu. Siehe [Flachdruck](flat-paint) und [Autofärbung](auto-paint).
 
 ## Die Farbtrennung findet kein Ergebnis
 

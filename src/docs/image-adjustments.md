@@ -9,7 +9,24 @@ description: Every tone and color slider, its effect on target colors, and when 
 
 Adjustments change the target image before color reduction. They do not calibrate filament, change hiding distance, or guarantee that a displayed color is physically printable.
 
-Move a slider to preview its effect; the preview updates when you finish the interaction. All start at zero. Individual reset arrows restore one slider; panel reset restores all sliders. Click a value to type it; Enter confirms and Escape cancels. **Auto** sets Exposure and Contrast from the image, so its tones spread further between black and white; the other sliders stay as they are. An image that already uses the full range gets zero for both.
+Move a slider to preview its effect; the preview updates when you finish the interaction. All start at zero. The reset arrow beside a slider, or a double-click on its name, restores that slider; panel reset restores all sliders and turns the style off. Click a value to type it; Enter confirms and Escape cancels. **Auto** sets Exposure and Contrast from the image, so its tones spread further between black and white; the other sliders stay as they are. An image that already uses the full range gets zero for both.
+
+## Styles
+
+The pictures under **Style** show six looks on your own image. Click one to preview it, and click it again to turn it off. **Strength** mixes the look with the image, from 1% to 100%.
+
+| Style           | Result                                               | Filaments to try            |
+| --------------- | ---------------------------------------------------- | --------------------------- |
+| Black and white | Shades of gray.                                      | Black, gray, white          |
+| High contrast   | Mostly black and white, with few grays between them. | Black, white                |
+| Sepia           | Dark brown to cream.                                 | Black, brown, beige         |
+| Warm            | Dark brown through orange to pale yellow.            | Black, brown, orange, beige |
+| Cool            | Navy through blue to pale blue.                      | Blue, cyan, white           |
+| Two colors      | From a dark color to a light color of your choice.   | The two colors you picked   |
+
+A style colors every pixel by its brightness alone, so areas that differ only in color can merge. It runs after the sliders: use **Exposure**, **Contrast** and the other tone sliders to choose what turns dark or light. **Two colors** adds buttons to pick the **Dark** and **Light** color and to swap them. The last pair is remembered on this device.
+
+A style changes only the image. Transparent areas stay transparent, and your filaments, palettes and print settings stay as they are. It does not reduce colors either: click **Apply**, then reduce colors as usual.
 
 ## Tone and color controls
 
@@ -47,7 +64,7 @@ Except Exposure, which moves in 0.01 steps, sliders use whole-number steps. Alph
 
 ![A live preview branches from the source. Apply bakes that appearance and resets sliders; quantization, PNG export, and 3D then use the baked pixels.](33_adjustment_bake.svg)
 
-**Apply** bakes the current appearance into the underlying image, resets sliders to zero, and creates an image-history step. It does not reduce colors, build the model, or change print settings. It stays disabled until a slider moves.
+**Apply** bakes the current appearance into the underlying image, resets sliders to zero, turns the style off, and creates an image-history step. It does not reduce colors, build the model, or change print settings. It stays disabled until you choose a style or move a slider.
 
 Adjustment previews and Apply run in the background where supported. While Apply runs, the adjustment controls wait for it. If a preview fails, **Retry preview** renders the current settings again. A failed Apply keeps the current image and slider values so you can retry.
 

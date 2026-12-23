@@ -11,7 +11,11 @@ import { isResizeMode, type ResizeMode } from './resample.ts';
 import { ROUND_EDGES_MAX_RADIUS, ROUND_EDGES_MIN_RADIUS } from './roundEdges.ts';
 import { sha256 } from './sha256.ts';
 import { BORDER_WIDTH_MAX, BORDER_WIDTH_MIN } from './shapeBorder.ts';
+import { isStyleKey, readImageStyle, styleEntries } from './imageStyles.ts';
 import { SLIDER_DEFS } from './sliderDefs.ts';
+import { isTextFont, type TextFont } from './textFonts.ts';
+import { IMAGE_TURNS, type ImageTurn } from './turnImage.ts';
+import { areaAfterStep, type ImportantArea } from './importantArea.ts';
 import type { TouchUpTool } from '../types/index.ts';
 
 export type Rgb = readonly [number, number, number];
@@ -40,6 +44,8 @@ export type HistoryOp =
       }
     | { type: 'resize'; width: number; height: number; mode: ResizeMode }
     | { type: 'crop'; x: number; y: number; width: number; height: number }
+    /** A quarter turn or a mirrored image. */
+    | { type: ImageTurn }
     /** Bake adjustments. */
     | { type: 'adjust'; adjustments: Record<string, number> }
     /** Brightness thresholds, on the image with the adjustments live at the time. */
@@ -60,6 +66,8 @@ export type HistoryOp =
       }
     /** Swatch merge or recolor: every pixel of one exact color becomes another. */
     | { type: 'remapColor'; from: Rgba; to: Rgba }
+    /** Several exact colors merged into one. */
+    | { type: 'mergeColors'; from: Rgba[]; to: Rgba }
     /** Filament color replacements, exact hex to hex. */
     | { type: 'replaceColors'; replacements: Record<string, string> }
     | { type: 'cleanEdges' }
@@ -87,6 +95,9 @@ export interface TextTouchUp {
     color: string;
     x: number;
     y: number;
+    /** Left out by versions that only had bold sans serif. */
+    font?: TextFont;
+    bold?: boolean;
 }
 
 /** A border's result: its size, and where the image before it (`from`) sits in it. */
@@ -100,12 +111,20 @@ export interface GrownCanvas {
 }
 
 /** The touch-up tools that change pixels. */
-export type TouchUpEditTool = Exclude<TouchUpTool, 'picker'>;
+export type TouchUpEditTool = Exclude<TouchUpTool, 'picker' | 'measure' | 'mark'>;
 
 /** A recorded step: an operation, or the changed pixels pasted at (x, y). */
 export type StepDescriptor =
     | { kind: 'op'; op: HistoryOp }
-    | { kind: 'patch'; x: number; y: number; image: Blob; text?: TextTouchUp };
+    | {
+          kind: 'patch';
+          x: number;
+          y: number;
+          image: Blob;
+          text?: TextTouchUp;
+          /** The step marked or unmarked the important area; its pixels are unchanged. */
+          mark?: true;
+      };
 
 // ---------------------------------------------------------------------------------------------
 // Reading operations from a project file
@@ -157,13 +176,16 @@ function paletteColorList(value: unknown, min: number, max: number): string[] | 
         : null;
 }
 
-/** Adjustments by known slider; an unknown slider or a value out of range rejects them. */
+/** Adjustments by known slider or style; an unknown one or a value out of range rejects them. */
 function adjustments(value: unknown): Record<string, number> | null {
     const input = record(value ?? {});
     if (!input) return null;
     const known = new Map(SLIDER_DEFS.map((def) => [def.key, def]));
-    const out: Record<string, number> = {};
+    const style = readImageStyle(input);
+    if (style === null) return null;
+    const out: Record<string, number> = styleEntries(style);
     for (const [key, raw] of Object.entries(input)) {
+        if (isStyleKey(key)) continue;
         const def = known.get(key);
         const valueInRange = def ? num(raw, def.min, def.max) : null;
         if (valueInRange === null) return null;
@@ -276,6 +298,19 @@ export function readHistoryOp(value: unknown): HistoryOp | null {
                 to: to as unknown as Rgba,
             };
         }
+        case 'mergeColors': {
+            if (!Array.isArray(op.from) || op.from.length === 0 || op.from.length > 4096) {
+                return null;
+            }
+            const from = op.from.map((color) => bytes(color, 4));
+            const to = bytes(op.to, 4);
+            if (!to || from.includes(null)) return null;
+            return {
+                type: 'mergeColors',
+                from: from as unknown as Rgba[],
+                to: to as unknown as Rgba,
+            };
+        }
         case 'replaceColors': {
             const map = record(op.replacements);
             if (!map) return null;
@@ -330,8 +365,10 @@ export function readHistoryOp(value: unknown): HistoryOp | null {
                 return null;
             return { type: 'roundEdges', radius, fillInner, holes, protectThin };
         }
-        default:
-            return null;
+        default: {
+            const turn = IMAGE_TURNS.find((name) => name === op.type);
+            return turn ? { type: turn } : null;
+        }
     }
 }
 
@@ -342,7 +379,15 @@ export function readTextTouchUp(value: unknown): TextTouchUp | undefined {
     const x = num(text.x, -1e6, 1e6);
     const y = num(text.y, -1e6, 1e6);
     if (size === null || x === null || y === null) return undefined;
-    return { text: text.text.slice(0, 4096), size, color: text.color.slice(0, 32), x, y };
+    return {
+        text: text.text.slice(0, 4096),
+        size,
+        color: text.color.slice(0, 32),
+        x,
+        y,
+        ...(isTextFont(text.font) ? { font: text.font } : null),
+        ...(typeof text.bold === 'boolean' ? { bold: text.bold } : null),
+    };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -361,6 +406,53 @@ const textTouchUps = new Map<string, TextTouchUp>();
 const grownCanvases = new Map<string, GrownCanvas>();
 /** The tool behind each touch-up of this session; projects don't store it. */
 const touchUpTools = new Map<string, TouchUpEditTool>();
+
+/**
+ * The important area over each history image, null where nothing is marked. Kept beside the image,
+ * so Undo and Redo bring the area back with it.
+ */
+const importantAreas = new Map<string, ImportantArea | null>();
+/** History images made by marking, with the image each was made from and has the pixels of. */
+const markSteps = new Map<string, string>();
+
+/** Sets the important area of the history image `url`. */
+export function recordImportantArea(url: string, area: ImportantArea | null): void {
+    importantAreas.set(url, area);
+}
+
+/** Records that marking made the history image `url` from `from`, with the same pixels. */
+export function recordMarkStep(url: string, from: string, area: ImportantArea | null): void {
+    importantAreas.set(url, area);
+    markSteps.set(url, from);
+}
+
+/** Whether marking made `url` from `from`; removing an image can leave another one before it. */
+export function isMarkStep(url: string, from: string): boolean {
+    return markSteps.get(url) === from;
+}
+
+/**
+ * The important area of the last image in `sequence` (undo steps, then the current image). Edits
+ * carry the area along: a crop, border or resize moves it, anything else keeps it.
+ */
+export function importantAreaAt(sequence: readonly string[]): ImportantArea | null {
+    let index = sequence.length - 1;
+    while (index > 0 && !importantAreas.has(sequence[index])) index--;
+    if (index < 0) return null;
+    let area = importantAreas.get(sequence[index]) ?? null;
+    if (!importantAreas.has(sequence[index])) importantAreas.set(sequence[index], area);
+    for (index++; index < sequence.length; index++) {
+        const src = sequence[index];
+        area = areaAfterStep(area, grownCanvasFor(src) ?? historyStepFor(src, sequence[index - 1]));
+        importantAreas.set(src, area);
+    }
+    return area;
+}
+
+/** The recorded important area of one history image. */
+export function importantAreaOf(url: string): ImportantArea | null {
+    return importantAreas.get(url) ?? null;
+}
 
 /** Records the text a touch-up placed in the history image `url`. */
 export function recordTextTouchUp(url: string, text: TextTouchUp): void {
@@ -401,6 +493,7 @@ export function recordHistoryOp(url: string, from: string | null, op: HistoryOp)
 /** Steps recorded as made from `from` are now made from `to`, the same pixels. */
 export function moveHistoryStepSource(from: string, to: string): void {
     for (const step of recorded.values()) if (step.from === from) step.from = to;
+    for (const [url, source] of markSteps) if (source === from) markSteps.set(url, to);
 }
 
 /** The recorded step for `url`, when it was made from `from`. */
@@ -449,6 +542,8 @@ export function pruneHistorySteps(retained: ReadonlySet<string>): void {
     for (const url of textTouchUps.keys()) if (!retained.has(url)) textTouchUps.delete(url);
     for (const url of grownCanvases.keys()) if (!retained.has(url)) grownCanvases.delete(url);
     for (const url of touchUpTools.keys()) if (!retained.has(url)) touchUpTools.delete(url);
+    for (const url of importantAreas.keys()) if (!retained.has(url)) importantAreas.delete(url);
+    for (const url of markSteps.keys()) if (!retained.has(url)) markSteps.delete(url);
     for (const id of pending.keys()) if (!retained.has(id)) pending.delete(id);
 }
 

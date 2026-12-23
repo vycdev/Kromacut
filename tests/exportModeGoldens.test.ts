@@ -11,7 +11,7 @@ import {
     orientFlatPaintLayerCounts,
     type FlatPaintLayout,
 } from '../src/lib/flatPaint.ts';
-import { generateSmoothMesh } from '../src/lib/meshing.ts';
+import { generateSmoothMesh, type MeshData } from '../src/lib/meshing.ts';
 import type { RegionStack, RegionStackPlan, SmoothMeshingStrength } from '../src/types/index.ts';
 import { multiHeadFixture } from './helpers/multiHeadFixture.ts';
 import {
@@ -98,7 +98,7 @@ function fixtureImage(labels: Int8Array) {
     return data;
 }
 
-function meshFrom(positions: Float32Array, indices: number[], hex: string) {
+function meshFrom(positions: Float32Array, indices: MeshData['indices'], hex: string) {
     return new THREE.Mesh(
         createBufferGeometryFromMeshData({ positions, indices }, true),
         new THREE.MeshStandardMaterial({ color: hex })

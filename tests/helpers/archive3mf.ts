@@ -211,7 +211,7 @@ export function createBufferGeometryFromMeshData(
 ): THREE.BufferGeometry {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3));
-    geometry.setIndex(mesh.indices);
+    geometry.setIndex(Array.from(mesh.indices));
     if (attachExportGeometry) {
         geometry.userData.kromacutExportGeometry = {
             positions: mesh.positions,

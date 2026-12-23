@@ -19,6 +19,7 @@ import {
     type TouchUpEditTool,
 } from '../lib/historySteps';
 import { resampleImage, type ResizeMode } from '../lib/resample';
+import { turnPixels, type ImageTurn } from '../lib/turnImage';
 import { NARROW_MERGE_TOO_LARGE } from '../lib/narrowRegionMerge';
 import type { MessageCode, NarrowMergeSettings, ProgressStep, ThresholdCapture } from '../types';
 import { messageCode } from '../lib/messageCode.ts';
@@ -45,6 +46,8 @@ interface Params {
     /** A new image, the sample or none starts a new project: history starts again from it. */
     startImage: (url: string | null) => void;
     clearCurrent: () => void;
+    /** Takes back `clearCurrent`. */
+    restoreRemoved: () => void;
     /** The live adjustments, which threshold captures read. */
     adjustments: Record<string, number>;
     resetTouchUp: () => void;
@@ -72,6 +75,7 @@ export function useImageEditingActions({
     setImage,
     startImage,
     clearCurrent,
+    restoreRemoved,
     adjustments,
     resetTouchUp,
     setAdjustments,
@@ -155,6 +159,12 @@ export function useImageEditingActions({
         clearCurrent();
         onWorkspaceReplaced?.();
         if (inputRef.current) inputRef.current.value = '';
+    };
+    /** Brings the removed image back. False when another edit holds the workspace. */
+    const restoreImage = () => {
+        if (!beginEdit()) return false;
+        restoreRemoved();
+        return true;
     };
     /** Starts over without an image. False when another edit holds the workspace. */
     const startEmptyProject = () => {
@@ -293,6 +303,33 @@ export function useImageEditingActions({
         cropSession.current++;
         exitCrop();
     };
+    const runTurn = async (turn: ImageTurn) => {
+        const preview = canvasPreviewRef.current;
+        if (preview?.hasPendingTouchUps?.()) await settleTouchUpsBeforeCapture(preview);
+        const current = beginEdit();
+        const pixels = current && canvasPreviewRef.current?.readImageData();
+        if (!pixels) return;
+        const { data, width, height } = turnPixels(pixels, turn);
+        const canvas = pixelsToCanvas(data.buffer as ArrayBuffer, width, height);
+        const blob = await canvasToPngBlob(canvas);
+        if (!blob || !current()) return;
+        const url = createHistoryImageUrl(blob);
+        recordHistoryOp(url, latestImageSrc.current, { type: turn });
+        invalidate();
+        // Shared at once, so the next turn need not wait for the image to load.
+        prepareImageCanvas(url, canvas);
+        setImage(url, true);
+        await afterNextPaint();
+    };
+    const latestTurn = useRef(runTurn);
+    latestTurn.current = runTurn;
+    const turnQueue = useRef(Promise.resolve());
+    /** Rotates or mirrors the image. Quick clicks wait for each other, so two make a half turn. */
+    const turnImage = (turn: ImageTurn) => {
+        turnQueue.current = turnQueue.current
+            .then(() => latestTurn.current(turn))
+            .catch((error: unknown) => console.warn('Image could not be turned', error));
+    };
     // CanvasPreview already binds asynchronous strokes to their source and tool session.
     const touchUpGeneration = operation.current.generation;
     const commitTouchUp = (blob: Blob, tool: TouchUpEditTool, text?: TextTouchUp) => {
@@ -307,7 +344,7 @@ export function useImageEditingActions({
         if (text) recordTextTouchUp(url, text);
         return url;
     };
-    const applyQuantize: Params['quantize'] = async (canvasRef) => {
+    const applyQuantize: Params['quantize'] = async (canvasRef, chosenAlgorithm) => {
         const current = beginProcessingEdit();
         if (!current) return;
         processing.setIsQuantizing(true);
@@ -322,7 +359,7 @@ export function useImageEditingActions({
         processing.setProcessingIndeterminate(false);
         try {
             await nextAnimationFrame();
-            if (current()) await quantize(canvasRef);
+            if (current()) await quantize(canvasRef, chosenAlgorithm);
         } catch (error) {
             console.warn('Quantize failed', error);
             if (current()) alert(failureText(t('app.quantizeFailed'), error, t));
@@ -414,6 +451,7 @@ export function useImageEditingActions({
         endProcessingEdit,
         handleFiles,
         clearImage,
+        restoreImage,
         startEmptyProject,
         loadBundledImage,
         resizeCurrentImage,
@@ -424,6 +462,7 @@ export function useImageEditingActions({
         commitAdjustedImage,
         saveCrop,
         cancelCrop,
+        turnImage,
         commitTouchUp,
         applyQuantize,
         onDeditherWorkingChange,

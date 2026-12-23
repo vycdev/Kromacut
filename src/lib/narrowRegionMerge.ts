@@ -113,16 +113,16 @@ function markWideRegions(
         if (state[pixel] !== UNSET || data[pixel * 4 + 3] === 0) continue;
         const x = pixel % width;
         const y = (pixel - x) / width;
+        const left = x === 0 ? 0 : -1;
+        const right = x === width - 1 ? 0 : 1;
+        const last = y === height - 1 ? pixel : pixel + width;
         const color = rgbAt(data, pixel);
-        for (let k = 0; k < 8; k++) {
-            const nx = x + DX[k];
-            const ny = y + DY[k];
-            if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
-            const next = ny * width + nx;
-            if (state[next] === CORE && rgbAt(data, next) === color) {
+        search: for (let row = y === 0 ? pixel : pixel - width; row <= last; row += width) {
+            for (let next = row + left; next <= row + right; next++) {
+                if (state[next] !== CORE || rgbAt(data, next) !== color) continue;
                 state[pixel] = WIDE;
                 queue[tail++] = pixel;
-                break;
+                break search;
             }
         }
     }
@@ -130,17 +130,17 @@ function markWideRegions(
         const pixel = queue[head];
         const x = pixel % width;
         const y = (pixel - x) / width;
+        const left = x === 0 ? 0 : -1;
+        const right = x === width - 1 ? 0 : 1;
+        const last = y === height - 1 ? pixel : pixel + width;
         const color = rgbAt(data, pixel);
-        for (let k = 0; k < 8; k++) {
-            const nx = x + DX[k];
-            const ny = y + DY[k];
-            if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
-            const next = ny * width + nx;
-            if (state[next] !== UNSET || data[next * 4 + 3] === 0 || rgbAt(data, next) !== color) {
-                continue;
+        for (let row = y === 0 ? pixel : pixel - width; row <= last; row += width) {
+            for (let next = row + left; next <= row + right; next++) {
+                if (state[next] !== UNSET || data[next * 4 + 3] === 0) continue;
+                if (rgbAt(data, next) !== color) continue;
+                state[next] = WIDE;
+                queue[tail++] = next;
             }
-            state[next] = WIDE;
-            queue[tail++] = next;
         }
     }
     return nonCore - tail;

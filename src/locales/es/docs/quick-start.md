@@ -13,11 +13,11 @@ Esta guía recorre un proyecto habitual desde la carga de la imagen hasta su exp
 
 Sin ninguna imagen cargada, la vista 2D muestra una zona para soltar. Arrastra una imagen sobre ella o haz clic en **Elegir imagen**. Para explorar primero, haz clic en **Probar un ejemplo** y se cargará el logotipo de Kromacut. Más adelante, el botón **Elegir archivo** de la barra de herramientas de la vista previa inicia un proyecto nuevo con otra imagen. Si la imagen actual o su historial de deshacer tienen cambios sin guardar, Kromacut pregunta primero si quieres **Guardar proyecto…**, **No guardar** o **Cancelar**.
 
-Después de cargarla, usa la rueda del ratón para ampliar y arrastra la vista para desplazarla. Si la imagen tiene transparencia, detrás aparece un cuadriculado. El botón del cuadriculado lo muestra o lo oculta.
+Después de cargarla, usa la rueda del ratón para ampliar y arrastra la vista para desplazarla. Si la imagen tiene transparencia, detrás aparece un cuadriculado. El botón de fondo lo cambia a blanco, negro o liso.
 
 ## Ajustar la imagen
 
-En **2D**, usa **Ajustes** antes de reducir colores. Exposición, contraste, altas luces, sombras, blancos, negros, saturación, intensidad, matiz, temperatura, tinte y claridad pueden cambiar los colores que encuentran las herramientas de paleta.
+En **2D**, usa **Ajustes** antes de reducir colores. Exposición, contraste, altas luces, sombras, blancos, negros, saturación, intensidad, matiz, temperatura, tinte y claridad pueden cambiar los colores que encuentran las herramientas de paleta. Un **Estilo** de la parte superior, como **Sepia**, recolorea toda la imagen con un clic.
 
 Haz clic en **Aplicar** en el panel Ajustes para incorporar los ajustes actuales a la imagen antes de reducir colores, generar geometría 3D o descargarla. Los ajustes en directo son solo una vista previa, no una imagen original actualizada. Consulta [Ajustes de imagen](image-adjustments) para ver ejemplos antes/después y el funcionamiento del restablecimiento.
 
@@ -67,7 +67,7 @@ Para una primera prueba de pintura automática:
 2. Define cada color de filamento con la mayor precisión posible.
 3. Define su **HD**. Haz clic en el chip de estado del filamento: **Estimar HD a partir del color** sirve para experimentar, y **Convertir desde TD…** convierte un valor TD convencional (≈10 veces la HD); las distancias calibradas suelen dar los mejores resultados.
 4. Deja **Altura máxima** en **Auto** al principio.
-5. Activa **Correspondencia de color mejorada** si el primer resultado no reproduce colores importantes o quieres que el optimizador busque un orden mejor.
+5. Deja **Correspondencia de colores mejorada** activada con **Detalle** en **Conservar sombreado**. Prueba **Colores más cercanos** si los colores exactos importan más que el sombreado, o **Separación de colores** para logotipos y letras.
 
 Tras calcular el apilamiento, revisa las zonas de transición y los detalles de confianza antes de exportar. Una confianza baja suele indicar que falta un color útil en el conjunto de filamentos, que las distancias necesitan calibración o que la altura máxima es demasiado restrictiva.
 

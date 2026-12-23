@@ -10,11 +10,16 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager, State};
 mod default_app;
 mod opened_files;
+mod project_folder;
 mod safe_save;
 mod slicer_apps;
 mod slicer_handoff;
 use default_app::open_with_default_app;
 use opened_files::{enqueue_and_notify, take_opened_file, OpenedFiles};
+use project_folder::{
+    begin_project_save, choose_project_folder, delete_project, forget_project_folder,
+    list_projects, project_entry, project_folder, read_project, rename_project, reveal_project,
+};
 use safe_save::{begin_safe_file_save, discard_safe_file_save, finish_safe_file_save, SafeSaves};
 use slicer_apps::{find_slicer_app, list_slicer_apps, pick_slicer_app};
 use slicer_handoff::open_model_in_slicer;
@@ -310,6 +315,16 @@ pub fn run() {
             begin_safe_file_save,
             finish_safe_file_save,
             discard_safe_file_save,
+            project_folder,
+            choose_project_folder,
+            forget_project_folder,
+            list_projects,
+            project_entry,
+            read_project,
+            begin_project_save,
+            rename_project,
+            delete_project,
+            reveal_project,
             begin_auto_paint_diagnostic,
             append_auto_paint_diagnostic,
             finish_auto_paint_diagnostic,

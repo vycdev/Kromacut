@@ -5,6 +5,8 @@ import {
     RgbaColorPicker as BaseRgbaColorPicker,
 } from 'react-colorful';
 import { Input } from '@/components/ui/input';
+import { RecentColors } from '@/components/ui/recent-colors';
+import { useRememberPickedColor } from '@/hooks/useRememberPickedColor';
 
 /**
  * react-colorful 5 exposes no labels for its internal sliders. Keep its proven
@@ -107,6 +109,7 @@ export function HexColorPickerBody({
     paletteLabel?: string;
     paletteChipLabel?: (hex: string) => string;
 }) {
+    useRememberPickedColor(color);
     return (
         <div className="space-y-3">
             <h4 className="font-medium text-sm">{title}</h4>
@@ -131,6 +134,7 @@ export function HexColorPickerBody({
                     </div>
                 </div>
             )}
+            <RecentColors onPick={onPickerChange} />
             <div className="flex gap-2 items-center">
                 <span className="text-xs text-muted-foreground">{hexLabel}</span>
                 <Input

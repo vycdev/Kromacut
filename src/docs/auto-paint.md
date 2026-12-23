@@ -15,7 +15,7 @@ With no filaments yet, choose **Browse community profiles** to download a [commu
 
 ## Large palettes and cancellation
 
-Search time depends on distinct target colors, not just image dimensions. At 1,024 or more target colors, Enhanced matching waits for **Run Auto-paint** and shows guidance before searching. For photos, try **2D → Reduce colors → Apply** with 16–32 colors first. Turning **Total repeat limit** off or choosing **Fast** and **Compact** also reduces search work; these choices can change the result. The shortcut sets all three options but still waits for you to run the search. No colors are reduced automatically. The threshold is an advisory based on measured Balanced searches with repeats, not a time limit; smaller palettes can also be slow with deeper search or more filaments.
+Search time depends on distinct target colors, not just image dimensions. At 1,024 or more target colors, Enhanced matching waits for **Run Auto-paint** and shows guidance before searching. For photos, try **2D → Reduce colors → Apply** with 16–32 colors first. Turning **Total repeat limit** off or choosing **Fast** and **Compact** also reduces search work; these choices can change the result. The shortcut sets all three options but still waits for you to run the search. No colors are reduced automatically. The threshold is an advisory based on measured Balanced searches with repeats, not a time limit; smaller palettes can also be slow with deeper search or more filaments. With **Keep shading** under **Detail**, the default for new setups, similar colors are grouped for the search, so it starts by itself.
 
 During the filament search, **Cancel Auto-paint** stops the background worker. A cancelled search stays stopped until you choose **Run Auto-paint** or change settings. Changing settings or switching to 2D also cancels active work. Progress is approximate, not a time estimate. Cancellation creates no new model; a previous built preview can remain visible. After calculation finishes, choose **Build 3D model**.
 
@@ -23,20 +23,51 @@ During the filament search, **Cancel Auto-paint** stops the background worker. A
 
 | Control                      | What to enter or do                                                                                                      | Effect                                                                                                             |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| **Add filament**             | Create a new neutral-gray row.                                                                                           | Adds an available material, not a physical printer slot.                                                           |
+| **Add filament**             | Open the [filament library](#filament-library) and tick a filament, or create a new one.                                 | Adds an available material, not a physical printer slot.                                                           |
 | **Color swatch / Hex**       | Choose the filament's opaque color or enter hex.                                                                         | Changes blends and exported material color. Enter the actual spool color, not a desired output color.              |
 | **Name**                     | Give the spool a useful label.                                                                                           | Identifies it. A blank name returns to an automatic color-based label.                                             |
 | **HD**                       | Frontlit hiding distance, 0.01 to 2 mm.                                                                                  | Shorter HD hides lower colors faster. Longer HD needs more thickness and transmits more at the same thickness.     |
 | **Status chip**              | Inspect **Estimate** (wand icon on narrow phones) or a calibrated confidence label; hover for RGB-channel values. Click it to open the row's HD menu. | Describes HD evidence for this row, not whole-image accuracy.                                                      |
+| **Use one of mine…** | In the status chip menu, compare the plan with a filament you own. | Replaces the filament only when you accept. See [Use one of your own filaments](#use-one-of-your-own-filaments). |
 | **Calibrate this filament…** | In the status chip menu, open **Calibrate** with this filament already selected.                                         | Record physical evidence for just this spool.                                                                      |
 | **Estimate HD from color**   | In the status chip menu, estimate HD from the swatch color.                                                              | A starting guess, not a measurement.                                                                               |
 | **Convert from TD…**         | In the status chip menu, enter conventional lithophane/backlit Transmission Distance and press **Convert**.              | Converts approximately TD × 0.1, rounded to 0.01 mm and bounded to the HD range. Do not convert an HD value again. |
 | **Remove filament**          | In the status chip menu, remove the row.                                                                                 | That filament is no longer available. Saved profiles are unchanged until saved.                                    |
 | **Calibrate**                | Open Hiding distance, Palette Proof, or Stack Matrix.                                                                    | Record physical evidence using [Calibration workflows](calibration-workflows).                                     |
 
-Committing an HD value, converting TD, or using **Estimate HD from color** clears that row's stored HD calibration. Changing a calibrated filament's color makes its calibration inactive and uses a color-derived estimate. Reverting to the measured color can reactivate preserved calibration unless it was cleared or replaced meanwhile. A name change is not a measurement.
+Committing an HD value, converting TD, or using **Estimate HD from color** clears that row's stored HD calibration. Changing a calibrated filament's color makes its calibration inactive and uses a color-derived estimate. Reverting to the measured color can reactivate preserved calibration unless it was cleared or replaced meanwhile. A name change is not a measurement. Name, brand and color are edited in the [filament library](#filament-library); click the filament's name.
 
 Measured channel behavior affects both predicted color and transition thickness. If material or process changes, do not assume the old preview remains verified.
+
+## Filament library
+
+The library lists every filament once, for all your profiles. Open it with **Add filament**, from a filament's name, or with **Filament library…** in the **⋯** menu. Filaments from saved, imported and downloaded profiles are added automatically. Filaments from an opened project stay out until you click their name or save them in a profile. The same name, brand and color count as the same filament.
+
+- **Tick** a filament to use it in the current profile.
+- **Name, brand and color** belong to the filament. A change applies to every saved profile that uses it. A new color makes measurements taken for the old one inactive.
+- **Starting HD** is copied when you add the filament to a profile. After that, HD and calibration belong to the profile: calibrating in one profile never changes another.
+- **Import…** adds the filaments of a profile or a HueForge spool list without creating a profile. **Export** saves the whole library as a `.kfil` file.
+- **Delete** is available once no profile uses the filament.
+
+### Slicer settings
+
+A filament can carry optional slicer settings, written into the 3MF for that filament. With **Slicer default**, nothing is written.
+
+- **Slicer profile** names a filament profile your slicer already has. The 3MF opens with that profile and all its settings, so it is the closest to your usual setup. Type the name exactly as the slicer lists it.
+- **Set here** writes only the values you enter. An empty first-layer temperature follows the other layers, and **Bed** applies to every plate type.
+
+If the slicer doesn't have the named profile, it uses its generic defaults. On a multi-head printer, each head gets the settings of the filament it starts with. With **Filament swaps** set to **By hand**, the whole print uses the starting filament's settings. Bambu Studio reads filament settings only together with a [print profile](3d-mode#print-profiles) that names your printer, or with **By hand** swaps. Calibration prints don't carry these settings. Always check the temperatures in the slicer before printing. Filaments that share a color and a slot need the same settings, or none are written.
+
+## Use one of your own filaments
+
+To print with a filament you own instead of one in the list, open its status chip menu and choose **Use one of mine…**. After you open a project, a note above the list counts its filaments that aren't in your library. **Use mine…** there starts with the first of them.
+
+- The closest filaments in your library come first, by color and hiding distance. **Close** means a similar color and at most twice or half the HD. A note says when none is close. **In use** marks a filament that is already in the list; choosing it leaves one filament fewer.
+- Auto-paint plans new layers for the filament you pick. **Now** and **With …** show the picture each plan prints, predicted the same way as the 3D model, with its average color difference from the image (ΔE, lower is better), height and swaps.
+- A filament without calibration is marked as less certain. [Calibrate it](calibration-workflows) before you rely on the picture.
+- Nothing changes until you press **Use …**. The filament then takes the old one's place, also as base layer or filler. A saved profile stays as it is until you save it. **Undo** brings the old filament and its plan back, until you change the list again.
+
+This works in Auto-paint only, because Manual mode prints image colors and has no filament list. For an image with very many colors, press **Run Auto-paint** to start planning.
 
 ## Filament profiles
 
@@ -64,7 +95,7 @@ See [Community profiles and palettes](community-profiles) for what the details m
 
 ## Standard matching
 
-With **Enhanced color matching off**, Kromacut sorts filaments dark to light by luminance and calculates their transitions. It does not follow the row-addition order. The image-to-height mapping also uses luminance: it normalizes brightness between the darkest and lightest nontransparent image pixels, places that range between the foundation surface and the stack's top, then snaps to printable layers. With a **Base layer**, the darkest pixels go to the darkest predicted surface rather than to the bare base, which can be lighter. Two different hues with equal brightness can therefore receive the same height, regardless of their hue. Repeats, separation, height dithering, and optimizer controls are inactive.
+With **Enhanced color matching off**, Kromacut sorts filaments dark to light by luminance and calculates their transitions. It does not follow the row-addition order. The image-to-height mapping also uses luminance: it normalizes brightness between the darkest and lightest nontransparent image pixels, places that range between the foundation surface and the stack's top, then snaps to printable layers. With a **Base layer**, the darkest pixels go to the darkest predicted surface rather than to the bare base, which can be lighter. Two different hues with equal brightness can therefore receive the same height, regardless of their hue. Repeats and optimizer controls are inactive.
 
 Use this simpler baseline for brightness-led relief. Enhanced matching considers image color when choosing both the material sequence and printable color assignments, so it is the appropriate mode when hue distinctions matter.
 
@@ -111,11 +142,11 @@ After changing the toggle, let Auto-paint finish calculating and click **Build 3
 
 ## Enhanced color matching
 
-Enhanced matching searches material sequences for the current 2D palette. It can omit filaments that add no useful coverage. Eight available spools need not produce eight runs.
+Enhanced matching searches material sequences for the current 2D palette. It can omit filaments that add no useful coverage. Eight available spools need not produce eight runs. New setups start with it on. Settings and projects saved before keep their own choice.
 
 The optimizer does not secretly reduce the prepared palette again. More source colors require more work. Prepare the image in [Reducing colors](reducing-colors), then judge its achievable appearance in 3D.
 
-Turning enhanced matching off also disables separation and height dithering. New calculations cancel older ones; progress is approximate. A failed calculation cannot fall back to an unrelated manual stack. An older built model may remain visible until you build a valid new result.
+Turning enhanced matching off also turns off **Detail**. New calculations cancel older ones; progress is approximate. A failed calculation cannot fall back to an unrelated manual stack. An older built model may remain visible until you build a valid new result.
 
 ### Total repeat limit
 
@@ -127,9 +158,22 @@ _Conceptual sequences and assignments, not material predictions._
 
 More repeats allow a wider search and potentially more print-time material changes. The budget is a ceiling. Unneeded runs can be omitted.
 
+### Detail
+
+**Detail** decides what happens when several image colors would print the same.
+
+| Choice | What it does |
+| --- | --- |
+| **Keep shading** | The default for new setups. Keeps image colors that touch apart, so faces and skies keep their shape. Some colors match a little less closely. |
+| **Closest colors** | Gives every image color its closest printable color. Similar shades can print as one flat area. |
+| **Dithering** | Like **Closest colors**, plus small blocks at neighboring heights. See [Height dithering](#height-dithering). |
+| **Color separation** | Gives every image color a printable color of its own, within an error limit. Suits logos and lettering. |
+
+Your filaments and the number of layers still limit how many shades can print. With two filaments, **Keep shading** usually prints the darker one first. When one exact color matters more than shading, compare it with **Closest colors**.
+
 ### Preserve color separation
 
-Ordinary matching may map different image colors to the same output. Enable **Preserve color separation** when those distinctions matter, such as lettering against its background or adjacent face tones.
+Ordinary matching may map different image colors to the same output. Choose **Color separation** under **Detail** when those distinctions matter, such as lettering against its background or adjacent face tones.
 
 **Unique-match limit (ΔE)** is a hard maximum color difference for an image color to own a distinct printable output. Range: 1 to 100; default: 6. Lower values demand closer matches and are harder to satisfy. Higher values allow more error, not better physical filaments.
 
@@ -141,11 +185,11 @@ The optimizer first maximizes preserved colors and source-image coverage. Then i
 
 For strict failure, consider fewer 2D colors, more height or repeats, another suitable filament, a larger ΔE limit, or partial merging. Choose the tradeoff you actually want instead of raising a limit just to dismiss the error.
 
-Separation and **Height dithering** are mutually exclusive. Enabling either turns the other off.
+**Detail** holds one choice at a time, so color separation cannot be combined with **Keep shading** or **Dithering**.
 
 ## Height dithering
 
-Height dithering can distribute rounding error across small blocks at neighboring printable heights when its input contains heights between the available layer boundaries. Those height differences can suggest intermediate tones from a viewing distance. It requires enhanced matching and acts on the exported height map, not the 2D source image.
+Height dithering can distribute rounding error across small blocks at neighboring printable heights when its input contains heights between the available layer boundaries. Those height differences can suggest intermediate tones from a viewing distance. It requires enhanced matching and acts on the exported height map, not the 2D source image. Choose **Dithering** under **Detail** to use it.
 
 ![The height-dithering mechanism when fractional heights exist: direct snapping compared with distributing rounding error among nearby printable heights.](16_height_dithering.svg)
 
@@ -167,28 +211,51 @@ _Schematic weights and choices, not measured colors or exact layer counts. Dimme
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Algorithm**         | **Fast:** narrower, quicker search. **Balanced:** general-purpose default. **Thorough:** deeper multi-start refinement. **Deep:** wider, more expensive search. **Exact base order:** enumerate applicable no-repeat orders.         |
 | **Region priority**   | **Uniform:** equal pixel weight. **Center-weighted:** favor colors near the center. **Edge-weighted:** favor colors near image edges. It changes matching priorities, not the crop or extrusion.                                     |
+| **Important area** | **Mark in 2D** opens the tool that marks what should match best. The slider sets how much the marks count, 50% by default. See [Important area](#important-area). |
 | **Transition detail** | **Compact (80%)**, **Detailed (90%, default)**, **Maximum (95%)** set transition opacity endpoints. Higher values permit taller transitions and more printable intermediate colors, subject to early convergence and the height cap. |
 | **Seed (optional)**   | **Automatic** uses a stable input-derived seed. Enter an integer to compare a different deterministic search; clear to restore automatic. Not a quality slider.                                                                      |
 
 Transition detail affects upper material transitions, not the opaque-foundation requirement. It does not increase image resolution or narrow line width. Added transition colors may not help the current image.
 
-For the same seed, higher heuristic tiers retain the best result from the lower tier. This is still optimization of predictions. Exact base order checks 109,600 nonempty orders at eight filaments and 986,409 at nine. Repeats use separate refinement, not exhaustive proof of every repeated stack.
+For the same seed, higher heuristic tiers retain the best result from the lower tier, except with **Keep shading**. This is still optimization of predictions. Exact base order checks 109,600 nonempty orders at eight filaments and 986,409 at nine. Repeats use separate refinement, not exhaustive proof of every repeated stack.
+
+## Important area
+
+Mark a face or lettering [in 2D](loading-images#mark-the-important-area) and Auto-paint favors the colors there. The marked pixels share the percentage on the slider and the whole picture shares the rest, so a small mark counts as much as a large one. More filaments give marks more to work with; with only two, they rarely change anything.
+
+With **Enhanced color matching** on, Auto-paint plans once without the marks and once with them. It uses the second plan only if the marked area gets closer. **Results** shows both values for the marked area and for the rest of the picture, so you can see what the rest pays. Marks count per color: a wall in the same color as a face changes with it. With **Keep shading**, marks also strengthen the shading there, so a marked face prints less flat.
+
+- Standard builds and **Flat Paint** need **Enhanced color matching**. Without it, brightness sets the layers and marks change nothing.
+- **Per-region stacks** and **Multi-head mode** use the marks with or without it. There the finished builds are compared, so **Results** shows the marked area once you build the model.
 
 ## Results view
 
-After Auto-paint computes, the right pane shows a **3D model** / **Results** switch. **Results** opens the first time results appear, and each **Build 3D model** switches back to **3D model**. Recomputing keeps the view you chose. On phones, **Results** fill the screen and open only when you choose them.
+After Auto-paint computes, the right pane shows a **3D model** / **Results** switch. **Results** opens the first time results appear, and each **Build 3D model** switches back to **3D model**. Recomputing keeps the view you chose. On phones, **Results** fill the screen and open only when you choose them. They start with your image and the predicted print; drag the divider to compare the two.
 
 | Section                                       | What it shows                                                                                                                                                          |
 | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Summary**                                   | How well the colors match and whether they are calibrated, plus average ΔE, certainty, and stack height. |
+| **Important area** | Shown when marks can change the model: average ΔE in the marked area and in the rest of the picture, without and with the marks. |
 | **Next step**                                 | What to do next: print a Palette Proof for the largest simulated colors, complete a validation proof, or try another filament. **Suggest next filament** is here too.  |
 | **Colors**                                    | Each image color beside its predicted print color, its ΔE, where the prediction comes from, and its share of the image. The worst color is tagged. Sort the list by **Largest area** or **Worst match**. |
 | **Typical** / **95th percentile** / **Worst** | **Typical** is the median ΔE by image area. At most 5% of the image area with a prediction is worse than the **95th percentile**. **Worst** is the single worst color. |
-| **Transition zones** and **Details**          | Collapsed by default. Details holds the color separation breakdown, Result confidence factors, the appearance model, and optimizer statistics described below.         |
+| **Transition zones** and **Details**          | Collapsed by default, but the colored bar of the filament stack always shows. Details holds the color separation breakdown, Result confidence factors, the appearance model, and optimizer statistics described below.         |
+
+Click a color in the **Colors** list to see where it is in the image.
 
 ΔE compares a target color with Kromacut's prediction for it. A small ΔE only means the prediction is close; a simulated prediction can still differ from the real print. With **Enhanced color matching** off, a standard build sets heights by brightness instead of by these matches, so the report says the listed colors are only the closest printable matches. With **Multi-head mode** or **Per-region stacks**, the print can use other stacks than the shared sequence, so the report marks the listed colors and ΔE as estimates.
 
 When the built model is older than the current results, the **3D model** tab shows a dot and the viewport shows a small **Outdated** chip. The old model stays visible and you can still rotate, zoom, and export it. Click **Rebuild** in the chip, or **Build 3D model**, when you want the model to match the results.
+
+**Copy** beside the **Colors** heading puts the list on the clipboard as a table, ready to paste into a spreadsheet.
+
+## Compare results
+
+Press **Keep this one** on a built model to set it aside. Change any settings, build again, and open **Compare** to see both side by side: the picture each one prints, its average ΔE, height, filament swaps and filaments, and a list of the settings that differ. Green marks the better number. The picture and ΔE use the colors the build really prints, so they can differ from the closest matches listed in **Results**.
+
+**Use this one** puts back every setting of the kept result, including its filaments and seed, and builds it again. **Undo** beside the model returns to the settings you had before. It does not change the [important area](#important-area) on the image. If that, your calibration or the Kromacut version changed in the meantime, the plan can differ, and a note says so.
+
+You can keep up to four Auto-paint builds; small pictures above the cards choose which one to compare. After an edit to the 2D image, kept results stay but are marked as made from another version. They are saved in [project files](loading-images#save-and-open-projects). Loading another image clears them, and so does a reload unless you saved a project.
 
 ## Transition zones and confidence
 
@@ -234,7 +301,7 @@ Turn on **Per-region stacks** to give each image color its own filament stack. N
 - Several filaments share a printed layer, so a multi-material printer (AMS, CFS, or toolchanger) is required. Export as 3MF and assign each filament object in the slicer.
 - **Max filaments per layer** (2–16, default 4) limits how many filaments one layer may hold. In Flat Paint every color ends on the same face layer, so the limit never drops below what plain Flat Paint already needs.
 - Relief prints need more tool changes than the shared sequence. Flat Paint slabs are usually thinner, with about the same number of tool changes.
-- Height dithering does not apply, and Per-region stacks can't be combined with Multi-head. With Preserve color separation on, colors it keeps apart also stay apart on their own stacks, within its limit. Up to 128 image colors are planned, fewer on very large images; with more, the build uses the shared sequence, so quantize large palettes in 2D first.
+- Height dithering does not apply, and Per-region stacks can't be combined with Multi-head. With **Color separation** chosen, colors it keeps apart also stay apart on their own stacks, within its limit. Up to 128 image colors are planned, fewer on very large images; with more, the build uses the shared sequence, so quantize large palettes in 2D first. **Keep shading** shapes only the shared sequence; a region's own stack aims for its closest color.
 
 ## Base layer
 

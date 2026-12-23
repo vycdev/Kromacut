@@ -114,11 +114,11 @@ test.describe('public terms and conditions @terms', () => {
             await expect(page.getByTestId('terms-page').getByRole('link', { name: 'Open Kromacut', exact: true }))
                 .toHaveAttribute('href', '/app');
             await page.getByTestId('terms-page').locator('footer')
-                .getByRole('link', { name: 'Privacy & local data', exact: true }).click();
+                .getByRole('link', { name: 'Privacy', exact: true }).click();
             await expect(page).toHaveURL(/\/privacy$/);
             await expect(page.getByTestId('privacy-page')).toBeVisible();
             await page.getByTestId('privacy-page').locator('footer')
-                .getByRole('link', { name: 'Terms & conditions', exact: true }).click();
+                .getByRole('link', { name: 'Terms', exact: true }).click();
             await expect(page).toHaveURL(/\/terms$/);
             await expectTermsPage(page);
         } finally {
@@ -151,7 +151,7 @@ test.describe('public terms and conditions @terms', () => {
                 await expect(page.getByTestId('privacy-page')).toBeVisible();
                 await expect(page).toHaveTitle('Privacy & local data | Kromacut');
                 await page.getByTestId('privacy-page').locator('footer')
-                    .getByRole('link', { name: 'Terms & conditions', exact: true }).click();
+                    .getByRole('link', { name: 'Terms', exact: true }).click();
                 await expectTermsPage(page);
                 continue;
             } else {

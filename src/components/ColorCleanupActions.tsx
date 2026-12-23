@@ -70,6 +70,7 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
                     label={t('printing:autoPaintTab.aboutSetting', {
                         setting: t('colorCleanup.title'),
                     })}
+                    guide="dedithering-cleanup#clean-up-colors"
                 >
                     {t('colorCleanup.hint')}
                 </InfoTip>
@@ -199,6 +200,7 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
                                 label={t('printing:autoPaintTab.aboutSetting', {
                                     setting: t('colorCleanup.keepThinLines'),
                                 })}
+                                guide="dedithering-cleanup#clean-up-colors"
                             >
                                 {merge.keepThinLines && t('colorCleanup.keepThinLinesHint')}
                                 {preview

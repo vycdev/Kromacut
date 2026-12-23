@@ -47,27 +47,20 @@ export interface MergeColorStats {
 
 /**
  * Per-color pixel counts and line flags. A color counts as a line when at least 30% of its pixels
- * (and at least 20) resolve as part of a line. `detectLines: false` skips the edge analysis.
+ * (and at least 20) resolve as part of a line. Without `analysis`, no color does.
  */
-function mergeColorStatsFromIndexed(
-    image: IndexedImage,
-    detectLines: boolean,
-    onProgress?: EdgeProgress
+export function describeColors(
+    palette: ArrayLike<number>,
+    count: ArrayLike<number>,
+    analysis: { lineN: ArrayLike<number>; foldedInto: ArrayLike<number> } | null
 ): MergeColorStats {
-    const P = image.palette.length;
-    const count = new Int32Array(P);
-    let opaquePixels = 0;
-    for (const v of image.idx) {
-        if (v < 0) continue;
-        count[v]++;
-        opaquePixels++;
-    }
     // Line pixels are counted on the folded palette, as in the approved prototype: a near-duplicate
     // (ΔE < 5) of a line color is not itself protected and merges into that line color.
-    const analysis = detectLines && P > 0 ? analyzeEdges(image, {}, onProgress) : null;
     const line = (c: number) =>
         analysis ? analysis.lineN[c] >= 0.3 * count[c] && analysis.lineN[c] >= 20 : false;
-    const colors = image.palette.map((rgb, c) => {
+    let opaquePixels = 0;
+    const colors = Array.from(palette, (rgb, c) => {
+        opaquePixels += count[c];
         const into = analysis ? analysis.foldedInto[c] : c;
         return {
             rgb,
@@ -77,6 +70,19 @@ function mergeColorStatsFromIndexed(
         };
     });
     return { colors, opaquePixels };
+}
+
+/** `describeColors` for an indexed image. `detectLines: false` skips the edge analysis. */
+function mergeColorStatsFromIndexed(
+    image: IndexedImage,
+    detectLines: boolean,
+    onProgress?: EdgeProgress
+): MergeColorStats {
+    const P = image.palette.length;
+    const count = new Int32Array(P);
+    for (const v of image.idx) if (v >= 0) count[v]++;
+    const analysis = detectLines && P > 0 ? analyzeEdges(image, {}, onProgress) : null;
+    return describeColors(image.palette, count, analysis);
 }
 
 export function mergeColorStats(

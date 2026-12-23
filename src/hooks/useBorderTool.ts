@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatHexRgb, parseHexRgb } from '../lib/colorSpace';
 import { hexLuminance } from '../lib/colorUtils';
+import { commonImageColors } from '../lib/imageSwatches';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 import { recordGrownCanvas, recordHistoryOp } from '../lib/historySteps';
 import {
@@ -52,7 +53,7 @@ interface PreviewResult {
     from: { width: number; height: number };
 }
 
-/** The most used image colors the panel shows as chips; the default color is one of them. */
+/** How many of the most used image colors the panel shows as chips; the default color is one of them. */
 export const BORDER_CHIP_COUNT = 8;
 
 function hexToRgb(hex: string): [number, number, number] {
@@ -96,14 +97,16 @@ export function useBorderTool({
     }, []);
     useEffect(() => saveBorderPrefs(prefs), [prefs]);
 
-    const imageColors = useMemo(() => {
-        const seen = new Set<string>();
-        return swatches
-            .filter((s) => s.a === 255)
-            .slice()
-            .sort((x, y) => y.count - x.count || (x.hex < y.hex ? -1 : 1))
-            .map((s) => s.hex.toLowerCase())
-            .filter((hex) => !seen.has(hex) && !!seen.add(hex));
+    const [imageColors, chipColors] = useMemo(() => {
+        const counts = new Map<string, number>();
+        for (const { hex, a, count } of swatches) {
+            const key = hex.toLowerCase();
+            if (a === 255) counts.set(key, (counts.get(key) ?? 0) + count);
+        }
+        const colors = [...counts]
+            .map(([hex, count]) => ({ hex, count }))
+            .sort((x, y) => y.count - x.count || (x.hex < y.hex ? -1 : 1));
+        return [colors.map(({ hex }) => hex), commonImageColors(colors, BORDER_CHIP_COUNT)];
     }, [swatches]);
     const isImageColor = color !== null && imageColors.includes(color);
 
@@ -111,13 +114,11 @@ export function useBorderTool({
     useEffect(() => {
         if (!active) return;
         if (color && (customRef.current || imageColors.includes(color))) return;
-        if (imageColors.length === 0) return;
-        const darkest = imageColors
-            .slice(0, BORDER_CHIP_COUNT)
-            .reduce((a, b) => (hexLuminance(b) < hexLuminance(a) ? b : a));
+        if (chipColors.length === 0) return;
+        const darkest = chipColors.reduce((a, b) => (hexLuminance(b) < hexLuminance(a) ? b : a));
         customRef.current = false;
         setColorState(darkest);
-    }, [active, color, imageColors]);
+    }, [active, color, imageColors, chipColors]);
 
     const setColor = useCallback(
         (hex: string) => {
@@ -318,6 +319,7 @@ export function useBorderTool({
         isImageColor,
         setColor,
         imageColors,
+        chipColors,
         picking,
         setPicking,
         canvasPick,

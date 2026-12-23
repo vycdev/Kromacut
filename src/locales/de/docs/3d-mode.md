@@ -22,7 +22,8 @@ Die Karte zeigt **Pixelgröße** und **Linienbreite**, darunter **Schichthöhe**
 | **Erste Schicht** | Der erste Schritt über der Druckplatte. | Getrennt abgleichen. Die erste Farbe muss mindestens so dick sein wie der größere Wert aus regulärer und erster Schichthöhe. |
 | **Linienbreite** | Extrusionsbreite für die Prüfung druckbarer Details der Autofärbung und Höhen-Dithering. | Die geplante Slicer-Linienbreite verwenden, nicht Düsendurchmesser oder Pixelgröße. Ändert das Druckerprofil nicht. |
 | **Glatte Vernetzung** | Ersetzt pixelgestufte Grenzen durch geglättete, verbundene Konturen. | Ändert die Exportgeometrie, nicht nur die Beleuchtung. Fügt keine Bilddetails hinzu und bügelt die Oberfläche nicht. |
-| **Zurücksetzen** | Stellt 0,1 mm/Pixel, 0,12 mm reguläre Schichthöhe, 0,2 mm erste Schichthöhe und 0,42 mm Linienbreite wieder her und deaktiviert die Glättung. | Setzt auch manuelle Dicken auf Mindestwerte zurück, erhält aber die aktuelle Farbreihenfolge. |
+| **Filamentwechsel** | Legt fest, wie der Drucker das Filament wechselt. Mit **Von Hand** pausiert die 3MF-Datei bei jedem Wechsel. | Ändert die 3MF-Datei, nicht das Modell; ein Neuaufbau ist nicht nötig. Siehe [Pausen für Wechsel von Hand](generating-exporting-output#pauses-for-swaps-by-hand). |
+| **Zurücksetzen** | Stellt 0,1 mm/Pixel, 0,12 mm reguläre Schichthöhe, 0,2 mm erste Schichthöhe und 0,42 mm Linienbreite wieder her und deaktiviert die Glättung. | Setzt auch manuelle Dicken auf Mindestwerte zurück, erhält aber die aktuelle Farbreihenfolge. Filamentwechsel steht danach wieder auf **Automatisch**. |
 
 ### Pixelgröße ist nicht Düsengröße
 
@@ -52,9 +53,23 @@ Eine Änderung der **Schichthöhe** setzt manuelle Dicken auf den neuen regulär
 
 Die Felder erlauben breite Anwendungsbereiche: 0,01–10 mm/Pixel für die Pixelgröße, 0,01–10 mm für die Schichthöhe und 0–10 mm für die erste Schicht. Das sind Eingabegrenzen, keine Druckempfehlungen. Die erste Farbe wird weiterhin an ihren physischen Mindestwert angepasst. Nutze Werte, die Düse, Material und Slicer unterstützen. Eine feinere Schichthöhe verändert die verfügbaren Rezepte der Autofärbung, macht eine vorhandene Kalibrierung aber nicht automatisch kompatibel.
 
+### Druckprofile
+
+Ein **Druckprofil** speichert deine Slicer-Einstellungen einmal und schreibt sie in jede 3MF. Ohne Druckprofil öffnet der Slicer die Datei mit einem allgemeinen **Kromacut**-Drucker und Werkseinstellungen statt mit deinen üblichen Einstellungen.
+
+1. Richte in deinem Slicer ein beliebiges Projekt mit deinem üblichen Drucker und Prozess ein und speichere es als 3MF.
+2. Klicke unter **3D-Druckeinstellungen** neben **Kein Druckprofil** auf **Speichern**.
+3. Klicke auf **Aus Slicer-Projekt lesen** und wähle diese Datei aus. Benenne das Profil und speichere es.
+
+Die 3MF öffnet sich dann mit deinen eigenen Drucker- und Prozessprofilen, und nur die hier ausgefüllten Einstellungen ändern sich. Jede Einstellung ist optional: Eine leere zeigt **Vom Slicer** und behält den Wert deines Slicer-Profils. Neue Profile beginnen mit 1 Wandlinie und 100 % Füllung, damit Farbschichten geschlossen bleiben. Filamente ohne eigenes Slicer-Profil verwenden das Profil des ersten Filaments aus diesem Projekt.
+
+Das funktioniert in Bambu Studio, OrcaSlicer und Snapmaker Orca, wenn die Profile im öffnenden Slicer installiert sind. Ein Druckprofil ohne verknüpfte Slicer-Profile ignoriert Bambu Studio. STL-Dateien, Kalibrierdrucke und PrusaSlicer verwenden keine Druckprofile.
+
+Die Auswahl eines Profils setzt auch **Schichthöhe**, **Erste Schicht** und **Linienbreite**, sofern das Profil sie enthält. Du kannst sie weiterhin ändern; **Speichern** übernimmt die Änderung ins Profil. Im Menü **⋯** bearbeitest, duplizierst und löschst du Profile und teilst sie als `.kprint`-Dateien. Ein Projekt behält das Profil, mit dem es gespeichert wurde.
+
 ## Manueller Modus
 
-**Farbschichthöhen** listet die nichttransparenten **Bildfarben** auf. Jede Zeile hat einen Ziehgriff, ein Farbfeld, einen Dickenregler und eine Millimeteranzeige. Der Wert ist die Dicke des Farbabschnitts, nicht dessen absolute Oberhöhe. Ein Abschnitt kann mehrere Slicer-Schichten umfassen.
+**Farbschichthöhen** listet die nichttransparenten **Bildfarben** auf. Jede Zeile hat einen Ziehgriff, ein Farbfeld, einen Dickenregler und die Dicke in Schichten und Millimetern. Der Wert ist die Dicke des Farbabschnitts, nicht dessen absolute Oberhöhe. Ein Abschnitt kann mehrere Slicer-Schichten umfassen.
 
 ![Drei manuelle Farbabschnitte ergeben aufsummierte Höhen; ein dickerer unterer Abschnitt hebt jede spätere Oberfläche an.](11_manual_layers.svg)
 
@@ -64,13 +79,13 @@ Setze beispielsweise Schwarz auf **0,20 mm**, Rot auf **0,16 mm** und Weiß auf 
 
 ### Farben umordnen
 
-Ziehe die Zeilen von oben nach unten in Druckreihenfolge. Die oberste Zeile beginnt auf der Druckplatte. Spätere Zeilen werden nur dort auf frühere gedruckt, wo das Bild sie benötigt; so entsteht das Stufenrelief. Eine verschobene Farbe erhält einen anderen Materialuntergrund, eine andere Oberflächenhöhe und eine andere Wechselfolge. Eine an die erste Stelle verschobene Zeile wird bei Bedarf auf das Minimum der ersten Schicht angehoben.
+Ziehe die Zeilen von oben nach unten in Druckreihenfolge. Die oberste Zeile beginnt auf der Druckplatte. Spätere Zeilen werden nur dort auf frühere gedruckt, wo das Bild sie benötigt; so entsteht das Stufenrelief. Eine verschobene Farbe erhält einen anderen Materialuntergrund, eine andere Oberflächenhöhe und eine andere Wechselfolge. Eine an die erste Stelle verschobene Zeile wird bei Bedarf auf das Minimum der ersten Schicht angehoben. Die Sortiertaste ordnet alle Farben von dunkel nach hell, von hell nach dunkel oder nach Häufigkeit und behält die Schichtzahl jeder Farbe bei.
 
 Manuelle Vorschau und Export verwenden Bildfarben, nicht das HD-Modell der Autofärbung. Dünnes Rot über Schwarz kann dunkler gedruckt werden als sein Farbfeld, auch wenn die manuelle Vorschau rot aussieht. Wähle Materialien und Dicken entsprechend.
 
 ### Dicken anpassen und zurücksetzen
 
-Ziehe einen Regler und lasse ihn zum Übernehmen los. Spätere Abschnitte werden in Schritten der **Schichthöhe** verändert. Der erste beginnt bei seinem Mindestwert und addiert reguläre Schritte. Ein dickerer unterer Abschnitt hebt alle späteren Oberflächen an und verschiebt ihre Wechsel, nicht nur Bereiche, in denen die untere Farbe sichtbar bleibt.
+Ziehe einen Regler und lasse ihn zum Übernehmen los. Oder klicke auf die Höhe und gib sie ein: Sie rastet auf ganze Schichten ein. Spätere Abschnitte werden in Schritten der **Schichthöhe** verändert. Der erste beginnt bei seinem Mindestwert und addiert reguläre Schritte. Ein dickerer unterer Abschnitt hebt alle späteren Oberflächen an und verschiebt ihre Wechsel, nicht nur Bereiche, in denen die untere Farbe sichtbar bleibt. **Schichten je Farbe** ganz oben gibt jeder Farbe dieselbe Anzahl Schichten.
 
 Das Zurücksetzen von **Farbschichthöhen** sortiert nach Helligkeit von dunkel nach hell und weist Mindestdicken zu. Das unterscheidet sich vom Zurücksetzen der **3D-Druckeinstellungen**, das auch physische Druckparameter ändert, aber die Reihenfolge erhält.
 
@@ -103,7 +118,7 @@ Glatte Vernetzung funktioniert auch mit [Flachdruck](flat-paint). Beide Ausricht
 
 Die Autofärbung nimmt echte Filamentfarben und **Deckdistanzen (HD)** entgegen, sagt Mischfarben voraus und ordnet Bildfarben druckbaren Höhen zu. [Steuerung der Autofärbung](auto-paint) erklärt sämtliche Einstellungen für Filamente, Abstimmung, Details und Zuverlässigkeit.
 
-Die Karte gliedert ihre Einstellungen in **Filamente**, **Größe**, **Farbabstimmung**, **Druckmethode** und **Optimierung**. **Basisschicht** und **Verdecktes Material** stehen zusammen über **Optimierung**. Fahre mit der Maus über das ⓘ neben einer Einstellung oder tippe darauf, um eine kurze Erklärung zu sehen.
+Die Karte gliedert ihre Einstellungen in **Filamente**, **Größe**, **Farbabstimmung**, **Druckmethode** und **Optimierung**. **Basisschicht** und **Verdecktes Material** stehen zusammen über **Optimierung**. Fahre mit der Maus über das ⓘ neben einer Einstellung oder tippe darauf, um eine kurze Erklärung zu sehen. **Mehr erfahren** öffnet darin den passenden Abschnitt der Anleitung.
 
 ## Filament-Deckdistanz kalibrieren
 
@@ -127,7 +142,7 @@ Stelle **Linienbreite** unter **3D-Druckeinstellungen** ein und nutze anschließ
 
 ## Verbesserte Farbabstimmung
 
-Suche Materialreihenfolgen mit Wiederholungen, Anforderungen an eigenständige Farben oder räumlichem Höhen-Dithering. Dabei stehen Farbabdeckung, Dicke, Wechsel und Rechenaufwand im Wettbewerb. Siehe [Verbesserte Farbabstimmung](auto-paint#enhanced-color-matching).
+Suche Materialreihenfolgen mit Wiederholungen und wähle unter **Details**, wie Schattierungen behandelt werden: **Schattierung erhalten**, **Ähnlichste Farben**, **Dithering** oder **Farbtrennung**. Siehe [Verbesserte Farbabstimmung](auto-paint#enhanced-color-matching).
 
 ## Flachdruck
 
@@ -135,7 +150,7 @@ Erzeuge eine Mehrmaterialplatte statt eines Stufenreliefs, entweder mit Bildseit
 
 ## Optimierungseinstellungen
 
-**Algorithmus**, **Bereichspriorität**, **Übergangsdetail** und **Startwert** steuern die Farbabstimmung, nicht die Druckgeschwindigkeit. Siehe [Optimierungseinstellungen](auto-paint#optimizer-settings).
+**Algorithmus**, **Bereichspriorität**, **Wichtiger Bereich**, **Übergangsdetail** und **Startwert** steuern die Farbabstimmung, nicht die Druckgeschwindigkeit. Siehe [Optimierungseinstellungen](auto-paint#optimizer-settings).
 
 ## Übergangszonen und Zuverlässigkeit
 
@@ -151,9 +166,9 @@ Fotografiere eine gespeicherte Rezepttafel, prüfe ihre Ausrichtung und speicher
 
 ## Vorschausteuerung
 
-Ziehe mit der primären Maustaste zum Drehen, nutze das Mausrad zum Zoomen und ziehe mit der sekundären Taste zum Verschieben. Kamerabewegungen verändern niemals physische Abmessungen. Das Raster unter dem Modell hat bei Drucken bis 400 mm Felder von 10 mm. Neben dem Modell siehst du ein kleines Bild deines 2D-Bilds; schließe es mit dem **✕** und blende es in derselben Ecke wieder ein.
+Ziehe mit der primären Maustaste zum Drehen, nutze das Mausrad zum Zoomen und ziehe mit der sekundären Taste zum Verschieben. Kamerabewegungen verändern niemals physische Abmessungen. Das Raster unter dem Modell hat bei Drucken bis 400 mm Felder von 10 mm. Neben dem Modell siehst du ein kleines Bild deines 2D-Bilds; schließe es mit dem **✕** und blende es in derselben Ecke wieder ein. Lass die Maus auf dem Druck ruhen, um dort Schicht, Höhe und Filament zu sehen.
 
-**Schräg**, **Oben** und **Vorne** springen zu einer Ansicht. Seitliches Ziehen dreht den Druck auf seinem Bett. **Modell einpassen** passt die zuletzt gewählte Ansicht ein. Breite und Tiefe stehen an den Kanten des Drucks. **Vollbild** blendet die Einstellungen aus; mit Escape kommen sie zurück. Klicke auf das kleine Bild, um das 2D-Bild groß über dem Modell zu sehen.
+**Schräg**, **Oben**, **Vorne** und **Unten** springen zu einer Ansicht. **Unten** zeigt das Motiv eines Flachdrucks mit der Bildseite unten. Seitliches Ziehen dreht den Druck auf seinem Bett. **Modell einpassen** passt die zuletzt gewählte Ansicht ein. Breite und Tiefe stehen an den Kanten des Drucks. **Vollbild** blendet die Einstellungen aus; mit Escape kommen sie zurück. Klicke auf das kleine Bild, um das 2D-Bild groß über dem Modell zu sehen. Doppelklicke auf eine Stelle des Modells, um sie zu zentrieren und näher heranzugehen; ein Doppelklick neben das Modell passt es wieder ein.
 
 Die Kamera bleibt in beiden Projektionen knapp außerhalb des Modells. Der orthografische Zoom ist begrenzt, damit die Kamera auch beim Wechsel zur Perspektive außerhalb bleibt.
 
@@ -163,17 +178,18 @@ Die Kamera bleibt in beiden Projektionen knapp außerhalb des Modells. Der ortho
 | **Schattiert** | Beleuchtetes Relief und Form prüfen. | Nur Vorschau; Beleuchtung verändert den Farbeindruck. |
 | **Transparent** | Überlappende Schichten sehen. | Nur Vorschau; macht kein Filament transparent. |
 | **Drahtmodell** | Nach Schichten gefärbte Detailkanten prüfen. | Nur Vorschau, keine Extrusionsbahnen. |
+| **Höhe** | Ein flaches Relief besser erkennen, im Ansichtsmenü. | Nur Vorschau. Exporte behalten die wahre Höhe. |
 | **Vorschaufarben** | Zwischen den simulierten **Mischfarben** der Autofärbung und den physischen **Filamentfarben** wechseln. | Nur Vorschau. Exporte behalten echte Materialzuweisungen. |
 | **Kamera umschalten** | Perspektivische Tiefe oder orthografische Ausrichtung ohne perspektivische Verkürzung. | Nur Vorschau. Blickwinkel und Zoom bleiben beim Wechsel erhalten. |
 | **Rückgängig / Wiederholen** | Den gemeinsamen Bildbearbeitungsverlauf durchlaufen. | Kein Rückgängig-Verlauf für 3D-Felder oder Filamentänderungen. Nach Bildänderungen neu erstellen. |
-| **Bild speichern** | Die 3D-Ansicht als PNG ohne Bedienelemente herunterladen. | Keine. |
+| **Bild speichern** | Das Modell so, wie du es siehst, als PNG mit transparentem Hintergrund herunterladen, auf seine Größe zugeschnitten. Du kannst den Hintergrund behalten, Druckbett und Maße hinzufügen oder die Auflösung verdoppeln. | Keine. |
 | **Herunterladen** | Die erstellte STL oder 3MF exportieren. | Verwendet das zuletzt erstellte Modell, nicht noch nicht übernommene Seitenleisteneinstellungen. |
 
 Ansichtsmodus und Auswahl simuliert/physisch werden gespeichert. **Vorschaufarben** erscheint nur für ein erstelltes Autofärbungsmodell.
 
 ## Schichtvorschau
 
-Ziehe die unteren und oberen Griffe der unteren Leiste, um einen Höhenbereich einzeln zu betrachten. Positionen rasten am Schichtraster ein. Fahre über Materialsegmente, um Start- oder Wechselinformationen zu sehen. **Schichten abspielen** baut den Druck Schicht für Schicht auf, und die Leiste nennt die aktuelle Schicht und ihr Filament. Die Zahlen unter der Leiste sind die Schichten, in denen das Filament wechselt. Die Pfeile neben der Wiedergabe gehen eine Schicht weiter.
+Ziehe die unteren und oberen Griffe der unteren Leiste, um einen Höhenbereich einzeln zu betrachten. Positionen rasten am Schichtraster ein. Fahre über Materialsegmente, um Start- oder Wechselinformationen zu sehen. **Schichten abspielen** baut den Druck Schicht für Schicht auf, und die Leiste nennt die aktuelle Schicht und ihr Filament. Die Zahlen unter der Leiste sind die Schichten, in denen das Filament wechselt. Die Pfeile neben der Wiedergabe gehen eine Schicht weiter. Die Zahl daneben ist das Abspieltempo: 1×, 2× oder 4×. **Nur eine Schicht zeigen** am Ende der Leiste blendet alle anderen Schichten aus; Wiedergabe, Pfeile und Griffe gehen sie dann durch.
 
 Fokussiere einen Griff und bewege ihn mit den Pfeiltasten um jeweils eine gedruckte Schicht. Umschalt+Pfeil oder Bild auf/ab bewegt ihn um zehn Schichten; Pos1/Ende springt zur Bereichsgrenze. Die Griffe können sich nicht kreuzen.
 
