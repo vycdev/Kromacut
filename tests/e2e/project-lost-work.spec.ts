@@ -12,6 +12,7 @@ import {
     openAutoPaintTab,
     openProjectArchive,
     resizeToHalf,
+    undoButton,
 } from './helpers/workspace';
 
 const image = (page: Page, width: number, height: number) =>
@@ -145,6 +146,19 @@ test('@smoke an opened project comes back after a reload with its name and setti
     // The project's settings never became the saved defaults.
     const defaults = await storedJson<{ pixelSize: number }>(page, STORAGE_KEYS.printSettings);
     expect(defaults?.pixelSize ?? 0.1).toBe(0.1);
+});
+
+test('@smoke an edit survives closing the page right after it', async ({ page }) => {
+    await page.goto('/app');
+    await loadImage(page, 24, 16);
+    await recoveryCopy(page, 0);
+    await resizeToHalf(page);
+    await expect(canvasSize(page, '12 × 8 px')).toBeVisible();
+    await page.reload();
+    await expect(canvasSize(page, '12 × 8 px')).toBeVisible();
+    await expect(unsavedDot(page)).toBeVisible();
+    await undoButton(page).click();
+    await expect(canvasSize(page, '24 × 16 px')).toBeVisible();
 });
 
 test('@smoke a damaged undo step does not stop a project from being saved', async ({ page }) => {

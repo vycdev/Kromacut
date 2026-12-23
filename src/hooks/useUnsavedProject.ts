@@ -82,15 +82,13 @@ export function useUnsavedProject(
     /** `hasUnsavedChanges`, for display. */
     const [unsaved, setUnsaved] = useState(false);
 
-    const hasUnsavedChanges = useCallback(() => {
+    /** Whether the image, its history or its adjustments changed. */
+    const hasUnsavedImage = useCallback(() => {
         const now = latest.current;
         const marker = clean.current;
-        // Without an image there is no project to save, and the settings stay in use.
-        if (now.imageSrc && !sameBuildSettings(cleanSettings.current, now.settings)) return true;
         if (now.imageSrc && !sameAdjustments(cleanAdjustments.current, now.adjustments))
             return true;
         const keptChanged = now.keeping || !sameItems(cleanKept.current, now.kept);
-        if (now.imageSrc && keptChanged) return true;
         if (!marker) return now.past > 0 || now.future > 0;
         const sameSteps =
             marker.past === now.past &&
@@ -101,6 +99,14 @@ export function useUnsavedProject(
         if (!now.imageSrc) return (!sameSteps || keptChanged) && (now.past > 0 || now.future > 0);
         return marker.imageSrc !== now.imageSrc || !sameSteps;
     }, [editCount]);
+    const hasUnsavedChanges = useCallback(() => {
+        const now = latest.current;
+        // Without an image there is no project to save, and the settings stay in use.
+        if (now.imageSrc && !sameBuildSettings(cleanSettings.current, now.settings)) return true;
+        const keptChanged = now.keeping || !sameItems(cleanKept.current, now.kept);
+        if (now.imageSrc && keptChanged) return true;
+        return hasUnsavedImage();
+    }, [hasUnsavedImage]);
     useEffect(() => {
         if (startupFilaments) {
             cleanSettings.current = { ...cleanSettings.current, filaments: startupFilaments };
@@ -175,5 +181,13 @@ export function useUnsavedProject(
         clean.current = NEVER_SAVED;
     }, []);
 
-    return { unsaved, hasUnsavedChanges, snapshot, markClean, markReplaced, markUnsaved };
+    return {
+        unsaved,
+        hasUnsavedChanges,
+        hasUnsavedImage,
+        snapshot,
+        markClean,
+        markReplaced,
+        markUnsaved,
+    };
 }

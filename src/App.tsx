@@ -1210,7 +1210,10 @@ function App(): React.ReactElement | null {
     recoverableProject.current = {
         capture: () => ({
             name: project.name,
-            unsaved: unsavedProject.hasUnsavedChanges(),
+            // Outside an opened project, a reload finds the settings saved as defaults.
+            unsaved: projectPrintSettings
+                ? unsavedProject.hasUnsavedChanges()
+                : unsavedProject.hasUnsavedImage(),
             opened: Boolean(projectPrintSettings),
             state: projectPrintSettings ? captureSettings() : { adjustments },
         }),

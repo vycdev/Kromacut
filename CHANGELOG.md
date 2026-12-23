@@ -93,7 +93,7 @@ All notable changes to Kromacut are documented in this file.
 - On phones in Manual mode, the 3D toolbar no longer covers the model size. **On this page** in Results marks the section you see at the end of the report, and resizing the 3D pane keeps the whole model in view.
 - Colors at the end of the sidebar no longer move from under the pointer, and the keyboard can reorder colors in the 3D color list again.
 - **An opened project survives a reload.** After a crash or reload, an opened project kept its image but lost its name, filaments, print settings and unapplied adjustments. They now come back with it, and the blue dot still shows whether there is something to save.
-- **Fewer ways to lose an edit.** Changed adjustments, and an edited image that came back without its undo steps, now count as unsaved, so Kromacut asks before replacing them. Starting over in one tab no longer deletes the recovery copy of the work in another.
+- **Fewer ways to lose an edit.** Changed adjustments, and an edited image that came back without its undo steps, now count as unsaved, so Kromacut asks before replacing them. An edit made just before closing or reloading the page is kept. Starting over in one tab no longer deletes the recovery copy of the work in another.
 - **Projects with a damaged undo step save again.** One unreadable step made every save fail. It is now left out with the steps beyond it.
 - The request for a GitHub star waits until the download note is closed instead of covering the model.
 
