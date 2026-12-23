@@ -397,20 +397,29 @@ export function createCapTriangulator(areaEpsilon: number) {
         const y0 = rounded(ys[0]);
         let previousX = rounded(xs[count - 1]);
         let widths = 0;
+        let farthestX = 0;
         let farthestY = 0;
+        let lowest = y0;
+        let highest = y0;
         for (let i = 0; i < count; i++) {
             const x = rounded(xs[i]);
             const y = rounded(ys[i]);
             offsets[2 * i] = x - x0;
             offsets[2 * i + 1] = y - y0;
             widths += Math.abs(x - previousX);
+            farthestX = Math.max(farthestX, Math.abs(x));
             farthestY = Math.max(farthestY, Math.abs(y));
+            lowest = Math.min(lowest, y);
+            highest = Math.max(highest, y);
             previousX = x;
         }
         const length = 2 * count;
-        // Earcut finds an outline's direction from x differences times sums of two y values. Past
-        // 2^53, which takes a very long outline, that can round differently from place to place.
-        const exact = widths * 2 * farthestY <= Number.MAX_SAFE_INTEGER;
+        // Two of Earcut's steps depend on the place, and only by rounding, for very long or very
+        // large outlines. It finds the direction from x differences times sums of two y values,
+        // and checks whether a point is inside by comparing x with (x + a fraction of the height).
+        const exact =
+            2 * widths * farthestY <= Number.MAX_SAFE_INTEGER &&
+            6 * farthestX * (highest - lowest) <= Number.MAX_SAFE_INTEGER;
         const place = () => {
             const points: Vector2[] = [];
             const roundedPoints: Vector2[] = [];
