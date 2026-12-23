@@ -54,6 +54,20 @@ test('malformed session records are rejected', () => {
     }
 });
 
+test('a session keeps the project around the image, and an unusable one is ignored', () => {
+    const valid = { version: IMAGE_SESSION_VERSION, current: 'a', past: [], future: [] };
+    const project = { name: 'Fox', unsaved: true, opened: true, state: { print: {} } };
+    const record = parseImageSessionRecord({ ...valid, project })!;
+    assert.deepEqual(record.project, project);
+    const session = resolveImageSession(record, new Map([['a', png()]]))!;
+    assert.deepEqual(session.project, project);
+    for (const damaged of [null, 'Fox', { name: 'Fox' }, { ...project, name: 3 }]) {
+        const record = parseImageSessionRecord({ ...valid, project: damaged })!;
+        assert.equal(record.current, 'a');
+        assert.equal(record.project, undefined);
+    }
+});
+
 test('a partial record drops missing history steps but needs its current image', () => {
     const record = parseImageSessionRecord({
         version: IMAGE_SESSION_VERSION,

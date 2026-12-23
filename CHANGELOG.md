@@ -43,6 +43,7 @@ All notable changes to Kromacut are documented in this file.
 - **Recent colors.** Every color picker remembers the last eight colors you used.
 - **Homepage.** Drop or choose an image to open it in the app; it stays on your device. The artwork and its finished print share one frame with a divider, the download button picks the file for your computer, community photos open on the page, and a short strip lists what a print needs.
 - **Guides.** Help tips have a **Learn more** link to the matching section, headings copy a link to themselves, and **/** opens the search.
+- **WebAssembly check for the Windows app (#68).** An on-demand test runs Reduce colors, Dedither, Clean edges, Merge small colors and the 3MF download in the built Windows app with WebAssembly on and off. It checks that every WebAssembly step really ran and that the results are identical.
 
 ### Changed
 
@@ -87,6 +88,7 @@ All notable changes to Kromacut are documented in this file.
 
 ### Fixed
 
+- **Open in slicer works again in the desktop app.** In v4.5.0, and probably since v4.3.0, it failed with an error on every model. Large files also save faster in the desktop app.
 - **Zigzags of single pixels.** Where pixels touching only at their corners climbed more than eight rows in a zigzag, a 3MF or STL could keep one edge shared by four faces, which slicers report as non-manifold. The whole zigzag is now closed, like shorter ones. Other models are unchanged.
 - **Short color codes (#468).** A filament color such as `#f00` in an imported profile now works exactly like `#ff0000`. Swap pauses, PrusaSlicer color changes, per-region and calibration 3MF files no longer show it as gray, and multi-head files no longer show it as white. Auto-paint plans the same layers for both, such a filament can be calibrated and used as the filler, its calibrations and Stack Matrix boards are no longer lost on reload, and HueForge lists keep its row. Saved colors stay as written.
 - **Dedither applies adjustments once.** With sliders or a style still active, Dedither baked them into the image and left them on, so they showed twice. It now resets them, as **Apply** does.
@@ -96,6 +98,11 @@ All notable changes to Kromacut are documented in this file.
 - **Same plan after opening a project.** Projects saved filament colors in capitals, which could give a different Auto-paint plan after opening. They now keep each color as you wrote it.
 - On phones in Manual mode, the 3D toolbar no longer covers the model size. **On this page** in Results marks the section you see at the end of the report, and resizing the 3D pane keeps the whole model in view.
 - Colors at the end of the sidebar no longer move from under the pointer, and the keyboard can reorder colors in the 3D color list again.
+- **An opened project survives a reload.** After a crash or reload, an opened project kept its image but lost its name, filaments, print settings and unapplied adjustments. They now come back with it, and the blue dot still shows whether there is something to save.
+- **Fewer ways to lose an edit.** Changed adjustments, and an edited image that came back without its undo steps, now count as unsaved, so Kromacut asks before replacing them. An edit made just before closing or reloading the page is kept. Starting over in one tab no longer deletes the recovery copy of an image you changed in another.
+- **Projects with a damaged undo step save again.** One unreadable step made every save fail. It is now left out with the steps beyond it, and a note says so.
+- **Moving the original picture no longer breaks a session.** After the imported file was moved, renamed or replaced, saving the project failed and Undo could not return to the original. Kromacut now keeps its own copy while you work.
+- **Recovery over a local network address.** With Kromacut opened from another device over plain http, the image now comes back after a reload.
 - The request for a GitHub star waits until the download note is closed instead of covering the model.
 - **Palettes in two tabs.** Saving a palette no longer removes the ones another tab saved since this tab opened, and changes to palettes show up in every open tab. A checked palette stays in use when another tab deletes it.
 - **Profiles deleted in another tab.** The filaments stay as an unsaved list you can save again. Before, the profile menu went blank and **Save** stopped working.

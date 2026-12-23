@@ -474,7 +474,6 @@ test('desktop save prompts translate without changing filenames or bytes', async
     const desktopSave = await installDesktopSaveMock(page, {
         selectedPath: 'C:\\prints\\my-model.stl',
         initialOutcome: 'success',
-        rid: 17,
     });
     const saved = await page.evaluate(async () => {
         const modulePath = '/src/hooks/saveBlobToFile.ts';

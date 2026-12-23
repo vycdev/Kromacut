@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { delay } from '../lib/yield';
 import { canvasToPngBlob } from './canvasTools';
 import { saveBlobToFile } from './saveBlobToFile';
 import { createImageCanvas, validateCanvasImageFile } from '../lib/imageCanvas';
@@ -59,6 +60,7 @@ interface Options {
     ) => void;
     /** A save finished; `startedWith` is what `onSaveStart` returned. */
     onSaved?: (startedWith: unknown) => void;
+    /** Runs as a save reads the workspace. */
     onSaveStart?: () => unknown;
 }
 
@@ -70,6 +72,20 @@ export interface ShelfSource {
 
 /** Where a save went: a folder's name, or null for a file the user picked or downloaded. */
 export type ProjectSave = { folder: string | null };
+
+type FinishedSave = ProjectSave & { startedWith: unknown };
+
+interface EncodedProject {
+    blob: Blob;
+    /** The project's name in it. */
+    name: string;
+    /** What `onSaveStart` returned as the workspace was read. */
+    startedWith: unknown;
+}
+
+function requireStorable({ width, height }: HTMLCanvasElement) {
+    if (!fitsProjectImage(width, height)) throw new Error('imageTooLarge');
+}
 
 /** What to do with a project file something else changed since it was opened or saved. */
 export type ChangedFileChoice = 'replace' | 'copy' | null;
@@ -93,22 +109,17 @@ async function withReadablePictures(kept: KeptResult[]): Promise<KeptResult[]> {
     return kept.filter((_, index) => readable[index]);
 }
 
-export function useProjectWorkspace({
-    blocked,
-    untitled,
-    imageCanvas,
-    importantArea,
-    folder,
-    captureSettings,
-    captureKept,
-    captureHistory,
-    cancelImport,
-    onRestoringChange,
-    commit,
-    onSaved,
-    onSaveStart,
-}: Options) {
+// An edit that lands during a save's prompt decodes in a moment.
+const IMAGE_WAITS = 300;
+
+export function useProjectWorkspace(options: Options) {
+    const { blocked, untitled, imageCanvas, folder, cancelImport, onRestoringChange, commit } =
+        options;
     const [name, setName] = useState('');
+    // A save can wait for a folder prompt or another save, and must then write the workspace as it
+    // is by that time, not as it was at the click.
+    const latest = useRef({ ...options, name });
+    latest.current = { ...options, name };
     const inFlight = useRef(false);
     // The project's own file in the folder, which Save replaces. It belongs to that folder only.
     const ownFile = useRef<{ folder: ProjectFolder; file: ShelfFile } | null>(null);
@@ -130,12 +141,11 @@ export function useProjectWorkspace({
             })
         );
 
-    const capture = async (): Promise<ProjectFile> => {
-        if (!imageCanvas) throw new Error('image');
+    const capture = async (imageCanvas: HTMLCanvasElement): Promise<ProjectFile> => {
         // Reject an oversized image before encoding all of it.
-        if (!fitsProjectImage(imageCanvas.width, imageCanvas.height)) {
-            throw new Error('imageTooLarge');
-        }
+        requireStorable(imageCanvas);
+        const { captureSettings, captureKept, captureHistory, importantArea, name } =
+            latest.current;
         const state = { ...captureSettings(), name };
         const kept = [...captureKept()];
         const image = await canvasToPngBlob(imageCanvas);
@@ -154,13 +164,31 @@ export function useProjectWorkspace({
         };
     };
 
-    const encode = async (): Promise<Blob> => {
+    /** The project as it is now, or null when another one replaced it. */
+    const encode = async (replaced: () => boolean): Promise<EncodedProject | null> => {
+        // A project may have started to open while the save waited for the user.
+        while (inFlight.current) await delay(16);
+        if (replaced()) return null;
         // Hold the workspace while the history is read: an edit or Undo meanwhile could
         // release images the save still needs.
         inFlight.current = true;
         onRestoringChange(true);
         try {
-            return await encodeProject(await capture());
+            for (let waits = 0; waits < IMAGE_WAITS; waits++) {
+                const { imageCanvas, onSaveStart, name } = latest.current;
+                if (imageCanvas) {
+                    const startedWith = onSaveStart?.();
+                    const captured = await capture(imageCanvas);
+                    // An edit already running can still land, and the image, its settings and its
+                    // history must belong together.
+                    if (latest.current.imageCanvas === imageCanvas) {
+                        return { blob: await encodeProject(captured), name, startedWith };
+                    }
+                }
+                await delay(16);
+                if (replaced()) return null;
+            }
+            throw new Error('image');
         } finally {
             inFlight.current = false;
             onRestoringChange(false);
@@ -170,11 +198,12 @@ export function useProjectWorkspace({
     const saveInFolder = async (
         into: ProjectFolder,
         replaced: () => boolean
-    ): Promise<ProjectSave | null> => {
+    ): Promise<FinishedSave | null> => {
         // The browser may ask for access again, which it allows only right after the click.
         await into.ensureAccess();
-        if (replaced()) return null;
-        const blob = await encode();
+        const encoded = await encode(replaced);
+        if (!encoded) return null;
+        const { blob, name, startedWith } = encoded;
         const own = ownFile.current?.folder === into ? ownFile.current.file : null;
         const write = async (target: ShelfFile | null): Promise<ShelfFile | null> => {
             try {
@@ -203,16 +232,18 @@ export function useProjectWorkspace({
                 setName((current) => (current === name ? file.projectName : current));
             }
         }
-        return { folder: into.shelf.label };
+        return { folder: into.shelf.label, startedWith };
     };
 
-    const saveToFile = async (replaced: () => boolean): Promise<ProjectSave | null> => {
+    const saveToFile = async (replaced: () => boolean): Promise<FinishedSave | null> => {
         const fileName = projectFileName(name, untitled);
         const picked = folder
             ? await pickProjectFile(fileName, translate('messages:files.project'))
             : undefined;
-        if (picked === null || replaced()) return null;
-        const blob = await encode();
+        if (picked === null) return null;
+        const encoded = await encode(replaced);
+        if (!encoded) return null;
+        const { blob, name: savedName, startedWith } = encoded;
         const copy = ownFile.current?.folder === browserProjects ? ownFile.current.file : null;
         if (picked) await picked.write(blob);
         else if (
@@ -224,8 +255,8 @@ export function useProjectWorkspace({
         ) {
             return null;
         }
-        if (!folder) await keepBrowserCopy(blob, copy, replaced);
-        return { folder: null };
+        if (!folder) await keepBrowserCopy(blob, savedName, copy, replaced);
+        return { folder: null, startedWith };
     };
 
     /**
@@ -233,7 +264,12 @@ export function useProjectWorkspace({
      * already saved, so a copy that cannot be kept is not an error. `own` is the project's last
      * copy; one another tab changed since is left alone.
      */
-    const keepBrowserCopy = async (blob: Blob, own: ShelfFile | null, replaced: () => boolean) => {
+    const keepBrowserCopy = async (
+        blob: Blob,
+        name: string,
+        own: ShelfFile | null,
+        replaced: () => boolean
+    ) => {
         const write = (file: ShelfFile | null) =>
             saveToShelf(browserProjects.shelf, { blob, projectName: name, untitled, file });
         try {
@@ -258,7 +294,8 @@ export function useProjectWorkspace({
      */
     const save = async ({ elsewhere = false } = {}): Promise<ProjectSave | null> => {
         if (blocked || inFlight.current || !imageCanvas) throw new Error('image');
-        const startedWith = onSaveStart?.();
+        // Before the file dialog, which empties an existing file as soon as it is picked.
+        requireStorable(imageCanvas);
         const started = projectCount.current;
         const replaced = () => projectCount.current !== started;
         // One save at a time: a second one goes back to the file the first one makes.
@@ -270,8 +307,9 @@ export function useProjectWorkspace({
         running.current = saving;
         try {
             const saved = await saving;
-            if (saved && !replaced()) onSaved?.(startedWith);
-            return saved;
+            if (!saved) return null;
+            if (!replaced()) latest.current.onSaved?.(saved.startedWith);
+            return { folder: saved.folder };
         } finally {
             if (running.current === saving) running.current = null;
             setSaves((count) => count + 1);

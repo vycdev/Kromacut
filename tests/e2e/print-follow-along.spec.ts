@@ -183,7 +183,6 @@ test('@smoke turning Enhanced color matching on keeps the Detail choice a projec
 test('@smoke a cancelled desktop save shows no next steps', async ({ page }) => {
     const desktopSave = await installDesktopSaveMock(page, {
         selectedPath: 'C:\\prints\\parrot.3mf',
-        rid: 7,
         beforeLoad: true,
     });
     await buildStripes(page);

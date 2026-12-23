@@ -1,4 +1,5 @@
 use percent_encoding::percent_decode_str;
+use std::borrow::Cow;
 use std::fs::{create_dir_all, read_dir, remove_file, File, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -103,6 +104,21 @@ fn write_handoff_file(directory: &Path, file_name: &str, model: &[u8]) -> Result
     Ok(path)
 }
 
+/// The archive as sent: raw bytes, or a JSON array of them when the webview could not use Tauri's
+/// IPC protocol, which then sends every later message as JSON until the app restarts.
+fn model_bytes(body: &InvokeBody) -> Result<Cow<'_, [u8]>, String> {
+    let bytes = match body {
+        InvokeBody::Raw(bytes) => Some(Cow::Borrowed(bytes.as_slice())),
+        InvokeBody::Json(serde_json::Value::Array(values)) => values
+            .iter()
+            .map(|value| value.as_u64().and_then(|byte| u8::try_from(byte).ok()))
+            .collect::<Option<Vec<u8>>>()
+            .map(Cow::Owned),
+        InvokeBody::Json(_) => None,
+    };
+    bytes.ok_or_else(|| "Expected the 3MF archive as bytes".to_string())
+}
+
 /// Header values are ASCII, so the slicer path travels percent-encoded.
 fn slicer_app_path(header: &str) -> Result<PathBuf, String> {
     percent_decode_str(header)
@@ -115,9 +131,7 @@ fn slicer_app_path(header: &str) -> Result<PathBuf, String> {
 /// the system's default 3MF application when none was chosen. Returns the path that was opened.
 #[tauri::command]
 pub async fn open_model_in_slicer(app: AppHandle, request: Request<'_>) -> Result<String, String> {
-    let InvokeBody::Raw(model) = request.body() else {
-        return Err("Expected the 3MF archive as raw bytes".to_string());
-    };
+    let model = model_bytes(request.body())?;
     let header = |name: &str| {
         request
             .headers()
@@ -131,7 +145,7 @@ pub async fn open_model_in_slicer(app: AppHandle, request: Request<'_>) -> Resul
         .map(slicer_app_path)
         .transpose()?;
     let picked_apps = crate::slicer_apps::picked_apps_file(&app)?;
-    let path = write_handoff_file(&handoff_directory(&app)?, file_name, model)?;
+    let path = write_handoff_file(&handoff_directory(&app)?, file_name, &model)?;
     tauri::async_runtime::spawn_blocking(move || {
         match slicer {
             Some(slicer) => crate::slicer_apps::open_with_slicer_app(&slicer, &path, &picked_apps)
@@ -149,11 +163,14 @@ pub async fn open_model_in_slicer(app: AppHandle, request: Request<'_>) -> Resul
 #[cfg(test)]
 mod tests {
     use super::{
-        handoff_stem, remove_stale_handoff_files, slicer_app_path, write_handoff_file, STALE_AFTER,
+        handoff_stem, model_bytes, remove_stale_handoff_files, slicer_app_path, write_handoff_file,
+        STALE_AFTER,
     };
+    use serde_json::json;
     use std::fs::{create_dir_all, read, remove_dir_all, File};
     use std::path::PathBuf;
     use std::time::{Duration, SystemTime, UNIX_EPOCH};
+    use tauri::ipc::InvokeBody;
 
     const MODEL: &[u8] = b"PK\x03\x04model";
 
@@ -197,6 +214,22 @@ mod tests {
         let longest = format!("{}.3mf", "a".repeat(124));
         assert!(handoff_stem(&longest).is_ok());
         assert!(handoff_stem(&format!("a{longest}")).is_err());
+    }
+
+    #[test]
+    fn models_arrive_as_raw_bytes_or_as_a_json_array_of_them() {
+        let raw = InvokeBody::Raw(MODEL.to_vec());
+        assert_eq!(model_bytes(&raw).as_deref(), Ok(MODEL));
+        let array = InvokeBody::Json(json!(MODEL));
+        assert_eq!(model_bytes(&array).as_deref(), Ok(MODEL));
+        for body in [
+            json!([80, 256]),
+            json!([80, -1]),
+            json!([80, "75"]),
+            json!({}),
+        ] {
+            assert!(model_bytes(&InvokeBody::Json(body)).is_err());
+        }
     }
 
     #[test]
