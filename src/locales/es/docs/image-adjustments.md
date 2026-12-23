@@ -73,8 +73,7 @@ La distinción importa:
 - **Cuantización, Redimensionar imagen, Descargar imagen y generación 3D usan la imagen de trabajo subyacente**, no los ajustes de vista previa sin aplicar.
 - **Colores de la imagen** describe los píxeles subyacentes, así que sus muestras no siguen los ajustes en directo.
 - Los retoques editan la imagen subyacente; los ajustes activos se reaplican encima.
-- Eliminar tramado lee la imagen ajustada. Aplica primero para evitar dejar ajustes activos sobre el resultado procesado.
-- **Aplicar umbrales** y **Fusionar zonas estrechas** también leen la imagen ajustada, y después incorporan los ajustes y restablecen los deslizadores, como hace **Aplicar**.
+- **Eliminar tramado**, **Aplicar umbrales** y **Fusionar zonas estrechas** leen la imagen ajustada, y después incorporan los ajustes y restablecen los deslizadores, como hace **Aplicar**.
 
 La secuencia fiable es **previsualizar ajustes → aplicar ajustes → cuantizar → inspeccionar/limpiar → generar 3D**. Recorta y redimensiona antes cuando sea posible.
 

@@ -39,10 +39,11 @@ Les flèches de réinitialisation rétablissent l’intensité à 4 ou les passe
 
 ## Appliquer et examiner
 
-1. **Appliquez** d’abord les réglages actifs. Le détramage lit la vue ajustée ; les incorporer d’abord évite de laisser des réglages en direct actifs sur le résultat nettoyé.
-2. Commencez avec une seule passe. L’intensité est de 4 par défaut ; essayez des valeurs inférieures si les détails fins sont importants. Les deux vignettes sous les curseurs montrent un morceau agrandi de votre image, avant et après, et suivent les réglages.
-3. Cliquez sur **Appliquer**, puis examinez les contours, les lettres et les bords transparents avec un fort zoom.
-4. Annulez avant de comparer un autre réglage sur la même image de départ.
+Le détramage lit l’image ajustée, puis intègre les réglages en direct et réinitialise leurs curseurs, comme le fait **Appliquer** dans Réglages.
+
+1. Commencez avec une seule passe. L’intensité est de 4 par défaut ; essayez des valeurs inférieures si les détails fins sont importants. Les deux vignettes sous les curseurs montrent un morceau agrandi de votre image, avant et après, et suivent les réglages.
+2. Cliquez sur **Appliquer**, puis examinez les contours, les lettres et les bords transparents avec un fort zoom.
+3. Annulez avant de comparer un autre réglage sur la même image de départ. L’annulation ne rétablit pas les curseurs : si vous les utilisez, cliquez d’abord sur **Appliquer** dans Réglages.
 
 Des clics répétés sur Appliquer poursuivent le nettoyage de l’image déjà nettoyée. Ce ne sont pas des comparaisons indépendantes avec l’original.
 

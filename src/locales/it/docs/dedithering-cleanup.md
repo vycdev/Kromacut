@@ -39,10 +39,11 @@ Le frecce individuali ripristinano intensità 4 o passaggi 1. Il ripristino del 
 
 ## Applicare e controllare
 
-1. **Applica** prima le regolazioni attive. La pulizia legge la vista regolata; incorporarle evita che restino attive sul risultato pulito.
-2. Parti da un passaggio. L’intensità predefinita è 4; prova meno per conservare dettagli fini. Le due miniature sotto i cursori mostrano un pezzo ingrandito della tua immagine, prima e dopo, e seguono i cursori.
-3. **Applica** e controlla contorni, lettere e bordi trasparenti ad alto ingrandimento.
-4. Annulla prima di confrontare un’altra impostazione sulla stessa immagine iniziale.
+Rimuovi dithering legge l’immagine regolata, poi incorpora le regolazioni attive e ne azzera i cursori, come fa **Applica** in Regolazioni.
+
+1. Parti da un passaggio. L’intensità predefinita è 4; prova meno per conservare dettagli fini. Le due miniature sotto i cursori mostrano un pezzo ingrandito della tua immagine, prima e dopo, e seguono i cursori.
+2. **Applica** e controlla contorni, lettere e bordi trasparenti ad alto ingrandimento.
+3. Annulla prima di confrontare un’altra impostazione sulla stessa immagine iniziale. Annulla non ripristina i cursori: se li usi, fai prima clic su **Applica** in Regolazioni.
 
 Clic ripetuti continuano a pulire l’immagine già pulita, non confrontano indipendentemente l’originale.
 

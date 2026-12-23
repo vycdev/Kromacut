@@ -5,8 +5,11 @@ import {
     currentSize,
     setWasmEnabled,
     encodedCanvasDigests,
+    imageToolsApply,
     installEncodedCanvasDigests,
+    undoButton,
 } from './helpers/workspace';
+import { makeRectsPngFile } from './helpers/testImages';
 
 const { goldens } = JSON.parse(readFileSync('tests/assets/dedither-goldens.json', 'utf8')) as {
     goldens: Record<string, string>;
@@ -84,6 +87,47 @@ test('@smoke a dedither started in 2D still commits after switching to 3D', asyn
     expect((await encodedCanvasDigests(page))[0]).toBe(goldens['rocco w4 p3']);
     await expect(currentSize(page)).toContainText('1000 × 835');
     await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
+});
+
+test('@smoke dedither bakes the live adjustments in once and resets their sliders', async ({
+    page,
+}) => {
+    await openWithSample(page);
+    await expect(currentSize(page)).toContainText('1024 × 1024');
+    // One flat gray, which Dedither itself leaves alone.
+    await page
+        .getByTestId('image-file-input')
+        .setInputFiles(
+            await makeRectsPngFile(page, 'gray.png', 48, 48, [[0, 0, 48, 48, '#505050']])
+        );
+    await expect(currentSize(page)).toContainText('48 × 48');
+    await expect(imageToolsApply(page)).toBeEnabled();
+    const center = () =>
+        page
+            .getByTestId('image-dropzone')
+            .locator('canvas')
+            .first()
+            .evaluate((canvas: HTMLCanvasElement) => [
+                ...canvas
+                    .getContext('2d')!
+                    .getImageData(canvas.width >> 1, canvas.height >> 1, 1, 1).data,
+            ]);
+    await expect.poll(center).toEqual([80, 80, 80, 255]);
+    const exposure = page.getByRole('slider', { name: 'Exposure', exact: true });
+    await exposure.focus();
+    for (let i = 0; i < 5; i++) await exposure.press('PageUp');
+    await exposure.press('Tab');
+    await expect.poll(async () => (await center())[0]).toBeGreaterThan(80);
+    const adjusted = await center();
+
+    await page.getByTestId('dedither-apply').click();
+    await expect(undoButton(page)).toBeEnabled();
+    await expect(imageToolsApply(page)).toBeEnabled();
+    // The image looks as it did in the preview: not brightened a second time.
+    await expect(exposure).toHaveAttribute('aria-valuenow', '0');
+    await expect.poll(center).toEqual(adjusted);
+    await undoButton(page).click();
+    await expect.poll(center).toEqual([80, 80, 80, 255]);
 });
 
 async function openRocco(page: Page) {

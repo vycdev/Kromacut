@@ -71,10 +71,8 @@ import {
     importantAreaAt,
     isPendingStep,
     pendingStep,
-    recordHistoryOp,
     recordImportantArea,
     recordMarkStep,
-    type HistoryOp,
 } from './lib/historySteps';
 import { createHistoryImageUrl, historyImageBlob } from './lib/historyImageBlobs';
 import { areaForSize, type ImportantArea } from './lib/importantArea';
@@ -88,7 +86,6 @@ import { useHasProjects } from './hooks/useHasProjects';
 import { savePrintSettingsToStorage, type PrintSettings } from './lib/printSettingsStorage';
 import { useSwatches } from './hooks/useSwatches';
 import { useSwatchInspector } from './hooks/useSwatchInspector';
-import type { SwatchEntry } from './types/workspace';
 import { useImageHistory } from './hooks/useImageHistory';
 import {
     settleTouchUpsBeforeCapture,
@@ -473,7 +470,7 @@ function App(): React.ReactElement | null {
             invalidate();
             setImage(u, push);
         },
-        onImmediateSwatches: (colors: SwatchEntry[]) => immediateOverride(colors),
+        onImmediateSwatches: immediateOverride,
         onProgress: (value) => {
             setProcessingProgress(clampProgress(value));
         },
@@ -503,8 +500,16 @@ function App(): React.ReactElement | null {
     const [hasMountedThreeDControls, setHasMountedThreeDControls] = useState(false);
     const [, startThreeDControlsTransition] = useTransition();
     const cancelThreeDMountRef = useRef<CancelDeferredWork | null>(null);
+    // Set below, once the image actions exist.
+    const waitingEditRead = useRef<() => Promise<void> | null>(() => null);
+    const modeRequest = useRef(0);
     const handleModeChange = useCallback(
-        (nextMode: '2d' | '3d') => {
+        async (nextMode: '2d' | '3d') => {
+            const request = ++modeRequest.current;
+            // Leaving 2D unmounts the preview, so an edit waiting for a brush stroke reads it first.
+            const waiting = nextMode === '3d' && waitingEditRead.current();
+            if (waiting) await waiting;
+            if (request !== modeRequest.current) return;
             setMode(nextMode);
             setModelFullScreen(false);
             setCanvasFullScreen(false);
@@ -938,6 +943,7 @@ function App(): React.ReactElement | null {
         },
     });
     const [resizing, setResizing] = useState(false);
+    waitingEditRead.current = imageActions.waitingEditRead;
     const resizeImage: typeof imageActions.resizeCurrentImage = async (target, method) => {
         setResizing(true);
         try {
@@ -1082,7 +1088,7 @@ function App(): React.ReactElement | null {
         (imageDimensions.opaqueWidth < imageDimensions.width ||
             imageDimensions.opaqueHeight < imageDimensions.height);
     // Apply renders in the background; image edits wait until it lands.
-    const imageEditBusy = processingActive || swatchRemapping || imageActions.bakingAdjustments;
+    const imageEditBusy = processingActive || swatchRemapping || imageActions.editsPaused;
     // A fully transparent image has nothing to build; say so instead of a silent empty model.
     const noVisiblePixels =
         !!imageSrc &&
@@ -1221,9 +1227,11 @@ function App(): React.ReactElement | null {
     /** Goes to another step. Brush strokes still being saved land as steps of their own first. */
     const jumpInHistory = async (offset: number) => {
         const target = offset < 0 ? past.at(offset) : future.at(-offset);
-        if (!offset || !target) return;
+        if (!offset || !target || imageActions.areEditsPaused()) return;
+        const pauses = imageActions.editPauses();
         await settleTouchUps();
-        settledRef.current?.jumpTo(target);
+        // An edit started meanwhile works on the image the strokes left, so it goes first.
+        if (pauses === imageActions.editPauses()) settledRef.current?.jumpTo(target);
     };
     /** Saves the project with every brush stroke made so far. */
     const saveProject = async (options?: { elsewhere?: boolean }) =>
@@ -1244,8 +1252,7 @@ function App(): React.ReactElement | null {
             setProcessingStep((step) => ({ ...step, stepProgress: clamped }));
         },
     };
-    const commitImageUrl = (url: string, op?: HistoryOp) => {
-        if (op) recordHistoryOp(url, imageSrc, op);
+    const commitImageUrl = (url: string) => {
         invalidate();
         setImage(url, true);
     };
@@ -1429,7 +1436,7 @@ function App(): React.ReactElement | null {
         mode === '2d' &&
         !workspaceCovered &&
         !processingActive &&
-        !imageActions.bakingAdjustments &&
+        !imageActions.editsPaused &&
         !isCropMode &&
         !!imageSrc;
     const swatchInspector = useSwatchInspector({
@@ -1933,7 +1940,7 @@ function App(): React.ReactElement | null {
                                                         )
                                                             return;
                                                         if (
-                                                            imageActions.isBakingAdjustments() ||
+                                                            imageActions.areEditsPaused() ||
                                                             !imageActions.beginEdit()
                                                         )
                                                             return;
@@ -1961,10 +1968,12 @@ function App(): React.ReactElement | null {
                                                     onApply={resizeImage}
                                                 />
                                                 <DeditherPanel
-                                                    beginEdit={imageActions.beginProcessingEdit}
+                                                    beginEdit={
+                                                        imageActions.beginSettledProcessingEdit
+                                                    }
                                                     canvasRef={canvasPreviewRef}
                                                     image={imageCanvas}
-                                                    onApplyResult={commitImageUrl}
+                                                    onApplyResult={imageActions.commitBaked}
                                                     adjustments={adjustments}
                                                     onWorkingChange={
                                                         imageActions.onDeditherWorkingChange
@@ -2183,6 +2192,7 @@ function App(): React.ReactElement | null {
                                             ref={canvasPreviewRef}
                                             imageSrc={imageSrc}
                                             imageCanvas={imageCanvas}
+                                            imageLoading={imageCanvasLoading}
                                             isCropMode={isCropMode}
                                             background={canvasBackground}
                                             adjustments={adjustments}
@@ -2197,7 +2207,7 @@ function App(): React.ReactElement | null {
                                             onFullScreenChange={setCanvasFullScreen}
                                             touchUpTool={touchUpTool}
                                             touchUpDisabled={processingActive || swatchRemapping}
-                                            touchUpPaused={imageActions.bakingAdjustments}
+                                            touchUpPaused={imageActions.editsPaused}
                                             touchUpColor={touchUpColor}
                                             touchUpBrushSize={
                                                 touchUpTool === 'mark' ? markSize : touchUpBrushSize
