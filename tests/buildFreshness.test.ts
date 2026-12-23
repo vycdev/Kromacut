@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildChanges, sameBuildRequest, sameNumbers } from '../src/lib/buildFreshness.ts';
 import { createBuildSettings } from '../src/lib/buildSettings.ts';
-import { areaFromMask } from '../src/lib/importantArea.ts';
 import type { BuildSettings } from '../src/types/index.ts';
 
 test('settings that change the built model make the build outdated', () => {
@@ -36,9 +35,9 @@ test('settings covered by the Auto-paint result, and Auto-paint ones in Manual, 
 test('an outdated Auto-paint model names what changed', () => {
     const filament = { id: 'a', color: '#101010', td: 0.4, name: 'Black' };
     const settings = createBuildSettings({ paintMode: 'autopaint', filaments: [filament] });
-    const built = { settings, pixels: 'a' };
-    const changed = (changes: Partial<BuildSettings>, pixels = 'a') =>
-        buildChanges(built, { settings: { ...settings, ...changes }, pixels });
+    const built = { settings, calibration: 'a' };
+    const changed = (changes: Partial<BuildSettings>, calibration = 'a', marked = false) =>
+        buildChanges(built, { settings: { ...settings, ...changes }, calibration }, marked);
     assert.deepEqual(changed({ layerHeight: 0.2, filaments: [{ ...filament, td: 0.5 }] }), [
         'layerHeight',
         'filaments',
@@ -54,31 +53,25 @@ test('an outdated Auto-paint model names what changed', () => {
         }),
         []
     );
-    assert.deepEqual(changed({}, 'b'), ['image']);
-    // The speck cleanup changed those pixels, not the image.
-    assert.deepEqual(changed({ omitAtRiskPixels: !settings.omitAtRiskPixels }, 'b'), [
-        'omitAtRiskPixels',
-    ]);
-    assert.deepEqual(
-        buildChanges({ ...built, settings: { ...settings, paintMode: 'manual' } }, built),
-        []
-    );
+    assert.deepEqual(changed({ importantAreaStrength: 80 }, 'a', true), ['importantAreaStrength']);
+    // A finished Palette Proof is named beside the settings.
+    assert.deepEqual(changed({ pixelSize: 0.3 }, 'b'), ['pixelSize', 'calibration']);
+    const manual = { ...built, settings: { ...settings, paintMode: 'manual' as const } };
+    assert.deepEqual(buildChanges(manual, built, false), []);
 });
 
-test('an outdated Auto-paint model names the important area for its marks and its strength', () => {
-    const settings = createBuildSettings({ paintMode: 'autopaint' });
-    const area = (...marked: number[]) => areaFromMask(Uint8Array.from(marked), 2, 2);
-    const built = { settings, pixels: 'a', importantArea: area(1, 0, 0, 0) };
-    assert.deepEqual(buildChanges(built, { ...built, importantArea: area(1, 0, 0, 0) }), []);
-    for (const importantArea of [area(1, 1, 0, 0), null]) {
-        assert.deepEqual(buildChanges(built, { ...built, importantArea }), [
-            'importantAreaStrength',
-        ]);
-    }
-    const stronger = { ...settings, importantAreaStrength: 80 };
-    assert.deepEqual(buildChanges(built, { ...built, settings: stronger }), [
-        'importantAreaStrength',
-    ]);
+test('Detail is named on its own, and not when it only follows Enhanced color matching', () => {
+    const settings = createBuildSettings({ paintMode: 'autopaint', enhancedColorMatch: true });
+    const names = (a: Partial<BuildSettings>, b: Partial<BuildSettings>) =>
+        buildChanges(
+            { settings: { ...settings, ...a }, calibration: '' },
+            { settings: { ...settings, ...b }, calibration: '' },
+            false
+        );
+    const off = { enhancedColorMatch: false, keepShading: false };
+    assert.deepEqual(names({ keepShading: true }, off), ['enhancedColorMatch']);
+    assert.deepEqual(names(off, { keepShading: true }), ['enhancedColorMatch']);
+    assert.deepEqual(names({ keepShading: true }, { keepShading: false }), ['keepShading']);
 });
 
 test('the important area counts where colors are routed by it', () => {

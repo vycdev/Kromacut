@@ -17,6 +17,7 @@ import {
 import { importantAreaBuild } from '../lib/importantAreaBuild';
 import { autoPaintResultMatchesSliceGrid, autoPaintToSliceHeights } from '../lib/autoPaint';
 import type { AutoPaintPlanRun } from '../lib/autoPaintInputs';
+import { fingerprintCompletedAppearanceEvidence } from '../lib/appearanceProfile';
 import { DEFAULT_BUILD_SETTINGS } from '../lib/buildSettings';
 import {
     buildChanges,
@@ -689,6 +690,7 @@ export default function ThreeDControls({
         [builtState, swapPlan]
     );
 
+    const calibration = fingerprintCompletedAppearanceEvidence(profileManager.appearance);
     // --- Apply handler ---
     const handleApply = useCallback(async () => {
         if (!onChange || !imageCanvas) return;
@@ -879,7 +881,7 @@ export default function ThreeDControls({
                 ...snapshot,
                 requestedSettings: settings,
                 requestedStackFingerprint: autoPaintResult.finalStack?.fingerprint,
-                requestedImportantArea: importantArea,
+                requestedCalibration: calibration,
                 requestedProfileId: activeProfileId,
                 requestedLibrary,
             });
@@ -909,6 +911,7 @@ export default function ThreeDControls({
         colorOrder,
         filtered,
         autoPaintImageSwatches,
+        calibration,
         importantArea,
         importantAreaTargets,
         autoPaintResult,
@@ -988,17 +991,13 @@ export default function ThreeDControls({
                 ? buildChanges(
                       {
                           settings: builtState.requestedSettings,
-                          pixels: builtState.printableFeaturePixels?.fingerprint,
-                          importantArea: builtState.requestedImportantArea,
+                          calibration: builtState.requestedCalibration,
                       },
-                      {
-                          settings,
-                          pixels: printableFeatureSimulation?.fingerprint,
-                          importantArea,
-                      }
+                      { settings, calibration },
+                      !!importantArea
                   )
                 : NO_CHANGES,
-        [modelOutdated, builtState, settings, printableFeatureSimulation, importantArea]
+        [modelOutdated, builtState, settings, calibration, importantArea]
     );
     useEffect(() => {
         onAutoPaintStatusChange?.({

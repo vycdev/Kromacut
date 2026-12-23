@@ -250,7 +250,7 @@ test('@smoke the view switch and toolbar stay clickable in a narrow pane', async
             await targets[0].click();
             await expect(
                 page.getByTestId('model-outdated-chip').getByText('Outdated', { exact: true })
-            ).toBeVisible();
+            ).toBeInViewport({ ratio: 1 });
         }
         for (const target of targets) {
             const reachable = await target.evaluate((element) => {

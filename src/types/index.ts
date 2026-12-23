@@ -432,8 +432,8 @@ export interface ThreeDControlsStateShape {
     requestedSettings?: BuildSettings;
     /** The Auto-paint stack the build was asked for, when an important area kept another one. */
     requestedStackFingerprint?: string;
-    /** The marks on the image when the build was asked for. */
-    requestedImportantArea?: ImportantArea | null;
+    /** Fingerprint of the profile's finished calibration when the build was asked for. */
+    requestedCalibration?: string;
     /** The filament profile selected for the build, whose calibration shaped the plan. */
     requestedProfileId?: string | null;
     /** The filament library when the build was asked for, to follow later edits of its filaments. */

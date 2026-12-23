@@ -60,20 +60,6 @@ export function areaForSize(
     return area && size && area.width === size.width && area.height === size.height ? area : null;
 }
 
-/** Whether the same pixels are marked. */
-export function sameArea(
-    a: ImportantArea | null | undefined,
-    b: ImportantArea | null | undefined
-): boolean {
-    if (a === b || !a || !b) return (a ?? null) === (b ?? null);
-    return (
-        a.width === b.width &&
-        a.height === b.height &&
-        a.runs.length === b.runs.length &&
-        a.runs.every((value, index) => value === b.runs[index])
-    );
-}
-
 /** Calls `visit` with each stretch of marked pixels inside one row: `x0` up to, not with, `x1`. */
 export function eachRowSpan(
     area: ImportantArea,

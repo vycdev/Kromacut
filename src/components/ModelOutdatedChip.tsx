@@ -25,13 +25,12 @@ export default function ModelOutdatedChip({
     const labels = [
         ...new Set(
             changes.map((change) =>
-                change === 'image'
-                    ? t('workspace:swatchesPanel.imageColors')
-                    : t(SETTING_LABELS[change])
+                change === 'calibration' ? t('autoPaintTab.calibration') : t(SETTING_LABELS[change])
             )
         ),
     ];
     const separator = /^(ja|zh)/.test(i18n.resolvedLanguage ?? '') ? '、' : ', ';
+    const all = t('autoPaintResults.outdatedChanges', { changes: labels.join(separator) });
     return (
         <div
             data-testid="model-outdated-chip"
@@ -39,28 +38,27 @@ export default function ModelOutdatedChip({
         >
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden />
             {labels.length > 0 ? (
-                <span
-                    className="flex min-w-0 gap-1 whitespace-nowrap"
-                    title={t('autoPaintResults.outdatedChanges', {
-                        changes: labels.join(separator),
-                    })}
-                >
-                    {/* Phones need the room for the 2D image beside it. */}
-                    <span className="max-sm:sr-only">{t('autoPaintResults.outdatedShort')}</span>
-                    <span className="max-sm:hidden" aria-hidden>
-                        ·
+                <>
+                    <span className="sr-only">
+                        {t('autoPaintResults.outdatedShort')}. {all}
                     </span>
-                    <span className="truncate" data-testid="model-outdated-changes">
-                        {labels[0]}
+                    <span className="flex min-w-0 gap-1 whitespace-nowrap" title={all} aria-hidden>
+                        <span>{t('autoPaintResults.outdatedShort')}</span>
+                        <span>·</span>
+                        <span className="truncate" data-testid="model-outdated-changes">
+                            {labels[0]}
+                            {labels.length > 1 && (
+                                <span className="max-sm:hidden">{`${separator}${labels[1]}`}</span>
+                            )}
+                        </span>
                         {labels.length > 1 && (
-                            <span className="max-sm:hidden">{`${separator}${labels[1]}`}</span>
+                            <span className="sm:hidden">+{labels.length - 1}</span>
+                        )}
+                        {labels.length > 2 && (
+                            <span className="max-sm:hidden">+{labels.length - 2}</span>
                         )}
                     </span>
-                    {labels.length > 1 && <span className="sm:hidden">+{labels.length - 1}</span>}
-                    {labels.length > 2 && (
-                        <span className="max-sm:hidden">+{labels.length - 2}</span>
-                    )}
-                </span>
+                </>
             ) : (
                 <>
                     <span className="max-sm:sr-only">{t('autoPaintResults.outdatedChip')}</span>
@@ -79,10 +77,14 @@ export default function ModelOutdatedChip({
                 data-testid="model-outdated-rebuild"
                 onClick={onRebuild}
                 disabled={!canRebuild}
-                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                title={t('autoPaintResults.rebuild')}
+                className="relative inline-flex shrink-0 items-center gap-1 whitespace-nowrap after:absolute after:-inset-2 sm:after:hidden rounded font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
             >
                 <RotateCw className="h-3 w-3" aria-hidden />
-                {t('autoPaintResults.rebuild')}
+                {/* Phones need the room for the 2D image beside it. */}
+                <span className={labels.length ? 'max-sm:sr-only' : undefined}>
+                    {t('autoPaintResults.rebuild')}
+                </span>
             </button>
         </div>
     );

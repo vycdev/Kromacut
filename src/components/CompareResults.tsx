@@ -3,7 +3,7 @@ import { Bookmark, RotateCw, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { BuildSettings, Filament } from '../types';
 import type { CurrentResult } from '../hooks/useKeptResults';
-import { detailModeOf, type DetailMode } from '../lib/buildSettings';
+import { DETAIL_KEYS, detailModeOf, type DetailMode } from '../lib/buildSettings';
 import { filamentDisplayName } from '../lib/filamentNames';
 import {
     differentBuildSettings,
@@ -120,12 +120,6 @@ const isLower = (value: number | null, other: number | null | undefined, decimal
     other !== undefined &&
     Number(value.toFixed(decimals)) < Number(other.toFixed(decimals));
 
-/** The panel's one Detail list is stored as three settings; they share a row. */
-const DETAIL_KEYS = new Set<keyof BuildSettings>([
-    'keepShading',
-    'preserveSeparation',
-    'heightDithering',
-]);
 const DETAIL_LABELS: Record<DetailMode, string> = {
     shading: 'autoPaintTab.detailShading',
     closest: 'autoPaintTab.detailClosest',

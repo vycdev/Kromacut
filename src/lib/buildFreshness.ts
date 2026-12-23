@@ -1,5 +1,5 @@
 import type { BuildSettings } from '../types/index.ts';
-import { sameArea, type ImportantArea } from './importantArea.ts';
+import { DETAIL_KEYS, detailModeOf } from './buildSettings.ts';
 import { rebuildSettings } from './keptResults.ts';
 import { SETTING_LABELS, type SettingLabelKey } from './settingLabels.ts';
 
@@ -53,39 +53,40 @@ export function sameRoutedWeight(built: BuildSettings, current: BuildSettings): 
     );
 }
 
-/** What a build was made from, to compare with what the next one would be. */
+/** Something that can make a built Auto-paint model outdated. */
+export type BuildChange = SettingLabelKey | 'calibration';
+
+/** What a build was asked for, to compare with what the next one would be. */
 export interface BuildInputs {
     settings: BuildSettings;
-    /** Fingerprint of the pixels read, after any speck cleanup. */
-    pixels: string | undefined;
-    importantArea?: ImportantArea | null;
+    /** Fingerprint of the profile's finished Palette Proof and Stack Matrix results. */
+    calibration: string | undefined;
 }
-
-/** Something that can make a built Auto-paint model outdated. */
-export type BuildChange = SettingLabelKey | 'image';
 
 /**
  * What changed since an Auto-paint model was built, in panel order. Empty when that cannot be
- * told, as after a Manual build.
+ * told, as after a Manual build. A new image has no built model, so it is never the reason.
  */
-export function buildChanges(built: BuildInputs, current: BuildInputs): BuildChange[] {
-    if (built.settings.paintMode !== current.settings.paintMode) return [];
-    const marked = !!built.importantArea || !!current.importantArea;
-    const changes: BuildChange[] = rebuildSettings(built.settings, current.settings).filter(
+export function buildChanges(
+    built: BuildInputs,
+    current: BuildInputs,
+    /** The image has an important area, without which its strength does nothing. */
+    marked: boolean
+): BuildChange[] {
+    const [before, after] = [built.settings, current.settings];
+    if (before.paintMode !== after.paintMode) return [];
+    const unmatched = before.enhancedColorMatch ? after : before;
+    // Without enhanced matching the panel has no Detail, which then changes along with it.
+    const detailFollows =
+        before.enhancedColorMatch !== after.enhancedColorMatch &&
+        detailModeOf(unmatched) === 'closest';
+    const changes: BuildChange[] = rebuildSettings(before, after).filter(
         (key): key is SettingLabelKey =>
-            key in SETTING_LABELS && (key !== 'importantAreaStrength' || marked)
+            key in SETTING_LABELS &&
+            (key !== 'importantAreaStrength' || marked) &&
+            !(detailFollows && DETAIL_KEYS.has(key))
     );
-    if (
-        !changes.includes('importantAreaStrength') &&
-        !sameArea(built.importantArea, current.importantArea)
-    ) {
-        changes.push('importantAreaStrength');
-    }
-    // The cleanup reads these, so they can change the pixels of the same image.
-    const cleanup = ['omitAtRiskPixels', 'ditherLineWidth', 'pixelSize'] as const;
-    if (built.pixels !== current.pixels && !cleanup.some((key) => changes.includes(key))) {
-        changes.unshift('image');
-    }
+    if (built.calibration !== current.calibration) changes.push('calibration');
     return changes;
 }
 
