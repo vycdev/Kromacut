@@ -26,26 +26,19 @@ function expectSaveDialog(state: DesktopSaveState) {
     ]);
 }
 
-function expectClosedNativeFile(state: DesktopSaveState) {
-    expect(state.calls.filter((call) => call.command === 'plugin:fs|open')).toEqual([
-        {
-            command: 'plugin:fs|open',
-            args: {
-                path: 'C:\\mock-save-dialog\\.white-backed-matrix.3mf.kromacut-tmp',
-                options: { read: false, write: true, create: true, truncate: true },
-            },
-        },
-    ]);
-    expect(state.calls.some((call) => call.command === 'plugin:fs|write')).toBe(true);
-    expect(state.closed).toBe(true);
-    expect(state.calls.filter((call) => call.command === 'plugin:resources|close')).toEqual([
-        { command: 'plugin:resources|close', args: { rid: 91 } },
-    ]);
+function expectNativeWrites(state: DesktopSaveState) {
+    const writes = state.calls.filter((call) => call.command === 'plugin:fs|write_file');
+    expect(writes.length).toBeGreaterThan(0);
+    for (const write of writes) {
+        expect(write.args).toMatchObject({
+            path: 'C:\\mock-save-dialog\\.white-backed-matrix.3mf.kromacut-tmp',
+        });
+    }
 }
 
 async function readNativeMatrix(state: DesktopSaveState) {
     expectSaveDialog(state);
-    expectClosedNativeFile(state);
+    expectNativeWrites(state);
     expect(state.calls.at(-1)).toEqual({
         command: 'plugin:dialog|message',
         args: { message: `Saved to:\n${chosenPath}`, title: 'Kromacut', kind: 'info' },
@@ -76,7 +69,7 @@ async function expectAbortedSaves(
         if (outcome === 'cancel') {
             expect(state.calls).toHaveLength(1);
         } else {
-            expectClosedNativeFile(state);
+            expectNativeWrites(state);
             await expect(
                 dialog.getByText('Mock native disk write failed', { exact: true })
             ).toBeVisible();

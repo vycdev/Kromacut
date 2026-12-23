@@ -67,8 +67,15 @@ function nativeFolder({ name, path }: NativeFolder): ProjectFolder {
             label: name,
             location: path,
             list: () => inFolder<ShelfEntry[]>('list_projects'),
-            read: async (file, limit) =>
-                new Blob([await inFolder<ArrayBuffer>('read_project', { name: file, limit })]),
+            // Tauri falls back to a number array when its IPC protocol is unavailable. A Blob would
+            // store that as text, so turn both forms into bytes.
+            read: async (file, limit) => {
+                const bytes = await inFolder<ArrayBuffer | number[]>('read_project', {
+                    name: file,
+                    limit,
+                });
+                return new Blob([new Uint8Array(bytes)]);
+            },
             write: async (file, blob, expected) => {
                 const temp = await inFolder<string>('begin_project_save', {
                     name: file,

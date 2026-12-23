@@ -87,6 +87,7 @@ All notable changes to Kromacut are documented in this file.
 
 ### Fixed
 
+- **Open in slicer works again in the desktop app.** In v4.5.0, and probably since v4.3.0, it failed with an error on every model. Large files also save faster in the desktop app.
 - **Zigzags of single pixels.** Where pixels touching only at their corners climbed more than eight rows in a zigzag, a 3MF or STL could keep one edge shared by four faces, which slicers report as non-manifold. The whole zigzag is now closed, like shorter ones. Other models are unchanged.
 - **Short color codes (#468).** A filament color such as `#f00` in an imported profile now works exactly like `#ff0000`. Swap pauses, PrusaSlicer color changes, per-region and calibration 3MF files no longer show it as gray, and multi-head files no longer show it as white. Auto-paint plans the same layers for both, such a filament can be calibrated and used as the filler, its calibrations and Stack Matrix boards are no longer lost on reload, and HueForge lists keep its row. Saved colors stay as written.
 - **Same plan after opening a project.** Projects saved filament colors in capitals, which could give a different Auto-paint plan after opening. They now keep each color as you wrote it.
