@@ -316,6 +316,12 @@
         "clickAColorRegionToFillIt": "रंग भरने के लिए किसी रंग वाले क्षेत्र पर क्लिक करें",
         "clickTheImageAndStartTyping": "चित्र पर क्लिक करके लिखना शुरू करें",
         "clickTheImageToPickAColor": "रंग चुनने के लिए चित्र पर क्लिक करें",
+        "markImportantArea": "महत्वपूर्ण क्षेत्र चिह्नित करें",
+        "markHint": "जो सबसे अच्छा मिलना चाहिए, उस पर खींचें",
+        "markPaint": "रंगें",
+        "markErase": "मिटाएँ",
+        "clearMarks": "सभी निशान हटाएँ",
+        "clearMarksShort": "हटाएँ",
         "3dPreviewView": "3D पूर्वावलोकन दृश्य",
         "switchToPerspectiveCamera": "परिप्रेक्ष्य कैमरे पर जाएँ",
         "switchToOrthographicCamera": "ऑर्थोग्राफ़िक कैमरे पर जाएँ",
@@ -665,6 +671,7 @@
             "eraser_other": "{{count}} रबर स्ट्रोक",
             "fill": "क्षेत्र भरा",
             "text": "टेक्स्ट जोड़ा",
+            "mark": "महत्वपूर्ण क्षेत्र बदला",
             "touchUp": "पिक्सेल सुधारे",
             "edit": "चित्र संपादित किया"
         },
@@ -687,6 +694,7 @@
             "eraser": "रबर स्ट्रोक",
             "fill": "रंग भरना",
             "text": "टेक्स्ट",
+            "mark": "महत्वपूर्ण क्षेत्र",
             "touchUp": "सुधार"
         }
     },

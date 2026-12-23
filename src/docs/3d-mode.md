@@ -148,7 +148,7 @@ Make a multi-material slab instead of stepped relief, either face-down with a cl
 
 ## Optimizer settings
 
-**Algorithm**, **Region priority**, **Transition detail**, and **Seed** tune matching, not printer speed. See [Optimizer settings](auto-paint#optimizer-settings).
+**Algorithm**, **Region priority**, **Important area**, **Transition detail**, and **Seed** tune matching, not printer speed. See [Optimizer settings](auto-paint#optimizer-settings).
 
 ## Transition zones and confidence
 

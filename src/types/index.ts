@@ -1,5 +1,6 @@
 import type { FinalPrintableStackSnapshot, TargetSampleContext } from './appearance';
 import type { PrintProfile } from './printProfile';
+import type { ImportantArea } from '../lib/importantArea';
 
 export type {
     PrintProfile,
@@ -117,9 +118,10 @@ export type PreviewColorMode = 'simulated' | 'physical';
 /**
  * 2D touch-up tool active in the preview toolbar. Every tool edits the
  * unadjusted source image and commits through the shared image history, so
- * undo/redo treats each stroke, fill, or text stamp as one edit.
+ * undo/redo treats each stroke, fill, or text stamp as one edit. `mark` marks the important area
+ * instead (#451): its strokes are history steps too, but never change pixels.
  */
-export type TouchUpTool = 'brush' | 'eraser' | 'fill' | 'text' | 'picker';
+export type TouchUpTool = 'brush' | 'eraser' | 'fill' | 'text' | 'picker' | 'mark';
 
 /**
  * 2D shape-edge tools in the preview toolbar: they work on the edge between the image's shape
@@ -192,6 +194,8 @@ export type Swatch = {
     centerWeight?: number;
     /** Sum of edge-priority weights for this color's source pixels. */
     edgeWeight?: number;
+    /** Pixels of this color inside the marked important area; missing when nothing is marked. */
+    markedCount?: number;
     /** Optional spatial transfer context for appearance-proof evidence. */
     sampleContext?: TargetSampleContext;
 };
@@ -272,6 +276,14 @@ export interface MultiHeadDitherContext {
     pixels: Pick<PrintableFeaturePixelSnapshot, 'width' | 'height' | 'data'>;
     pixelSize: number;
     ditherLineWidth: number;
+    /** The marked part of `pixels`, to count its printed layers apart. */
+    importantArea?: ImportantArea | null;
+}
+
+/** How many pixels of a color print up to each layer, in the important area and in the rest. */
+export interface LayerPixels {
+    marked: number[];
+    rest: number[];
 }
 
 /** Realized nozzle state for a non-windowed layer range (pre-window, gap, or post-window). */
@@ -395,6 +407,8 @@ export interface BuildSettings {
     /** Unset derives the seed from the inputs, so the same inputs give the same plan. */
     optimizerSeed: number | undefined;
     regionWeightingMode: 'uniform' | 'center' | 'edge';
+    /** Share of the whole weight the marked important area gets, in percent (#451). */
+    importantAreaStrength: number;
     multiHeadMode: boolean;
     multiHeadCount: number;
     multiHeadSearchDepth: 'fast' | 'balanced' | 'thorough';
@@ -416,6 +430,8 @@ export interface ThreeDControlsStateShape {
      * falls back, so checks for later changes compare these.
      */
     requestedSettings?: BuildSettings;
+    /** The Auto-paint stack the build was asked for, when an important area kept another one. */
+    requestedStackFingerprint?: string;
     /** The filament profile selected for the build, whose calibration shaped the plan. */
     requestedProfileId?: string | null;
     /** The filament library when the build was asked for, to follow later edits of its filaments. */
@@ -484,6 +500,8 @@ export interface ThreeDControlsStateShape {
     optimizerAlgorithm?: 'fast' | 'balanced' | 'thorough' | 'deep' | 'exact';
     optimizerSeed?: number;
     regionWeightingMode?: 'uniform' | 'center' | 'edge';
+    /** Share of the whole weight the marked important area gets, in percent (#451). */
+    importantAreaStrength?: number;
     // Multi-head mode (per-pixel layer order optimization)
     multiHeadMode?: boolean;
     multiHeadCount?: number; // any integer ≥ 2
@@ -517,6 +535,8 @@ export interface ThreeDControlsStateShape {
     colorPrintTopLayers?: Map<string, number>;
     /** Lowest layer any dithered pixel of each color prints up to; -1 means absent. */
     colorPrintBottomLayers?: Map<string, number>;
+    /** With an important area, the layers each color's dithered pixels print up to. */
+    colorPrintLayerPixels?: Map<string, LayerPixels>;
     /**
      * Unique filament IDs required by final printable color paths per window.
      * Slots here are independent of the original window's filament/LUT indices.
@@ -767,8 +787,18 @@ export interface AutoPaintLayer {
     endHeight: number; // mm from Z=0
 }
 
+/** How well a plan matches the marked important area and the rest of the picture (#451). */
+export interface ImportantAreaMatch {
+    /** Average CIEDE2000 without the marks; missing when only one plan was made. */
+    before?: { marked: number | null; rest: number | null };
+    /** Average CIEDE2000 of this plan; null where no color has a prediction. */
+    after: { marked: number | null; rest: number | null };
+}
+
 /** Result from the auto-paint generator */
 export interface AutoPaintResult {
+    /** Set when part of the image is marked as important. */
+    importantArea?: ImportantAreaMatch;
     layers: AutoPaintLayer[];
     totalHeight: number; // Actual height of the discrete printable stack
     idealHeight: number; // Continuous optical height before compression

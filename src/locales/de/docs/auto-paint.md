@@ -211,12 +211,22 @@ _Schematische Gewichte und Optionen, keine gemessenen Farben oder exakten Schich
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Algorithmus** | **Schnell:** engere, schnellere Suche. **Ausgewogen:** allgemeiner Standard. **Gründlich:** tiefere Verfeinerung von mehreren Startpunkten. **Tief:** breitere, aufwendigere Suche. **Exakte Grundreihenfolge:** zutreffende Reihenfolgen ohne Wiederholung vollständig durchgehen. |
 | **Bereichspriorität** | **Gleichmäßig:** gleiches Pixelgewicht. **Mitte stärker gewichten:** Farben nahe der Mitte bevorzugen. **Ränder stärker gewichten:** Farben nahe den Bildrändern bevorzugen. Ändert Zuordnungsprioritäten, nicht Zuschnitt oder Extrusion. |
+| **Wichtiger Bereich** | **In 2D markieren** öffnet das Werkzeug, mit dem du markierst, was am besten passen soll. Der Regler legt fest, wie stark die Markierung zählt, standardmäßig 50 %. Siehe [Wichtiger Bereich](#important-area). |
 | **Übergangsdetail** | **Kompakt (80 %)**, **Detailliert (90 %, Standard)** und **Maximum (95 %)** legen Deckkraft-Endpunkte der Übergänge fest. Höhere Werte erlauben höhere Übergänge und mehr druckbare Zwischenfarben, begrenzt durch frühe Konvergenz und Höhenlimit. |
 | **Startwert (optional)** | **Automatisch** verwendet einen stabilen, aus den Eingaben abgeleiteten Startwert. Gib eine Ganzzahl ein, um eine andere deterministische Suche zu vergleichen; leere das Feld für Automatisch. Kein Qualitätsregler. |
 
 Übergangsdetail beeinflusst obere Materialübergänge, nicht die erforderliche deckende Grundlage. Es erhöht weder die Bildauflösung noch verringert es die Linienbreite. Zusätzliche Übergangsfarben müssen dem aktuellen Bild nicht helfen.
 
 Bei gleichem Startwert behalten höhere heuristische Stufen das beste Ergebnis der niedrigeren Stufe bei, außer mit **Schattierung erhalten**. Es bleibt dennoch eine Optimierung von Vorhersagen. Exakte Grundreihenfolge prüft bei acht Filamenten 109.600 nichtleere Reihenfolgen, bei neun 986.409. Wiederholungen verwenden eine separate Verfeinerung, keinen vollständigen Beweis über jeden wiederholten Stapel.
+
+## Wichtiger Bereich
+
+Markiere ein Gesicht oder eine Beschriftung [in 2D](loading-images#mark-the-important-area), und die Autofärbung bevorzugt die Farben dort. Die markierten Pixel teilen sich den Prozentsatz am Regler und das ganze Bild den Rest, sodass eine kleine Markierung so viel zählt wie eine große. Mit mehr Filamenten bewirken Markierungen mehr; mit nur zwei ändern sie selten etwas.
+
+Ist **Verbesserte Farbabstimmung** eingeschaltet, plant die Autofärbung einmal ohne und einmal mit den Markierungen. Der zweite Plan gilt nur, wenn der markierte Bereich näher herankommt. Unter **Ergebnisse** stehen beide Werte für den markierten Bereich und für den Rest des Bildes, damit du siehst, was der Rest dafür einbüßt. Markierungen zählen pro Farbe: Eine Wand in derselben Farbe wie ein Gesicht ändert sich mit. Mit **Schattierung erhalten** verstärken Markierungen dort auch die Schattierung, sodass ein markiertes Gesicht weniger flach wirkt.
+
+- Normale Modelle und **Flachdruck** brauchen **Verbesserte Farbabstimmung**. Ohne sie bestimmt die Helligkeit die Schichten, und Markierungen ändern nichts.
+- **Stapel pro Region** und **Mehrkopfmodus** nutzen die Markierungen mit und ohne sie. Dort werden die fertigen Modelle verglichen, deshalb zeigen die **Ergebnisse** den markierten Bereich erst, wenn du das Modell erstellt hast.
 
 ## Ergebnisansicht
 
@@ -225,6 +235,7 @@ Nach der Berechnung der Autofärbung zeigt der rechte Bereich einen Umschalter *
 | Abschnitt | Inhalt |
 | --------- | ------ |
 | **Zusammenfassung** | Wie gut die Farben übereinstimmen und ob sie kalibriert sind, außerdem durchschnittlicher ΔE, Sicherheit und Stapelhöhe. |
+| **Wichtiger Bereich** | Erscheint, wenn Markierungen das Modell ändern können: durchschnittliches ΔE im markierten Bereich und im Rest des Bildes, ohne und mit Markierung. |
 | **Nächster Schritt** | Was als Nächstes zu tun ist: eine Palettenprobe für die größten simulierten Farben drucken, eine Validierungsprobe abschließen oder ein anderes Filament ausprobieren. Auch **Nächstes Filament empfehlen** befindet sich hier. |
 | **Farben** | Jede Bildfarbe neben ihrer vorhergesagten Druckfarbe, mit ΔE, Herkunft der Vorhersage und Bildanteil. Die schlechteste Farbe ist markiert. Sortiere die Liste nach **Größte Fläche** oder **Größte Abweichung**. |
 | **Typisch** / **95. Perzentil** / **Schlechtester Wert** | **Typisch** ist der flächengewichtete Median-ΔE des Bildes. Höchstens 5 % der Bildfläche mit Vorhersage sind schlechter als das **95. Perzentil**. **Schlechtester Wert** ist die einzelne schlechteste Farbe. |
@@ -238,7 +249,7 @@ Wenn das erstellte Modell älter als die aktuellen Ergebnisse ist, zeigt der Tab
 
 Klicke bei einem erstellten Modell auf **Dieses behalten**, um es zurückzulegen. Ändere beliebige Einstellungen, erstelle das Modell neu und öffne **Vergleichen**, um beide nebeneinander zu sehen: das Bild, das jedes druckt, den durchschnittlichen ΔE, die Höhe, die Filamentwechsel und Filamente sowie eine Liste der unterschiedlichen Einstellungen. Grün markiert den besseren Wert. Bild und ΔE verwenden die Farben, die das Modell wirklich druckt, und können daher von den nächsten Treffern unter **Ergebnisse** abweichen.
 
-**Dieses verwenden** stellt alle Einstellungen des behaltenen Ergebnisses wieder her, auch Filamente und Seed, und erstellt es neu. **Rückgängig** neben dem Modell kehrt zu deinen vorherigen Einstellungen zurück. Haben sich Kalibrierung oder Kromacut-Version inzwischen geändert, kann der Plan abweichen; ein Hinweis sagt es dir.
+**Dieses verwenden** stellt alle Einstellungen des behaltenen Ergebnisses wieder her, auch Filamente und Seed, und erstellt es neu. **Rückgängig** neben dem Modell kehrt zu deinen vorherigen Einstellungen zurück. Der [wichtige Bereich](#important-area) im Bild bleibt dabei, wie er ist. Haben sich dieser, die Kalibrierung oder die Kromacut-Version inzwischen geändert, kann der Plan abweichen; ein Hinweis sagt es dir.
 
 Du kannst bis zu vier Autofärbungs-Modelle behalten; kleine Bilder über den Karten wählen aus, welches verglichen wird. Nach einer Änderung am 2D-Bild bleiben behaltene Ergebnisse erhalten, sind aber als aus einer anderen Version erstellt markiert. Sie werden in [Projektdateien](loading-images#save-and-open-projects) gespeichert. Ein anderes Bild zu laden entfernt sie, ebenso ein Neuladen ohne gespeichertes Projekt.
 

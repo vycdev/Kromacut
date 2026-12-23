@@ -316,6 +316,12 @@
         "clickAColorRegionToFillIt": "Click a color region to fill it",
         "clickTheImageAndStartTyping": "Click the image and start typing",
         "clickTheImageToPickAColor": "Click the image to pick a color",
+        "markImportantArea": "Mark important area",
+        "markHint": "Drag over what should match best",
+        "markPaint": "Paint",
+        "markErase": "Erase",
+        "clearMarks": "Clear all marks",
+        "clearMarksShort": "Clear",
         "3dPreviewView": "3D preview view",
         "switchToPerspectiveCamera": "Switch to perspective camera",
         "switchToOrthographicCamera": "Switch to orthographic camera",
@@ -665,6 +671,7 @@
             "eraser_other": "{{count}} eraser strokes",
             "fill": "Filled an area",
             "text": "Added text",
+            "mark": "Changed the important area",
             "touchUp": "Touched up pixels",
             "edit": "Edited the image"
         },
@@ -687,6 +694,7 @@
             "eraser": "Eraser stroke",
             "fill": "Fill",
             "text": "Text",
+            "mark": "Important area",
             "touchUp": "Touch-up"
         }
     },

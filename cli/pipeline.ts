@@ -32,6 +32,7 @@ import type { OptionSpec, ParsedOptions } from './args.ts';
 import type { CommandContext } from './context.ts';
 import { CliError, usage } from './errors.ts';
 import {
+    loadImportantArea,
     loadPrintProfile,
     loadProfile,
     loadSource,
@@ -225,6 +226,9 @@ export async function prepareBuild(
     }
 
     if (paintMode === 'manual') {
+        if (options['important-area'] || options['important-strength']) {
+            throw usage('--important-area and --important-strength apply to Auto-paint only');
+        }
         const stack = manualColorStack(filtered, print, {
             colorOrder: resolveManualOrder(options.order as string[] | undefined, filtered),
             colorSliceHeights: resolveManualHeights(
@@ -253,6 +257,10 @@ export async function prepareBuild(
     context.log(
         `Auto-paint: ${filtered.length} image colors, ${filaments.length} filaments, ${mode} layout`
     );
+    const importantArea =
+        typeof options['important-area'] === 'string'
+            ? await loadImportantArea(context, options['important-area'], source.image)
+            : source.importantArea;
     let plan: AutoPaintPlan;
     try {
         plan = planAutoPaintBuild({
@@ -262,6 +270,7 @@ export async function prepareBuild(
             appearance: profile.appearance,
             print,
             autoPaint: settings,
+            importantArea,
             onOptimizerProgress: (iteration, total) =>
                 context.progress('Optimizing filament stack', total > 0 ? iteration / total : 0),
         });
@@ -273,6 +282,14 @@ export async function prepareBuild(
         );
     }
     for (const notice of plan.notices) context.warn(notice);
+    if (importantArea && !plan.simulation.colorStats.some((color) => color.markedCount)) {
+        context.warn('The important area covers no pixels that print');
+    } else if (importantArea && !plan.result.importantArea && mode !== 'multi-head') {
+        // Multi-head has its own notice, and may find a layout at another strength.
+        context.warn('The important area changes nothing without --enhanced-match');
+    } else if (!importantArea && options['important-strength']) {
+        context.warn('--important-strength changes nothing without an important area');
+    }
     const buildImage = {
         data: plan.simulation.data,
         width: plan.simulation.width,
@@ -414,13 +431,16 @@ export function describeBuild(build: PreparedBuild) {
         color: hex(color),
     });
     const diagnostics = plan.simulation.diagnostics;
+    // Without a marked area, its strength and match say nothing.
+    const { importantAreaStrength, ...settings } = auto.settings;
     return {
         ...base,
         paintMode: 'autopaint' as const,
         mode: auto.mode,
         profile: { ...auto.profile, filamentCount: state.filaments.length },
         autoPaint: {
-            ...auto.settings,
+            ...settings,
+            ...(result.importantArea && { importantAreaStrength }),
             maxHeight: auto.settings.maxHeight ?? null,
             optimizerSeed: auto.settings.optimizerSeed ?? null,
         },
@@ -465,6 +485,7 @@ export function describeBuild(build: PreparedBuild) {
                   }
                 : null,
         },
+        ...(result.importantArea && { importantArea: result.importantArea }),
         quality: {
             confidence: result.confidence,
             label: summary.qualityLabel,

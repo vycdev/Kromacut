@@ -316,6 +316,12 @@
         "clickAColorRegionToFillIt": "点击颜色区域进行填充",
         "clickTheImageAndStartTyping": "点击图像并开始输入文字",
         "clickTheImageToPickAColor": "点击图像拾取颜色",
+        "markImportantArea": "标记重要区域",
+        "markHint": "在最需要匹配的部分上拖动",
+        "markPaint": "涂抹",
+        "markErase": "擦除",
+        "clearMarks": "清除所有标记",
+        "clearMarksShort": "清除",
         "3dPreviewView": "3D 预览视图",
         "switchToPerspectiveCamera": "切换到透视相机",
         "switchToOrthographicCamera": "切换到正交相机",
@@ -659,6 +665,7 @@
             "eraser_other": "{{count}} 笔橡皮擦",
             "fill": "已填充区域",
             "text": "已添加文字",
+            "mark": "已更改重要区域",
             "touchUp": "已修饰像素",
             "edit": "已编辑图像"
         },
@@ -681,6 +688,7 @@
             "eraser": "橡皮擦",
             "fill": "填充",
             "text": "文字",
+            "mark": "重要区域",
             "touchUp": "修饰"
         }
     },

@@ -78,6 +78,12 @@ Cliquez sur la coche ou appuyez sur **Ctrl+Entrée** (**Commande+Entrée** sur m
 
 Chaque trait modifié, remplissage ou placement de texte constitue une étape de l’historique. Un trait d’un pixel à 0,1 mm/pixel ne mesure que 0,1 mm de large, même s’il paraît grand à fort zoom. Examinez les lettres fines dans le logiciel de découpe.
 
+## Marquer la zone importante
+
+Choisissez le bouton marqueur, après les outils de recadrage et de bordure, ou appuyez sur **M**, puis faites glisser sur ce qui doit être le plus fidèle, comme un visage ou un texte. La [peinture automatique](auto-paint#important-area) soigne alors davantage les couleurs de cette zone. **Effacer** retire des marques et **Supprimer** les retire toutes. La taille va de 1 à 256 pixels d’image, 32 par défaut.
+
+Les marques sont posées sur l’image et ne changent jamais ses pixels. Elles ne sont visibles que lorsque l’outil est ouvert. Chaque marque est une étape annulable. Les marques suivent le recadrage, les bordures et le redimensionnement, et sont enregistrées dans le projet.
+
 ## Ajouter une bordure
 
 **Bordure**, à côté de **Recadrer** dans la barre d’outils de l’aperçu, trace une bordure d’une seule couleur le long du bord de la forme : partout où un pixel coloré touche un pixel entièrement transparent. Elle suit les contours irréguliers et les contours des trous. Tout ce qui est hors de l’image compte comme transparent : une image sans transparence reçoit donc un cadre.

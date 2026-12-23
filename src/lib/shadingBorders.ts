@@ -5,6 +5,7 @@
  */
 import { srgbChannelsToLab } from './colorSpace.ts';
 import { fingerprintJson } from './fingerprint.ts';
+import { maskFromArea, type ImportantArea } from './importantArea.ts';
 
 /** Most groups an image's colors are sorted into. Fewer colors each keep their own. */
 export const MAX_SHADING_GROUPS = 32;
@@ -17,6 +18,10 @@ export interface ShadingBorders {
     lengths: Float64Array;
     /** Changes when the colors touch differently, even if their counts stay the same. */
     fingerprint: string;
+    /** The same lengths counting only borders that a marked pixel is on; set when one is marked. */
+    marked?: { lengths: Float64Array; fingerprint: string };
+    /** How much of all borders' weight the marked ones share, from 0 to 1. */
+    markedShare?: number;
 }
 
 interface CountedColor {
@@ -77,7 +82,8 @@ export function groupSimilarColors(colors: readonly CountedColor[], limit: numbe
 /** Measure where the image's colors touch. `colors` lists every opaque color of `data`. */
 export function measureShadingBorders(
     { data, width, height }: { data: Uint8ClampedArray; width: number; height: number },
-    colors: readonly { hex: string; count: number }[]
+    colors: readonly { hex: string; count: number }[],
+    markedArea?: ImportantArea | null
 ): ShadingBorders {
     const keys = colors.map(({ hex }) => Number.parseInt(hex.slice(1), 16));
     const groups = groupSimilarColors(
@@ -90,20 +96,27 @@ export function measureShadingBorders(
     const groupCount = groups.reduce((count, group) => Math.max(count, group + 1), 0);
     const groupByKey = new Map(keys.map((key, index) => [key, groups[index]]));
     const lengths = new Float64Array(groupCount * groupCount);
+    const mask = markedArea ? maskFromArea(markedArea) : null;
+    const markedLengths = mask && new Float64Array(groupCount * groupCount);
 
     // One row of groups at a time is enough to compare each pixel with its left and upper one.
     const above = new Int16Array(width).fill(-1);
     let lastKey = -1;
     let lastGroup = -1;
-    const addBorder = (from: number, to: number) => {
+    const addBorder = (from: number, to: number, pixel: number, other: number) => {
         if (from < 0 || to < 0 || from === to) return;
         lengths[from * groupCount + to]++;
         lengths[to * groupCount + from]++;
+        if (markedLengths && (mask![pixel] || mask![other])) {
+            markedLengths[from * groupCount + to]++;
+            markedLengths[to * groupCount + from]++;
+        }
     };
     for (let y = 0; y < height; y++) {
         let left = -1;
         for (let x = 0; x < width; x++) {
-            const offset = (y * width + x) * 4;
+            const pixel = y * width + x;
+            const offset = pixel * 4;
             let group = -1;
             if (data[offset + 3] !== 0) {
                 const key = (data[offset] << 16) | (data[offset + 1] << 8) | data[offset + 2];
@@ -113,8 +126,8 @@ export function measureShadingBorders(
                 }
                 group = lastGroup;
             }
-            addBorder(left, group);
-            addBorder(above[x], group);
+            addBorder(left, group, pixel, pixel - 1);
+            addBorder(above[x], group, pixel, pixel - width);
             above[x] = group;
             left = group;
         }
@@ -131,5 +144,11 @@ export function measureShadingBorders(
         groupCount,
         lengths,
         fingerprint: fingerprintJson('shading-borders-v1', [groupCount, members, ...lengths]),
+        ...(markedLengths && {
+            marked: {
+                lengths: markedLengths,
+                fingerprint: fingerprintJson('marked-borders-v1', [...markedLengths]),
+            },
+        }),
     };
 }

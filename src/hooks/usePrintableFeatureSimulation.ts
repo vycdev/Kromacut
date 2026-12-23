@@ -9,6 +9,7 @@ import {
     shouldRunThreeDBackgroundWork,
 } from '../lib/threeDWorkLifecycle.ts';
 import type { RuntimeMessage, Swatch } from '../types';
+import type { ImportantArea } from '../lib/importantArea.ts';
 import { printableSwatchesFromSimulation } from '../lib/autoPaintInputs.ts';
 import type {
     PrintableFeatureWorkerRequest,
@@ -28,6 +29,8 @@ interface UsePrintableFeatureSimulationOptions {
     pixelSizeMm: number;
     lineWidthMm: number;
     omitAtRiskPixels: boolean;
+    /** The marked part of this image; each mark is its own history image, so `imageSrc` keys it. */
+    importantArea?: ImportantArea | null;
     /** Also measure where colors touch, for Keep shading. */
     measureShading?: boolean;
 }
@@ -73,6 +76,7 @@ export function usePrintableFeatureSimulation(
         pixelSizeMm,
         lineWidthMm,
         omitAtRiskPixels,
+        importantArea = null,
         measureShading = false,
     } = options;
     const [simulation, setSimulation] = useState<PrintableFeatureSimulation | undefined>();
@@ -149,6 +153,7 @@ export function usePrintableFeatureSimulation(
                             pixelSizeMm,
                             lineWidthMm,
                             omitAtRiskPixels,
+                            importantArea,
                             measureShading,
                         }),
                         {
@@ -209,6 +214,7 @@ export function usePrintableFeatureSimulation(
         enabled,
         imageSrc,
         imageCanvas,
+        importantArea,
         lineWidthMm,
         measureShading,
         omitAtRiskPixels,

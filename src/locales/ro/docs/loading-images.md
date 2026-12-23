@@ -78,6 +78,12 @@ Apasă butonul de confirmare sau **Ctrl+Enter** (**Command+Enter** pe macOS) pen
 
 Fiecare trasare, umplere sau plasare de text care schimbă imaginea este un pas în istoricul imaginii. O linie de 1 pixel la 0,1 mm/pixel are doar 0,1 mm lățime, oricât de mare pare la zoom. Inspectează literele înguste în slicer.
 
+## Marchează zona importantă
+
+Alege butonul marker, după instrumentele de decupare și contur, sau apasă **M** și trage peste ce trebuie să se potrivească cel mai bine, cum ar fi o față sau un text. [Colorarea automată](auto-paint#important-area) lucrează apoi mai atent la culorile de acolo. **Șterge** îndepărtează marcaje, iar **Elimină** le îndepărtează pe toate. Dimensiunea este între 1 și 256 de pixeli ai imaginii, implicit 32.
+
+Marcajele stau peste imagine și nu îi schimbă niciodată pixelii. Se văd doar cât timp instrumentul este deschis. Fiecare marcaj este un pas care poate fi anulat. Marcajele urmează decupările, contururile și redimensionările și se salvează în proiect.
+
 ## Adaugă un contur
 
 **Contur**, lângă **Decupează** în bara de instrumente a previzualizării, desenează un contur de o singură culoare de-a lungul marginii formei: oriunde un pixel colorat întâlnește unul complet transparent. Urmează contururi neregulate și contururile găurilor. Tot ce se află în afara imaginii contează ca transparent, așa că o imagine fără transparență primește o ramă.

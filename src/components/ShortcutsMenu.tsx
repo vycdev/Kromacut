@@ -41,6 +41,7 @@ export function ShortcutsMenu() {
             [t('previewActions.text'), [TOOL_KEYS.text]],
             [t('shortcuts.pickColor'), [TOOL_KEYS.picker]],
             [t('previewActions.crop'), [TOOL_KEYS.crop]],
+            [t('previewActions.markImportantArea'), [TOOL_KEYS.mark]],
             [t('shortcuts.toolSize'), ['[', ']']],
         ],
     ];

@@ -78,6 +78,12 @@ Fai clic sulla spunta o **Ctrl+Invio** (**Command+Invio** su macOS) per applicar
 
 Ogni tratto modificato, riempimento o testo è un passo nello storico. Un tratto di un pixel a 0,1 mm/pixel è largo solo 0,1 mm, anche se ingrandito sembra enorme. Controlla lettere strette nello slicer.
 
+## Segnare l’area importante
+
+Scegli il pulsante evidenziatore dopo gli strumenti di ritaglio e contorno, oppure premi **M**, e trascina su ciò che deve corrispondere meglio, come un volto o una scritta. La [pittura automatica](auto-paint#important-area) cura allora di più i colori in quel punto. **Cancella** toglie i segni e **Rimuovi** li toglie tutti. La dimensione va da 1 a 256 pixel dell’immagine, 32 come impostazione predefinita.
+
+I segni stanno sopra l’immagine e non ne cambiano mai i pixel. Si vedono solo mentre lo strumento è aperto. Ogni segno è un passaggio annullabile. I segni seguono ritagli, contorni e ridimensionamenti e vengono salvati nel progetto.
+
 ## Aggiungere un contorno
 
 **Contorno**, accanto a **Ritaglia** nella barra degli strumenti dell’anteprima, disegna un contorno di un solo colore lungo il bordo della forma: ovunque un pixel colorato tocchi un pixel completamente trasparente. Segue sagome irregolari e le sagome dei buchi. Tutto ciò che sta fuori dall’immagine conta come trasparente, quindi un’immagine senza trasparenza riceve una cornice.

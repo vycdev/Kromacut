@@ -60,6 +60,7 @@ Häufige Ursachen:
 - **Maximale Höhe** staucht die Übergangszonen zu stark.
 - Die Optimierung benötigt aktivierte **Verbesserte Farbabstimmung**.
 - Das wichtige Motiv liegt in der Mitte oder an den Rändern, aber **Bereichspriorität** steht auf **Gleichmäßig**.
+- Das wichtige Motiv nimmt wenig Bildfläche ein. [Markiere es](loading-images#mark-the-important-area), damit seine Farben mehr zählen.
 
 Kalibriere deine Filamente und öffne **Ergebnisse**, um Hinweise zu finden: Die Liste **Farben** zeigt, welche Farben abweichen, und **Nächster Schritt** sagt, was du drucken oder hinzufügen solltest.
 

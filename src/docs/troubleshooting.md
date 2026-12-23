@@ -60,6 +60,7 @@ Common causes:
 - **Max height** is compressing transition zones too much.
 - The optimizer needs **Enhanced color matching** enabled.
 - The important subject is in the center or edges but **Region priority** is set to **Uniform**.
+- The important subject covers little of the image. [Mark it](loading-images#mark-the-important-area) so its colors count more.
 
 Calibrate your filaments and open **Results** for clues: the **Colors** list shows which colors miss, and **Next step** says what to print or add.
 

@@ -102,10 +102,14 @@ const Swatch = ({ color }: { color?: string }) => (
     />
 );
 
-/** The settings as a build uses them: some modes always change filaments automatically. */
-const inEffect = (settings: BuildSettings): BuildSettings => ({
+/**
+ * The settings as a build uses them: some modes always change filaments automatically, and the
+ * strength counts only with an important area.
+ */
+const inEffect = (settings: BuildSettings, marked?: boolean): BuildSettings => ({
     ...settings,
     filamentSwaps: effectiveFilamentSwaps(settings),
+    importantAreaStrength: marked ? settings.importantAreaStrength : 0,
 });
 
 /** The lower of two numbers is the better one, unless both read the same at `decimals`. */
@@ -139,6 +143,7 @@ const SETTING_LABELS = {
     optimizerAlgorithm: 'autoPaintTab.algorithm',
     optimizerSeed: 'autoPaintTab.seedOptional',
     regionWeightingMode: 'autoPaintTab.regionPriority',
+    importantAreaStrength: 'autoPaintTab.importantArea',
     multiHeadMode: 'multiHead.mode',
     multiHeadCount: 'multiHead.headCount',
     multiHeadSearchDepth: 'multiHead.searchDepth',
@@ -205,10 +210,13 @@ function DifferentSettings({
     kept,
     keptTitle,
     current,
+    otherMarks,
 }: {
     kept: BuildSettings;
     keptTitle: string;
     current: BuildSettings;
+    /** With the same settings, the important area made the plans differ. */
+    otherMarks: boolean;
 }) {
     const { t, i18n } = useTranslation('printing');
     const differing = differentBuildSettings(kept, current);
@@ -274,6 +282,10 @@ function DifferentSettings({
                     : millimeters(settings.autoPaintMaxHeight);
             case 'transitionOpacity':
                 return `${Math.round(settings.transitionOpacity * 100)}%`;
+            case 'importantAreaStrength':
+                return settings.importantAreaStrength
+                    ? `${settings.importantAreaStrength}%`
+                    : t('autoPaintTab.off');
             case 'keepShading':
             case 'preserveSeparation':
             case 'heightDithering': {
@@ -315,7 +327,11 @@ function DifferentSettings({
     };
 
     if (!keys.length) {
-        return <p className="text-sm text-muted-foreground">{t('compare.sameSettings')}</p>;
+        return (
+            <p className="text-sm text-muted-foreground">
+                {otherMarks ? t('compare.otherMarks') : t('compare.sameSettings')}
+            </p>
+        );
     }
     return (
         <div className="overflow-hidden rounded-lg border border-border bg-card text-sm">
@@ -453,7 +469,10 @@ export default function CompareResults({
     const inUse =
         currentKept === selected &&
         !modelOutdated &&
-        !differentBuildSettings(inEffect(settings), inEffect(selected.settings)).length;
+        !differentBuildSettings(
+            inEffect(settings, selected.marked),
+            inEffect(selected.settings, selected.marked)
+        ).length;
     return (
         <div className="mx-auto max-w-5xl space-y-4 p-4 sm:p-6" data-testid="compare-results">
             {kept.length > 1 && (
@@ -585,9 +604,15 @@ export default function CompareResults({
                 <section className="space-y-2">
                     <h3 className="text-sm font-semibold">{t('compare.differentSettings')}</h3>
                     <DifferentSettings
-                        kept={inEffect(selected.settings)}
+                        kept={inEffect(selected.settings, selected.marked)}
                         keptTitle={keptTitle(selected)}
-                        current={now.settings}
+                        current={inEffect(now.settings, now.marked)}
+                        otherMarks={
+                            !!selected.marked &&
+                            !!now.marked &&
+                            selected.imageChecksum === now.imageChecksum &&
+                            selected.planFingerprint !== now.planFingerprint
+                        }
                     />
                 </section>
             )}
