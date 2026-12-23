@@ -149,20 +149,23 @@ test('imports and their history reloads decode the same encoded file with the sa
         }) as typeof createImageBitmap;
         const result = await validateCanvasImageFile(file);
         assert.ok(result.ok);
-        assert.equal(result.sourceFile, file);
+        // A copy, because a picked file is read from the disk each time and can be moved.
+        const { sourceFile } = result;
+        assert.notEqual(sourceFile, file);
+        assert.deepEqual(
+            [sourceFile.name, sourceFile.type, sourceFile.lastModified, await sourceFile.text()],
+            [file.name, file.type, file.lastModified, 'pixels']
+        );
         try {
             createImageCanvas(result.image);
             const restored = await loadImageCanvas(result.url, () => true, result.sourceFile);
             assert.ok(restored);
-            assert.deepEqual(calls, [
-                [file, { premultiplyAlpha: 'none' }],
-                [file, { premultiplyAlpha: 'none' }],
-            ]);
-            assert.equal(
-                reads,
-                1,
-                'already validated encoded bytes need no second structural check'
+            assert.deepEqual(
+                calls.map(([, options]) => options),
+                [{ premultiplyAlpha: 'none' }, { premultiplyAlpha: 'none' }]
             );
+            assert.ok(calls.every(([source]) => source === sourceFile));
+            assert.equal(reads, 1, 'the picked file is read once');
             assert.deepEqual(counts, { bitmaps: 2, images: 0, closes: 2, draws: 2 });
         } finally {
             URL.revokeObjectURL(result.url);

@@ -176,17 +176,22 @@ const CHECKED_TYPES: Record<string, true> = {
     'image/webp': true,
 };
 
+/** Whether reading an image failed because its data no longer exists; other failures can pass. */
+export function isImageGone(error: unknown): boolean {
+    return error instanceof DOMException && error.name === 'NotFoundError';
+}
+
 /**
- * Whether a stored image's own bytes are damaged, so it can never be read again. A decode can also
- * fail for a passing reason, such as low memory; the bytes are then intact and this is false.
+ * Whether a stored image's own bytes are damaged or gone, so it can never be read again. A decode
+ * can also fail for a passing reason, such as low memory; the bytes are then intact and this is
+ * false.
  */
 export async function isDamagedImage(image: Blob): Promise<boolean> {
     let bytes: Uint8Array;
     try {
         bytes = new Uint8Array(await image.arrayBuffer());
-    } catch {
-        // The bytes were never seen, and a later read may work.
-        return false;
+    } catch (error) {
+        return isImageGone(error);
     }
     if (!bytes.length || isTruncatedImageData(bytes)) return true;
     if (CHECKED_TYPES[image.type] && !hasKnownSignature(bytes)) return true;
