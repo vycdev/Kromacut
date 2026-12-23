@@ -93,6 +93,12 @@ test('a suggestion uses the working copy, then the profile’s, then a calibrate
     assert.deepEqual(pick([inProfile], [[measured]]), inProfile);
     const used = { ...fireRed, id: 'used', td: 0.5 };
     assert.deepEqual(pick([inProfile], [[measured]], [...working, used]), used);
+
+    // Slicer settings are the library's; the copy's older ones would end Undo once synced.
+    const slicer = { nozzleTemp: 215 };
+    const older = { ...inProfile, slicer: { nozzleTemp: 200 } };
+    const [option] = replacementOptions(scarlet, [{ ...fireRed, slicer }], working, [older], []);
+    assert.deepEqual(option.filament, { ...inProfile, slicer });
 });
 
 test('a replacement takes the place, base layer and filler of every copy', () => {

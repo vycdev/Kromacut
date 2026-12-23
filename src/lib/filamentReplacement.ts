@@ -10,6 +10,7 @@ import {
     filamentKey,
     sameFilament,
     toLibraryFilament,
+    withLibrarySlicerSettings,
     type LibraryFilament,
 } from './filamentLibrary.ts';
 import { randomUuid } from './uuid.ts';
@@ -58,11 +59,13 @@ export function replacementOptions(
         .filter((entry) => !sameFilament(entry, target))
         .map((entry) => {
             const loaded = working.find((filament) => sameFilament(filament, entry));
-            const filament = loaded ??
+            const copy = loaded ??
                 selectedProfile.find((saved) => sameFilament(saved, entry)) ?? {
                     ...(calibrated.get(filamentKey(entry)) ?? toLibraryFilament(entry)),
                     id: randomUuid(),
                 };
+            // The library owns the slicer settings, and an older profile can hold others.
+            const [filament] = withLibrarySlicerSettings([copy], [entry]);
             const deltaE = deltaE2000Lab(targetLab, labOf(filament.color));
             const hdDoublings = Math.abs(Math.log2(filament.td / target.td)) || 0;
             return {

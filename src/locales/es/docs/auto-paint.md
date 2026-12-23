@@ -49,6 +49,15 @@ La biblioteca muestra cada filamento una sola vez, para todos tus perfiles. Ábr
 - **Importar…** añade filamentos de un perfil o de una lista de bobinas de HueForge sin crear un perfil. **Exportar** guarda toda la biblioteca como archivo `.kfil`.
 - **Eliminar** está disponible cuando ningún perfil usa el filamento.
 
+### Ajustes del laminador
+
+Un filamento puede llevar ajustes opcionales del laminador, que se escriben en el 3MF para ese filamento. Con **Por defecto** no se escribe nada.
+
+- **Perfil del laminador** nombra un perfil de filamento que tu laminador ya tiene. El 3MF se abre con ese perfil y todos sus ajustes, así que es lo más parecido a tu configuración habitual. Escribe el nombre exactamente como aparece en el laminador.
+- **Definir aquí** escribe solo los valores que introduces. Una temperatura vacía de primera capa sigue a las demás capas, y **Cama** se aplica a todos los tipos de placa.
+
+Si el laminador no tiene el perfil indicado, usa sus valores genéricos. En una impresora multicabezal, cada cabezal recibe los ajustes del filamento con el que empieza. Con **Cambios de filamento** en **A mano**, toda la impresión usa los ajustes del primer filamento. Bambu Studio solo lee los ajustes de filamento junto con un [perfil de impresión](3d-mode#print-profiles) que nombre tu impresora, o con cambios **A mano**. Las impresiones de calibración no llevan estos ajustes. Comprueba siempre las temperaturas en el laminador antes de imprimir. Los filamentos que comparten color y ranura necesitan los mismos ajustes; si no, no se escribe ninguno.
+
 ## Usar uno de tus propios filamentos
 
 Para imprimir con un filamento que tienes en lugar de uno de la lista, abre el menú de su chip de estado y elige **Usar uno de los míos…**. Al abrir un proyecto, una nota sobre la lista cuenta sus filamentos que no están en tu biblioteca. **Usar el mío…** empieza allí por el primero.

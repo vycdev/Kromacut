@@ -78,6 +78,7 @@ export interface StoredLibraryFilament {
     brand?: string;
     color: string;
     td: number;
+    slicer?: object;
 }
 
 export async function storedLibrary(page: Page): Promise<StoredLibraryFilament[]> {

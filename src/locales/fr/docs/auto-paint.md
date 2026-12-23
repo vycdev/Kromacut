@@ -49,6 +49,15 @@ La bibliothèque liste chaque filament une seule fois, pour tous vos profils. Ou
 - **Importer…** ajoute les filaments d’un profil ou d’une liste de bobines HueForge sans créer de profil. **Exporter** enregistre toute la bibliothèque dans un fichier `.kfil`.
 - **Supprimer** est disponible quand plus aucun profil n’utilise le filament.
 
+### Réglages du trancheur
+
+Un filament peut porter des réglages de trancheur facultatifs, écrits dans le 3MF pour ce filament. Avec **Par défaut**, rien n’est écrit.
+
+- **Profil du trancheur** nomme un profil de filament que votre trancheur possède déjà. Le 3MF s’ouvre avec ce profil et tous ses réglages : c’est le plus proche de votre configuration habituelle. Saisissez le nom exactement comme le trancheur l’affiche.
+- **Définir ici** n’écrit que les valeurs saisies. Une température de première couche vide suit les autres couches, et **Plateau** s’applique à tous les types de plateau.
+
+Si le trancheur n’a pas le profil indiqué, il utilise ses valeurs génériques. Sur une imprimante multi-têtes, chaque tête reçoit les réglages du filament avec lequel elle commence. Avec **Changements de filament** sur **À la main**, toute l’impression utilise les réglages du premier filament. Bambu Studio ne lit les réglages de filament qu’avec un [profil d’impression](3d-mode#print-profiles) qui nomme votre imprimante, ou avec des changements **À la main**. Les impressions d’étalonnage ne portent pas ces réglages. Vérifiez toujours les températures dans le trancheur avant d’imprimer. Les filaments qui partagent une couleur et un emplacement doivent avoir les mêmes réglages, sinon aucun n’est écrit.
+
 ## Utiliser l’un de vos propres filaments
 
 Pour imprimer avec un filament que vous possédez au lieu d’un filament de la liste, ouvrez le menu de sa pastille d’état et choisissez **Utiliser l’un des miens…**. Après l’ouverture d’un projet, une note au-dessus de la liste compte ses filaments absents de votre bibliothèque. **Utiliser le mien…** y commence par le premier.

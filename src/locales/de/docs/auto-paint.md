@@ -49,6 +49,15 @@ Die Bibliothek führt jedes Filament einmal auf, für alle deine Profile. Öffne
 - **Importieren…** übernimmt Filamente aus einem Profil oder einer HueForge-Spulenliste, ohne ein Profil anzulegen. **Exportieren** speichert die ganze Bibliothek als `.kfil`-Datei.
 - **Löschen** ist möglich, sobald kein Profil das Filament mehr verwendet.
 
+### Slicer-Einstellungen
+
+Ein Filament kann optionale Slicer-Einstellungen mitbringen, die für dieses Filament in die 3MF geschrieben werden. Mit **Slicer-Vorgabe** wird nichts geschrieben.
+
+- **Slicer-Profil** nennt ein Filamentprofil, das dein Slicer bereits hat. Die 3MF öffnet sich mit diesem Profil und allen seinen Einstellungen, also so nah wie möglich an deinem gewohnten Setup. Gib den Namen genau so ein, wie ihn der Slicer anzeigt.
+- **Hier festlegen** schreibt nur die Werte, die du einträgst. Eine leere Temperatur für die erste Schicht folgt den übrigen Schichten, und **Bett** gilt für jeden Plattentyp.
+
+Kennt der Slicer das genannte Profil nicht, verwendet er seine allgemeinen Vorgaben. Bei einem Mehrkopfdrucker erhält jeder Kopf die Einstellungen des Filaments, mit dem er beginnt. Stehen **Filamentwechsel** auf **Von Hand**, nutzt der ganze Druck die Einstellungen des ersten Filaments. Bambu Studio liest Filamenteinstellungen nur zusammen mit einem [Druckprofil](3d-mode#print-profiles), das deinen Drucker nennt, oder bei Wechseln **Von Hand**. Kalibrierdrucke enthalten diese Einstellungen nicht. Prüfe die Temperaturen vor dem Druck im Slicer. Filamente, die sich Farbe und Slot teilen, brauchen dieselben Einstellungen, sonst werden keine geschrieben.
+
 ## Eines deiner eigenen Filamente verwenden
 
 Um statt eines Filaments aus der Liste eines zu drucken, das du besitzt, öffne das Menü seines Status-Chips und wähle **Eines von meinen verwenden…**. Nach dem Öffnen eines Projekts zählt ein Hinweis über der Liste die Filamente, die in deiner Bibliothek fehlen. **Meine verwenden…** beginnt dort mit dem ersten.

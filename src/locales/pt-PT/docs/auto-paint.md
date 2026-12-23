@@ -49,6 +49,15 @@ A biblioteca mostra cada filamento uma só vez, para todos os seus perfis. Abra-
 - **Importar…** adiciona filamentos de um perfil ou de uma lista de bobinas do HueForge sem criar um perfil. **Exportar** guarda toda a biblioteca como ficheiro `.kfil`.
 - **Eliminar** fica disponível quando nenhum perfil usa o filamento.
 
+### Definições do slicer
+
+Um filamento pode ter definições opcionais do slicer, escritas no 3MF para esse filamento. Com **Predefinição**, nada é escrito.
+
+- **Perfil do slicer** indica um perfil de filamento que o seu slicer já tem. O 3MF abre com esse perfil e todas as suas definições, por isso é o mais próximo da sua configuração habitual. Escreva o nome exatamente como aparece no slicer.
+- **Definir aqui** escreve apenas os valores que introduzir. Uma temperatura vazia da primeira camada segue as restantes camadas, e **Mesa** aplica-se a todos os tipos de placa.
+
+Se o slicer não tiver o perfil indicado, usa os seus valores genéricos. Numa impressora multi-cabeça, cada cabeça recebe as definições do filamento com que começa. Com **Trocas de filamento** em **À mão**, toda a impressão usa as definições do primeiro filamento. O Bambu Studio só lê definições de filamento em conjunto com um [perfil de impressão](3d-mode#print-profiles) que indique a sua impressora, ou com trocas **À mão**. As impressões de calibração não incluem estas definições. Verifique sempre as temperaturas no slicer antes de imprimir. Os filamentos que partilham cor e posição precisam das mesmas definições; caso contrário, nenhuma é escrita.
+
 ## Usar um dos seus filamentos
 
 Para imprimir com um filamento que tem em vez de um da lista, abra o menu do respetivo chip de estado e escolha **Usar um dos meus…**. Depois de abrir um projeto, uma nota acima da lista conta os filamentos que não estão na sua biblioteca. **Usar o meu…** começa aí pelo primeiro.

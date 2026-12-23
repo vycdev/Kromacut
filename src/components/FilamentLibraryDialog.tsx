@@ -37,6 +37,7 @@ import { filamentKey, type LibraryFilament } from '../lib/filamentLibrary';
 import { filamentDisplayName } from '../lib/filamentNames';
 import { translateMessage } from '../lib/runtimeMessages';
 import { ConvertFromTd } from './ConvertFromTd';
+import { FilamentSlicerFields } from './FilamentSlicerFields';
 import { clampHd, HD_MAX, HD_MIN, hdText } from '../lib/hdField';
 
 /** Same height and border for the buttons beside a field. */
@@ -193,6 +194,7 @@ function FilamentDetails({
     usedIn,
     inUse,
     focusName,
+    profileNames,
     open,
     onEdit,
     onDuplicate,
@@ -203,6 +205,8 @@ function FilamentDetails({
     /** In a saved profile or the working list. */
     inUse: boolean;
     focusName: boolean;
+    /** Slicer profile names other filaments use. */
+    profileNames: readonly string[];
     /** False while the library closes. */
     open: boolean;
     onEdit: LibraryEdit;
@@ -274,6 +278,11 @@ function FilamentDetails({
                 </Field>
             </div>
             <StartingHd entry={entry} onEdit={onEdit} />
+            <FilamentSlicerFields
+                settings={entry.slicer}
+                onChange={(slicer) => onEdit({ slicer })}
+                profileNames={profileNames}
+            />
             {usedIn.length > 0 && (
                 <section className="space-y-2.5 border-t border-border pt-4">
                     <h3 className="text-sm font-semibold">{t('filamentLibrary.usedIn')}</h3>
@@ -428,6 +437,10 @@ export function FilamentLibraryDialog({
         return () => cancelAnimationFrame(frame);
     }, [open, selectedId]);
 
+    const profileNames = useMemo(
+        () => [...new Set(entries.flatMap((entry) => entry.slicer?.profile ?? []))].sort(),
+        [entries]
+    );
     const usedIn = shown ? library.usage(shown) : [];
     const includedCount = entries.filter((entry) => workingKeys.has(filamentKey(entry))).length;
     const create = () => {
@@ -696,6 +709,7 @@ export function FilamentLibraryDialog({
                                     savedKeys.has(filamentKey(shown))
                                 }
                                 focusName={shown.id === createdId}
+                                profileNames={profileNames}
                                 open={open}
                                 onEdit={onEdit}
                                 onDuplicate={() => {

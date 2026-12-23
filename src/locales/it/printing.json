@@ -525,7 +525,30 @@
     "measuredNote": "Un nuovo colore disattiva le misure di questo filamento in: {{profiles}}.",
     "duplicate": "Duplica",
     "delete": "Elimina",
-    "deleteInUse": "In uso. Rimuovilo prima dai tuoi profili."
+    "deleteInUse": "In uso. Rimuovilo prima dai tuoi profili.",
+    "slicer": {
+      "title": "Impostazioni dello slicer",
+      "tip": "Facoltative. Vengono scritte nel 3MF per questo filamento. I valori vuoti mantengono quelli dello slicer.",
+      "mode": {
+        "default": "Predefinite",
+        "profile": "Profilo dello slicer",
+        "values": "Imposta qui"
+      },
+      "profile": "Profilo filamento nel tuo slicer",
+      "profileTip": "Scrivi il nome esattamente come appare nel tuo slicer. Il 3MF si apre con quel profilo e tutte le sue impostazioni.",
+      "material": "Materiale",
+      "nozzleTemp": "Ugello",
+      "nozzleTempFirst": "Ugello, primo strato",
+      "bedTemp": "Piatto",
+      "bedTempFirst": "Piatto, primo strato",
+      "flowRatio": "Rapporto di flusso",
+      "maxFlow": "Flusso max",
+      "pressureAdvance": "Pressure advance",
+      "retraction": "Retrazione",
+      "retractionSpeed": "Velocità di retrazione",
+      "fanMin": "Ventola min",
+      "fanMax": "Ventola max"
+    }
   },
   "replaceFilament": {
     "menu": "Usa uno dei miei…",
