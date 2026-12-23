@@ -311,10 +311,18 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
 
     const filteredKey = useMemo(
         () =>
-            swatchesKey(selectedImageSwatches) +
-            (importantArea
-                ? `|${importantArea.colors.map((color) => `${color.count}:${color.marked}`).join(';')}|${markedBorders}`
-                : ''),
+            [
+                swatchesKey(selectedImageSwatches),
+                // The strength also weighs the marked borders, so it counts even when it leaves
+                // every color's weight as it was.
+                ...(importantArea
+                    ? [
+                          importantArea.colors.map((c) => `${c.count}:${c.marked}`).join(';'),
+                          importantArea.strength,
+                          markedBorders,
+                      ]
+                    : []),
+            ].join('|'),
         [selectedImageSwatches, importantArea, markedBorders]
     );
     const plainFilteredKey = useMemo(

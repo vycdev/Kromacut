@@ -125,7 +125,8 @@ Plans filament stacks for an image or project, as the 3D panel's Apply does.
     - `--repeats` lets the optimizer add repeated filament occurrences.
     - `--max-height` caps the stack height.
     - `--transition-opacity` sets the target opacity for each color transition.
-- **Important area:** `--important-area mask.png` matches the colors in part of the picture better.
+- **Important area:** `--important-area mask.png` matches the colors in part of the picture better,
+  and with `--keep-shading` also strengthens the shading there.
   The mask has the size of the image, white where it matters and black or transparent elsewhere.
   `--important-strength 10`–`90` sets how much it counts (50 by default). A project's own marks are
   used without the flag. Without enhanced color matching, only the per-region and multi-head layouts

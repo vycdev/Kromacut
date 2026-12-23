@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { storedImageSession } from './helpers/appStorage';
-import { build3DModel } from './helpers/model3d';
+import { build3DModel, detailPicker } from './helpers/model3d';
 import { uploadRectsPng } from './helpers/testImages';
 import {
     canvasSize,
@@ -202,6 +202,7 @@ test('@smoke Auto-paint plans for the marked area and reports it beside the rest
     await expect(row.getByRole('slider')).toHaveAttribute('data-disabled', '');
     await ignored.getByRole('button').click();
     await expect(page.getByTestId('autopaint-enhanced-color-match')).toBeChecked();
+    await expect(detailPicker(page)).toHaveText('Keep shading');
     await expect(ignored).toHaveCount(0);
     await expect(report).toContainText('Rest of the picture', { timeout: 90_000 });
 

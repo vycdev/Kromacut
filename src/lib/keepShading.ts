@@ -153,8 +153,8 @@ export function createShadingMatcher(
     }
 
     const wanted = groups.map((from) => groups.map((to) => difference(from, to)));
-    /** Each border's share of the image's visible border length. */
-    const sharesOf = (lengths: Float64Array) => {
+    /** The weight of each border, by its share of the visible border length. */
+    const weightsOf = (lengths: Float64Array) => {
         const lengthBetween = (from: number, to: number) =>
             from === to || used[from] < 0 || used[to] < 0
                 ? 0
@@ -168,25 +168,26 @@ export function createShadingMatcher(
             })
         );
         return visibleLength > 0
-            ? (from: number, to: number) => lengthBetween(from, to) / visibleLength
+            ? (from: number, to: number) =>
+                  (shadingWeight * lengthBetween(from, to)) / visibleLength
             : undefined;
     };
-    const allShares = sharesOf(borders.lengths);
+    const usualWeights = weightsOf(borders.lengths);
     // Marked colors weigh more (#451), so the borders there must too, or a marked face prints flat.
     const markedShare = borders.markedShare ?? 0;
-    const markedShares =
-        markedShare > 0 && borders.marked ? sharesOf(borders.marked.lengths) : undefined;
-    const shareOf = (from: number, to: number) => {
-        const share = allShares?.(from, to) ?? 0;
-        return markedShares
-            ? (1 - markedShare) * share + markedShare * markedShares(from, to)
-            : share;
+    const markedWeights =
+        markedShare > 0 && borders.marked ? weightsOf(borders.marked.lengths) : undefined;
+    const weightBetween = (from: number, to: number) => {
+        const weight = usualWeights?.(from, to) ?? 0;
+        return markedWeights
+            ? (1 - markedShare) * weight + markedShare * markedWeights(from, to)
+            : weight;
     };
     /** Each group's neighbors, with the weight of their shared border. */
     const neighbors = groups.map((_, from) =>
         groups.flatMap((__, to) => {
-            const share = shareOf(from, to);
-            return share > 0 ? [{ to, weight: shadingWeight * share }] : [];
+            const weight = weightBetween(from, to);
+            return weight > 0 ? [{ to, weight }] : [];
         })
     );
 
