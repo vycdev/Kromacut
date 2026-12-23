@@ -447,3 +447,58 @@ test('@smoke Undo after Remove image keeps its recovery copy with another tab op
     await other.reload();
     await expect(canvasSize(other, '6 × 5 px')).toBeVisible();
 });
+
+test('@smoke a save still finishing in one tab does not replace what another stored since', async ({
+    page,
+    context,
+}) => {
+    // Lets the test hold back the news that a save has finished.
+    await page.addInitScript(() => {
+        const state = window as unknown as { held?: Promise<void> };
+        const complete = Object.getOwnPropertyDescriptor(IDBTransaction.prototype, 'oncomplete')!;
+        Object.defineProperty(IDBTransaction.prototype, 'oncomplete', {
+            ...complete,
+            set(this: IDBTransaction, handler: (event: Event) => void) {
+                const save =
+                    this.mode === 'readwrite' && this.objectStoreNames.contains('imageSession');
+                complete.set!.call(this, (event: Event) => {
+                    if (save && state.held) void state.held.then(() => handler(event));
+                    else handler(event);
+                });
+            },
+        });
+    });
+    await page.goto('/app');
+    await loadImage(page, 24, 16);
+    await recoveryCopy(page, 0);
+    const other = await context.newPage();
+    await other.goto('/app');
+    await loadImage(other, 12, 10);
+    await resizeToHalf(other);
+    await recoveryCopy(other, 1);
+
+    const stored = async () => (await storedImageSession(other))?.record?.current;
+    const before = await stored();
+    await page.evaluate(() => {
+        Object.assign(window, {
+            held: new Promise((resolve) => Object.assign(window, { release: resolve })),
+        });
+    });
+    await resizeToHalf(page);
+    await expect.poll(stored).not.toBe(before);
+    const first = await stored();
+    await other.getByRole('button', { name: 'Remove image', exact: true }).click();
+    await other
+        .getByTestId('removed-image-note')
+        .getByRole('button', { name: 'Undo Remove image', exact: true })
+        .click();
+    await expect.poll(async () => (await stored()) ?? first).not.toBe(first);
+    const newest = await stored();
+    // The other tab's repeated save, if any, is waiting for this one.
+    await page.waitForTimeout(500);
+    await page.evaluate(() => (window as unknown as { release(): void }).release());
+    await page.waitForTimeout(1000);
+    expect(await stored()).toBe(newest);
+    await other.reload();
+    await expect(canvasSize(other, '6 × 5 px')).toBeVisible();
+});

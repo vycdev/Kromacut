@@ -378,7 +378,9 @@ export function useImageSessionRecovery({
             const saver = saverRef.current;
             const { imageSrc } = latestRef.current;
             if (!saver.ready || saver.restoredState || !imageSrc || imageSrc === starterSrc) return;
-            const editPending = !saver.refilling && (saver.timer !== null || saver.saving);
+            // A save already under way only needs repeating if the clearing deleted it, and by then
+            // the other tab may have stored newer work.
+            const editPending = !saver.refilling && saver.timer !== null;
             saver.stored = new Map();
             scheduleSave();
             saver.refilling = !editPending;
