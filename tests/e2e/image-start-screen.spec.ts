@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { storedImageSession } from './helpers/appStorage';
 import { dropFile, renderRectsPng } from './helpers/testImages';
 import { canvasSize, initAppStorage } from './helpers/workspace';
@@ -75,13 +75,17 @@ test('@smoke canvas arrows reveal hidden tools and disappear when they fit', asy
     const right = page.getByRole('button', { name: 'Scroll tools right' });
     const remove = page.getByRole('button', { name: 'Remove image', exact: true });
     await expect(left).toBeHidden();
-    await right.press('Enter');
+    // One press moves less than a screen, and a press cuts short the one still scrolling.
+    const pressToTheEnd = (arrow: Locator) =>
+        expect(async () => {
+            if (await arrow.isVisible()) await arrow.press('Enter', { timeout: 1_000 });
+            await expect(arrow).toBeHidden({ timeout: 1_000 });
+        }).toPass();
+    await pressToTheEnd(right);
     await expect(left).toBeVisible();
-    await expect(right).toBeHidden();
     await expect(remove).toBeFocused();
     await expect(remove).toBeInViewport({ ratio: 1 });
-    await left.press('Enter');
-    await expect(left).toBeHidden();
+    await pressToTheEnd(left);
     await expect(page.getByTestId('touchup-tool-brush')).toBeFocused();
     await expect(right).toBeVisible();
     await page.setViewportSize({ width: 1280, height: 900 });

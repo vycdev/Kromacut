@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { storedImageSession } from './helpers/appStorage';
 import { build3DModel } from './helpers/model3d';
 import { uploadRectsPng } from './helpers/testImages';
 import {
@@ -146,8 +147,9 @@ test('@smoke marks lie over the image, undo like edits and follow crop, resize a
     const saved = page.waitForEvent('download');
     await chooseProjectAction(page, 'Save project');
     const file = await (await saved).path();
+    // The session comes back with its marks too, once it is stored.
+    await expect.poll(async () => (await storedImageSession(page))?.record?.past.length).toBe(6);
     await page.reload();
-    // The unsaved session comes back with its marks too.
     await expect(canvasSize(page)).toHaveText('20 × 20 px');
     await mark(page).click();
     await expect.poll(() => marks(page, [20, 20], halved)).toEqual([true, true, false, false]);
