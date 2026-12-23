@@ -561,7 +561,7 @@ export default function CompareResults({
                     <DifferentSettings
                         kept={inEffect(selected.settings)}
                         keptTitle={keptTitle(selected)}
-                        current={inEffect(now.settings)}
+                        current={now.settings}
                     />
                 </section>
             )}

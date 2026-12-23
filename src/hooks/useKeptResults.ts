@@ -404,8 +404,14 @@ export function useKeptResults(params: Params) {
         () => captured && followLibraryEditsInResult(captured, builtLibrary, library),
         [captured, builtLibrary, library]
     );
-    // A download goes by the panel's modes, also while the model is outdated.
-    const downloaded = { ...settings, filamentSwaps: effectiveFilamentSwaps(settings) };
+    // As the download has them: by the panel's modes, also while the model is outdated, and only
+    // in a model that has swaps to stop at.
+    const changesItself =
+        !!builtState?.flatPaint || !!builtState?.regionStackPlan || !!builtState?.multiHeadMode;
+    const downloaded: BuildSettings = {
+        ...settings,
+        filamentSwaps: changesItself ? 'automatic' : effectiveFilamentSwaps(settings),
+    };
     const currentResult: CurrentResult = !ready
         ? { status: 'none' }
         : current?.buildId !== buildId
