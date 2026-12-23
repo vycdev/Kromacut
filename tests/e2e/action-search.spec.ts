@@ -44,6 +44,11 @@ test('@smoke the action search runs tools and opens views, cards, settings and g
     // A 3D setting without filaments leads to its card, and with them to its switch.
     await run(page, 'flat paint', 'Flat Paint');
     await expect(page.locator('[data-card="autopaint"]')).toBeInViewport();
+    // The image fills the screen anytime, a model only once it is built.
+    await page.keyboard.press('ControlOrMeta+k');
+    await field(page).fill('full screen');
+    await expect(page.getByRole('option').first()).toContainText('Needs a 3D model');
+    await page.keyboard.press('Escape');
     await importFilamentProfile(page, TWO_COLOR_PROFILE_PATH, { timeout: 30_000 });
     await run(page, '2d', '2D image');
     await expect(page.getByTestId('canvas-preview')).toBeVisible();

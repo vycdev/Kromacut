@@ -159,6 +159,8 @@ export function useKeptResults(params: Params) {
     const { imageSrc, imageCanvas, settings, builtState, buildId, modelHeightMm, comparing } =
         params;
     const [kept, setKept] = useState<KeptResult[]>([]);
+    /** The kept results of a removed image, for Undo. */
+    const [removed, setRemoved] = useState<KeptResult[] | null>(null);
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [keeping, setKeeping] = useState(false);
     const [keepFailed, setKeepFailed] = useState(false);
@@ -181,9 +183,10 @@ export function useKeptResults(params: Params) {
     const [followed, setFollowed] = useState(library);
     if (followed !== library) {
         setFollowed(library);
-        setKept((list) =>
-            list.map((result) => followLibraryEditsInResult(result, followed, library))
-        );
+        const follow = (list: KeptResult[]) =>
+            list.map((result) => followLibraryEditsInResult(result, followed, library));
+        setKept(follow);
+        setRemoved((list) => list && follow(list));
         if (restore?.before) {
             const { before } = restore;
             const settings = followLibraryEdits(before.settings, followed, library);
@@ -355,12 +358,23 @@ export function useKeptResults(params: Params) {
     const replaceAll = useCallback((results: KeptResult[]) => {
         workspace.current++;
         setKept(results);
+        setRemoved(null);
         setKeeping(false);
         setSelectedId(null);
         setCurrent(null);
         setRestore(null);
         setRestoreRequest(null);
     }, []);
+
+    /** Removes the kept results with their image, until {@link putBack}. */
+    const setAside = () => {
+        replaceAll([]);
+        setRemoved(kept);
+    };
+    /** Brings back what was set aside, with the library edits made since. */
+    const putBack = () => {
+        if (removed) replaceAll(removed);
+    };
 
     const request = ({ settings, profileId }: RestorePoint): RestoreRequest => {
         // The library owns the slicer settings, and would change these right after they are back.
@@ -450,6 +464,8 @@ export function useKeptResults(params: Params) {
         keep,
         remove,
         replaceAll,
+        setAside,
+        putBack,
         apply,
         undoApply,
         restoreRequest,

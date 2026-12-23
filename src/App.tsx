@@ -679,6 +679,8 @@ function App(): React.ReactElement | null {
     const [isThreeDBuilding, setIsThreeDBuilding] = useState(false);
     // Multi-head and per-region stacks are analyzed before the model itself builds.
     const [buildAnalyzing, setBuildAnalyzing] = useState(false);
+    /** Shows the build's progress over Compare, which covers the 3D view. */
+    const [buildOverlayHost, setBuildOverlayHost] = useState<HTMLDivElement | null>(null);
     const [modelReady, setModelReady] = useState(false);
     const [modelHeightMm, setModelHeightMm] = useState(0);
     const handleModelReadyChange = useCallback(
@@ -703,7 +705,13 @@ function App(): React.ReactElement | null {
         [builtModelState]
     );
     const builtFilaments = useMemo(
-        () => builtThreeDState && followLibrary(builtThreeDState.filaments, loadFilamentLibrary()),
+        () =>
+            builtThreeDState &&
+            // The library of the build's own time: a canceled rebuild brings an older one back.
+            followLibrary(
+                builtThreeDState.filaments,
+                builtThreeDState.requestedLibrary ?? loadFilamentLibrary()
+            ),
         [builtThreeDState]
     );
     const builtMultiHeadPlan = builtModelSettings.multiHeadPlan;
@@ -883,7 +891,6 @@ function App(): React.ReactElement | null {
     // An opened project's print settings, for taking back Remove image.
     const removedPrintSettingsRef = useRef(projectPrintSettings);
     /** The kept results that went with the removed image, or null when it left steps behind. */
-    const removedKeptRef = useRef<KeptResult[] | null>(null);
     const imageActions = useImageEditingActions({
         imageSrc,
         workspaceLock,
@@ -909,13 +916,12 @@ function App(): React.ReactElement | null {
             projectHistory.forgetRedoFromCurrent();
             clearCurrent();
             // Without steps back to it the image is gone, and what was kept of it too.
-            removedKeptRef.current = past.length || future.length ? null : keptResults.kept;
-            if (removedKeptRef.current) keptResults.replaceAll([]);
+            if (!past.length && !future.length) keptResults.setAside();
             removedPrintSettingsRef.current = projectPrintSettings;
         },
         restoreRemoved: () => {
             restoreRemoved();
-            if (removedKeptRef.current) keptResults.replaceAll(removedKeptRef.current);
+            keptResults.putBack();
             setProjectPrintSettings(removedPrintSettingsRef.current);
         },
         resetTouchUp: () => {
@@ -1784,6 +1790,7 @@ function App(): React.ReactElement | null {
                             has={{
                                 image: !!imageSrc,
                                 model: finishedModel,
+                                view: mode === '2d' || finishedModel,
                                 autoPaintModel: finishedModel && builtModelAutoPaint,
                                 // Known only once the 3D controls are there.
                                 results: mode === '2d' || autoPaintPaneStatus.available,
@@ -2424,6 +2431,9 @@ function App(): React.ReactElement | null {
                                                     onBuildFailed={handleBuildFailed}
                                                     onBuildingChange={setIsThreeDBuilding}
                                                     onBuildCanceled={restoreShownState}
+                                                    buildOverlayHost={
+                                                        compareShown ? buildOverlayHost : null
+                                                    }
                                                     onBuildPercent={reportBuildPercent}
                                                     onModelReadyChange={handleModelReadyChange}
                                                     topRightAccessory={
@@ -2500,6 +2510,7 @@ function App(): React.ReactElement | null {
                                                     />
                                                 </div>
                                             )}
+                                            <div ref={setBuildOverlayHost} className="contents" />
                                             {isBuildStarting && (
                                                 <ProgressOverlay
                                                     title={BUILD_START_PROGRESS.title}

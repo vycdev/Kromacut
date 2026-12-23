@@ -14,6 +14,7 @@ import {
     useState,
 } from 'react';
 import type { KeyboardEvent, PointerEvent, ReactNode, Ref } from 'react';
+import { createPortal } from 'react-dom';
 import * as THREE from 'three';
 import * as SliderPrimitive from '@radix-ui/react-slider';
 import { useThreeScene } from '../hooks/useThreeScene';
@@ -156,6 +157,8 @@ interface ThreeDViewProps {
     onBuildStarted?: () => void;
     /** Reports a build stopped by the user, and whether the model before it is back on screen. */
     onBuildCanceled?: (modelKept: boolean) => void;
+    /** Where the build's progress shows while something covers this view. */
+    buildOverlayHost?: HTMLElement | null;
     /** The build ended in an error, which the preview shows. */
     onBuildFailed?: () => void;
     /** Reports whether mesh generation is running, so the parent can block export meanwhile. */
@@ -499,6 +502,7 @@ export default function ThreeDView({
     previewColorMode = 'simulated',
     onBuildStarted,
     onBuildCanceled,
+    buildOverlayHost,
     onBuildFailed,
     onBuildingChange,
     onBuildPercent,
@@ -1512,6 +1516,19 @@ export default function ThreeDView({
         previewSelectionRight
     )} 0 ${sliderCenterPercentCss(previewSelectionLeft)})`;
 
+    const buildOverlay = (
+        <ProgressOverlay
+            title={
+                activeBuildSmoothMeshingStrength !== 'none'
+                    ? t('threeDView.generatingSmoothMesh')
+                    : t('threeDView.generatingMesh')
+            }
+            stepLabel={currentBuildOverlayStep.stepLabel}
+            progress={buildProgress}
+            onCancel={cancelBuild}
+        />
+    );
+
     return (
         <div className="@container w-full h-full relative">
             {/* The camera already leaves about 14% clear below a fitted model. On short
@@ -1571,18 +1588,8 @@ export default function ThreeDView({
                     </p>
                 </div>
             )}
-            {isBuilding && (
-                <ProgressOverlay
-                    title={
-                        activeBuildSmoothMeshingStrength !== 'none'
-                            ? t('threeDView.generatingSmoothMesh')
-                            : t('threeDView.generatingMesh')
-                    }
-                    stepLabel={currentBuildOverlayStep.stepLabel}
-                    progress={buildProgress}
-                    onCancel={cancelBuild}
-                />
-            )}
+            {isBuilding &&
+                (buildOverlayHost ? createPortal(buildOverlay, buildOverlayHost) : buildOverlay)}
             {!modelDimensions && !isBuilding && !buildError && !previewFailure && (
                 <div
                     data-testid="empty-3d-hint"

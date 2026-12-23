@@ -199,6 +199,8 @@ export function useBuildWarning({ imageSrc, imageCanvas }: UseBuildWarningOption
     const restoreShownState = useCallback(
         (modelKept: boolean) => {
             setBuiltThreeDState(modelKept ? shownState : null);
+            // A newer request can still be preparing.
+            if (pendingBuildFrameRef.current === null) setIsBuildStarting(false);
         },
         [shownState]
     );

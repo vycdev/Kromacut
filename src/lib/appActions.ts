@@ -2,7 +2,7 @@ import { fold } from './docs/search.ts';
 
 export type ActionGroup = 'project' | 'view' | 'tools' | 'goTo' | 'autoPaint' | 'help';
 
-export type ActionNeed = 'image' | 'model' | 'edit' | 'autoPaintModel' | 'results';
+export type ActionNeed = 'image' | 'model' | 'view' | 'edit' | 'autoPaintModel' | 'results';
 
 export interface AppAction {
     /** Translation key of its name, the same one the control itself uses. */
@@ -194,7 +194,7 @@ export const APP_ACTIONS: readonly AppAction[] = [
         // Of the image or the model, whichever shows.
         label: 'printing:threeDView.fullScreen',
         group: 'view',
-        needs: 'image',
+        needs: 'view',
         via: [VIEW_MODEL],
         target: `${byId('full-screen-canvas')}, ${byId('full-screen-3d-view')}`,
     },

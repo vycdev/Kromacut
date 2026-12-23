@@ -27,6 +27,7 @@ const GROUP_LABELS: Record<ActionGroup, string> = {
 const NEED_LABELS: Record<ActionNeed, string> = {
     image: 'actionSearch.needsImage',
     model: 'actionSearch.needsModel',
+    view: 'actionSearch.needsModel',
     edit: 'actionSearch.needsEdit',
     autoPaintModel: 'actionSearch.needsAutoPaint',
     results: 'actionSearch.needsAutoPaint',

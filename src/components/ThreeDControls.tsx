@@ -660,7 +660,13 @@ export default function ThreeDControls({
             builtState
                 ? JSON.stringify([
                       swapPlan,
-                      { ...builtState.requestedSettings, filaments: undefined },
+                      {
+                          ...builtState.requestedSettings,
+                          filaments: undefined,
+                          // These only change the downloaded file.
+                          printProfile: undefined,
+                          filamentSwaps: undefined,
+                      },
                       builtState.layerHeight,
                       builtState.pixelSize,
                       builtState.colorOrder,
