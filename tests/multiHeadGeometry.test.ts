@@ -191,11 +191,8 @@ for (const strength of ['none', 'minimal', 'medium', 'aggressive'] as const) {
                 layerFilamentColors: built.autoPaintFilamentSwatches?.map((swatch) => swatch.hex),
             };
             const archive = await export3mfArchive(root, options);
-            const {
-                modelXml: model,
-                modelSettingsXml: settings,
-                projectSettings: project,
-            } = archive;
+            const { modelXml: model, modelSettingsXml: settings, projectSettings: project } =
+                archive;
             const objects = parseMeshObjects(model);
             assert.equal(
                 objects.length,
@@ -204,7 +201,10 @@ for (const strength of ['none', 'minimal', 'medium', 'aggressive'] as const) {
             );
             const materials = parseBaseMaterialNames(model).map((hex) => '#' + hex);
             const extruders = parseModelSettingsPartExtruders(settings);
-            assert.equal((project.nozzle_diameter as unknown[]).length, state.multiHeadCount);
+            assert.equal(
+                (project.nozzle_diameter as unknown[]).length,
+                state.multiHeadCount
+            );
             assert.deepEqual(project.filament_map, ['1', '2', '3']);
             assert.equal(project.filament_map_mode, 'Manual');
             const pauses = await archive.readRequiredText('Metadata/custom_gcode_per_layer.xml');

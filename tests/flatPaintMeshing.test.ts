@@ -401,7 +401,7 @@ test('a listed-cells Flat Paint mask builds the same mesh as a whole-image scan 
             for (const mask of masks) {
                 const cells = [...mask.keys()].filter((index) => mask[index]);
                 const whole = await meshMask(mask, noYield);
-                // Twice: the second call reuses the cleared visited buffer.
+                // Twice: the second call reuses the first one's buffers.
                 for (let pass = 0; pass < 2; pass++) {
                     const listed = await meshMask(mask, { ...noYield, cells });
                     assert.deepEqual(listed.positions, whole.positions, strength);
@@ -418,49 +418,41 @@ test('a listed-cells Flat Paint mask builds the same mesh as a whole-image scan 
     );
 });
 
-test('listed Flat Paint masks stay exact when meshed at once or after a failed mask (#191)', async () => {
-    const rows = fixtures[1];
-    const counts = Uint16Array.from(rows.join(''), Number);
-    const width = rows[0].length;
-    const meshMask = await createFlatPaintMesher(
-        counts,
-        width,
-        rows.length,
-        0.1,
-        'medium',
-        noYield
-    );
-    const masks = masksFor(counts);
+test('Flat Paint masks stay exact when meshed at once or after a stopped mask (#191)', async () => {
+    // Irregular, so a stopped mask has cells left to cap that another one must not see.
+    const labels = Uint16Array.from({ length: 144 }, (_, i) => 1 + ((i * i * 7 + (i >> 3)) % 3));
+    const meshMask = await createFlatPaintMesher(labels, 12, 12, 0.1, 'medium', noYield);
+    const masks = masksFor(labels);
     const listed = (mask: Uint8Array) => [...mask.keys()].filter((index) => mask[index]);
-    const expected = await Promise.all(masks.map((mask) => meshMask(mask, noYield)));
-    const same = (actual: MeshData[]) =>
-        actual.forEach((mesh, i) => {
-            assert.deepEqual(mesh.positions, expected[i].positions);
-            assert.deepEqual(mesh.indices, expected[i].indices);
-        });
-    // Interleaved listed masks: one borrows the shared visited buffer, the
-    // others get their own.
-    const yieldEveryTime = { yieldIntervalMs: 0, onYield: () => Promise.resolve() };
-    same(
-        await Promise.all(
-            masks.map((mask) => meshMask(mask, { ...yieldEveryTime, cells: listed(mask) }))
-        )
-    );
-    // A mask whose yield fails part-way still leaves the shared buffer clear.
-    let calls = 0;
-    await assert.rejects(
-        meshMask(masks[0], {
-            cells: listed(masks[0]),
-            yieldIntervalMs: 0,
-            onYield: async () => {
-                if (++calls > 3) throw new Error('stopped');
-            },
-        }),
-        /stopped/
-    );
-    same(
-        await Promise.all(masks.map((mask) => meshMask(mask, { ...noYield, cells: listed(mask) })))
-    );
+    const expected: MeshData[] = [];
+    for (const mask of masks) expected.push(await meshMask(mask, noYield));
+    const same = (mesh: MeshData, i: number) => {
+        assert.deepEqual(mesh.positions, expected[i].positions);
+        assert.deepEqual(mesh.indices, expected[i].indices);
+    };
+    const pausing = { yieldIntervalMs: 0, onYield: () => new Promise<void>(setImmediate) };
+    for (const cellsOf of [listed, () => undefined]) {
+        const together = await Promise.all(
+            masks.map((mask) => meshMask(mask, { ...pausing, cells: cellsOf(mask) }))
+        );
+        together.forEach(same);
+        // Every place a mask can stop, and then a different mask in the same buffers.
+        for (let stopAt = 1, stopped = true; stopped; stopAt += 7) {
+            let yields = 0;
+            const options = {
+                cells: cellsOf(masks[0]),
+                yieldIntervalMs: 0,
+                onYield: async () => {
+                    if (++yields === stopAt) throw new Error('stopped');
+                },
+            };
+            stopped = await meshMask(masks[0], options).then(
+                () => false,
+                (error: Error) => error.message === 'stopped'
+            );
+            same(await meshMask(masks[1], { ...noYield, cells: cellsOf(masks[1]) }), 1);
+        }
+    }
 });
 
 test('random layouts keep the exact meshes they had before the typed-array meshers', async () => {
@@ -499,43 +491,23 @@ test('random layouts keep the exact meshes they had before the typed-array meshe
         }
         // Columns that start and stop on any level, so solids touch themselves at edges and points.
         const levels = [0, 0.2, 0.28, 0.36, 0.44, 0.52];
-        const runs = Array.from({ length: 6 }, () => {
-            const covered: number[] = [];
-            for (let level = random.below(3); level < 5; level += 1 + random.below(2)) {
-                const end = level + 1 + random.below(5 - level);
-                covered.push(level, end);
-                level = end;
-            }
-            return covered;
-        });
+        const someRuns = () =>
+            Array.from({ length: 6 }, () => {
+                const covered: number[] = [];
+                for (let level = random.below(3); level < 5; level += 1 + random.below(2)) {
+                    const end = level + 1 + random.below(5 - level);
+                    covered.push(level, end);
+                    level = end;
+                }
+                return covered;
+            });
         const profiles = Int32Array.from(labels, (label) => (label ? random.below(6) : -1));
         const meshSolid = await createFlatPaintSolidMesher(...layout);
-        add(await meshSolid({ levels, profiles, runs }, noYield));
+        for (let k = 0; k < 2; k++)
+            add(await meshSolid({ levels, profiles, runs: someRuns() }, noYield));
     }
     assert.equal(
         hash.digest('hex'),
-        '894ac1271e1e8e92ee36c16fbe80191c454f77daab9b5266114bd3cbc4806543'
+        '69ce81b8673e3c0301993597f2f85e9c045200e5a1c25ee2b34540da44a36d92'
     );
-});
-
-test('masks meshed at the same time, and after one fails, do not disturb each other', async () => {
-    const labels = Uint16Array.from({ length: 144 }, (_, i) => 1 + ((i * 7) % 3));
-    const meshMask = await createFlatPaintMesher(labels, 12, 12, 0.1, 'medium', noYield);
-    const masks = masksFor(labels);
-    const alone = [];
-    for (const mask of masks) alone.push(await meshMask(mask, noYield));
-    const pausing = { yieldIntervalMs: 0, onYield: () => new Promise<void>(setImmediate) };
-    let yields = 0;
-    const stopped = meshMask(masks[0], {
-        yieldIntervalMs: 0,
-        onYield: async () => {
-            if (++yields > 20) throw new Error('stopped');
-        },
-    });
-    await assert.rejects(stopped, /stopped/);
-    const together = await Promise.all(masks.map((mask) => meshMask(mask, pausing)));
-    for (const [i, mesh] of together.entries()) {
-        assert.deepEqual(mesh.positions, alone[i].positions);
-        assert.deepEqual(mesh.indices, alone[i].indices);
-    }
 });

@@ -176,11 +176,12 @@ export async function createFlatPaintMesher(
             walls: growableInt32(),
         };
     };
-    const idle: ReturnType<typeof createScratch>[] = [];
+    let idle: ReturnType<typeof createScratch> | undefined;
     return async (mask, meshOptions = {}) => {
         const startedAt = performance.now();
         const yieldMesh = createYield(meshOptions);
-        const scratch = idle.pop() ?? createScratch();
+        const scratch = idle ?? createScratch();
+        idle = undefined;
         const { outline, capper, topAt, tops, positions, indices, bottoms, walls } = scratch;
         if (scratch.taken > 1 << 30) {
             topAt.fill(0);
@@ -332,7 +333,7 @@ export async function createFlatPaintMesher(
             outline.contacts = undefined;
             scratch.taken = taken + vertexCount;
             for (const buffer of [positions, indices, bottoms, walls]) buffer.clear();
-            idle.push(scratch);
+            idle = scratch;
         }
     };
 }
@@ -351,7 +352,10 @@ const SOLID_STEPS = {
 export interface SolidColumns {
     /** Z of each level in output units, ascending. */
     levels: readonly number[];
-    /** Coverage profile per pixel, or -1 where nothing prints. */
+    /**
+     * Coverage profile per pixel, or -1 where nothing prints. The mesher keeps what it learns
+     * from an array for the next filament, so do not change one after using it.
+     */
     profiles: Int32Array;
     /**
      * Per profile, the filament's covered levels as flat [start, end) pairs,
@@ -443,6 +447,19 @@ export async function createFlatPaintSolidMesher(
         return result;
     };
 
+    // Whole-image buffers, kept clear for the next filament. A second solid
+    // made meanwhile gets its own.
+    const createScratch = () => {
+        const outline = new Outline();
+        return {
+            outline,
+            capper: createCapper(tessellation, width, height, outline),
+            /** Each point's latest vertex, counted from one, or 0. */
+            vertexAt: new Int32Array(pointCount),
+        };
+    };
+    let idle: ReturnType<typeof createScratch> | undefined;
+
     /** The solid's caps and walls, with one vertex per point and level. */
     const buildSurface = async (
         { levels, profiles, runs }: SolidColumns,
@@ -460,27 +477,40 @@ export async function createFlatPaintSolidMesher(
         // then where they end (facing up).
         const capStarts = new Int32Array(levels.length * 2 + 1);
         let activePixelCount = 0;
-        for (let cell = 0; cell < width * height; cell++) {
-            const cellRuns = profiles[cell] < 0 ? NO_RUNS : runs[profiles[cell]];
-            if (cellRuns.length > 0) activePixelCount++;
-            for (let i = 0; i < cellRuns.length; i++) capStarts[cellRuns[i] * 2 + (i & 1) + 1]++;
+        const countCaps = (from: number, to: number) => {
+            for (let cell = from; cell < to; cell++) {
+                if (profiles[cell] < 0) continue;
+                const cellRuns = runs[profiles[cell]];
+                if (cellRuns.length > 0) activePixelCount++;
+                for (let i = 0; i < cellRuns.length; i++)
+                    capStarts[cellRuns[i] * 2 + (i & 1) + 1]++;
+            }
+        };
+        const listCaps = (from: number, to: number) => {
+            for (let cell = from; cell < to; cell++) {
+                if (profiles[cell] < 0) continue;
+                const cellRuns = runs[profiles[cell]];
+                for (let i = 0; i < cellRuns.length; i++)
+                    capCells[capFill[cellRuns[i] * 2 + (i & 1)]++] = cell;
+            }
+        };
+        const cellCount = width * height;
+        for (let cell = 0; cell < cellCount; cell += YIELD_CHECK_EVERY) {
+            countCaps(cell, Math.min(cellCount, cell + YIELD_CHECK_EVERY));
+            await yieldMesh();
         }
         for (let i = 0; i < levels.length * 2; i++) capStarts[i + 1] += capStarts[i];
         const capCells = new Int32Array(capStarts[levels.length * 2]);
         const capFill = capStarts.slice();
-        await yieldMesh();
-        for (let cell = 0; cell < width * height; cell++) {
-            const cellRuns = profiles[cell] < 0 ? NO_RUNS : runs[profiles[cell]];
-            for (let i = 0; i < cellRuns.length; i++)
-                capCells[capFill[cellRuns[i] * 2 + (i & 1)]++] = cell;
+        for (let cell = 0; cell < cellCount; cell += YIELD_CHECK_EVERY) {
+            listCaps(cell, Math.min(cellCount, cell + YIELD_CHECK_EVERY));
+            await yieldMesh();
         }
-        await yieldMesh();
 
-        const outline = new Outline();
-        const capper = createCapper(tessellation, width, height, outline);
-        // Each point's latest vertex, counted from one: a number up to
-        // `lowerVertices` is a vertex on a lower level.
-        const vertexAt = new Int32Array(pointCount + 1);
+        const scratch = idle ?? createScratch();
+        idle = undefined;
+        const { outline, capper, vertexAt } = scratch;
+        // A number up to this one is a vertex on a lower level.
         let lowerVertices = 0;
         let level = 0;
         let up = false;
@@ -540,27 +570,43 @@ export async function createFlatPaintSolidMesher(
         // its two columns has a cap, so its corners are on that cap's outline.
         report('walls', SOLID_STEPS.walls, SOLID_PROGRESS.caps);
         const vertexCount = vertexPoints.length;
-        const pointStarts = vertexAt.fill(0);
+        // Only points with vertices get a slot, counted from one: most of a
+        // large, nearly empty image has none, so its size must not matter here.
+        const slotAt = vertexAt;
         for (let vertex = 0; vertex < vertexCount; vertex++) {
-            pointStarts[vertexPoints.data[vertex]]++;
+            slotAt[vertexPoints.data[vertex]] = 0;
             if (vertex % YIELD_CHECK_EVERY === 0) await yieldMesh();
         }
-        for (let point = 0; point < pointCount; point++) {
-            pointStarts[point + 1] += pointStarts[point];
-            if (point % YIELD_CHECK_EVERY === 0) await yieldMesh();
+        const slotStarts = growableInt32();
+        slotStarts.push(0);
+        for (let vertex = 0; vertex < vertexCount; vertex++) {
+            const point = vertexPoints.data[vertex];
+            if (slotAt[point] === 0) {
+                slotAt[point] = slotStarts.length;
+                slotStarts.push(0);
+            }
+            slotStarts.data[slotAt[point]]++;
+            if (vertex % YIELD_CHECK_EVERY === 0) await yieldMesh();
+        }
+        // From here, slot s holds places starts[s - 1] up to starts[s].
+        const starts = slotStarts.data;
+        for (let slot = 1; slot < slotStarts.length; slot++) {
+            starts[slot] += starts[slot - 1];
+            if (slot % YIELD_CHECK_EVERY === 0) await yieldMesh();
         }
         const pointVertices = new Int32Array(vertexCount);
         const pointLevels = new Int32Array(vertexCount);
-        for (let vertex = vertexCount - 1; vertex >= 0; vertex--) {
-            const place = --pointStarts[vertexPoints.data[vertex]];
+        const filled = starts.slice(0, slotStarts.length);
+        for (let vertex = 0; vertex < vertexCount; vertex++) {
+            const place = filled[slotAt[vertexPoints.data[vertex]] - 1]++;
             pointVertices[place] = vertex;
             pointLevels[place] = vertexLevels.data[vertex];
             if (vertex % YIELD_CHECK_EVERY === 0) await yieldMesh();
         }
 
-        const firstFrom = (point: number, start: number) => {
-            let low = pointStarts[point];
-            let high = pointStarts[point + 1];
+        const firstFrom = (slot: number, start: number) => {
+            let low = starts[slot - 1];
+            let high = starts[slot];
             while (low < high) {
                 const mid = (low + high) >> 1;
                 if (pointLevels[mid] < start) low = mid + 1;
@@ -570,10 +616,10 @@ export async function createFlatPaintSolidMesher(
         };
         /** A wall between two levels, split at every level where a cap meets its corners. */
         const addWall = (from: number, to: number, start: number, end: number) => {
-            let i = firstFrom(from, start);
-            let j = firstFrom(to, start);
-            const lastI = pointStarts[from + 1] - 1;
-            const lastJ = pointStarts[to + 1] - 1;
+            let i = firstFrom(slotAt[from], start);
+            let j = firstFrom(slotAt[to], start);
+            const lastI = starts[slotAt[from]] - 1;
+            const lastJ = starts[slotAt[to]] - 1;
             for (;;) {
                 const nextFrom = i < lastI ? pointLevels[i + 1] : Infinity;
                 const nextTo = j < lastJ ? pointLevels[j + 1] : Infinity;
@@ -618,6 +664,12 @@ export async function createFlatPaintSolidMesher(
                 start = mark;
             }
         }
+        for (let vertex = 0; vertex < vertexCount; vertex++) {
+            slotAt[vertexPoints.data[vertex]] = 0;
+            if (vertex % YIELD_CHECK_EVERY === 0) await yieldMesh();
+        }
+        // Not kept if this one failed or was stopped, as it may not be clear.
+        idle = scratch;
         return {
             positions: positions.data,
             vertexCount,

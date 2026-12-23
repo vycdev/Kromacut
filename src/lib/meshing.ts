@@ -125,6 +125,7 @@ export function repairBinaryCornerContacts(
     width: number,
     height: number
 ): PixelMask {
+    if (width < 2) return activePixels;
     let repaired: Uint8Array | null = null;
     // Filling can make a new contact, so look again, but only at rows a filled pixel touches.
     const pending = new Uint8Array(height).fill(1);

@@ -252,9 +252,9 @@ export async function createFlatPaintTessellation(
         const mask = outline.contacts;
         if (!mask || !east || x === 0 || y === 0 || x === width || y === height) return;
         const southeast = y * width + x;
-        const nw = mask[southeast - width - 1];
-        const ne = mask[southeast - width];
-        if (nw === ne || nw !== mask[southeast] || ne !== mask[southeast - 1]) return;
+        const nw = !mask[southeast - width - 1];
+        const ne = !mask[southeast - width];
+        if (nw === ne || nw !== !mask[southeast] || ne !== !mask[southeast - 1]) return;
         outline.ids[outline.count - 1] += pointCount;
     };
     const addDiamondPoint = (

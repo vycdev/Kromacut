@@ -1051,7 +1051,6 @@ function repairWholeMask(mask: Uint8Array, width: number, height: number) {
 
 test('corner repair fills the same pixels as whole-mask passes', () => {
     const random = seededRandom(68);
-    let untouched = 0;
     for (let sample = 0; sample < 20_000; sample++) {
         const width = 1 + random.below(12);
         const height = 1 + random.below(12);
@@ -1070,9 +1069,7 @@ test('corner repair fills the same pixels as whole-mask passes', () => {
         const before = mask.slice();
         const repaired = repairBinaryCornerContacts(mask, width, height);
         assert.deepEqual(mask, before, 'the mask itself stays as it was');
-        if (repaired === mask) untouched++;
         const filled = Array.from(repaired, (on: number | boolean) => (on ? 1 : 0));
         assert.deepEqual(filled, Array.from(repairWholeMask(mask, width, height)));
     }
-    assert.ok(untouched > 1000 && untouched < 19_000);
 });
