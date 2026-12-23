@@ -102,23 +102,23 @@ export function useProfileManager({
         profilesRef.current = updated;
         setProfilesState(updated);
     }, []);
-    const [activeProfileId, setActiveProfileId] = useState<string | null>(
+    const [selectedProfileId, setActiveProfileId] = useState<string | null>(
         initialState.activeProfileId
     );
+    const activeProfile = useMemo(
+        () => profiles.find((profile) => profile.id === selectedProfileId),
+        [selectedProfileId, profiles]
+    );
+    // Another tab can delete the selected profile; its filaments then belong to none.
+    const activeProfileId = activeProfile?.id ?? null;
     const [saveProfileName, setSaveProfileName] = useState('');
     const [renameProfileName, setRenameProfileName] = useState('');
     const [importFeedback, setImportFeedback] = useState<RuntimeMessage | null>(null);
     const importInputRef = useRef<HTMLInputElement>(null);
     // Dirty state: detect if current filaments differ from the active profile's
-    const isDirty = useMemo(() => {
-        if (!activeProfileId) return false;
-        const active = profiles.find((p) => p.id === activeProfileId);
-        if (!active) return false;
-        return !profileFilamentsEqual(active.filaments, filaments);
-    }, [activeProfileId, profiles, filaments]);
-    const activeProfile = useMemo(
-        () => profiles.find((profile) => profile.id === activeProfileId),
-        [activeProfileId, profiles]
+    const isDirty = useMemo(
+        () => !!activeProfile && !profileFilamentsEqual(activeProfile.filaments, filaments),
+        [activeProfile, filaments]
     );
     const {
         libraryRef,
@@ -213,8 +213,7 @@ export function useProfileManager({
     );
 
     const handleExportProfile = useCallback(async () => {
-        const active = activeProfile;
-        const profile = buildProfileExportSnapshot(active, filaments, isDirty);
+        const profile = buildProfileExportSnapshot(activeProfile, filaments, isDirty);
 
         try {
             const saved = await saveBlobToFile(exportProfileBlob(profile), {
@@ -224,7 +223,7 @@ export function useProfileManager({
             });
             if (!saved) return;
             setImportFeedback(null);
-            if (active && isDirty) {
+            if (isDirty) {
                 setImportFeedback(messageCode('messages:profiles.unsavedExport'));
             }
         } catch (error) {
@@ -500,23 +499,21 @@ export function useProfileManager({
 
     useEffect(() => {
         if (!showRenamePopover) return;
-        const active = activeProfileId ? profiles.find((p) => p.id === activeProfileId) : null;
-        setRenameProfileName(active?.name ?? '');
-    }, [activeProfileId, profiles, showRenamePopover]);
+        setRenameProfileName(activeProfile?.name ?? '');
+    }, [activeProfile, showRenamePopover]);
 
     // Prefill Save New with a "(copy)" name forked from the active profile.
     useEffect(() => {
         if (!showSaveNewPopover) return;
-        const active = activeProfileId ? profiles.find((p) => p.id === activeProfileId) : null;
         setSaveProfileName(
-            active
+            activeProfile
                 ? deduplicateName(
-                      `${active.name} (copy)`,
+                      `${activeProfile.name} (copy)`,
                       profiles.map((p) => p.name)
                   )
                 : ''
         );
-    }, [activeProfileId, profiles, showSaveNewPopover]);
+    }, [activeProfile, profiles, showSaveNewPopover]);
 
     return {
         library,

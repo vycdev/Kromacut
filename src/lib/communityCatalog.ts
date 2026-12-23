@@ -14,6 +14,7 @@ import { CURRENT_PALETTE_VERSION, parseCustomPaletteFile } from './paletteManage
 import { toHex6 } from './colorUtils.ts';
 import { kebabSlug } from './nameUtils.ts';
 import { sha256 } from './sha256.ts';
+import { randomUuid } from './uuid.ts';
 
 export const COMMUNITY_INDEX_SCHEMA_VERSION = 1;
 export const COMMUNITY_META_SCHEMA_VERSION = 1;
@@ -169,6 +170,12 @@ export function parseCommunityIndex(value: unknown): CommunityIndex {
             typeof entry.profileVersion === 'number' &&
             entry.profileVersion <= CURRENT_PROFILE_VERSION &&
             Array.isArray(entry.filaments) &&
+            entry.filaments.every(
+                (filament) =>
+                    isRecord(filament) &&
+                    typeof filament.name === 'string' &&
+                    typeof filament.color === 'string'
+            ) &&
             isRecord(entry.evidence) &&
             (entry.meta.kind === 'measured' || entry.meta.kind === 'estimated')
         );
@@ -216,7 +223,7 @@ export function communityProfileFromFile(text: string): AutoPaintProfile {
     const [profile] = importProfiles([], raw ? [raw] : []).imported;
     if (!profile || profile.filaments.length === 0) throw new Error('Invalid community profile');
     // A fresh id: downloading again must never overwrite a copy the user has since edited.
-    return { ...profile, id: crypto.randomUUID() };
+    return { ...profile, id: randomUuid() };
 }
 
 /**
@@ -262,18 +269,29 @@ export const communitySlug = kebabSlug;
  * retries; a successful one is reused until the page reloads.
  */
 let catalogRequest: Promise<CommunityIndex> | null = null;
+/** The index is about 20 KB. Without an answer by then the dialog offers to try again. */
+const INDEX_TIMEOUT_MS = 30_000;
+
+async function downloadCommunityIndex(): Promise<CommunityIndex> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), INDEX_TIMEOUT_MS);
+    try {
+        const response = await fetch(COMMUNITY_INDEX_URL, {
+            cache: 'no-cache',
+            signal: controller.signal,
+        });
+        if (!response.ok) throw new Error(`Community catalog: HTTP ${response.status}`);
+        return parseCommunityIndex(await response.json());
+    } finally {
+        clearTimeout(timer);
+    }
+}
 
 export function loadCommunityIndex(): Promise<CommunityIndex> {
-    catalogRequest ??= fetch(COMMUNITY_INDEX_URL, { cache: 'no-cache' })
-        .then((response) => {
-            if (!response.ok) throw new Error(`Community catalog: HTTP ${response.status}`);
-            return response.json();
-        })
-        .then(parseCommunityIndex)
-        .catch((error: unknown) => {
-            catalogRequest = null;
-            throw error;
-        });
+    catalogRequest ??= downloadCommunityIndex().catch((error: unknown) => {
+        catalogRequest = null;
+        throw error;
+    });
     return catalogRequest;
 }
 

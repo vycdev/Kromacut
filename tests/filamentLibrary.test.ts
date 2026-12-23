@@ -155,10 +155,11 @@ testWithStorage('profiles saved before the library load and save unchanged', (st
     assert.ok(filled.startsWith(`${raw.slice(0, -1)},{"id":"${FILAMENT_LIBRARY_ID}"`));
     assert.deepEqual(loadProfiles(), profiles);
     assert.equal(loadFilamentLibrary().length, 1);
-    // Text no version could read is not replaced by a library.
+    // Text no version could read is kept beside the library, not replaced by it.
     storage.setItem(PROFILES_STORAGE_KEY, '{not json');
-    assert.equal(saveFilamentLibrary([red]), false);
-    assert.equal(storage.getItem(PROFILES_STORAGE_KEY), '{not json');
+    assert.ok(saveFilamentLibrary([red]));
+    assert.deepEqual(loadFilamentLibrary(), [red]);
+    assert.equal(JSON.parse(storage.getItem(PROFILES_STORAGE_KEY)!)[0], '{not json');
 });
 
 testWithStorage('the library is stored with the profiles and never listed as one', (storage) => {
