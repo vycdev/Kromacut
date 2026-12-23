@@ -172,8 +172,9 @@ export function useImageEditingActions({
             for (let saves; saves !== preview.settleTouchUps?.(); ) {
                 saves = preview.settleTouchUps?.();
                 await settleTouchUpsBeforeCapture(preview);
+                while (commitUnrendered.current || latestCanvasLoading.current)
+                    await afterNextPaint();
             }
-            while (commitUnrendered.current || latestCanvasLoading.current) await afterNextPaint();
             return begin();
         });
         waitingForStrokes.current = waiting;
@@ -194,12 +195,16 @@ export function useImageEditingActions({
      */
     const waitingEditRead = () => editRead.current;
     const beginSettledProcessingEdit = () => beginSettled(beginProcessingEdit);
+    /** Adds an image to the history; a waiting edit does not start until it has rendered. */
+    const pushImage = (url: string) => {
+        commitUnrendered.current = true;
+        setImage(url, true);
+    };
     const commit = (blob: Blob, op?: HistoryOp) => {
         const url = createHistoryImageUrl(blob);
         if (op) recordHistoryOp(url, latestImageSrc.current, op);
         invalidate();
-        commitUnrendered.current = true;
-        setImage(url, true);
+        pushImage(url);
         return url;
     };
     /** Commits an image that has the live adjustments baked in, and resets their controls. */
@@ -369,7 +374,7 @@ export function useImageEditingActions({
         invalidate();
         // Shared at once, so the next turn need not wait for the image to load.
         prepareImageCanvas(url, canvas);
-        setImage(url, true);
+        pushImage(url);
         await afterNextPaint();
     };
     const latestTurn = useRef(runTurn);
@@ -497,6 +502,7 @@ export function useImageEditingActions({
         beginProcessingEdit,
         beginSettledProcessingEdit,
         endProcessingEdit,
+        pushImage,
         commitBaked,
         handleFiles,
         clearImage,

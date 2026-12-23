@@ -763,6 +763,24 @@ test('@smoke a history step picked before an edit does not take the image from i
     expect(history.future).toEqual([]);
 });
 
+test('@smoke an edit waits for a mark behind a stroke that is still saving', async ({ page }) => {
+    await renderLate(page);
+    await strokeStillSaving(page);
+    await page.getByTestId('touchup-tool-mark').click();
+    await drawStroke(page, 0.8);
+    await page.getByTestId('dedither-apply').click();
+    await releaseEncoding(page);
+    await expect(undoButton(page)).toHaveAttribute('title', 'Undo Dedither');
+
+    const history = await savedHistory(page);
+    expect(history.past).toMatchObject([
+        { kind: 'image' },
+        { kind: 'patch' },
+        { kind: 'patch', mark: true },
+    ]);
+    expect(history.current).toMatchObject({ kind: 'op', op: { type: 'dedither' } });
+});
+
 test('@smoke an edit does not wait forever for a mark behind a stroke that cannot be decoded', async ({
     page,
 }) => {
