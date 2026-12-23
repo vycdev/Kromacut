@@ -31,11 +31,16 @@ test('an option of a mode that is off in both leaves the build as it is', () => 
         { regionStacksMaxFilaments: 8 },
         { multiHeadCount: 6, multiHeadSearchDepth: 'fast', multiHeadColorMode: 'color' },
         { separationMaxDeltaE: 3 },
+        { ditherLineWidth: 0.6 },
     ] as const) {
         assert.ok(sameBuildRequest(built, { ...built, ...change }), JSON.stringify(change));
     }
     const flat = { ...built, flatPaint: true };
     assert.equal(sameBuildRequest(flat, { ...flat, flatPaintFaceUp: true }), false);
+    for (const mode of [{ heightDithering: true }, { omitAtRiskPixels: true }]) {
+        const sized = { ...built, ...mode };
+        assert.equal(sameBuildRequest(sized, { ...sized, ditherLineWidth: 0.6 }), false);
+    }
     const heads = { ...built, multiHeadMode: true };
     assert.equal(sameBuildRequest(heads, { ...heads, multiHeadCount: 6 }), false);
 });

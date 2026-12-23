@@ -708,7 +708,7 @@
     "viewSwitchLabel": "3D-перегляд",
     "viewModel": "3D-модель",
     "viewResults": "Результати",
-    "outdatedTabHint": "3D-модель створено до останнього результату автофарбування.",
+    "outdatedTabHint": "3D-модель більше не відповідає поточним налаштуванням.",
     "outdatedChip": "Застаріла · до останнього автофарбування",
     "outdatedShort": "Застаріла",
     "outdatedChanges": "Змінено після побудови: {{changes}}",

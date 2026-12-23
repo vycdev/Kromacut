@@ -245,7 +245,7 @@ Click a color in the **Colors** list to see where it is in the image.
 
 ΔE compares a target color with Kromacut's prediction for it. A small ΔE only means the prediction is close; a simulated prediction can still differ from the real print. With **Enhanced color matching** off, a standard build sets heights by brightness instead of by these matches, so the report says the listed colors are only the closest printable matches. With **Multi-head mode** or **Per-region stacks**, the print can use other stacks than the shared sequence, so the report marks the listed colors and ΔE as estimates.
 
-When the built model is older than the current results, the **3D model** tab shows a dot and the viewport shows a small **Outdated** chip. The old model stays visible and you can still rotate, zoom, and export it. Click **Rebuild** in the chip, or **Build 3D model**, when you want the model to match the results.
+When a setting changed after the model was built, so that it no longer matches, the **3D model** tab shows a dot and the viewport shows a small **Outdated** chip. The old model stays visible and you can still rotate, zoom, and export it. Click **Rebuild** in the chip, or **Build 3D model**, when you want the model to match the results.
 
 **Copy** beside the **Colors** heading puts the list on the clipboard as a table, ready to paste into a spreadsheet.
 

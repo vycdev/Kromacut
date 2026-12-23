@@ -638,7 +638,7 @@
     "viewSwitchLabel": "3D-Vorschau",
     "viewModel": "3D-Modell",
     "viewResults": "Ergebnisse",
-    "outdatedTabHint": "Das 3D-Modell wurde vor dem neuesten Autofärbungsergebnis erstellt.",
+    "outdatedTabHint": "Das 3D-Modell passt nicht mehr zu den aktuellen Einstellungen.",
     "outdatedChip": "Veraltet · vor der neuesten Autofärbung erstellt",
     "outdatedShort": "Veraltet",
     "outdatedChanges": "Seit dem Erstellen geändert: {{changes}}",

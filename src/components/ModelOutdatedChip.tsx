@@ -11,7 +11,7 @@ interface ModelOutdatedChipProps {
 }
 
 /**
- * Quiet note that the 3D model predates the latest Auto-paint result, naming one or two of
+ * Quiet note that the 3D model no longer matches the settings, naming one or two of
  * the things that changed; its tooltip lists them all. It sits in the viewport corner and never
  * covers or dims the model; rebuilding stays optional.
  */

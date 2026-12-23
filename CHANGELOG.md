@@ -101,6 +101,8 @@ All notable changes to Kromacut are documented in this file.
 - **File names in every alphabet.** Exported profiles and palettes keep names such as Мой профиль or 日本, which used to become underscores.
 - **Community profiles and palettes.** A list that never answers now offers **Try again** after 30 seconds instead of loading forever. Downloading works when Kromacut is opened over plain http, and so do new and imported palettes.
 - An imported palette without any readable color is now reported instead of being skipped silently.
+- **Outdated mark on 3D models.** It now also shows after changing Pixel size, Smooth meshing, Flat Paint, Per-region stacks, Multi-head mode or another setting outside the Auto-paint plan, and while Auto-paint has no plan, as after canceling it. It goes away when you put the setting back.
+- Typing a hiding distance above or below the limit no longer drops a filament's calibration when the limit is its measured value.
 
 ## v4.5.0 - 2026-12-19
 

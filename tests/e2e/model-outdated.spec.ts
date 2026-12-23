@@ -50,6 +50,17 @@ test('@smoke a setting the plan does not depend on marks the model until it is p
     await setPixelSize(page, pixelSize);
     await upToDate();
 
+    // The line width sizes dither dots and specks to omit, and this print has neither.
+    const lineWidth = page.getByTestId('print-effective-line-width');
+    await lineWidth.fill('0.6');
+    await lineWidth.press('Enter');
+    await expect(page.getByTestId('model-outdated-dot')).toHaveCount(0);
+    await upToDate();
+    await setSwitchState(page, 'autopaint-omit-at-risk-pixels', true);
+    await expect(changes(page)).toContainText('Line width', TIMEOUT);
+    await setSwitchState(page, 'autopaint-omit-at-risk-pixels', false);
+    await upToDate();
+
     await setSwitchState(page, 'autopaint-region-stacks', true);
     await expect(changes(page)).toHaveText('Per-region stacks', TIMEOUT);
     await setSwitchState(page, 'autopaint-region-stacks', false);
