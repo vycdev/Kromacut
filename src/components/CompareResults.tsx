@@ -29,6 +29,8 @@ interface CompareResultsProps {
     fromOtherImage: (result: KeptResult) => boolean;
     /** The settings in the panel, which can differ from the current build's. */
     settings: BuildSettings;
+    /** Auto-paint has another plan than the built one, as after a change of profile. */
+    modelOutdated: boolean;
     /** Auto-paint is done, so the settings can be built. */
     canRebuild: boolean;
     onRebuild: () => void;
@@ -93,9 +95,12 @@ const Swatch = ({ color }: { color: string }) => (
     />
 );
 
-/** The lower of two numbers is the better one. */
-const isLower = (value: number | null, other: number | null | undefined) =>
-    value !== null && other !== null && other !== undefined && value < other;
+/** The lower of two numbers is the better one, unless both read the same at `decimals`. */
+const isLower = (value: number | null, other: number | null | undefined, decimals: number) =>
+    value !== null &&
+    other !== null &&
+    other !== undefined &&
+    Number(value.toFixed(decimals)) < Number(other.toFixed(decimals));
 
 const SETTING_LABELS = {
     layerHeight: 'printSettingsCard.layerHeight',
@@ -183,9 +188,10 @@ function DifferentSettings({
     const millimeters = (value: number) => `${formatTrimmed(value, 3, i18n.language)} mm`;
 
     const filamentValue = (own: Filament[], other: Filament[]) => {
-        const changed = own.filter(
-            (filament) => !other.some((entry) => sameFilament(entry, filament))
-        );
+        const missingFrom = (list: Filament[], from: Filament[]) =>
+            from.filter((filament) => !list.some((entry) => sameFilament(entry, filament)));
+        const reordered = !missingFrom(other, own).length && !missingFrom(own, other).length;
+        const changed = reordered ? own : missingFrom(other, own);
         if (!changed.length) return t('compare.sameFilaments');
         return (
             <ul className="space-y-1">
@@ -202,7 +208,7 @@ function DifferentSettings({
                                 {filamentDisplayName(filament)}
                             </span>
                             <span className="text-muted-foreground">
-                                {looksSame
+                                {looksSame && !reordered
                                     ? t('autoPaintTab.calibration')
                                     : `HD ${formatTrimmed(filament.td, 3, i18n.language)}`}
                             </span>
@@ -313,6 +319,7 @@ export default function CompareResults({
     currentKept,
     fromOtherImage,
     settings,
+    modelOutdated,
     canRebuild,
     onRebuild,
     building,
@@ -349,28 +356,26 @@ export default function CompareResults({
                     stats.averageDeltaE === null
                         ? '–'
                         : formatFixed(stats.averageDeltaE, 1, i18n.language),
-                ...tone(isLower(stats.averageDeltaE, other?.averageDeltaE)),
+                ...tone(isLower(stats.averageDeltaE, other?.averageDeltaE, 1)),
             },
             ...(showsUnprinted
                 ? [
                       {
                           label: t('compare.notPrinted'),
                           value: `${formatFixed(stats.unprintedShare * 100, 0, i18n.language)}%`,
-                          ...tone(isLower(stats.unprintedShare, other?.unprintedShare)),
+                          ...tone(isLower(stats.unprintedShare, other?.unprintedShare, 2)),
                       },
                   ]
                 : []),
             {
                 label: t('compare.height'),
                 value: `${formatFixed(stats.heightMm, 2, i18n.language)} mm`,
-                ...tone(
-                    !!other && Number(stats.heightMm.toFixed(2)) < Number(other.heightMm.toFixed(2))
-                ),
+                ...tone(isLower(stats.heightMm, other?.heightMm, 2)),
             },
             {
                 label: t('compare.swaps'),
                 value: stats.swaps ?? t('compare.automaticSwaps'),
-                ...tone(isLower(stats.swaps, other?.swaps)),
+                ...tone(isLower(stats.swaps, other?.swaps, 0)),
             },
             {
                 label: t('autoPaintTab.sectionFilaments'),
@@ -389,9 +394,11 @@ export default function CompareResults({
     };
 
     // Any changed setting counts, also one Auto-paint does not depend on, such as pixel size.
-    const outdated = !!now && needsRebuild(now.settings, settings);
+    const outdated = !!now && (modelOutdated || needsRebuild(now.settings, settings));
     const inUse =
-        currentKept === selected && !differentBuildSettings(settings, selected.settings).length;
+        currentKept === selected &&
+        !modelOutdated &&
+        !differentBuildSettings(settings, selected.settings).length;
     return (
         <div className="mx-auto max-w-5xl space-y-4 p-4 sm:p-6" data-testid="compare-results">
             {kept.length > 1 && (

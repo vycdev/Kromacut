@@ -617,7 +617,7 @@
         "drawing": "Preparing the comparison…",
         "failed": "Couldn’t draw this result.",
         "buildToCompare": "Build the 3D model to compare it.",
-        "restored": "Kept result in use",
+        "restored": "Settings restored",
         "planChanged": "Settings restored, but the plan changed",
         "planChangedHint": "The calibration or Kromacut version changed since you kept it.",
         "undo": "Undo"

@@ -8,6 +8,8 @@ interface PreviewPaneSwitchProps {
     onChange: (view: PreviewPaneView) => void;
     /** The built model predates the latest Auto-paint result. */
     modelOutdated: boolean;
+    /** Auto-paint has a result, or is working on one. */
+    resultsAvailable: boolean;
     /** There are kept results to compare. */
     compareAvailable: boolean;
 }
@@ -19,6 +21,7 @@ export default function PreviewPaneSwitch({
     value,
     onChange,
     modelOutdated,
+    resultsAvailable,
     compareAvailable,
 }: PreviewPaneSwitchProps) {
     const { t } = useTranslation('printing');
@@ -47,19 +50,21 @@ export default function PreviewPaneSwitch({
                         </>
                     )}
                 </TabsTrigger>
-                <TabsTrigger
-                    value="results"
-                    id={PREVIEW_TAB_IDS.results}
-                    data-testid="preview-view-results"
-                    aria-controls={PREVIEW_PANE_IDS.results}
-                    title={t('autoPaintResults.viewResults')}
-                    className="gap-1.5 max-[350px]:px-2"
-                >
-                    <ChartColumn className="h-3.5 w-3.5" aria-hidden />
-                    <span className="@max-[32rem]:sr-only">
-                        {t('autoPaintResults.viewResults')}
-                    </span>
-                </TabsTrigger>
+                {resultsAvailable && (
+                    <TabsTrigger
+                        value="results"
+                        id={PREVIEW_TAB_IDS.results}
+                        data-testid="preview-view-results"
+                        aria-controls={PREVIEW_PANE_IDS.results}
+                        title={t('autoPaintResults.viewResults')}
+                        className="gap-1.5 max-[350px]:px-2"
+                    >
+                        <ChartColumn className="h-3.5 w-3.5" aria-hidden />
+                        <span className="@max-[32rem]:sr-only">
+                            {t('autoPaintResults.viewResults')}
+                        </span>
+                    </TabsTrigger>
+                )}
                 {compareAvailable && (
                     <TabsTrigger
                         value="compare"

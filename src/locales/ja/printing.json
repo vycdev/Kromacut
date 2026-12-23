@@ -660,7 +660,7 @@
         "drawing": "比較を準備しています…",
         "failed": "この結果を描画できませんでした。",
         "buildToCompare": "比較するには3Dモデルを作成してください。",
-        "restored": "保持した結果を使用中",
+        "restored": "設定を戻しました",
         "planChanged": "設定は戻りましたが、計画が変わりました",
         "planChangedHint": "保持したあとに校正またはKromacutのバージョンが変わりました。",
         "undo": "元に戻す"

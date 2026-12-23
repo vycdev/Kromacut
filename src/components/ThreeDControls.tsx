@@ -839,12 +839,14 @@ export default function ThreeDControls({
         if (!isPrintableFeatureSettled) return;
         if (isAwaitingStart) {
             if (restoreStartedAutoPaintRef.current && isAutoPaintCancelled) setRestoring(null);
-            else if (!restoreStartedAutoPaintRef.current && printableFeatureSimulation) {
+            else if (printableFeatureSimulation) {
                 restoreStartedAutoPaintRef.current = true;
                 startAutoPaint();
             }
             return;
         }
+        // It can also start on its own.
+        if (isAutoPaintComputing) restoreStartedAutoPaintRef.current = true;
         if (autoPaintError && (printableFeatureError || isAutoPaintSettled)) {
             setRestoring(null);
             return;
@@ -862,6 +864,7 @@ export default function ThreeDControls({
         printableFeatureSimulation,
         printableFeatureError,
         startAutoPaint,
+        isAutoPaintComputing,
         autoPaintError,
         isAutoPaintSettled,
         paneStatus.canRebuild,

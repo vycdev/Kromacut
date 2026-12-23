@@ -587,8 +587,8 @@ function App(): React.ReactElement | null {
         if (resultsOpenedFor !== null) setResultsOpenedFor(null);
     } else if (autoPaintPaneStatus.available && resultsOpenedFor !== resultsKey) {
         setResultsOpenedFor(resultsKey);
-        // Not on phones, where full-height Results would hide the settings.
-        setPreviewView(phone ? 'model' : 'results');
+        // Not on phones, where full-height Results would hide the settings, nor over Compare.
+        if (previewView !== 'compare') setPreviewView(phone ? 'model' : 'results');
     }
     const [lastBuildSignal, setLastBuildSignal] = useState(threeDBuildSignal);
     if (threeDBuildSignal !== lastBuildSignal) {
@@ -604,7 +604,6 @@ function App(): React.ReactElement | null {
             pickFileButtonRef.current?.focus({ preventScroll: true });
         }
     }, [imageSrc]);
-    const previewSwitchShown = mode === '3d' && autoPaintPaneStatus.available;
     const requestRebuild = useCallback(() => setRebuildRequest((n) => n + 1), []);
     const showResults = useCallback(() => setPreviewView('results'), []);
     const [isThreeDBuilding, setIsThreeDBuilding] = useState(false);
@@ -639,7 +638,8 @@ function App(): React.ReactElement | null {
         builtSettings: builtModelSettings,
         modelHeightMm: modelReady && !threeDBuildBusy ? modelHeightMm : null,
         fillerSummary: builtFillerSummary,
-        comparing: previewSwitchShown && previewView === 'compare',
+        comparing:
+            mode === '3d' && autoPaintPaneStatus.autoPaintActive && previewView === 'compare',
     });
     const unsavedProject = useUnsavedProject(
         {
@@ -648,6 +648,7 @@ function App(): React.ReactElement | null {
             future,
             settings: buildSettings,
             kept: keptResults.kept,
+            keeping: keptResults.keeping,
             startupFilaments: buildSettingsStore.startupFilaments,
         },
         editCount
@@ -655,7 +656,14 @@ function App(): React.ReactElement | null {
     const selectedKept = keptResults.selected;
     // Removing the last kept result closes Compare.
     if (previewView === 'compare' && !selectedKept) setPreviewView('model');
-    const resultsShown = previewSwitchShown && previewView === 'results';
+    const { restoreNote } = keptResults;
+    const resultsAvailable = autoPaintPaneStatus.available;
+    // Kept results, and Undo after using one, stay within reach when Auto-paint has no result.
+    const previewSwitchShown =
+        mode === '3d' &&
+        (resultsAvailable ||
+            (autoPaintPaneStatus.autoPaintActive && (!!selectedKept || !!restoreNote)));
+    const resultsShown = previewSwitchShown && resultsAvailable && previewView === 'results';
     const compareShown = previewSwitchShown && previewView === 'compare' && !!selectedKept;
     /** Something other than the model fills the pane. */
     const reportShown = resultsShown || compareShown;
@@ -694,6 +702,7 @@ function App(): React.ReactElement | null {
     // A rebuild, or a build that fails, must not keep the last build's numbers.
     const handleBuildStarted = useCallback(() => {
         setBuiltFillerSummary(null);
+        setModelReady(false);
         markBuildStarted();
     }, [markBuildStarted]);
     // These models are built from parts that only 3MF keeps apart.
@@ -1505,7 +1514,6 @@ function App(): React.ReactElement | null {
         />
     );
 
-    const { restoreNote } = keptResults;
     const modelOutdated = autoPaintPaneStatus.modelOutdated;
     const modelChips =
         previewSwitchShown && (modelOutdated || restoreNote || keptResults.canKeep) ? (
@@ -1516,21 +1524,20 @@ function App(): React.ReactElement | null {
                         onRebuild={requestRebuild}
                     />
                 )}
-                {restoreNote ? (
+                {restoreNote && (
                     <RestoredResultChip
                         planChanged={restoreNote.planChanged}
                         onUndo={keptResults.undoApply}
                     />
-                ) : (
-                    keptResults.canKeep && (
-                        <KeepResultChip
-                            kept={!!keptResults.currentKept}
-                            keeping={keptResults.keeping}
-                            failed={keptResults.keepFailed}
-                            full={keptResults.full}
-                            onKeep={() => void keptResults.keep()}
-                        />
-                    )
+                )}
+                {keptResults.canKeep && !(restoreNote && keptResults.currentKept) && (
+                    <KeepResultChip
+                        kept={!!keptResults.currentKept}
+                        keeping={keptResults.keeping}
+                        failed={keptResults.keepFailed}
+                        full={keptResults.full}
+                        onKeep={() => void keptResults.keep()}
+                    />
                 )}
             </div>
         ) : undefined;
@@ -2046,11 +2053,17 @@ function App(): React.ReactElement | null {
                                                 data-testid="preview-view-switch"
                                             >
                                                 <PreviewPaneSwitch
-                                                    value={previewView}
+                                                    value={
+                                                        previewView === 'results' &&
+                                                        !resultsAvailable
+                                                            ? 'model'
+                                                            : previewView
+                                                    }
                                                     onChange={setPreviewView}
                                                     modelOutdated={
                                                         autoPaintPaneStatus.modelOutdated
                                                     }
+                                                    resultsAvailable={resultsAvailable}
                                                     compareAvailable={!!selectedKept}
                                                 />
                                                 {previewActions}
@@ -2155,6 +2168,7 @@ function App(): React.ReactElement | null {
                                                         currentKept={keptResults.currentKept}
                                                         fromOtherImage={keptResults.fromOtherImage}
                                                         settings={buildSettings}
+                                                        modelOutdated={modelOutdated}
                                                         canRebuild={autoPaintPaneStatus.canRebuild}
                                                         onRebuild={requestRebuild}
                                                         building={threeDBuildBusy || buildAnalyzing}

@@ -9,6 +9,8 @@ interface ProjectState {
     settings: BuildSettings;
     /** Results set aside to compare, which a project keeps. */
     kept: readonly unknown[];
+    /** One more is being set aside. */
+    keeping: boolean;
     /** Filaments of the last profile, loaded in place of an empty list when 3D first opens. */
     startupFilaments: Filament[] | null;
 }
@@ -34,10 +36,17 @@ const sameItems = (a: readonly unknown[], b: readonly unknown[]) =>
  * rebuilding saved steps.
  */
 export function useUnsavedProject(
-    { imageSrc, past, future, settings, kept, startupFilaments }: ProjectState,
+    { imageSrc, past, future, settings, kept, keeping, startupFilaments }: ProjectState,
     editCount: () => number
 ) {
-    const latest = useRef({ imageSrc, past: past.length, future: future.length, settings, kept });
+    const latest = useRef({
+        imageSrc,
+        past: past.length,
+        future: future.length,
+        settings,
+        kept,
+        keeping,
+    });
     // null: never saved, so any history is unsaved.
     const clean = useRef<Omit<ProjectMarker, 'settings' | 'kept'> | null>(null);
     // The settings a start loads are saved defaults, so they count as saved from the beginning.
@@ -51,7 +60,7 @@ export function useUnsavedProject(
         const marker = clean.current;
         // Without an image there is no project to save, and the settings stay in use.
         if (now.imageSrc && !sameBuildSettings(cleanSettings.current, now.settings)) return true;
-        if (now.imageSrc && !sameItems(cleanKept.current, now.kept)) return true;
+        if (now.imageSrc && (now.keeping || !sameItems(cleanKept.current, now.kept))) return true;
         if (!marker) return now.past > 0 || now.future > 0;
         const sameSteps =
             marker.past === now.past &&
@@ -68,15 +77,22 @@ export function useUnsavedProject(
         }
     }, [startupFilaments]);
     useEffect(() => {
-        latest.current = { imageSrc, past: past.length, future: future.length, settings, kept };
+        latest.current = {
+            imageSrc,
+            past: past.length,
+            future: future.length,
+            settings,
+            kept,
+            keeping,
+        };
         setUnsaved(hasUnsavedChanges());
-    }, [imageSrc, past, future, settings, kept, startupFilaments, hasUnsavedChanges]);
+    }, [imageSrc, past, future, settings, kept, keeping, startupFilaments, hasUnsavedChanges]);
 
     /** The state a save starts from; pass it to `markClean` when the save lands. */
-    const snapshot = useCallback(
-        (): ProjectMarker => ({ ...latest.current, edits: editCount() }),
-        [editCount]
-    );
+    const snapshot = useCallback((): ProjectMarker => {
+        const { imageSrc, past, future, settings, kept } = latest.current;
+        return { imageSrc, past, future, settings, kept, edits: editCount() };
+    }, [editCount]);
     /** The project matches `marker`: what a save started from. */
     const markClean = useCallback(
         (marker: unknown) => {

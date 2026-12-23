@@ -109,7 +109,7 @@ test('@smoke a kept result is compared with the next build, put back and undone'
     await waitForBuildAfter(page, beforeUse, TIMEOUT);
     await expect(page.getByTestId(ENHANCED)).toHaveAttribute('data-state', 'unchecked');
     const restored = page.getByTestId('restored-result');
-    await expect(restored).toContainText('Kept result in use');
+    await expect(restored).toContainText('Settings restored');
     await expect(page.getByTestId('model-outdated-chip')).toHaveCount(0);
     await compareTab(page).click();
     await expect(page.getByTestId('compare-use')).toHaveText('In use', TIMEOUT);
@@ -152,6 +152,18 @@ test('@smoke Compare says when the settings changed after the build', async ({ p
     await page.getByTestId('print-pixel-size').fill('0.2');
     await page.getByTestId('print-pixel-size').press('Enter');
     await expect(outdated).toBeVisible(TIMEOUT);
+
+    // Rebuilt from here, the card has the new model's height and not the last one's.
+    await page.getByTestId('print-layer-height').fill('0.2');
+    await page.getByTestId('print-layer-height').press('Enter');
+    await expect(outdated.getByRole('button')).toBeEnabled(TIMEOUT);
+    const beforeTaller = await buildHistoryCount(page);
+    await outdated.getByRole('button').click();
+    await waitForBuildAfter(page, beforeTaller, TIMEOUT);
+    await expect(outdated).toHaveCount(0, TIMEOUT);
+    const height = (await page.getByTestId('model-size').textContent())!.match(/[\d.]+ mm$/)![0];
+    await expect(page.getByTestId('compare-cards-now')).toContainText(height, TIMEOUT);
+    await expect(page.getByTestId('compare-cards-kept')).not.toContainText(height);
 });
 
 test('@smoke a project saves its kept results, and another image version is marked', async ({
@@ -188,7 +200,7 @@ test('@smoke a project saves its kept results, and another image version is mark
     const before = await buildHistoryCount(page);
     await page.getByTestId('compare-use').click();
     await waitForBuildAfter(page, before, TIMEOUT);
-    await expect(page.getByTestId('restored-result')).toContainText('Kept result in use');
+    await expect(page.getByTestId('restored-result')).toContainText('Settings restored');
 
     // Editing the 2D image keeps the results and says they show another version; Undo ends it.
     await page.getByRole('button', { name: '2D image', exact: true }).click();

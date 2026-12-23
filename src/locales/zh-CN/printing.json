@@ -660,7 +660,7 @@
         "drawing": "正在准备比较…",
         "failed": "无法绘制此结果。",
         "buildToCompare": "构建3D模型后即可比较。",
-        "restored": "正在使用保留的结果",
+        "restored": "设置已恢复",
         "planChanged": "设置已恢复，但方案有变化",
         "planChangedHint": "保留之后，校准或Kromacut版本发生了变化。",
         "undo": "撤销"

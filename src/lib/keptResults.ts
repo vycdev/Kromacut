@@ -12,6 +12,7 @@ import type {
 import type { BuiltPictureSummary } from './builtPicture.ts';
 import { BUILD_SETTING_KEYS } from './buildSettings.ts';
 import { toHex6 } from './colorUtils.ts';
+import type { MultiHeadScheduleEvent } from './multiHeadSchedule.ts';
 import { samePrintProfile } from './printProfile.ts';
 import {
     instructionHeadSchedule,
@@ -44,7 +45,7 @@ export interface KeptResult {
     profileId: string | null;
     /** Checksum of the 2D image it was built from (`pixelChecksum`). */
     imageChecksum: string;
-    /** Fingerprint of the Auto-paint plan, to check a rebuild against. */
+    /** `builtPlanFingerprint` of the build, to check a rebuild against. */
     planFingerprint: string;
     picture: { png: Blob; width: number; height: number };
     stats: KeptResultStats;
@@ -67,24 +68,40 @@ export function keptPictureSize(width: number, height: number): { width: number;
     };
 }
 
-/** Filaments the build loads, in the working list's order. */
-function builtFilaments(state: ThreeDControlsStateShape): Filament[] {
+/** Names the plan a model was built from, also when its routing fell back to the shared stack. */
+export function builtPlanFingerprint(state: ThreeDControlsStateShape): string {
+    const plan = state.autoPaintResult?.finalStack?.fingerprint ?? '';
+    const asked = state.requestedSettings;
+    const multiHead = !!asked?.multiHeadMode && !asked.flatPaint;
+    const fellBack = multiHead
+        ? !state.multiHeadMode
+        : !!asked?.regionStacks && !state.regionStackPlan;
+    return fellBack ? `${plan}:shared` : plan;
+}
+
+/** Filaments that print in the lowest `layerCount` layers, in the working list's order. */
+function builtFilaments(
+    state: ThreeDControlsStateShape,
+    heads: MultiHeadScheduleEvent[] | null,
+    layerCount: number,
+    fillerSummary?: FillerSummary | null
+): Filament[] {
     const used = new Set<string>();
-    const heads = instructionHeadSchedule(printInstructionSettingsFromState(state));
     if (state.regionStackPlan) {
         for (const stack of state.regionStackPlan.stacks) {
             for (const run of stack.runs) used.add(run.filamentId);
         }
     } else if (heads) {
-        for (const { nozzles } of heads) {
+        for (const { startLayer, nozzles } of heads) {
+            if (startLayer > layerCount) continue;
             for (const nozzle of nozzles) if (!nozzle.empty) used.add(nozzle.filamentId);
         }
     } else {
-        for (const layer of state.autoPaintResult?.finalStack?.layers ?? []) {
-            used.add(layer.filamentId);
-        }
+        const layers = state.autoPaintResult?.finalStack?.layers ?? [];
+        for (const layer of layers.slice(0, layerCount)) used.add(layer.filamentId);
     }
-    if (state.builtFiller) used.add(state.builtFiller.filamentId);
+    // A chosen filler can have nothing to fill.
+    if (state.builtFiller && fillerSummary?.share !== 0) used.add(state.builtFiller.filamentId);
     return state.filaments.filter((filament) => used.has(filament.id));
 }
 
@@ -96,22 +113,34 @@ export function keptResultStats(
     fillerSummary?: FillerSummary | null
 ): KeptResultStats {
     const settings = printInstructionSettingsFromState(state, fillerSummary);
+    const heads = instructionHeadSchedule(settings);
+    // Layers of the plan above the built model print nothing, so their swaps never happen.
+    const layerCount =
+        1 + Math.round((heightMm - settings.slicerFirstLayerHeight) / settings.layerHeight);
     let swaps: number | null = null;
     if (!settings.flatPaint && !settings.regionStacks) {
-        const heads = instructionHeadSchedule(settings);
         swaps = heads
-            ? heads.reduce((sum, event) => sum + (event.isPrePrint ? 0 : event.swapCount), 0)
-            : instructionSwapPlan(settings).filter((entry) => entry.type === 'swap').length;
+            ? heads.reduce(
+                  (sum, event) =>
+                      sum +
+                      (event.isPrePrint || event.startLayer > layerCount ? 0 : event.swapCount),
+                  0
+              )
+            : instructionSwapPlan(settings).filter(
+                  (entry) => entry.type === 'swap' && entry.layer <= layerCount
+              ).length;
     }
     return {
         averageDeltaE: picture.averageDeltaE,
         unprintedShare: picture.unprintedShare,
         heightMm,
         swaps,
-        filaments: builtFilaments(state).map(({ color, name }) => ({
-            color,
-            ...(name ? { name } : {}),
-        })),
+        filaments: builtFilaments(state, heads, layerCount, fillerSummary).map(
+            ({ color, name }) => ({
+                color,
+                ...(name ? { name } : {}),
+            })
+        ),
     };
 }
 

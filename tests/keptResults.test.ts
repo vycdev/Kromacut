@@ -10,6 +10,7 @@ import { createBuildSettings } from '../src/lib/buildSettings.ts';
 import { renderBuiltPicture, summarizeBuiltPicture } from '../src/lib/builtPicture.ts';
 import { modelBuildSettingsFromState, planAutoPaintBuild } from '../src/lib/headlessBuild.ts';
 import {
+    builtPlanFingerprint,
     differentBuildSettings,
     isKeptBuild,
     KEPT_PICTURE_MAX_SIDE,
@@ -173,15 +174,25 @@ test('the numbers count hand swaps and list only the filaments a build loads', (
     const summary = { averageDeltaE: 5, unprintedShare: 0 };
     const spare = makeFilament('spare', '#00ff00', 1);
     const shared = planFrom(settingsWith({ filaments: [...filaments, spare] })).state;
-    const stats = keptResultStats(shared, summary, 1.4);
     const layers = shared.autoPaintResult!.finalStack!.layers;
-    const loaded = new Set(layers.map((layer) => layer.filamentId));
-    assert.equal(stats.filaments.length, loaded.size);
-    assert.equal(
-        stats.swaps,
-        layers.filter((layer, i) => i > 0 && layer.filamentId !== layers[i - 1].filamentId).length
-    );
-    assert.equal(stats.heightMm, 1.4);
+    const top = layers.length;
+    // A build of a dark image can stop below the planned top, which then never prints.
+    const firstSwap = layers.findIndex((layer) => layer.filamentId !== layers[0].filamentId);
+    assert.ok(firstSwap > 0);
+    for (const [printed, partial] of [
+        [top, false],
+        [firstSwap, true],
+    ] as const) {
+        const built = layers.slice(0, printed);
+        const stats = keptResultStats(shared, summary, built.at(-1)!.endHeight);
+        const loaded = new Set(built.map((layer) => layer.filamentId));
+        assert.equal(stats.filaments.length, loaded.size);
+        assert.equal(
+            stats.swaps,
+            built.filter((layer, i) => i > 0 && layer.filamentId !== built[i - 1].filamentId).length
+        );
+        assert.equal(stats.swaps === 0, partial);
+    }
 
     // These change filaments inside layers, which only the printer can do.
     for (const changes of [{ flatPaint: true }, { regionStacks: true }]) {
@@ -218,6 +229,17 @@ test('a build is a kept one only with its settings, plan and image', () => {
     assert.ok(!isKeptBuild(kept, { ...kept, planFingerprint: 'other' }));
     assert.ok(!isKeptBuild(kept, { ...kept, imageChecksum: 'cd'.repeat(16) }));
     assert.ok(!isKeptBuild(kept, { ...kept, settings: { ...kept.settings, pixelSize: 0.3 } }));
+});
+
+test('a build that fell back to the shared stack is another plan', () => {
+    const settings = settingsWith({ regionStacks: true });
+    const { state } = planFrom(settings);
+    const routed = { ...state, requestedSettings: settings };
+    assert.ok(routed.regionStackPlan);
+    assert.notEqual(
+        builtPlanFingerprint({ ...routed, regionStackPlan: undefined }),
+        builtPlanFingerprint(routed)
+    );
 });
 
 test('a kept picture is scaled down to its limit and never up', () => {

@@ -3,6 +3,7 @@ import type { FillerSummary, ThreeDControlsStateShape } from '../types';
 import { requestBuiltPicture } from '../lib/builtPictureClient';
 import { knownChecksum, pixelChecksum, rememberChecksum } from '../lib/historySteps';
 import {
+    builtPlanFingerprint,
     isKeptBuild,
     keptPictureSize,
     keptResultStats,
@@ -36,15 +37,12 @@ interface Params {
 /** What putting a result back did, for its Undo note. */
 interface RestoreNote {
     request: RestoreRequest;
-    /** The plan the rebuild should give; null when the image is another one. */
-    expectedPlan: string | null;
+    /** The kept result it puts back. */
+    result: KeptResult;
     /** The settings it replaced. */
     before: RestorePoint | null;
     /** The build on screen when it started; one with other settings ends the note. */
     replaced: ThreeDControlsStateShape | null;
-    built: boolean;
-    /** The rebuild gave another plan, as after new calibration. */
-    planChanged: boolean;
 }
 
 interface Capture {
@@ -105,8 +103,8 @@ async function captureResult(
     signal: AbortSignal
 ): Promise<KeptResult> {
     const { imageSrc, imageCanvas, builtState, builtSettings, modelHeightMm } = params;
-    const { requestedSettings, requestedProfileId, autoPaintResult } = builtState;
-    if (!requestedSettings || !autoPaintResult) throw new Error('Not an Auto-paint build');
+    const { requestedSettings, requestedProfileId } = builtState;
+    if (!requestedSettings) throw new Error('Not an Auto-paint build');
     const { width, height } = imageCanvas;
     const reference = { data: readCanvasPixels(imageCanvas), width, height };
     const printable = builtState.printableFeaturePixels;
@@ -126,7 +124,7 @@ async function captureResult(
         settings: requestedSettings,
         profileId: requestedProfileId ?? null,
         imageChecksum,
-        planFingerprint: autoPaintResult.finalStack?.fingerprint ?? '',
+        planFingerprint: builtPlanFingerprint(builtState),
         picture: await smallPicture(picture.data, width, height),
         stats: keptResultStats(builtState, summary, modelHeightMm, params.fillerSummary),
     };
@@ -168,8 +166,7 @@ export function useKeptResults(params: Params) {
         const { imageSrc, imageCanvas, builtState, modelHeightMm } = now;
         if (!imageSrc || !imageCanvas || !builtState || modelHeightMm === null) return null;
         let active = captureRef.current;
-        if (active?.state !== builtState) {
-            if (active && !active.claimed) active.controller.abort();
+        if (!active) {
             const controller = new AbortController();
             active = {
                 state: builtState,
@@ -185,7 +182,15 @@ export function useKeptResults(params: Params) {
         if (claim) active.claimed = true;
         return active;
     }, []);
-    useEffect(() => () => captureRef.current?.controller.abort(), []);
+    // Each build has its own; letting go of the last one frees its pixels.
+    useEffect(
+        () => () => {
+            const active = captureRef.current;
+            if (active && !active.claimed) active.controller.abort();
+            captureRef.current = null;
+        },
+        [builtState]
+    );
 
     const wantsCurrent = ready && comparing && kept.length > 0;
     useEffect(() => {
@@ -228,7 +233,7 @@ export function useKeptResults(params: Params) {
     const imageChecksum = imageSrc ? knownChecksum(imageSrc) : undefined;
 
     const builtSettings = builtState?.requestedSettings;
-    const planFingerprint = builtState?.autoPaintResult?.finalStack?.fingerprint ?? '';
+    const planFingerprint = builtState ? builtPlanFingerprint(builtState) : '';
     /** The kept result the model on screen is. */
     const currentKept = useMemo(
         () =>
@@ -304,11 +309,9 @@ export function useKeptResults(params: Params) {
         setRestoreRequest(next);
         setRestore({
             request: next,
-            expectedPlan: result.imageChecksum === imageChecksum ? result.planFingerprint : null,
+            result,
             before: null,
             replaced: builtState,
-            built: false,
-            planChanged: false,
         });
     };
     const undoApply = () => {
@@ -321,17 +324,13 @@ export function useKeptResults(params: Params) {
         []
     );
     // The note ends with the next build of other settings.
-    if (restore && builtState) {
-        const landed = builtState.requestedSettings === restore.request.settings;
-        if (landed && !restore.built) {
-            setRestore({
-                ...restore,
-                built: true,
-                planChanged:
-                    restore.expectedPlan !== null && restore.expectedPlan !== planFingerprint,
-            });
-        } else if (!landed && builtState !== restore.replaced) setRestore(null);
-    }
+    const rebuilt = !!restore && !!builtState && builtState !== restore.replaced;
+    if (rebuilt && builtState.requestedSettings !== restore.request.settings) setRestore(null);
+    /** The rebuild gave another plan, as after new calibration. */
+    const planChanged =
+        rebuilt &&
+        restore.result.imageChecksum === imageChecksum &&
+        restore.result.planFingerprint !== planFingerprint;
 
     const currentResult: CurrentResult = !ready
         ? { status: 'none' }
@@ -364,6 +363,6 @@ export function useKeptResults(params: Params) {
         restoreRequest,
         onRestoreStart,
         /** Set after a kept result replaced the settings, until another build. */
-        restoreNote: restore?.before ? { planChanged: restore.planChanged } : null,
+        restoreNote: restore?.before ? { planChanged } : null,
     };
 }

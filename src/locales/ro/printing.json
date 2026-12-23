@@ -702,7 +702,7 @@
     "drawing": "Se pregătește comparația…",
     "failed": "Acest rezultat nu a putut fi desenat.",
     "buildToCompare": "Generează modelul 3D ca să-l compari.",
-    "restored": "Rezultatul păstrat este în uz",
+    "restored": "Setări restaurate",
     "planChanged": "Setări restaurate, dar planul s-a schimbat",
     "planChangedHint": "Calibrarea sau versiunea Kromacut s-a schimbat de când l-ai păstrat.",
     "undo": "Anulează"

@@ -666,7 +666,7 @@
     "drawing": "Vergleich wird vorbereitet…",
     "failed": "Dieses Ergebnis konnte nicht dargestellt werden.",
     "buildToCompare": "Erstelle das 3D-Modell, um es zu vergleichen.",
-    "restored": "Behaltenes Ergebnis in Verwendung",
+    "restored": "Einstellungen wiederhergestellt",
     "planChanged": "Einstellungen wiederhergestellt, aber der Plan ist anders",
     "planChangedHint": "Kalibrierung oder Kromacut-Version haben sich seit dem Behalten geändert.",
     "undo": "Rückgängig"

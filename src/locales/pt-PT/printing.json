@@ -702,7 +702,7 @@
     "drawing": "A preparar a comparação…",
     "failed": "Não foi possível desenhar este resultado.",
     "buildToCompare": "Gere o modelo 3D para o comparar.",
-    "restored": "Resultado mantido em uso",
+    "restored": "Definições repostas",
     "planChanged": "Definições repostas, mas o plano mudou",
     "planChangedHint": "A calibração ou a versão do Kromacut mudou desde que o manteve.",
     "undo": "Anular"
