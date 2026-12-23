@@ -10,7 +10,7 @@ import base, { repoRoot } from './playwright.config';
 // any running Kromacut first, because it takes over launches.
 export default defineConfig({
     ...base,
-    testMatch: ['image-import-webview2.spec.ts', 'wasm-webview2.spec.ts'],
+    testMatch: /-webview2\.spec\.ts$/,
     globalSetup: path.join(repoRoot, 'tests/e2e/helpers/webview2App.ts'),
     webServer: undefined,
     projects: [{ name: 'webview2' }],

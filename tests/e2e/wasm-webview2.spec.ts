@@ -89,21 +89,33 @@ async function photoCrop(page: Page, { width, height }: typeof SMALL) {
     return { name: 'photo-crop.png', mimeType: 'image/png', buffer: Buffer.from(base64, 'base64') };
 }
 
-/** Answers the desktop app's native dialogs: Save as is canceled, and messages are closed. */
+/**
+ * Answers the desktop app's native dialogs: Save as is canceled, and messages are closed. Tauri
+ * sends commands with `fetch`, or as JSON messages when the app's CSP refuses that.
+ */
 async function dismissNativeDialogs(page: Page) {
     return page.addInitScript(() => {
         const host = window as unknown as {
             chrome: { webview: { postMessage(message: unknown): void } };
             __TAURI_INTERNALS__: { runCallback(id: number, result: unknown): void };
         };
+        const answer = (command: string) => (command === 'plugin:dialog|save' ? null : 'Ok');
         const { webview } = host.chrome;
         const send = webview.postMessage.bind(webview);
         webview.postMessage = (message) => {
             if (typeof message === 'string' && message.startsWith('{"cmd":"plugin:dialog|')) {
                 const { cmd, callback } = JSON.parse(message);
-                const answer = cmd === 'plugin:dialog|save' ? null : 'Ok';
-                host.__TAURI_INTERNALS__.runCallback(callback, answer);
+                host.__TAURI_INTERNALS__.runCallback(callback, answer(cmd));
             } else send(message);
+        };
+        const request = window.fetch.bind(window);
+        window.fetch = async (input, init) => {
+            const url = decodeURIComponent(input instanceof Request ? input.url : String(input));
+            const command = url.startsWith('http://ipc.localhost/') ? url.slice(21) : '';
+            if (!command.startsWith('plugin:dialog|')) return request(input, init);
+            return new Response(JSON.stringify(answer(command)), {
+                headers: { 'Content-Type': 'application/json', 'Tauri-Response': 'ok' },
+            });
         };
     });
 }
