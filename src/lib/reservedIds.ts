@@ -14,3 +14,4 @@ export const isTemplateProfileId = (id: string) => id.startsWith(TEMPLATE_PROFIL
  * Builds from before the library show it as an ordinary profile with every filament.
  */
 export const FILAMENT_LIBRARY_ID = 'library:filaments';
+export const FILAMENT_LIBRARY_NAME = 'Filament library';

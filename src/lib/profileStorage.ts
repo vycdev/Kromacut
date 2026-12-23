@@ -20,7 +20,7 @@ import {
     transactionDone,
 } from './kromacutDb.ts';
 import { deduplicateName } from './nameUtils.ts';
-import { FILAMENT_LIBRARY_ID } from './reservedIds.ts';
+import { FILAMENT_LIBRARY_ID, FILAMENT_LIBRARY_NAME } from './reservedIds.ts';
 import { STORAGE_KEYS } from './storageKeys.ts';
 
 export const PROFILES_STORAGE_KEY = STORAGE_KEYS.autoPaintProfiles;
@@ -440,13 +440,16 @@ function fallBackToLocalStorage(raw: string): void {
         // unless IndexedDB has changed since (another tab saved): then both are kept.
         const base = mode.kind === 'indexedDB' ? (mode.confirmed ?? '') : '';
         const marker: LocalMarker = { source: 'fallback', base: profileListChecksum(base) };
-        // Damaged text startup left in localStorage is kept as an entry of the list replacing it.
+        // Keep what localStorage holds already: another tab's fallback list, or a list or damaged
+        // text startup left there. Only a fallback from the same list shows what was deleted.
         const left = storage.getItem(PROFILES_STORAGE_KEY);
-        const damaged = left !== null && !parseList(left);
-        const list = damaged ? JSON.stringify([...parseStoredRecords(raw), left]) : raw;
+        const other = readMarker(storage.getItem(PROFILES_SOURCE_KEY), left);
+        const sameBase = other?.source === 'fallback' && other.base === marker.base;
+        const list = keepProfilesAddedElsewhere(raw, left, sameBase ? base : null);
         writeLocalList(storage, list, marker);
         mode = { kind: 'localStorage', marker };
         unsavedLocalChanges = false;
+        if (list !== raw) for (const listener of changeListeners) listener();
     } catch (error) {
         // Keep the in-memory list and try IndexedDB again on the next save.
         console.warn('Saving profiles to localStorage failed', error);
@@ -490,30 +493,20 @@ function updatedAt(profile: RawProfile): number {
         : -Infinity;
 }
 
-type ReadableRecord = Record<string, unknown> & { id: string; name: string; filaments: unknown[] };
-
-/** Whether a stored record has what every profile and the library need to load. */
-export function isReadableRecord(value: unknown): value is ReadableRecord {
-    const record = value as Partial<ReadableRecord> | null | undefined;
-    return (
-        typeof record?.id === 'string' &&
-        typeof record.name === 'string' &&
-        Array.isArray(record.filaments)
-    );
-}
-
 /**
  * The stored records. Text that is not a list becomes one entry nothing can read, which every
  * save then carries along instead of erasing it. So does a library record this build cannot read:
- * as text it stays beside the library this build saves, instead of being taken for it.
+ * as text it stays beside the library this build saves, instead of being taken for it. One that
+ * has filaments can be read; its name is always the same, so a lost one is filled in.
  */
 export function parseStoredRecords(raw: string | null): RawProfile[] {
     const records: unknown[] = raw ? (parseList(raw) ?? [raw]) : [];
-    return records.map((record) =>
-        (record as RawProfile)?.id === FILAMENT_LIBRARY_ID && !isReadableRecord(record)
-            ? JSON.stringify(record)
-            : record
-    ) as RawProfile[];
+    return (records as (RawProfile & { filaments?: unknown })[]).map((record) => {
+        if (record?.id !== FILAMENT_LIBRARY_ID) return record;
+        return Array.isArray(record.filaments)
+            ? { ...record, name: FILAMENT_LIBRARY_NAME }
+            : (JSON.stringify(record) as RawProfile);
+    });
 }
 
 /** What tells records apart: the id, or the content of an entry that has none. */

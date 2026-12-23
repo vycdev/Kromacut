@@ -12,9 +12,8 @@ import { normalizeHexColor, toHex6 } from './colorUtils.ts';
 import { normalizeLibrary, type LibraryFilament } from './filamentLibrary.ts';
 import { mergeImport, parseCollectionFile, type ImportSummary } from './collectionImport.ts';
 import { underscoredFileStem } from './fileName.ts';
-import { FILAMENT_LIBRARY_ID, isTemplateProfileId } from './reservedIds.ts';
+import { FILAMENT_LIBRARY_ID, FILAMENT_LIBRARY_NAME, isTemplateProfileId } from './reservedIds.ts';
 import {
-    isReadableRecord,
     parseStoredRecords,
     readStoredProfiles,
     setStoredProfileNormalizer,
@@ -227,6 +226,18 @@ export function storedProfileRecord(profile: AutoPaintProfile): unknown {
     return newerProfileRecords.get(profile) ?? profile;
 }
 
+type ReadableRecord = Record<string, unknown> & { id: string; name: string; filaments: unknown[] };
+
+/** Whether a stored record has what every profile needs to load. */
+function isReadableRecord(value: unknown): value is ReadableRecord {
+    return (
+        isRecord(value) &&
+        typeof value.id === 'string' &&
+        typeof value.name === 'string' &&
+        Array.isArray(value.filaments)
+    );
+}
+
 function sanitizeProfile(value: unknown): AutoPaintProfile | null {
     if (!isReadableRecord(value)) return null;
     const hadDuplicateFilamentIds = hasDuplicateFilamentIds(value.filaments);
@@ -347,7 +358,7 @@ function storedProfileListText(
     if (library.updatedAt > 0) {
         records.push({
             id: FILAMENT_LIBRARY_ID,
-            name: 'Filament library',
+            name: FILAMENT_LIBRARY_NAME,
             version: CURRENT_PROFILE_VERSION,
             filaments: library.filaments,
             createdAt: 0,

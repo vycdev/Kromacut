@@ -358,6 +358,18 @@ test('a library this version cannot read never costs the one another tab or sess
             readable
         );
     }
+    // One that only lost its name still has its filaments.
+    const { name, ...nameless } = readable;
+    const blue = { id: 'blue', color: '#0000ff', td: 0.3 };
+    const joined = JSON.parse(
+        mergeStoredProfileLists(
+            JSON.stringify([nameless]),
+            JSON.stringify([{ ...readable, filaments: [blue], updatedAt: 10 }])
+        )!
+    );
+    assert.deepEqual(joined, [
+        { ...readable, name, filaments: [blue, ...readable.filaments], updatedAt: 10 },
+    ]);
     // Another tab's change to a record neither can read is not put back.
     const odd = (title: string) => ({ id: 'odd', title });
     assert.deepEqual(
@@ -394,6 +406,33 @@ test('damaged text never costs the profiles or text beside it', async () => {
             '[{"id":"legacy"',
         ]);
     });
+});
+
+test("a tab falling back to localStorage keeps what another tab's fallback saved", async () => {
+    const base = profileList({ id: 'a' }, { id: 'b' });
+    const theirs = profileList({ id: 'b' }, { id: 'theirs' });
+    for (const [otherBase, expected] of [
+        // The other tab deleted a from the same list, so a stays deleted.
+        [base, ['b', 'mine', 'theirs']],
+        // From a different list, a may be one it never had.
+        [profileList({ id: 'b' }), ['a', 'b', 'mine', 'theirs']],
+    ] as const) {
+        const storage = createMemoryStorage();
+        const store = createRecordStore(base);
+        await withStorage(storage, async () => {
+            await initWith(store, storage);
+            storage.setItem(PROFILES_STORAGE_KEY, theirs);
+            storage.setItem(
+                PROFILES_SOURCE_KEY,
+                `fallback:${profileListChecksum(theirs)}:${profileListChecksum(otherBase)}`
+            );
+            store.failWrites = true;
+            writeStoredProfiles(profileList({ id: 'a' }, { id: 'b' }, { id: 'mine' }));
+            await flushStoredProfiles();
+            assert.deepEqual(parsedIds(storage.getItem(PROFILES_STORAGE_KEY)!), expected);
+            assert.deepEqual(loadedIds(), expected);
+        });
+    }
 });
 
 test('a failed background write falls back to localStorage', async () => {
