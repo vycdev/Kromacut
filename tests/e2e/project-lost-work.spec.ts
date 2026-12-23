@@ -343,6 +343,13 @@ test('@smoke Undo after Remove image keeps its recovery copy with another tab op
     await page.goto('/app');
     await loadImage(page, 24, 16);
     await recoveryCopy(page, 0);
+    // Browsers slow the timers of a tab in the background.
+    await page.evaluate(() => {
+        const start = window.setTimeout.bind(window) as (run: () => void, ms: number) => number;
+        Object.assign(window, {
+            setTimeout: (run: () => void, ms = 0) => start(run, Math.max(ms, 1500)),
+        });
+    });
     const other = await context.newPage();
     await other.goto('/app');
     await loadImage(other, 12, 10);
@@ -354,7 +361,7 @@ test('@smoke Undo after Remove image keeps its recovery copy with another tab op
         .getByRole('button', { name: 'Undo Remove image', exact: true })
         .click();
     // Both tabs have stored what they will by then.
-    await other.waitForTimeout(1500);
+    await other.waitForTimeout(2500);
     await other.reload();
     await expect(canvasSize(other, '6 × 5 px')).toBeVisible();
 });
