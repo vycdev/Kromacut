@@ -27,13 +27,9 @@ import { afterNextPaint, nextAnimationFrame, yieldToEventLoop } from '../lib/yie
 
 /** Lets strokes still being saved land as their own steps, and waits for the image they made. */
 export async function settleTouchUpsBeforeCapture(preview: CanvasPreviewHandle) {
-    for (let saves; saves !== preview.settleTouchUps?.(); ) {
-        saves = preview.settleTouchUps?.();
-        await saves;
-        // Let React render the image those saves committed before taking the guard. A stroke
-        // finished meanwhile starts another round.
-        await afterNextPaint();
-    }
+    await preview.settleTouchUps?.();
+    // Let React render the image those saves committed before taking the guard.
+    await afterNextPaint();
 }
 
 interface Params {
@@ -161,11 +157,16 @@ export function useImageEditingActions({
      */
     const beginSettled = async (begin: () => (() => boolean) | null) => {
         if (operation.current.busy) return null;
-        if (!canvasPreviewRef.current?.hasPendingTouchUps?.()) return begin();
+        const preview = canvasPreviewRef.current;
+        if (!preview?.hasPendingTouchUps?.()) return begin();
         // An import already loading must not replace the image this edit waits for.
         cancelPendingImport();
         const waiting = whileEditsPaused(async () => {
-            await settlePendingTouchUps();
+            // A stroke finished during a round starts another.
+            for (let saves; saves !== preview.settleTouchUps?.(); ) {
+                saves = preview.settleTouchUps?.();
+                await settleTouchUpsBeforeCapture(preview);
+            }
             while (latestCanvasLoading.current) await afterNextPaint();
             return begin();
         });
