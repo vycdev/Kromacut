@@ -120,6 +120,6 @@ Use **Undo**. Redo is available if you undo too far. Undo does not go back past 
 
 ## The app crashed or reloaded
 
-If Kromacut shows **Something went wrong**, click **Reload**. If a build or export says **Not enough memory**, close other tabs, or resize the image or reduce its colors, then try again. Open Kromacut again in the same browser or desktop app. The last working image comes back with up to 30 Undo and 30 Redo steps. Adjustments that were not applied, crop selections, text drafts and 3D builds do not come back, so build the model again. Nothing is restored after **Remove image**, in a private window that discards site data, or after clearing app or browser data. See [Undo, download, and clear](loading-images#undo-download-and-clear).
+If Kromacut shows **Something went wrong**, click **Reload**. If a build or export says **Not enough memory**, close other tabs, or resize the image or reduce its colors, then try again. Open Kromacut again in the same browser or desktop app. The last working image comes back with up to 30 Undo and 30 Redo steps, its project's name and its adjustments; an opened project also keeps its settings. Crop selections, text drafts, results kept to compare and 3D builds do not come back, so build the model again. Nothing is restored after **Remove image**, in a private window that discards site data, or after clearing app or browser data. See [Undo, download, and clear](loading-images#undo-download-and-clear).
 
 Next: [FAQ](faq).
