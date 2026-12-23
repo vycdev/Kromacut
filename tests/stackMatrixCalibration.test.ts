@@ -1612,7 +1612,9 @@ test('a board with a very long filament name survives saving and reloading', () 
 
 test('downloading a board again keeps measurements saved while it was exporting', () => {
     const planned = planMatrix();
-    const older = completeMatrix(planned, undefined, { completedAt: '2026-08-07T10:30:00.000Z' });
+    const older = completeMatrix(planned, undefined, {
+        completedAt: '2026-08-07T12:30:00.000+02:00',
+    });
     const completed = completeMatrix(planned, undefined, {
         completedAt: '2026-08-07T11:30:00.000Z',
     });

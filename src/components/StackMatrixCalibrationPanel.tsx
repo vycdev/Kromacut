@@ -51,6 +51,7 @@ import {
 } from '@/lib/stackMatrixPanelState';
 import {
     fingerprintAppearanceFilaments,
+    hasNewerStackMatrixPhoto,
     MAX_STACK_MATRIX_RECIPE_LAYERS,
     type StackMatrixCalibrationV1,
 } from '@/lib/appearanceProfile';
@@ -479,8 +480,9 @@ export default function StackMatrixCalibrationPanel({
     }, [activeRecordId, profileId, resetPhotoSession]);
 
     const activeRecord = useMemo(() => {
-        if (localRecord?.id === activeRecordId) return localRecord;
-        return records.find((record) => record.id === activeRecordId) ?? null;
+        const saved = records.find((record) => record.id === activeRecordId);
+        if (localRecord?.id !== activeRecordId) return saved ?? null;
+        return saved && hasNewerStackMatrixPhoto(saved, localRecord) ? saved : localRecord;
     }, [activeRecordId, localRecord, records]);
     const alignmentAutoAccepted = !alignmentAdjusted && cornerEstimate?.needsReview === false;
     const alignmentReady = alignmentAutoAccepted || alignmentConfirmed;
