@@ -153,8 +153,26 @@ export function repairBinaryCornerContacts(
             if (y > 0) pending[y - 1] = 1;
         }
     }
+    if (!changed || !repaired) return repaired ?? activePixels;
 
-    return repaired ?? activePixels;
+    // A repair that climbs a zigzag moves one row per pass. Filling never changes the rows below,
+    // so one sweep from the bottom up settles what is left; the passes above stay so every other
+    // mask keeps its shape.
+    for (let y = height - 2; y >= 0; y--) {
+        if (!pending[y]) continue;
+        const start = y * width + 1;
+        const end = start + width - 1;
+        let index = findCornerContact(repaired, width, start, end);
+        if (index !== -1 && y > 0) pending[y - 1] = 1;
+        while (index !== -1) {
+            const fill = repaired[index] ? index - 1 : index;
+            repaired[fill] = 1;
+            // The filled pixel can touch the one before it, too.
+            index = findCornerContact(repaired, width, Math.max(start, fill), end);
+        }
+    }
+
+    return repaired;
 }
 
 function countActivePixels(activePixels: PixelMask) {

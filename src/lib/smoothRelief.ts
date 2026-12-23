@@ -1,6 +1,7 @@
 import type { SmoothMeshingStrength } from '../types/index.ts';
 import type { MeshData, MeshYieldOptions } from './meshing.ts';
 import { createFlatPaintSolidMesher } from './flatPaintMeshing.ts';
+import { raiseCornerContacts } from './heightfieldMesh.ts';
 import { yieldToEventLoop } from './yield.ts';
 
 /**
@@ -41,7 +42,7 @@ export function reliefLevelCounts(
  * returns whether anything changed.
  */
 export function repairReliefCornerContacts(counts: Uint16Array, width: number, height: number) {
-    const work = repairRows(counts, width, height);
+    const work = raiseCornerContacts(counts, width, height);
     let step = work.next();
     while (!step.done) step = work.next();
     return step.value;
@@ -57,7 +58,7 @@ async function repairReliefCornerContactsAsync(
     const interval = options.yieldIntervalMs ?? 8;
     const onYield = options.onYield ?? yieldToEventLoop;
     let lastYield = performance.now();
-    const work = repairRows(counts, width, height);
+    const work = raiseCornerContacts(counts, width, height);
     let step = work.next();
     while (!step.done) {
         if (performance.now() - lastYield >= interval) {
@@ -67,63 +68,6 @@ async function repairReliefCornerContactsAsync(
         step = work.next();
     }
     return step.value;
-}
-
-/** The repair, one row of corners per step. */
-function* repairRows(counts: Uint16Array, width: number, height: number): Generator<void, boolean> {
-    let repaired = false;
-    // One pass over every corner, rechecking only the corners around each raised pixel, so a
-    // bridge that spreads across the image costs its own length, not a pass per step.
-    // Corners are named by their south-east pixel. Each raise lifts a pixel to a count already
-    // present, so this ends.
-    let queued: Uint8Array | undefined;
-    const queue: number[] = [];
-    const enqueue = (x: number, y: number) => {
-        if (x < 1 || y < 1 || x >= width || y >= height) return;
-        const corner = y * width + x;
-        queued ??= new Uint8Array(width * height);
-        if (queued[corner]) return;
-        queued[corner] = 1;
-        queue.push(corner);
-    };
-    const raise = (pixel: number, count: number) => {
-        counts[pixel] = count;
-        repaired = true;
-        const x = pixel % width;
-        const y = (pixel - x) / width;
-        enqueue(x, y);
-        enqueue(x + 1, y);
-        enqueue(x, y + 1);
-        enqueue(x + 1, y + 1);
-    };
-    const check = (se: number) => {
-        const sw = se - 1;
-        const nw = sw - width;
-        const ne = nw + 1;
-        let diagonal = Math.min(counts[nw], counts[se]);
-        if (diagonal > Math.max(counts[ne], counts[sw])) {
-            raise(counts[ne] >= counts[sw] ? ne : sw, diagonal);
-        }
-        diagonal = Math.min(counts[ne], counts[sw]);
-        if (diagonal > Math.max(counts[nw], counts[se])) {
-            raise(counts[nw] >= counts[se] ? nw : se, diagonal);
-        }
-    };
-    // Settle what each row's raises disturbed before moving on, so only corners near the
-    // current row wait in the queue, even where every corner of a dither needs a bridge.
-    const settle = () => {
-        while (queue.length > 0) {
-            const corner = queue.pop()!;
-            queued![corner] = 0;
-            check(corner);
-        }
-    };
-    for (let y = 1; y < height; y++) {
-        for (let x = 1; x < width; x++) check(y * width + x);
-        settle();
-        yield;
-    }
-    return repaired;
 }
 
 /**
