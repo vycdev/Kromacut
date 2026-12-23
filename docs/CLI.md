@@ -127,7 +127,8 @@ Plans filament stacks for an image or project, as the 3D panel's Apply does.
     - `--transition-opacity` sets the target opacity for each color transition.
 - **Detail:** one of the four choices in the panel. A flag replaces the project's choice:
     - `--keep-shading`, the default, keeps image colors that touch apart, and turns on enhanced color
-      matching. `--no-keep-shading` gives every color its closest match instead.
+      matching. `--no-keep-shading` turns it off. With none of the three on, every color gets
+      its closest match.
     - `--height-dithering`.
     - `--preserve-separation`, with `--separation-max-de` and `--allow-separation-merge`.
 - **Printable detail:** `--line-width`, `--omit-at-risk-pixels` and `--weighting`.

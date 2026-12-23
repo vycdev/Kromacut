@@ -64,7 +64,7 @@ Consulta [Perfiles y paletas de la comunidad](community-profiles) para saber qu�
 
 ## Correspondencia estándar
 
-Con **Correspondencia de color mejorada desactivada**, Kromacut ordena los filamentos de oscuro a claro por luminancia y calcula transiciones. No sigue el orden de adición. El mapeo imagen-altura también usa luminancia: normaliza el brillo entre los píxeles no transparentes más oscuro y más claro, coloca ese intervalo entre la superficie de fundación y el tope y lo ajusta a capas imprimibles. Con una **Capa base**, los píxeles más oscuros van a la superficie prevista más oscura y no a la base al descubierto, que puede ser más clara. Dos matices distintos de igual brillo pueden recibir la misma altura, independientemente de su matiz. Repeticiones, **Detalle** y optimizador están inactivos.
+Con **Correspondencia de color mejorada desactivada**, Kromacut ordena los filamentos de oscuro a claro por luminancia y calcula transiciones. No sigue el orden de adición. El mapeo imagen-altura también usa luminancia: normaliza el brillo entre los píxeles no transparentes más oscuro y más claro, coloca ese intervalo entre la superficie de fundación y el tope y lo ajusta a capas imprimibles. Con una **Capa base**, los píxeles más oscuros van a la superficie prevista más oscura y no a la base al descubierto, que puede ser más clara. Dos matices distintos de igual brillo pueden recibir la misma altura, independientemente de su matiz. Repeticiones y optimizador están inactivos.
 
 Usa esta base sencilla para relieves guiados por brillo. La correspondencia mejorada considera el color al elegir secuencia de materiales y asignaciones imprimibles, por lo que es adecuada cuando importan las diferencias de matiz.
 

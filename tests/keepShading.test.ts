@@ -161,6 +161,20 @@ test('two filaments keep a printable order when the darker one cannot go below',
     const pixels = image(2, 1, (x) => (x === 0 ? [224, 224, 224] : [85, 85, 85]));
     const { layers } = plan(pixels, [slowBlack, clearWhite], { maxHeight: 0.6 });
     assert.equal(layers[0].filamentId, 'white');
+
+    // Here the dark one alone would print, as one flat color.
+    const halfBlack = { ...BLACK, td: 0.35 };
+    const { finalStack } = plan(pixels, [halfBlack, clearWhite], { maxHeight: 0.6 });
+    assert.equal(new Set(finalStack.targetMappings.map((m) => m.predictedColor.hex)).size, 2);
+});
+
+test('a filament no color uses adds no height or swap', () => {
+    const logo = image(24, 24, (x) => (x < 8 ? null : x < 16 ? [193, 46, 31] : [120, 25, 18]));
+    const result = plan(logo, [RED, WHITE]);
+    assert.deepEqual(result.filamentOrder, ['red']);
+    assert.equal(result.finalStack.swapSequence.length, 1);
+    assert.equal(result.totalHeight, result.finalStack.totalHeight);
+    assert.equal(result.layers.at(-1)!.endHeight, result.totalHeight);
 });
 
 test('two filaments over a Base layer add no band the image does not need', () => {

@@ -285,8 +285,7 @@ export function createShadingMatcher(
 
 /**
  * Improve a filament order for color and shading together. From each starting order, move, remove
- * or insert one filament at a time while that helps; the best stack found wins. Its score is
- * `Infinity` when no order tried can print.
+ * or insert one filament at a time while that helps; the best stack found wins.
  */
 export function refineOrderForShading<T extends { id: string }>(
     starts: readonly (readonly T[])[],

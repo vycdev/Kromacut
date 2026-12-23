@@ -64,7 +64,7 @@ See [Community profiles and palettes](community-profiles) for what the details m
 
 ## Standard matching
 
-With **Enhanced color matching off**, Kromacut sorts filaments dark to light by luminance and calculates their transitions. It does not follow the row-addition order. The image-to-height mapping also uses luminance: it normalizes brightness between the darkest and lightest nontransparent image pixels, places that range between the foundation surface and the stack's top, then snaps to printable layers. With a **Base layer**, the darkest pixels go to the darkest predicted surface rather than to the bare base, which can be lighter. Two different hues with equal brightness can therefore receive the same height, regardless of their hue. Repeats, **Detail**, and optimizer controls are inactive.
+With **Enhanced color matching off**, Kromacut sorts filaments dark to light by luminance and calculates their transitions. It does not follow the row-addition order. The image-to-height mapping also uses luminance: it normalizes brightness between the darkest and lightest nontransparent image pixels, places that range between the foundation surface and the stack's top, then snaps to printable layers. With a **Base layer**, the darkest pixels go to the darkest predicted surface rather than to the bare base, which can be lighter. Two different hues with equal brightness can therefore receive the same height, regardless of their hue. Repeats and optimizer controls are inactive.
 
 Use this simpler baseline for brightness-led relief. Enhanced matching considers image color when choosing both the material sequence and printable color assignments, so it is the appropriate mode when hue distinctions matter.
 
