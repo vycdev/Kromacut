@@ -159,6 +159,45 @@ test('@smoke a kept result is compared with the next build, put back and undone'
     expect(errors).toEqual([]);
 });
 
+test('@smoke canceling the build of a kept result still leads back, and so does Undo for Remove image', async ({
+    page,
+}) => {
+    await openWithBuild(page);
+    await keepResult(page);
+    await rebuildEnhanced(page, false);
+    const size = await page.getByTestId('model-size').textContent();
+
+    // The next build never answers, so it can be canceled at leisure.
+    await page.evaluate(() => {
+        const send = Worker.prototype.postMessage;
+        Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
+            Worker.prototype.postMessage = send;
+            const message = args[0] as { type?: string; settings?: unknown } | null;
+            if (message?.type === 'build') return;
+            (send as (...args: unknown[]) => void).apply(this, args);
+            Worker.prototype.postMessage = held;
+        } as typeof send;
+        const held = Worker.prototype.postMessage;
+    });
+    await compareTab(page).click();
+    await page.getByTestId('compare-use').click();
+    await page.getByTestId('progress-cancel').click(TIMEOUT);
+    await expect(page.getByTestId('model-size')).toHaveText(size!);
+    await expect(page.getByTestId(ENHANCED)).toHaveAttribute('data-state', 'checked');
+    const builds = await buildHistoryCount(page);
+    await page.getByTestId('undo-restored-result').click();
+    await waitForBuildAfter(page, builds, TIMEOUT);
+    await expect(page.getByTestId(ENHANCED)).toHaveAttribute('data-state', 'unchecked');
+
+    // The kept result goes and comes back with its image.
+    await page.getByRole('button', { name: '2D image', exact: true }).click();
+    await page.getByRole('button', { name: 'Remove image', exact: true }).click();
+    await page.getByRole('button', { name: 'Undo Remove image', exact: true }).click();
+    await expect(canvasSize(page)).toBeVisible();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
+    await expect(compareTab(page)).toBeVisible(TIMEOUT);
+});
+
 test('@smoke Compare says when the settings changed after the build', async ({ page }) => {
     await openWithBuild(page);
     await keepResult(page);
