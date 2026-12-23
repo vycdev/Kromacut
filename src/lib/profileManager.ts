@@ -14,6 +14,7 @@ import { mergeImport, parseCollectionFile, type ImportSummary } from './collecti
 import { underscoredFileStem } from './fileName.ts';
 import { FILAMENT_LIBRARY_ID, isTemplateProfileId } from './reservedIds.ts';
 import {
+    isReadableRecord,
     parseStoredRecords,
     readStoredProfiles,
     setStoredProfileNormalizer,
@@ -226,17 +227,6 @@ export function storedProfileRecord(profile: AutoPaintProfile): unknown {
     return newerProfileRecords.get(profile) ?? profile;
 }
 
-type ReadableRecord = Record<string, unknown> & { id: string; name: string; filaments: unknown[] };
-
-function isReadableRecord(value: unknown): value is ReadableRecord {
-    return (
-        isRecord(value) &&
-        typeof value.id === 'string' &&
-        typeof value.name === 'string' &&
-        Array.isArray(value.filaments)
-    );
-}
-
 function sanitizeProfile(value: unknown): AutoPaintProfile | null {
     if (!isReadableRecord(value)) return null;
     const hadDuplicateFilamentIds = hasDuplicateFilamentIds(value.filaments);
@@ -273,18 +263,11 @@ setStoredProfileNormalizer(sanitizeProfile);
 
 const isLibraryRecord = (record: unknown) => isRecord(record) && record.id === FILAMENT_LIBRARY_ID;
 
-/** The stored records. A library this build cannot read becomes text, beside the one it saves. */
-function storedRecords(): unknown[] {
-    return parseStoredRecords(readStoredProfiles()).map((record) =>
-        isLibraryRecord(record) && !isReadableRecord(record) ? JSON.stringify(record) : record
-    );
-}
-
 export function loadProfiles(): AutoPaintProfile[] {
     try {
         const raw = readStoredProfiles();
         if (raw === cachedProfilesRaw && cachedProfiles) return cachedProfiles;
-        const stored = storedRecords();
+        const stored: unknown[] = parseStoredRecords(raw);
         const libraryRecord = sanitizeProfile(stored.find(isLibraryRecord));
         const library = {
             filaments: normalizeLibrary(libraryRecord?.filaments ?? []),
@@ -445,7 +428,7 @@ export function saveProfilesToStorage(
 export function saveFilamentLibrary(filaments: LibraryFilament[]): boolean {
     try {
         const profiles = loadProfiles();
-        const stored = storedRecords();
+        const stored = parseStoredRecords(readStoredProfiles());
         const library = { filaments, updatedAt: Date.now() };
         const raw = storedProfileListText(
             stored.filter((record) => !isLibraryRecord(record)),

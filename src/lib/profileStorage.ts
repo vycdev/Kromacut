@@ -275,9 +275,7 @@ export function keepProfilesAddedElsewhere(
     base: string | null
 ): string {
     if (current === base || current === null) return ours;
-    const [mine, stored, before] = [ours, current, base].map(
-        (raw) => parseStoredRecords(raw) as RawProfile[]
-    );
+    const [mine, stored, before] = [ours, current, base].map(parseStoredRecords);
     const merged = mergeListEdits(mine, stored, before);
     return merged ? JSON.stringify(merged) : ours;
 }
@@ -291,7 +289,7 @@ function mergeListEdits(
 ): RawProfile[] | null {
     // Stored lists can be in an older form than the loaded ones this tab saves,
     // so profiles are compared in the form loading gives them.
-    const key = (profile: RawProfile) => JSON.stringify(normalize(profile));
+    const key = (profile: RawProfile) => JSON.stringify(normalize(profile) ?? profile);
     // Identical text needs no sanitizing, which keeps the usual case cheap.
     const same = (a: RawProfile, b: RawProfile) =>
         JSON.stringify(a) === JSON.stringify(b) || key(a) === key(b);
@@ -486,12 +484,30 @@ function updatedAt(profile: RawProfile): number {
         : -Infinity;
 }
 
+type ReadableRecord = Record<string, unknown> & { id: string; name: string; filaments: unknown[] };
+
+/** Whether a stored record has what every profile and the library need to load. */
+export function isReadableRecord(value: unknown): value is ReadableRecord {
+    const record = value as Partial<ReadableRecord> | null | undefined;
+    return (
+        typeof record?.id === 'string' &&
+        typeof record.name === 'string' &&
+        Array.isArray(record.filaments)
+    );
+}
+
 /**
  * The stored records. Text that is not a list becomes one entry nothing can read, which every
- * save then carries along instead of erasing it.
+ * save then carries along instead of erasing it. So does a library record this build cannot read:
+ * as text it stays beside the library this build saves, instead of being taken for it.
  */
-export function parseStoredRecords(raw: string | null): unknown[] {
-    return raw ? (parseList(raw) ?? [raw]) : [];
+export function parseStoredRecords(raw: string | null): RawProfile[] {
+    const records: unknown[] = raw ? (parseList(raw) ?? [raw]) : [];
+    return records.map((record) =>
+        (record as RawProfile)?.id === FILAMENT_LIBRARY_ID && !isReadableRecord(record)
+            ? JSON.stringify(record)
+            : record
+    ) as RawProfile[];
 }
 
 /** What tells records apart: the id, or the content of an entry that has none. */
@@ -516,14 +532,14 @@ export function mergeStoredProfileLists(
     indexedRaw: string | null,
     marker?: LocalMarker
 ): string | null {
-    const local = parseList(localRaw);
-    if (!local) return null;
+    if (!parseList(localRaw)) return null;
+    const local = parseStoredRecords(localRaw);
     let source = marker?.source;
     if (source === 'fallback') {
         if (marker?.base === profileListChecksum(indexedRaw ?? '')) return localRaw;
         source = 'degraded';
     }
-    const indexed = parseStoredRecords(indexedRaw) as RawProfile[];
+    const indexed = parseStoredRecords(indexedRaw);
     if (indexed.length === 0) return localRaw;
     const indexedById = new Map<string, RawProfile>();
     for (const profile of indexed) {

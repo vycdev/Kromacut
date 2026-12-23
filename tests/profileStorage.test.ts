@@ -329,6 +329,49 @@ test('merging keeps entries without an id apart, and adds each only once', () =>
     assert.deepEqual(JSON.parse(kept), [{ id: 'mine' }, null, 'damaged text', { name: 'No id' }]);
 });
 
+test('a library this version cannot read never costs the one another tab or session saved', () => {
+    const library = { id: 'library:filaments', version: 99, shelves: ['x'], updatedAt: 5 };
+    const text = JSON.stringify(library);
+    const base = JSON.stringify([library]);
+    const readable = {
+        id: 'library:filaments',
+        name: 'Filament library',
+        filaments: [{ id: 'red', color: '#ff0000', td: 0.2 }],
+        updatedAt: 9,
+    };
+    const theirs = JSON.stringify([text, readable]);
+    // Another tab saved its library; this one saves a profile from the older list.
+    const ours = JSON.stringify([{ id: 'mine' }, text]);
+    assert.deepEqual(JSON.parse(keepProfilesAddedElsewhere(ours, theirs, base)), [
+        { id: 'mine' },
+        text,
+        readable,
+    ]);
+    // A session without IndexedDB saved its library to localStorage.
+    const local = JSON.stringify([readable]);
+    for (const marker of [undefined, { source: 'degraded' } as const]) {
+        const merged: unknown[] = JSON.parse(mergeStoredProfileLists(local, base, marker)!);
+        assert.equal(merged.length, 2);
+        assert.ok(merged.includes(text));
+        assert.deepEqual(
+            merged.find((record) => record !== text),
+            readable
+        );
+    }
+    // Another tab's change to a record neither can read is not put back.
+    const odd = (title: string) => ({ id: 'odd', title });
+    assert.deepEqual(
+        JSON.parse(
+            keepProfilesAddedElsewhere(
+                JSON.stringify([{ id: 'mine' }, odd('old')]),
+                JSON.stringify([odd('new')]),
+                JSON.stringify([odd('old')])
+            )
+        ),
+        [{ id: 'mine' }, odd('new')]
+    );
+});
+
 test('a failed background write falls back to localStorage', async () => {
     const storage = createMemoryStorage();
     const store = createRecordStore();

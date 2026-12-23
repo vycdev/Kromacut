@@ -109,18 +109,6 @@ test('custom palette exports use kpal filenames', () => {
     assert.equal(customPaletteFileName('日本 ポスター'), '日本_ポスター.kpal');
 });
 
-test('an imported palette without a readable color is reported, not skipped silently', () => {
-    const { imported, rejected } = importCustomPalettes([], [
-        { name: 'Broken', colors: ['x', 'y'] },
-        { name: 'Good', colors: ['#fff'] },
-    ] as unknown as CustomPalette[]);
-    assert.deepEqual(
-        imported.map(({ name }) => name),
-        ['Good']
-    );
-    assert.deepEqual(rejected, ['Broken (no usable colors)']);
-});
-
 test('palettes can be made and imported where the browser has no crypto.randomUUID', (t) => {
     // Browsers leave it out on a plain http address, such as a server on the local network.
     Object.defineProperty(crypto, 'randomUUID', { configurable: true, value: undefined });
@@ -451,10 +439,11 @@ test('import canonicalizes supported colors and drops malformed color strings', 
     assert.deepEqual(result.imported[0].colorNames, ['Short hex', 'Green']);
 });
 
-test('import skips palettes with no valid colors', () => {
+test('import skips and reports palettes with no valid colors', () => {
     const result = importCustomPalettes([], [makePalette({ colors: ['not-a-color'] })]);
     assert.equal(result.imported.length, 0);
     assert.equal(result.palettes.length, 0);
+    assert.deepEqual(result.rejected, ['Test Palette (no usable colors)']);
 });
 
 test('updateCustomPalette stamps the current palette version on edited legacy palettes', () => {
