@@ -13,11 +13,11 @@ This guide walks through a typical project from image loading to export.
 
 When no image is loaded, the 2D preview shows a drop zone. Drag an image onto it or click **Choose image**. To explore first, click **Try a sample** to load the Kromacut logo. Later, the **Choose file** button in the preview toolbar starts a new project with another image. If the current image or its undo history has unsaved changes, Kromacut first asks whether to **Save project…**, **Don't save**, or **Cancel**.
 
-After loading, use the mouse wheel to zoom and drag the preview to pan. If the image has transparency, a checker pattern shows behind it. The checkerboard button turns the pattern on or off.
+After loading, use the mouse wheel to zoom and drag the preview to pan. If the image has transparency, a checker pattern shows behind it. The background button changes it to white, black or plain.
 
 ## Adjust the image
 
-In **2D**, use **Adjustments** before reducing colors. Exposure, contrast, highlights, shadows, whites, blacks, saturation, vibrance, hue, temperature, tint, and clarity can all change which colors the palette tools find.
+In **2D**, use **Adjustments** before reducing colors. Exposure, contrast, highlights, shadows, whites, blacks, saturation, vibrance, hue, temperature, tint, and clarity can all change which colors the palette tools find. A **Style** at the top, such as **Sepia**, repaints the whole image in one click.
 
 Click **Apply** in the Adjustments panel to bake the current adjustments into the image before reducing colors, building 3D geometry, or downloading it. Live adjustments alone are a preview, not an updated source image. See [Image adjustments](image-adjustments) for before/after examples and reset behavior.
 
@@ -67,7 +67,7 @@ For a first Auto-paint run:
 2. Set each filament color as accurately as you can.
 3. Set each filament's **HD**. Click the filament's status chip: **Estimate HD from color** is fine for experimenting, and **Convert from TD…** converts a conventional TD value (≈10× the HD); calibrated hiding distances usually give the best results.
 4. Leave **Max height** on **Auto** at first.
-5. Enable **Enhanced color matching** if the first result misses important colors or you want the optimizer to search for a better filament order.
+5. Leave **Enhanced color matching** on with **Detail** set to **Keep shading**. Try **Closest colors** if exact colors matter more than shading, or **Color separation** for logos and lettering.
 
 After Auto-paint computes a stack, check the transition zones and confidence details before exporting. Low confidence usually means the filament set is missing a useful color, the hiding distances need calibration, or the max height is too restrictive.
 

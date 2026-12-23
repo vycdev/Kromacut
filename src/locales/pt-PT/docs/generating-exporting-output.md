@@ -27,7 +27,7 @@ Se aparecer um **Aviso de desempenho**, a geração pode ser lenta por tamanho d
 
 Clique em **Gerar modelo 3D** sempre que quiser que a vista e a geometria exportada reflitam as definições atuais.
 
-Durante a geração aparecem etapas como leitura de camadas de cor, mapeamento de cores ou construção de camadas. A exportação volta a ser útil quando desaparece a sobreposição e o modelo atualizado está pronto.
+Durante a geração aparecem etapas como leitura de camadas de cor, mapeamento de cores ou construção de camadas. A exportação volta a ser útil quando desaparece a sobreposição e o modelo atualizado está pronto. **Cancelar**, no cartão de progresso, para a geração e recupera o modelo anterior, salvo se era demasiado grande para ficar em memória. O separador do navegador também mostra a percentagem e indica **Pronto** se estava noutra janela quando a geração terminou.
 
 Calcular um novo empilhamento não é gerar uma nova malha. A exportação usa o último modelo gerado, e as instruções continuam ligadas a ele. Depois de editar imagem, mudar perfil, guardar calibração ou alterar impressão, aguarde o cálculo e regenere antes de exportar. A vista anterior pode permanecer enquanto novas definições são calculadas ou rejeitadas; a presença não prova que resultaram.
 
@@ -60,10 +60,11 @@ O painel **Instruções de impressão** fornece:
 
 - Perímetros, enchimento, altura de camada e primeira camada recomendados.
 - **Começar com a cor**.
-- **Plano de trocas de cor** com camadas e alturas aproximadas. Depois da geração, assinale cada troca enquanto imprime; as marcas desaparecem quando o plano muda.
+- **Plano de trocas de cor** com camadas e alturas aproximadas. Depois da geração, assinale cada troca enquanto imprime; as marcas desaparecem quando o plano muda. Clique numa troca para ver o modelo até essa camada.
 - Um botão **Copiar** para o plano completo em texto simples.
 - Uma caixa **Camada de base** que indica o filamento da base, quando a pintura automática usa uma [camada de base](auto-paint#base-layer).
 - Uma caixa **Filamento oculto** que indica o filamento oculto, quando a pintura automática usa um [filamento oculto](auto-paint#filler-for-hidden-material). Na pintura plana e com pilhas por região, o objeto 3MF dele chama-se Filler, ou partilha um objeto com um filamento visível do mesmo tipo. Com a sequência de trocas partilhada não há caixa: o plano de trocas inclui o filamento oculto.
+- Uma **Estimativa de filamento** após a criação: gramas e metros por filamento com preenchimento de 100%, para PLA de 1,75 mm. A purga, as trocas de filamento e os suportes não estão incluídos.
 
 Use o plano junto da vista do laminador. Os números dependem de **Altura de camada** e **Primeira camada**; mantenha-os consistentes. Depois de transferir um 3MF, uma nota curta lista os primeiros passos e **Ver instruções** abre este painel.
 
@@ -79,6 +80,17 @@ Um relevo com **Pilhas por região** também não tem plano de trocas: exporte e
 
 Com o **Modo multicabeças**, uma geração bem-sucedida mostra um **Plano das cabeças** em vez da cor inicial e do plano de trocas: antes de imprimir, carregue os filamentos indicados nas respetivas cabeças numeradas, deixe sem utilização as cabeças marcadas como **VAZIA** e recarregue apenas as cabeças assinaladas em cada ponto de controlo de camada. Se a geração tiver recorrido a um modelo de uma só cabeça, aparecem a cor inicial e o plano de trocas normais. Consulte [Impressão multicabeças](multi-head-printing#head-schedule-and-export).
 
+## Pausas para trocas à mão
+
+Se a sua impressora tem um só bico e não tem AMS nem trocador de ferramentas, defina **Trocas de filamento** como **À mão** em **Definições de impressão 3D**. O 3MF faz então uma pausa em cada troca indicada nas **Instruções de impressão**, sem ter de acrescentar pausas no laminador. Aplica-se a modelos manuais e à pintura automática normal. A pintura plana, as pilhas por região e os modelos multicabeças mantêm **Automático**. Os ficheiros STL não têm pausas.
+
+1. Transfira o 3MF e abra-o como projeto. Se o PrusaSlicer perguntar, mantenha **Open as project**.
+2. Escolha a sua impressora e o seu filamento. O Bambu Studio e os laminadores baseados no Orca usam o comando de pausa dessa impressora. O PrusaSlicer usa o comando de mudança de cor, normalmente `M600`.
+3. Defina a altura da primeira camada indicada nas **Instruções de impressão**. A altura de camada normal fica guardada com o modelo.
+4. Lamine e verifique as paragens no controlo de camadas da pré-visualização.
+
+Carregue o filamento inicial antes de imprimir e, em cada paragem, o filamento indicado. O ficheiro tem um só filamento, por isso o laminador pode mostrar todo o modelo numa cor. Se não aparecerem paragens, o perfil da impressora não tem comando de pausa: acrescente o que a sua impressora suporta, por exemplo `M600` ou `M25`.
+
 ## Configuração recomendada do laminador
 
 O Kromacut recomenda:
@@ -87,6 +99,8 @@ O Kromacut recomenda:
 - Enchimento: `100%`
 - Altura de camada: o valor das **Instruções de impressão**
 - Primeira camada: o valor das **Instruções de impressão**
+
+Um [perfil de impressão](3d-mode#print-profiles) escreve no 3MF os teus próprios valores e as predefinições do teu slicer.
 
 Examine sempre a pré-visualização do laminador. As alturas são aproximadas e as trocas podem aparecer de forma diferente consoante a primeira camada.
 

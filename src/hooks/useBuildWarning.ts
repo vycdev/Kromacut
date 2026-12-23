@@ -52,6 +52,10 @@ export function useBuildWarning({ imageSrc, imageCanvas }: UseBuildWarningOption
     const [lastBuildRequest, setLastBuildRequest] = useState<ThreeDControlsStateShape | null>(null);
     const [threeDBuildSignal, setThreeDBuildSignal] = useState(0);
     const [builtThreeDState, setBuiltThreeDState] = useState<ThreeDControlsStateShape | null>(null);
+    const builtStateRef = useRef(builtThreeDState);
+    builtStateRef.current = builtThreeDState;
+    /** The settings of the finished model on screen, which a canceled build goes back to. */
+    const [shownState, setShownState] = useState<ThreeDControlsStateShape | null>(null);
     const builtFlatPaint =
         builtThreeDState?.paintMode === 'autopaint' && !!builtThreeDState.flatPaint;
 
@@ -64,6 +68,7 @@ export function useBuildWarning({ imageSrc, imageCanvas }: UseBuildWarningOption
         }
         setIsBuildStarting(false);
         setBuiltThreeDState(null);
+        setShownState(null);
         clearLastBuiltMeshRef();
     }, [imageSrc]);
 
@@ -186,6 +191,20 @@ export function useBuildWarning({ imageSrc, imageCanvas }: UseBuildWarningOption
         setIsBuildStarting(false);
     }, []);
 
+    const markModelShown = useCallback(() => {
+        setShownState(builtStateRef.current);
+    }, []);
+
+    /** After a canceled build: the settings of the model it left on screen, or none. */
+    const restoreShownState = useCallback(
+        (modelKept: boolean) => {
+            setBuiltThreeDState(modelKept ? shownState : null);
+            // A newer request can still be preparing.
+            if (pendingBuildFrameRef.current === null) setIsBuildStarting(false);
+        },
+        [shownState]
+    );
+
     /** Forgets the built model and the last build request, as an opened project starts fresh. */
     const resetBuild = useCallback(() => {
         if (pendingBuildFrameRef.current !== null) {
@@ -196,6 +215,7 @@ export function useBuildWarning({ imageSrc, imageCanvas }: UseBuildWarningOption
         setBuildWarning(null);
         setIsBuildStarting(false);
         setBuiltThreeDState(null);
+        setShownState(null);
         clearLastBuiltMeshRef();
     }, []);
 
@@ -204,6 +224,8 @@ export function useBuildWarning({ imageSrc, imageCanvas }: UseBuildWarningOption
         resetBuild,
         threeDBuildSignal,
         builtThreeDState,
+        /** Whether the model with those settings is finished, and not still building. */
+        builtModelShown: builtThreeDState !== null && builtThreeDState === shownState,
         builtFlatPaint,
         buildWarning,
         isBuildStarting,
@@ -211,5 +233,7 @@ export function useBuildWarning({ imageSrc, imageCanvas }: UseBuildWarningOption
         confirmBuild,
         cancelBuild,
         markBuildStarted,
+        markModelShown,
+        restoreShownState,
     };
 }

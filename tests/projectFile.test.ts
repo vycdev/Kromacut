@@ -8,9 +8,12 @@ import {
     checkZipDirectory,
     decodeProject,
     encodeProject,
+    projectThumbnail,
     readProjectState,
+    THUMBNAIL_HEAD_BYTES,
 } from '../src/lib/projectFile.ts';
 import {MAX_MAX_FILAMENTS_PER_LAYER, MIN_MAX_FILAMENTS_PER_LAYER} from '../src/lib/regionStacks.ts';
+import { SLIDER_DEFS } from '../src/lib/sliderDefs.ts';
 
 const image = new Blob(
     [
@@ -45,6 +48,20 @@ test('project ZIP round-trips the image, optional settings and custom palette me
         new Uint8Array(await reopened.image.arrayBuffer()),
         new Uint8Array(await image.arrayBuffer())
     );
+});
+
+test('a project keeps the live style, and writes nothing about styles without one', async () => {
+    const style = readProjectState({ adjustments: { contrast: 5, 'style.sepia': 70 } });
+    const plain = readProjectState({ adjustments: { contrast: 5 } });
+    const unknown = readProjectState({ adjustments: { contrast: 5, 'style.later': 70 } });
+    const reopened = await decodeProject(await encodeProject({ state: style, image }));
+    assert.equal(reopened.state.adjustments['style.sepia'], 70);
+    assert.equal(reopened.state.adjustments.contrast, 5);
+    assert.deepEqual(
+        Object.keys(plain.adjustments),
+        SLIDER_DEFS.map((slider) => slider.key)
+    );
+    assert.deepEqual(unknown, plain);
 });
 
 test('a project carries supplier colors into Closest filaments on a fresh device', async () => {
@@ -318,4 +335,31 @@ test('an entry that declares more expanded bytes than its limit is refused unrea
     const file = await archive.generateAsync({ type: 'blob', compression: 'DEFLATE' });
     assert.ok(file.size < 1024 * 1024);
     await assert.rejects(decodeProject(file), { message: 'tooLarge' });
+});
+
+test('a thumbnail leads the file, is read from its start, and changes nothing else', async () => {
+    const state = readProjectState({ name: 'Fox' });
+    const thumbnail = new Blob([new Uint8Array(5000).fill(7)], { type: 'image/png' });
+    const file = await encodeProject({ state, image, thumbnail });
+    const head = new Uint8Array(await file.slice(0, 6000).arrayBuffer());
+    const read = projectThumbnail(head);
+    assert.deepEqual(
+        new Uint8Array(await read!.arrayBuffer()),
+        new Uint8Array(await thumbnail.arrayBuffer())
+    );
+    const reopened = await decodeProject(file);
+    assert.deepEqual(reopened.state, state);
+    assert.equal(reopened.image.size, image.size);
+
+    // Cut short, saved before thumbnails, or not a project at all.
+    assert.equal(projectThumbnail(head.slice(0, 3000)), null);
+    const old = await encodeProject({ state, image });
+    assert.equal(projectThumbnail(new Uint8Array(await old.arrayBuffer())), null);
+    assert.equal(projectThumbnail(new Uint8Array(40)), null);
+    assert.equal(projectThumbnail(new Uint8Array()), null);
+
+    // One too large for the part the page reads is left out.
+    const large = new Blob([new Uint8Array(THUMBNAIL_HEAD_BYTES)]);
+    const without = await encodeProject({ state, image, thumbnail: large });
+    assert.equal(projectThumbnail(new Uint8Array(await without.arrayBuffer())), null);
 });

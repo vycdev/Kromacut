@@ -67,37 +67,38 @@ test('@smoke Try a sample loads the bundled sample, which is not kept after a re
     await expect(startScreen(page)).toBeVisible();
 });
 
-test('@smoke canvas arrows reveal hidden tools and disappear when they fit', async ({ page }) => {
+test('@smoke tools that do not fit are in the More menu', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openFresh(page);
     await page.getByTestId('start-try-sample').click();
-    const left = page.getByRole('button', { name: 'Scroll tools left' });
-    const right = page.getByRole('button', { name: 'Scroll tools right' });
+    const more = page.getByRole('button', { name: 'More tools', exact: true });
     const remove = page.getByRole('button', { name: 'Remove image', exact: true });
-    await expect(left).toBeHidden();
-    await right.press('Enter');
-    await expect(left).toBeVisible();
-    await expect(right).toBeHidden();
-    await expect(remove).toBeFocused();
-    await expect(remove).toBeInViewport({ ratio: 1 });
-    await left.press('Enter');
-    await expect(left).toBeHidden();
-    await expect(page.getByTestId('touchup-tool-brush')).toBeFocused();
-    await expect(right).toBeVisible();
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await expect(right).toBeHidden();
-    await expect(remove).toBeInViewport({ ratio: 1 });
-
-    // At 320 px Crop is partly clipped at the left edge when scrolled to the end.
-    await page.setViewportSize({ width: 320, height: 768 });
-    await page.getByTestId('preview-toolbar').evaluate((bar) => {
-        bar.scrollTo({ left: bar.scrollWidth, behavior: 'instant' });
-    });
-    await page.getByRole('button', { name: 'Border', exact: true }).focus();
-    await page.keyboard.press('Shift+Tab');
     const crop = page.getByRole('button', { name: 'Crop', exact: true });
-    await expect(crop).toBeFocused();
-    await expect(crop).toBeInViewport({ ratio: 1 });
+    const border = page.getByRole('button', { name: 'Border', exact: true });
+    await expect(more).toBeInViewport({ ratio: 1 });
+    await expect(remove).toHaveCount(0);
+
+    // A tool started from the menu closes it and marks its button.
+    const idle = await more.getAttribute('class');
+    await more.click();
+    await expect(remove).toBeInViewport({ ratio: 1 });
+    await border.click();
+    await expect(remove).toHaveCount(0);
+    await expect(more).not.toHaveClass(idle!);
+    await more.click();
+    await expect(border).toHaveAttribute('aria-pressed', 'true');
+    await border.click();
+    await expect(more).toHaveClass(idle!);
+
+    // Rotating the phone brings back what fits, down to the narrowest screen and up.
+    await crop.focus();
+    await page.setViewportSize({ width: 320, height: 768 });
+    await expect(crop).toHaveCount(0);
+    await expect(more).toBeFocused();
+    await expect(more).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect(more).toHaveCount(0);
+    await expect(remove).toBeInViewport({ ratio: 1 });
 });
 
 test('@smoke the Text color picker and hint stay reachable on narrow canvases', async ({
@@ -108,13 +109,18 @@ test('@smoke the Text color picker and hint stay reachable on narrow canvases', 
     await page.getByTestId('start-try-sample').click();
     await page.getByTestId('touchup-tool-text').click();
     const options = page.getByTestId('touchup-options');
-    const hint = 'Click the image and start typing';
+    const textHint = 'Click the image and start typing';
     await expect(options.getByTestId('touchup-color-chip')).toBeInViewport({ ratio: 1 });
+    await options.getByRole('button', { name: textHint }).press('Enter');
+    await expect(page.getByRole('dialog', { name: textHint })).toContainText(textHint);
+    // The eraser has fewer options, so its hint is written out where there is room.
+    await page.getByTestId('touchup-tool-eraser').click();
+    const hint = 'Drag over the image to erase';
     const info = options.getByRole('button', { name: hint });
     await info.press('Enter');
     const tip = page.getByRole('dialog', { name: hint });
     await expect(tip).toBeVisible();
-    await expect(tip).toHaveText(hint);
+    await expect(tip).toContainText(hint);
     // Rotating the phone hides the trigger while its help is still pinned.
     await page.setViewportSize({ width: 844, height: 390 });
     await expect(info).toBeHidden();
@@ -213,8 +219,11 @@ test('@smoke focus moves on when Remove image or Try a sample disappears', async
     await page.getByTestId('start-try-sample').focus();
     await page.keyboard.press('Enter');
     await expect(canvasSize(page)).toHaveText('1024 × 1024 px');
-    await expect(page.getByRole('button', { name: 'Choose file', exact: true })).toBeFocused();
+    // Choose file is in this menu on a phone.
+    const more = page.getByTestId('more-tools');
+    await expect(more).toBeFocused();
 
+    await more.press('Enter');
     const remove = page.getByRole('button', { name: 'Remove image', exact: true });
     await expect(remove).toBeInViewport({ ratio: 1 });
     await remove.focus();

@@ -23,11 +23,15 @@ Kromacut pornește fără imagine, iar instrumentele pentru imagine apar după c
 | ------------------- | ----------------------------------------------------------------------------------------- |
 | Rotița mouse-ului | Mărește în jurul indicatorului. Schimbă doar vederea, nu rezoluția imaginii sau dimensiunea imprimării. Butoanele din colț schimbă și ele zoomul, iar **Încadrează imaginea** arată din nou toată imaginea. Pe ecrane tactile, apropie sau depărtează două degete. |
 | Tragere cu butonul stâng | Deplasează vederea când nu este activ niciun instrument de retușare. |
-| Tragere cu butonul mijlociu | Deplasează vederea chiar și când este activ un instrument de retușare. |
-| Comută tabla de șah | Afișează un model în spatele pixelilor transparenți. Modelul nu face parte din imagine sau imprimare. Se activează singur la imaginile cu părți transparente. |
-| Indicatorul dimensiunii imaginii | Afișează dimensiunile în pixeli și dimensiunea de imprimare a zonei vizibile la **Dimensiunea pixelului** curentă. |
-| Original | Ține apăsat pentru a vedea imaginea deschisă în locul editărilor tale. Apare după prima editare și nu schimbă nimic. |
+| Tragere cu butonul mijlociu sau cu **Spațiu** apăsat | Deplasează vederea chiar și când este activ un instrument. |
+| Fundal | Stabilește ce se vede în spatele imaginii: tablă de șah, alb, negru sau simplu. Nu face parte din imagine sau imprimare. Imaginile cu părți transparente primesc singure tabla de șah. |
+| Histogramă | Arată cum sunt distribuite roșul, verdele și albastrul imaginii, de la întunecat în stânga la luminos în dreapta, cu o linie albă pentru luminozitate. Urmează ajustările și ignoră pixelii transparenți. |
+| Indicatorul dimensiunii imaginii | Afișează dimensiunile în pixeli și dimensiunea de imprimare a zonei vizibile la **Dimensiunea pixelului** curentă. Când indici imaginea cu mouse-ul, apar și culoarea și poziția acelui pixel. |
+| Original | Fă clic pentru un separator pe care îl poți trage: în stânga imaginea deschisă, în dreapta editările tale. Fă clic din nou sau apasă Escape pentru a-l închide. Ține apăsat pentru a vedea imaginea deschisă în locul editărilor tale. Apare după prima editare și nu schimbă nimic. |
 | Procentul de zoom | Deschide un meniu cu 50% până la 400%, **Încadrează** și **Grilă de pixeli**, care trasează linii între pixeli de la zoom 800%. |
+| Vedere de ansamblu | Când ai mărit imaginea, o arată întreagă, cu un cadru în jurul părții vizibile. Trage cadrul sau apasă tastele săgeți pentru a deplasa vederea. |
+| Ecran complet | Ascunde setările, astfel încât pânza ocupă toată fereastra. Apasă din nou butonul sau Escape pentru a le readuce. |
+| Mai multe instrumente | Pe ecranele înguste, conține instrumentele care nu încap în bară. |
 
 Previzualizarea folosește margini clare ale pixelilor, fără netezire. Mărește pentru a găsi pixelii izolați și detaliile înguste.
 
@@ -39,13 +43,17 @@ _Dimensiunile schematice ilustrează relația, nu o dimensiune recomandată de i
 
 ### Decupare
 
-Apasă **Decupează**, alege o formă (**Liber**, **1:1**, **4:3**, **16:9** sau **3:4**) și trage selecția sau mânerele colțurilor și marginilor. Dimensiunea de lângă selecție este cea pe care o vei obține. Apoi alege **Aplică decupajul**. **Anulează** sau **Escape** lasă imaginea neschimbată. Decuparea păstrează dreptunghiul selectat la rezoluția pixelilor imaginii.
+Apasă **Decupează**, alege o formă (**Liber**, **1:1**, **4:3**, **16:9** sau **3:4**) și trage selecția sau mânerele colțurilor și marginilor. Dimensiunea de lângă selecție este cea pe care o vei obține. Scrie acolo o lățime sau o înălțime pentru o dimensiune exactă în pixeli și folosește tastele săgeți pentru a muta selecția cu un pixel, sau cu zece cu **Shift**. Apoi alege **Aplică decupajul**. **Anulează** sau **Escape** lasă imaginea neschimbată. Decuparea păstrează dreptunghiul selectat la rezoluția pixelilor imaginii. **Ajustează** apare când imaginea are margini transparente. Potrivește selecția la pixelii vizibili.
 
 Decupează marginile nedorite înainte de reducerea culorilor, ca să nu concureze cu subiectul pentru paletă. Decuparea este dreptunghiulară; pentru un fundal neregulat folosește transparența.
 
+**Rotește sau oglindește**, lângă **Decupează**, rotește imaginea un sfert de tură la stânga sau la dreapta ori o oglindește. Niciun pixel nu este amestecat, iar fiecare rotire este un pas de anulare. Meniul rămâne deschis, deci dă clic de două ori pentru o jumătate de tură.
+
 ### Redimensionarea imaginii
 
-**Scară** variază de la **1% la 100%** și pornește de la **100%**, care nu schimbă nimic. Poți introduce și o **Lățime** sau o **Înălțime** în pixeli; cealaltă latură se adaptează. Linia de deasupra butonului **Aplică** arată dimensiunea înainte și după. Apasă **Aplică** pentru micșorare. Săgeata de resetare revine la 100%, nu restabilește imaginea.
+**Scară** variază de la **1% la 100%** și pornește de la **100%**, care nu schimbă nimic. Butoanele de alături trec direct la **25%**, **50%** sau **75%**. Poți introduce și o **Lățime** sau o **Înălțime** în pixeli; cealaltă latură se adaptează. Liniile de deasupra butonului **Aplică** arată dimensiunea înainte și după, precum și cât de mare devine printul la **Dimensiunea pixelului** actuală. Apasă **Aplică** pentru micșorare. Săgeata de resetare revine la 100%, nu restabilește imaginea.
+
+**Duză** alege dimensiunea la care un pixel este la fel de lat ca o linie imprimată, **Lățimea liniei** din [setările de imprimare 3D](3d-mode#effective-line-width). Duza nu poate imprima pixeli mai fini, așa că se pierd puține detalii vizibile, iar modelul devine mai ușor. Printul se micșorează odată cu pixelii: după **Aplică**, setează **Dimensiunea pixelului** în 3D la valoarea afișată ca să-i păstrezi mărimea.
 
 Alege cum se combină pixelii. **Fin**, opțiunea implicită, amestecă pixelii vecini. Se potrivește fotografiilor, dar poate introduce culori amestecate pe margini și transparență parțială, așa că redimensionează înainte de cuantizare sau redu din nou culorile după aceea. **Clar** dă fiecărui pixel nou cea mai frecventă culoare exactă din zona pe care o acoperă, deci nu adaugă niciodată o culoare. Folosește-l pentru imagini cu culorile deja reduse; fotografiile ies mai zimțate. Kromacut ține minte alegerea pe acest dispozitiv, iar ambele metode funcționează la fel în orice browser. Aplicările repetate redimensionează imaginea deja redimensionată: două aplicări de 50% păstrează 25% din lățimea și înălțimea originale. Folosește Anulează pentru a recupera detaliile, nu încerca să mărești imaginea aici.
 
@@ -63,12 +71,16 @@ Reducerea dimensiunilor în pixeli reduce volumul de procesare și geometrie. Sc
 
 | Instrument sau câmp | Cum funcționează | Efect asupra imprimării |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Pensulă | Trage pentru a picta pixeli opaci. Dimensiunea este un diametru de 1–64 pixeli ai imaginii, implicit 4. Tastează dimensiunea sau apasă **[** și **]** pentru a o schimba. | Repară contururi, unește regiuni sau îngroașă detalii. Cursorul îi arată amprenta. |
+| Pensulă | Trage pentru a picta pixeli opaci. Dimensiunea este un diametru de 1–64 pixeli ai imaginii, implicit 4. Tastează dimensiunea sau apasă **[** și **]** pentru a o schimba. Ține apăsat **Shift** și fă clic pentru a trasa o linie dreaptă de la capătul ultimei linii, și cu Radiera. | Repară contururi, unește regiuni sau îngroașă detalii. Cursorul îi arată amprenta. |
 | Radieră | Folosește aceeași comandă de dimensiune, dar scrie pixeli complet transparenți. | Elimină material din formă, putând crea găuri sau separa piese. |
-| Umplere | Înlocuiește regiunea apăsată care are exact același RGB și alfa. Conexiunile sunt prin muchii, nu diagonale. | Recolorează o regiune conectată, nu toate aparițiile culorii. Nu există o toleranță fotografică a culorii. |
+| Umplere | Înlocuiește regiunea apăsată care are exact același RGB și alfa. **Culori similare** ia și culorile apropiate: 0 doar culoarea exactă, 50 intervalul cel mai larg. Conexiunile sunt prin muchii, nu diagonale. | Recolorează o regiune conectată, nu toate aparițiile culorii. Mărește **Culori similare** pentru fotografii și umbre. |
 | Alege culoarea din imagine | Preia un pixel sursă netransparent și trece la Pensulă. | Refolosește o culoare din imaginea de bază, nu un efect de ajustare neaplicat. |
-| Culoarea instrumentului | Alege din Culorile imaginii, folosește selectorul sau introdu un cod hexazecimal de șase cifre. Închiderea ferestrei confirmă selecția. | Stabilește culoarea opacă pentru Pensulă, Umplere sau Text. |
+| Măsoară | Trage peste imagine pentru a citi o distanță în milimetri la **Dimensiunea pixelului** curentă și în pixeli. Ține apăsat Shift pentru o linie dreaptă sau diagonală. | Niciunul; doar măsoară. |
+| Culoarea instrumentului | Alege din Culorile imaginii, folosește selectorul sau introdu un cod hexazecimal de șase cifre. Închiderea ferestrei confirmă selecția. Cele mai folosite culori ale imaginii sunt alături, pentru alegere rapidă. | Stabilește culoarea opacă pentru Pensulă, Umplere sau Text. |
 | Dimensiunea textului | Mărimea fontului de la 6 la 128 de pixeli ai imaginii, implicit 24. | Textul mai mare produce elemente mai mari la aceeași scară fizică; valoarea nu este în milimetri. |
+| Font | Sans, Serif, Mono sau Oxanium, cu sau fără aldin. Sans este fontul standard al dispozitivului. | Liniile aldine se tipăresc mai sigur. Textul plasat este format din pixeli, deci arată la fel pe orice dispozitiv după anulare și în proiectele salvate. |
+
+Fiecare selector de culoare arată și ultimele opt culori folosite, la **Recente**.
 
 ### Plasează textul
 
@@ -77,6 +89,12 @@ Selectează Text, apasă pe imagine și scrie. Enter adaugă un rând. Trage mâ
 Apasă butonul de confirmare sau **Ctrl+Enter** (**Command+Enter** pe macOS) pentru aplicare. Apăsarea în alt loc al imaginii sau schimbarea instrumentului confirmă de asemenea textul. X sau **Escape** renunță la ciorna deschisă; încă un Escape iese din instrument. Textul aplicat devine pixeli, nu un obiect text editabil.
 
 Fiecare trasare, umplere sau plasare de text care schimbă imaginea este un pas în istoricul imaginii. O linie de 1 pixel la 0,1 mm/pixel are doar 0,1 mm lățime, oricât de mare pare la zoom. Inspectează literele înguste în slicer.
+
+## Marchează zona importantă
+
+Alege butonul marker, după instrumentele de decupare și contur, sau apasă **M** și trage peste ce trebuie să se potrivească cel mai bine, cum ar fi o față sau un text. [Colorarea automată](auto-paint#important-area) lucrează apoi mai atent la culorile de acolo. **Șterge** îndepărtează marcaje, iar **Elimină** le îndepărtează pe toate. Dimensiunea este între 1 și 256 de pixeli ai imaginii, implicit 32.
+
+Marcajele stau peste imagine și nu îi schimbă niciodată pixelii. Se văd doar cât timp instrumentul este deschis. Fiecare marcaj este un pas care poate fi anulat. Marcajele urmează decupările, contururile, redimensionările, rotirile și oglindirile și se salvează în proiect.
 
 ## Adaugă un contur
 
@@ -120,15 +138,19 @@ Nu există selecție automată a subiectului sau comandă AI de eliminare a fund
 
 **Anulează** și **Refă** parcurg modificările confirmate ale imaginii: decupare, redimensionare, integrarea ajustărilor, cuantizare, eliminarea ditheringului, editarea mostrelor și retușuri. Nu reprezintă istoricul fiecărei setări sau mișcări de glisor. O editare nouă șterge calea de refacere, iar o imagine nouă pornește un istoric nou. Kromacut păstrează și o copie de recuperare a imaginii de lucru și a până la ultimii 30 de pași de anulare și 30 de refacere pe acest dispozitiv, care revin după o blocare sau o reîncărcare. Imaginile foarte mari păstrează mai puțini pași, iar ferestrele private doar imaginea curentă. Copia nu este o copie de siguranță și se pierde când datele aplicației sau ale browserului sunt șterse; descarcă imaginea dacă vrei să o păstrezi. Butonul **Istoric** din bara de instrumente 2D listează fiecare pas după nume; alege unul pentru a merge înapoi sau înainte la el.
 
-**Descarcă imaginea** salvează imaginea de lucru de bază ca PNG, la rezoluția pixelilor imaginii. Nu include zoomul, tabla de șah, mânerele de decupare sau ciornele de text. Aplică textul și folosește **Aplică ajustările** înainte, pentru a le include. Aplicația desktop folosește un dialog de salvare; în browser, locația urmează setările sale de descărcare.
+**Descarcă imaginea** salvează imaginea de lucru de bază ca PNG, la rezoluția pixelilor imaginii. Nu include zoomul, tabla de șah, mânerele de decupare sau ciornele de text. Aplică textul și folosește **Aplică ajustările** înainte, pentru a le include. Aplicația desktop folosește un dialog de salvare; în browser, locația urmează setările sale de descărcare. **Copiază imaginea**, din același meniu, pune aceeași imagine în clipboard, gata de lipit în altă aplicație.
 
-**Elimină imaginea** golește spațiul de lucru, nu setările, și afișează din nou zona de plasare. Nu te baza pe ea ca editare reversibilă: nu adaugă imaginea eliminată ca pas nou de anulare. Descarcă întâi o copie dacă trebuie să o păstrezi. Eliminarea imaginii șterge și copia de recuperare, deci nu reapare la următoarea deschidere a Kromacut.
+**Elimină imaginea** golește spațiul de lucru, nu setările, și afișează din nou zona de plasare. O notă oferă apoi **Anulează acțiunea**, care readuce imaginea împreună cu pașii ei de anulare. După ce închizi nota sau încarci altă imagine, cea eliminată se pierde. Descarcă întâi o copie dacă trebuie să o păstrezi. Eliminarea imaginii șterge și copia de recuperare, deci nu reapare la următoarea deschidere a Kromacut.
 
 ## Salvarea și deschiderea proiectelor
 
-Numele proiectului se află în partea de sus a ferestrei sau, pe telefoane, deasupra comenzilor. Apasă pe el pentru a salva, a deschide sau a redenumi proiectul. Un punct albastru marchează modificări ale imaginii care nu sunt încă într-un fișier de proiect. **Salvează proiectul** include imaginea, ajustările, cuantizarea, paletele bifate, setările de imprimare și filamentele de lucru într-un fișier `.kproj`. Confirmă **Deschide proiectul** pentru a înlocui sesiunea. O paletă personalizată absentă este copiată. Setările de imprimare salvate se păstrează.
+Numele proiectului se află în partea de sus a ferestrei sau, pe telefoane, deasupra comenzilor. Apasă pe el pentru a salva, a deschide sau a redenumi proiectul. Un punct albastru marchează modificări ale imaginii care nu sunt încă într-un fișier de proiect. **Salvează proiectul** include imaginea, ajustările, cuantizarea, paletele bifate, setările de imprimare și filamentele de lucru într-un fișier `.kproj`. Confirmă **Deschide proiectul** pentru a înlocui sesiunea. O paletă personalizată absentă este copiată. Setările de imprimare salvate se păstrează. Se salvează și rezultatele pe care le păstrezi pentru a le [compara](auto-paint#compare-results); versiunile mai vechi de Kromacut deschid proiectul fără ele.
 
-**Proiect nou**, din același meniu, o ia de la capăt fără imagine și fără pași de anulare; filamentele și setările de imprimare rămân. Punctul albastru marchează și filamentele sau setările de imprimare modificate. Kromacut te întreabă despre modificările nesalvate înainte de a începe un proiect nou.
+**Proiect nou**, din același meniu, o ia de la capăt fără imagine și fără pași de anulare; filamentele și setările de imprimare rămân. Punctul albastru marchează și filamentele, setările de imprimare sau rezultatele păstrate modificate. Kromacut te întreabă despre modificările nesalvate înainte de a începe un proiect nou.
+
+Alege un **Dosar de proiecte** în **Setări** pentru ca **Salvează proiectul** să pună acolo fiecare proiect, câte un fișier fiecare. Un proiect nou își folosește numele ca nume de fișier, cu un număr dacă numele este ocupat. Redenumirea unui proiect îi redenumește fișierul la următoarea salvare. Dacă alt program a modificat fișierul, Kromacut întreabă dacă să îl înlocuiască sau să salveze o copie. **Salvează ca…** salvează în continuare oriunde. Funcționează în aplicația desktop și în Chrome, Edge și alte browsere Chromium, care pot cere din nou acces la dosar. Firefox și Safari descarcă fișierul. Schimbarea sau uitarea dosarului nu mută și nu șterge niciodată proiecte.
+
+**Proiecte**, în același meniu sau pe ecranul de start, arată toate proiectele din dosarul de proiecte, cu previzualizare, nume și ultima modificare. Apasă pe un proiect pentru a-l deschide; Kromacut întreabă mai întâi despre modificările nesalvate. Poți căuta, sorta după dată sau nume și folosi meniul **⋯** al unui card pentru a redenumi, duplica sau șterge un proiect. Aplicația desktop arată și fișierele în dosarul lor și mută proiectele șterse la gunoi. Într-un browser sunt șterse definitiv. Fără un dosar de proiecte, pagina arată copii ale ultimelor proiecte salvate. Browserul le poate șterge, de exemplu Safari după șapte zile fără vizite, așa că păstrează fișierele descărcate.
 
 Proiectele păstrează și istoricul de anulare 2D: până la ultimii 30 de pași de anulare și 30 de refacere. Majoritatea editărilor se salvează ca editare cu setările ei, nu ca o copie a imaginii, deci adaugă puțin la fișier. Cel mai vechi pas păstrat se salvează ca imagine, iar retușurile salvează doar pixelii pe care i-au schimbat. După deschidere, **Anulează** și **Refă** reconstruiesc fiecare pas repetând editarea lui. Prima anulare după deschidere repetă toți pașii anteriori, ceea ce poate dura pe imagini mari; următoarele sunt imediate.
 

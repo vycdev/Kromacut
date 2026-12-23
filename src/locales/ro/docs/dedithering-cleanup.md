@@ -40,7 +40,7 @@ Săgețile de resetare ale câmpurilor readuc intensitatea la 4 sau trecerile la
 ## Aplică și inspectează
 
 1. Folosește întâi **Aplică** pentru toate ajustările active. Eliminarea ditheringului citește vederea ajustată, iar integrarea lor prealabilă evită să lași ajustări live active peste rezultatul curățat.
-2. Începe cu o trecere. Intensitatea implicită este 4; încearcă valori mai mici dacă detaliile fine sunt importante.
+2. Începe cu o trecere. Intensitatea implicită este 4; încearcă valori mai mici dacă detaliile fine sunt importante. Cele două miniaturi de sub glisoare arată o bucată mărită din imagine, înainte și după, și urmează glisoarele.
 3. Apasă **Aplică**, apoi inspectează contururile, literele și marginile transparente la zoom mare.
 4. Anulează înainte de a compara altă setare pe aceeași imagine inițială.
 
@@ -59,7 +59,7 @@ Verifică apoi contururile la zoom mare. Curăță marginile mută fiecare pixel
 
 ## Previzualizare după diametrul duzei
 
-În 2D, deschide **Previzualizare după diametrul duzei** în cardul **Instrumente**. Arată două previzualizări ale imaginii la dimensiunea de imprimare, alăturate, pornind de la o lățime de linie de **0,42 mm** și de **0,21 mm**. Dimensiunea de pornire este lățimea vizibilă a imaginii înmulțită cu **Dimensiunea pixelului** din [Setări de imprimare 3D](3d-mode). Previzualizarea nu modifică niciodată imaginea, istoricul de anulare sau setările de imprimare; doar **Unește zonele înguste** (mai jos) modifică imaginea.
+În 2D, deschide **Previzualizare după diametrul duzei** în cardul **Instrumente**. Arată două previzualizări ale imaginii la dimensiunea de imprimare, alăturate, pornind de la o lățime de linie de **0,42 mm** și de **0,21 mm**. Dimensiunea de pornire este lățimea vizibilă a imaginii înmulțită cu **Dimensiunea pixelului** din [Setări de imprimare 3D](3d-mode). Previzualizarea nu modifică niciodată imaginea, istoricul de anulare sau setările de imprimare; doar **Unește zonele înguste** (mai jos) modifică imaginea. Dacă [profilul de imprimare](3d-mode#print-profiles) ales setează o lățime a liniei, prima previzualizare începe cu ea.
 
 Este o **estimare geometrică**, nu un traseu generat de slicer. Ține cont doar de zonele de culoare ale imaginii, de dimensiunea de imprimare și de lățimea liniei. Extrudarea, pereții, umplerea și amestecul culorilor nu sunt modelate, așa că verifică rezultatul în slicer.
 

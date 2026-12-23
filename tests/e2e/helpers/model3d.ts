@@ -74,6 +74,14 @@ export async function read3mfModelXml(bytes: Buffer | Uint8Array): Promise<strin
     return zip.file('3D/3dmodel.model')!.async('string');
 }
 
+/** The slicer settings a 3MF carries. */
+export async function read3mfProjectSettings(
+    bytes: Buffer | Uint8Array
+): Promise<Record<string, unknown>> {
+    const zip = await JSZip.loadAsync(bytes);
+    return JSON.parse(await zip.file('Metadata/project_settings.config')!.async('string'));
+}
+
 export function parse3mfMeshXml(meshXml: string): { positions: Float32Array; indices: number[] } {
     const positions = Float32Array.from(
         [...meshXml.matchAll(/<vertex x="([^"]+)" y="([^"]+)" z="([^"]+)"\s*\/>/g)].flatMap(
@@ -92,6 +100,18 @@ export function expectValidBinaryStl(bytes: Buffer): number {
     expect(triangles).toBeGreaterThan(0);
     expect(bytes.byteLength).toBe(84 + triangles * 50);
     return triangles;
+}
+
+export type DetailChoice = 'Keep shading' | 'Closest colors' | 'Dithering' | 'Color separation';
+
+/** The Detail list under Enhanced color matching. */
+export function detailPicker(page: Page) {
+    return page.getByRole('combobox', { name: 'Detail', exact: true });
+}
+
+export async function chooseDetail(page: Page, choice: DetailChoice) {
+    await detailPicker(page).click();
+    await page.getByRole('option', { name: choice, exact: true }).click();
 }
 
 /** Toggles a Radix switch (`data-state="checked"|"unchecked"`) to `enabled`. */

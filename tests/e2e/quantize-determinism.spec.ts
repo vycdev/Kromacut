@@ -4,7 +4,7 @@ import { openWithSample } from './helpers/sampleImage';
 import { uploadRectsPng, type CanvasRect } from './helpers/testImages';
 import {
     currentSize,
-    enableExperimentalWasm,
+    setWasmEnabled,
     encodedCanvasDigests,
     installEncodedCanvasDigests,
 } from './helpers/workspace';
@@ -57,7 +57,9 @@ async function applyOnce(page: Page) {
     return output;
 }
 
-test('@smoke experimental WebAssembly quantizes to the same pinned result', async ({ page }) => {
+test('@smoke WebAssembly, on by default, quantizes to the same pinned result as JavaScript', async ({
+    page,
+}) => {
     const wasmRequests: string[] = [];
     const warnings: string[] = [];
     page.on('request', (request) => {
@@ -71,13 +73,14 @@ test('@smoke experimental WebAssembly quantizes to the same pinned result', asyn
             .locator('button[title^="#"]')
             .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('title')));
     // JavaScript first, for the swatches to compare with.
+    await setWasmEnabled(page, false);
     expect(await applyOnce(page)).toBe(ROCCO_KMEANS_16);
     await expect.poll(async () => (await swatchTitles()).length).toBe(16);
     const jsSwatches = await swatchTitles();
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
     await expect(page.getByTestId('quantize-apply')).toBeEnabled();
 
-    await enableExperimentalWasm(page);
+    await setWasmEnabled(page, true);
     // The kernels are only fetched once an Apply asks for them.
     expect(wasmRequests).toEqual([]);
     expect(await applyOnce(page)).toBe(ROCCO_KMEANS_16);
@@ -119,12 +122,13 @@ test('@smoke Median Cut gives the same image with and without WebAssembly', asyn
         await expect(apply).toBeEnabled();
         return (await encodedCanvasDigests(page)).slice(seen);
     };
+    await setWasmEnabled(page, false);
     const [input, js] = await applyDigests();
     expect(js).not.toBe(input);
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
     await expect(apply).toBeEnabled();
 
-    await enableExperimentalWasm(page);
+    await setWasmEnabled(page, true);
     expect(await applyDigests()).toEqual([input, js]);
     expect(warnings.filter((text) => text.includes('WebAssembly'))).toEqual([]);
 });
@@ -139,9 +143,43 @@ test('@smoke quantize falls back to JavaScript when WebAssembly fails to load', 
             message.type() === 'warning' &&
             message.text().startsWith('Quantize used JavaScript instead of WebAssembly')
     );
-    await enableExperimentalWasm(page);
     expect(await applyOnce(page)).toBe(ROCCO_KMEANS_16);
     expect((await warning).text()).toContain('404');
+});
+
+test('@smoke comparing the algorithms previews each one and applies the chosen one', async ({
+    page,
+}) => {
+    const algorithm = page.getByRole('combobox', { name: 'Algorithm', exact: true });
+    await page.getByRole('button', { name: 'Compare algorithms', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Compare algorithms' });
+    const tiles = dialog.getByTestId('compare-algorithm');
+    await expect(tiles).toHaveCount(6);
+    await expect(dialog.getByRole('button', { name: 'K-means', exact: true })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+    );
+    await expect(dialog.locator('canvas')).toHaveCount(6);
+    const previews = await dialog
+        .locator('canvas')
+        .evaluateAll((all) => all.map((canvas) => (canvas as HTMLCanvasElement).toDataURL()));
+    // Median-cut keeps this image's 128 colors, so it matches None.
+    expect(new Set(previews).size).toBe(5);
+
+    // Cancel changes nothing.
+    await dialog.getByRole('button', { name: 'Octree', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(algorithm).toContainText('K-means');
+    await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
+
+    await page.getByRole('button', { name: 'Compare algorithms', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Octree', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Apply', exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(algorithm).toContainText('Octree');
+    await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
+    await page.getByTestId('history-menu').click();
+    await expect(page.getByRole('button', { name: /^Reduced to 16 colors/ })).toHaveCount(1);
 });
 
 test('@smoke the quantization reset arrow restores Auto, 16 colors and K-means', async ({

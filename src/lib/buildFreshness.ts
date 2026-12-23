@@ -34,7 +34,19 @@ export function sameBuildRequest(built: BuildSettings, current: BuildSettings): 
     const same = (key: keyof BuildSettings) => built[key] === current[key];
     return (
         SHARED_KEYS.every(same) &&
-        (current.paintMode !== 'autopaint' || AUTO_PAINT_KEYS.every(same))
+        (current.paintMode !== 'autopaint' ||
+            (AUTO_PAINT_KEYS.every(same) && sameRoutedWeight(built, current)))
+    );
+}
+
+/**
+ * Whether a build gave the important area the same weight. Per-region stacks and Multi-head route
+ * by it even when the shared stack, and so its fingerprint, is unchanged.
+ */
+export function sameRoutedWeight(built: BuildSettings, current: BuildSettings): boolean {
+    return (
+        !(current.regionStacks || current.multiHeadMode) ||
+        built.importantAreaStrength === current.importantAreaStrength
     );
 }
 

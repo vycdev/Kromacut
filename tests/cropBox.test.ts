@@ -6,6 +6,7 @@ import {
     fitCropShape,
     moveCrop,
     resizeCrop,
+    sizeCrop,
     type CropHandle,
     type CropRect,
 } from '../src/lib/cropBox.ts';
@@ -77,4 +78,29 @@ test('moving the crop box keeps its size and stops at the image edges', () => {
     assert.deepEqual(moveCrop(rect, 5.4, -3.6, image), { ...rect, x: 15, y: 6 });
     assert.deepEqual(moveCrop(rect, 9999, 9999, image), { ...rect, x: 900, y: 785 });
     assert.deepEqual(moveCrop(rect, -9999, -9999, image), { ...rect, x: 0, y: 0 });
+});
+
+test('a typed size is exact, stays inside the image and keeps the shape', () => {
+    const rect = { x: 400, y: 300, width: 200, height: 200 };
+    assert.deepEqual(sizeCrop(rect, 'width', 100, image), { ...rect, x: 450, width: 100 });
+    // Near an edge the box moves over instead of coming out smaller.
+    assert.deepEqual(sizeCrop({ ...rect, x: 0 }, 'width', 900, image), {
+        ...rect,
+        x: 0,
+        width: 900,
+    });
+    assert.equal(sizeCrop(rect, 'height', 9999, image).height, image.height);
+    for (const shape of CROP_SHAPES)
+        for (const side of ['width', 'height'] as const)
+            for (const value of [1, 90, 480, 9999]) {
+                const sized = sizeCrop(rect, side, value, image, shape);
+                assertInside(sized, `${shape} ${side} ${value}`);
+                if (value < 400) assert.equal(sized[side], value, `${shape} ${side} ${value}`);
+                const ratio = cropRatio(shape);
+                if (ratio && value > 1)
+                    assert.ok(
+                        Math.abs(sized.width - sized.height * ratio) <= 1,
+                        `${shape} ${value}`
+                    );
+            }
 });

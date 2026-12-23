@@ -18,6 +18,8 @@ Esta página reúne controles que afectan a toda la aplicación o que es fácil 
 | Guías | Abre estas guías. **Volver a la aplicación** te devuelve a tu trabajo. |
 | Ajustes | Abre el diálogo con controles de idioma, tema, recursos y actualizaciones. |
 
+En pantallas grandes, los ajustes muestran sus secciones a la izquierda: **General**, **Avanzado**, **Acerca de** y, en la aplicación de escritorio, **Actualizaciones**. En el móvil, todo aparece en una sola página.
+
 El selector de tema ofrece **Sistema**, **Oscuro** y **Claro**. **Sistema** sigue la preferencia de colores del sistema operativo o navegador y se actualiza si cambia. La elección se guarda para futuras sesiones.
 
 El selector **Idioma** cambia interfaz, documentación, diagramas y páginas públicas. Elige **Idioma del sistema** para seguir un idioma compatible del navegador o sistema, o selecciona inglés, francés, alemán, italiano, rumano, español, japonés, chino simplificado, hindi, portugués europeo, ucraniano o bengalí. La elección se guarda localmente y no cambia ilustraciones, perfiles de filamentos, ajustes de impresión ni geometría generada. Las traducciones y fuentes se incluyen en la aplicación de escritorio; ningún servicio de traducción en línea recibe tu trabajo.
@@ -36,11 +38,13 @@ Los avisos pueden incluir texto con formato, enlaces e imágenes. Al cargar una 
 
 ## Modos del espacio de trabajo
 
-Usa **Imagen 2D** y **Modelo 3D** para alternar entre preparación de imagen y generación del modelo. En los teléfonos se abrevian como **2D** y **3D**.
+Usa **Imagen 2D** y **Modelo 3D** para alternar entre preparación de imagen y generación del modelo. En los teléfonos se abrevian como **2D** y **3D**. En los teléfonos, arrastra el tirador bajo la imagen para darle más o menos altura. Tócalo dos veces para volver a la altura inicial.
 
 Puedes arrastrar el separador vertical entre controles y vista previa. Amplía el panel izquierdo para trabajar con ajustes detallados o la vista para inspeccionar imagen o modelo.
 
 Las páginas de documentación usan enlaces compartibles `/docs/...`. Abrir uno lleva directamente a la guía correspondiente.
+
+Pulsa **Ctrl+K** (**Cmd+K** en macOS), o la lupa de la cabecera, para buscar por nombre cualquier herramienta, vista, tarjeta, ajuste o guía. Las flechas eligen un resultado e **Intro** lo abre. Un ajuste se muestra, nunca se cambia. Una herramienta o vista que ya está activa se desactiva.
 
 En pantallas pequeñas, despliega **Contenido** para elegir guía o **En esta página** para saltar a una sección. Ambos se cierran tras seleccionar para dejar espacio de lectura. Las ilustraciones se abren a tamaño completo al pulsarlas o enfocar su enlace y pulsar Intro.
 
@@ -50,11 +54,13 @@ La mayoría de las secciones laterales se pliegan desde sus títulos. Plegar ocu
 
 En 2D, **Ctrl+Z** (**Cmd+Z** en macOS) deshace y **Ctrl+Mayús+Z** (**Cmd+Mayús+Z**) rehace una edición de imagen. En Windows y Linux, **Ctrl+Y** también rehace. Los atajos se ignoran en campos editables, cuadros de diálogo, paneles emergentes, menús y listas abiertas, al recortar, durante el procesamiento y en 3D. Consulta [Atajos del historial 2D](image-adjustments#2d-history-shortcuts).
 
-En 2D también funcionan teclas sueltas: **B** para Pincel, **E** para Borrador, **G** para Relleno, **T** para Texto, **I** para tomar un color, **C** para Recortar, **[** y **]** para el tamaño de la herramienta y **0** para ajustar la imagen. Pulsa **?**, o el botón con el signo de interrogación del encabezado, para ver la lista de todos los atajos.
+En 2D también funcionan teclas sueltas: **B** para Pincel, **E** para Borrador, **G** para Relleno, **T** para Texto, **I** para tomar un color, **R** para medir, **C** para Recortar, **M** para marcar la zona importante, **[** y **]** para el tamaño de la herramienta, **+** y **-** para el zoom, **1** para el 100 % y **0** para ajustar la imagen. Pulsa **?**, o el botón con el signo de interrogación del encabezado, para ver la lista de todos los atajos. Mantén pulsado **Espacio** y arrastra para mover la imagen con una herramienta activa.
+
+En 3D, **Espacio** reproduce las capas, **←** y **→** avanzan una capa, **F** ajusta el modelo a la vista, y **1**, **2**, **3** y **4** lo muestran inclinado, desde arriba, de frente y desde abajo.
 
 ## Aceleración WebAssembly experimental
 
-La opción **Aceleración WebAssembly** de Ajustes ejecuta **Eliminar tramado** y la reducción de colores de **Aplicar** en **Reducir colores** con versiones WebAssembly más rápidas de los mismos pasos. La reducción de colores es la que más gana con fotos grandes. Está desactivada por defecto. El resultado es idéntico píxel a píxel, así que puedes activarla o desactivarla en cualquier momento. Si la versión WebAssembly no se puede cargar o ejecutar, la versión estándar toma el relevo y el paso termina igualmente. Las demás herramientas aún no cambian.
+La opción **Aceleración WebAssembly** de Ajustes ejecuta **Eliminar tramado** y la reducción de colores de **Aplicar** en **Reducir colores** con versiones WebAssembly más rápidas de los mismos pasos. También ejecuta **Limpiar bordes** y **Fusionar colores pequeños** en imágenes de unos 512 × 512 píxeles o más. **Descargar 3MF** también escribe y comprime el modelo más rápido, y el archivo contiene el mismo modelo. La reducción de colores es la que más gana con fotos grandes. Está activada por defecto. El resultado es idéntico píxel a píxel, así que puedes activarla o desactivarla en cualquier momento. Si la versión WebAssembly no se puede cargar o ejecutar, la versión estándar toma el relevo y el paso termina igualmente. Las demás herramientas aún no cambian.
 
 ## Ajustes de impresión guardados
 
@@ -64,7 +70,9 @@ Usa el restablecimiento de **Ajustes de impresión 3D** para volver a los valore
 
 Los ajustes recordados son locales al navegador/sitio o aplicación de escritorio actual. No son una copia de la ilustración ni un proyecto completo, y otros navegadores o el escritorio no tienen por qué compartirlos. Exporta paletas y perfiles importantes antes de borrar datos. Cargar un perfil restaura filamentos y evidencia, no una imagen ni una malla ya generada.
 
-Los perfiles de filamento, con sus datos de calibración y de apariencia, se guardan en el almacenamiento IndexedDB del navegador, mucho mayor que los pocos megabytes del almacenamiento normal del sitio. Los perfiles guardados por versiones anteriores se trasladan allí automáticamente, sin cambios, la primera vez que se abre esta versión. Si IndexedDB no está disponible, como en algunas ventanas privadas, los perfiles se quedan en el almacenamiento normal del sitio, donde los conjuntos de calibración muy grandes pueden no guardarse. La copia de recuperación de la imagen de trabajo también se guarda en IndexedDB; consulta [Deshacer, descargar y borrar](loading-images#undo-download-and-clear).
+Los perfiles de filamento, con sus datos de calibración y de apariencia, se guardan en el almacenamiento IndexedDB del navegador, mucho mayor que los pocos megabytes del almacenamiento normal del sitio. Los perfiles guardados por versiones anteriores se trasladan allí automáticamente, sin cambios, la primera vez que se abre esta versión. Si IndexedDB no está disponible, como en algunas ventanas privadas, los perfiles se quedan en el almacenamiento normal del sitio, donde los conjuntos de calibración muy grandes pueden no guardarse. La copia de recuperación de la imagen de trabajo también se guarda en IndexedDB; consulta [Deshacer, descargar y borrar](loading-images#undo-download-and-clear). La [biblioteca de filamentos](auto-paint#filament-library) se guarda junto con ellos.
+
+**Tus datos**, en los ajustes, muestra aproximadamente cuánto guarda Kromacut en este navegador o en la aplicación de escritorio. **Eliminar…** lo borra todo: la imagen abierta con sus pasos de deshacer, la biblioteca de filamentos, los perfiles de filamentos con su calibración, las paletas personalizadas, los perfiles de impresión, las copias de proyectos del navegador, los filamentos actuales y todos los ajustes. Antes puedes guardar el proyecto, la biblioteca, todos los perfiles y las paletas en archivos e importarlos más tarde. Cierra las demás pestañas de Kromacut antes de eliminar, porque una pestaña abierta puede volver a guardar su trabajo. Los archivos guardados o exportados se conservan, igual que la elección de slicer y los archivos de diagnóstico de la aplicación de escritorio.
 
 ## Estado guardado de pintura automática
 
@@ -73,10 +81,10 @@ Se conservan entre sesiones los siguientes ajustes:
 - Filamentos.
 - Modo de pintura.
 - Altura máxima y altura de capa de la cuña de calibración.
-- Correspondencia de color mejorada.
-- Conservación de separación, su límite ΔE único y la exigencia de correspondencia única para cada color.
+- Correspondencia de colores mejorada y su opción de **Detalle**.
+- El límite ΔE único de la separación de colores y la exigencia de correspondencia única para cada color.
 - Límite total de repeticiones, compartido entre apariciones adicionales en todo el apilamiento.
-- Detalle de transición y tramado de altura.
+- Detalle de transición.
 - Ancho de línea, editado en **Ajustes de impresión 3D**, para avisos, limpieza de motas y tramado de altura, junto con la preferencia **Omitir motas de color aisladas**. La limpieza no quita todos los avisos ni controla el tramado de altura.
 - Pintura plana y la preferencia boca arriba sin capa transparente.
 - Modo multicabezal, número de cabezales, profundidad de búsqueda y agrupación de colores.
@@ -84,6 +92,7 @@ Se conservan entre sesiones los siguientes ajustes:
 - Capa base y filamento oculto. Si se elimina el filamento de la base, la elección vuelve a Ninguna, y si se elimina el filamento oculto, vuelve a Auto.
 - Algoritmo y semilla del optimizador.
 - Prioridad regional.
+- Intensidad de la zona importante. Las marcas pertenecen a la imagen y a su proyecto.
 
 Los perfiles son independientes de este estado. Úsalos para conjuntos nombrados que puedas cargar, importar o exportar.
 
@@ -97,7 +106,7 @@ Usa paletas personalizadas para hacer coincidir la imagen reducida con filamento
 
 ## Archivos de perfiles de filamentos
 
-Los perfiles de pintura automática son conjuntos nombrados que puedes guardar, cargar, importar y exportar. Usan `.kfil` y almacenan colores, nombres, HD, calibración, registros y valoraciones de pruebas de paleta y, cuando existen, planes limitados de matrices y colores medidos. Los antiguos `.kapp` siguen siendo importables. Los perfiles de versiones anteriores guardaban valores no calibrados en escala TD convencional; se convierten automáticamente (×0,1) al cargar o importar.
+Los perfiles de pintura automática son conjuntos nombrados que puedes guardar, cargar, importar y exportar. Usan `.kfil` y almacenan colores, nombres, HD, calibración, registros y valoraciones de pruebas de paleta y, cuando existen, planes limitados de matrices y colores medidos. Los antiguos `.kapp` siguen siendo importables. Los perfiles de versiones anteriores guardaban valores no calibrados en escala TD convencional; se convierten automáticamente (×0,1) al cargar o importar. Cada archivo contiene copias completas de sus filamentos, así que funciona sin tu biblioteca de filamentos.
 
 Abre el menú **⋯** junto al perfil y elige **Desde archivo…** para importar un archivo o **Perfiles de la comunidad…** para [descargar un perfil compartido](community-profiles). Un archivo antiguo con el mismo ID y sin apariencia se importa como copia renombrada separada en vez de borrar evidencia reciente; un error de almacenamiento deja intacta la lista existente y muestra un mensaje. Usa **Exportar como archivo .kfil** en el mismo menú para exportar el conjunto actual. Los archivos usan `.kfil` por defecto. Si el perfil cargado tiene ediciones sin guardar, la exportación crea un perfil nuevo de «ediciones sin guardar» sin evidencia de apariencia vinculada a las identidades anteriores.
 

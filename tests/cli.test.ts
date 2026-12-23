@@ -14,8 +14,10 @@ import { EXIT_CODES } from '../cli/errors.ts';
 import { decodeImageBytes, encodePng, type RgbaImage } from '../cli/image.ts';
 import { inspect3mf, inspectStl, inspectTopology } from '../cli/meshReport.ts';
 import { encodeProject, readProjectState } from '../src/lib/projectFile.ts';
+import { areaFromMask } from '../src/lib/importantArea.ts';
 import { exportCustomPaletteBlob } from '../src/lib/paletteManager.ts';
 import { hexLuminance } from '../src/lib/colorUtils.ts';
+import { applyImageStyle, type ImageStyle } from '../src/lib/imageStyles.ts';
 import { resampleImage } from '../src/lib/resample.ts';
 import {
     PLATE_SMALL_THUMBNAIL_PATH,
@@ -434,7 +436,9 @@ describe('cli: profiles and palettes', () => {
         const list = await cliJson('profiles');
         assert.equal(list.code, 0);
         const profiles = list.json.result.profiles;
-        assert.ok(profiles.some((p: { id: string }) => p.id === 'snapmaker/snapspeed-pla/u1-four-color'));
+        assert.ok(
+            profiles.some((p: { id: string }) => p.id === 'snapmaker/snapspeed-pla/u1-four-color')
+        );
         const [first] = profiles;
         const show = await cliJson('profiles', first.id);
         assert.equal(show.json.result.profiles[0].filaments.length, first.filamentCount);
@@ -541,6 +545,60 @@ describe('cli: process', () => {
         }
     });
 
+    test('a style gives the same pixels as the app and runs before color reduction', async () => {
+        const style: ImageStyle = {
+            id: 'twoColors',
+            strength: 60,
+            colors: { dark: '#9d2235', light: '#f7e6de' },
+        };
+        const { code, json } = await cliJson(
+            'process',
+            'gradient.png',
+            '--style',
+            'two-colors',
+            '--style-colors',
+            '#9D2235,F7E6DE',
+            '--style-strength',
+            '60',
+            '-o',
+            'styled.png'
+        );
+        assert.equal(code, 0, JSON.stringify(json.error));
+        assert.deepEqual(json.result.steps, [
+            { step: 'style', style: 'two-colors', strength: 60, colors: style.colors },
+        ]);
+        const expected = new Uint8ClampedArray(gradient().data);
+        applyImageStyle(expected, style);
+        assert.deepEqual(decodeImageBytes(readFileSync(join(dir, 'styled.png'))).data, expected);
+
+        const reduced = await cliJson(
+            'process',
+            'gradient.png',
+            '--colors',
+            '4',
+            '--style',
+            'black-and-white',
+            '-o',
+            'gray.png'
+        );
+        assert.deepEqual(
+            reduced.json.result.steps.map((s: { step: string }) => s.step),
+            ['style', 'quantize']
+        );
+        for (const { color } of reduced.json.result.image.swatches)
+            assert.match(color, /^#(..)\1\1$/i);
+
+        for (const wrong of [
+            ['--style-strength', '50'],
+            ['--style', 'sepia', '--style-colors', '#000000,#ffffff'],
+            ['--style', 'two-colors', '--style-colors', '#000000'],
+            ['--style', 'vivid'],
+        ]) {
+            const refused = await cliJson('process', 'gradient.png', ...wrong, '-o', 'x.png');
+            assert.equal(refused.code, EXIT_CODES.USAGE, wrong.join(' '));
+        }
+    });
+
     test('max-size keeps the aspect ratio; cleanups need a reduced image', async () => {
         const small = await cliJson(
             'process',
@@ -633,6 +691,9 @@ describe('cli: autopaint', () => {
         const first = await cliJson(...args);
         const second = await cliJson(...args);
         assert.equal(first.code, 0);
+        // The second run may reuse the first one's search.
+        delete first.json.result.optimizer.cacheHit;
+        delete second.json.result.optimizer.cacheHit;
         assert.deepEqual(first.json.result, second.json.result);
         assert.equal(first.json.result.autoPaint.optimizerSeed, 1234);
     });
@@ -657,7 +718,9 @@ describe('cli: autopaint', () => {
             '--mode',
             'multi-head',
             '--heads',
-            '2'
+            '2',
+            // A well matched stack for three colors has no swaps for a second head to save.
+            '--no-enhanced-match'
         );
         assert.equal(multi.code, 0);
         assert.equal(multi.json.result.multiHead.heads, 2);
@@ -673,6 +736,75 @@ describe('cli: autopaint', () => {
         assert.equal(json.result.print.pixelSize, 0.2);
         const overridden = await cliJson('autopaint', 'auto.kproj', '--layer-height', '0.1');
         assert.equal(overridden.json.result.print.layerHeight, 0.1);
+    });
+
+    test('an important area comes from a mask image or the project', async () => {
+        const image = stripes();
+        const mask = { ...image, data: new Uint8ClampedArray(image.data.length) };
+        for (let i = 0; i < image.width * image.height; i++) {
+            const white = i % image.width < 20 ? 255 : 0;
+            mask.data.set([white, white, white, 255], i * 4);
+        }
+        writeFileSync(join(dir, 'mask.png'), encodePng(mask));
+        const area = areaFromMask(
+            Uint8Array.from({ length: image.width * image.height }, (_, i) =>
+                i % image.width < 20 ? 1 : 0
+            ),
+            image.width,
+            image.height
+        )!;
+        const marked = await encodeProject({
+            state: readProjectState({
+                name: 'Marked',
+                working3D: {
+                    paintMode: 'autopaint',
+                    enhancedColorMatch: true,
+                    keepShading: true,
+                    importantAreaStrength: 80,
+                },
+            }),
+            image: new Blob([encodePng(image)], { type: 'image/png' }),
+            area,
+        });
+        writeFileSync(join(dir, 'marked.kproj'), new Uint8Array(await marked.arrayBuffer()));
+
+        const run = (input: string, ...flags: string[]) =>
+            cliJson('autopaint', input, '--profile', profilePath, '--enhanced-match', ...flags);
+        const plain = (await run('stripes.png')).json.result;
+        assert.equal('importantArea' in plain, false);
+        assert.equal('importantAreaStrength' in plain.autoPaint, false);
+        const strength = ['--important-strength', '80'];
+        const fromMask = await run('stripes.png', '--important-area', 'mask.png', ...strength);
+        assert.deepEqual(fromMask.json.warnings, []);
+        assert.equal(fromMask.json.result.autoPaint.importantAreaStrength, 80);
+        const { before, after } = fromMask.json.result.importantArea;
+        assert.ok(after.marked <= before.marked);
+        const fromProject = (await run('marked.kproj')).json.result;
+        assert.deepEqual(fromProject.importantArea, fromMask.json.result.importantArea);
+
+        const text = await cli(
+            ...['autopaint', 'stripes.png', '--profile', profilePath],
+            ...['--important-area', 'mask.png', '--no-enhanced-match']
+        );
+        assert.doesNotMatch(text.stdout, /Important area/);
+        assert.match(text.stderr, /changes nothing without --enhanced-match/);
+
+        // The image's top left corner is transparent.
+        const corner = { ...mask, data: new Uint8ClampedArray(mask.data.length) };
+        corner.data.fill(255, 0, 4);
+        writeFileSync(join(dir, 'corner.png'), encodePng(corner));
+        const empty = await run('stripes.png', '--important-area', 'corner.png');
+        assert.match(empty.json.warnings.join(), /covers no pixels that print/);
+
+        writeFileSync(join(dir, 'black.png'), encodePng({ ...mask, data: mask.data.fill(0) }));
+        for (const [file, message] of [
+            ['black.png', /marks nothing/],
+            ['gradient.png', /is 64 × 48 px, but the image is 60 × 40 px/],
+        ] as const) {
+            const refused = await run('stripes.png', '--important-area', file);
+            assert.equal(refused.code, EXIT_CODES.USAGE ?? 2);
+            assert.match(refused.json.error.message, message);
+        }
     });
 });
 
@@ -786,7 +918,7 @@ describe('cli: export', () => {
                 mode === 'multi-head' ? 'tpl_bambu-pla-basic' : profilePath,
                 '--mode',
                 mode,
-                ...(mode === 'multi-head' ? ['--heads', '2'] : []),
+                ...(mode === 'multi-head' ? ['--heads', '2', '--no-enhanced-match'] : []),
                 '-o',
                 `${mode}.3mf`
             );
@@ -932,6 +1064,133 @@ describe('cli: export', () => {
         });
     }
 
+    /** A 3MF's parts as text, without the image files and the random object ids. */
+    const archiveText = (file: string) =>
+        Object.fromEntries(
+            Object.entries(unzipSync(readFileSync(join(dir, file))))
+                .filter(([name]) => !name.endsWith('.png'))
+                .map(([name, bytes]) => [
+                    name,
+                    new TextDecoder().decode(bytes).replace(/UUID="[^"]*"/g, ''),
+                ])
+        );
+
+    for (const [name, input, ...flags] of [
+        ['manual colors', 'stripes.png', '--heights', '0.44,0.24,0.24'],
+        ['Auto-paint', 'auto.kproj', '--first-layer-height', '0.3'],
+        ['repeated filaments', 'auto.kproj', '--enhanced-match', '--repeats', '4'],
+        ['a base layer and a filler', 'base.kproj'],
+    ]) {
+        test(`swaps by hand: the 3MF of ${name} pauses where the instructions swap (#450)`, async () => {
+            const automatic = await cliJson('export', input, ...flags, '-o', 'automatic.3mf');
+            assert.equal(automatic.code, 0, JSON.stringify(automatic.json.error));
+            assert.deepEqual(automatic.json.result.model.pauseHeights, []);
+            const usual = archiveText('automatic.3mf');
+            for (const part of Object.keys(usual)) assert.doesNotMatch(part, /slic3r|per_/i);
+            assert.match(usual['3D/3dmodel.model'], /"Application">Kromacut_Print</);
+
+            const byHand = ['--filament-swaps', 'by-hand'];
+            const { code, json } = await cliJson(
+                'export',
+                input,
+                ...flags,
+                ...byHand,
+                '-o',
+                'p.3mf'
+            );
+            assert.equal(code, 0, JSON.stringify(json.error));
+            const { model, instructions } = json.result;
+
+            // One stop per listed swap, at the top of the layer it names, and nowhere else.
+            const swaps = [...instructions.matchAll(/Swap to (#\w{6}) at layer (\d+)/g)];
+            assert.ok(swaps.length > 0);
+            const stops = swaps.map(([, hex, layer]) => ({
+                z: Number(
+                    (model.firstLayerHeight + (Number(layer) - 1) * model.layerHeight).toFixed(5)
+                ),
+                color: hex.toUpperCase(),
+            }));
+            const parts = archiveText('p.3mf');
+            const read = (xml: string, z: string) =>
+                [
+                    ...xml.matchAll(
+                        new RegExp(`${z}="([\\d.]+)" type="(\\d)".*color="(#\\w+)"`, 'g')
+                    ),
+                ].map(([, height, type, color]) => ({ z: Number(height), type, color }));
+            assert.deepEqual(
+                read(parts['Metadata/custom_gcode_per_layer.xml'], 'top_z'),
+                stops.map((stop) => ({ ...stop, type: '1' }))
+            );
+            assert.deepEqual(
+                read(parts['Metadata/Prusa_Slicer_custom_gcode_per_print_z.xml'], 'print_z'),
+                stops.map((stop) => ({ ...stop, type: '0' }))
+            );
+            assert.match(instructions, /The 3MF pauses at each swap\./);
+            assert.doesNotMatch(automatic.json.result.instructions, /pauses/);
+
+            // The same closed model as one object with the starting filament and its layer height.
+            const report = await inspect3mf(readFileSync(join(dir, 'p.3mf')), 'p.3mf');
+            assert.equal(report.objects.length, 1);
+            assertClosed(report.objects[0]);
+            assert.equal(report.totalTriangles, automatic.json.result.model.triangles);
+            const [, start] = instructions.match(/Start with color: (#\w{6})/);
+            assert.deepEqual(
+                report.materials.map((material) => material.color.slice(0, 7).toUpperCase()),
+                [start.toUpperCase()]
+            );
+            const height = new RegExp(`key="layer_height" value="${model.layerHeight}"`);
+            assert.match(parts['Metadata/model_settings.config'], height);
+            assert.match(parts['Metadata/Slic3r_PE_model.config'], height);
+            assert.match(
+                parts['Metadata/Slic3r_PE_model.config'],
+                new RegExp(`firstid="0" lastid="${report.totalTriangles - 1}"`)
+            );
+        });
+    }
+
+    for (const mode of ['flat-paint', 'per-region', 'per-region-flat', 'multi-head']) {
+        test(`swaps by hand change nothing in a ${mode} 3MF (#450)`, async () => {
+            const args = ['export', 'base.kproj', '--mode', mode];
+            if (mode === 'multi-head') args.push('--heads', '3');
+            const automatic = await cliJson(...args, '-o', 'automatic.3mf');
+            const byHand = await cliJson(...args, '--filament-swaps', 'by-hand', '-o', 'p.3mf');
+            assert.equal(byHand.code, 0, JSON.stringify(byHand.json.error));
+            assert.deepEqual(archiveText('p.3mf'), archiveText('automatic.3mf'));
+            assert.equal(byHand.json.result.instructions, automatic.json.result.instructions);
+        });
+    }
+
+    test('swaps stay automatic when per-region stacks fall back to one stack (#450)', async () => {
+        // More colors than per-region stacks can plan.
+        const [width, height] = [12, 12];
+        const data = new Uint8ClampedArray(width * height * 4);
+        for (let i = 0; i < width * height; i++) {
+            data.set([(i % width) * 20, Math.floor(i / width) * 20, 90, 255], i * 4);
+        }
+        writeFileSync(join(dir, 'many.png'), encodePng({ width, height, data }));
+        const args = ['export', 'many.png', '-p', profilePath, '--filament-swaps', 'by-hand'];
+        const shared = await cliJson(...args, '--mode', 'per-region', '-o', 'p.3mf');
+        assert.match(shared.json.warnings.join(), /uses the shared stack/);
+        assert.deepEqual(shared.json.result.model.pauseHeights, []);
+        assert.doesNotMatch(shared.json.result.instructions, /pauses at each swap/);
+    });
+
+    test('a project remembers that filament is swapped by hand (#450)', async () => {
+        const state = readProjectState({
+            name: 'By hand',
+            print: { filamentSwaps: 'by-hand' },
+            working3D: { paintMode: 'manual' },
+        });
+        const image = new Blob([encodePng(stripes())], { type: 'image/png' });
+        const blob = await encodeProject({ state, image });
+        writeFileSync(join(dir, 'by-hand.kproj'), new Uint8Array(await blob.arrayBuffer()));
+        const saved = await cliJson('export', 'by-hand.kproj', '-o', 'p.3mf');
+        assert.equal(saved.json.result.model.pauseHeights.length, 2);
+        const automatic = ['--filament-swaps', 'automatic'];
+        const changed = await cliJson('export', 'by-hand.kproj', ...automatic, '-o', 'p.3mf');
+        assert.deepEqual(changed.json.result.model.pauseHeights, []);
+    });
+
     test('3MF exports hold the processed image and its thumbnails, as the app does', async () => {
         await cliJson('export', 'stripes.png', '-o', 'image.3mf');
         const archive = unzipSync(readFileSync(join(dir, 'image.3mf')));
@@ -1075,5 +1334,74 @@ describe('cli: launcher', () => {
         });
         assert.equal(ioError.status, EXIT_CODES.IO);
         assert.equal(JSON.parse(ioError.stdout).error.code, 'IO');
+    });
+});
+
+describe('print profiles', () => {
+    const settingsIn = (path: string) =>
+        JSON.parse(
+            new TextDecoder().decode(
+                unzipSync(readFileSync(join(dir, path)))['Metadata/project_settings.config']
+            )
+        ) as Record<string, unknown>;
+    const kprint = (...profiles: { name: string; settings: object }[]) =>
+        JSON.stringify({ format: 'kromacut-print-profile', version: 1, profiles });
+
+    test('--print-profile sets the heights and the slicer settings, and flags win', async () => {
+        writeFileSync(
+            join(dir, 'mine.kprint'),
+            kprint(
+                { name: 'Fine', settings: { layerHeight: 0.08, walls: 2, brim: 'outer_only' } },
+                { name: 'Fast', settings: { layerHeight: 0.24, firstLayerHeight: 0.28 } }
+            )
+        );
+        const ambiguous = await cli(
+            'export',
+            'stripes.png',
+            '-o',
+            'a.3mf',
+            '--print-profile',
+            'mine.kprint'
+        );
+        assert.equal(ambiguous.code, EXIT_CODES.USAGE);
+        assert.match(ambiguous.stderr, /--print-profile-name/);
+
+        const args = ['--print-profile', 'mine.kprint', '--print-profile-name'];
+        const fine = await cliJson('export', 'stripes.png', '-o', 'fine.3mf', ...args, 'Fine');
+        assert.equal(fine.json.result.model.layerHeight, 0.08);
+        const settings = settingsIn('fine.3mf');
+        assert.equal(settings.wall_loops, '2');
+        assert.equal(settings.brim_type, 'outer_only');
+        assert.equal('sparse_infill_density' in settings, false);
+
+        const flagged = await cliJson(
+            'export',
+            'stripes.png',
+            '-o',
+            'flag.3mf',
+            ...args,
+            'Fast',
+            '--layer-height',
+            '0.2'
+        );
+        assert.equal(flagged.json.result.model.layerHeight, 0.2);
+        assert.equal(flagged.json.result.model.firstLayerHeight, 0.28);
+
+        const missing = await cli('export', 'stripes.png', '-o', 'a.3mf', ...args, 'Nope');
+        assert.equal(missing.code, EXIT_CODES.INVALID_INPUT);
+    });
+
+    test('a file that is no print profile is refused', async () => {
+        writeFileSync(join(dir, 'bad.kprint'), '{}');
+        for (const file of ['bad.kprint', 'stripes.png']) {
+            const run = await cli('export', 'stripes.png', '-o', 'a.3mf', '--print-profile', file);
+            assert.equal(run.code, EXIT_CODES.INVALID_INPUT, file);
+        }
+        const own = await cli('export', 'stripes.png', '-o', 'own.3mf');
+        assert.equal(own.code, 0);
+        // Kromacut's own 3MF names no presets of a slicer.
+        const run = await cli('export', 'stripes.png', '-o', 'a.3mf', '--print-profile', 'own.3mf');
+        assert.equal(run.code, EXIT_CODES.INVALID_INPUT);
+        assert.match(run.stderr, /no printer and process preset/);
     });
 });

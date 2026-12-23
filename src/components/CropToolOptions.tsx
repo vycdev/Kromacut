@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+import { Check, Shrink } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { SEGMENT_GROUP, segmentClass } from '@/components/ui/segmented';
@@ -8,13 +8,22 @@ import { CROP_SHAPES, type CropShape } from '../lib/cropBox';
 interface Props {
     shape: CropShape;
     onShapeChange: (shape: CropShape) => void;
+    /** Fits the box to the visible pixels; absent when nothing around them is empty. */
+    onTrim?: () => void;
     canApply: boolean;
     onCancel: () => void;
     onApply: () => void;
 }
 
 /** The Crop tool's row under the 2D preview toolbar; on phones, under the image. */
-export function CropToolOptions({ shape, onShapeChange, canApply, onCancel, onApply }: Props) {
+export function CropToolOptions({
+    shape,
+    onShapeChange,
+    onTrim,
+    canApply,
+    onCancel,
+    onApply,
+}: Props) {
     const { t } = useTranslation('workspace');
     return (
         <div
@@ -45,6 +54,21 @@ export function CropToolOptions({ shape, onShapeChange, canApply, onCancel, onAp
                 ))}
             </div>
             <div className="flex gap-2">
+                {onTrim && (
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        title={t('previewActions.trimHint')}
+                        aria-label={t('previewActions.trim')}
+                        onClick={onTrim}
+                        data-testid="crop-trim"
+                        className="border-border bg-transparent hover:border-border hover:bg-muted max-sm:flex-1 sm:max-lg:w-8 sm:max-lg:px-0"
+                    >
+                        {/* A tablet has room for the icon only. */}
+                        <Shrink className="hidden sm:max-lg:block" aria-hidden />
+                        <span className="sm:max-lg:hidden">{t('previewActions.trim')}</span>
+                    </Button>
+                )}
                 <Button
                     size="sm"
                     variant="outline"

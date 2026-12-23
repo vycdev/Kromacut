@@ -7,7 +7,7 @@ import {
     printBedLines,
     printerBedLines,
 } from '../src/lib/printBed.ts';
-import { placeOnBed } from '../src/lib/printerBed.ts';
+import { bedFromPrintableArea, placeOnBed } from '../src/lib/printerBed.ts';
 
 const model = (width: number, height: number) =>
     new THREE.Box3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(width, height, 1.3));
@@ -57,6 +57,27 @@ test('a print fits a bed as it lies or turned by 90 degrees', () => {
     assert.deepEqual(placeOnBed(240, 240, mk4), { width: 250, depth: 210, fits: false });
     // 2560 pixels of 0.1 mm add up to a hair over 256.
     assert.ok(placeOnBed(256.00000000000006, 100, { width: 256, depth: 256 }).fits);
+});
+
+test('the bed is read from the corners a slicer saves', () => {
+    const u1 = ['0.5x1', '270.5x1', '270.5x271', '0.5x271'];
+    assert.deepEqual(bedFromPrintableArea(u1), { width: 270, depth: 270 });
+    // A delta's round bed is as wide as its circle.
+    const round = Array.from({ length: 72 }, (_, i) => {
+        const angle = (i * Math.PI) / 36;
+        return `${130 * Math.cos(angle)}x${130 * Math.sin(angle)}`;
+    });
+    assert.deepEqual(bedFromPrintableArea(round), { width: 260, depth: 260 });
+    for (const area of [
+        undefined,
+        '',
+        [],
+        ['0x0', '256x0'],
+        ['0x0', 'a', '1x1'],
+        ['0', '1', '2'],
+    ]) {
+        assert.equal(bedFromPrintableArea(area), undefined);
+    }
 });
 
 test('a chosen bed is drawn at its real size, centered under the model', () => {

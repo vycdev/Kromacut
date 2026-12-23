@@ -2,7 +2,9 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import LanguageSetting from './LanguageSetting';
 import { ShortcutsMenu } from './ShortcutsMenu';
+import SettingsDialog, { SECTION_START } from './SettingsDialog';
 import { Button } from '@/components/ui/button';
+import { DeleteDataDialog, YourDataSetting } from './YourData';
 import { SEGMENT_GROUP, segmentClass } from '@/components/ui/segmented';
 import {
     AlertCircle,
@@ -17,7 +19,6 @@ import {
     Sun,
     RefreshCw,
     Settings,
-    X,
     Monitor,
     MessageCircle,
     FileJson,
@@ -57,6 +58,7 @@ import {
 import { openAutoPaintDiagnosticsDirectory } from '@/lib/desktopDiagnostics';
 import { localizedReleaseNotes } from '@/lib/localizedReleaseNotes';
 import type { SlicerPreference } from '@/lib/slicerPreference';
+import { folderProblemKey, type ProjectFolderSetting } from '@/hooks/useProjectFolder';
 
 interface SlicerSetting {
     preference: SlicerPreference | null;
@@ -68,14 +70,19 @@ interface SlicerSetting {
 
 interface Props {
     modeTabs: React.ReactNode;
+    /** Saves the open project before its data is deleted; undefined while it can't be saved. */
+    saveProject?: () => Promise<unknown>;
     /** The project title and its menu; hidden while the guides are open. */
     project?: React.ReactNode;
     notifications: { enabled: boolean; change: (enabled: boolean) => void };
     docsOpen: boolean;
     onBackToApp: () => void;
+    actionSearch: React.ReactNode;
     onOpenDocs: () => void;
     /** Desktop only: the slicer Open in Slicer uses without asking. */
     slicer?: SlicerSetting;
+    /** Where Save puts projects (#328); hidden where the browser can't save to a folder. */
+    projectFolder: ProjectFolderSetting;
 }
 
 const appVersion = __APP_VERSION__;
@@ -162,18 +169,99 @@ function SettingsSwitchRow({
     );
 }
 
+/** Where Save puts projects: choose, change or forget the folder. */
+function ProjectFolderSection({ folder, problem, choose, forget }: ProjectFolderSetting) {
+    const { t } = useTranslation('common');
+    const titleId = React.useId();
+    const currentId = React.useId();
+    const chooseRef = React.useRef<HTMLButtonElement>(null);
+    return (
+        <section
+            className="mt-5 space-y-3 border-t border-border pt-5"
+            data-testid="settings-project-folder"
+        >
+            <div>
+                <div id={titleId} className="text-sm font-medium text-foreground">
+                    {t('settings.folder')}
+                </div>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    {t('settings.folderDescription')}
+                </p>
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-background p-3">
+                <div className="min-w-0">
+                    <div
+                        id={currentId}
+                        className="truncate text-sm font-medium text-foreground"
+                        title={folder?.shelf.label}
+                        data-testid="settings-project-folder-current"
+                    >
+                        {folder?.shelf.label ?? t('settings.folderNone')}
+                    </div>
+                    {folder?.shelf.location && (
+                        <div
+                            className="mt-1 truncate text-xs text-muted-foreground"
+                            title={folder.shelf.location}
+                        >
+                            {folder.shelf.location}
+                        </div>
+                    )}
+                </div>
+                <div className="flex flex-shrink-0 items-center gap-2">
+                    <Button
+                        ref={chooseRef}
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        aria-describedby={`${titleId} ${currentId}`}
+                        onClick={() => void choose()}
+                        data-testid="settings-project-folder-choose"
+                    >
+                        {t(folder ? 'settings.folderChange' : 'settings.folderPick')}
+                    </Button>
+                    {folder && (
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            aria-describedby={`${titleId} ${currentId}`}
+                            onClick={() => {
+                                // Forget goes away with the folder; keep the focus in the row.
+                                chooseRef.current?.focus();
+                                void forget();
+                            }}
+                            data-testid="settings-project-folder-forget"
+                        >
+                            {t('settings.folderForget')}
+                        </Button>
+                    )}
+                </div>
+            </div>
+            {problem && (
+                <p role="alert" className="text-xs text-destructive">
+                    {t(folderProblemKey(problem))}
+                </p>
+            )}
+        </section>
+    );
+}
+
 export const Header: React.FC<Props> = ({
     modeTabs,
+    saveProject,
     project,
     docsOpen,
     onBackToApp,
+    actionSearch,
     onOpenDocs,
     slicer,
+    projectFolder,
     notifications,
 }) => {
     const { t, i18n } = useTranslation('common');
     const [themeMode, setTheme] = useThemeMode();
     const [settingsOpen, setSettingsOpen] = React.useState(false);
+    const [deletingData, setDeletingData] = React.useState(false);
     const isDesktopApp = isDesktopUpdateSupported();
     const [checkOnStartup, setStartupUpdateChecks] = useStoredToggle(
         getUpdateCheckOnStartup,
@@ -222,7 +310,8 @@ export const Header: React.FC<Props> = ({
                 dialog?.querySelectorAll<HTMLElement>(
                     'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
                 ) ?? []
-            );
+                // Sections that are not shown.
+            ).filter((element) => element.getClientRects().length > 0);
         getFocusable()[0]?.focus();
 
         const handleKeyDown = (event: KeyboardEvent) => {
@@ -363,6 +452,7 @@ export const Header: React.FC<Props> = ({
             </div>
             {!docsOpen && <div className="w-42 shrink-0 sm:hidden">{modeTabs}</div>}
             <div className="flex items-center justify-end gap-2.5 max-sm:flex-1">
+                {actionSearch}
                 {!docsOpen && (
                     <Button
                         variant="ghost"
@@ -407,34 +497,12 @@ export const Header: React.FC<Props> = ({
                     className="fixed inset-0 z-[100] flex items-center justify-center bg-background/70 p-4 backdrop-blur-sm"
                     onClick={() => setSettingsOpen(false)}
                 >
-                    <div
+                    <SettingsDialog
                         ref={settingsDialogRef}
-                        role="dialog"
-                        aria-modal="true"
-                        aria-labelledby={settingsTitleId}
-                        className="phone-sheet max-h-[min(90vh,42rem)] w-[min(92vw,36rem)] overflow-y-auto scroll-pt-16 rounded-lg border border-border bg-popover px-5 pb-5 text-popover-foreground shadow-2xl"
-                        onClick={(event) => event.stopPropagation()}
+                        titleId={settingsTitleId}
+                        updates={isDesktopApp}
+                        onClose={() => setSettingsOpen(false)}
                     >
-                        <div className="sticky top-0 z-10 -mx-5 mb-5 flex items-center justify-between gap-4 border-b bg-popover px-5 py-3">
-                            <h2
-                                id={settingsTitleId}
-                                className="text-lg font-semibold text-foreground"
-                            >
-                                {t('settings.title')}
-                            </h2>
-                            <Button
-                                type="button"
-                                size="icon"
-                                variant="ghost"
-                                onClick={() => setSettingsOpen(false)}
-                                aria-label={t('settings.close')}
-                                title={t('settings.close')}
-                                className="h-8 w-8 bg-transparent"
-                            >
-                                <X className="w-4 h-4" />
-                            </Button>
-                        </div>
-
                         <section className="space-y-3">
                             <div className="text-sm font-medium text-foreground">
                                 {t('settings.theme')}
@@ -497,6 +565,8 @@ export const Header: React.FC<Props> = ({
                                 aria-label={t('settings.notifications')}
                             />
                         </div>
+
+                        {projectFolder.supported && <ProjectFolderSection {...projectFolder} />}
 
                         {slicer && (
                             <section
@@ -580,8 +650,23 @@ export const Header: React.FC<Props> = ({
                             </section>
                         )}
 
+                        <YourDataSetting
+                            onDelete={() => {
+                                // The dialog returns focus here once it closes.
+                                settingsButtonRef.current?.focus();
+                                setSettingsOpen(false);
+                                setDeletingData(true);
+                            }}
+                        />
+
                         {isDesktopApp && (
-                            <section className="mt-5 space-y-3 border-t border-border pt-5">
+                            <section
+                                data-section="advanced"
+                                className={cn(
+                                    'mt-5 space-y-3 border-t border-border pt-5',
+                                    SECTION_START
+                                )}
+                            >
                                 <div>
                                     <div className="text-sm font-medium text-foreground">
                                         {t('diagnostics.title')}
@@ -630,7 +715,13 @@ export const Header: React.FC<Props> = ({
                         )}
 
                         {isDesktopApp && (
-                            <section className="mt-5 space-y-3 border-t border-border pt-5">
+                            <section
+                                data-section="updates"
+                                className={cn(
+                                    'mt-5 space-y-3 border-t border-border pt-5',
+                                    SECTION_START
+                                )}
+                            >
                                 <div className="flex items-center justify-between gap-3">
                                     <div className="text-sm font-medium text-foreground">
                                         {t('updates.title')}
@@ -713,7 +804,13 @@ export const Header: React.FC<Props> = ({
                             </section>
                         )}
 
-                        <section className="mt-5 space-y-3 border-t border-border pt-5">
+                        <section
+                            data-section="advanced"
+                            className={cn(
+                                'mt-5 space-y-3 border-t border-border pt-5',
+                                !isDesktopApp && SECTION_START
+                            )}
+                        >
                             <div className="text-sm font-medium text-foreground">
                                 {t('settings.experimental')}
                             </div>
@@ -728,7 +825,13 @@ export const Header: React.FC<Props> = ({
                             />
                         </section>
 
-                        <section className="mt-5 space-y-3 border-t border-border pt-5">
+                        <section
+                            data-section="about"
+                            className={cn(
+                                'mt-5 space-y-3 border-t border-border pt-5',
+                                SECTION_START
+                            )}
+                        >
                             <div className="text-sm font-medium text-foreground">
                                 {t('settings.resources')}
                             </div>
@@ -847,12 +950,21 @@ export const Header: React.FC<Props> = ({
                             </div>
                         </section>
 
-                        <div className="mt-5 flex items-center justify-between border-t border-border pt-4 text-xs text-muted-foreground">
+                        <div
+                            data-section="about"
+                            className="mt-5 flex items-center justify-between border-t border-border pt-4 text-xs text-muted-foreground"
+                        >
                             <span>Kromacut</span>
                             <span className="font-mono">v{appVersion}</span>
                         </div>
-                    </div>
+                    </SettingsDialog>
                 </div>
+            )}
+            {deletingData && (
+                <DeleteDataDialog
+                    saveProject={saveProject}
+                    onClose={() => setDeletingData(false)}
+                />
             )}
         </header>
     );

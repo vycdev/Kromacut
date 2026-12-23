@@ -15,6 +15,7 @@ import {
     requestResult,
     transactionDone,
 } from './kromacutDb.ts';
+import type { ImportantArea } from './importantArea.ts';
 
 export const IMAGE_SESSION_VERSION = 1;
 const SESSION_KEY = 'current';
@@ -34,6 +35,8 @@ export type ImageEntryKind = 'import' | 'edit';
 export interface StoredImageEntry {
     kind: ImageEntryKind;
     blob: Blob;
+    /** The important area over the image; missing when nothing is marked. */
+    area?: ImportantArea;
 }
 
 export interface StoredImageSession {
@@ -119,12 +122,29 @@ type StoredImageRecord =
           type: string;
           name?: string;
           lastModified?: number;
+          area?: ImportantArea;
       };
+
+/** A stored area, unless its runs don't fit the image size it names. */
+function parseStoredArea(value: unknown): ImportantArea | undefined {
+    if (!value || typeof value !== 'object') return undefined;
+    const { width, height, runs } = value as Partial<ImportantArea>;
+    if (!width || !height || !(runs instanceof Uint32Array) || !runs.length || runs.length % 2)
+        return undefined;
+    let end = -1;
+    for (let i = 0; i < runs.length; i += 2) {
+        if (runs[i] <= end || !runs[i + 1]) return undefined;
+        end = runs[i] + runs[i + 1];
+    }
+    return end <= width * height ? { width, height, runs } : undefined;
+}
 
 export function parseStoredImageEntry(value: unknown): StoredImageEntry | null {
     if (!value || typeof value !== 'object' || typeof Blob === 'undefined') return null;
     const entry = value as Record<string, unknown>;
     if (entry.kind !== 'import' && entry.kind !== 'edit') return null;
+    const storedArea = parseStoredArea(entry.area);
+    const area = storedArea ? { area: storedArea } : {};
     if (entry.bytes instanceof ArrayBuffer && entry.bytes.byteLength > 0) {
         const type = typeof entry.type === 'string' ? entry.type : '';
         const blob =
@@ -135,10 +155,10 @@ export function parseStoredImageEntry(value: unknown): StoredImageEntry | null {
                           typeof entry.lastModified === 'number' ? entry.lastModified : undefined,
                   })
                 : new Blob([entry.bytes], { type });
-        return { kind: entry.kind, blob };
+        return { kind: entry.kind, blob, ...area };
     }
     if (!(entry.blob instanceof Blob) || entry.blob.size === 0) return null;
-    return { kind: entry.kind, blob: entry.blob };
+    return { kind: entry.kind, blob: entry.blob, ...area };
 }
 
 let blobStorageProbe: Promise<boolean> | null = null;
@@ -175,6 +195,7 @@ async function toStoredRecord(
         bytes: await entry.blob.arrayBuffer(),
         type: entry.blob.type,
         ...(file ? { name: file.name, lastModified: file.lastModified } : {}),
+        ...(entry.area ? { area: entry.area } : {}),
     };
 }
 

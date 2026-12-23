@@ -9,8 +9,13 @@ export const TOOL_KEYS: Record<TouchUpTool | 'crop', string> = {
     fill: 'G',
     text: 'T',
     picker: 'I',
+    measure: 'R',
+    mark: 'M',
     crop: 'C',
 };
+
+/** How much the zoom buttons and the + and - keys zoom at a time. */
+export const ZOOM_STEP = 1.25;
 
 const TOOL_BY_KEY = new Map(
     Object.entries(TOOL_KEYS).map(([tool, key]) => [
@@ -26,17 +31,21 @@ interface Options {
     toolsEnabled: boolean;
     onTool: (tool: TouchUpTool | 'crop') => void;
     onFit: () => void;
+    /** `+` and `-` zoom one step in or out, and `1` shows the image at 100%. */
+    onZoomStep: (step: -1 | 1) => void;
+    onActualSize: () => void;
     /** `[` and `]` change the size of the open tool. */
     onSizeStep: (step: -1 | 1) => void;
 }
 
-/** Single-key 2D shortcuts: the tools, 0 to fit the image, and [ ] for the tool's size. */
+/** Single-key 2D shortcuts: the tools, zooming with + - 0 1, and [ ] for the tool's size. */
 export function useCanvasShortcuts(options: Options) {
     const latest = useRef(options);
     latest.current = options;
     useEffect(() => {
         const onKey = (event: KeyboardEvent) => {
-            const { enabled, toolsEnabled, onTool, onFit, onSizeStep } = latest.current;
+            const { enabled, toolsEnabled, onTool, onFit, onZoomStep, onActualSize, onSizeStep } =
+                latest.current;
             if (!enabled || event.defaultPrevented || event.isComposing || event.metaKey) return;
             // Many layouts type brackets with Alt or AltGr; anything else with a modifier is not ours.
             const bracket = event.key === '[' ? -1 : event.key === ']' ? 1 : 0;
@@ -61,10 +70,22 @@ export function useCanvasShortcuts(options: Options) {
                 onSizeStep(step as -1 | 1);
                 return;
             }
+            // + shares its key with = on many layouts, where it would need Shift.
+            const zoom = event.key === '-' ? -1 : event.key === '+' || event.key === '=' ? 1 : 0;
+            if (zoom) {
+                event.preventDefault();
+                onZoomStep(zoom);
+                return;
+            }
             if (event.repeat) return;
             if (event.key === '0') {
                 event.preventDefault();
                 onFit();
+                return;
+            }
+            if (event.key === '1') {
+                event.preventDefault();
+                onActualSize();
                 return;
             }
             if (event.shiftKey || !toolsEnabled) return;

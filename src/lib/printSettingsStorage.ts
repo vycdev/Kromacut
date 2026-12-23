@@ -1,7 +1,8 @@
 /**
  * Persistence helpers for 3D print settings (layer height, pixel size, etc.).
  */
-import type { SmoothMeshingStrength } from '../types/index.ts';
+import type { FilamentSwaps, PrintProfile, SmoothMeshingStrength } from '../types/index.ts';
+import { readPrintProfile, samePrintProfile } from './printProfile.ts';
 import { STORAGE_KEYS } from './storageKeys.ts';
 
 export const PRINT_SETTINGS_STORAGE_KEY = STORAGE_KEYS.printSettings;
@@ -21,6 +22,7 @@ export const DEFAULT_PRINT_SETTINGS = {
     slicerFirstLayerHeight: 0.2,
     pixelSize: 0.1,
     smoothMeshingStrength: 'none',
+    filamentSwaps: 'automatic',
 } as const;
 
 export type PrintSettings = {
@@ -28,13 +30,18 @@ export type PrintSettings = {
     slicerFirstLayerHeight: number;
     pixelSize: number;
     smoothMeshingStrength: SmoothMeshingStrength;
+    filamentSwaps: FilamentSwaps;
+    /** The chosen print profile (#330); unset or null is none. */
+    printProfile?: PrintProfile | null;
 };
 
 export const arePrintSettingsDefault = (settings: PrintSettings): boolean =>
     settings.layerHeight === DEFAULT_PRINT_SETTINGS.layerHeight &&
     settings.slicerFirstLayerHeight === DEFAULT_PRINT_SETTINGS.slicerFirstLayerHeight &&
     settings.pixelSize === DEFAULT_PRINT_SETTINGS.pixelSize &&
-    settings.smoothMeshingStrength === DEFAULT_PRINT_SETTINGS.smoothMeshingStrength;
+    settings.smoothMeshingStrength === DEFAULT_PRINT_SETTINGS.smoothMeshingStrength &&
+    settings.filamentSwaps === DEFAULT_PRINT_SETTINGS.filamentSwaps &&
+    !settings.printProfile;
 
 /** Keep the existing storage key and map the old enabled toggle to the familiar preset. */
 export function normalizeSmoothMeshingStrength(
@@ -52,6 +59,10 @@ export function normalizeSmoothMeshingStrength(
     return legacyEnabled === true ? 'medium' : 'none';
 }
 
+/** Saved settings from before the choice existed swap filament automatically. */
+export const normalizeFilamentSwaps = (value: unknown): FilamentSwaps =>
+    value === 'by-hand' ? 'by-hand' : DEFAULT_PRINT_SETTINGS.filamentSwaps;
+
 export const clampNumber = (value: number, min: number, max: number) =>
     Math.max(min, Math.min(max, value));
 
@@ -59,6 +70,7 @@ export const clampNumber = (value: number, min: number, max: number) =>
 function readPrintSettings(parsed: Record<string, unknown>): PrintSettings {
     const number = (value: unknown, min: number, max: number, fallback: number) =>
         typeof value === 'number' && isFinite(value) ? clampNumber(value, min, max) : fallback;
+    const printProfile = readPrintProfile(parsed.printProfile);
     return {
         layerHeight: number(parsed.layerHeight, 0.01, 10, DEFAULT_PRINT_SETTINGS.layerHeight),
         slicerFirstLayerHeight: number(
@@ -72,6 +84,8 @@ function readPrintSettings(parsed: Record<string, unknown>): PrintSettings {
             parsed.smoothMeshingStrength,
             parsed.smoothMeshing
         ),
+        filamentSwaps: normalizeFilamentSwaps(parsed.filamentSwaps),
+        ...(printProfile ? { printProfile } : {}),
     };
 }
 
@@ -99,6 +113,8 @@ export function printSettingsRecord(
         slicerFirstLayerHeight: settings.slicerFirstLayerHeight,
         pixelSize: settings.pixelSize,
         smoothMeshingStrength: settings.smoothMeshingStrength,
+        filamentSwaps: settings.filamentSwaps,
+        ...(settings.printProfile ? { printProfile: settings.printProfile } : {}),
     };
     let stored: unknown = null;
     try {
@@ -119,9 +135,13 @@ export function printSettingsRecord(
         const newer = stored as Record<string, unknown>;
         const asRead = readPrintSettings(newer);
         const merged: Record<string, unknown> = { ...newer, ...record, version: newer.version };
-        for (const key of Object.keys(asRead) as (keyof PrintSettings)[]) {
+        const { printProfile: readProfile, ...readValues } = asRead;
+        for (const key of Object.keys(readValues) as (keyof typeof readValues)[]) {
             if (key in newer && settings[key] === asRead[key]) merged[key] = newer[key];
         }
+        if (samePrintProfile(settings.printProfile ?? null, readProfile ?? null)) {
+            if ('printProfile' in newer) merged.printProfile = newer.printProfile;
+        } else if (!settings.printProfile) delete merged.printProfile;
         return merged;
     }
     return record;

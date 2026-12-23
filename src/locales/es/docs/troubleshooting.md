@@ -11,7 +11,7 @@ Empieza aquí cuando un resultado parezca incorrecto o un control esté desactiv
 
 ## La pintura automática es lenta con una foto pequeña
 
-Una foto pequeña sin cuantizar puede contener miles de colores distintos, evaluados para muchas pilas candidatas. Reduce colores en **2D → Reducir colores → Aplicar** (empieza con 16–32), desactiva las repeticiones o elige **Rápido / Compacto**. A partir de 1024 colores de destino, la coincidencia mejorada muestra consejos y espera a **Iniciar pintura automática**. Usa **Cancelar pintura automática** para detener la búsqueda; reiníciala o cambia los ajustes. El porcentaje no estima el tiempo restante. Consulta [Pintura automática](auto-paint).
+Una foto pequeña sin cuantizar puede contener miles de colores distintos, evaluados para muchas pilas candidatas. Reduce colores en **2D → Reducir colores → Aplicar** (empieza con 16–32), desactiva las repeticiones o elige **Rápido / Compacto**. A partir de 1024 colores de destino, la coincidencia mejorada muestra consejos y espera a **Iniciar pintura automática**. Usa **Cancelar pintura automática** para detener la búsqueda; reiníciala o cambia los ajustes. El porcentaje no estima el tiempo restante. **Conservar sombreado** agrupa los colores parecidos y empieza sin esperar. Consulta [Pintura automática](auto-paint).
 
 ## Una Imagen No Se Abre
 
@@ -60,6 +60,7 @@ Causas habituales:
 - **Altura máxima** comprime demasiado las transiciones.
 - El optimizador necesita **Correspondencia de color mejorada**.
 - El sujeto importante está en el centro o los bordes, pero **Prioridad regional** está en **Uniforme**.
+- El motivo importante ocupa poco espacio en la imagen. [Márcalo](loading-images#mark-the-important-area) para que sus colores cuenten más.
 
 Calibra los filamentos y abre **Resultados** para obtener pistas: la lista **Colores** muestra qué colores fallan y **Siguiente paso** indica qué imprimir o añadir.
 
@@ -67,7 +68,7 @@ Comprueba por separado **Modelo de apariencia**. Una puntuación global alta no 
 
 ## Una opción ha desactivado otra
 
-**Conservar separación de colores** y **Tramado de altura** siguen siendo excluyentes porque asignan los colores originales a las alturas imprimibles de forma distinta. **Pintura plana** y **Modo multicabezal** se desactivan entre sí, igual que **Modo multicabezal** y **Pilas por región**. Desactivar **Correspondencia de color mejorada** también desactiva **Conservar separación de colores** y **Tramado de altura**. **Malla suavizada** y **Pintura plana** pueden usarse juntas; reconstruye después de cambiar cualquiera de los ajustes. Consulta [Pintura plana](flat-paint) y [Pintura automática](auto-paint).
+**Pintura plana** y **Modo multicabezal** se desactivan entre sí, igual que **Modo multicabezal** y **Pilas por región**. Desactivar **Correspondencia de colores mejorada** también oculta **Detalle**; si vuelves a activarla antes de recargar, se recupera tu elección. **Malla suavizada** y **Pintura plana** pueden usarse juntas; reconstruye después de cambiar cualquiera de los ajustes. Consulta [Pintura plana](flat-paint) y [Pintura automática](auto-paint).
 
 ## La separación de colores no encuentra resultado
 

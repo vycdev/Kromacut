@@ -20,11 +20,8 @@ export function readCanvasPixels(canvas: HTMLCanvasElement): Uint8ClampedArray {
     return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
 }
 
-/** Pixels picked evenly from a canvas, at most `maxSide` per side, for statistics. */
-export function sampleCanvasPixels(
-    canvas: HTMLCanvasElement,
-    maxSide: number
-): Uint8ClampedArray | null {
+/** Pixels picked evenly from a canvas, at most `maxSide` per side. */
+export function sampleCanvasImage(canvas: HTMLCanvasElement, maxSide: number): ImageData | null {
     const scale = Math.min(1, maxSide / Math.max(1, canvas.width, canvas.height));
     const width = Math.max(1, Math.round(canvas.width * scale));
     const height = Math.max(1, Math.round(canvas.height * scale));
@@ -36,7 +33,12 @@ export function sampleCanvasPixels(
     // Unblended pixels, so the darkest and brightest values stay as they are.
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(canvas, 0, 0, width, height);
-    return ctx.getImageData(0, 0, width, height).data;
+    return ctx.getImageData(0, 0, width, height);
+}
+
+/** The pixels of `sampleCanvasImage`, for statistics. */
+export function sampleCanvasPixels(canvas: HTMLCanvasElement, maxSide: number) {
+    return sampleCanvasImage(canvas, maxSide)?.data ?? null;
 }
 
 export function pixelsToCanvas(

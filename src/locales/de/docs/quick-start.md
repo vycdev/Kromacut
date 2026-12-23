@@ -13,11 +13,11 @@ Diese Anleitung führt durch ein typisches Projekt vom Laden des Bildes bis zum 
 
 Ist kein Bild geladen, zeigt die 2D-Vorschau einen Ablagebereich. Ziehe ein Bild darauf oder klicke auf **Bild auswählen**. Wenn du dich zuerst umsehen möchtest, klicke auf **Beispiel ausprobieren**, um das Kromacut-Logo zu laden. Später startet die Schaltfläche **Datei auswählen** in der Vorschau-Werkzeugleiste ein neues Projekt mit einem anderen Bild. Hat das aktuelle Bild oder sein Rückgängig-Verlauf ungespeicherte Änderungen, fragt Kromacut zuerst, ob du **Projekt speichern…**, **Nicht speichern** oder **Abbrechen** wählen willst.
 
-Nach dem Laden kannst du mit dem Mausrad zoomen und durch Ziehen den Ausschnitt verschieben. Bei transparenten Bildern erscheint dahinter ein Schachbrettmuster. Die Schachbrett-Schaltfläche schaltet es ein oder aus.
+Nach dem Laden kannst du mit dem Mausrad zoomen und durch Ziehen den Ausschnitt verschieben. Bei transparenten Bildern erscheint dahinter ein Schachbrettmuster. Über die Hintergrund-Schaltfläche änderst du es in Weiß, Schwarz oder Schlicht.
 
 ## Das Bild anpassen
 
-Nutze in **2D** die **Bildanpassungen**, bevor du Farben reduzierst. Belichtung, Kontrast, Lichter, Tiefen, Weiß, Schwarz, Sättigung, Dynamik, Farbton, Temperatur, Tönung und Klarheit beeinflussen, welche Farben die Palettenwerkzeuge finden.
+Nutze in **2D** die **Bildanpassungen**, bevor du Farben reduzierst. Belichtung, Kontrast, Lichter, Tiefen, Weiß, Schwarz, Sättigung, Dynamik, Farbton, Temperatur, Tönung und Klarheit beeinflussen, welche Farben die Palettenwerkzeuge finden. Ein **Stil** ganz oben, zum Beispiel **Sepia**, färbt das ganze Bild mit einem Klick um.
 
 Klicke im Bereich Bildanpassungen auf **Anwenden**, um die aktuellen Anpassungen fest ins Bild zu übernehmen, bevor du Farben reduzierst, 3D-Geometrie erstellst oder das Bild herunterlädst. Laufende Anpassungen sind zunächst nur eine Vorschau und ändern das Quellbild noch nicht. [Bildanpassungen](image-adjustments) erklärt Vorher-nachher-Beispiele und das Zurücksetzen.
 
@@ -67,7 +67,7 @@ Für den ersten Durchlauf der Autofärbung:
 2. Stelle jede Filamentfarbe möglichst genau ein.
 3. Gib die **HD** jedes Filaments an. Klicke auf den Status-Chip des Filaments: **HD aus Farbe schätzen** reicht zum Experimentieren, und **Aus TD umrechnen…** rechnet einen herkömmlichen TD-Wert um (ungefähr das Zehnfache der HD). Kalibrierte Deckdistanzen liefern meist die besten Ergebnisse.
 4. Lass **Maximale Höhe** zunächst auf **Auto**.
-5. Aktiviere **Verbesserte Farbabstimmung**, wenn wichtige Farben im ersten Ergebnis fehlen oder die Optimierung eine bessere Filamentreihenfolge suchen soll.
+5. Lass **Verbesserte Farbabstimmung** eingeschaltet und **Details** auf **Schattierung erhalten**. Probiere **Ähnlichste Farben**, wenn exakte Farben wichtiger sind als Schattierung, oder **Farbtrennung** für Logos und Schrift.
 
 Prüfe nach der Berechnung des Stapels die Übergangszonen und Angaben zur Ergebniszuverlässigkeit, bevor du exportierst. Eine niedrige Zuverlässigkeit bedeutet meist, dass im Filamentset eine hilfreiche Farbe fehlt, Deckdistanzen kalibriert werden müssen oder die maximale Höhe zu stark begrenzt ist.
 

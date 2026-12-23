@@ -58,7 +58,7 @@ Start with the task you want to do. Each guide explains the controls, their inte
 The workspace has three main areas:
 
 - The header has the Kromacut logo, the project's name with its menu, and the **Guides** and **Settings** buttons. Settings holds the theme, language, community links, the slicer choice, and experimental options. See [Header controls](settings-and-controls#header-controls).
-- The left panel contains the current mode controls.
+- The left panel contains the current mode controls. The icons at its top jump to each card.
     - In **2D**, it shows adjustments, resize, dedither, quantization with custom palettes, image colors, color thresholds, and the nozzle size preview.
     - In **3D**, it shows print settings, Manual controls, Auto-paint controls, and print instructions.
 - The main preview shows the 2D image canvas or the 3D model.

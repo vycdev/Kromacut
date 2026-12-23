@@ -42,6 +42,8 @@ interface Props {
     adjustments: Record<string, number>;
     /** The current 3D pixel size, read when the preview opens. */
     getPixelSizeMm: () => number;
+    /** The print profile's line width, read when the preview opens; undefined keeps the last one. */
+    getLineWidthMm: () => number | undefined;
     /** Full image size, transparent margins included, for the merge size limit. */
     imageSize: { width: number; height: number } | null;
     disabled: boolean;
@@ -482,6 +484,7 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
     imageSrc,
     adjustments,
     getPixelSizeMm,
+    getLineWidthMm,
     imageSize,
     disabled,
     onApplyMerge,
@@ -579,6 +582,14 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
     const openPreview = () => {
         pixelSizeRef.current = getPixelSizeMm();
         sizedForRef.current = null;
+        const profileWidth = getLineWidthMm();
+        // The second pane stays for comparing with a narrower nozzle.
+        if (profileWidth !== undefined) {
+            setLineWidths(([, second]) => [
+                Math.min(NOZZLE_LINE_WIDTH_MAX, Math.max(NOZZLE_LINE_WIDTH_MIN, profileWidth)),
+                second,
+            ]);
+        }
         setOpen(true);
     };
 
@@ -642,6 +653,7 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                                 label={t('printing:autoPaintTab.aboutSetting', {
                                     setting: t('nozzlePreview.title'),
                                 })}
+                                guide="dedithering-cleanup#nozzle-size-preview"
                             >
                                 <p>{t('nozzlePreview.cardHint')}</p>
                                 <p className="mt-1.5">{t('nozzlePreview.disclaimer')}</p>

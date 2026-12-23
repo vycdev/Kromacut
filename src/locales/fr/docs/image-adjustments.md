@@ -9,7 +9,24 @@ description: Tous les curseurs de tonalité et de couleur, leur effet sur les co
 
 Les réglages modifient l’image cible avant la réduction des couleurs. Ils n’étalonnent pas le filament, ne modifient pas sa distance de masquage et ne garantissent pas qu’une couleur affichée soit physiquement imprimable.
 
-Déplacez un curseur pour prévisualiser son effet ; l’aperçu se met à jour lorsque vous terminez l’interaction. Tous commencent à zéro. Les flèches individuelles réinitialisent un curseur ; la réinitialisation du panneau les rétablit tous. Cliquez sur une valeur pour la saisir ; Entrée confirme et Échap annule. **Auto** règle l’exposition et le contraste d’après l’image, afin que ses tons s’étendent davantage du noir au blanc ; les autres curseurs ne bougent pas. Si l’image occupe déjà toute la plage, les deux sont mis à zéro.
+Déplacez un curseur pour prévisualiser son effet ; l’aperçu se met à jour lorsque vous terminez l’interaction. Tous commencent à zéro. La flèche à côté d’un curseur, ou un double-clic sur son nom, le réinitialise ; la réinitialisation du panneau les rétablit tous et désactive le style. Cliquez sur une valeur pour la saisir ; Entrée confirme et Échap annule. **Auto** règle l’exposition et le contraste d’après l’image, afin que ses tons s’étendent davantage du noir au blanc ; les autres curseurs ne bougent pas. Si l’image occupe déjà toute la plage, les deux sont mis à zéro.
+
+## Styles
+
+Les vignettes sous **Style** montrent six rendus sur votre propre image. Cliquez sur l’un d’eux pour le prévisualiser, puis de nouveau pour le désactiver. **Intensité** mélange le rendu avec l’image, de 1 % à 100 %.
+
+| Style | Résultat | Filaments à essayer |
+| --- | --- | --- |
+| Noir et blanc | Nuances de gris. | Noir, gris, blanc |
+| Contraste élevé | Surtout du noir et du blanc, avec peu de gris entre les deux. | Noir, blanc |
+| Sépia | Du brun foncé au crème. | Noir, brun, beige |
+| Chaud | Du brun foncé au jaune pâle, en passant par l’orange. | Noir, brun, orange, beige |
+| Froid | Du bleu marine au bleu pâle, en passant par le bleu. | Bleu, cyan, blanc |
+| Deux couleurs | D’une couleur sombre à une couleur claire de votre choix. | Les deux couleurs choisies |
+
+Un style colore chaque pixel uniquement selon sa luminosité : des zones qui ne diffèrent que par la couleur peuvent donc se confondre. Il s’applique après les curseurs : utilisez **Exposition**, **Contraste** et les autres curseurs de tonalité pour choisir ce qui devient sombre ou clair. **Deux couleurs** ajoute des boutons pour choisir la couleur **Sombre** et la couleur **Clair**, et pour les échanger. La dernière paire est mémorisée sur cet appareil.
+
+Un style ne modifie que l’image. Les zones transparentes restent transparentes, et vos filaments, palettes et paramètres d’impression ne changent pas. Il ne réduit pas non plus les couleurs : cliquez sur **Appliquer**, puis réduisez les couleurs comme d’habitude.
 
 ## Commandes de tonalité et de couleur
 
@@ -47,7 +64,7 @@ Hautes lumières/Ombres couvrent des plages plus larges que Blancs/Noirs. Les pl
 
 ![Un aperçu en direct part de la source. Appliquer incorpore son apparence et remet les curseurs à zéro ; la quantification, l’export PNG et la 3D utilisent ensuite ces pixels.](33_adjustment_bake.svg)
 
-**Appliquer** incorpore l’apparence actuelle à l’image sous-jacente, réinitialise les curseurs à zéro et crée une étape dans l’historique. Cela ne réduit pas les couleurs, ne génère pas le modèle et ne modifie pas les paramètres d’impression. Le bouton reste désactivé tant qu’aucun curseur n’a bougé.
+**Appliquer** incorpore l’apparence actuelle à l’image sous-jacente, réinitialise les curseurs à zéro, désactive le style et crée une étape dans l’historique. Cela ne réduit pas les couleurs, ne génère pas le modèle et ne modifie pas les paramètres d’impression. Le bouton reste désactivé tant que vous n’avez ni choisi un style ni bougé un curseur.
 
 L’aperçu et Appliquer s’exécutent en arrière-plan lorsque c’est possible. Pendant qu’Appliquer s’exécute, les réglages attendent. Si un aperçu échoue, **Réessayer l’aperçu** recalcule les réglages actuels. Si Appliquer échoue, l’image actuelle et les valeurs des curseurs sont conservées pour que vous puissiez réessayer.
 

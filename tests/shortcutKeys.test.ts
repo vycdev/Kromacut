@@ -19,5 +19,9 @@ test('shortcuts read the way each platform writes them', () => {
     onPlatform('Win32');
     assert.deepEqual(keysOf(ariaRedoKeys()), ['Ctrl', 'Y']);
     assert.deepEqual(keysOf('B'), ['B']);
+    assert.deepEqual(keysOf('Plus'), ['+']);
+    assert.deepEqual(keysOf('-'), ['-']);
     assert.deepEqual(keysOf(null), []);
+    assert.deepEqual(keysOf('ArrowLeft'), ['←']);
+    assert.deepEqual(keysOf('Space'), ['Space']);
 });

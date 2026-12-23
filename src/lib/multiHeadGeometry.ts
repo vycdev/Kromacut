@@ -4,6 +4,7 @@ import type { ModelMeshPart } from '../types/modelMesh.ts';
 import { modelPartMesh } from './modelPartMesh.ts';
 import type { MeshData, MeshProgress, MeshYieldOptions } from './meshing.ts';
 import { createFlatPaintMesher } from './flatPaintMeshing.ts';
+import { expandShortHex } from './colorUtils.ts';
 import { FILLER_PART_NAME } from './flatPaint.ts';
 import { LAYER_ACTIVATION_EPSILON } from './layerActivation.ts';
 import { resolveNozzleIndex } from './multiHeadBuild.ts';
@@ -238,7 +239,7 @@ export async function* generateMultiHeadParts(
                     // Name the 3MF part like its Head Schedule entry: 1-based print
                     // layer, head, and the filament name (hex when it has none).
                     kromacutPartName: `Layer ${layerIndex + 1} · Head ${nozzleIndex} · ${
-                        filler ? FILLER_PART_NAME : filament.name || filament.color
+                        filler ? FILLER_PART_NAME : filament.name || expandShortHex(filament.color)
                     }`,
                 },
             };

@@ -62,10 +62,12 @@
         "stl": "STL model",
         "threeMf": "3MF model",
         "profile": "Filament profile",
+        "printProfile": "Print profile",
         "palette": "Color palette",
         "project": "Kromacut project",
         "noImage": "No image available to download",
         "imageFailed": "Image export failed. Try again.",
+        "copyFailed": "Could not copy the image. Try again.",
         "modelNotReady": "3D model not ready yet",
         "stlFailed": "STL export failed. Try again, or download 3MF instead.",
         "threeMfFailed": "3MF export failed. Try again.",
@@ -81,6 +83,12 @@
         "groupColorMissing": "Export group \"{{name}}\" is missing kromacutFilamentHex",
         "groupColorsMixed": "Export group \"{{name}}\" contains multiple filament colors",
         "stlTooDetailed": "The model is too detailed for STL. Lower the image size or the number of colors."
+    },
+    "printProfiles": {
+        "saveFailed": "Print profile not saved. Browser storage is full or blocked.",
+        "invalidFile": "This is not a print profile file.",
+        "newerFile": "This print profile was saved by a newer Kromacut.",
+        "exportFailed": "Print profile export failed. Try again."
     },
     "workers": {
         "autoPaintFailed": "Auto-paint worker failed",
@@ -234,7 +242,7 @@
         "title": "3D print instructions",
         "layerHeight": "Layer height: {{height}} mm",
         "firstLayerHeight": "First layer height: {{height}} mm",
-        "recommended": "Recommended: Layer loops: 1; Infill: 100%",
+        "recommended": "Recommended: Layer loops: {{walls}}; Infill: {{infill}}%",
         "flatFaceUp": "Flat Paint mode (face-up, no clear layer):",
         "flatFaceDown": "Flat Paint mode (face-down with clear carrier):",
         "export3mf": "- Export as 3MF: the model contains one object per filament.",
@@ -307,5 +315,11 @@
     },
     "errors": {
         "outOfMemory": "Not enough memory. Close other tabs, or use a smaller image or fewer colors."
+    },
+    "library": {
+        "saveFailed": "The filament library could not be saved. Free browser storage and try again.",
+        "noFilaments": "No filaments found in this file.",
+        "added_one": "{{count}} filament added.",
+        "added_other": "{{count}} filaments added."
     }
 }

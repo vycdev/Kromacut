@@ -13,11 +13,11 @@ Ce guide présente un projet courant, du chargement de l’image à l’export.
 
 Sans image chargée, l’aperçu 2D affiche une zone de dépôt. Faites-y glisser une image ou cliquez sur **Choisir une image**. Pour explorer d’abord, cliquez sur **Essayer un exemple** afin de charger le logo de Kromacut. Par la suite, le bouton **Choisir un fichier** de la barre d’outils de l’aperçu démarre un nouveau projet avec une autre image. Si l’image actuelle ou son historique d’annulation contient des modifications non enregistrées, Kromacut demande d’abord s’il faut choisir **Enregistrer le projet…**, **Ne pas enregistrer** ou **Annuler**.
 
-Après le chargement, utilisez la molette pour zoomer et faites glisser l’aperçu pour le déplacer. Si l’image contient de la transparence, un damier s’affiche derrière. Le bouton de damier l’active ou le masque.
+Après le chargement, utilisez la molette pour zoomer et faites glisser l’aperçu pour le déplacer. Si l’image contient de la transparence, un damier s’affiche derrière. Le bouton d’arrière-plan le remplace par du blanc, du noir ou un fond uni.
 
 ## Régler l’image
 
-En **2D**, utilisez les **Réglages** avant de réduire les couleurs. L’exposition, le contraste, les hautes lumières, les ombres, les blancs, les noirs, la saturation, la vibrance, la teinte, la température, la nuance et la clarté peuvent tous modifier les couleurs trouvées par les outils de palette.
+En **2D**, utilisez les **Réglages** avant de réduire les couleurs. L’exposition, le contraste, les hautes lumières, les ombres, les blancs, les noirs, la saturation, la vibrance, la teinte, la température, la nuance et la clarté peuvent tous modifier les couleurs trouvées par les outils de palette. Un **Style** en haut du panneau, comme **Sépia**, recolore toute l’image en un clic.
 
 Cliquez sur **Appliquer** dans le panneau Réglages pour incorporer les réglages actuels à l’image avant de réduire les couleurs, de générer la géométrie 3D ou de la télécharger. Les réglages en direct ne sont qu’un aperçu, pas une mise à jour de l’image source. Consultez [Réglages d’image](image-adjustments) pour des exemples avant/après et le fonctionnement de la réinitialisation.
 
@@ -67,7 +67,7 @@ Pour un premier essai en peinture automatique :
 2. Définissez aussi précisément que possible la couleur de chaque filament.
 3. Renseignez sa **HD**. Cliquez sur la pastille d’état du filament : **Estimer la HD à partir de la couleur** convient pour expérimenter, et **Convertir depuis TD…** convertit une valeur TD conventionnelle (≈10 fois la HD). Des distances de masquage étalonnées donnent généralement les meilleurs résultats.
 4. Laissez d’abord **Hauteur maximale** sur **Auto**.
-5. Activez **Correspondance des couleurs améliorée** si le premier résultat restitue mal des couleurs importantes ou si vous souhaitez que l’optimiseur cherche un meilleur ordre de filaments.
+5. Laissez **Correspondance des couleurs améliorée** activée avec **Détails** sur **Garder les ombrages**. Essayez **Couleurs les plus proches** si les couleurs exactes comptent plus que les ombrages, ou **Séparation des couleurs** pour les logos et les lettres.
 
 Une fois l’empilement calculé, vérifiez les zones de transition et les détails de confiance avant d’exporter. Une faible confiance signifie généralement qu’il manque une couleur utile parmi les filaments, que les distances de masquage doivent être étalonnées ou que la hauteur maximale est trop restrictive.
 

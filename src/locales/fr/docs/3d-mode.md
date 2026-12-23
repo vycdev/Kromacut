@@ -22,7 +22,8 @@ La carte affiche **Taille des pixels** et **Largeur de ligne**, puis **Hauteur d
 | **Première couche** | Premier palier au-dessus du plateau. | Faites-la correspondre séparément. La première couleur doit avoir au moins la plus grande des hauteurs normale et de première couche. |
 | **Largeur de ligne** | Largeur d’extrusion utilisée pour les contrôles de détails imprimables et le tramage de hauteur en peinture automatique. | Faites correspondre la largeur de ligne prévue dans le logiciel de découpe, pas le diamètre de buse ni la taille du pixel. Cela ne change pas le profil de l’imprimante. |
 | **Maillage lissé** | Remplace les frontières en escaliers de pixels par des contours connectés lissés. | Change la géométrie exportée, pas seulement l’éclairage. N’ajoute pas de détails à l’image et ne repasse pas la surface. |
-| **Réinitialiser** | Rétablit 0,1 mm/pixel, des couches normales de 0,12 mm, une première couche de 0,2 mm, une largeur de ligne de 0,42 mm et le lissage désactivé. | Rétablit aussi les épaisseurs manuelles minimales, en conservant l’ordre actuel des couleurs. |
+| **Changements de filament** | Indique comment l’imprimante change de filament. Avec **À la main**, le 3MF fait une pause à chaque changement. | Modifie le 3MF, pas le modèle : aucune reconstruction n’est nécessaire. Voir [Pauses pour les changements à la main](generating-exporting-output#pauses-for-swaps-by-hand). |
+| **Réinitialiser** | Rétablit 0,1 mm/pixel, des couches normales de 0,12 mm, une première couche de 0,2 mm, une largeur de ligne de 0,42 mm et le lissage désactivé. | Rétablit aussi les épaisseurs manuelles minimales, en conservant l’ordre actuel des couleurs. Les changements de filament reviennent à **Automatique**. |
 
 ### La taille du pixel n’est pas celle de la buse
 
@@ -52,9 +53,25 @@ Changer la **Hauteur de couche** réinitialise les épaisseurs manuelles au nouv
 
 Les champs acceptent de larges plages : 0,01–10 mm/pixel pour la taille du pixel, 0,01–10 mm pour la hauteur de couche et 0–10 mm pour la première couche. Ce sont des limites de saisie, pas des réglages recommandés ; la première couleur reste ajustée à son minimum physique. Utilisez des valeurs compatibles avec votre buse, matériau et logiciel de découpe. Une hauteur plus fine modifie les recettes disponibles en peinture automatique ; elle ne rend pas automatiquement compatible l’étalonnage existant.
 
+### Profils d’impression
+
+Un **profil d’impression** enregistre une fois vos réglages de trancheur et les écrit dans chaque 3MF. Sans profil, le trancheur ouvre le fichier avec une imprimante **Kromacut** générique et des réglages d’usine au lieu de vos réglages habituels.
+
+1. Dans votre trancheur, préparez n’importe quel projet avec votre imprimante et votre traitement habituels, puis enregistrez-le en 3MF.
+2. Dans **Paramètres d’impression 3D**, cliquez sur **Enregistrer** à côté de **Aucun profil d’impression**.
+3. Cliquez sur **Lire depuis un projet du trancheur** et choisissez ce fichier. Nommez le profil et enregistrez-le.
+
+Le 3MF s’ouvre alors avec vos propres préréglages d’imprimante et de traitement, et seuls les réglages remplis ici changent. Chaque réglage est facultatif : un champ vide affiche **Du trancheur** et garde la valeur de votre préréglage. Les nouveaux profils commencent avec 1 périmètre et 100 % de remplissage, pour des couches de couleur pleines. Les filaments sans préréglage propre utilisent celui du premier filament de ce projet.
+
+Cela fonctionne dans Bambu Studio, OrcaSlicer et Snapmaker Orca, si les préréglages sont installés dans le trancheur qui ouvre le fichier. Bambu Studio ignore un profil qui ne nomme aucun préréglage. Les fichiers STL, les impressions d’étalonnage et PrusaSlicer n’utilisent pas les profils d’impression.
+
+Choisir un profil règle aussi **Hauteur de couche**, **Première couche** et **Largeur de ligne** quand le profil les contient. Vous pouvez toujours les modifier ; **Enregistrer** garde le changement dans le profil. Le menu **⋯** modifie, duplique et supprime les profils, et les partage en fichiers `.kprint`. Un projet garde le profil avec lequel il a été enregistré.
+
+Un profil peut aussi contenir votre **Plateau**, lu dans le même fichier ou saisi à la main. L’aperçu 3D le dessine autour de l’impression et signale quand elle est trop grande, même tournée de 90°. Les téléchargements ne changent pas.
+
 ## Mode Manuel
 
-**Épaisseurs des couleurs** répertorie les **Couleurs de l’image** non transparentes. Chaque ligne comporte une poignée de déplacement, un échantillon, un curseur d’épaisseur et une valeur en millimètres. Cette valeur est l’épaisseur de la séquence de couleur, pas la hauteur absolue de son sommet. Une séquence peut couvrir plusieurs couches du logiciel de découpe.
+**Épaisseurs des couleurs** répertorie les **Couleurs de l’image** non transparentes. Chaque ligne comporte une poignée de déplacement, un échantillon, un curseur d’épaisseur et l’épaisseur en couches et en millimètres. Cette valeur est l’épaisseur de la séquence de couleur, pas la hauteur absolue de son sommet. Une séquence peut couvrir plusieurs couches du logiciel de découpe.
 
 ![Trois séquences manuelles créent des hauteurs cumulées ; augmenter une séquence inférieure relève toutes les surfaces suivantes.](11_manual_layers.svg)
 
@@ -64,13 +81,13 @@ Par exemple, réglez le noir à **0,20 mm**, le rouge à **0,16 mm** et le blanc
 
 ### Réordonner les couleurs
 
-Faites glisser les lignes de haut en bas dans l’ordre d’impression. La première démarre sur le plateau. Les suivantes s’impriment sur les précédentes uniquement là où l’image les exige, formant un relief en paliers. Déplacer une couleur change son matériau de support, sa hauteur de surface et la séquence de changements. Une ligne déplacée en première position est relevée au minimum de première couche si nécessaire.
+Faites glisser les lignes de haut en bas dans l’ordre d’impression. La première démarre sur le plateau. Les suivantes s’impriment sur les précédentes uniquement là où l’image les exige, formant un relief en paliers. Déplacer une couleur change son matériau de support, sa hauteur de surface et la séquence de changements. Une ligne déplacée en première position est relevée au minimum de première couche si nécessaire. Le bouton de tri range toutes les couleurs du sombre au clair, du clair au sombre ou par fréquence, et conserve le nombre de couches de chacune.
 
 L’aperçu et l’export manuels utilisent les couleurs de l’image, pas le modèle HD de peinture automatique. Une fine couche rouge sur du noir peut s’imprimer plus sombre que son échantillon même si l’aperçu manuel paraît rouge. Choisissez les matériaux et épaisseurs en conséquence.
 
 ### Régler et réinitialiser les épaisseurs
 
-Déplacez un curseur puis relâchez-le pour valider. Les séquences suivantes avancent par pas de **Hauteur de couche**. La première part de son minimum et ajoute des pas normaux. Augmenter une séquence inférieure relève toutes les surfaces suivantes et déplace leurs changements, pas seulement les zones où la couleur inférieure reste visible.
+Déplacez un curseur puis relâchez-le pour valider. Ou cliquez sur la hauteur et saisissez-la : elle s’aligne sur des couches entières. Les séquences suivantes avancent par pas de **Hauteur de couche**. La première part de son minimum et ajoute des pas normaux. Augmenter une séquence inférieure relève toutes les surfaces suivantes et déplace leurs changements, pas seulement les zones où la couleur inférieure reste visible. **Couches par couleur**, en haut, donne le même nombre de couches à toutes les couleurs.
 
 La réinitialisation des **Épaisseurs des couleurs** trie du sombre au clair selon la luminance et attribue les épaisseurs minimales. Elle diffère de celle des **Paramètres d’impression 3D**, qui modifie aussi les paramètres physiques mais conserve l’ordre.
 
@@ -103,7 +120,7 @@ Le maillage lissé fonctionne aussi avec la [Peinture à plat](flat-paint). Les 
 
 La peinture automatique accepte les couleurs réelles de filament et leur **Distance de masquage (HD)**, prédit les mélanges et associe les couleurs de l’image à des hauteurs imprimables. Consultez [Commandes de peinture automatique](auto-paint) pour toutes les commandes de filaments, correspondance, détail et confiance.
 
-La carte regroupe ses réglages sous **Filaments**, **Taille**, **Correspondance des couleurs**, **Méthode d’impression** et **Optimiseur**. **Couche de base** et **Matière cachée** sont regroupées au-dessus de **Optimiseur**. Survolez ou touchez le ⓘ à côté d’un réglage pour afficher une courte explication.
+La carte regroupe ses réglages sous **Filaments**, **Taille**, **Correspondance des couleurs**, **Méthode d’impression** et **Optimiseur**. **Couche de base** et **Matière cachée** sont regroupées au-dessus de **Optimiseur**. Survolez ou touchez le ⓘ à côté d’un réglage pour afficher une courte explication. **En savoir plus** y ouvre la section correspondante du guide.
 
 ## Étalonner la distance de masquage des filaments
 
@@ -127,7 +144,7 @@ Définissez **Largeur de ligne** dans **Paramètres d’impression 3D**, puis ut
 
 ## Correspondance des couleurs améliorée
 
-Recherchez des ordres de matériaux avec répétitions, exigences de couleurs distinctes ou tramage spatial de hauteur. Ils offrent des compromis entre couverture des couleurs, épaisseur, changements et calcul. Consultez [Correspondance des couleurs améliorée](auto-paint#enhanced-color-matching).
+Recherchez des ordres de matériaux avec répétitions et choisissez dans **Détails** le traitement des ombrages : **Garder les ombrages**, **Couleurs les plus proches**, **Tramage** ou **Séparation des couleurs**. Consultez [Correspondance des couleurs améliorée](auto-paint#enhanced-color-matching).
 
 ## Peinture à plat
 
@@ -135,7 +152,7 @@ Créez une plaque multimatériau plutôt qu’un relief en paliers, soit face ve
 
 ## Paramètres d’optimisation
 
-**Algorithme**, **Priorité régionale**, **Détail des transitions** et **Graine** règlent la correspondance, pas la vitesse de l’imprimante. Consultez [Paramètres d’optimisation](auto-paint#optimizer-settings).
+**Algorithme**, **Priorité régionale**, **Zone importante**, **Détail des transitions** et **Graine** règlent la correspondance, pas la vitesse de l’imprimante. Consultez [Paramètres d’optimisation](auto-paint#optimizer-settings).
 
 ## Zones de transition et confiance
 
@@ -151,9 +168,9 @@ Photographiez une planche de recettes enregistrée, vérifiez l’alignement et 
 
 ## Commandes d’aperçu
 
-Faites glisser avec le bouton principal pour tourner autour du modèle, utilisez la molette pour zoomer et le bouton secondaire pour déplacer la vue. Les mouvements de caméra ne modifient jamais les dimensions physiques. La grille sous le modèle a des carreaux de 10 mm pour les impressions jusqu’à 400 mm. Une petite image de votre image 2D se trouve à côté du modèle ; fermez-la avec sa **✕** et réaffichez-la depuis le même coin. Cliquez sur **Plateau** au-dessus du modèle pour choisir la taille du plateau de votre imprimante. L’aperçu dessine alors ce plateau autour de l’impression et signale quand elle est trop grande, même tournée de 90°. Les téléchargements ne changent pas.
+Faites glisser avec le bouton principal pour tourner autour du modèle, utilisez la molette pour zoomer et le bouton secondaire pour déplacer la vue. Les mouvements de caméra ne modifient jamais les dimensions physiques. La grille sous le modèle a des carreaux de 10 mm pour les impressions jusqu’à 400 mm. Une petite image de votre image 2D se trouve à côté du modèle ; fermez-la avec sa **✕** et réaffichez-la depuis le même coin. Laissez la souris sur l’impression pour voir la couche, la hauteur et le filament à cet endroit.
 
-**Inclinée**, **Dessus** et **Avant** passent directement à une vue. Faire glisser latéralement fait tourner l’impression sur son plateau. **Ajuster le modèle à la vue** ajuste la dernière vue choisie. La largeur et la profondeur sont indiquées le long des bords de l’impression. **Plein écran** masque les réglages ; appuyez sur Échap pour les retrouver. Cliquez sur la petite image pour voir l’image 2D en grand sur le modèle.
+**Inclinée**, **Dessus**, **Avant** et **Dessous** passent directement à une vue. **Dessous** montre le motif d’une impression de peinture à plat face vers le bas. Faire glisser latéralement fait tourner l’impression sur son plateau. **Ajuster le modèle à la vue** ajuste la dernière vue choisie. La largeur et la profondeur sont indiquées le long des bords de l’impression. **Plein écran** masque les réglages ; appuyez sur Échap pour les retrouver. Cliquez sur la petite image pour voir l’image 2D en grand sur le modèle. Double-cliquez sur un point du modèle pour le centrer et vous en approcher ; double-cliquez à côté du modèle pour l’ajuster de nouveau.
 
 La caméra reste juste à l’extérieur du modèle dans les deux projections. Le zoom orthographique est limité afin que la caméra reste aussi à l’extérieur lors du passage en perspective.
 
@@ -163,17 +180,18 @@ La caméra reste juste à l’extérieur du modèle dans les deux projections. L
 | **Ombré** | Examiner le relief éclairé et la forme. | Aperçu uniquement ; l’éclairage change la couleur apparente. |
 | **Transparent** | Voir les couches superposées. | Aperçu uniquement ; ne rend pas le filament transparent. |
 | **Fil de fer** | Examiner les arêtes colorées par couche. | Aperçu uniquement ; ce ne sont pas des trajectoires d’extrusion. |
+| **Hauteur** | Mieux voir un relief bas, dans le menu de vue. | Aperçu seulement. Les exports gardent la hauteur réelle. |
 | **Couleurs de l’aperçu** | Choisir entre les **Couleurs mélangées** simulées de la peinture automatique et les **Couleurs des filaments** réelles. | Aperçu uniquement. Les exports conservent les affectations réelles de matériaux. |
 | **Basculer la caméra** | Alterner profondeur en perspective et alignement orthographique sans raccourcissement. | Aperçu uniquement. L’angle de vue et le zoom sont conservés d’un mode à l’autre. |
 | **Annuler / Rétablir** | Parcourir l’historique partagé de retouche d’image. | Pas un historique des champs 3D ou des filaments. Régénérez après une modification de l’image. |
-| **Enregistrer une image** | Télécharger la vue 3D en PNG, sans les commandes. | Aucun. |
+| **Enregistrer une image** | Télécharger le modèle tel que vous le voyez en PNG à fond transparent, recadré à sa taille. Vous pouvez garder le fond, ajouter le plateau et les dimensions ou doubler la résolution. | Aucun. |
 | **Télécharger** | Exporter le STL ou 3MF généré. | Utilise le dernier modèle généré, pas les paramètres latéraux non appliqués. |
 
 Le mode de vue et le choix simulé/physique sont mémorisés. **Couleurs de l’aperçu** apparaît uniquement pour un modèle de peinture automatique déjà généré.
 
 ## Aperçu des couches
 
-Déplacez les poignées inférieure et supérieure de la barre du bas pour isoler une plage de hauteurs. Les positions s’alignent sur la grille de couches. Survolez les segments de matériau pour les informations de départ ou de changement. **Lire les couches** empile l’impression couche par couche, et la barre indique la couche actuelle et son filament. Les nombres sous la barre sont les couches où le filament change. Les flèches à côté de la lecture avancent ou reculent d’une couche.
+Déplacez les poignées inférieure et supérieure de la barre du bas pour isoler une plage de hauteurs. Les positions s’alignent sur la grille de couches. Survolez les segments de matériau pour les informations de départ ou de changement. **Lire les couches** empile l’impression couche par couche, et la barre indique la couche actuelle et son filament. Les nombres sous la barre sont les couches où le filament change. Les flèches à côté de la lecture avancent ou reculent d’une couche. Le nombre à côté est la vitesse de lecture : 1×, 2× ou 4×. **Afficher une seule couche**, au bout de la barre, masque toutes les autres ; la lecture, les flèches et les poignées les parcourent alors.
 
 Placez le focus sur une poignée et utilisez les flèches pour avancer d’une couche imprimée. Maj+flèche ou Page précédente/suivante déplace de dix couches ; Début/Fin rejoint une limite. Les poignées ne peuvent pas se croiser.
 

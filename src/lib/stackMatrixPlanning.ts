@@ -3,6 +3,7 @@ import type { CanonicalSrgbColor } from '../types/appearance';
 import { fingerprintAppearanceFilaments, type StackMatrixCalibrationV1 } from './appearanceProfile.ts';
 import { rgbToLab, type Lab } from './colorDifference.ts';
 import { deltaE76Squared } from './colorSpace.ts';
+import { normalizeHexColor } from './colorUtils.ts';
 import {
     createPriorEffectiveOpticsModel,
     minimumOpaqueFoundationThickness,
@@ -145,7 +146,8 @@ function compatibleHistory(options: AdaptiveMatrixPlanOptions): StackMatrixCalib
                 subset.some(
                     (filament, index) =>
                         filament &&
-                        filament.color.toLowerCase() !== matrix.filaments[index].color.toLowerCase()
+                        normalizeHexColor(filament.color, filament.color) !==
+                            normalizeHexColor(matrix.filaments[index].color, '')
                 )
             )
                 return false;

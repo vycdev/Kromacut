@@ -237,6 +237,47 @@ test('@smoke a removed image is not restored after a reload', async ({ page }) =
     await expect(undo(page)).toHaveCount(0);
 });
 
+test('@smoke Undo in the note after Remove image brings back the image, its steps and its recovery copy', async ({
+    page,
+}) => {
+    await openApp(page);
+    await upload(page, 'back.png', 40, 20, 5);
+    await resizeByHalf(page, '20 × 10');
+    await waitForStoredHistory(page, 1, 0);
+    // From here on the history is a recovered one, which is not saved again until it changes.
+    await page.reload();
+    await expect(currentSize(page)).toContainText('20 × 10');
+    await page.getByRole('button', { name: 'Remove image', exact: true }).click();
+    await expect.poll(async () => (await storedImageSession(page))?.record).toBeNull();
+
+    const note = page.getByTestId('removed-image-note');
+    await note.getByRole('button', { name: 'Undo Remove image', exact: true }).click();
+    await expect(note).toHaveCount(0);
+    await expect(currentSize(page)).toContainText('20 × 10');
+    await waitForStoredHistory(page, 1, 0);
+    await page.reload();
+    await expect(currentSize(page)).toContainText('20 × 10');
+    await undo(page).click();
+    await expect(currentSize(page)).toContainText('40 × 20');
+    await expect(undo(page)).toBeDisabled();
+});
+
+test('@smoke closing the note after Remove image deletes a recovered image from storage', async ({
+    page,
+}) => {
+    await openApp(page);
+    await upload(page, 'gone.png', 40, 20, 6);
+    await waitForStoredHistory(page, 0, 0);
+    await page.reload();
+    await expect(currentSize(page)).toContainText('40 × 20');
+    await page.getByRole('button', { name: 'Remove image', exact: true }).click();
+    await page
+        .getByTestId('removed-image-note')
+        .getByRole('button', { name: 'Close', exact: true })
+        .click();
+    await expectStoredSessionCleared(page);
+});
+
 test('@smoke a corrupt or partial stored session falls back to the start screen', async ({
     page,
 }) => {

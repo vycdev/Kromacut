@@ -5,7 +5,12 @@ import {
     pruneHistoryImageBlobs,
     revokeHistoryImageUrl,
 } from '../lib/historyImageBlobs';
-import { isPendingStep, pruneHistorySteps } from '../lib/historySteps';
+import {
+    importantAreaOf,
+    isPendingStep,
+    pruneHistorySteps,
+    recordImportantArea,
+} from '../lib/historySteps';
 import { loadImageCanvas } from '../lib/imageCanvas';
 import { isQuotaExceeded } from '../lib/kromacutDb';
 import {
@@ -40,6 +45,8 @@ interface Params {
     imageSrc: string | null;
     past: readonly string[];
     future: readonly string[];
+    /** A removed image and its steps: never stored, but still in memory to come back. */
+    removed: readonly string[];
     /** The bundled sample image, which is never stored. */
     starterSrc: string;
     /** The image history started with. */
@@ -71,6 +78,7 @@ export function useImageSessionRecovery({
     imageSrc,
     past,
     future,
+    removed,
     starterSrc,
     initialSrc,
     restore,
@@ -81,6 +89,7 @@ export function useImageSessionRecovery({
     importCommitted,
 }: Params) {
     const latestRef = useRef({ imageSrc, past, future });
+    const removedRef = useRef(removed);
     // Any image change before recovery finishes is the user's choice, and it wins.
     const touchedRef = useRef(false);
     const userActed = useCallback(() => touchedRef.current || importCommitted(), [importCommitted]);
@@ -110,7 +119,7 @@ export function useImageSessionRecovery({
     /** Recovered snapshot ids that history still uses, beyond those a save lists. */
     const recoveredInUse = useCallback(() => {
         const { imageSrc, past, future } = latestRef.current;
-        const inHistory = new Set([imageSrc, ...past, ...future]);
+        const inHistory = new Set([imageSrc, ...past, ...future, ...removedRef.current]);
         const ids: string[] = [];
         for (const [url, id] of saverRef.current.recovered) {
             if (inHistory.has(url)) ids.push(id);
@@ -145,7 +154,12 @@ export function useImageSessionRecovery({
                 const blob = file ?? historyImageBlob(src) ?? (await (await fetch(src)).blob());
                 if (!force && bytes + blob.size > MAX_RECOVERED_BYTES) return false;
                 const id = crypto.randomUUID();
-                await storeImageEntry(id, { kind: file ? 'import' : 'edit', blob });
+                const area = importantAreaOf(src);
+                await storeImageEntry(id, {
+                    kind: file ? 'import' : 'edit',
+                    blob,
+                    ...(area ? { area } : {}),
+                });
                 const entry = { id, size: blob.size };
                 saver.stored.set(src, entry);
                 kept.set(src, entry);
@@ -263,6 +277,9 @@ export function useImageSessionRecovery({
             saver.timer = null;
             return;
         }
+        // From here on the stored record is no longer the restored one, even if history returns
+        // to it: Remove image deletes the record, and its Undo needs a new one.
+        saver.restoredState = null;
         // A removed image must not survive a crash in the next moments.
         const { imageSrc } = latestRef.current;
         if (!imageSrc || imageSrc === starterSrc) {
@@ -274,18 +291,19 @@ export function useImageSessionRecovery({
     }, [save, starterSrc]);
 
     useEffect(() => {
-        latestRef.current = { imageSrc, past, future };
-        const inHistory = new Set(past.concat(future));
+        removedRef.current = removed;
+        const inHistory = new Set([...past, ...future, ...removed]);
         if (imageSrc) inHistory.add(imageSrc);
         pruneHistoryImageBlobs(inHistory);
         pruneHistorySteps(inHistory);
+        latestRef.current = { imageSrc, past, future };
         if (imageSrc !== initialSrc || past.length > 0 || future.length > 0) {
             touchedRef.current = true;
             // The user's image wins, so save it even if recovery is still reading.
             saverRef.current.ready = true;
         }
         scheduleSave();
-    }, [imageSrc, past, future, initialSrc, scheduleSave]);
+    }, [imageSrc, past, future, removed, initialSrc, scheduleSave]);
 
     useEffect(() => {
         setImageSnapshotsInUse(recoveredInUse);
@@ -338,6 +356,7 @@ export function useImageSessionRecovery({
             const toUrl = ({ entry }: RecoveredImageEntry) => {
                 if (!entry) return starterSrc;
                 const url = createHistoryImageUrl(entry.blob);
+                recordImportantArea(url, entry.area ?? null);
                 created.push(url);
                 return url;
             };

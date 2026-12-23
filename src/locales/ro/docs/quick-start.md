@@ -13,11 +13,11 @@ Acest ghid parcurge un proiect obișnuit, de la încărcarea imaginii până la 
 
 Când nu este încărcată nicio imagine, previzualizarea 2D afișează o zonă de plasare. Trage o imagine pe ea sau apasă **Alege imaginea**. Ca să explorezi mai întâi, apasă **Încearcă un exemplu** pentru a încărca sigla Kromacut. Ulterior, butonul **Alege fișierul** din bara de instrumente a previzualizării pornește un proiect nou cu altă imagine. Dacă imaginea curentă sau istoricul ei de anulare are modificări nesalvate, Kromacut te întreabă mai întâi, cu variantele **Salvează proiectul…**, **Nu salva** sau **Anulează**.
 
-După încărcare, folosește rotița mouse-ului pentru zoom și trage previzualizarea pentru deplasare. Dacă imaginea are transparență, în spatele ei apare un model de tablă de șah. Butonul cu tablă de șah îl afișează sau îl ascunde.
+După încărcare, folosește rotița mouse-ului pentru zoom și trage previzualizarea pentru deplasare. Dacă imaginea are transparență, în spatele ei apare un model de tablă de șah. Butonul de fundal îl schimbă în alb, negru sau simplu.
 
 ## Ajustează imaginea
 
-În **2D**, folosește **Ajustări** înainte de reducerea culorilor. Expunerea, contrastul, zonele luminoase, umbrele, alburile, negrurile, saturația, vibranța, nuanța, temperatura, tenta și claritatea pot schimba culorile identificate de instrumentele pentru paletă.
+În **2D**, folosește **Ajustări** înainte de reducerea culorilor. Expunerea, contrastul, zonele luminoase, umbrele, alburile, negrurile, saturația, vibranța, nuanța, temperatura, tenta și claritatea pot schimba culorile identificate de instrumentele pentru paletă. Un **Stil** din partea de sus, cum ar fi **Sepia**, recolorează toată imaginea dintr-un clic.
 
 Apasă **Aplică** în panoul Ajustări pentru a integra ajustările curente în imagine înainte de reducerea culorilor, generarea geometriei 3D sau descărcare. Ajustările live sunt doar o previzualizare, nu o imagine sursă actualizată. Consultă [Ajustările imaginii](image-adjustments) pentru exemple înainte/după și comportamentul resetării.
 
@@ -67,7 +67,7 @@ Pentru prima utilizare de colorare automată:
 2. Setează cât mai precis culoarea fiecărui filament.
 3. Setează **HD** pentru fiecare filament. Dă clic pe cipul de stare al filamentului: **Estimează HD din culoare** este potrivită pentru experimente, iar **Convertește din TD…** convertește o valoare TD convențională (≈10× HD); distanțele de acoperire calibrate dau de obicei cele mai bune rezultate.
 4. Lasă inițial **Înălțime maximă** pe **Auto**.
-5. Activează **Potrivire îmbunătățită a culorilor** dacă primul rezultat ratează culori importante sau dacă vrei ca optimizatorul să caute o ordine mai bună a filamentelor.
+5. Lasă **Potrivire îmbunătățită a culorilor** activată, cu **Detalii** pe **Păstrează umbrele**. Încearcă **Cele mai apropiate culori** dacă exactitatea culorilor contează mai mult decât umbrele sau **Separarea culorilor** pentru logouri și litere.
 
 După ce colorarea automată calculează o stivă, verifică zonele de tranziție și detaliile de încredere înainte de export. Încrederea redusă înseamnă de obicei că setului de filamente îi lipsește o culoare utilă, distanțele de acoperire necesită calibrare sau înălțimea maximă este prea restrictivă.
 

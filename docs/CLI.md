@@ -42,14 +42,14 @@ Run `kromacut --help`, `kromacut <command> --help` or `kromacut schema --json` t
 - Without `--json`, the result is printed as readable text.
 - **Exit codes** are stable:
 
-    | Code | Name          | Meaning                                                                                                                                                                      |
-    | ---- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-    | 0    | OK            | Success                                                                                                                                                                      |
-    | 1    | INTERNAL      | Unexpected error (a bug; the stack trace is on stderr)                                                                                                                       |
-    | 2    | USAGE         | Unknown command or option, missing argument, value out of range                                                                                                              |
-    | 3    | IO            | A file could not be read or written                                                                                                                                          |
+    | Code | Name          | Meaning                                                                                                                                                                               |
+    | ---- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+    | 0    | OK            | Success                                                                                                                                                                               |
+    | 1    | INTERNAL      | Unexpected error (a bug; the stack trace is on stderr)                                                                                                                                |
+    | 2    | USAGE         | Unknown command or option, missing argument, value out of range                                                                                                                       |
+    | 3    | IO            | A file could not be read or written                                                                                                                                                   |
     | 4    | INVALID_INPUT | The file was read but cannot be used: invalid content (`INVALID_INPUT`), unsupported format (`UNSUPPORTED_FORMAT`) or an unknown community profile, palette or filament (`NOT_FOUND`) |
-    | 5    | FAILED        | Valid inputs that could not produce a result, such as an Auto-paint failure or an export that fails its topology check                                                       |
+    | 5    | FAILED        | Valid inputs that could not produce a result, such as an Auto-paint failure or an export that fails its topology check                                                                |
 
 - **Determinism.** Quantization, dedithering and Auto-paint are deterministic. The Auto-paint optimizer
   seed defaults to a hash of the inputs. Pass `--seed <n>` to choose another one, and it is reported
@@ -88,15 +88,18 @@ Runs the 2D steps and writes a PNG. Steps run in this order, each one only when 
 1. **Resize:** `--resize <percent>` (1–100, as in the Resize dialog) or `--max-size <px>` for the longer
    side. Only shrinks. `--resize-mode smooth|sharp` picks the Resize dialog's method (default
    `smooth`); both give the same pixels as the app.
-2. **Dedither:** `--dedither`, with `--dedither-weight <1-9>` (default 4) and
+2. **Style:** `--style black-and-white|high-contrast|sepia|warm|cool|two-colors`, the style presets of
+   the Adjustments panel. `--style-strength <1-100>` (default 100) sets the strength, and
+   `--style-colors <#dark,#light>` the colors of `two-colors`. Quote the colors, or leave out the `#`.
+3. **Dedither:** `--dedither`, with `--dedither-weight <1-9>` (default 4) and
    `--dedither-passes <1-10>` (default 1).
-3. **Quantize:**
+4. **Quantize:**
     - `--colors <n>` with `--algorithm kmeans|wu|median-cut|octree|posterize|none` (default `kmeans`)
       reduces to an Auto palette.
     - `--palette <id|file.kpal,...>` maps colors to those palettes instead. Add `--keep-detail` to keep
       touching colors distinct where the palette allows.
-4. **Clean edges:** `--clean-edges`.
-5. **Merge small colors:** `--merge-small <percent>` (the app's default is 0.5). Add
+5. **Clean edges:** `--clean-edges`.
+6. **Merge small colors:** `--merge-small <percent>` (the app's default is 0.5). Add
    `--no-keep-thin-lines` to merge thin lines too.
 
 Clean edges and merge small colors need an image with 256 colors or fewer, so reduce it first.
@@ -116,19 +119,38 @@ Plans filament stacks for an image or project, as the 3D panel's Apply does.
     - `--heads`, `--head-search` and `--head-color-mode` for multi-head.
     - `--max-filaments-per-layer` for per-region stacks.
 - **Optimizer:**
-    - `--enhanced-match` turns on the optimizer, and `--optimizer fast|balanced|thorough|deep|exact`
-      sets how hard it searches.
+    - Enhanced color matching, which runs the optimizer, is on by default. `--no-enhanced-match` turns
+      it off. `--optimizer fast|balanced|thorough|deep|exact` sets how hard it searches.
     - `--seed` sets the optimizer seed.
     - `--repeats` lets the optimizer add repeated filament occurrences.
     - `--max-height` caps the stack height.
     - `--transition-opacity` sets the target opacity for each color transition.
-- **Color separation:** `--preserve-separation`, `--separation-max-de` and
-  `--allow-separation-merge`.
-- **Printable detail:** `--line-width`, `--omit-at-risk-pixels`, `--height-dithering` and
-  `--weighting`.
+- **Important area:** `--important-area mask.png` matches the colors in part of the picture better,
+  and with `--keep-shading` also strengthens the shading there.
+  The mask has the size of the image, white where it matters and black or transparent elsewhere.
+  `--important-strength 10`–`90` sets how much it counts (50 by default). A project's own marks are
+  used without the flag. Without enhanced color matching, only the per-region and multi-head layouts
+  use it.
+- **Detail:** one of the four choices in the panel. A flag replaces the project's choice:
+    - `--keep-shading`, the default, keeps image colors that touch apart, and turns on enhanced color
+      matching. `--no-keep-shading` turns it off. With none of the three on, every color gets
+      its closest match.
+    - `--height-dithering`.
+    - `--preserve-separation`, with `--separation-max-de` and `--allow-separation-merge`.
+- **Printable detail:** `--line-width`, `--omit-at-risk-pixels` and `--weighting`.
 - **Print:** `--layer-height`, `--first-layer-height`, `--pixel-size` and `--smoothing`.
+    - `--filament-swaps by-hand` is for a printer with one nozzle and no AMS or toolchanger: the 3MF
+      has one filament and pauses at every swap in the print instructions. It changes nothing in
+      Flat Paint, per-region and multi-head files.
+- **Print profile:** `--print-profile <file.kprint|file.3mf|none>` writes a print profile into the 3MF. A
+  3MF your slicer saved gives its printer and process presets, nozzle and layer heights, with 1 wall loop
+  and 100% infill. `--print-profile-name` picks one profile in a file that holds several, and `none`
+  leaves out a project's own profile.
 
-Settings are applied in this order: the app defaults, then the project's saved settings, then flags.
+Settings are applied in this order: the app defaults, then the project's saved settings, then the print
+profile's layer heights and line width, then flags.
+A project saved before `--keep-shading` existed builds without it, and one saved without enhanced
+matching builds without that too. `--enhanced-match` alone does not turn on `--keep-shading` for it.
 A project saved with a Filler filament prints hidden material in it, as the app does. A project
 saved with a Base layer filament plans the stack over that base and prints it as the first band of
 `stack`, as the app does. There are no flags for them; save a project in the app to use a Filler or
@@ -140,6 +162,8 @@ The result contains:
 - `colors`: target and predicted color, ΔE00, share and height for each image color.
 - `deltaE00`: average, median, p95 and the worst color.
 - `quality`, `optimizer`, `colorSeparation` and `printableDetail`.
+- `importantArea`: ΔE in the marked area and in the rest, before and after the marks, when an area is
+  used.
 - `swapPlan`, plus `multiHead.headSchedule` or `regionStacks` for those layouts.
 - `notices`: requested modes that fell back.
 - `instructions`: the print instructions text.
@@ -232,7 +256,8 @@ for p in projects/*.kproj; do kromacut export "$p" -o "out/$(basename "$p" .kpro
   stack colors darkest first, as the app does for a new image, with one-layer bands unless you pass
   `--order`/`--heights`.
 - **Instructions** are always in English.
-- The experimental WebAssembly kernels are not used. They give the same pixels as JavaScript.
+- The experimental WebAssembly kernels are not used. They give the same pixels as JavaScript, and
+  the same model in a 3MF, which the app may compress to a different file size.
 
 ## Desktop app (Tauri) idea
 

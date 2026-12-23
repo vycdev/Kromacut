@@ -62,10 +62,12 @@
     "stl": "Modelo STL",
     "threeMf": "Modelo 3MF",
     "profile": "Perfil de filamentos",
+    "printProfile": "Perfil de impressão",
     "palette": "Paleta de cores",
     "project": "Projeto Kromacut",
     "noImage": "Não há nenhuma imagem disponível para transferir",
     "imageFailed": "A exportação da imagem falhou. Tente novamente.",
+    "copyFailed": "Não foi possível copiar a imagem. Tente novamente.",
     "modelNotReady": "O modelo 3D ainda não está pronto",
     "stlFailed": "A exportação STL falhou. Tente novamente ou transfira antes o 3MF.",
     "threeMfFailed": "A exportação 3MF falhou. Tente novamente.",
@@ -81,6 +83,12 @@
     "groupColorMissing": "O grupo de exportação «{{name}}» não contém kromacutFilamentHex",
     "groupColorsMixed": "O grupo de exportação «{{name}}» contém várias cores de filamento",
     "stlTooDetailed": "O modelo é demasiado detalhado para STL. Reduza o tamanho da imagem ou o número de cores."
+  },
+  "printProfiles": {
+    "saveFailed": "Perfil de impressão não guardado. O armazenamento do navegador está cheio ou bloqueado.",
+    "invalidFile": "Este ficheiro não é um perfil de impressão.",
+    "newerFile": "Este perfil de impressão foi guardado por uma versão mais recente do Kromacut.",
+    "exportFailed": "Não foi possível exportar o perfil de impressão. Tente novamente."
   },
   "workers": {
     "autoPaintFailed": "O processo de pintura automática falhou",
@@ -234,7 +242,7 @@
     "title": "Instruções de impressão 3D",
     "layerHeight": "Altura de camada: {{height}} mm",
     "firstLayerHeight": "Altura da primeira camada: {{height}} mm",
-    "recommended": "Recomendado: 1 perímetro; preenchimento: 100%",
+    "recommended": "Recomendado: perímetros: {{walls}}; preenchimento: {{infill}}%",
     "flatFaceUp": "Modo de pintura plana (face para cima, sem camada transparente):",
     "flatFaceDown": "Modo de pintura plana (face para baixo com suporte transparente):",
     "export3mf": "- Exporte como 3MF: o modelo contém um objeto por filamento.",
@@ -311,5 +319,12 @@
   },
   "errors": {
     "outOfMemory": "Memória insuficiente. Feche outros separadores ou use uma imagem mais pequena ou menos cores."
+  },
+  "library": {
+    "saveFailed": "Não foi possível guardar a biblioteca de filamentos. Liberte espaço de armazenamento do navegador e tente novamente.",
+    "noFilaments": "Nenhum filamento encontrado neste ficheiro.",
+    "added_one": "{{count}} filamento adicionado.",
+    "added_other": "{{count}} filamentos adicionados.",
+    "added_many": "{{count}} de filamentos adicionados."
   }
 }

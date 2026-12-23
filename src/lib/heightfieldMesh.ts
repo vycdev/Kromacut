@@ -58,71 +58,110 @@ export class TriangleCorners {
     }
 }
 
+/**
+ * How high to raise a pixel where the four pixels from `topLeft` touch only at their corner: the
+ * lower of the two diagonal pixels standing above both others. Returns 0 if they do not.
+ */
+function cornerContactHeight(heightUnits: Int32Array, width: number, topLeft: number) {
+    const a = heightUnits[topLeft];
+    const b = heightUnits[topLeft + 1];
+    if (a === b) return 0;
+    const bottomLeft = topLeft + width;
+    const c = heightUnits[bottomLeft];
+    const d = heightUnits[bottomLeft + 1];
+    const down = a < d ? a : d;
+    if (down > b && down > c) return down;
+    const up = b < c ? b : c;
+    return up > a && up > d ? up : 0;
+}
+
+/** Raise the higher of the two lower pixels of a corner contact to `target`, and return it. */
+function closeCornerContact(
+    heightUnits: Int32Array,
+    width: number,
+    topLeft: number,
+    target: number
+) {
+    let first = topLeft + 1;
+    let second = topLeft + width;
+    if (heightUnits[first] >= target) {
+        first = topLeft;
+        second = topLeft + width + 1;
+    }
+    const pixel = heightUnits[first] >= heightUnits[second] ? first : second;
+    heightUnits[pixel] = target;
+    return pixel;
+}
+
+/**
+ * Close the corner contacts around the `raised` pixels and every contact that follows from them.
+ * The highest go first: a raise can only cause contacts up to its own height, so no pixel is
+ * raised twice.
+ */
+function settleCornerContacts(
+    heightUnits: Int32Array,
+    width: number,
+    height: number,
+    raised: readonly number[]
+) {
+    const waiting = new Map<number, number[]>();
+    const lookAround = (pixel: number) => {
+        const x = pixel % width;
+        const y = (pixel - x) / width;
+        for (let top = Math.max(0, y - 1); top <= Math.min(y, height - 2); top++) {
+            for (let left = Math.max(0, x - 1); left <= Math.min(x, width - 2); left++) {
+                const corner = top * width + left;
+                const target = cornerContactHeight(heightUnits, width, corner);
+                if (target === 0) continue;
+                const corners = waiting.get(target);
+                if (corners) corners.push(corner);
+                else waiting.set(target, [corner]);
+            }
+        }
+    };
+    for (const pixel of raised) lookAround(pixel);
+    if (waiting.size === 0) return;
+    const levels = Int32Array.from(new Set(heightUnits)).sort().reverse();
+    for (const level of levels) {
+        const corners = waiting.get(level);
+        if (!corners) continue;
+        for (let corner = corners.pop(); corner !== undefined; corner = corners.pop()) {
+            // Another raise may have closed it or changed its height; then it waits there.
+            if (cornerContactHeight(heightUnits, width, corner) !== level) continue;
+            lookAround(closeCornerContact(heightUnits, width, corner, level));
+        }
+    }
+}
+
+/**
+ * Raise a pixel wherever two columns touch only along a vertical edge, which would put four walls
+ * on that edge, so the STL stays manifold.
+ */
 export function repairHeightfieldCornerContacts(
     heightUnits: Int32Array,
     width: number,
     height: number
 ) {
-    // Diagonal-only column contact creates four wall faces on one vertical edge.
-    // Bridge the nearest lower corner up to the shared diagonal height so the STL remains manifold.
-    const raiseBridgeCell = (firstIndex: number, secondIndex: number, targetHeight: number) => {
-        const firstHeight = heightUnits[firstIndex];
-        const secondHeight = heightUnits[secondIndex];
-        const bridgeIndex = firstHeight >= secondHeight ? firstIndex : secondIndex;
-
-        if (heightUnits[bridgeIndex] < targetHeight) {
-            heightUnits[bridgeIndex] = targetHeight;
-            return true;
-        }
-
-        return false;
-    };
-
-    let changed = true;
-    let pass = 0;
     const maxPasses = 8;
-
-    while (changed && pass < maxPasses) {
+    /** Pixels raised in the last pass. */
+    const raised: number[] = [];
+    let changed = true;
+    for (let pass = 1; changed && pass <= maxPasses; pass++) {
         changed = false;
-        pass++;
-
         for (let y = 0; y < height - 1; y++) {
-            const row = y * width;
-            const nextRow = row + width;
-
-            for (let x = 0; x < width - 1; x++) {
-                const topLeftIndex = row + x;
-                const topRightIndex = topLeftIndex + 1;
-                const bottomLeftIndex = nextRow + x;
-                const bottomRightIndex = bottomLeftIndex + 1;
-                const topLeft = heightUnits[topLeftIndex];
-                const topRight = heightUnits[topRightIndex];
-                const bottomLeft = heightUnits[bottomLeftIndex];
-                const bottomRight = heightUnits[bottomRightIndex];
-                const downDiagonalHeight = Math.min(topLeft, bottomRight);
-                const downBridgeHeight = Math.max(topRight, bottomLeft);
-
-                if (
-                    downDiagonalHeight > 0 &&
-                    downDiagonalHeight > downBridgeHeight &&
-                    raiseBridgeCell(topRightIndex, bottomLeftIndex, downDiagonalHeight)
-                ) {
-                    changed = true;
-                }
-
-                const upDiagonalHeight = Math.min(topRight, bottomLeft);
-                const upBridgeHeight = Math.max(topLeft, bottomRight);
-
-                if (
-                    upDiagonalHeight > 0 &&
-                    upDiagonalHeight > upBridgeHeight &&
-                    raiseBridgeCell(topLeftIndex, bottomRightIndex, upDiagonalHeight)
-                ) {
-                    changed = true;
-                }
+            const end = y * width + width - 1;
+            for (let corner = y * width; corner < end; corner++) {
+                const target = cornerContactHeight(heightUnits, width, corner);
+                if (target === 0) continue;
+                const pixel = closeCornerContact(heightUnits, width, corner, target);
+                changed = true;
+                if (pass === maxPasses) raised.push(pixel);
             }
         }
     }
+    // Contacts climb a zigzag one row per pass, so some can be left. The passes stay so that
+    // every relief they settle keeps its shape.
+    settleCornerContacts(heightUnits, width, height, raised);
 }
 
 /**

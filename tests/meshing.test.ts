@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test, { type TestContext } from 'node:test';
-import { generateGreedyMesh, generateSmoothMesh, type MeshData } from '../src/lib/meshing.ts';
+import {
+    generateGreedyMesh,
+    generateSmoothMesh,
+    repairBinaryCornerContacts,
+    type MeshData,
+} from '../src/lib/meshing.ts';
 import {
     largeIssueFixturePath,
     logoFixturePath,
@@ -17,6 +22,7 @@ import {
     reportForMessage,
 } from './helpers/meshAssertions.ts';
 import { printedShape } from './helpers/printedShape.ts';
+import { seededRandom } from './helpers/randomShapes.ts';
 import { inspectMeshIntegrity, type MeshIntegrityReport } from './meshDiagnostics.ts';
 
 interface RoundedExportTopologyReport {
@@ -1010,13 +1016,11 @@ test('mesh diagnostics detect inverted winding', async () => {
         noYieldOptions
     );
 
-    const inverted: MeshData = {
-        positions: mesh.positions,
-        indices: [],
-    };
+    const indices: number[] = [];
+    const inverted: MeshData = { positions: mesh.positions, indices };
 
     for (let i = 0; i < mesh.indices.length; i += 3) {
-        inverted.indices.push(mesh.indices[i], mesh.indices[i + 2], mesh.indices[i + 1]);
+        indices.push(mesh.indices[i], mesh.indices[i + 2], mesh.indices[i + 1]);
     }
 
     const report = inspectMeshIntegrity(inverted);
@@ -1024,4 +1028,98 @@ test('mesh diagnostics detect inverted winding', async () => {
     assert.equal(report.isConsistentlyOriented, true, reportForMessage(report));
     assert.equal(report.isOutwardFacing, false, reportForMessage(report));
     assert.ok(report.signedVolume < 0, reportForMessage(report));
+});
+
+/** The corner repair as first written, eight passes at most, or null where those fall short. */
+function repairWholeMask(mask: Uint8Array, width: number, height: number) {
+    const pixels = Uint8Array.from(mask, (on) => (on ? 1 : 0));
+    for (let pass = 0, changed = true; changed && pass < 8; pass++) {
+        changed = false;
+        for (let y = 0; y < height - 1; y++) {
+            for (let x = 0; x < width - 1; x++) {
+                const i = y * width + x;
+                const [nw, ne] = [pixels[i], pixels[i + 1]];
+                const [sw, se] = [pixels[i + width], pixels[i + width + 1]];
+                if (nw === ne || nw !== se || ne !== sw) continue;
+                pixels[nw ? i + 1 : i] = 1;
+                changed = true;
+            }
+        }
+    }
+    return hasCornerContact(pixels, width, height) ? null : pixels;
+}
+
+function hasCornerContact(pixels: ArrayLike<number | boolean>, width: number, height: number) {
+    for (let y = 0; y < height - 1; y++) {
+        for (let i = y * width; i < y * width + width - 1; i++) {
+            const [nw, ne] = [!!pixels[i], !!pixels[i + 1]];
+            const [sw, se] = [!!pixels[i + width], !!pixels[i + width + 1]];
+            if (nw !== ne && nw === se && ne === sw) return true;
+        }
+    }
+    return false;
+}
+
+test('corner repair fills the same pixels as whole-mask passes', () => {
+    const random = seededRandom(68);
+    for (let sample = 0; sample < 20_000; sample++) {
+        const width = 1 + random.below(12);
+        const height = 1 + random.below(12);
+        const density = random.next();
+        const checkered = random.next() < 0.3;
+        // Any value but 0 is set.
+        const mask = Uint8Array.from({ length: width * height }, (_, i) =>
+            checkered
+                ? ((i % width) + Math.floor(i / width)) % 2 && random.next() < 0.95
+                    ? 200
+                    : 0
+                : random.next() < density
+                  ? 1
+                  : 0
+        );
+        const before = mask.slice();
+        const repaired = repairBinaryCornerContacts(mask, width, height);
+        assert.deepEqual(mask, before, 'the mask itself stays as it was');
+        const filled = Array.from(repaired, (on: number | boolean) => (on ? 1 : 0));
+        const passes = repairWholeMask(mask, width, height);
+        if (passes) assert.deepEqual(filled, Array.from(passes));
+        assert.ok(!hasCornerContact(filled, width, height));
+    }
+});
+
+/** Pixels that alternate sides, so the contact at the bottom climbs one row per filled pixel. */
+function zigzagRows(height: number) {
+    return Array.from({ length: height }, (_, y) =>
+        y === height - 1 ? '.#.' : y % 2 ? '..#' : '#..'
+    );
+}
+
+test('corner repair follows a zigzag past eight rows', async () => {
+    const random = seededRandom(471);
+    for (const height of [9, 10, 11, 60]) {
+        const zigzag = maskFromRows(zigzagRows(height));
+        const mask = Uint8Array.from(zigzag.activePixels, (on) => (on ? 1 : 0));
+        const repaired = repairBinaryCornerContacts(mask, 3, height);
+        assert.ok(!hasCornerContact(repaired, 3, height), `${height} rows`);
+        for (const [mesher, generate] of [
+            ['greedy', generateGreedyMesh],
+            ['smooth', generateSmoothMesh],
+        ] as const) {
+            const mesh = await generate(mask, 3, height, 0.1, 0.1, 0.1, 1, noYieldOptions);
+            assertHealthyMesh(`${mesher} zigzag of ${height} rows`, mesh, { capWinding: true });
+        }
+    }
+    // Many zigzags that meet, with some of their pixels missing or added.
+    for (let sample = 0; sample < 500; sample++) {
+        const width = 3 + random.below(20);
+        const height = 10 + random.below(30);
+        const rows = zigzagRows(height);
+        const noise = random.next() * 0.1;
+        const mask = Uint8Array.from({ length: width * height }, (_, i) => {
+            const on = rows[Math.floor(i / width)][(i % width) % 4] === '#';
+            return on !== random.next() < noise ? 1 : 0;
+        });
+        const repaired = repairBinaryCornerContacts(mask, width, height);
+        assert.ok(!hasCornerContact(repaired, width, height));
+    }
 });

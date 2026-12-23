@@ -3,9 +3,24 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
 import { SliderRow, SliderRowHeading, SliderRows } from '@/components/SliderRow';
+import { StyleColorPickers, StylePresets } from '@/components/StylePresets';
 import { Check, WandSparkles } from 'lucide-react';
 import type { AutoLight } from '@/lib/autoLight';
-import type { SliderDef } from '@/lib/sliderDefs';
+import { styleStrengthDef, type SliderDef } from '@/lib/sliderDefs';
+import {
+    loadStyleColors,
+    readImageStyle,
+    saveStyleColors,
+    styleEntries,
+    STYLE_STRENGTH_MAX,
+    withImageStyle,
+    type ImageStyle,
+    type StyleColors,
+} from '@/lib/imageStyles';
+
+/** The preview follows a color being picked once it rests this long. */
+const COLOR_COMMIT_MS = 150;
+const NO_ADJUSTMENTS = {};
 
 interface Props {
     disabled?: boolean;
@@ -13,15 +28,19 @@ interface Props {
     initial?: Record<string, number>;
     /** Called when user finishes a slider drag (pointer up). */
     onCommit?: (vals: Record<string, number>) => void;
+    /** Follows the sliders while they move, before anything is committed. */
+    onLive?: (vals: Record<string, number>) => void;
     /** Explicit bake/apply: permanently apply current adjustments to the underlying image. */
     onBake?: (vals: Record<string, number>) => void;
     /** Exposure and contrast read from the current image; null when it can't be read. */
     getAutoLight: () => AutoLight | null;
+    /** The image before adjustments, for the style thumbnails. */
+    image: HTMLCanvasElement | null;
 }
 
 // Memoize to avoid parent re-render noise when props are stable
 export const AdjustmentsPanel: React.FC<Props> = React.memo(
-    ({ defs, initial, onCommit, onBake, getAutoLight, disabled = false }) => {
+    ({ defs, initial, onCommit, onLive, onBake, getAutoLight, image, disabled = false }) => {
         const { t } = useTranslation('workspace');
         // Local state only; parent not updated per-drag
         const [values, setValues] = useState<Record<string, number>>(() => {
@@ -29,11 +48,13 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
             defs.forEach((d) => {
                 base[d.key] = initial?.[d.key] ?? d.default;
             });
-            return base;
+            return { ...base, ...styleEntries(readImageStyle(initial ?? NO_ADJUSTMENTS)) };
         });
         // Keep a ref to latest values for unmount commit without recreating flush
         const valuesRef = useRef(values);
         valuesRef.current = values;
+
+        useEffect(() => onLive?.(values), [onLive, values]);
 
         // Track if a commit is pending (user dragging)
         const dirtyRef = useRef(false);
@@ -139,7 +160,39 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
             onCommit?.(valuesRef.current);
         };
 
-        const allDefault = defs.every((d) => values[d.key] === d.default);
+        const style = readImageStyle(values) ?? null;
+        // Kept while another style is on, and for the next time.
+        const [styleColors, setStyleColors] = useState<StyleColors>(
+            () => style?.colors ?? loadStyleColors()
+        );
+        const colorTimerRef = useRef<number | undefined>(undefined);
+        useEffect(() => () => window.clearTimeout(colorTimerRef.current), []);
+        const flushRef = useRef(flush);
+        flushRef.current = flush;
+
+        const setStyle = (next: ImageStyle | null) => {
+            draggingRef.current = false;
+            cancelPendingFlush();
+            valuesRef.current = withImageStyle(valuesRef.current, next);
+            setValues(valuesRef.current);
+            dirtyRef.current = true;
+        };
+        const handleStyle = (id: ImageStyle['id'] | null) => {
+            const strength = style?.strength ?? STYLE_STRENGTH_MAX;
+            setStyle(id && { id, strength, colors: styleColors });
+            flush();
+        };
+        const handleStyleColors = (colors: StyleColors) => {
+            if (!style || disabled) return;
+            setStyleColors(colors);
+            saveStyleColors(colors);
+            setStyle({ ...style, colors });
+            window.clearTimeout(colorTimerRef.current);
+            colorTimerRef.current = window.setTimeout(() => flushRef.current(), COLOR_COMMIT_MS);
+        };
+
+        const allDefault = !style && defs.every((d) => values[d.key] === d.default);
+        const rows = style ? [styleStrengthDef(style.id), ...defs] : defs;
 
         const handleBake = useCallback(() => {
             // Ensure any in-progress drag is flushed before bake
@@ -186,17 +239,35 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
                 }
             >
                 <SliderRows>
-                    {defs.map((s, index) => {
+                    <SliderRowHeading>{t('adjustmentsPanel.group.style')}</SliderRowHeading>
+                    <StylePresets
+                        image={image}
+                        adjustments={initial ?? NO_ADJUSTMENTS}
+                        active={style?.id ?? null}
+                        colors={styleColors}
+                        disabled={disabled}
+                        onChoose={handleStyle}
+                    />
+                    {style?.id === 'twoColors' && (
+                        <StyleColorPickers
+                            colors={styleColors}
+                            disabled={disabled}
+                            onChange={handleStyleColors}
+                            onDone={flush}
+                        />
+                    )}
+                    {rows.map((s, index) => {
                         const setting = t(s.labelKey);
                         return (
                             <React.Fragment key={s.key}>
-                                {s.group !== defs[index - 1]?.group && (
+                                {s.group !== 'style' && s.group !== rows[index - 1]?.group && (
                                     <SliderRowHeading>
                                         {t(`adjustmentsPanel.group.${s.group}`)}
                                     </SliderRowHeading>
                                 )}
                                 <SliderRow
-                                    centered
+                                    centered={s.group !== 'style'}
+                                    trackColors={s.trackColors}
                                     label={setting}
                                     unit={s.unitKey ? t(s.unitKey) : s.unit}
                                     disabled={disabled}

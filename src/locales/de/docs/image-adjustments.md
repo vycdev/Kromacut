@@ -9,7 +9,24 @@ description: Alle Ton- und Farbregler, ihr Einfluss auf Zielfarben und wann die 
 
 Bildanpassungen verändern das Zielbild vor der Farbreduktion. Sie kalibrieren kein Filament, ändern keine Deckdistanz und garantieren nicht, dass eine angezeigte Farbe physisch druckbar ist.
 
-Bewege einen Regler, um seine Wirkung zu sehen; die Vorschau aktualisiert sich nach dem Beenden der Bedienung. Alle Regler beginnen bei null. Einzelne Rücksetz-Pfeile setzen einen Regler zurück, die Rücksetzfunktion des Bereichs alle Regler. Klicke auf einen Wert, um ihn einzugeben; die Eingabetaste bestätigt, Escape bricht ab. **Auto** stellt Belichtung und Kontrast anhand des Bildes ein, sodass sich seine Töne weiter zwischen Schwarz und Weiß verteilen; die anderen Regler bleiben unverändert. Nutzt ein Bild schon den ganzen Bereich, werden beide auf null gesetzt.
+Bewege einen Regler, um seine Wirkung zu sehen; die Vorschau aktualisiert sich nach dem Beenden der Bedienung. Alle Regler beginnen bei null. Der Rücksetz-Pfeil neben einem Regler oder ein Doppelklick auf seinen Namen setzt diesen Regler zurück, die Rücksetzfunktion des Bereichs setzt alle Regler zurück und schaltet den Stil aus. Klicke auf einen Wert, um ihn einzugeben; die Eingabetaste bestätigt, Escape bricht ab. **Auto** stellt Belichtung und Kontrast anhand des Bildes ein, sodass sich seine Töne weiter zwischen Schwarz und Weiß verteilen; die anderen Regler bleiben unverändert. Nutzt ein Bild schon den ganzen Bereich, werden beide auf null gesetzt.
+
+## Stile
+
+Die Bilder unter **Stil** zeigen sechs Looks an deinem eigenen Bild. Klicke auf einen, um ihn in der Vorschau zu sehen, und erneut darauf, um ihn auszuschalten. **Stärke** mischt den Look mit dem Bild, von 1 % bis 100 %.
+
+| Stil | Ergebnis | Passende Filamente |
+| --- | --- | --- |
+| Schwarzweiß | Graustufen. | Schwarz, Grau, Weiß |
+| Hoher Kontrast | Überwiegend Schwarz und Weiß mit wenigen Grautönen dazwischen. | Schwarz, Weiß |
+| Sepia | Dunkelbraun bis Creme. | Schwarz, Braun, Beige |
+| Warm | Dunkelbraun über Orange bis Blassgelb. | Schwarz, Braun, Orange, Beige |
+| Kühl | Marineblau über Blau bis Blassblau. | Blau, Cyan, Weiß |
+| Zwei Farben | Von einer dunklen zu einer hellen Farbe deiner Wahl. | Die beiden gewählten Farben |
+
+Ein Stil färbt jeden Pixel nur nach seiner Helligkeit, daher können Bereiche verschmelzen, die sich nur in der Farbe unterscheiden. Er wirkt nach den Reglern: Mit **Belichtung**, **Kontrast** und den anderen Tonreglern bestimmst du, was dunkel oder hell wird. **Zwei Farben** blendet Schaltflächen ein, um die Farben **Dunkel** und **Hell** zu wählen und zu tauschen. Das letzte Paar wird auf diesem Gerät gespeichert.
+
+Ein Stil ändert nur das Bild. Transparente Bereiche bleiben transparent, und deine Filamente, Paletten und Druckeinstellungen bleiben unverändert. Er reduziert auch keine Farben: Klicke auf **Anwenden** und reduziere die Farben dann wie gewohnt.
 
 ## Ton- und Farbregler
 
@@ -47,7 +64,7 @@ Außer Belichtung, die sich in Schritten von 0,01 bewegt, verwenden die Regler g
 
 ![Eine laufende Vorschau zweigt vom Quellbild ab. Anwenden übernimmt dieses Aussehen und setzt die Regler zurück; Quantisierung, PNG-Export und 3D verwenden danach die übernommenen Pixel.](33_adjustment_bake.svg)
 
-**Anwenden** übernimmt das aktuelle Aussehen fest in das zugrunde liegende Bild, setzt die Regler auf null und erzeugt einen Schritt im Bildverlauf. Dabei werden keine Farben reduziert, kein Modell erstellt und keine Druckeinstellungen verändert. Bis du einen Regler bewegst, ist die Schaltfläche deaktiviert.
+**Anwenden** übernimmt das aktuelle Aussehen fest in das zugrunde liegende Bild, setzt die Regler auf null, schaltet den Stil aus und erzeugt einen Schritt im Bildverlauf. Dabei werden keine Farben reduziert, kein Modell erstellt und keine Druckeinstellungen verändert. Bis du einen Stil wählst oder einen Regler bewegst, ist die Schaltfläche deaktiviert.
 
 Vorschau und Anwenden laufen, wo möglich, im Hintergrund. Während Anwenden läuft, warten die Anpassungsregler darauf. Schlägt eine Vorschau fehl, berechnet **Vorschau erneut versuchen** die aktuellen Einstellungen neu. Schlägt Anwenden fehl, bleiben das aktuelle Bild und die Reglerwerte erhalten, sodass du es erneut versuchen kannst.
 

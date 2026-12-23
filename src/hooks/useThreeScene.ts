@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
+    createCameraApproach,
     currentCameraView,
     framePerspectiveCamera,
     keepCameraOutsideBounds,
@@ -12,18 +13,51 @@ import {
     syncPerspectiveFromOrthographic,
     type CameraView,
 } from '../lib/cameraProjection.ts';
-import { createPrintBed } from '../lib/printBed.ts';
-import { placeOnBed, type PrinterBed } from '../lib/printerBed.ts';
+import { CAMERA_GLIDE_MS, createCameraGlide, readCameraPose } from '../lib/cameraGlide.ts';
+import { createPrintBed, PRINT_BED_NAME } from '../lib/printBed.ts';
+import type { PrinterBed } from '../lib/printerBed.ts';
+import type { PictureOptions } from '../lib/pictureOptions.ts';
+import { createModelPicker, type ModelSpot, type PanePlace } from '../lib/previewPick.ts';
+import { renderStretched, stretchBounds } from '../lib/reliefScale.ts';
+
+/** How much of what was in view a double-click leaves, and how long it takes to get there. */
+const APPROACH = { scale: 0.4, ms: 300 };
 
 /** The app's `--canvas` colour behind the model. */
 const canvasColor = (dark: boolean) => (dark ? 0x0b0c0d : 0xeceff3);
+
+/** Double resolution stops here: larger drawing buffers can run a graphics card out of memory. */
+const MAX_PICTURE_SIDE = 8192;
+
+/** Draws the scene with the print as tall as the preview shows it. */
+function renderScene(
+    renderer: THREE.WebGLRenderer,
+    scene: THREE.Scene,
+    camera: THREE.Camera,
+    reliefScale: number
+) {
+    // The model, and its wireframe while that shows.
+    const groups = scene.children.filter((child) => child instanceof THREE.Group);
+    renderStretched(groups, reliefScale, () => renderer.render(scene, camera));
+}
+
+/** Where a point of the window is in the 3D pane. */
+function placeInPane(renderer: THREE.WebGLRenderer, clientX: number, clientY: number): PanePlace {
+    const pane = renderer.domElement.getBoundingClientRect();
+    return {
+        x: clientX - pane.left,
+        y: clientY - pane.top,
+        width: pane.width,
+        height: pane.height,
+    };
+}
 
 export function useThreeScene(
     mountRef: React.RefObject<HTMLDivElement | null>,
     setIsBuilding: (v: boolean) => void,
     discardModel: (group: THREE.Group) => void,
     active = true,
-    /** The size of the user's print bed, or null for a grid that follows the model. */
+    /** The user's print bed, or null for a grid that follows the model. */
     printerBed: PrinterBed | null = null
 ) {
     const rafRef = useRef<number | null>(null);
@@ -36,6 +70,9 @@ export function useThreeScene(
     const materialRef = useRef<THREE.MeshStandardMaterial | null>(null);
     // Original model bounds, set when framed; the constraint adds its keep-out margin.
     const cameraBoundsRef = useRef<THREE.Box3 | null>(null);
+    /** The built model's true bounds; the camera's are stretched by the relief scale. */
+    const modelBoundsRef = useRef<THREE.Box3 | null>(null);
+    const reliefScaleRef = useRef(1);
     const [sceneReady, setSceneReady] = useState(false);
     /** The preview cannot draw: WebGL did not start, or the browser took its context away. */
     const [previewFailure, setPreviewFailure] = useState<'unavailable' | 'lost' | null>(null);
@@ -50,63 +87,93 @@ export function useThreeScene(
 
     const requestRenderRef = useRef<(() => void) | null>(null);
     const switchCameraRef = useRef<((isOrtho: boolean) => void) | null>(null);
-    const frameModelRef = useRef<
-        ((model: THREE.Box3, view: CameraView, around?: THREE.Box3) => void) | null
-    >(null);
+    const frameModelRef = useRef<((model: THREE.Box3, view: CameraView) => void) | null>(null);
+    const glideToRef = useRef<((model: THREE.Box3, view: CameraView) => void) | null>(null);
     const printerBedRef = useRef(printerBed);
     const placeBedRef = useRef<(() => void) | null>(null);
+    const requestRender = useCallback(() => requestRenderRef.current?.(), []);
     useEffect(() => {
         printerBedRef.current = printerBed;
         placeBedRef.current?.();
+        requestRenderRef.current?.();
     }, [printerBed]);
-    const requestRender = useCallback(() => requestRenderRef.current?.(), []);
     const switchCamera = useCallback((isOrtho: boolean) => switchCameraRef.current?.(isOrtho), []);
     const showView = useCallback((view: CameraView) => {
         const model = cameraBoundsRef.current;
         if (!model) return;
         chosenViewRef.current = view;
-        frameModelRef.current?.(model, view);
+        glideToRef.current?.(model, view);
         requestRenderRef.current?.();
     }, []);
     /** Shows a newly built model in its first view. */
     const frameModel = useCallback((model: THREE.Box3) => {
         chosenViewRef.current = 'tilted';
-        frameModelRef.current?.(model, 'tilted');
+        modelBoundsRef.current = model.clone();
+        frameModelRef.current?.(stretchBounds(model, reliefScaleRef.current), 'tilted');
+    }, []);
+    /** Shows the print `scale` times as tall, from where the camera is. */
+    const setReliefScale = useCallback((scale: number) => {
+        reliefScaleRef.current = scale;
+        if (cameraBoundsRef.current && modelBoundsRef.current)
+            cameraBoundsRef.current = stretchBounds(modelBoundsRef.current, scale);
+        requestRenderRef.current?.();
+        onViewChangeRef.current?.();
     }, []);
     /** Fits the model again, in the view chosen last. */
     const fitView = useCallback(() => showView(chosenViewRef.current), [showView]);
-    /** Shows the model with all of `bed` around it, in the view chosen last. */
-    const showBed = useCallback((bed: PrinterBed) => {
-        const model = cameraBoundsRef.current;
-        if (!model) return;
-        const size = model.getSize(new THREE.Vector3());
-        const { width, depth } = placeOnBed(size.x, size.y, bed);
-        const around = model
-            .clone()
-            .expandByVector(
-                new THREE.Vector3(
-                    Math.max(0, (width - size.x) / 2),
-                    Math.max(0, (depth - size.y) / 2),
-                    0
-                )
-            );
-        frameModelRef.current?.(model, chosenViewRef.current, around);
-        requestRenderRef.current?.();
-    }, []);
+    const fitViewRef = useRef(fitView);
+    fitViewRef.current = fitView;
     /** The 3D view as it is on screen, without the controls over it. */
-    const capturePicture = useCallback((): HTMLCanvasElement | null => {
-        const renderer = rendererRef.current;
-        if (!renderer || renderer.getContext().isContextLost()) return null;
-        const picture = document.createElement('canvas');
-        picture.width = renderer.domElement.width;
-        picture.height = renderer.domElement.height;
-        const context = picture.getContext('2d');
-        if (!context) return null;
-        // The drawing buffer lasts only until the browser shows the frame, so copy it right away.
-        requestRenderRef.current?.();
-        context.drawImage(renderer.domElement, 0, 0);
-        return picture;
-    }, []);
+    const capturePicture = useCallback(
+        (options: Pick<PictureOptions, 'transparent' | 'bed' | 'double'>) => {
+            const renderer = rendererRef.current;
+            const scene = sceneRef.current;
+            const bed = scene?.getObjectByName(PRINT_BED_NAME);
+            if (!renderer || !scene || !bed || renderer.getContext().isContextLost()) return null;
+            const canvas = renderer.domElement;
+            const picture = document.createElement('canvas');
+            const context = picture.getContext('2d');
+            if (!context) return null;
+            requestRenderRef.current?.();
+            const { background } = scene;
+            const pixelRatio = renderer.getPixelRatio();
+            try {
+                if (options.transparent) scene.background = null;
+                if (!options.bed) bed.visible = false;
+                if (options.double) {
+                    const longest = Math.max(canvas.width, canvas.height);
+                    const scale = Math.max(1, Math.min(2, MAX_PICTURE_SIDE / longest));
+                    renderer.setPixelRatio(pixelRatio * scale);
+                }
+                picture.width = canvas.width;
+                picture.height = canvas.height;
+                // The drawing buffer lasts only until the browser shows the frame, so copy it
+                // right away.
+                renderScene(renderer, scene, cameraRef.current!, reliefScaleRef.current);
+                context.drawImage(canvas, 0, 0);
+            } finally {
+                scene.background = background;
+                if (options.double) renderer.setPixelRatio(pixelRatio);
+                requestRenderRef.current?.();
+            }
+            return picture;
+        },
+        []
+    );
+
+    const pickerRef = useRef<ReturnType<typeof createModelPicker> | null>(null);
+    /** The spot of the model at a point of the window, or null beside it. */
+    const pickSpot = useCallback(
+        async (clientX: number, clientY: number): Promise<ModelSpot | null> => {
+            const renderer = rendererRef.current;
+            const camera = cameraRef.current;
+            const top = modelBoundsRef.current?.max.z;
+            if (!renderer || !camera || !top || !pickerRef.current) return null;
+            const place = placeInPane(renderer, clientX, clientY);
+            return pickerRef.current.pick(camera, top, reliefScaleRef.current, place);
+        },
+        []
+    );
 
     useEffect(() => {
         const el = mountRef.current;
@@ -122,7 +189,8 @@ export function useThreeScene(
                 if (cancelled) return;
                 let renderer: THREE.WebGLRenderer;
                 try {
-                    renderer = new THREE.WebGLRenderer({ antialias: true });
+                    // The scene paints its own background; alpha is for pictures without one.
+                    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
                 } catch (error) {
                     // Disabled WebGL or hardware acceleration; nothing can be drawn or built here.
                     console.error('[useThreeScene] WebGL could not start', error);
@@ -194,10 +262,18 @@ export function useThreeScene(
                 rim.position.set(0, 3, -4);
                 scene.add(rim);
 
+                // Shines straight up, so it reaches only the underside and makes it as bright as
+                // the top.
+                const under = new THREE.DirectionalLight(0xffffff, 0.92);
+                under.position.set(0, 0, -1);
+                scene.add(under);
+
                 // Container for the model parts
                 const modelGroup = new THREE.Group();
                 scene.add(modelGroup);
                 modelGroupRef.current = modelGroup;
+                const picker = createModelPicker(renderer, scene, modelGroup);
+                pickerRef.current = picker;
 
                 const material = new THREE.MeshStandardMaterial({
                     color: 0xffffff,
@@ -230,19 +306,82 @@ export function useThreeScene(
                     keepCameraOutsideBounds(cam, ctrl.target, bounds, persp.fov);
                 };
 
+                // The camera on its way to a quick view, or closer to a double-clicked spot, which
+                // keeps the view. A new move starts from where the one before it was.
+                let move: {
+                    view: CameraView | null;
+                    ms: number;
+                    startedAt: number;
+                    show: (progress: number) => void;
+                } | null = null;
+                const stepMove = (finish = false) => {
+                    if (!move) return;
+                    const progress = finish ? 1 : (performance.now() - move.startedAt) / move.ms;
+                    move.show(Math.min(1, progress));
+                    if (progress >= 1) move = null;
+                };
+                // Double-clicks so far, to tell when one is outdated before its spot is found.
+                let approachAsked = 0;
+                const dropMove = () => {
+                    move = null;
+                    approachAsked++;
+                };
+                // Turning, panning or zooming by hand takes over from where the camera is.
+                controls.addEventListener('start', () => dropMove());
+                // A double-click on the model moves closer to that spot; one beside it fits the
+                // model again.
+                const onDoubleClick = async (event: MouseEvent) => {
+                    const cam = cameraRef.current;
+                    if (!cam || !controls.enabled || !cameraBoundsRef.current) return;
+                    const asked = ++approachAsked;
+                    const place = placeInPane(renderer, event.clientX, event.clientY);
+                    const point = await picker
+                        .pickPoint(cam, reliefScaleRef.current, place)
+                        .catch(() => undefined);
+                    // Turned by hand, sent to a view or rebuilt before the answer came.
+                    if (point === undefined || asked !== approachAsked) return;
+                    if (!point) {
+                        fitViewRef.current();
+                        return;
+                    }
+                    const approach = createCameraApproach(
+                        cam,
+                        controls.target,
+                        point,
+                        APPROACH.scale
+                    );
+                    move = {
+                        view: null,
+                        ms: APPROACH.ms,
+                        startedAt: performance.now(),
+                        show: (progress) => approach(progress * (2 - progress)),
+                    };
+                    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+                        stepMove(true);
+                };
+                renderer.domElement.addEventListener('dblclick', onDoubleClick);
+
                 const shownCamera = new THREE.Matrix4();
                 const cameraMatrix = new THREE.Matrix4();
                 const requestRender = () => {
                     if (!rendererRef.current || !sceneRef.current || !cameraRef.current) return;
+                    stepMove();
                     updateControls();
                     if (cameraBoundsRef.current)
-                        setCameraView(currentCameraView(cameraRef.current, controls.target));
+                        setCameraView(
+                            move?.view ?? currentCameraView(cameraRef.current, controls.target)
+                        );
                     bed.object.visible =
                         cameraBoundsRef.current !== null &&
                         modelGroup.children.length > 0 &&
                         // Seen from below, the grid would cover the print's face.
                         cameraRef.current.position.z > cameraBoundsRef.current.min.z;
-                    rendererRef.current.render(sceneRef.current, cameraRef.current);
+                    const [renderer, scene, camera] = [
+                        rendererRef.current,
+                        sceneRef.current,
+                        cameraRef.current,
+                    ];
+                    renderScene(renderer, scene, camera, reliefScaleRef.current);
                     cameraMatrix.multiplyMatrices(
                         cameraRef.current.projectionMatrix,
                         cameraRef.current.matrixWorldInverse
@@ -262,6 +401,8 @@ export function useThreeScene(
                     const ctrl = controlsRef.current;
                     if (!cam || !persp || !ctrl) return;
 
+                    stepMove(true);
+                    dropMove();
                     if (isOrtho && cam instanceof THREE.PerspectiveCamera) {
                         const ortho = orthographicFromPerspective(cam, ctrl.target, paneAspect);
                         cameraRef.current = ortho;
@@ -276,19 +417,28 @@ export function useThreeScene(
                 };
                 switchCameraRef.current = switchCamera;
 
-                // Frames the model in perspective terms. An active orthographic camera takes the
-                // same framing, so rebuilding frames the model identically in both projections.
                 const placeBed = () => {
-                    if (cameraBoundsRef.current)
-                        bed.place(cameraBoundsRef.current, printerBedRef.current);
+                    const model = cameraBoundsRef.current;
+                    if (!model) return;
+                    const { current: size } = printerBedRef;
+                    bed.place(model, size);
+                    const cam = cameraRef.current;
+                    if (!size || !cam) return;
+                    // All of a bed much larger than the print shows after zooming out.
+                    cam.far = Math.max(cam.far, 8 * Math.max(size.width, size.depth));
+                    cam.updateProjectionMatrix();
                 };
                 placeBedRef.current = placeBed;
-                const frameModel = (model: THREE.Box3, view: CameraView, around = model) => {
+
+                // Frames the model in perspective terms. An active orthographic camera takes the
+                // same framing, so rebuilding frames the model identically in both projections.
+                const frameModel = (model: THREE.Box3, view: CameraView) => {
                     const cam = cameraRef.current;
                     const persp = perspCameraRef.current;
                     const ctrl = controlsRef.current;
                     if (!cam || !persp || !ctrl || model.isEmpty()) return;
 
+                    dropMove();
                     // The resize handler updates only the active camera, so set the pane's aspect here.
                     if (el.clientWidth > 0 && el.clientHeight > 0) {
                         paneAspect = el.clientWidth / el.clientHeight;
@@ -299,13 +449,6 @@ export function useThreeScene(
                     ctrl.update();
                     ctrl.enableDamping = true;
                     framePerspectiveCamera(persp, model, ctrl.target, view);
-                    if (around !== model) {
-                        // Farther back, but still able to go as near to the model as before.
-                        const { near } = persp;
-                        framePerspectiveCamera(persp, around, ctrl.target, view);
-                        persp.near = near;
-                        persp.updateProjectionMatrix();
-                    }
                     if (cam instanceof THREE.OrthographicCamera) {
                         matchOrthographicToPerspective(cam, persp, ctrl.target, paneAspect);
                     }
@@ -314,6 +457,19 @@ export function useThreeScene(
                     updateControls();
                 };
                 frameModelRef.current = frameModel;
+                glideToRef.current = (model, view) => {
+                    const cam = cameraRef.current;
+                    if (!cam) return;
+                    const from = readCameraPose(cam, controls.target);
+                    frameModel(model, view);
+                    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+                    move = {
+                        view,
+                        ms: CAMERA_GLIDE_MS,
+                        startedAt: performance.now(),
+                        show: createCameraGlide(cam, controls.target, from),
+                    };
+                };
 
                 const resize = () => {
                     if (!el || !cameraRef.current || !rendererRef.current) return;
@@ -322,6 +478,7 @@ export function useThreeScene(
                     // Hidden behind 2D or the guides: keep the view for when the pane is back.
                     if (w <= 0 || h <= 0) return;
                     rendererRef.current.setSize(w, h);
+                    stepMove(true);
                     refitCameraToAspect(
                         cameraRef.current,
                         controls.target,
@@ -370,6 +527,10 @@ export function useThreeScene(
                     controls.dispose();
                     material.dispose();
                     bed.dispose();
+                    dropMove();
+                    picker.dispose();
+                    pickerRef.current = null;
+                    renderer.domElement.removeEventListener('dblclick', onDoubleClick);
                     renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
                     renderer.domElement.removeEventListener(
                         'webglcontextrestored',
@@ -388,6 +549,7 @@ export function useThreeScene(
                     materialRef.current = null;
                     switchCameraRef.current = null;
                     frameModelRef.current = null;
+                    glideToRef.current = null;
                     placeBedRef.current = null;
                     cameraBoundsRef.current = null;
                     setIsBuilding(false);
@@ -417,8 +579,9 @@ export function useThreeScene(
         fitView,
         cameraView,
         showView,
-        showBed,
+        setReliefScale,
         capturePicture,
+        pickSpot,
         cameraBoundsRef,
         onViewChangeRef,
         sceneReady,

@@ -7,11 +7,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
     CloudDownload,
+    ClipboardPaste,
     Copy,
     Download,
     Ellipsis,
     Eye,
     EyeOff,
+    GripVertical,
     ImageIcon,
     Pencil,
     Plus,
@@ -23,7 +25,9 @@ import { ImportMenu } from './ImportMenu';
 import { communityPaletteFromFile, type CommunityPaletteEntry } from '../lib/communityCatalog';
 import { HexColorPickerBody } from '@/components/ui/localized-color-picker';
 import { cn } from '@/lib/utils';
+import { MAX_IMPORTED_PALETTE_COLORS } from '@/lib/paletteManager';
 import { paletteDisplayName } from '@/lib/paletteNames';
+import { parsePaletteText } from '@/lib/paletteText';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { PaletteManagerState } from '@/hooks/usePaletteManager';
 import {
@@ -36,6 +40,12 @@ import {
     AlertDialogCancel,
 } from '@/components/ui/alert-dialog';
 import { CornerClose } from '@/components/ui/corner-close';
+import {
+    Sortable,
+    SortableContent,
+    SortableItem,
+    SortableItemHandle,
+} from '@/components/ui/sortable';
 
 interface PaletteManagerProps {
     /** The Palette field, shown in one row with the buttons. */
@@ -54,6 +64,8 @@ const normalizeHex = (s: string) =>
         : s.toUpperCase();
 
 interface EditorColor {
+    /** Keeps a row itself while colors move around it. */
+    id: string;
     hex: string;
     enabled: boolean;
     name: string;
@@ -65,7 +77,10 @@ const MORE_ITEM =
     'flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:outline-none';
 /** "From image" takes every color of a reduced image; an unreduced photo has thousands. */
 const MAX_IMAGE_PALETTE_COLORS = 256;
-const NEW_COLOR: EditorColor = { hex: '#FF0000', enabled: true, name: '' };
+const NEW_COLOR: EditorColor = { id: 'new', hex: '#FF0000', enabled: true, name: '' };
+
+let lastColorId = 0;
+const newColorId = () => String(++lastColorId);
 
 const ICON_BTN = 'h-7 w-7 text-muted-foreground hover:text-primary cursor-pointer flex-shrink-0';
 
@@ -120,6 +135,7 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
 
     const openCreate = useCallback(() => {
         setEditingId(null);
+        setPasteNote(null);
         setEditor({ name: '', colors: [NEW_COLOR] });
         setDialogOpen(true);
     }, [setDialogOpen]);
@@ -129,9 +145,11 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
         if (!cp) return;
         const disabled = new Set(cp.disabledColors ?? []);
         setEditingId(cp.id);
+        setPasteNote(null);
         setEditor({
             name: cp.name,
             colors: cp.colors.map((hex, i) => ({
+                id: newColorId(),
                 hex,
                 enabled: !disabled.has(i),
                 name: cp.colorNames?.[i] ?? '',
@@ -162,18 +180,45 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
         }));
     }, []);
 
-    // Adds the image's colors the palette doesn't have yet, in place of the untouched first row.
-    const addImageColors = () =>
-        setEditor((prev) => {
-            const kept =
-                prev.colors.length === 1 && prev.colors[0] === NEW_COLOR ? [] : prev.colors;
-            const present = new Set(kept.map((c) => normalizeHex(c.hex)));
-            const added = imageColors
-                .map(normalizeHex)
-                .filter((hex) => !present.has(hex))
-                .map((hex) => ({ hex, enabled: true, name: '' }));
-            return { ...prev, colors: [...kept, ...added] };
-        });
+    // Adds the colors the palette doesn't have yet, in place of the untouched first row.
+    const addColors = (hexes: string[]) => {
+        const kept =
+            editor.colors.length === 1 && editor.colors[0] === NEW_COLOR ? [] : editor.colors;
+        const present = new Set(kept.map((c) => normalizeHex(c.hex)));
+        const added = hexes
+            .map(normalizeHex)
+            .filter((hex) => !present.has(hex))
+            .map((hex) => ({ id: newColorId(), hex, enabled: true, name: '' }));
+        // A larger palette could not be imported again, nor kept in a project.
+        if (kept.length + added.length > MAX_IMPORTED_PALETTE_COLORS) {
+            setPasteNote('pasteTooMany');
+            return;
+        }
+        setPasteNote(null);
+        setEditor((prev) => ({ ...prev, colors: [...kept, ...added] }));
+    };
+    // Set when Paste found no colors or too many, or the browser kept the clipboard to itself.
+    const [pasteNote, setPasteNote] = useState<'pasteNothing' | 'pasteTooMany' | null>(null);
+    const pasteColors = (text: string) => {
+        const colors = parsePaletteText(text);
+        if (colors.length > 0) addColors(colors);
+        else setPasteNote('pasteNothing');
+    };
+    const pasteFromClipboard = async () => {
+        let text = '';
+        try {
+            text = await navigator.clipboard.readText();
+        } catch {
+            // Refused or unavailable: the note says to paste with the keyboard or a long press.
+        }
+        pasteColors(text);
+    };
+    const reorderColors = (ids: string[]) =>
+        setEditor((prev) => ({
+            ...prev,
+            colors: ids.flatMap((id) => prev.colors.find((c) => c.id === id) ?? []),
+        }));
+    const colorList = useRef<HTMLDivElement>(null);
     const tooManyImageColors = imageColors.length > MAX_IMAGE_PALETTE_COLORS;
 
     const validCount = editor.colors.filter((c) => isValidHex(c.hex)).length;
@@ -325,6 +370,19 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
             <AlertDialog open={dialogOpen} onOpenChange={setDialogOpen}>
                 <AlertDialogContent
                     className="max-w-md max-sm:px-3.5"
+                    onPaste={(event) => {
+                        // Several colors pasted into any field, even the name, are a palette.
+                        const text = event.clipboardData.getData('text');
+                        if (parsePaletteText(text).length < 2) return;
+                        event.preventDefault();
+                        pasteColors(text);
+                    }}
+                    onEscapeKeyDown={(event) => {
+                        // Escape while moving a color puts it back; the dialog stays.
+                        if (colorList.current?.querySelector('[data-dragging]')) {
+                            event.preventDefault();
+                        }
+                    }}
                     onCloseAutoFocus={(event) => {
                         // The menu item that opened Edit is gone by now, so go back to ⋯.
                         event.preventDefault();
@@ -363,8 +421,8 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                         </div>
 
                         <div className="space-y-1.5">
-                            <div className="flex min-h-7 items-center gap-1.5">
-                                <Label className="mr-auto text-xs font-medium">
+                            <div className="flex min-h-7 flex-wrap items-center gap-1.5">
+                                <Label className="text-xs font-medium">
                                     {disabledCount > 0
                                         ? t('paletteManager.colorsWithDisabled', {
                                               count: validCount,
@@ -372,39 +430,60 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                                           })
                                         : t('paletteManager.colorCount', { count: validCount })}
                                 </Label>
-                                {!editingId && imageColors.length > 0 && (
+                                <div className="ml-auto flex flex-wrap justify-end gap-1.5">
+                                    {!editingId && imageColors.length > 0 && (
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            className="h-7 px-2.5 text-xs gap-1 cursor-pointer"
+                                            disabled={tooManyImageColors}
+                                            aria-describedby={
+                                                tooManyImageColors ? imageColorsNoteId : undefined
+                                            }
+                                            onClick={() => addColors(imageColors)}
+                                            data-testid="palette-from-image"
+                                        >
+                                            <ImageIcon className="w-3 h-3" />
+                                            {t('paletteManager.fromImage')}
+                                        </Button>
+                                    )}
                                     <Button
                                         variant="outline"
                                         size="sm"
                                         className="h-7 px-2.5 text-xs gap-1 cursor-pointer"
-                                        disabled={tooManyImageColors}
-                                        aria-describedby={
-                                            tooManyImageColors ? imageColorsNoteId : undefined
-                                        }
-                                        onClick={addImageColors}
-                                        data-testid="palette-from-image"
+                                        title={t('paletteManager.pasteTitle')}
+                                        onClick={() => void pasteFromClipboard()}
+                                        data-testid="palette-paste"
                                     >
-                                        <ImageIcon className="w-3 h-3" />
-                                        {t('paletteManager.fromImage')}
+                                        <ClipboardPaste className="w-3 h-3" />
+                                        {t('paletteManager.paste')}
                                     </Button>
-                                )}
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-7 px-2.5 text-xs gap-1 cursor-pointer"
-                                    onClick={() =>
-                                        setEditor((prev) => ({
-                                            ...prev,
-                                            colors: [
-                                                ...prev.colors,
-                                                { hex: '#000000', enabled: true, name: '' },
-                                            ],
-                                        }))
-                                    }
-                                >
-                                    <Plus className="w-3 h-3" />
-                                    {t('paletteManager.add')}
-                                </Button>
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-7 px-2.5 text-xs gap-1 cursor-pointer"
+                                        disabled={
+                                            editor.colors.length >= MAX_IMPORTED_PALETTE_COLORS
+                                        }
+                                        onClick={() =>
+                                            setEditor((prev) => ({
+                                                ...prev,
+                                                colors: [
+                                                    ...prev.colors,
+                                                    {
+                                                        id: newColorId(),
+                                                        hex: '#000000',
+                                                        enabled: true,
+                                                        name: '',
+                                                    },
+                                                ],
+                                            }))
+                                        }
+                                    >
+                                        <Plus className="w-3 h-3" />
+                                        {t('paletteManager.add')}
+                                    </Button>
+                                </div>
                             </div>
                             {!editingId && tooManyImageColors && (
                                 <p id={imageColorsNoteId} className="text-xs text-muted-foreground">
@@ -413,113 +492,181 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                                     })}
                                 </p>
                             )}
-                            <div className="max-h-52 overflow-y-auto space-y-1.5 pr-1">
-                                {editor.colors.map(({ hex: color, enabled, name }, index) => (
-                                    <div key={index} className="flex items-center gap-1 sm:gap-2">
-                                        <Popover>
-                                            <PopoverTrigger asChild>
-                                                <button
-                                                    type="button"
-                                                    className={`w-8 h-8 rounded-full border-2 border-border shadow-sm flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-transform hover:scale-105 cursor-pointer ${
-                                                        enabled ? '' : 'opacity-50'
-                                                    }`}
-                                                    style={{
-                                                        backgroundColor: isValidHex(color)
-                                                            ? color
-                                                            : '#000000',
-                                                    }}
-                                                    title={t('paletteManager.pickColor')}
-                                                />
-                                            </PopoverTrigger>
-                                            <PopoverContent className="w-auto p-3" align="start">
-                                                <HexColorPickerBody
-                                                    title={t('paletteManager.pickColor2')}
-                                                    color={color.toLowerCase()}
-                                                    pickerColor={
-                                                        isValidHex(color) ? color : '#000000'
-                                                    }
-                                                    onPickerChange={(c) =>
-                                                        patchColor(index, { hex: c.toUpperCase() })
-                                                    }
-                                                    onHexChange={(hex) =>
-                                                        patchColor(index, { hex })
-                                                    }
-                                                    hexLabel={t('paletteManager.hex')}
-                                                />
-                                            </PopoverContent>
-                                        </Popover>
-                                        <Input
-                                            value={color.toLowerCase()}
-                                            onChange={(e) =>
-                                                patchColor(index, { hex: e.target.value })
-                                            }
-                                            placeholder="#RRGGBB"
-                                            className={`h-8 text-xs font-mono w-24 flex-shrink-0 max-sm:w-18 max-sm:px-1.5 ${
-                                                color && !isValidHex(color)
-                                                    ? 'border-destructive'
-                                                    : ''
-                                            } ${enabled ? '' : 'opacity-50'}`}
-                                        />
-                                        <Input
-                                            value={name}
-                                            onChange={(e) =>
-                                                patchColor(index, { name: e.target.value })
-                                            }
-                                            placeholder={t('paletteManager.nameOptional')}
-                                            title={t(
-                                                'paletteManager.optionalColorNameEGPumpkinOrange'
-                                            )}
-                                            className={`h-8 text-xs flex-1 min-w-0 max-sm:px-1.5 ${
-                                                enabled ? '' : 'opacity-50'
-                                            }`}
-                                        />
-                                        <Button
-                                            variant="ghost"
-                                            size="icon"
-                                            className={ICON_BTN}
-                                            aria-pressed={!enabled}
-                                            aria-label={t(
-                                                enabled
-                                                    ? 'paletteManager.disableColorNumber'
-                                                    : 'paletteManager.enableColorNumber',
-                                                { number: index + 1 }
-                                            )}
-                                            title={t(
-                                                enabled
-                                                    ? 'paletteManager.disableColorKeptInPaletteExcludedFromQuantization'
-                                                    : 'paletteManager.enableColor'
-                                            )}
-                                            onClick={() => patchColor(index, { enabled: !enabled })}
-                                            disabled={
-                                                enabled &&
-                                                isValidHex(color) &&
-                                                enabledValidCount <= 1
-                                            }
-                                        >
-                                            {enabled ? (
-                                                <Eye className="w-3.5 h-3.5" />
-                                            ) : (
-                                                <EyeOff className="w-3.5 h-3.5" />
-                                            )}
-                                        </Button>
-                                        <Button
-                                            variant="ghost"
-                                            size="icon"
-                                            className="h-7 w-7 text-muted-foreground hover:text-destructive cursor-pointer flex-shrink-0"
-                                            onClick={() =>
-                                                setEditor((prev) => ({
-                                                    ...prev,
-                                                    colors: prev.colors.filter(
-                                                        (_, i) => i !== index
-                                                    ),
-                                                }))
-                                            }
-                                            disabled={editor.colors.length <= 1}
-                                        >
-                                            <X className="w-3.5 h-3.5" />
-                                        </Button>
-                                    </div>
-                                ))}
+                            {pasteNote && (
+                                <p
+                                    role="status"
+                                    className="text-xs text-muted-foreground"
+                                    data-testid="palette-paste-note"
+                                >
+                                    {t(`paletteManager.${pasteNote}`, {
+                                        max: MAX_IMPORTED_PALETTE_COLORS,
+                                    })}
+                                </p>
+                            )}
+                            <div ref={colorList} className="max-h-52 overflow-y-auto pr-1">
+                                <Sortable
+                                    value={editor.colors.map((c) => c.id)}
+                                    onValueChange={reorderColors}
+                                    itemName={(id) =>
+                                        editor.colors.find((c) => c.id === id)?.hex.toLowerCase() ??
+                                        id
+                                    }
+                                >
+                                    <SortableContent className="space-y-1.5">
+                                        {editor.colors.map(
+                                            ({ id, hex: color, enabled, name }, index) => (
+                                                <SortableItem
+                                                    key={id}
+                                                    value={id}
+                                                    className="flex items-center gap-1 rounded-md sm:gap-2 data-dragging:relative data-dragging:z-10 data-dragging:bg-accent data-dragging:opacity-100"
+                                                >
+                                                    <SortableItemHandle
+                                                        asChild
+                                                        disabled={editor.colors.length <= 1}
+                                                    >
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            className="h-7 w-5 shrink-0 touch-none text-muted-foreground hover:text-primary"
+                                                            aria-label={t(
+                                                                'paletteManager.reorderColorNumber',
+                                                                { number: index + 1 }
+                                                            )}
+                                                            title={t(
+                                                                'paletteManager.dragToReorder'
+                                                            )}
+                                                        >
+                                                            <GripVertical className="h-4 w-4" />
+                                                        </Button>
+                                                    </SortableItemHandle>
+                                                    <Popover>
+                                                        <PopoverTrigger asChild>
+                                                            <button
+                                                                type="button"
+                                                                className={`w-8 h-8 rounded-full border-2 border-border shadow-sm flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-transform hover:scale-105 cursor-pointer ${
+                                                                    enabled ? '' : 'opacity-50'
+                                                                }`}
+                                                                style={{
+                                                                    backgroundColor: isValidHex(
+                                                                        color
+                                                                    )
+                                                                        ? color
+                                                                        : '#000000',
+                                                                }}
+                                                                title={t(
+                                                                    'paletteManager.pickColor'
+                                                                )}
+                                                            />
+                                                        </PopoverTrigger>
+                                                        <PopoverContent
+                                                            className="w-auto p-3"
+                                                            align="start"
+                                                        >
+                                                            <HexColorPickerBody
+                                                                title={t(
+                                                                    'paletteManager.pickColor2'
+                                                                )}
+                                                                color={color.toLowerCase()}
+                                                                pickerColor={
+                                                                    isValidHex(color)
+                                                                        ? color
+                                                                        : '#000000'
+                                                                }
+                                                                onPickerChange={(c) =>
+                                                                    patchColor(index, {
+                                                                        hex: c.toUpperCase(),
+                                                                    })
+                                                                }
+                                                                onHexChange={(hex) =>
+                                                                    patchColor(index, { hex })
+                                                                }
+                                                                hexLabel={t('paletteManager.hex')}
+                                                            />
+                                                        </PopoverContent>
+                                                    </Popover>
+                                                    <Input
+                                                        value={color.toLowerCase()}
+                                                        onChange={(e) =>
+                                                            patchColor(index, {
+                                                                hex: e.target.value,
+                                                            })
+                                                        }
+                                                        placeholder="#RRGGBB"
+                                                        className={`h-8 text-xs font-mono w-24 flex-shrink-0 max-sm:w-18 max-sm:px-1.5 ${
+                                                            color && !isValidHex(color)
+                                                                ? 'border-destructive'
+                                                                : ''
+                                                        } ${enabled ? '' : 'opacity-50'}`}
+                                                    />
+                                                    <Input
+                                                        value={name}
+                                                        onChange={(e) =>
+                                                            patchColor(index, {
+                                                                name: e.target.value,
+                                                            })
+                                                        }
+                                                        placeholder={t(
+                                                            'paletteManager.nameOptional'
+                                                        )}
+                                                        title={t(
+                                                            'paletteManager.optionalColorNameEGPumpkinOrange'
+                                                        )}
+                                                        className={`h-8 text-xs flex-1 min-w-0 max-sm:px-1.5 ${
+                                                            enabled ? '' : 'opacity-50'
+                                                        }`}
+                                                    />
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className={ICON_BTN}
+                                                        aria-pressed={!enabled}
+                                                        aria-label={t(
+                                                            enabled
+                                                                ? 'paletteManager.disableColorNumber'
+                                                                : 'paletteManager.enableColorNumber',
+                                                            { number: index + 1 }
+                                                        )}
+                                                        title={t(
+                                                            enabled
+                                                                ? 'paletteManager.disableColorKeptInPaletteExcludedFromQuantization'
+                                                                : 'paletteManager.enableColor'
+                                                        )}
+                                                        onClick={() =>
+                                                            patchColor(index, { enabled: !enabled })
+                                                        }
+                                                        disabled={
+                                                            enabled &&
+                                                            isValidHex(color) &&
+                                                            enabledValidCount <= 1
+                                                        }
+                                                    >
+                                                        {enabled ? (
+                                                            <Eye className="w-3.5 h-3.5" />
+                                                        ) : (
+                                                            <EyeOff className="w-3.5 h-3.5" />
+                                                        )}
+                                                    </Button>
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="h-7 w-7 text-muted-foreground hover:text-destructive cursor-pointer flex-shrink-0"
+                                                        onClick={() =>
+                                                            setEditor((prev) => ({
+                                                                ...prev,
+                                                                colors: prev.colors.filter(
+                                                                    (_, i) => i !== index
+                                                                ),
+                                                            }))
+                                                        }
+                                                        disabled={editor.colors.length <= 1}
+                                                    >
+                                                        <X className="w-3.5 h-3.5" />
+                                                    </Button>
+                                                </SortableItem>
+                                            )
+                                        )}
+                                    </SortableContent>
+                                </Sortable>
                             </div>
                         </div>
                     </div>

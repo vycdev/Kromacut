@@ -1,39 +1,30 @@
-import { STORAGE_KEYS } from './storageKeys.ts';
-import { readJsonStorage, writeJsonStorage } from './storedPreference.ts';
-
-/** The usable area of the user's print bed, in mm. The preview draws it; exports ignore it. */
+/** The usable area of the user's print bed, in mm. The preview draws it; downloads ignore it. */
 export interface PrinterBed {
     width: number;
     depth: number;
-    /** Typed in, not picked from the list. */
-    custom?: boolean;
 }
 
-/** Common bed sizes with printers that have them; the names are the same in every language. */
-export const COMMON_BEDS: ReadonlyArray<PrinterBed & { printers: string }> = [
-    { width: 180, depth: 180, printers: 'Bambu Lab A1 mini, Prusa MINI+' },
-    { width: 220, depth: 220, printers: 'Creality Ender-3, K1' },
-    { width: 250, depth: 210, printers: 'Prusa MK4' },
-    { width: 256, depth: 256, printers: 'Bambu Lab A1, P1, X1' },
-    { width: 270, depth: 270, printers: 'Snapmaker U1' },
-    { width: 300, depth: 300, printers: 'Creality K1 Max' },
-    { width: 350, depth: 350, printers: 'Creality K2 Plus' },
-    { width: 360, depth: 360, printers: 'Prusa XL' },
-];
-export const BED_SIDE = { min: 50, max: 1000 };
+export const BED_SIDE = [50, 1000] as const;
 
-const isSide = (value: unknown): value is number =>
-    typeof value === 'number' && value >= BED_SIDE.min && value <= BED_SIDE.max;
-
-/** The remembered bed, or null when none was picked and the grid follows the model. */
-export function loadPrinterBed(): PrinterBed | null {
-    const stored = readJsonStorage(STORAGE_KEYS.printerBed) as Partial<PrinterBed> | null;
-    if (!stored || !isSide(stored.width) || !isSide(stored.depth)) return null;
-    return { width: stored.width, depth: stored.depth, custom: stored.custom === true };
+/** A bed with usable sides, or undefined. */
+export function readPrinterBed(value: unknown): PrinterBed | undefined {
+    const { width, depth } = (value ?? {}) as Record<string, unknown>;
+    const isSide = (side: unknown): side is number =>
+        typeof side === 'number' && side >= BED_SIDE[0] && side <= BED_SIDE[1];
+    return isSide(width) && isSide(depth) ? { width, depth } : undefined;
 }
 
-export const savePrinterBed = (bed: PrinterBed | null) =>
-    writeJsonStorage(STORAGE_KEYS.printerBed, bed);
+/** The bed in a slicer's `printable_area`, a list of corners such as `256x0`. */
+export function bedFromPrintableArea(value: unknown): PrinterBed | undefined {
+    if (!Array.isArray(value)) return undefined;
+    const corners = value.map((corner) => String(corner).split('x').map(Number));
+    if (corners.length < 3 || !corners.every((corner) => corner.length === 2)) return undefined;
+    const side = (axis: 0 | 1) => {
+        const along = corners.map((corner) => corner[axis]);
+        return Math.round((Math.max(...along) - Math.min(...along)) * 10) / 10;
+    };
+    return readPrinterBed({ width: side(0), depth: side(1) });
+}
 
 const fits = (width: number, depth: number, bed: PrinterBed) =>
     // Sizes are products of rounded settings, so 256 mm can come out a hair over.

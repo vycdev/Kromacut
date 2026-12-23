@@ -1,5 +1,6 @@
-import { createElement } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { createElement, useEffect, useState } from 'react';
+import { isTauri } from '@tauri-apps/api/core';
+import { ArrowRight, Check, Link } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { translate } from '@/lib/i18n';
 import type {
@@ -9,6 +10,7 @@ import type {
     MarkdownListItem,
     MarkdownRendererProps,
 } from '@/types/docs';
+import { SITE_URL } from '@/lib/seo';
 import { resolveDocAsset } from '@/docs/assets';
 import { cn } from '@/lib/utils';
 import { plainText } from '@/lib/docs/markdown';
@@ -152,12 +154,69 @@ function pictureSteps(
 
 function headingClassName(depth: number) {
     const base =
-        'group scroll-mt-6 font-semibold tracking-normal text-foreground transition-colors';
+        'group relative scroll-mt-6 pr-8 font-semibold tracking-normal text-foreground transition-colors';
 
     if (depth === 1) return `${base} text-3xl sm:text-4xl mb-4`;
     if (depth === 2) return `${base} text-2xl mt-10 mb-3 border-b border-border pb-2`;
     if (depth === 3) return `${base} text-xl mt-8 mb-2`;
     return `${base} text-base mt-6 mb-2`;
+}
+
+/** Copies the section's address and opens it, so the address bar shows it too. */
+function HeadingLink({
+    target,
+    title,
+    onNavigate,
+}: {
+    target: DocLinkTarget;
+    title: string;
+    onNavigate: MarkdownRendererProps['onNavigate'];
+}) {
+    const { t } = useTranslation('public');
+    const [copied, setCopied] = useState(false);
+    const href = buildDocsPath(target.docSlug, target.headingSlug);
+    const Icon = copied ? Check : Link;
+
+    useEffect(() => {
+        if (!copied) return;
+        const timer = window.setTimeout(() => setCopied(false), 2000);
+        return () => window.clearTimeout(timer);
+    }, [copied]);
+
+    return (
+        // Out of the text flow, in the heading's right padding, so it never wraps alone.
+        <span className="absolute whitespace-nowrap">
+            <a
+                href={href}
+                onClick={(event) => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                    event.preventDefault();
+                    onNavigate(target);
+                    // The desktop app has an address of its own; share the website's.
+                    const url = new URL(href, isTauri() ? SITE_URL : window.location.origin);
+                    navigator.clipboard?.writeText(url.href).then(
+                        () => setCopied(true),
+                        () => {}
+                    );
+                }}
+                title={t('docs.copyLink')}
+                className={cn(
+                    'inline-grid h-[1lh] w-8 place-items-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-60',
+                    copied && 'opacity-100'
+                )}
+                aria-label={t('docs.headingLink', { title })}
+            >
+                <Icon aria-hidden="true" className="size-4" />
+            </a>
+            <span role="status" className="absolute right-0 top-full z-10 text-xs font-medium">
+                {copied && (
+                    <span className="block rounded-md bg-foreground px-2.5 py-1.5 leading-4 text-background">
+                        {t('docs.linkCopied')}
+                    </span>
+                )}
+            </span>
+        </span>
+    );
 }
 
 function renderHeading(
@@ -175,17 +234,7 @@ function renderHeading(
         },
         <>
             <span>{renderInlineNodes(block.children, props, `heading-${block.id}`)}</span>
-            <a
-                href={buildDocsPath(target.docSlug, target.headingSlug)}
-                onClick={(event) => {
-                    event.preventDefault();
-                    props.onNavigate(target);
-                }}
-                className="ml-2 text-primary opacity-0 transition-opacity hover:text-primary/80 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background group-hover:opacity-70"
-                aria-label={translate('public:docs.headingLink', { title: block.text })}
-            >
-                #
-            </a>
+            <HeadingLink target={target} title={block.text} onNavigate={props.onNavigate} />
         </>
     );
 }

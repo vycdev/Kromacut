@@ -40,7 +40,7 @@ Le frecce individuali ripristinano intensità 4 o passaggi 1. Il ripristino del 
 ## Applicare e controllare
 
 1. **Applica** prima le regolazioni attive. La pulizia legge la vista regolata; incorporarle evita che restino attive sul risultato pulito.
-2. Parti da un passaggio. L’intensità predefinita è 4; prova meno per conservare dettagli fini.
+2. Parti da un passaggio. L’intensità predefinita è 4; prova meno per conservare dettagli fini. Le due miniature sotto i cursori mostrano un pezzo ingrandito della tua immagine, prima e dopo, e seguono i cursori.
 3. **Applica** e controlla contorni, lettere e bordi trasparenti ad alto ingrandimento.
 4. Annulla prima di confrontare un’altra impostazione sulla stessa immagine iniziale.
 
@@ -59,7 +59,7 @@ Controlla poi i contorni con un forte ingrandimento. Ripulisci i bordi sposta og
 
 ## Anteprima per dimensione dell'ugello
 
-In 2D, apri **Anteprima per dimensione dell'ugello** nella scheda **Strumenti**. Mostra due anteprime affiancate dell'immagine alla sua dimensione di stampa, partendo da una larghezza di linea di **0,42 mm** e di **0,21 mm**. La dimensione iniziale è la larghezza visibile dell'immagine per la **Dimensione pixel** delle [Impostazioni di stampa 3D](3d-mode). L'anteprima non modifica mai l'immagine, la sua cronologia di annullamento o le impostazioni di stampa; solo **Unisci zone strette** (più sotto) modifica l'immagine.
+In 2D, apri **Anteprima per dimensione dell'ugello** nella scheda **Strumenti**. Mostra due anteprime affiancate dell'immagine alla sua dimensione di stampa, partendo da una larghezza di linea di **0,42 mm** e di **0,21 mm**. La dimensione iniziale è la larghezza visibile dell'immagine per la **Dimensione pixel** delle [Impostazioni di stampa 3D](3d-mode). L'anteprima non modifica mai l'immagine, la sua cronologia di annullamento o le impostazioni di stampa; solo **Unisci zone strette** (più sotto) modifica l'immagine. Se il [profilo di stampa](3d-mode#print-profiles) scelto imposta una larghezza linea, la prima anteprima parte da quella.
 
 È una **stima geometrica**, non un percorso utensile generato dallo slicer. Considera solo le aree di colore dell'immagine, la dimensione di stampa e la larghezza di linea. Estrusione, pareti, riempimento e fusione dei colori non sono modellati, quindi controlla il risultato nel tuo slicer.
 

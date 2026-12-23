@@ -75,9 +75,18 @@ export default function DocsSearch({ query, onQueryChange, results, failed, onNa
                     onChange={(event) => onQueryChange(event.target.value)}
                     placeholder={t('docs.search')}
                     aria-label={t('docs.search')}
+                    aria-keyshortcuts="/"
                     data-testid="docs-search"
-                    className="h-9 px-8.5"
+                    className="peer h-9 px-8.5"
                 />
+                {!query && (
+                    <kbd
+                        aria-hidden
+                        className="pointer-events-none absolute right-2 top-1/2 inline-flex h-5 min-w-5 -translate-y-1/2 items-center justify-center rounded border border-border bg-muted/50 px-1 font-sans text-xs font-semibold text-muted-foreground peer-focus:hidden [@media(hover:none)]:hidden"
+                    >
+                        /
+                    </kbd>
+                )}
                 {query && (
                     <button
                         type="button"

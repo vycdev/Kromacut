@@ -3,6 +3,7 @@ import React, { memo } from 'react';
 import { LayoutGrid, List } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { segmentClass } from '@/components/ui/segmented';
+import { suggestedFilamentName } from '@/lib/filamentNames';
 import {
     formatShare,
     swatchKey,
@@ -34,6 +35,9 @@ function swatchBackground(s: PanelSwatch): React.CSSProperties {
     return { background: s.hex };
 }
 
+/** Above this, the image isn't reduced yet: naming thousands of photo colors is slow and no help. */
+const MAX_NAMED_COLORS = 256;
+
 /** A color chip with the same checkerboard for transparency as the swatches. */
 export const SwatchChip: React.FC<{ swatch: PanelSwatch; className: string }> = ({
     swatch,
@@ -53,16 +57,18 @@ function keyboardFocus(e: React.FocusEvent<HTMLElement>) {
 }
 
 interface SwatchHandlers {
-    onPick: (s: PanelSwatch) => void;
+    onPick: (s: PanelSwatch, event: React.MouseEvent) => void;
     onHover: (key: string | null) => void;
     onFocusSwatch: (key: string | null) => void;
     /** Legacy tooltip text (hex, alpha, count); other tools and tests rely on it. */
     title: (s: PanelSwatch) => string;
-    /** Full accessible name: hex, alpha, share, and pixel count. */
-    label: (s: PanelSwatch, share: number) => string;
+    /** Full accessible name: hex, color name where shown, alpha, share, and pixel count. */
+    label: (s: PanelSwatch, share: number, name?: string) => string;
     locale?: string;
     /** The swatch whose "Merge into…" popover is open. */
     selectedKey?: string | null;
+    /** The swatches chosen in "Merge several colors"; null outside it. */
+    chosenKeys?: ReadonlySet<string> | null;
 }
 
 interface ViewControlsProps {
@@ -75,7 +81,7 @@ interface ViewControlsProps {
 export const SwatchViewControls: React.FC<ViewControlsProps> = ({ view, onChange, children }) => {
     const { t } = useTranslation('workspace');
     const sortOption =
-        'min-h-7 h-auto flex-1 px-1.5 py-0 text-xs/3.5 whitespace-normal max-[22rem]:px-0.5';
+        'min-h-7 h-auto flex-auto px-1 py-0 text-xs/3.5 whitespace-normal max-[22rem]:px-0.5';
     const layoutOption = 'h-7 w-8 px-0 max-[22rem]:w-7';
     return (
         <div className="flex flex-wrap items-center gap-2 max-[22rem]:gap-1">
@@ -155,6 +161,7 @@ export const SwatchGrid = memo(function SwatchGrid({
     title,
     label,
     selectedKey,
+    chosenKeys,
 }: SwatchesProps) {
     return (
         <div
@@ -168,17 +175,20 @@ export const SwatchGrid = memo(function SwatchGrid({
                     <div key={key} className="flex flex-col gap-0.5">
                         <button
                             type="button"
-                            onClick={() => onPick(s)}
+                            onClick={(e) => onPick(s, e)}
                             onMouseEnter={() => onHover(key)}
                             onMouseLeave={() => onHover(null)}
                             onFocus={(e) => onFocusSwatch(keyboardFocus(e) ? key : null)}
                             onBlur={() => onFocusSwatch(null)}
                             title={title(s)}
                             aria-label={label(s, share)}
-                            aria-haspopup="dialog"
-                            aria-expanded={key === selectedKey}
+                            aria-haspopup={chosenKeys ? undefined : 'dialog'}
+                            aria-expanded={chosenKeys ? undefined : key === selectedKey}
+                            aria-pressed={chosenKeys?.has(key)}
                             data-swatch-key={key}
-                            data-selected={key === selectedKey ? 'true' : undefined}
+                            data-selected={
+                                key === selectedKey || chosenKeys?.has(key) ? 'true' : undefined
+                            }
                             className="rounded border border-border/70 cursor-pointer hover:border-primary hover:shadow-md transition-all duration-200 hover:scale-110 select-none data-[selected=true]:ring-2 data-[selected=true]:ring-primary data-[selected=true]:ring-offset-1 data-[selected=true]:ring-offset-background"
                             style={{ aspectRatio: '1', ...swatchBackground(s) }}
                         />
@@ -194,7 +204,7 @@ export const SwatchGrid = memo(function SwatchGrid({
     );
 });
 
-/** One row per color: chip, then hex and percentage, with the share bar on a second line. */
+/** One row per color: chip, hex, name and percentage, with the share bar on a second line. */
 export const SwatchList = memo(function SwatchList({
     entries,
     onPick,
@@ -204,6 +214,7 @@ export const SwatchList = memo(function SwatchList({
     label,
     locale,
     selectedKey,
+    chosenKeys,
 }: SwatchesProps) {
     const { t } = useTranslation('workspace');
     return (
@@ -213,30 +224,44 @@ export const SwatchList = memo(function SwatchList({
         >
             {entries.map(({ swatch: s, share, bar }) => {
                 const key = swatchKey(s);
+                const name =
+                    s.a !== 0 && entries.length <= MAX_NAMED_COLORS
+                        ? suggestedFilamentName(s.hex)
+                        : undefined;
                 return (
                     <button
                         key={key}
                         type="button"
-                        onClick={() => onPick(s)}
+                        onClick={(e) => onPick(s, e)}
                         onMouseEnter={() => onHover(key)}
                         onMouseLeave={() => onHover(null)}
                         onFocus={(e) => onFocusSwatch(keyboardFocus(e) ? key : null)}
                         onBlur={() => onFocusSwatch(null)}
                         title={title(s)}
-                        aria-label={label(s, share)}
-                        aria-haspopup="dialog"
-                        aria-expanded={key === selectedKey}
+                        aria-label={label(s, share, name)}
+                        aria-haspopup={chosenKeys ? undefined : 'dialog'}
+                        aria-expanded={chosenKeys ? undefined : key === selectedKey}
+                        aria-pressed={chosenKeys?.has(key)}
                         data-swatch-key={key}
-                        data-selected={key === selectedKey ? 'true' : undefined}
-                        className="data-[selected=true]:bg-accent grid w-full grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1 px-2 py-1 text-left text-xs border-b border-border/40 last:border-b-0 hover:bg-accent focus-visible:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring cursor-pointer select-none"
+                        data-selected={
+                            key === selectedKey || chosenKeys?.has(key) ? 'true' : undefined
+                        }
+                        className="data-[selected=true]:bg-accent aria-pressed:shadow-[inset_3px_0_0_var(--color-primary)] grid w-full grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1 px-2 py-1 text-left text-xs border-b border-border/40 last:border-b-0 hover:bg-accent focus-visible:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring cursor-pointer select-none"
                     >
                         <span
                             className="row-span-2 size-6 rounded border border-border/70"
                             style={swatchBackground(s)}
                             aria-hidden
                         />
-                        <span className="min-w-0 truncate font-mono">
-                            {s.a === 0 ? t('swatchesPanel.transparent') : s.hex}
+                        <span className="flex h-4 min-w-0 items-baseline gap-2">
+                            <span className="truncate font-mono">
+                                {s.a === 0 ? t('swatchesPanel.transparent') : s.hex}
+                            </span>
+                            {name ? (
+                                <span className="min-w-0 truncate text-muted-foreground">
+                                    {name}
+                                </span>
+                            ) : null}
                         </span>
                         <span className="text-right font-medium tabular-nums text-muted-foreground">
                             {s.a === 0 ? '' : formatShare(share, locale)}
@@ -248,7 +273,9 @@ export const SwatchList = memo(function SwatchList({
                         >
                             <span
                                 className="block h-full rounded-full bg-primary"
-                                style={{ width: `${Math.max(bar > 0 ? 3 : 0, bar * 100)}%` }}
+                                // Squared back to linear, so lengths compare like the percentages
+                                // beside them; a color in use keeps a visible dot.
+                                style={{ width: bar > 0 ? `max(4px, ${bar * bar * 100}%)` : 0 }}
                             />
                         </span>
                     </button>
@@ -263,7 +290,7 @@ interface ReadoutProps {
     locale?: string;
 }
 
-/** The hex, share, and pixel count of the hovered or focused color. */
+/** The hex, name and share of the hovered or focused color; its tooltip has the pixel count. */
 export const SwatchReadout: React.FC<ReadoutProps> = ({ shown, locale }) => {
     const { t } = useTranslation('workspace');
     const { swatch: s, share } = shown;
@@ -274,9 +301,8 @@ export const SwatchReadout: React.FC<ReadoutProps> = ({ shown, locale }) => {
                       count: s.count.toLocaleString(locale),
                   })
                 : t('swatchesPanel.colorReadout', {
-                      color: s.hex,
+                      color: `${s.hex} · ${suggestedFilamentName(s.hex)}`,
                       share: formatShare(share, locale),
-                      count: s.count.toLocaleString(locale),
                   })}
         </p>
     );

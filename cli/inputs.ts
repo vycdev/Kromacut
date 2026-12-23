@@ -19,7 +19,9 @@ import {
     importCustomPalettes,
     parseCustomPaletteFile,
 } from '../src/lib/paletteManager.ts';
+import { normalizeHexColor } from '../src/lib/colorUtils.ts';
 import { normalizeSeparationMaxDeltaE } from '../src/lib/autoPaint.ts';
+import { SAVED_BUILD_SETTING_FALLBACKS } from '../src/lib/buildSettings.ts';
 import { SUPPLIER_PALETTE_PREFIX } from '../src/lib/reservedIds.ts';
 import {
     DEFAULT_HEADLESS_AUTO_PAINT,
@@ -27,6 +29,12 @@ import {
     type HeadlessAutoPaintSettings,
     type HeadlessPrintSettings,
 } from '../src/lib/headlessBuild.ts';
+import {
+    areaForSize,
+    areaFromMask,
+    IMPORTANT_AREA_STRENGTH,
+    type ImportantArea,
+} from '../src/lib/importantArea.ts';
 import { normalizeMaxFilamentsPerLayer } from '../src/lib/regionStacks.ts';
 import { scanImageSwatches } from '../src/lib/imageSwatches.ts';
 import {
@@ -35,9 +43,18 @@ import {
     type AutoPaintRepeatLimit,
     type AutoPaintTransitionOpacity,
     type CustomPalette,
+    type FilamentSwaps,
+    type PrintProfile,
     type SmoothMeshingStrength,
     type Swatch,
 } from '../src/types/index.ts';
+import {
+    currentProfileSettings,
+    NEW_PRINT_PROFILE_SETTINGS,
+    parsePrintProfileFile,
+    PRINT_PROFILE_EXTENSION,
+} from '../src/lib/printProfile.ts';
+import { readSlicerProject } from '../src/lib/slicerProjectPresets.ts';
 import type { OptionSpec, ParsedOptions } from './args.ts';
 import type { CommandContext } from './context.ts';
 import { CliError, usage } from './errors.ts';
@@ -51,6 +68,8 @@ export interface LoadedSource {
     image: RgbaImage;
     /** Present for `.kproj` inputs. */
     project?: ProjectState;
+    /** The important area marked in a `.kproj` input. */
+    importantArea?: ImportantArea;
 }
 
 export function isProjectPath(path: string): boolean {
@@ -60,7 +79,7 @@ export function isProjectPath(path: string): boolean {
 export async function loadProject(
     context: CommandContext,
     path: string
-): Promise<{ state: ProjectState; image: RgbaImage }> {
+): Promise<{ state: ProjectState; image: RgbaImage; importantArea?: ImportantArea }> {
     const bytes = await context.readBytes(path);
     let project;
     try {
@@ -77,14 +96,41 @@ export async function loadProject(
         );
     }
     const image = decodeImageBytes(new Uint8Array(await project.image.arrayBuffer()), path);
-    return { state: project.state, image };
+    return {
+        state: project.state,
+        image,
+        importantArea: areaForSize(project.area, image) ?? undefined,
+    };
+}
+
+/** An important area drawn as an image: every visible pixel that isn't dark is marked. */
+export async function loadImportantArea(
+    context: CommandContext,
+    path: string,
+    image: { width: number; height: number }
+): Promise<ImportantArea> {
+    const { data, width, height } = decodeImageBytes(await context.readBytes(path), path);
+    if (width !== image.width || height !== image.height) {
+        throw usage(
+            `--important-area: ${path} is ${width} × ${height} px, but the image is ${image.width} × ${image.height} px`
+        );
+    }
+    const mask = new Uint8Array(width * height);
+    for (let i = 0; i < mask.length; i++) {
+        const at = i * 4;
+        // JPEG leaves near-black noise around a white area.
+        if (data[at + 3] && Math.max(data[at], data[at + 1], data[at + 2]) >= 128) mask[i] = 1;
+    }
+    const area = areaFromMask(mask, width, height);
+    if (!area) throw usage(`--important-area: ${path} marks nothing; paint the area white`);
+    return area;
 }
 
 /** An image file (PNG/JPEG) or a `.kproj` project's current image. */
 export async function loadSource(context: CommandContext, path: string): Promise<LoadedSource> {
     if (isProjectPath(path)) {
-        const { state, image } = await loadProject(context, path);
-        return { kind: 'project', path, image, project: state };
+        const { state, image, importantArea } = await loadProject(context, path);
+        return { kind: 'project', path, image, project: state, importantArea };
     }
     const bytes = await context.readBytes(path);
     if (sniffImageFormat(bytes) === 'unknown' && bytes[0] === 0x50 && bytes[1] === 0x4b) {
@@ -183,25 +229,19 @@ export function selectFilaments(
 ): AutoPaintProfile['filaments'] {
     if (!selection?.length) return profile.filaments;
     const wanted = selection.map((item) => item.toLowerCase());
+    type ProfileFilament = AutoPaintProfile['filaments'][number];
+    const named = (filament: ProfileFilament, item: string) =>
+        filament.id.toLowerCase() === item || filament.name?.toLowerCase() === item;
+    const matches = (filament: ProfileFilament, item: string) =>
+        named(filament, item) ||
+        (normalizeHexColor(filament.color, filament.color.toLowerCase()) ===
+            normalizeHexColor(item, item) &&
+            // Without its `#`, a short code such as `fab` can also be a name, which goes first.
+            (item.length !== 3 || !profile.filaments.some((other) => named(other, item))));
     const chosen = profile.filaments.filter((filament) =>
-        wanted.some(
-            (item) =>
-                filament.id.toLowerCase() === item ||
-                filament.name?.toLowerCase() === item ||
-                filament.color.toLowerCase() === item ||
-                filament.color.toLowerCase() === `#${item}`
-        )
+        wanted.some((item) => matches(filament, item))
     );
-    const missing = wanted.filter(
-        (item) =>
-            !chosen.some(
-                (filament) =>
-                    filament.id.toLowerCase() === item ||
-                    filament.name?.toLowerCase() === item ||
-                    filament.color.toLowerCase() === item ||
-                    filament.color.toLowerCase() === `#${item}`
-            )
-    );
+    const missing = wanted.filter((item) => !chosen.some((filament) => matches(filament, item)));
     if (missing.length) {
         throw new CliError(
             'NOT_FOUND',
@@ -310,7 +350,81 @@ export const PRINT_OPTIONS: OptionSpec[] = [
         choices: ['none', 'minimal', 'medium', 'aggressive'],
         description: 'Smooth meshing strength for layer outlines',
     },
+    {
+        name: 'filament-swaps',
+        type: 'choice',
+        value: '<automatic|by-hand>',
+        choices: ['automatic', 'by-hand'],
+        description:
+            'How the printer changes filament: by-hand (one nozzle, no AMS or toolchanger) makes the 3MF pause at every swap in the print instructions',
+    },
+    {
+        name: 'print-profile',
+        type: 'string',
+        value: '<file.kprint|file.3mf|none>',
+        description:
+            "Print profile written into the 3MF: a .kprint file, or a 3MF your slicer saved, to use its printer and process presets. `none` leaves out a project's own profile",
+    },
+    {
+        name: 'print-profile-name',
+        type: 'string',
+        value: '<name>',
+        description: 'Print profile to use when the .kprint file holds several',
+    },
 ];
+
+/** The print profile `--print-profile` names; undefined without the option, null for `none`. */
+export async function loadPrintProfile(
+    context: CommandContext,
+    options: ParsedOptions
+): Promise<PrintProfile | null | undefined> {
+    const spec = options['print-profile'] as string | undefined;
+    const wanted = options['print-profile-name'] as string | undefined;
+    if (spec === undefined) {
+        if (wanted !== undefined) throw usage('--print-profile-name needs --print-profile');
+        return undefined;
+    }
+    if (spec === 'none') return null;
+    const bytes = await context.readBytes(spec);
+    if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
+        try {
+            const { name, settings } = await readSlicerProject(new Blob([bytes]));
+            return { id: 'file', name, settings: { ...NEW_PRINT_PROFILE_SETTINGS, ...settings } };
+        } catch (error) {
+            throw new CliError(
+                'INVALID_INPUT',
+                error instanceof Error && error.message === 'noPreset'
+                    ? `${spec}: this 3MF names no printer and process preset of a slicer`
+                    : `${spec}: not a 3MF project saved by a slicer`
+            );
+        }
+    }
+    let profiles: Omit<PrintProfile, 'id'>[];
+    try {
+        profiles = parsePrintProfileFile(new TextDecoder().decode(bytes));
+    } catch (error) {
+        throw new CliError(
+            'INVALID_INPUT',
+            error instanceof Error && error.message === 'version'
+                ? `${spec}: this print profile was saved by a newer Kromacut`
+                : `${spec}: not a .${PRINT_PROFILE_EXTENSION} print profile or a slicer's 3MF`
+        );
+    }
+    const names = profiles.map(({ name }) => `"${name}"`).join(', ');
+    const matching = wanted === undefined ? profiles : profiles.filter((p) => p.name === wanted);
+    if (matching.length === 0) {
+        throw new CliError(
+            'NOT_FOUND',
+            `${spec} has no print profile "${wanted}"; it has ${names}`
+        );
+    }
+    if (matching.length > 1) {
+        throw usage(
+            `${spec} has ${profiles.length} print profiles; choose one with --print-profile-name (${names})`
+        );
+    }
+    return { id: 'file', ...matching[0] };
+}
 
 export const PROFILE_OPTIONS: OptionSpec[] = [
     {
@@ -374,7 +488,14 @@ export const AUTO_PAINT_OPTIONS: OptionSpec[] = [
     {
         name: 'enhanced-match',
         type: 'boolean',
-        description: 'Enhanced color matching: optimize filament order for the image colors',
+        description:
+            'Enhanced color matching: optimize filament order for the image colors (default: on)',
+    },
+    {
+        name: 'keep-shading',
+        type: 'boolean',
+        description:
+            'Keep image colors that touch apart so shading stays visible; turns on --enhanced-match (default: on, except in projects saved without it)',
     },
     {
         name: 'repeats',
@@ -434,6 +555,21 @@ export const AUTO_PAINT_OPTIONS: OptionSpec[] = [
         description: 'Region weighting of image colors',
     },
     {
+        name: 'important-area',
+        type: 'string',
+        value: '<image>',
+        description:
+            "Match the colors here better: an image of the same size, white where it matters (default: a project's marks)",
+    },
+    {
+        name: 'important-strength',
+        type: 'integer',
+        value: `<${IMPORTANT_AREA_STRENGTH.min}-${IMPORTANT_AREA_STRENGTH.max}>`,
+        min: IMPORTANT_AREA_STRENGTH.min,
+        max: IMPORTANT_AREA_STRENGTH.max,
+        description: `How much the important area counts, in percent (default: ${IMPORTANT_AREA_STRENGTH.default})`,
+    },
+    {
         name: 'heads',
         type: 'integer',
         value: '<2-8>',
@@ -470,20 +606,41 @@ function numberOption(options: ParsedOptions, name: string): number | undefined 
     return typeof value === 'number' ? value : undefined;
 }
 
-/** Print settings: defaults, then a project's saved settings, then flags. */
+/** Print settings: defaults, then a project's saved settings, a print profile, then flags. */
 export function resolvePrintSettings(
     options: ParsedOptions,
-    project?: ProjectState
+    project?: ProjectState,
+    /** From `--print-profile`; undefined keeps the project's own. */
+    fileProfile?: PrintProfile | null
 ): HeadlessPrintSettings {
     const base = project?.print ?? DEFAULT_HEADLESS_PRINT_SETTINGS;
+    // A project's print settings already hold its profile's heights, with any later edits.
+    const heights = fileProfile?.settings;
+    const chosen = fileProfile === undefined ? base.printProfile : fileProfile;
     const settings: HeadlessPrintSettings = {
-        layerHeight: numberOption(options, 'layer-height') ?? base.layerHeight,
+        layerHeight:
+            numberOption(options, 'layer-height') ?? heights?.layerHeight ?? base.layerHeight,
         slicerFirstLayerHeight:
-            numberOption(options, 'first-layer-height') ?? base.slicerFirstLayerHeight,
+            numberOption(options, 'first-layer-height') ??
+            heights?.firstLayerHeight ??
+            base.slicerFirstLayerHeight,
         pixelSize: numberOption(options, 'pixel-size') ?? base.pixelSize,
         smoothMeshingStrength:
             (options.smoothing as SmoothMeshingStrength | undefined) ?? base.smoothMeshingStrength,
+        filamentSwaps:
+            (options['filament-swaps'] as FilamentSwaps | undefined) ?? base.filamentSwaps,
     };
+    if (chosen) {
+        const ditherLineWidth =
+            numberOption(options, 'line-width') ??
+            heights?.lineWidth ??
+            project?.working3D.ditherLineWidth ??
+            DEFAULT_HEADLESS_AUTO_PAINT.ditherLineWidth;
+        settings.printProfile = {
+            ...chosen,
+            settings: currentProfileSettings(chosen.settings, { ...settings, ditherLineWidth }),
+        };
+    }
     return settings;
 }
 
@@ -502,18 +659,22 @@ function projectMode(project?: ProjectState): AutoPaintMode {
     return working.flatPaint ? 'flat-paint' : 'relief';
 }
 
-/** Auto-paint settings: the 3D panel's defaults, then a project's saved settings, then flags. */
+/** Auto-paint settings: the panel's defaults, a project's saved settings, a print profile, then flags. */
 export function resolveAutoPaintSettings(
     options: ParsedOptions,
-    project?: ProjectState
+    project?: ProjectState,
+    fileProfile?: PrintProfile | null
 ): { settings: HeadlessAutoPaintSettings; mode: AutoPaintMode } {
     const working = project?.working3D ?? {};
     const base: HeadlessAutoPaintSettings = {
         ...DEFAULT_HEADLESS_AUTO_PAINT,
+        // As in the app, a project saved without these settings was built with them off.
+        ...(project ? SAVED_BUILD_SETTING_FALLBACKS : {}),
         ...Object.fromEntries(
             Object.entries({
                 maxHeight: working.autoPaintMaxHeight,
                 enhancedColorMatch: working.enhancedColorMatch,
+                keepShading: working.keepShading,
                 preserveSeparation: working.preserveSeparation,
                 separationMaxDeltaE: working.separationMaxDeltaE,
                 failOnSeparationError: working.failOnSeparationError,
@@ -527,6 +688,7 @@ export function resolveAutoPaintSettings(
                 optimizerAlgorithm: working.optimizerAlgorithm,
                 optimizerSeed: working.optimizerSeed,
                 regionWeightingMode: working.regionWeightingMode,
+                importantAreaStrength: working.importantAreaStrength,
                 multiHeadCount: working.multiHeadCount,
                 multiHeadSearchDepth: working.multiHeadSearchDepth,
                 multiHeadColorMode: working.multiHeadColorMode,
@@ -538,11 +700,30 @@ export function resolveAutoPaintSettings(
     const mode = (options.mode as AutoPaintMode | undefined) ?? projectMode(project);
     const flag = (name: string, fallback: boolean) =>
         typeof options[name] === 'boolean' ? (options[name] as boolean) : fallback;
-    const preserveSeparation = flag('preserve-separation', base.preserveSeparation);
+    // The panel's Detail picker: Keep shading, separation and dithering exclude each other. One
+    // asked for here replaces the one a project or the defaults chose.
+    const detailAsked = ['preserve-separation', 'height-dithering', 'keep-shading'].find(
+        (name) => options[name] === true
+    );
+    const detailFlag = (name: string, fallback: boolean) =>
+        detailAsked ? detailAsked === name : flag(name, fallback);
+    // As in the panel, choosing Keep shading turns on the matching it needs.
+    const enhancedColorMatch = flag(
+        'enhanced-match',
+        base.enhancedColorMatch || detailAsked === 'keep-shading'
+    );
+    const preserveSeparation = detailFlag('preserve-separation', base.preserveSeparation);
+    const heightDithering =
+        !preserveSeparation && detailFlag('height-dithering', base.heightDithering);
     const settings: HeadlessAutoPaintSettings = {
         ...base,
         maxHeight: numberOption(options, 'max-height') ?? base.maxHeight,
-        enhancedColorMatch: flag('enhanced-match', base.enhancedColorMatch),
+        enhancedColorMatch,
+        keepShading:
+            enhancedColorMatch &&
+            !preserveSeparation &&
+            !heightDithering &&
+            detailFlag('keep-shading', base.keepShading),
         preserveSeparation,
         separationMaxDeltaE: normalizeSeparationMaxDeltaE(
             numberOption(options, 'separation-max-de') ?? base.separationMaxDeltaE
@@ -559,11 +740,11 @@ export function resolveAutoPaintSettings(
             options['transition-opacity'] !== undefined
                 ? (Number(options['transition-opacity']) as AutoPaintTransitionOpacity)
                 : base.transitionOpacity,
-        // The panel turns dithering off while separation is preserved.
-        heightDithering: preserveSeparation
-            ? false
-            : flag('height-dithering', base.heightDithering),
-        ditherLineWidth: numberOption(options, 'line-width') ?? base.ditherLineWidth,
+        heightDithering,
+        ditherLineWidth:
+            numberOption(options, 'line-width') ??
+            fileProfile?.settings.lineWidth ??
+            base.ditherLineWidth,
         omitAtRiskPixels: flag('omit-at-risk-pixels', base.omitAtRiskPixels),
         flatPaint: mode === 'flat-paint' || mode === 'per-region-flat',
         flatPaintFaceUp: flag('face-up', base.flatPaintFaceUp),
@@ -578,6 +759,8 @@ export function resolveAutoPaintSettings(
         regionWeightingMode:
             (options.weighting as HeadlessAutoPaintSettings['regionWeightingMode']) ??
             base.regionWeightingMode,
+        importantAreaStrength:
+            numberOption(options, 'important-strength') ?? base.importantAreaStrength,
         multiHeadMode: mode === 'multi-head',
         multiHeadCount: numberOption(options, 'heads') ?? base.multiHeadCount,
         multiHeadSearchDepth:

@@ -1,5 +1,6 @@
 import type { Filament, MultiHeadRangeAssignment } from '../types';
 import type { WindowResult } from './multiHeadAnalysis';
+import { expandShortHex } from './colorUtils.ts';
 
 /** One nozzle's assignment at a schedule event. */
 export interface MultiHeadNozzleEntry {
@@ -64,8 +65,9 @@ export function buildMultiHeadSchedule({
     const hexById = new Map<string, string>();
     const nameById = new Map<string, string>();
     for (const f of filaments) {
-        hexById.set(f.id, f.color);
-        nameById.set(f.id, f.name ?? f.color);
+        const hex = expandShortHex(f.color);
+        hexById.set(f.id, hex);
+        nameById.set(f.id, f.name ?? hex);
     }
 
     // Build a unified sorted list of all print-order events: real windows +

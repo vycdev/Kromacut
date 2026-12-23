@@ -6,6 +6,7 @@ import type { Rgb } from '../src/lib/colorDifference.ts';
 import { createFinalStackTargetHeightCache } from '../src/lib/autoPaint.ts';
 import { deltaE2000 } from '../src/lib/colorDifference.ts';
 import { buildPixelData } from '../src/lib/multiHeadAnalysis.ts';
+import { importantAreaBuild } from '../src/lib/importantAreaBuild.ts';
 import {
     multiHeadBuildSnapshot,
     multiHeadPredictedGain,
@@ -34,6 +35,25 @@ test('routed builds fall back when the predicted gain does not justify the head 
     assert.equal(getMultiHeadRoutingPlan(built), undefined);
     // The same plan with its real paths clears the check.
     assert.equal(multiHeadBuildSnapshot({ ...state, multiHeadCount: 2 }, analysis).multiHeadMode, true);
+});
+
+test('without Enhanced color matching, the single-head stack never wins or reports a match', () => {
+    const { state, analysis } = improvingAnalysisFixture();
+    const autoPaintResult = structuredClone(state.autoPaintResult!);
+    const [marked, other] = autoPaintResult.finalStack.targetMappings;
+    // The single-head stack promises the marked color exactly, which it may not print.
+    marked.predictedColor = marked.targetColor;
+    other.usageWeight = 100 * marked.usageWeight;
+    const build = { ...state, autoPaintResult, multiHeadCount: 2, enhancedColorMatch: false };
+    const colors = [{ hex: marked.targetColor.hex, count: 1, marked: 1 }];
+    const usual = multiHeadBuildSnapshot(build, analysis);
+    assert.equal(usual.multiHeadMode, true);
+    const rejected = multiHeadBuildSnapshot(build, { ...analysis, windows: [] });
+    assert.equal(rejected.multiHeadMode, false);
+    assert.equal(importantAreaBuild(rejected, usual, colors).multiHeadMode, true);
+    assert.equal(importantAreaBuild(usual, rejected, colors).multiHeadMode, true);
+    const unrouted = importantAreaBuild(rejected, undefined, colors);
+    assert.equal(unrouted.autoPaintResult!.importantArea, undefined);
 });
 
 test('predicted gain compares routed colors with the final stack, weighted by color usage', () => {
@@ -67,6 +87,12 @@ test('predicted gain compares routed colors with the final stack, weighted by co
     const gain = multiHeadPredictedGain(stack, layers, perColor);
     assert.ok(Math.abs(gain - (heavyError * 3) / 4) < 1e-9, `gain ${gain}`);
     assert.equal(multiHeadPredictedGain(stack, layers, new Map()), 0);
+    // An important area weighs the colors itself.
+    const marked = [{ hex: heavy.targetColor.hex, count: 1 }, { hex: light.targetColor.hex, count: 0 }];
+    assert.equal(multiHeadPredictedGain(stack, layers, perColor, marked), heavyError);
+    // That includes a color the stack dropped, by the palette entry it prints.
+    const dropped = { ...stack, targetMappings: [stack.targetMappings[1]] };
+    assert.ok(Math.abs(multiHeadPredictedGain(dropped, layers, perColor, marked) - heavyError) < 1e-9);
 });
 
 test('routed preview colors use the final stack appearance model', () => {
@@ -117,7 +143,12 @@ test('clamped analysis retains selected physical heads as EMPTY in the schedule 
             assert.equal(event.nozzles.length, headCount);
             assert.ok(event.nozzles.slice(2).every((head) => head.empty && !head.changed));
         }
-        assert.equal(multiHeadExportOptions(plan).extruderCount, headCount);
+        const options = multiHeadExportOptions(plan);
+        assert.equal(options.extruderCount, headCount);
+        assert.deepEqual(
+            options.headFilamentIds,
+            schedule[0].nozzles.map(({ filamentId }) => filamentId)
+        );
     }
     assert.deepEqual(analysis, original, 'padding must not mutate the worker result');
 });

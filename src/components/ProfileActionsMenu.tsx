@@ -6,6 +6,7 @@ import {
     FilePlus,
     FileUp,
     Globe,
+    Library,
     Pencil,
     Trash2,
     type LucideIcon,
@@ -29,10 +30,12 @@ export function ProfileActions({
     profileManager,
     canExport,
     onOpenCommunity,
+    onOpenLibrary,
 }: {
     profileManager: ProfileManagerState;
     canExport: boolean;
     onOpenCommunity: () => void;
+    onOpenLibrary: () => void;
 }) {
     const { t } = useTranslation('printing');
     const {
@@ -189,6 +192,14 @@ export function ProfileActions({
                                         }
                                     >
                                         {t('autoPaintTab.renameProfile')}
+                                    </MenuItem>
+                                    <MenuSeparator />
+                                    <MenuItem
+                                        icon={item(Library)}
+                                        onSelect={() => runAfterClose(onOpenLibrary)}
+                                        testId="open-filament-library"
+                                    >
+                                        {t('filamentLibrary.open')}
                                     </MenuItem>
                                     <MenuSeparator />
                                     <div role="group" aria-labelledby="autopaint-import-label">
