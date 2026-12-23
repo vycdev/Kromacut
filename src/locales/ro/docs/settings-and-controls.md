@@ -73,10 +73,10 @@ Setările colorării automate sunt păstrate între sesiuni, inclusiv:
 - Filamentele.
 - Modul de colorare.
 - Înălțimea maximă și înălțimea stratului penei de calibrare.
-- Potrivirea îmbunătățită a culorilor.
-- Păstrarea separării culorilor, limita sa ΔE pentru potrivire unică și dacă fiecare culoare necesită o potrivire unică.
+- Potrivirea îmbunătățită a culorilor și opțiunea ei de la **Detalii**.
+- Limita ΔE pentru potrivire unică a separării culorilor și dacă fiecare culoare necesită o potrivire unică.
 - Limita totală de repetări (apariții suplimentare ale filamentelor, împărțite în întreaga stivă).
-- Detalierea tranzițiilor și ditheringul de înălțime.
+- Detalierea tranzițiilor.
 - Lățimea liniei (editată în **Setări de imprimare 3D**) pentru avertismente de lățime, curățarea punctelor izolate și dithering de înălțime, plus preferința salvată **Omite punctele de culoare izolate**. Preferința de curățare nu elimină toate avertismentele de lățime și nu controlează ditheringul de înălțime.
 - Colorare plană și preferința sa pentru fața în sus, fără strat transparent.
 - Modul cu mai multe capete, numărul de capete, profunzimea căutării și gruparea culorilor.

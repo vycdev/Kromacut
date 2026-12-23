@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { chooseDetail } from './helpers/model3d';
 import { openWithSample } from './helpers/sampleImage';
 import {
     importFilamentProfile,
@@ -66,8 +67,7 @@ test('@smoke Auto-paint help sits behind ⓘ and conflict notes appear only when
     // The one-line separation result links to the full breakdown in Results.
     const enhanced = page.getByTestId('autopaint-enhanced-color-match');
     if (!(await enhanced.isChecked())) await enhanced.click();
-    const separation = page.getByTestId('autopaint-preserve-separation');
-    if (!(await separation.isChecked())) await separation.click();
+    await chooseDetail(page, 'Color separation');
     // Two filaments cannot match the sample closely: allow a loose, partial palette.
     const requireEvery = page.getByTestId('autopaint-fail-on-separation-error');
     if (await requireEvery.isChecked()) await requireEvery.click();

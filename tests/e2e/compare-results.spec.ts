@@ -4,6 +4,7 @@ import { decodeProject } from '../../src/lib/projectFile';
 import {
     build3DModel,
     buildHistoryCount,
+    detailPicker,
     setSwitchState,
     waitForBuildAfter,
 } from './helpers/model3d';
@@ -91,10 +92,12 @@ test('@smoke a kept result is compared with the next build, put back and undone'
     expect(await cardPicture(page, 'now')).toBe(await cardPicture(page, 'kept'));
 
     // Compare stays open through the next build and shows both.
-    await rebuildEnhanced(page, true);
+    await rebuildEnhanced(page, false);
     const rows = page.getByTestId('compare-settings').locator('tbody tr');
-    await expect(rows).toHaveCount(1, TIMEOUT);
-    await expect(rows).toHaveText(/Enhanced color matching\s*Off\s*On/);
+    await expect(rows).toHaveText(
+        [/Enhanced color matching\s*On\s*Off/, /Detail\s*Keep shading\s*Off/],
+        TIMEOUT
+    );
     expect(await cardPicture(page, 'now')).not.toBe(await cardPicture(page, 'kept'));
     for (const side of ['kept', 'now']) {
         const card = page.getByTestId(`compare-cards-${side}`);
@@ -114,7 +117,7 @@ test('@smoke a kept result is compared with the next build, put back and undone'
     await library.getByRole('button', { name: 'Slicer profile', exact: true }).click();
     await library.getByLabel('Filament profile in your slicer', { exact: true }).fill('My PLA');
     await library.getByRole('button', { name: 'Done', exact: true }).click();
-    await expect(rows).toHaveCount(1);
+    await expect(rows).toHaveCount(2);
     for (const side of ['kept', 'now']) {
         await expect(
             page.getByTestId(`compare-cards-${side}`).getByTitle('Renamed', { exact: true })
@@ -127,7 +130,8 @@ test('@smoke a kept result is compared with the next build, put back and undone'
     await page.getByTestId('compare-use').click();
     await expect(page.getByTestId('preview-view-model')).toHaveAttribute('data-state', 'active');
     await waitForBuildAfter(page, beforeUse, TIMEOUT);
-    await expect(page.getByTestId(ENHANCED)).toHaveAttribute('data-state', 'unchecked');
+    await expect(page.getByTestId(ENHANCED)).toHaveAttribute('data-state', 'checked');
+    await expect(detailPicker(page)).toHaveText('Keep shading');
     const restored = page.getByTestId('restored-result');
     await expect(restored).toContainText('Settings restored');
     await expect(page.getByTestId('model-outdated-chip')).toHaveCount(0);
@@ -143,7 +147,7 @@ test('@smoke a kept result is compared with the next build, put back and undone'
     const beforeUndo = await buildHistoryCount(page);
     await page.getByTestId('undo-restored-result').click();
     await waitForBuildAfter(page, beforeUndo, TIMEOUT);
-    await expect(page.getByTestId(ENHANCED)).toHaveAttribute('data-state', 'checked');
+    await expect(page.getByTestId(ENHANCED)).toHaveAttribute('data-state', 'unchecked');
     await expect(restored).toHaveCount(0);
     await expect(keepChip(page)).toHaveText('Keep this one', TIMEOUT);
 
@@ -158,7 +162,7 @@ test('@smoke a kept result is compared with the next build, put back and undone'
 test('@smoke Compare says when the settings changed after the build', async ({ page }) => {
     await openWithBuild(page);
     await keepResult(page);
-    await setSwitchState(page, ENHANCED, true);
+    await setSwitchState(page, ENHANCED, false);
     await compareTab(page).click();
     const outdated = page.getByTestId('compare-outdated');
     await expect(outdated).toContainText('Outdated', TIMEOUT);
@@ -194,14 +198,14 @@ test('@smoke a project saves its kept results, and another image version is mark
 }) => {
     await openWithBuild(page);
     await keepResult(page);
-    await rebuildEnhanced(page, true);
+    await rebuildEnhanced(page, false);
     await keepResult(page);
 
     const pending = page.waitForEvent('download');
     await chooseProjectAction(page, 'Save project');
     const bytes = await readFile((await (await pending).path())!);
     const stored = await decodeProject(new Blob([new Uint8Array(bytes)]));
-    expect(stored.kept?.map((kept) => kept.settings.enhancedColorMatch)).toEqual([false, true]);
+    expect(stored.kept?.map((kept) => kept.settings.enhancedColorMatch)).toEqual([true, false]);
 
     await page.reload();
     await page.getByTestId('project-file-input').setInputFiles({
@@ -218,7 +222,8 @@ test('@smoke a project saves its kept results, and another image version is mark
     await expect(page.getByTestId('compare-thumbnail')).toHaveCount(2);
     await expect(page.getByTestId('compare-other-image')).toHaveCount(0);
 
-    // An opened kept result gives the plan it was kept with.
+    // An opened kept result gives the plan it was kept with. Its Keep shading has to measure the
+    // image, which the opened settings did not.
     await page.getByTestId('compare-thumbnail').first().click();
     const before = await buildHistoryCount(page);
     await page.getByTestId('compare-use').click();
@@ -243,7 +248,7 @@ test('@smoke a project saves its kept results, and another image version is mark
 test('@smoke a phone compares one result at a time', async ({ page }) => {
     await openWithBuild(page);
     await keepResult(page);
-    await rebuildEnhanced(page, true);
+    await rebuildEnhanced(page, false);
     await page.setViewportSize({ width: 390, height: 844 });
     await compareTab(page).click();
     const kept = page.getByTestId('compare-cards-kept');

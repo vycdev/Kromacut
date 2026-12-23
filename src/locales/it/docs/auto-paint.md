@@ -15,7 +15,7 @@ Se non hai ancora filamenti, scegli **Sfoglia i profili della community** per sc
 
 ## Palette grandi e annullamento
 
-Il tempo di ricerca dipende dai colori di destinazione distinti, non solo dalle dimensioni. Da 1.024 colori, la corrispondenza avanzata mostra indicazioni e attende **Avvia pittura automatica**. Per le foto, prova prima **2D → Riduci i colori → Applica** con 16–32 colori. Disattivare il **Limite totale ripetizioni** o scegliere **Veloce** e **Compatto** riduce anche il lavoro; queste scelte possono cambiare il risultato. La scorciatoia imposta tutte e tre le opzioni, poi attende l’avvio. Nessun colore viene ridotto automaticamente. La soglia è un avviso basato su ricerche Bilanciato con ripetizioni, non un limite di tempo; anche palette più piccole possono essere lente con ricerche più approfondite o più filamenti.
+Il tempo di ricerca dipende dai colori di destinazione distinti, non solo dalle dimensioni. Da 1.024 colori, la corrispondenza avanzata mostra indicazioni e attende **Avvia pittura automatica**. Per le foto, prova prima **2D → Riduci i colori → Applica** con 16–32 colori. Disattivare il **Limite totale ripetizioni** o scegliere **Veloce** e **Compatto** riduce anche il lavoro; queste scelte possono cambiare il risultato. La scorciatoia imposta tutte e tre le opzioni, poi attende l’avvio. Nessun colore viene ridotto automaticamente. La soglia è un avviso basato su ricerche Bilanciato con ripetizioni, non un limite di tempo; anche palette più piccole possono essere lente con ricerche più approfondite o più filamenti. Con **Mantieni sfumature** in **Dettaglio**, il valore predefinito delle nuove configurazioni, i colori simili vengono raggruppati per la ricerca, che quindi parte da sola.
 
 Durante la ricerca dei filamenti, **Annulla pittura automatica** interrompe il processo in background. La ricerca resta ferma fino a **Avvia pittura automatica** o a una modifica delle impostazioni. Anche modificare le impostazioni o passare a 2D annulla il lavoro attivo. La percentuale è approssimativa, non una stima del tempo. L’annullamento non crea un nuovo modello; l’anteprima precedente può restare visibile. Al termine del calcolo, scegli **Crea modello 3D**.
 
@@ -95,7 +95,7 @@ Vedi [Profili e tavolozze della community](community-profiles) per il significat
 
 ## Corrispondenza standard
 
-Con **Corrispondenza colori avanzata disattivata**, Kromacut ordina i filamenti dal più scuro al più chiaro per luminanza e ne calcola le transizioni. Non segue l’ordine di aggiunta delle righe. Anche la mappatura dall’immagine all’altezza usa la luminanza: normalizza la luminosità tra i pixel non trasparenti più scuri e più chiari, colloca quell’intervallo tra la superficie della base e la sommità della pila, poi lo allinea agli strati stampabili. Con uno **Strato di base**, i pixel più scuri vanno alla superficie prevista più scura anziché alla base scoperta, che può essere più chiara. Due tinte diverse con la stessa luminosità possono quindi ricevere la stessa altezza, indipendentemente dalla tinta. Ripetizioni, separazione, dithering dell’altezza e controlli dell’ottimizzatore sono inattivi.
+Con **Corrispondenza colori avanzata disattivata**, Kromacut ordina i filamenti dal più scuro al più chiaro per luminanza e ne calcola le transizioni. Non segue l’ordine di aggiunta delle righe. Anche la mappatura dall’immagine all’altezza usa la luminanza: normalizza la luminosità tra i pixel non trasparenti più scuri e più chiari, colloca quell’intervallo tra la superficie della base e la sommità della pila, poi lo allinea agli strati stampabili. Con uno **Strato di base**, i pixel più scuri vanno alla superficie prevista più scura anziché alla base scoperta, che può essere più chiara. Due tinte diverse con la stessa luminosità possono quindi ricevere la stessa altezza, indipendentemente dalla tinta. Ripetizioni e controlli dell’ottimizzatore sono inattivi.
 
 Usa questa base più semplice per un rilievo guidato dalla luminosità. La corrispondenza avanzata considera il colore dell’immagine sia nella scelta della sequenza dei materiali sia nell’assegnazione dei colori stampabili, quindi è la modalità adatta quando le differenze di tinta sono importanti.
 
@@ -142,11 +142,11 @@ Dopo aver cambiato l’interruttore, lascia che la pittura automatica completi i
 
 ## Corrispondenza colori avanzata
 
-La corrispondenza avanzata cerca sequenze di materiali per la tavolozza 2D attuale. Può escludere filamenti che non aggiungono copertura utile. Otto bobine disponibili non devono necessariamente produrre otto sequenze.
+La corrispondenza avanzata cerca sequenze di materiali per la tavolozza 2D attuale. Può escludere filamenti che non aggiungono copertura utile. Otto bobine disponibili non devono necessariamente produrre otto sequenze. Nelle nuove configurazioni è attiva. Le impostazioni e i progetti già salvati mantengono la loro scelta.
 
 L’ottimizzatore non riduce di nuovo la tavolozza preparata senza dirtelo. Più colori sorgente richiedono più lavoro. Prepara l’immagine in [Riduzione dei colori](reducing-colors), poi valuta in 3D l’aspetto ottenibile.
 
-Disattivare la corrispondenza avanzata disabilita anche separazione e dithering dell’altezza. I nuovi calcoli annullano quelli precedenti; l’avanzamento è approssimativo. Un calcolo fallito non può ripiegare su una pila manuale non correlata. Un vecchio modello generato può rimanere visibile finché non generi un nuovo risultato valido.
+Disattivare la corrispondenza avanzata disattiva anche **Dettaglio**. I nuovi calcoli annullano quelli precedenti; l’avanzamento è approssimativo. Un calcolo fallito non può ripiegare su una pila manuale non correlata. Un vecchio modello generato può rimanere visibile finché non generi un nuovo risultato valido.
 
 ### Limite totale di ripetizioni
 
@@ -158,9 +158,22 @@ _Sequenze e assegnazioni concettuali, non previsioni dei materiali._
 
 Più ripetizioni consentono una ricerca più ampia e potenzialmente più cambi di materiale durante la stampa. Il limite è un tetto. Le sequenze non necessarie possono essere escluse.
 
+### Dettaglio
+
+**Dettaglio** decide cosa succede quando più colori dell’immagine verrebbero stampati uguali.
+
+| Scelta | Effetto |
+| --- | --- |
+| **Mantieni sfumature** | Il valore predefinito delle nuove configurazioni. Tiene distinti i colori dell’immagine che si toccano, così volti e cieli mantengono la forma. Alcuni colori corrispondono un po’ meno. |
+| **Colori più vicini** | Dà a ogni colore dell’immagine il colore stampabile più vicino. Tonalità simili possono diventare un’unica area piatta. |
+| **Dithering** | Come **Colori più vicini**, più piccoli blocchi ad altezze vicine. Vedi [Dithering dell’altezza](#height-dithering). |
+| **Separazione dei colori** | Dà a ogni colore dell’immagine un colore stampabile proprio, entro un limite di errore. Adatta a loghi e scritte. |
+
+I filamenti e il numero di strati limitano comunque quante tonalità si possono stampare. Con due filamenti, **Mantieni sfumature** di solito stampa prima il più scuro. Quando un colore esatto conta più delle sfumature, confronta con **Colori più vicini**.
+
 ### Mantieni la separazione dei colori
 
-La corrispondenza ordinaria può associare colori diversi dell’immagine alla stessa uscita. Abilita **Mantieni la separazione dei colori** quando queste distinzioni contano, per esempio per scritte rispetto allo sfondo o tonalità adiacenti di un volto.
+La corrispondenza ordinaria può associare colori diversi dell’immagine alla stessa uscita. Scegli **Separazione dei colori** in **Dettaglio** quando queste distinzioni contano, per esempio per scritte rispetto allo sfondo o tonalità adiacenti di un volto.
 
 **Limite di corrispondenza univoca (ΔE)** è una differenza cromatica massima rigida affinché un colore dell’immagine abbia una propria uscita stampabile distinta. Intervallo: da 1 a 100; valore predefinito: 6. Valori inferiori richiedono corrispondenze più vicine e sono più difficili da soddisfare. Valori superiori consentono più errore, non migliorano i filamenti fisici.
 
@@ -172,11 +185,11 @@ L’ottimizzatore massimizza prima i colori mantenuti e la copertura dell’imma
 
 In caso di errore nella modalità rigorosa, valuta meno colori 2D, più altezza o ripetizioni, un altro filamento adatto, un limite ΔE maggiore o un’unione parziale. Scegli il compromesso che desideri davvero, anziché alzare un limite solo per far sparire l’errore.
 
-Separazione e **Dithering dell’altezza** si escludono a vicenda. Attivare uno disattiva l’altro.
+**Dettaglio** ammette una sola scelta alla volta, quindi la separazione dei colori non si combina con **Mantieni sfumature** né con **Dithering**.
 
 ## Dithering dell’altezza
 
-Il dithering dell’altezza può distribuire l’errore di arrotondamento su piccoli blocchi ad altezze stampabili vicine quando i dati in ingresso contengono altezze intermedie tra i confini disponibili degli strati. Queste differenze di altezza possono suggerire toni intermedi osservando da una certa distanza. Richiede la corrispondenza avanzata e agisce sulla mappa delle altezze esportata, non sull’immagine 2D sorgente.
+Il dithering dell’altezza può distribuire l’errore di arrotondamento su piccoli blocchi ad altezze stampabili vicine quando i dati in ingresso contengono altezze intermedie tra i confini disponibili degli strati. Queste differenze di altezza possono suggerire toni intermedi osservando da una certa distanza. Richiede la corrispondenza avanzata e agisce sulla mappa delle altezze esportata, non sull’immagine 2D sorgente. Per usarlo, scegli **Dithering** in **Dettaglio**.
 
 ![Meccanismo del dithering dell’altezza in presenza di altezze frazionarie: allineamento diretto confrontato con la distribuzione dell’errore di arrotondamento tra altezze stampabili vicine.](16_height_dithering.svg)
 
@@ -203,7 +216,7 @@ _Pesi e scelte schematici, non colori misurati o conteggi esatti degli strati. L
 
 Il dettaglio delle transizioni influenza le transizioni superiori dei materiali, non il requisito della base opaca. Non aumenta la risoluzione dell’immagine e non restringe la larghezza della linea. I colori di transizione aggiunti potrebbero non aiutare l’immagine attuale.
 
-A parità di seme, i livelli euristici superiori conservano il risultato migliore del livello inferiore. Resta comunque un’ottimizzazione di previsioni. Ordine base esatto controlla 109.600 ordini non vuoti con otto filamenti e 986.409 con nove. Le ripetizioni usano un affinamento separato, non una verifica esaustiva di ogni pila con ripetizioni.
+A parità di seme, i livelli euristici superiori conservano il risultato migliore del livello inferiore, tranne con **Mantieni sfumature**. Resta comunque un’ottimizzazione di previsioni. Ordine base esatto controlla 109.600 ordini non vuoti con otto filamenti e 986.409 con nove. Le ripetizioni usano un affinamento separato, non una verifica esaustiva di ogni pila con ripetizioni.
 
 ## Vista dei risultati
 
@@ -273,7 +286,7 @@ Attiva **Pile per regione** per dare a ogni colore dell’immagine la propria pi
 - Più filamenti condividono uno stesso strato stampato, quindi serve una stampante multimateriale (AMS, CFS o cambio utensile). Esporta in 3MF e assegna ogni oggetto filamento nello slicer.
 - **Filamenti max per strato** (2–16, predefinito 4) limita quanti filamenti può contenere uno strato. Nella pittura piatta tutti i colori terminano sullo stesso strato di faccia, quindi il limite non scende mai sotto quanto già richiesto dalla normale pittura piatta.
 - Le stampe in rilievo richiedono più cambi utensile rispetto alla sequenza condivisa. Le lastre della pittura piatta risultano di solito più sottili, con circa lo stesso numero di cambi utensile.
-- Il dithering dell’altezza non si applica, e le pile per regione non si possono combinare con la modalità multi-testa. Con la preservazione della separazione dei colori attiva, i colori che tiene separati restano separati anche sulle proprie pile, entro il suo limite. Vengono pianificati fino a 128 colori dell’immagine, meno per immagini molto grandi; oltre questo limite il modello usa la sequenza condivisa, quindi riduci prima le palette grandi in 2D.
+- Il dithering dell’altezza non si applica, e le pile per regione non si possono combinare con la modalità multi-testa. Con la preservazione della separazione dei colori attiva, i colori che tiene separati restano separati anche sulle proprie pile, entro il suo limite. Vengono pianificati fino a 128 colori dell’immagine, meno per immagini molto grandi; oltre questo limite il modello usa la sequenza condivisa, quindi riduci prima le palette grandi in 2D. **Mantieni sfumature** agisce solo sulla sequenza condivisa; la pila propria di una regione punta al suo colore più vicino.
 
 ## Strato di base
 

@@ -377,6 +377,8 @@ export interface BuildSettings {
     /** Layer height the hiding-distance calibration prints were made at. */
     calibrationLayerHeight: number;
     enhancedColorMatch: boolean;
+    /** Trade some color match to keep touching image colors apart (#449). */
+    keepShading: boolean;
     preserveSeparation: boolean;
     separationMaxDeltaE: number;
     failOnSeparationError: boolean;
@@ -436,6 +438,8 @@ export interface ThreeDControlsStateShape {
     autoPaintMaxHeight?: number;
     // Enhanced color matching options
     enhancedColorMatch?: boolean;
+    /** Trade some color match to keep touching image colors apart (#449). */
+    keepShading?: boolean;
     /** Assign each image color to a distinct printable color (no collapse). */
     preserveSeparation?: boolean;
     /** Raw ΔE limit for each unique printable-color assignment (1–100). */

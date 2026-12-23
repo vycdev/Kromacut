@@ -73,10 +73,10 @@ As definições preservadas entre sessões incluem:
 - Filamentos.
 - Modo de pintura.
 - Altura máxima e altura de camada da cunha.
-- Correspondência de cor melhorada.
-- Separação de cores, limite ΔE único e exigência de correspondência para todas.
+- Correspondência de cores melhorada e a sua opção de **Detalhe**.
+- O limite ΔE único da separação de cores e a exigência de correspondência para todas.
 - Limite total de repetições, partilhado entre aparições extra no empilhamento.
-- Detalhe de transição e pontilhamento de altura.
+- Detalhe de transição.
 - Largura de linha, editada em **Definições de impressão 3D**, para avisos, limpeza de pontos e pontilhamento, mais a preferência **Omitir pontos isolados de cor**. A limpeza não remove todos os avisos nem controla o pontilhamento de altura.
 - Pintura plana e preferência de face para cima sem transparente.
 - Modo multicabeças, número de cabeças, profundidade da pesquisa e agrupamento de cores.

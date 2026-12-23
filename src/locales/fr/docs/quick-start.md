@@ -67,7 +67,7 @@ Pour un premier essai en peinture automatique :
 2. Définissez aussi précisément que possible la couleur de chaque filament.
 3. Renseignez sa **HD**. Cliquez sur la pastille d’état du filament : **Estimer la HD à partir de la couleur** convient pour expérimenter, et **Convertir depuis TD…** convertit une valeur TD conventionnelle (≈10 fois la HD). Des distances de masquage étalonnées donnent généralement les meilleurs résultats.
 4. Laissez d’abord **Hauteur maximale** sur **Auto**.
-5. Activez **Correspondance des couleurs améliorée** si le premier résultat restitue mal des couleurs importantes ou si vous souhaitez que l’optimiseur cherche un meilleur ordre de filaments.
+5. Laissez **Correspondance des couleurs améliorée** activée avec **Détails** sur **Garder les ombrages**. Essayez **Couleurs les plus proches** si les couleurs exactes comptent plus que les ombrages, ou **Séparation des couleurs** pour les logos et les lettres.
 
 Une fois l’empilement calculé, vérifiez les zones de transition et les détails de confiance avant d’exporter. Une faible confiance signifie généralement qu’il manque une couleur utile parmi les filaments, que les distances de masquage doivent être étalonnées ou que la hauteur maximale est trop restrictive.
 

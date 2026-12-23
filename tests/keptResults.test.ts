@@ -129,12 +129,11 @@ test('a saved project keeps the filament colors as written, so it gives the same
 });
 
 const planCases: [string, Partial<BuildSettings>][] = [
-    ['the defaults and no seed', {}],
-    ['enhanced matching and a seed', { enhancedColorMatch: true, optimizerSeed: 4711 }],
+    ['the defaults, with Keep shading and no seed', {}],
+    ['closest colors and a seed', { keepShading: false, optimizerSeed: 4711 }],
     [
         'a height limit, repeats, a base layer and a filler',
         {
-            enhancedColorMatch: true,
             autoPaintMaxHeight: 1.6,
             layerHeight: 0.08,
             slicerFirstLayerHeight: 0.16,
@@ -146,7 +145,7 @@ const planCases: [string, Partial<BuildSettings>][] = [
             fillerFilamentId: 'black',
         },
     ],
-    ['height dithering', { enhancedColorMatch: true, heightDithering: true, ditherLineWidth: 0.6 }],
+    ['height dithering', { keepShading: false, heightDithering: true, ditherLineWidth: 0.6 }],
     ['Flat Paint', { flatPaint: true, flatPaintFaceUp: true }],
     ['per-region stacks', { regionStacks: true, regionStacksMaxFilaments: 3 }],
     ['Multi-head', { multiHeadMode: true, multiHeadCount: 3, multiHeadColorMode: 'color' }],

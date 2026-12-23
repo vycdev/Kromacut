@@ -1038,7 +1038,7 @@ function App(): React.ReactElement | null {
         },
         commit: (settings, src, canvas, file, history, kept) => {
             const steps = projectHistory.adoptHistory(history, src);
-            const openedSettings = createBuildSettings(settings.working3D, settings.print);
+            const openedSettings = createBuildSettings(settings.working3D ?? {}, settings.print);
             try {
                 restoreProjectPalettes(settings.quantize.paletteIds, settings.quantize.palettes);
                 setAlgorithm(settings.quantize.algorithm);

@@ -11,7 +11,7 @@ Commencez ici lorsqu’un résultat paraît incorrect ou qu’une commande est d
 
 ## La peinture automatique est lente sur une petite photo
 
-Une petite photo non quantifiée peut contenir des milliers de couleurs distinctes, évaluées pour de nombreuses piles. Réduisez les couleurs dans **2D → Réduire les couleurs → Appliquer** (commencez par 16–32), désactivez les répétitions ou choisissez **Rapide / Compact**. À partir de 1 024 couleurs cibles, la correspondance améliorée affiche des conseils et attend **Lancer la peinture automatique**. Pendant la recherche, **Annuler la peinture automatique** permet de l’arrêter ; relancez-la ou modifiez les réglages. Le pourcentage ne donne pas de durée restante. Voir [Peinture automatique](auto-paint).
+Une petite photo non quantifiée peut contenir des milliers de couleurs distinctes, évaluées pour de nombreuses piles. Réduisez les couleurs dans **2D → Réduire les couleurs → Appliquer** (commencez par 16–32), désactivez les répétitions ou choisissez **Rapide / Compact**. À partir de 1 024 couleurs cibles, la correspondance améliorée affiche des conseils et attend **Lancer la peinture automatique**. Pendant la recherche, **Annuler la peinture automatique** permet de l’arrêter ; relancez-la ou modifiez les réglages. Le pourcentage ne donne pas de durée restante. **Garder les ombrages** regroupe les couleurs proches et démarre sans attendre. Voir [Peinture automatique](auto-paint).
 
 ## Une Image Ne S’Ouvre Pas
 
@@ -67,7 +67,7 @@ Vérifiez séparément la ligne **Modèle d’apparence**. Un score global élev
 
 ## Une option en a désactivé une autre
 
-**Préserver la séparation des couleurs** et **Tramage de hauteur** restent exclusifs, car ils affectent différemment les couleurs sources aux hauteurs imprimables. **Peinture à plat** et **Mode multi-têtes** se désactivent l’un l’autre, tout comme **Mode multi-têtes** et **Empilements par région**. Désactiver **Correspondance des couleurs améliorée** désactive aussi **Préserver la séparation des couleurs** et **Tramage de hauteur**. **Maillage lissé** et **Peinture à plat** peuvent être utilisés ensemble ; reconstruisez après toute modification. Consultez [Peinture à plat](flat-paint) et [Peinture automatique](auto-paint).
+**Peinture à plat** et **Mode multi-têtes** se désactivent l’un l’autre, tout comme **Mode multi-têtes** et **Empilements par région**. Désactiver **Correspondance des couleurs améliorée** masque aussi **Détails** ; la réactiver avant de recharger la page rétablit votre choix. **Maillage lissé** et **Peinture à plat** peuvent être utilisés ensemble ; reconstruisez après toute modification. Consultez [Peinture à plat](flat-paint) et [Peinture automatique](auto-paint).
 
 ## La séparation des couleurs ne trouve aucun résultat
 

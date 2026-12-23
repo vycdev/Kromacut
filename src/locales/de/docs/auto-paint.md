@@ -15,7 +15,7 @@ Solange noch keine Filamente vorhanden sind, wähle **Community-Profile durchsuc
 
 ## Große Paletten und Abbrechen
 
-Die Suchzeit hängt von der Anzahl verschiedener Zielfarben ab, nicht nur von den Bildmaßen. Ab 1.024 Zielfarben zeigt der erweiterte Farbabgleich Hinweise und wartet auf **Autofärbung starten**. Bei Fotos zuerst **2D → Farben reduzieren → Anwenden** mit 16–32 Farben versuchen. **Gesamtlimit für Wiederholungen** ausschalten oder **Schnell** und **Kompakt** wählen reduziert ebenfalls den Suchaufwand; diese Optionen können das Ergebnis ändern. Die Abkürzung setzt alle drei Optionen und wartet weiterhin auf den Start. Farben werden nicht automatisch reduziert. Der Schwellenwert ist ein Hinweis aus Messungen mit ausgewogener Suche und Wiederholungen, keine Zeitgrenze; kleinere Paletten können bei tieferer Suche oder mehr Filamenten ebenfalls langsam sein.
+Die Suchzeit hängt von der Anzahl verschiedener Zielfarben ab, nicht nur von den Bildmaßen. Ab 1.024 Zielfarben zeigt der erweiterte Farbabgleich Hinweise und wartet auf **Autofärbung starten**. Bei Fotos zuerst **2D → Farben reduzieren → Anwenden** mit 16–32 Farben versuchen. **Gesamtlimit für Wiederholungen** ausschalten oder **Schnell** und **Kompakt** wählen reduziert ebenfalls den Suchaufwand; diese Optionen können das Ergebnis ändern. Die Abkürzung setzt alle drei Optionen und wartet weiterhin auf den Start. Farben werden nicht automatisch reduziert. Der Schwellenwert ist ein Hinweis aus Messungen mit ausgewogener Suche und Wiederholungen, keine Zeitgrenze; kleinere Paletten können bei tieferer Suche oder mehr Filamenten ebenfalls langsam sein. Mit **Schattierung erhalten** unter **Details**, dem Standard für neue Einstellungen, werden ähnliche Farben für die Suche gruppiert, sodass sie von selbst startet.
 
 Während der Filamentsuche beendet **Autofärbung abbrechen** den Hintergrundprozess. Die Suche bleibt bis **Autofärbung starten** oder einer Einstellungsänderung gestoppt. Einstellungsänderungen und der Wechsel zu 2D brechen laufende Arbeit ebenfalls ab. Die Fortschrittsanzeige ist keine Zeitschätzung. Beim Abbrechen entsteht kein neues Modell; eine frühere Vorschau kann sichtbar bleiben. Nach dem Berechnen **3D-Modell erstellen** wählen.
 
@@ -95,7 +95,7 @@ Unter [Community-Profile und -Paletten](community-profiles) erfährst du, was di
 
 ## Normale Farbabstimmung
 
-Ist **Verbesserte Farbabstimmung ausgeschaltet**, sortiert Kromacut die Filamente nach Helligkeit von dunkel nach hell und berechnet ihre Übergänge. Die Reihenfolge des Hinzufügens wird nicht übernommen. Auch die Zuordnung von Bild zu Höhe verwendet die Helligkeit: Sie normiert diese zwischen dem dunkelsten und hellsten nichttransparenten Bildpixel, legt diesen Bereich zwischen Grundlagenoberfläche und Stapeloberseite und rastet dann auf druckbare Schichten ein. Mit einer **Basisschicht** landen die dunkelsten Pixel auf der dunkelsten vorhergesagten Oberfläche statt auf der nackten Basis, die heller sein kann. Zwei unterschiedliche Farbtöne gleicher Helligkeit können daher unabhängig von ihrem Farbton dieselbe Höhe erhalten. Wiederholungen, Farbtrennung, Höhen-Dithering und Optimierungseinstellungen sind inaktiv.
+Ist **Verbesserte Farbabstimmung ausgeschaltet**, sortiert Kromacut die Filamente nach Helligkeit von dunkel nach hell und berechnet ihre Übergänge. Die Reihenfolge des Hinzufügens wird nicht übernommen. Auch die Zuordnung von Bild zu Höhe verwendet die Helligkeit: Sie normiert diese zwischen dem dunkelsten und hellsten nichttransparenten Bildpixel, legt diesen Bereich zwischen Grundlagenoberfläche und Stapeloberseite und rastet dann auf druckbare Schichten ein. Mit einer **Basisschicht** landen die dunkelsten Pixel auf der dunkelsten vorhergesagten Oberfläche statt auf der nackten Basis, die heller sein kann. Zwei unterschiedliche Farbtöne gleicher Helligkeit können daher unabhängig von ihrem Farbton dieselbe Höhe erhalten. Wiederholungen und Optimierungseinstellungen sind inaktiv.
 
 Nutze diese einfachere Ausgangsmethode für helligkeitsgeführte Reliefs. Die verbesserte Abstimmung berücksichtigt die Bildfarbe sowohl bei der Materialreihenfolge als auch bei der Zuordnung druckbarer Farben und ist deshalb geeignet, wenn Farbtonunterschiede wichtig sind.
 
@@ -142,11 +142,11 @@ Lass die Autofärbung nach dem Umschalten fertig rechnen und klicke erneut auf *
 
 ## Verbesserte Farbabstimmung
 
-Die verbesserte Abstimmung sucht Materialfolgen für die aktuelle 2D-Palette. Filamente ohne nützlichen Beitrag zur Abdeckung können entfallen. Acht verfügbare Spulen müssen nicht acht Abschnitte erzeugen.
+Die verbesserte Abstimmung sucht Materialfolgen für die aktuelle 2D-Palette. Filamente ohne nützlichen Beitrag zur Abdeckung können entfallen. Acht verfügbare Spulen müssen nicht acht Abschnitte erzeugen. In neuen Einstellungen ist sie eingeschaltet. Früher gespeicherte Einstellungen und Projekte behalten ihre Auswahl.
 
 Die Optimierung reduziert die vorbereitete Palette nicht heimlich erneut. Mehr Quellfarben benötigen mehr Arbeit. Bereite das Bild unter [Farben reduzieren](reducing-colors) vor und beurteile sein erreichbares Aussehen anschließend in 3D.
 
-Das Ausschalten der verbesserten Abstimmung deaktiviert auch Farbtrennung und Höhen-Dithering. Neue Berechnungen brechen ältere ab; Fortschrittsangaben sind Näherungen. Eine fehlgeschlagene Berechnung kann nicht auf einen unzusammenhängenden manuellen Stapel zurückfallen. Ein älteres erstelltes Modell kann sichtbar bleiben, bis ein gültiges neues Ergebnis erstellt wird.
+Das Ausschalten der verbesserten Abstimmung schaltet auch **Details** aus. Neue Berechnungen brechen ältere ab; Fortschrittsangaben sind Näherungen. Eine fehlgeschlagene Berechnung kann nicht auf einen unzusammenhängenden manuellen Stapel zurückfallen. Ein älteres erstelltes Modell kann sichtbar bleiben, bis ein gültiges neues Ergebnis erstellt wird.
 
 ### Gesamtlimit für Wiederholungen
 
@@ -158,9 +158,22 @@ _Schematische Folgen und Zuordnungen, keine Materialvorhersagen._
 
 Mehr Wiederholungen erlauben eine breitere Suche und möglicherweise mehr Materialwechsel beim Drucken. Das Budget ist eine Obergrenze. Unnötige Abschnitte können entfallen.
 
+### Details
+
+**Details** legt fest, was geschieht, wenn mehrere Bildfarben gleich gedruckt würden.
+
+| Auswahl | Wirkung |
+| --- | --- |
+| **Schattierung erhalten** | Der Standard für neue Einstellungen. Hält benachbarte Bildfarben auseinander, damit Gesichter und Himmel ihre Form behalten. Manche Farben passen etwas weniger genau. |
+| **Ähnlichste Farben** | Gibt jeder Bildfarbe ihre ähnlichste druckbare Farbe. Ähnliche Töne können als eine einheitliche Fläche gedruckt werden. |
+| **Dithering** | Wie **Ähnlichste Farben**, dazu kleine Blöcke in benachbarten Höhen. Siehe [Höhen-Dithering](#height-dithering). |
+| **Farbtrennung** | Gibt jeder Bildfarbe eine eigene druckbare Farbe innerhalb einer Fehlergrenze. Geeignet für Logos und Schrift. |
+
+Deine Filamente und die Anzahl der Schichten begrenzen weiterhin, wie viele Töne druckbar sind. Bei zwei Filamenten druckt **Schattierung erhalten** in der Regel das dunklere zuerst. Wenn eine exakte Farbe wichtiger ist als die Schattierung, vergleiche mit **Ähnlichste Farben**.
+
 ### Farbtrennung erhalten
 
-Normale Abstimmung kann unterschiedliche Bildfarben derselben Ausgabe zuordnen. Aktiviere **Farbtrennung erhalten**, wenn diese Unterschiede wichtig sind, etwa bei Schrift vor ihrem Hintergrund oder benachbarten Gesichtstonwerten.
+Normale Abstimmung kann unterschiedliche Bildfarben derselben Ausgabe zuordnen. Wähle unter **Details** die Option **Farbtrennung**, wenn diese Unterschiede wichtig sind, etwa bei Schrift vor ihrem Hintergrund oder benachbarten Gesichtstonwerten.
 
 **Grenze für eindeutige Zuordnung (ΔE)** ist der feste maximale Farbunterschied, innerhalb dessen eine Bildfarbe eine eigene druckbare Ausgabe erhalten darf. Bereich: 1 bis 100; Standard: 6. Kleinere Werte verlangen genauere Entsprechungen und sind schwerer einzuhalten. Höhere Werte erlauben mehr Fehler, erzeugen aber keine besseren physischen Filamente.
 
@@ -172,11 +185,11 @@ Die Optimierung maximiert zuerst erhaltene Farben und die Abdeckung des Quellbil
 
 Bei einem Fehlschlag im strikten Modus erwäge weniger 2D-Farben, mehr Höhe oder Wiederholungen, ein weiteres geeignetes Filament, eine größere ΔE-Grenze oder teilweises Zusammenführen. Wähle den tatsächlich gewünschten Kompromiss, statt eine Grenze nur zum Ausblenden der Fehlermeldung zu erhöhen.
 
-Farbtrennung und **Höhen-Dithering** schließen sich gegenseitig aus. Das Aktivieren des einen schaltet das andere aus.
+**Details** hat immer nur eine Auswahl, daher lässt sich die Farbtrennung nicht mit **Schattierung erhalten** oder **Dithering** kombinieren.
 
 ## Höhen-Dithering
 
-Höhen-Dithering kann Rundungsfehler auf kleine Blöcke mit benachbarten druckbaren Höhen verteilen, wenn seine Eingabe Höhen zwischen den verfügbaren Schichtgrenzen enthält. Diese Höhenunterschiede können aus Betrachtungsabstand Zwischentöne andeuten. Die Funktion benötigt die verbesserte Abstimmung und wirkt auf die exportierte Höhenkarte, nicht auf das 2D-Quellbild.
+Höhen-Dithering kann Rundungsfehler auf kleine Blöcke mit benachbarten druckbaren Höhen verteilen, wenn seine Eingabe Höhen zwischen den verfügbaren Schichtgrenzen enthält. Diese Höhenunterschiede können aus Betrachtungsabstand Zwischentöne andeuten. Die Funktion benötigt die verbesserte Abstimmung und wirkt auf die exportierte Höhenkarte, nicht auf das 2D-Quellbild. Wähle dafür unter **Details** die Option **Dithering**.
 
 ![Der Mechanismus des Höhen-Ditherings bei Zwischenhöhen: direktes Einrasten im Vergleich zur Verteilung des Rundungsfehlers auf benachbarte druckbare Höhen.](16_height_dithering.svg)
 
@@ -203,7 +216,7 @@ _Schematische Gewichte und Optionen, keine gemessenen Farben oder exakten Schich
 
 Übergangsdetail beeinflusst obere Materialübergänge, nicht die erforderliche deckende Grundlage. Es erhöht weder die Bildauflösung noch verringert es die Linienbreite. Zusätzliche Übergangsfarben müssen dem aktuellen Bild nicht helfen.
 
-Bei gleichem Startwert behalten höhere heuristische Stufen das beste Ergebnis der niedrigeren Stufe bei. Es bleibt dennoch eine Optimierung von Vorhersagen. Exakte Grundreihenfolge prüft bei acht Filamenten 109.600 nichtleere Reihenfolgen, bei neun 986.409. Wiederholungen verwenden eine separate Verfeinerung, keinen vollständigen Beweis über jeden wiederholten Stapel.
+Bei gleichem Startwert behalten höhere heuristische Stufen das beste Ergebnis der niedrigeren Stufe bei, außer mit **Schattierung erhalten**. Es bleibt dennoch eine Optimierung von Vorhersagen. Exakte Grundreihenfolge prüft bei acht Filamenten 109.600 nichtleere Reihenfolgen, bei neun 986.409. Wiederholungen verwenden eine separate Verfeinerung, keinen vollständigen Beweis über jeden wiederholten Stapel.
 
 ## Ergebnisansicht
 
@@ -273,7 +286,7 @@ Aktiviere **Stapel pro Region**, damit jede Bildfarbe ihren eigenen Filamentstap
 - Mehrere Filamente teilen sich eine gedruckte Schicht, daher ist ein Mehrmaterialdrucker (AMS, CFS oder Werkzeugwechsler) erforderlich. Exportiere als 3MF und weise jedes Filamentobjekt im Slicer zu.
 - **Max. Filamente pro Schicht** (2–16, Standard 4) begrenzt, wie viele Filamente eine Schicht enthalten darf. Beim Flachdruck enden alle Farben auf derselben Bildschicht, daher sinkt das Limit nie unter das, was der normale Flachdruck bereits braucht.
 - Reliefdrucke brauchen mehr Werkzeugwechsel als die gemeinsame Abfolge. Flachdruckplatten werden meist dünner, bei etwa gleich vielen Werkzeugwechseln.
-- Höhen-Dithering gilt hier nicht, und Stapel pro Region lassen sich nicht mit dem Mehrkopfmodus kombinieren. Ist „Farbtrennung erhalten“ aktiv, bleiben die getrennten Farben auch auf ihren eigenen Stapeln innerhalb des Limits getrennt. Geplant werden bis zu 128 Bildfarben, bei sehr großen Bildern weniger; bei mehr Farben nutzt das Modell die gemeinsame Abfolge. Reduziere große Paletten daher vorher in 2D.
+- Höhen-Dithering gilt hier nicht, und Stapel pro Region lassen sich nicht mit dem Mehrkopfmodus kombinieren. Ist **Farbtrennung** gewählt, bleiben die getrennten Farben auch auf ihren eigenen Stapeln innerhalb des Limits getrennt. Geplant werden bis zu 128 Bildfarben, bei sehr großen Bildern weniger; bei mehr Farben nutzt das Modell die gemeinsame Abfolge. Reduziere große Paletten daher vorher in 2D. **Schattierung erhalten** wirkt nur auf die gemeinsame Abfolge; der eigene Stapel einer Region zielt auf ihre ähnlichste Farbe.
 
 ## Basisschicht
 

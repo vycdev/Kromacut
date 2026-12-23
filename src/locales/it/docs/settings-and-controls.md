@@ -73,10 +73,10 @@ Tra le impostazioni conservate:
 - Filamenti.
 - Modalità di pittura.
 - Altezza massima e altezza strato del cuneo.
-- Corrispondenza colori avanzata.
-- Separazione colori, limite ΔE unico e requisito di unicità per tutti.
+- Corrispondenza colori avanzata e la sua scelta di **Dettaglio**.
+- Il limite ΔE unico della separazione dei colori e il requisito di unicità per tutti.
 - Limite totale di ripetizioni condiviso per apparizioni extra.
-- Dettaglio transizioni e dithering dell’altezza.
+- Dettaglio transizioni.
 - Larghezza linea dalle **Impostazioni stampa 3D**, per avvisi, pulizia e dithering, più **Escludi puntini di colore isolati**. La pulizia non rimuove tutti gli avvisi né controlla dithering.
 - Pittura piatta e preferenza a faccia in su senza trasparente.
 - Modalità multi-testa, numero di teste, profondità di ricerca e raggruppamento dei colori.

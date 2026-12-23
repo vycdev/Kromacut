@@ -17,6 +17,7 @@ import {
     type AutoPaintDiagnosticTimingV1,
 } from '../lib/autoPaintDiagnostics';
 import type { OptimizerDiagnosticEvent } from '../lib/optimizer';
+import type { ShadingBorders } from '../lib/shadingBorders';
 import { workerErrorFields } from '../lib/messageError.ts';
 import type { MessageCode } from '../types';
 
@@ -34,6 +35,8 @@ export interface AutoPaintWorkerRequest {
     optimizerOptions?: Partial<WorkerOptimizerOptions>;
     /** Fixed base layer filament under the stack (#95); null or missing is none. */
     baseFilamentId?: string | null;
+    /** Where the image's colors touch; given only to keep shading. */
+    shadingBorders?: ShadingBorders;
     /** JSON transport avoids recursively cloning a large evidence graph on the UI thread. */
     appearanceJson?: string;
     /** Legacy/direct-worker input retained for compatibility with focused tests. */
@@ -163,7 +166,12 @@ self.onmessage = (e: MessageEvent<AutoPaintWorkerRequest>) => {
                 traceAssemblyMs: 0,
                 totalWorkerMs: 0,
             };
-            diagnosticResult = buildAutoPaintDiagnosticRunResult(result, optimizerEvents, timing);
+            diagnosticResult = buildAutoPaintDiagnosticRunResult(
+                result,
+                optimizerEvents,
+                timing,
+                req.shadingBorders !== undefined
+            );
             timing.traceAssemblyMs = performance.now() - traceStartedAt;
             timing.totalWorkerMs = performance.now() - workerStartedAt;
         }

@@ -15,7 +15,7 @@ Tant que vous n’avez aucun filament, choisissez **Parcourir les profils de la 
 
 ## Grandes palettes et annulation
 
-Le temps de recherche dépend du nombre de couleurs cibles distinctes, pas seulement des dimensions. À partir de 1 024 couleurs cibles, la correspondance améliorée attend **Lancer la peinture automatique** et affiche des conseils avant la recherche. Pour une photo, essayez d’abord **2D → Réduire les couleurs → Appliquer** avec 16–32 couleurs. Désactiver la **Limite totale de répétitions** ou choisir **Rapide** et **Compact** réduit aussi le travail ; ces choix peuvent modifier le résultat. Le raccourci règle ces trois options, puis attend votre lancement. Aucune couleur n’est réduite automatiquement. Ce seuil est un avertissement fondé sur des recherches Équilibré avec répétitions, pas une limite de durée ; de plus petites palettes peuvent aussi être lentes avec une recherche plus poussée ou davantage de filaments.
+Le temps de recherche dépend du nombre de couleurs cibles distinctes, pas seulement des dimensions. À partir de 1 024 couleurs cibles, la correspondance améliorée attend **Lancer la peinture automatique** et affiche des conseils avant la recherche. Pour une photo, essayez d’abord **2D → Réduire les couleurs → Appliquer** avec 16–32 couleurs. Désactiver la **Limite totale de répétitions** ou choisir **Rapide** et **Compact** réduit aussi le travail ; ces choix peuvent modifier le résultat. Le raccourci règle ces trois options, puis attend votre lancement. Aucune couleur n’est réduite automatiquement. Ce seuil est un avertissement fondé sur des recherches Équilibré avec répétitions, pas une limite de durée ; de plus petites palettes peuvent aussi être lentes avec une recherche plus poussée ou davantage de filaments. Avec **Garder les ombrages** dans **Détails**, le choix par défaut des nouvelles configurations, les couleurs proches sont regroupées pour la recherche, qui démarre donc d’elle-même.
 
 Pendant la recherche de filaments, **Annuler la peinture automatique** arrête le traitement en arrière-plan. Il reste arrêté jusqu’à **Lancer la peinture automatique** ou une modification des réglages. Modifier les réglages ou revenir en 2D annule aussi le travail actif. La progression est approximative et ne donne pas de durée restante. L’annulation ne crée aucun nouveau modèle ; l’aperçu précédent peut rester visible. Après le calcul, choisissez **Construire le modèle 3D**.
 
@@ -95,7 +95,7 @@ Consultez [Profils et palettes de la communauté](community-profiles) pour compr
 
 ## Correspondance standard
 
-Avec la **Correspondance des couleurs améliorée désactivée**, Kromacut trie les filaments du sombre au clair selon la luminance et calcule leurs transitions. Il ne suit pas l’ordre d’ajout des lignes. L’association de l’image aux hauteurs utilise aussi la luminance : elle normalise la luminosité entre les pixels non transparents les plus sombres et les plus clairs, place cette plage entre la surface de fondation et le sommet de l’empilement, puis l’aligne sur des couches imprimables. Avec une **Couche de base**, les pixels les plus sombres vont à la surface prédite la plus sombre plutôt qu’à la base nue, qui peut être plus claire. Deux teintes différentes de même luminosité peuvent donc recevoir la même hauteur, quelle que soit leur teinte. Répétitions, séparation, tramage de hauteur et commandes d’optimisation sont inactifs.
+Avec la **Correspondance des couleurs améliorée désactivée**, Kromacut trie les filaments du sombre au clair selon la luminance et calcule leurs transitions. Il ne suit pas l’ordre d’ajout des lignes. L’association de l’image aux hauteurs utilise aussi la luminance : elle normalise la luminosité entre les pixels non transparents les plus sombres et les plus clairs, place cette plage entre la surface de fondation et le sommet de l’empilement, puis l’aligne sur des couches imprimables. Avec une **Couche de base**, les pixels les plus sombres vont à la surface prédite la plus sombre plutôt qu’à la base nue, qui peut être plus claire. Deux teintes différentes de même luminosité peuvent donc recevoir la même hauteur, quelle que soit leur teinte. Répétitions et commandes d’optimisation sont inactifs.
 
 Utilisez cette base plus simple pour un relief piloté par la luminosité. La correspondance améliorée tient compte de la couleur de l’image pour choisir la séquence de matériaux et les affectations de couleurs imprimables ; c’est donc le mode adapté lorsque les distinctions de teinte comptent.
 
@@ -142,11 +142,11 @@ Après avoir changé l’option, laissez le calcul se terminer et cliquez de nou
 
 ## Correspondance des couleurs améliorée
 
-La correspondance améliorée recherche des séquences de matériaux pour la palette 2D actuelle. Elle peut omettre les filaments qui n’ajoutent aucune couverture utile. Huit bobines disponibles ne produisent pas nécessairement huit séquences.
+La correspondance améliorée recherche des séquences de matériaux pour la palette 2D actuelle. Elle peut omettre les filaments qui n’ajoutent aucune couverture utile. Huit bobines disponibles ne produisent pas nécessairement huit séquences. Elle est activée dans les nouvelles configurations. Les réglages et projets déjà enregistrés gardent leur choix.
 
 L’optimiseur ne réduit pas à nouveau en secret la palette préparée. Davantage de couleurs sources demandent davantage de travail. Préparez l’image avec [Réduction des couleurs](reducing-colors), puis jugez l’apparence accessible en 3D.
 
-Désactiver la correspondance améliorée désactive aussi la séparation et le tramage de hauteur. Les nouveaux calculs annulent les anciens ; la progression est approximative. Un calcul échoué ne peut pas se rabattre sur un empilement manuel sans rapport. Un ancien modèle généré peut rester visible jusqu’à la génération d’un nouveau résultat valide.
+Désactiver la correspondance améliorée désactive aussi **Détails**. Les nouveaux calculs annulent les anciens ; la progression est approximative. Un calcul échoué ne peut pas se rabattre sur un empilement manuel sans rapport. Un ancien modèle généré peut rester visible jusqu’à la génération d’un nouveau résultat valide.
 
 ### Limite totale de répétitions
 
@@ -158,9 +158,22 @@ _Séquences et affectations de principe, pas des prédictions de matériaux._
 
 Davantage de répétitions autorisent une recherche plus large et potentiellement davantage de changements pendant l’impression. Le budget est un plafond. Les séquences inutiles peuvent être omises.
 
+### Détails
+
+**Détails** décide de ce qui se passe quand plusieurs couleurs de l’image s’imprimeraient à l’identique.
+
+| Choix | Effet |
+| --- | --- |
+| **Garder les ombrages** | Le choix par défaut des nouvelles configurations. Distingue les couleurs de l’image qui se touchent, pour que visages et ciels gardent leur relief. Certaines couleurs correspondent un peu moins bien. |
+| **Couleurs les plus proches** | Donne à chaque couleur de l’image sa couleur imprimable la plus proche. Des nuances voisines peuvent s’imprimer en un seul aplat. |
+| **Tramage** | Comme **Couleurs les plus proches**, avec de petits blocs à des hauteurs voisines. Voir [Tramage de hauteur](#height-dithering). |
+| **Séparation des couleurs** | Donne à chaque couleur de l’image sa propre couleur imprimable, dans une limite d’erreur. Convient aux logos et aux lettres. |
+
+Vos filaments et le nombre de couches limitent toujours le nombre de nuances imprimables. Avec deux filaments, **Garder les ombrages** imprime en général le plus foncé en premier. Quand une couleur exacte compte plus que les ombrages, comparez avec **Couleurs les plus proches**.
+
 ### Préserver la séparation des couleurs
 
-La correspondance ordinaire peut associer différentes couleurs d’image au même résultat. Activez **Préserver la séparation des couleurs** lorsque ces distinctions comptent, par exemple pour des lettres sur leur fond ou des tons de visage adjacents.
+La correspondance ordinaire peut associer différentes couleurs d’image au même résultat. Choisissez **Séparation des couleurs** dans **Détails** lorsque ces distinctions comptent, par exemple pour des lettres sur leur fond ou des tons de visage adjacents.
 
 La **Limite de correspondance unique (ΔE)** est une différence maximale stricte pour qu’une couleur d’image possède un résultat imprimable distinct. Plage : 1 à 100 ; défaut : 6. Les valeurs faibles exigent des correspondances plus proches, plus difficiles à satisfaire. Les valeurs élevées autorisent davantage d’erreur, pas de meilleurs filaments physiques.
 
@@ -172,11 +185,11 @@ L’optimiseur maximise d’abord les couleurs préservées et la couverture de 
 
 En cas d’échec strict, envisagez moins de couleurs 2D, davantage de hauteur ou de répétitions, un autre filament adapté, une limite ΔE plus grande ou la fusion partielle. Choisissez le compromis réellement voulu plutôt que d’augmenter une limite uniquement pour faire disparaître l’erreur.
 
-La séparation et le **Tramage de hauteur** sont mutuellement exclusifs. Activer l’un désactive l’autre.
+**Détails** n’admet qu’un choix à la fois : la séparation des couleurs ne se combine donc ni avec **Garder les ombrages** ni avec **Tramage**.
 
 ## Tramage de hauteur
 
-Le tramage de hauteur peut répartir l’erreur d’arrondi sur de petits blocs à des hauteurs imprimables voisines lorsque son entrée contient des hauteurs entre les frontières de couche disponibles. Ces différences peuvent suggérer des tons intermédiaires à distance. Il nécessite la correspondance améliorée et agit sur la carte de hauteurs exportée, pas sur l’image source 2D.
+Le tramage de hauteur peut répartir l’erreur d’arrondi sur de petits blocs à des hauteurs imprimables voisines lorsque son entrée contient des hauteurs entre les frontières de couche disponibles. Ces différences peuvent suggérer des tons intermédiaires à distance. Il nécessite la correspondance améliorée et agit sur la carte de hauteurs exportée, pas sur l’image source 2D. Choisissez **Tramage** dans **Détails** pour l’utiliser.
 
 ![Mécanisme de tramage lorsque des hauteurs fractionnaires existent : alignement direct comparé à la répartition de l’erreur d’arrondi entre hauteurs imprimables voisines.](16_height_dithering.svg)
 
@@ -203,7 +216,7 @@ _Poids et choix schématiques, pas des couleurs mesurées ni des nombres de couc
 
 Le détail des transitions affecte les transitions des matériaux supérieurs, pas l’exigence de fondation opaque. Il n’augmente pas la résolution et ne réduit pas la largeur de ligne. Les couleurs de transition ajoutées peuvent ne pas aider l’image actuelle.
 
-À graine identique, les niveaux heuristiques supérieurs conservent le meilleur résultat du niveau inférieur. Cela reste une optimisation de prédictions. L’ordre de base exact vérifie 109 600 ordres non vides à huit filaments et 986 409 à neuf. Les répétitions utilisent un raffinement séparé, pas une preuve exhaustive de chaque empilement répété.
+À graine identique, les niveaux heuristiques supérieurs conservent le meilleur résultat du niveau inférieur, sauf avec **Garder les ombrages**. Cela reste une optimisation de prédictions. L’ordre de base exact vérifie 109 600 ordres non vides à huit filaments et 986 409 à neuf. Les répétitions utilisent un raffinement séparé, pas une preuve exhaustive de chaque empilement répété.
 
 ## Vue des résultats
 
@@ -273,7 +286,7 @@ Activez **Empilements par région** pour donner à chaque couleur de l’image s
 - Plusieurs filaments partagent une même couche imprimée : une imprimante multimatériau (AMS, CFS ou changeur d’outils) est donc nécessaire. Exportez en 3MF et attribuez chaque objet de filament dans le trancheur.
 - **Filaments max. par couche** (2–16, 4 par défaut) limite le nombre de filaments qu’une couche peut contenir. En peinture à plat, toutes les couleurs se terminent sur la même couche de face : la limite ne descend donc jamais sous ce que la peinture à plat simple exige déjà.
 - Les impressions en relief demandent plus de changements d’outil que la séquence commune. Les plaques en peinture à plat sont généralement plus fines, avec à peu près le même nombre de changements d’outil.
-- Le tramage de hauteur ne s’applique pas, et les empilements par région ne peuvent pas être combinés avec le mode multi-têtes. Si la préservation de la séparation des couleurs est activée, les couleurs qu’elle sépare restent aussi séparées sur leurs propres empilements, dans sa limite. Jusqu’à 128 couleurs d’image sont planifiées, moins pour les très grandes images ; au-delà, le modèle utilise la séquence commune : quantifiez donc les grandes palettes en 2D au préalable.
+- Le tramage de hauteur ne s’applique pas, et les empilements par région ne peuvent pas être combinés avec le mode multi-têtes. Si la préservation de la séparation des couleurs est activée, les couleurs qu’elle sépare restent aussi séparées sur leurs propres empilements, dans sa limite. Jusqu’à 128 couleurs d’image sont planifiées, moins pour les très grandes images ; au-delà, le modèle utilise la séquence commune : quantifiez donc les grandes palettes en 2D au préalable. **Garder les ombrages** n’agit que sur la séquence commune ; l’empilement propre à une région vise sa couleur la plus proche.
 
 ## Couche de base
 

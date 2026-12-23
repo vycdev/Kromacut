@@ -3,6 +3,7 @@ import { Bookmark, RotateCw, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { BuildSettings, Filament } from '../types';
 import type { CurrentResult } from '../hooks/useKeptResults';
+import { detailModeOf, type DetailMode } from '../lib/buildSettings';
 import { filamentDisplayName } from '../lib/filamentNames';
 import {
     differentBuildSettings,
@@ -122,12 +123,13 @@ const SETTING_LABELS = {
     filaments: 'autoPaintTab.sectionFilaments',
     autoPaintMaxHeight: 'autoPaintTab.maxHeight',
     enhancedColorMatch: 'autoPaintTab.enhancedColorMatching',
-    preserveSeparation: 'autoPaintTab.preserveColorSeparation',
+    keepShading: 'autoPaintTab.detail',
+    preserveSeparation: 'autoPaintTab.detail',
+    heightDithering: 'autoPaintTab.detail',
     separationMaxDeltaE: 'autoPaintTab.uniqueMatchLimitE',
     failOnSeparationError: 'autoPaintTab.requireAUniqueMatchForEveryColor',
     maxRepeatedSwaps: 'autoPaintTab.totalRepeatLimit',
     transitionOpacity: 'autoPaintTab.transitionDetail',
-    heightDithering: 'autoPaintTab.heightDithering',
     ditherLineWidth: 'printSettingsCard.lineWidth',
     omitAtRiskPixels: 'autoPaintTab.omitIsolatedColorSpecks',
     flatPaint: 'autoPaintTab.flatPaint',
@@ -150,6 +152,19 @@ const SETTING_LABELS = {
     Exclude<keyof BuildSettings, 'paintMode' | 'calibrationLayerHeight'>,
     string
 >;
+
+/** The panel's one Detail list is stored as three settings; they share a row. */
+const DETAIL_KEYS = new Set<keyof BuildSettings>([
+    'keepShading',
+    'preserveSeparation',
+    'heightDithering',
+]);
+const DETAIL_LABELS: Record<DetailMode, string> = {
+    shading: 'autoPaintTab.detailShading',
+    closest: 'autoPaintTab.detailClosest',
+    dithering: 'autoPaintTab.detailDithering',
+    separation: 'autoPaintTab.detailSeparation',
+};
 
 const CHOICE_LABELS = {
     smoothMeshingStrength: {
@@ -196,7 +211,9 @@ function DifferentSettings({
     current: BuildSettings;
 }) {
     const { t, i18n } = useTranslation('printing');
-    const keys = differentBuildSettings(kept, current);
+    const differing = differentBuildSettings(kept, current);
+    const detailKey = differing.find((key) => DETAIL_KEYS.has(key));
+    const keys = differing.filter((key) => !DETAIL_KEYS.has(key) || key === detailKey);
     const millimeters = (value: number) => `${formatTrimmed(value, 4, i18n.language)} mm`;
 
     const filamentValue = (own: Filament[], other: Filament[]) => {
@@ -257,6 +274,15 @@ function DifferentSettings({
                     : millimeters(settings.autoPaintMaxHeight);
             case 'transitionOpacity':
                 return `${Math.round(settings.transitionOpacity * 100)}%`;
+            case 'keepShading':
+            case 'preserveSeparation':
+            case 'heightDithering': {
+                const detail = detailModeOf(settings);
+                // The panel has no Detail without enhanced matching.
+                return !settings.enhancedColorMatch && detail === 'closest'
+                    ? t('autoPaintTab.off')
+                    : t(DETAIL_LABELS[detail]);
+            }
             case 'optimizerSeed':
                 return settings.optimizerSeed ?? t('autoPaintTab.automatic');
             case 'maxRepeatedSwaps':
