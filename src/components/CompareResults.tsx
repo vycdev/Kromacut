@@ -8,7 +8,6 @@ import { filamentDisplayName } from '../lib/filamentNames';
 import {
     differentBuildSettings,
     MAX_KEPT_RESULTS,
-    needsRebuild,
     sameFilament,
     type KeptResult,
     type KeptResultStats,
@@ -420,8 +419,6 @@ export default function CompareResults({
         ];
     };
 
-    // Any changed setting counts, also one Auto-paint does not depend on, such as pixel size.
-    const outdated = !!now && (modelOutdated || needsRebuild(now.settings, settings));
     const inUse =
         currentKept === selected &&
         !modelOutdated &&
@@ -521,7 +518,7 @@ export default function CompareResults({
                             </Button>
                         ),
                         children: now ? (
-                            outdated && (
+                            modelOutdated && (
                                 <div
                                     className="flex items-center justify-between gap-2 text-xs"
                                     data-testid="compare-outdated"

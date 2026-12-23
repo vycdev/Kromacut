@@ -23,7 +23,6 @@ import {
     buildChanges,
     sameBuildRequest,
     sameNumbers,
-    sameRoutedWeight,
     type BuildChange,
 } from '../lib/buildFreshness';
 import { useBuildSettings } from '../hooks/useBuildSettings';
@@ -956,49 +955,47 @@ export default function ThreeDControls({
               builtState.autoPaintResult?.finalStack?.fingerprint)
             : undefined;
     const currentResultFingerprint = autoPaintResult?.finalStack?.fingerprint;
+    const builtRequest = builtState?.requestedSettings;
+    const sameRequest = !!builtRequest && sameBuildRequest(builtRequest, settings);
+    // Picking the foundation filament as the filler prints the same model as Auto.
+    const builtFromCurrentPlan =
+        builtResultFingerprint !== undefined &&
+        builtResultFingerprint === currentResultFingerprint &&
+        builtFillerId === resolvedFillerId;
     // Nothing changed since the build, so downloading it is the next step instead of building.
     const buildIsCurrent =
-        !!builtState?.requestedSettings &&
-        sameBuildRequest(builtState.requestedSettings, settings) &&
+        !!builtState &&
+        sameRequest &&
         (paintMode === 'autopaint'
-            ? !isAwaitingStart &&
-              builtResultFingerprint !== undefined &&
-              builtResultFingerprint === currentResultFingerprint &&
-              builtFillerId === resolvedFillerId
+            ? !isAwaitingStart && builtFromCurrentPlan
             : sameNumbers(builtState.colorSliceHeights, colorSliceHeights) &&
               sameNumbers(builtState.colorOrder, colorOrder));
     const downloadsModel = !!onDownload3mf && modelReady && !buildDisabled && buildIsCurrent;
-    const paneStatus: Omit<AutoPaintPaneStatus, 'outdatedBy'> = {
-        autoPaintActive: paintMode === 'autopaint',
-        available: paintMode === 'autopaint' && (!!autoPaintResult || isAutoPaintComputing),
-        // A new filler needs a rebuild, but not a new Auto-paint result. Picking
-        // the foundation filament prints the same model as Auto, so it does not.
-        modelOutdated:
-            paintMode === 'autopaint' &&
-            !!autoPaintResult &&
-            !!builtState &&
-            (builtResultFingerprint === undefined ||
-                builtResultFingerprint !== currentResultFingerprint ||
-                (!!builtState.requestedSettings &&
-                    !sameRoutedWeight(builtState.requestedSettings, settings)) ||
-                builtFillerId !== resolvedFillerId),
-        canRebuild: !buildDisabled && !(paintMode === 'autopaint' && isAwaitingStart),
-    };
-    const { modelOutdated } = paneStatus;
-    const outdatedBy = useMemo(
+    const changedSinceBuild = useMemo(
         () =>
-            modelOutdated && builtState?.requestedSettings
+            builtRequest
                 ? buildChanges(
-                      {
-                          settings: builtState.requestedSettings,
-                          calibration: builtState.requestedCalibration,
-                      },
+                      { settings: builtRequest, calibration: builtState?.requestedCalibration },
                       { settings, calibration },
                       !!importantArea
                   )
                 : NO_CHANGES,
-        [modelOutdated, builtState, settings, calibration, importantArea]
+        [builtRequest, builtState?.requestedCalibration, settings, calibration, importantArea]
     );
+    const modelOutdated =
+        paintMode === 'autopaint' &&
+        !!builtState &&
+        // Without a plan, as while one is made or after it was canceled, the settings tell.
+        (autoPaintResult
+            ? !builtFromCurrentPlan || (!!builtRequest && !sameRequest)
+            : changedSinceBuild.length > 0);
+    const outdatedBy = modelOutdated ? changedSinceBuild : NO_CHANGES;
+    const paneStatus: Omit<AutoPaintPaneStatus, 'outdatedBy'> = {
+        autoPaintActive: paintMode === 'autopaint',
+        available: paintMode === 'autopaint' && (!!autoPaintResult || isAutoPaintComputing),
+        modelOutdated,
+        canRebuild: !buildDisabled && !(paintMode === 'autopaint' && isAwaitingStart),
+    };
     useEffect(() => {
         onAutoPaintStatusChange?.({
             autoPaintActive: paneStatus.autoPaintActive,

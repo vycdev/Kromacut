@@ -24,6 +24,22 @@ test('settings that change the built model make the build outdated', () => {
     }
 });
 
+test('an option of a mode that is off in both leaves the build as it is', () => {
+    const built = createBuildSettings({ paintMode: 'autopaint' });
+    for (const change of [
+        { flatPaintFaceUp: true },
+        { regionStacksMaxFilaments: 8 },
+        { multiHeadCount: 6, multiHeadSearchDepth: 'fast', multiHeadColorMode: 'color' },
+        { separationMaxDeltaE: 3 },
+    ] as const) {
+        assert.ok(sameBuildRequest(built, { ...built, ...change }), JSON.stringify(change));
+    }
+    const flat = { ...built, flatPaint: true };
+    assert.equal(sameBuildRequest(flat, { ...flat, flatPaintFaceUp: true }), false);
+    const heads = { ...built, multiHeadMode: true };
+    assert.equal(sameBuildRequest(heads, { ...heads, multiHeadCount: 6 }), false);
+});
+
 test('settings covered by the Auto-paint result, and Auto-paint ones in Manual, are ignored', () => {
     const built = createBuildSettings({ paintMode: 'autopaint' });
     assert.ok(sameBuildRequest(built, { ...built, optimizerSeed: 7, calibrationLayerHeight: 0.3 }));

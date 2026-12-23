@@ -7,14 +7,14 @@ import { SETTING_LABELS, type SettingLabelKey } from './settingLabels.ts';
  * Settings that shape a build beside the Auto-paint result. The result's fingerprint covers the
  * rest, such as the filaments and the optimizer, and the filler is compared once resolved.
  */
-const SHARED_KEYS = [
+const SHARED_KEYS: readonly (keyof BuildSettings)[] = [
     'paintMode',
     'layerHeight',
     'slicerFirstLayerHeight',
     'pixelSize',
     'smoothMeshingStrength',
-] as const satisfies readonly (keyof BuildSettings)[];
-const AUTO_PAINT_KEYS = [
+];
+const AUTO_PAINT_KEYS: readonly (keyof BuildSettings)[] = [
     'baseFilamentId',
     'ditherLineWidth',
     'enhancedColorMatch',
@@ -30,11 +30,15 @@ const AUTO_PAINT_KEYS = [
     'regionStacks',
     'regionStacksMaxFilaments',
     'separationMaxDeltaE',
-] as const satisfies readonly (keyof BuildSettings)[];
+];
 
-/** Whether a build asked for with `built` settings would come out the same with `current` ones. */
+/**
+ * Whether a build asked for with `built` settings would come out the same with `current` ones. An
+ * option of a mode that is off in both, such as Face up without Flat Paint, changes nothing.
+ */
 export function sameBuildRequest(built: BuildSettings, current: BuildSettings): boolean {
-    const same = (key: keyof BuildSettings) => built[key] === current[key];
+    const changed = rebuildSettings(built, current);
+    const same = (key: keyof BuildSettings) => !changed.includes(key);
     return (
         SHARED_KEYS.every(same) &&
         (current.paintMode !== 'autopaint' ||
@@ -46,7 +50,7 @@ export function sameBuildRequest(built: BuildSettings, current: BuildSettings): 
  * Whether a build gave the important area the same weight. Per-region stacks and Multi-head route
  * by it even when the shared stack, and so its fingerprint, is unchanged.
  */
-export function sameRoutedWeight(built: BuildSettings, current: BuildSettings): boolean {
+function sameRoutedWeight(built: BuildSettings, current: BuildSettings): boolean {
     return (
         !(current.regionStacks || current.multiHeadMode) ||
         built.importantAreaStrength === current.importantAreaStrength
