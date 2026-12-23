@@ -2,6 +2,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import JSZip from 'jszip';
+import {
+    BUILD_SETTING_KEYS,
+    createBuildSettings,
+    DEFAULT_BUILD_SETTINGS,
+} from '../src/lib/buildSettings.ts';
 import { referenceFilamentsFromPalettes } from '../src/lib/filamentMatch.ts';
 import { importSupplierPalette } from '../src/lib/paletteManager.ts';
 import {
@@ -14,6 +19,7 @@ import {
 } from '../src/lib/projectFile.ts';
 import {MAX_MAX_FILAMENTS_PER_LAYER, MIN_MAX_FILAMENTS_PER_LAYER} from '../src/lib/regionStacks.ts';
 import { SLIDER_DEFS } from '../src/lib/sliderDefs.ts';
+import type { BuildSettings } from '../src/types/index.ts';
 
 const image = new Blob(
     [
@@ -362,4 +368,60 @@ test('a thumbnail leads the file, is read from its start, and changes nothing el
     const large = new Blob([new Uint8Array(THUMBNAIL_HEAD_BYTES)]);
     const without = await encodeProject({ state, image, thumbnail: large });
     assert.equal(projectThumbnail(new Uint8Array(await without.arrayBuffer())), null);
+});
+
+test('a project keeps every build setting', async () => {
+    const filaments = [
+        { id: 'a', color: '#abcdef', td: 0.4, name: 'Mine' },
+        { id: 'b', color: '#112233', td: 0.2 },
+    ];
+    // A value other than the default for each; a new setting needs one here.
+    const changed: Required<BuildSettings> = {
+        layerHeight: 0.16,
+        slicerFirstLayerHeight: 0.24,
+        pixelSize: 0.3,
+        smoothMeshingStrength: 'medium',
+        filamentSwaps: 'by-hand',
+        filaments,
+        paintMode: 'manual',
+        autoPaintMaxHeight: 2.4,
+        calibrationLayerHeight: 0.08,
+        enhancedColorMatch: false,
+        keepShading: false,
+        preserveSeparation: true,
+        separationMaxDeltaE: 4,
+        failOnSeparationError: false,
+        maxRepeatedSwaps: 4,
+        transitionOpacity: 0.8,
+        heightDithering: true,
+        ditherLineWidth: 0.6,
+        omitAtRiskPixels: true,
+        flatPaint: true,
+        flatPaintFaceUp: true,
+        regionStacks: true,
+        regionStacksMaxFilaments: 2,
+        optimizerAlgorithm: 'thorough',
+        optimizerSeed: 7,
+        regionWeightingMode: 'center',
+        importantAreaStrength: 80,
+        multiHeadMode: true,
+        multiHeadCount: 3,
+        multiHeadSearchDepth: 'thorough',
+        multiHeadColorMode: 'color',
+        fillerFilamentId: 'a',
+        baseFilamentId: 'b',
+        printProfile: { id: 'p', name: 'Fine', settings: { walls: 3 } },
+    };
+    for (const key of BUILD_SETTING_KEYS) {
+        assert.ok(key in changed, `${key} needs a value here`);
+        // One at a time, because some settings turn others off.
+        const settings = { ...DEFAULT_BUILD_SETTINGS, filaments, [key]: changed[key] };
+        if (key === 'preserveSeparation' || key === 'heightDithering') settings.keepShading = false;
+        if (key === 'enhancedColorMatch') settings.keepShading = false;
+        assert.notDeepEqual(settings[key], DEFAULT_BUILD_SETTINGS[key], key);
+        const state = readProjectState({ name: 'Fox', print: settings, working3D: settings });
+        const reopened = (await decodeProject(await encodeProject({ state, image }))).state;
+        const opened = createBuildSettings(reopened.working3D ?? {}, reopened.print);
+        assert.deepEqual({ ...opened }, { ...settings }, key);
+    }
 });

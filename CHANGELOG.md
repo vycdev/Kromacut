@@ -98,6 +98,11 @@ All notable changes to Kromacut are documented in this file.
 - **Same plan after opening a project.** Projects saved filament colors in capitals, which could give a different Auto-paint plan after opening. They now keep each color as you wrote it.
 - On phones in Manual mode, the 3D toolbar no longer covers the model size. **On this page** in Results marks the section you see at the end of the report, and resizing the 3D pane keeps the whole model in view.
 - Colors at the end of the sidebar no longer move from under the pointer, and the keyboard can reorder colors in the 3D color list again.
+- **An opened project survives a reload.** After a crash or reload, an opened project kept its image but lost its name, filaments, print settings and unapplied adjustments. They now come back with it, and the blue dot still shows whether there is something to save.
+- **Fewer ways to lose an edit.** Changed adjustments, and an edited image that came back without its undo steps, now count as unsaved, so Kromacut asks before replacing them. An edit made just before closing or reloading the page is kept. Starting over in one tab no longer deletes the recovery copy of an image you changed in another.
+- **Projects with a damaged undo step save again.** One unreadable step made every save fail. It is now left out with the steps beyond it, and a note says so.
+- **Moving the original picture no longer breaks a session.** After the imported file was moved, renamed or replaced, saving the project failed and Undo could not return to the original. Kromacut now keeps its own copy while you work.
+- **Recovery over a local network address.** With Kromacut opened from another device over plain http, the image now comes back after a reload.
 - The request for a GitHub star waits until the download note is closed instead of covering the model.
 - **Palettes in two tabs.** Saving a palette no longer removes the ones another tab saved since this tab opened, and changes to palettes show up in every open tab. A checked palette stays in use when another tab deletes it.
 - **Profiles deleted in another tab.** The filaments stay as an unsaved list you can save again. Before, the profile menu went blank and **Save** stopped working.
