@@ -278,6 +278,8 @@ test.describe('on a phone', () => {
 
     test('@smoke a finger marks the image, and every option fits the row', async ({ page }) => {
         await openImage(page);
+        // Narrow toolbars keep it in the More tools menu.
+        await page.getByRole('button', { name: 'More tools', exact: true }).tap();
         await mark(page).tap();
         const options = page.getByTestId('touchup-options');
         const box = (await options.boundingBox())!;

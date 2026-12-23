@@ -697,7 +697,10 @@ test('@smoke Shift+click draws a straight line from the end of the last stroke',
         [45, 30],
         [50, 30],
     ])
-        expect(await shownPixel(page, [60, 40], x, y), `${x},${y}`).toEqual([0, 0, 0, 255]);
+        // The canvas draws on the next frame.
+        await expect
+            .poll(() => shownPixel(page, [60, 40], x, y), `${x},${y}`)
+            .toEqual([0, 0, 0, 255]);
     expect(await shownPixel(page, [60, 40], 41, 20)).toEqual([216, 216, 216, 255]);
 
     // A flipped image keeps its size, but the stroke no longer ends there.
