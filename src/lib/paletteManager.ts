@@ -398,6 +398,25 @@ export function clonePalette(
     });
 }
 
+/**
+ * The stored palettes, and the checked ones of this tab that another tab deleted. Those keep their
+ * place, because the order decides which of two equally close colors is used.
+ */
+export function keepCheckedPalettes(
+    stored: CustomPalette[],
+    shown: CustomPalette[],
+    checkedIds: readonly string[]
+): CustomPalette[] {
+    const palettes = [...stored];
+    let place = 0;
+    for (const palette of shown) {
+        const index = palettes.findIndex((p) => p.id === palette.id);
+        if (index >= 0) place = index + 1;
+        else if (checkedIds.includes(palette.id)) palettes.splice(place++, 0, palette);
+    }
+    return palettes;
+}
+
 export function deleteCustomPalette(palettes: CustomPalette[], id: string): CustomPalette[] {
     return palettes.filter((p) => p.id !== id);
 }

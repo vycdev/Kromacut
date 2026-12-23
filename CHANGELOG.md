@@ -93,7 +93,7 @@ All notable changes to Kromacut are documented in this file.
 - On phones in Manual mode, the 3D toolbar no longer covers the model size. **On this page** in Results marks the section you see at the end of the report, and resizing the 3D pane keeps the whole model in view.
 - Colors at the end of the sidebar no longer move from under the pointer, and the keyboard can reorder colors in the 3D color list again.
 - The request for a GitHub star waits until the download note is closed instead of covering the model.
-- **Palettes in two tabs.** Saving a palette no longer removes the ones another tab saved since this tab opened, and changes to palettes show up in every open tab.
+- **Palettes in two tabs.** Saving a palette no longer removes the ones another tab saved since this tab opened, and changes to palettes show up in every open tab. A checked palette stays in use when another tab deletes it.
 - **Profiles deleted in another tab.** The filaments stay as an unsaved list you can save again. Before, the profile menu went blank and **Save** stopped working.
 - **Damaged profile data is kept.** Saving a filament profile no longer erases stored profiles this version cannot read, such as half-written ones. When the browser's database refuses a save in two tabs, both tabs' profiles are kept.
 - **File names in every alphabet.** Exported profiles and palettes keep names such as Мой профиль or 日本, which used to become underscores.

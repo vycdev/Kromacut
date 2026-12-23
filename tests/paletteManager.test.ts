@@ -9,6 +9,7 @@ import {
     enabledColors,
     importCustomPalettes,
     importSupplierPalette,
+    keepCheckedPalettes,
     loadCustomPalettes,
     loadSelectedPaletteIds,
     normalizeColorNames,
@@ -450,6 +451,17 @@ test('updateCustomPalette stamps the current palette version on edited legacy pa
     const palettes = [makePalette({ version: 1 })];
     const updated = updateCustomPalette(palettes, 'palette-1', { disabledColors: [1] });
     assert.equal(updated[0].version, 2);
+});
+
+test('a checked palette another tab deleted keeps its place', () => {
+    const [a, b, c, added] = ['a', 'b', 'c', 'added'].map((id) => makePalette({ id }));
+    const editedB = { ...b, name: 'Edited elsewhere' };
+    const ids = (stored: CustomPalette[], checked: string[]) =>
+        keepCheckedPalettes(stored, [a, b, c], checked).map((palette) => palette.id);
+    assert.deepEqual(ids([b, c, added], ['a', 'b']), ['a', 'b', 'c', 'added']);
+    assert.deepEqual(ids([added], ['a', 'c']), ['a', 'c', 'added']);
+    assert.deepEqual(ids([a, c], ['a']), ['a', 'c']);
+    assert.deepEqual(keepCheckedPalettes([a, editedB], [a, b], ['b']), [a, editedB]);
 });
 
 test('deduplicateName appends incrementing numeric suffixes', () => {
