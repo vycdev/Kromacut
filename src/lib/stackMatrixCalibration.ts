@@ -66,6 +66,7 @@ const MIN_UPRIGHT_MARGIN = 0.1;
 const MOVED_CORNER_TOLERANCE = 0.003;
 /** Cells compared per tried placement; more would only make a large board slower to check. */
 const MAX_CONFIRMING_CELLS = 128;
+const GOLDEN_RATIO = 0.618033988749895;
 const MAX_MATRIX_FILAMENTS = 8;
 const MIN_HD_GAMUT_POOL_SIZE = 8_192;
 const HD_GAMUT_POOL_MULTIPLIER = 8;
@@ -692,8 +693,10 @@ function boardConfirmsCorners(
     corners: readonly MatrixPhotoPoint[],
     record: StackMatrixCalibrationV1
 ): boolean {
-    const stride = Math.ceil(record.samples.length / MAX_CONFIRMING_CELLS);
-    const samples = record.samples.filter((_, index) => index % stride === 0);
+    // Recipes are sorted, so every nth cell could leave out a filament. Steps of the golden ratio
+    // spread the compared cells evenly without repeating a pattern.
+    const share = MAX_CONFIRMING_CELLS / record.samples.length;
+    const samples = record.samples.filter((_, index) => (index * GOLDEN_RATIO) % 1 < share);
     const markers = record.cornerStacks.map(
         (_, index) => stackMatrixMarkerColor(record, index).rgb
     );

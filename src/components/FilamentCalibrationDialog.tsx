@@ -1301,7 +1301,9 @@ export function FilamentCalibrationDialog({
                                                     />
                                                     <span className="min-w-0 truncate text-xs">
                                                         {t('hd.printedOverBase', {
-                                                            value1: filamentOrBrandName(target.base),
+                                                            value1: filamentOrBrandName(
+                                                                target.base
+                                                            ),
                                                         })}
                                                     </span>
                                                 </div>
