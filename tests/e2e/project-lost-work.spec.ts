@@ -48,16 +48,14 @@ async function changeRecoveryCopy(page: Page, change: 'drop-steps' | 'damage-las
             const record = request.result as { past: string[] };
             if (change === 'drop-steps') sessions.put({ ...record, past: [] }, 'current');
             else {
-                transaction
-                    .objectStore('imageBlobs')
-                    .put(
-                        {
-                            kind: 'edit',
-                            bytes: new Uint8Array([1, 2, 3]).buffer,
-                            type: 'image/png',
-                        },
-                        record.past.at(-1)
-                    );
+                transaction.objectStore('imageBlobs').put(
+                    {
+                        kind: 'edit',
+                        bytes: new Uint8Array([1, 2, 3]).buffer,
+                        type: 'image/png',
+                    },
+                    record.past.at(-1)
+                );
             }
         };
         await new Promise((resolve) => (transaction.oncomplete = resolve));
