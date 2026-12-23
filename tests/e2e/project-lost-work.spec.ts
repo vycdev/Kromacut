@@ -335,3 +335,26 @@ test('@smoke changed settings in one tab leave the newer work of another alone',
     await page.reload();
     await expect(canvasSize(page, '12 × 8 px')).toBeVisible();
 });
+
+test('@smoke Undo after Remove image keeps its recovery copy with another tab open', async ({
+    page,
+    context,
+}) => {
+    await page.goto('/app');
+    await loadImage(page, 24, 16);
+    await recoveryCopy(page, 0);
+    const other = await context.newPage();
+    await other.goto('/app');
+    await loadImage(other, 12, 10);
+    await resizeToHalf(other);
+    await recoveryCopy(other, 1);
+    await other.getByRole('button', { name: 'Remove image', exact: true }).click();
+    await other
+        .getByTestId('removed-image-note')
+        .getByRole('button', { name: 'Undo Remove image', exact: true })
+        .click();
+    // Both tabs have stored what they will by then.
+    await other.waitForTimeout(1500);
+    await other.reload();
+    await expect(canvasSize(other, '6 × 5 px')).toBeVisible();
+});

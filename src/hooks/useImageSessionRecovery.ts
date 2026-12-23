@@ -29,7 +29,6 @@ import {
     setImageSnapshotsInUse,
     STARTER_IMAGE_ID,
     SupersededImageSaveError,
-    hasStoredImageSession,
     storeImageEntry,
     updateStoredProject,
     writeClosingImageSession,
@@ -143,6 +142,10 @@ export function useImageSessionRecovery({
             past: readonly string[];
             future: readonly string[];
         } | null,
+        /** The next save only fills a session another tab cleared; a newer one stays. */
+        refilling: false,
+        /** The page is going away, so an error says nothing about the stored copy. */
+        closing: false,
         /** The project last seen, as JSON. */
         project: null as string | null,
     });
@@ -227,7 +230,7 @@ export function useImageSessionRecovery({
                 await writeClosingImageSession(snapshot, unstored, captured());
                 return;
             }
-            await writeImageSession(snapshot, stillCurrent, captured);
+            await writeImageSession(snapshot, stillCurrent, captured, saver.refilling);
             // The write deleted every snapshot it did not list.
             saver.stored = kept;
         },
@@ -288,6 +291,7 @@ export function useImageSessionRecovery({
                         saver.dirty = true;
                         continue;
                     }
+                    if (saver.closing) return;
                     // A stale copy must not come back as the current image.
                     console.warn('Image recovery copy could not be saved', error);
                     saver.stored = new Map();
@@ -311,6 +315,7 @@ export function useImageSessionRecovery({
     const scheduleSave = useCallback(() => {
         const saver = saverRef.current;
         if (!saver.ready) return;
+        saver.refilling = false;
         // Known before the page can close, so a closing page has nothing to wait for.
         void imageSessionStoresBytes();
         if (saver.timer !== null) window.clearTimeout(saver.timer);
@@ -366,14 +371,14 @@ export function useImageSessionRecovery({
         if (typeof BroadcastChannel === 'undefined') return;
         const channel = new BroadcastChannel(CLEARED_CHANNEL);
         channelRef.current = channel;
-        channel.onmessage = async () => {
-            // A background tab can hear of it late, when a third one has stored its work.
-            if (await hasStoredImageSession().catch(() => true)) return;
+        channel.onmessage = () => {
             const saver = saverRef.current;
             const { imageSrc } = latestRef.current;
             if (!saver.ready || saver.restoredState || !imageSrc || imageSrc === starterSrc) return;
+            const editPending = saver.timer !== null || saver.saving;
             saver.stored = new Map();
             scheduleSave();
+            saver.refilling = !editPending;
         };
         return () => {
             channelRef.current = null;
@@ -408,7 +413,8 @@ export function useImageSessionRecovery({
         };
         const onPageHide = () => {
             const saver = saverRef.current;
-            if (saver.timer === null && !saver.saving) return;
+            saver.closing = true;
+            if (saver.refilling || (saver.timer === null && !saver.saving)) return;
             const { imageSrc, past, future } = latestRef.current;
             const plan = planImageSessionSnapshot(
                 imageSrc,
@@ -421,13 +427,18 @@ export function useImageSessionRecovery({
             if (plan) void storeSnapshot(plan, true).catch(() => {});
             flush();
         };
+        const onPageShow = () => {
+            saverRef.current.closing = false;
+        };
         const onVisibility = () => {
             if (document.visibilityState === 'hidden') flush();
         };
         window.addEventListener('pagehide', onPageHide);
+        window.addEventListener('pageshow', onPageShow);
         document.addEventListener('visibilitychange', onVisibility);
         return () => {
             window.removeEventListener('pagehide', onPageHide);
+            window.removeEventListener('pageshow', onPageShow);
             document.removeEventListener('visibilitychange', onVisibility);
         };
     }, [save, starterSrc, storeSnapshot]);

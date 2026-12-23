@@ -385,7 +385,9 @@ export async function writeImageSession(
     snapshot: ImageHistorySnapshot,
     stillCurrent: () => boolean = () => true,
     /** Read as the record is written, so it is never older than `updateStoredProject` calls. */
-    project: () => RecoveredProject | undefined = () => undefined
+    project: () => RecoveredProject | undefined = () => undefined,
+    /** Leaves a session that is stored by then alone. */
+    onlyIfEmpty = false
 ): Promise<void> {
     const db = await openKromacutDb();
     if (!db) throw new Error('IndexedDB is unavailable');
@@ -400,8 +402,15 @@ export async function writeImageSession(
     const blobs = transaction.objectStore(IMAGE_BLOB_STORE);
     let missing = false;
     let superseded = false;
+    let taken = false;
+    const existing = transaction.objectStore(IMAGE_SESSION_STORE).count(SESSION_KEY);
     const keysRequest = blobs.getAllKeys();
     keysRequest.onsuccess = () => {
+        if (onlyIfEmpty && existing.result > 0) {
+            taken = true;
+            transaction.abort();
+            return;
+        }
         // Checked inside the transaction: a Remove image made while it waited wins.
         if (!stillCurrent()) {
             superseded = true;
@@ -425,6 +434,7 @@ export async function writeImageSession(
     try {
         await done;
     } catch (error) {
+        if (taken) return;
         if (superseded) throw new SupersededImageSaveError();
         throw missing ? new MissingImageSnapshotError() : error;
     }
@@ -451,14 +461,6 @@ export async function updateStoredProject(
         }
     };
     await done;
-}
-
-/** Whether a session is stored, from this tab or another one. */
-export async function hasStoredImageSession(): Promise<boolean> {
-    const db = await openKromacutDb();
-    if (!db) return false;
-    const store = db.transaction(IMAGE_SESSION_STORE).objectStore(IMAGE_SESSION_STORE);
-    return (await requestResult(store.count(SESSION_KEY))) > 0;
 }
 
 /**
