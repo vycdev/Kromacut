@@ -17,8 +17,15 @@ import {
 import { importantAreaBuild } from '../lib/importantAreaBuild';
 import { autoPaintResultMatchesSliceGrid, autoPaintToSliceHeights } from '../lib/autoPaint';
 import type { AutoPaintPlanRun } from '../lib/autoPaintInputs';
+import { fingerprintCompletedAppearanceEvidence } from '../lib/appearanceProfile';
 import { DEFAULT_BUILD_SETTINGS } from '../lib/buildSettings';
-import { sameBuildRequest, sameNumbers, sameRoutedWeight } from '../lib/buildFreshness';
+import {
+    buildChanges,
+    sameBuildRequest,
+    sameNumbers,
+    sameRoutedWeight,
+    type BuildChange,
+} from '../lib/buildFreshness';
 import { useBuildSettings } from '../hooks/useBuildSettings';
 import { findLibraryFilament } from '../lib/filamentLibrary';
 import { replacementOptions, type ReplacedFilaments } from '../lib/filamentReplacement';
@@ -141,6 +148,8 @@ interface ThreeDControlsProps {
     forgetColorHeights?: number;
 }
 
+const NO_CHANGES: readonly BuildChange[] = [];
+
 /** Auto-paint state the right pane needs for its 3D model / Results switch. */
 export interface AutoPaintPaneStatus {
     /** Auto-paint is the selected paint mode. */
@@ -149,6 +158,8 @@ export interface AutoPaintPaneStatus {
     available: boolean;
     /** The built model predates the current Auto-paint result. */
     modelOutdated: boolean;
+    /** What changed since that model was built, when the settings can tell. */
+    outdatedBy: readonly BuildChange[];
     /** Rebuild can start now. */
     canRebuild: boolean;
 }
@@ -679,6 +690,7 @@ export default function ThreeDControls({
         [builtState, swapPlan]
     );
 
+    const calibration = fingerprintCompletedAppearanceEvidence(profileManager.appearance);
     // --- Apply handler ---
     const handleApply = useCallback(async () => {
         if (!onChange || !imageCanvas) return;
@@ -869,6 +881,7 @@ export default function ThreeDControls({
                 ...snapshot,
                 requestedSettings: settings,
                 requestedStackFingerprint: autoPaintResult.finalStack?.fingerprint,
+                requestedCalibration: calibration,
                 requestedProfileId: activeProfileId,
                 requestedLibrary,
             });
@@ -898,6 +911,7 @@ export default function ThreeDControls({
         colorOrder,
         filtered,
         autoPaintImageSwatches,
+        calibration,
         importantArea,
         importantAreaTargets,
         autoPaintResult,
@@ -954,7 +968,7 @@ export default function ThreeDControls({
             : sameNumbers(builtState.colorSliceHeights, colorSliceHeights) &&
               sameNumbers(builtState.colorOrder, colorOrder));
     const downloadsModel = !!onDownload3mf && modelReady && !buildDisabled && buildIsCurrent;
-    const paneStatus: AutoPaintPaneStatus = {
+    const paneStatus: Omit<AutoPaintPaneStatus, 'outdatedBy'> = {
         autoPaintActive: paintMode === 'autopaint',
         available: paintMode === 'autopaint' && (!!autoPaintResult || isAutoPaintComputing),
         // A new filler needs a rebuild, but not a new Auto-paint result. Picking
@@ -970,11 +984,27 @@ export default function ThreeDControls({
                 builtFillerId !== resolvedFillerId),
         canRebuild: !buildDisabled && !(paintMode === 'autopaint' && isAwaitingStart),
     };
+    const { modelOutdated } = paneStatus;
+    const outdatedBy = useMemo(
+        () =>
+            modelOutdated && builtState?.requestedSettings
+                ? buildChanges(
+                      {
+                          settings: builtState.requestedSettings,
+                          calibration: builtState.requestedCalibration,
+                      },
+                      { settings, calibration },
+                      !!importantArea
+                  )
+                : NO_CHANGES,
+        [modelOutdated, builtState, settings, calibration, importantArea]
+    );
     useEffect(() => {
         onAutoPaintStatusChange?.({
             autoPaintActive: paneStatus.autoPaintActive,
             available: paneStatus.available,
             modelOutdated: paneStatus.modelOutdated,
+            outdatedBy,
             canRebuild: paneStatus.canRebuild,
         });
     }, [
@@ -982,6 +1012,7 @@ export default function ThreeDControls({
         paneStatus.autoPaintActive,
         paneStatus.available,
         paneStatus.modelOutdated,
+        outdatedBy,
         paneStatus.canRebuild,
     ]);
 

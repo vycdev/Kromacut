@@ -3,7 +3,7 @@ import { Bookmark, RotateCw, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { BuildSettings, Filament } from '../types';
 import type { CurrentResult } from '../hooks/useKeptResults';
-import { detailModeOf, type DetailMode } from '../lib/buildSettings';
+import { DETAIL_KEYS, detailModeOf, type DetailMode } from '../lib/buildSettings';
 import { filamentDisplayName } from '../lib/filamentNames';
 import {
     differentBuildSettings,
@@ -14,6 +14,7 @@ import {
     type KeptResultStats,
 } from '../lib/keptResults';
 import { formatFixed, formatTrimmed } from '../lib/numberFormat';
+import { SETTING_LABELS } from '../lib/settingLabels';
 import { effectiveFilamentSwaps } from '../lib/swapPauses';
 import { cn } from '../lib/utils';
 import PlanComparison, { type PlanComparisonPlan } from './PlanComparison';
@@ -119,51 +120,6 @@ const isLower = (value: number | null, other: number | null | undefined, decimal
     other !== undefined &&
     Number(value.toFixed(decimals)) < Number(other.toFixed(decimals));
 
-const SETTING_LABELS = {
-    layerHeight: 'printSettingsCard.layerHeight',
-    slicerFirstLayerHeight: 'printSettingsCard.firstLayer',
-    pixelSize: 'printSettingsCard.pixelSize',
-    smoothMeshingStrength: 'printSettingsCard.smoothMeshing',
-    filaments: 'autoPaintTab.sectionFilaments',
-    autoPaintMaxHeight: 'autoPaintTab.maxHeight',
-    enhancedColorMatch: 'autoPaintTab.enhancedColorMatching',
-    keepShading: 'autoPaintTab.detail',
-    preserveSeparation: 'autoPaintTab.detail',
-    heightDithering: 'autoPaintTab.detail',
-    separationMaxDeltaE: 'autoPaintTab.uniqueMatchLimitE',
-    failOnSeparationError: 'autoPaintTab.requireAUniqueMatchForEveryColor',
-    maxRepeatedSwaps: 'autoPaintTab.totalRepeatLimit',
-    transitionOpacity: 'autoPaintTab.transitionDetail',
-    ditherLineWidth: 'printSettingsCard.lineWidth',
-    omitAtRiskPixels: 'autoPaintTab.omitIsolatedColorSpecks',
-    flatPaint: 'autoPaintTab.flatPaint',
-    flatPaintFaceUp: 'autoPaintTab.faceUpNoClearLayer',
-    regionStacks: 'autoPaintTab.regionStacks',
-    regionStacksMaxFilaments: 'autoPaintTab.regionStacksMaxFilaments',
-    optimizerAlgorithm: 'autoPaintTab.algorithm',
-    optimizerSeed: 'autoPaintTab.seedOptional',
-    regionWeightingMode: 'autoPaintTab.regionPriority',
-    importantAreaStrength: 'autoPaintTab.importantArea',
-    multiHeadMode: 'multiHead.mode',
-    multiHeadCount: 'multiHead.headCount',
-    multiHeadSearchDepth: 'multiHead.searchDepth',
-    multiHeadColorMode: 'multiHead.colorGrouping',
-    fillerFilamentId: 'autoPaintTab.hiddenMaterial',
-    baseFilamentId: 'autoPaintTab.baseLayer',
-    printProfile: 'printProfile.choose',
-    filamentSwaps: 'printSettingsCard.filamentSwaps',
-} as const satisfies Record<
-    // Kept results are all Auto-paint builds, and the wedge's layer height never reaches one.
-    Exclude<keyof BuildSettings, 'paintMode' | 'calibrationLayerHeight'>,
-    string
->;
-
-/** The panel's one Detail list is stored as three settings; they share a row. */
-const DETAIL_KEYS = new Set<keyof BuildSettings>([
-    'keepShading',
-    'preserveSeparation',
-    'heightDithering',
-]);
 const DETAIL_LABELS: Record<DetailMode, string> = {
     shading: 'autoPaintTab.detailShading',
     closest: 'autoPaintTab.detailClosest',

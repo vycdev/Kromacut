@@ -641,6 +641,7 @@
         "outdatedTabHint": "3D मॉडल नवीनतम स्वचालित रंगाई परिणाम से पहले बना था।",
         "outdatedChip": "पुराना · नवीनतम स्वचालित रंगाई से पहले बना",
         "outdatedShort": "पुराना",
+        "outdatedChanges": "बिल्ड के बाद बदला: {{changes}}",
         "rebuild": "फिर से बनाएँ",
         "onThisPage": "इस पेज पर",
         "eyebrow": "स्वचालित रंगाई परिणाम",

@@ -637,6 +637,7 @@
         "outdatedTabHint": "この3Dモデルは最新の自動ペイント結果より前に作成されました。",
         "outdatedChip": "古い · 最新の自動ペイント前に作成",
         "outdatedShort": "古い",
+        "outdatedChanges": "ビルド後の変更：{{changes}}",
         "rebuild": "再作成",
         "onThisPage": "このページの内容",
         "eyebrow": "自動ペイントの結果",

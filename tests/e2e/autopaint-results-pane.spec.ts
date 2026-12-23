@@ -159,6 +159,7 @@ test('@smoke Auto-paint results live in the right pane and an outdated model sta
     await expect(maxHeight).toHaveValue('0.6');
     await maxHeight.blur();
     await expect(page.getByTestId('model-outdated-chip')).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByTestId('model-outdated-changes')).toHaveText('Max height');
     await expect(page.getByTestId('preview-view-model')).toHaveAttribute('data-state', 'active');
     await expectModelUnobstructed(page);
 });
@@ -249,7 +250,7 @@ test('@smoke the view switch and toolbar stay clickable in a narrow pane', async
             await targets[0].click();
             await expect(
                 page.getByTestId('model-outdated-chip').getByText('Outdated', { exact: true })
-            ).toBeVisible();
+            ).toBeInViewport({ ratio: 1 });
         }
         for (const target of targets) {
             const reachable = await target.evaluate((element) => {

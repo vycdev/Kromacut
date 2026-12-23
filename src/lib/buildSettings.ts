@@ -420,6 +420,13 @@ export type DetailMode = (typeof DETAIL_MODES)[number];
 
 type DetailSettings = Pick<BuildSettings, 'keepShading' | 'preserveSeparation' | 'heightDithering'>;
 
+/** The panel's one Detail list is stored as three settings; they count as one. */
+export const DETAIL_KEYS = new Set<keyof BuildSettings>([
+    'keepShading',
+    'preserveSeparation',
+    'heightDithering',
+]);
+
 export function detailModeOf(settings: DetailSettings): DetailMode {
     if (settings.preserveSeparation) return 'separation';
     if (settings.heightDithering) return 'dithering';

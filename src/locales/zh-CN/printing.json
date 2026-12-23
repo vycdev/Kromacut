@@ -637,6 +637,7 @@
         "outdatedTabHint": "此3D模型构建于最新自动配色结果之前。",
         "outdatedChip": "已过时 · 早于最新自动配色",
         "outdatedShort": "已过时",
+        "outdatedChanges": "构建后已更改：{{changes}}",
         "rebuild": "重新构建",
         "onThisPage": "本页内容",
         "eyebrow": "自动配色结果",

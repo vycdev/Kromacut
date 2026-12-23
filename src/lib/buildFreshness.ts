@@ -1,4 +1,7 @@
 import type { BuildSettings } from '../types/index.ts';
+import { DETAIL_KEYS, detailModeOf } from './buildSettings.ts';
+import { rebuildSettings } from './keptResults.ts';
+import { SETTING_LABELS, type SettingLabelKey } from './settingLabels.ts';
 
 /**
  * Settings that shape a build beside the Auto-paint result. The result's fingerprint covers the
@@ -48,6 +51,43 @@ export function sameRoutedWeight(built: BuildSettings, current: BuildSettings): 
         !(current.regionStacks || current.multiHeadMode) ||
         built.importantAreaStrength === current.importantAreaStrength
     );
+}
+
+/** Something that can make a built Auto-paint model outdated. */
+export type BuildChange = SettingLabelKey | 'calibration';
+
+/** What a build was asked for, to compare with what the next one would be. */
+export interface BuildInputs {
+    settings: BuildSettings;
+    /** Fingerprint of the profile's finished Palette Proof and Stack Matrix results. */
+    calibration: string | undefined;
+}
+
+/**
+ * What changed since an Auto-paint model was built, in panel order. Empty when that cannot be
+ * told, as after a Manual build. A new image has no built model, so it is never the reason.
+ */
+export function buildChanges(
+    built: BuildInputs,
+    current: BuildInputs,
+    /** The image has an important area, without which its strength does nothing. */
+    marked: boolean
+): BuildChange[] {
+    const [before, after] = [built.settings, current.settings];
+    if (before.paintMode !== after.paintMode) return [];
+    const unmatched = before.enhancedColorMatch ? after : before;
+    // Without enhanced matching the panel has no Detail, which then changes along with it.
+    const detailFollows =
+        before.enhancedColorMatch !== after.enhancedColorMatch &&
+        detailModeOf(unmatched) === 'closest';
+    const changes: BuildChange[] = rebuildSettings(before, after).filter(
+        (key): key is SettingLabelKey =>
+            key in SETTING_LABELS &&
+            (key !== 'importantAreaStrength' || marked) &&
+            !(detailFollows && DETAIL_KEYS.has(key))
+    );
+    if (built.calibration !== current.calibration) changes.push('calibration');
+    return changes;
 }
 
 /** Whether two lists of manual heights or color positions are the same. */

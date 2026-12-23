@@ -676,6 +676,7 @@
     "outdatedTabHint": "Il modello 3D è stato creato prima dell’ultimo risultato della pittura automatica.",
     "outdatedChip": "Obsoleto · creato prima dell’ultima pittura automatica",
     "outdatedShort": "Obsoleto",
+    "outdatedChanges": "Modificato dopo la creazione: {{changes}}",
     "rebuild": "Ricrea",
     "onThisPage": "In questa pagina",
     "eyebrow": "Risultato della pittura automatica",

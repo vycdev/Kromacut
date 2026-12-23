@@ -82,6 +82,7 @@ All notable changes to Kromacut are documented in this file.
 - **Shorter Results.** Long color lists show ten colors first, the filament stack is always visible, and **Suggest next filament** is part of **Next step**. The numbers at the top and every factor under **Details** are explained in plain words.
 - **Settings and calibration.** On larger screens, Settings shows one section at a time. Palette Proof, Stack Matrix and Calibrate need less room above their contents.
 - **Website.** The header shows community links as icons and a language switch, every page shares one footer, and **On this page** stays beside Privacy and Terms on wide screens.
+- **Outdated note.** It names what changed since the build, such as Layer height or Filaments, and its tooltip lists everything.
 - **Brush outline.** It follows the exact pixels the brush or eraser covers and shows on every color.
 
 ### Fixed

@@ -222,11 +222,19 @@ export function downloadSettings(built: BuildSettings, current: BuildSettings): 
     return { ...built, printProfile, filamentSwaps };
 }
 
-/** Whether a model built with `built` has to be built again for `current`. */
-export function needsRebuild(built: BuildSettings, current: BuildSettings): boolean {
-    return differentBuildSettings(built, current, printsSame).some(
+/** The settings a model built with `built` has to be built again for, in panel order. */
+export function rebuildSettings(
+    built: BuildSettings,
+    current: BuildSettings
+): (keyof BuildSettings)[] {
+    return differentBuildSettings(built, current, printsSame).filter(
         (key) => !DOWNLOAD_ONLY.has(key)
     );
+}
+
+/** Whether a model built with `built` has to be built again for `current`. */
+export function needsRebuild(built: BuildSettings, current: BuildSettings): boolean {
+    return rebuildSettings(built, current).length > 0;
 }
 
 /**

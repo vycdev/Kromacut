@@ -1670,7 +1670,7 @@ export default function ThreeDView({
                             </button>
                         )}
                         {topLeftAccessory && (
-                            <div className="pointer-events-auto" data-covers-model>
+                            <div className="pointer-events-auto min-w-0" data-covers-model>
                                 {topLeftAccessory}
                             </div>
                         )}
