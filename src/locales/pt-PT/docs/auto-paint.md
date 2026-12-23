@@ -28,6 +28,7 @@ Durante a pesquisa de filamentos, **Cancelar pintura automática** termina o pro
 | **Nome** | Dê um nome útil. | Identifica a bobina. Vazio regressa a nome automático pela cor. |
 | **HD** | Distância frontal de ocultação, 0,01–2 mm. | HD menor oculta mais depressa. Maior precisa de espessura e transmite mais à mesma espessura. |
 | **Chip de estado** | Examine **Estimativa** (ícone de varinha mágica nos telemóveis com ecrã estreito) ou a confiança calibrada; passe o rato para canais RGB. Clique para abrir o menu HD da linha. | Descreve evidência HD da linha, não exatidão global. |
+| **Usar um dos meus…** | No menu do chip de estado, compare o plano com um filamento que tem. | Só substitui o filamento quando aceita. Consulte [Usar um dos seus filamentos](#use-one-of-your-own-filaments). |
 | **Calibrar este filamento…** | No menu do chip de estado, abra **Calibrar** com este filamento já selecionado. | Registe evidências físicas só desta bobina. |
 | **Estimar HD a partir da cor** | No menu do chip de estado, estime HD pela cor da amostra. | Suposição inicial, não medição. |
 | **Converter de TD…** | No menu do chip de estado, introduza TD convencional de litofania/retroiluminação e **Converta**. | Aproximadamente TD × 0,1, arredondado a 0,01 mm e limitado à gama HD. Não reconverta uma HD. |
@@ -40,7 +41,7 @@ O comportamento medido dos canais afeta cor e espessura de transição. Se mudar
 
 ## Biblioteca de filamentos
 
-A biblioteca mostra cada filamento uma só vez, para todos os seus perfis. Abra-a com **Adicionar filamento**, a partir do nome de um filamento ou com **Biblioteca de filamentos…** no menu **⋯**. Os filamentos de perfis guardados, importados e transferidos são adicionados automaticamente. O mesmo nome, marca e cor contam como o mesmo filamento.
+A biblioteca mostra cada filamento uma só vez, para todos os seus perfis. Abra-a com **Adicionar filamento**, a partir do nome de um filamento ou com **Biblioteca de filamentos…** no menu **⋯**. Os filamentos de perfis guardados, importados e transferidos são adicionados automaticamente. Os de um projeto aberto ficam de fora até clicar no respetivo nome ou os guardar num perfil. O mesmo nome, marca e cor contam como o mesmo filamento.
 
 - **Assinale** um filamento para o usar no perfil atual.
 - **O nome, a marca e a cor** pertencem ao filamento. Uma alteração aplica-se a todos os perfis guardados que o usam. Uma nova cor desativa as medições feitas para a cor anterior.
@@ -56,6 +57,17 @@ Um filamento pode ter definições opcionais do slicer, escritas no 3MF para ess
 - **Definir aqui** escreve apenas os valores que introduzir. Uma temperatura vazia da primeira camada segue as restantes camadas, e **Mesa** aplica-se a todos os tipos de placa.
 
 Se o slicer não tiver o perfil indicado, usa os seus valores genéricos. Numa impressora multi-cabeça, cada cabeça recebe as definições do filamento com que começa. Com **Trocas de filamento** em **À mão**, toda a impressão usa as definições do primeiro filamento. O Bambu Studio só lê definições de filamento em conjunto com um [perfil de impressão](3d-mode#print-profiles) que indique a sua impressora, ou com trocas **À mão**. As impressões de calibração não incluem estas definições. Verifique sempre as temperaturas no slicer antes de imprimir. Os filamentos que partilham cor e posição precisam das mesmas definições; caso contrário, nenhuma é escrita.
+
+## Usar um dos seus filamentos
+
+Para imprimir com um filamento que tem em vez de um da lista, abra o menu do respetivo chip de estado e escolha **Usar um dos meus…**. Depois de abrir um projeto, uma nota acima da lista conta os filamentos que não estão na sua biblioteca. **Usar o meu…** começa aí pelo primeiro.
+
+- Os filamentos mais parecidos da sua biblioteca aparecem primeiro, por cor e distância de ocultação. **Parecido** significa uma cor semelhante e, no máximo, o dobro ou metade da HD. Uma nota avisa quando nenhum é parecido. **Em uso** marca um filamento que já está na lista; se o escolher, fica um filamento a menos.
+- A pintura automática planeia novas camadas para o filamento escolhido. **Agora** e **Com …** mostram a imagem que cada plano imprime, prevista da mesma forma que o modelo 3D, com a diferença média de cor face à imagem (ΔE, menor é melhor), a altura e as trocas.
+- Um filamento sem calibração é assinalado como menos certo. [Calibre-o](calibration-workflows) antes de confiar na imagem.
+- Nada muda até premir **Usar …**. O filamento ocupa então o lugar do anterior, também como camada de base ou enchimento. Um perfil guardado fica como está até o guardar. **Anular** repõe o filamento anterior e o respetivo plano, até voltar a alterar a lista.
+
+Isto só funciona na pintura automática, porque o modo Manual imprime as cores da imagem e não tem lista de filamentos. Numa imagem com muitas cores, prima **Iniciar pintura automática** para começar a planear.
 
 ## Perfis de filamentos
 

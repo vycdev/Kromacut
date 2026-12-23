@@ -8,6 +8,7 @@
 import type {
     AutoPaintRepeatLimit,
     AutoPaintTransitionOpacity,
+    BuildSettings,
     Filament,
     FilamentSwaps,
     FillerSummary,
@@ -197,6 +198,19 @@ export interface AutoPaintPlanRequest {
     print: HeadlessPrintSettings;
     autoPaint: HeadlessAutoPaintSettings;
     onOptimizerProgress?: (iteration: number, total: number, bestScore: number) => void;
+    /** A finished Auto-paint result for these inputs, to plan its build without a new search. */
+    result?: AutoPaintResult;
+}
+
+/** The app's build settings as this planner takes them. */
+export function headlessSettingsFromBuildSettings(
+    settings: BuildSettings
+): Pick<AutoPaintPlanRequest, 'filaments' | 'print' | 'autoPaint'> {
+    return {
+        filaments: settings.filaments,
+        print: settings,
+        autoPaint: { ...settings, maxHeight: settings.autoPaintMaxHeight },
+    };
 }
 
 /**
@@ -227,35 +241,37 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
         pixelSizeMm: print.pixelSize,
         lineWidthMm: autoPaint.ditherLineWidth,
         omitAtRiskPixels: autoPaint.omitAtRiskPixels,
-        measureShading: autoPaint.enhancedColorMatch && autoPaint.keepShading,
+        measureShading: !request.result && autoPaint.enhancedColorMatch && autoPaint.keepShading,
     });
     const printableSwatches = printableSwatchesFromSimulation(simulation, filtered);
     const imageSwatches = weightAutoPaintImageSwatches(
         printableSwatches,
         autoPaint.regionWeightingMode
     );
-    const { result } = runAutoPaint({
-        filaments,
-        imageSwatches,
-        layerHeight: print.layerHeight,
-        firstLayerHeight: print.slicerFirstLayerHeight,
-        maxHeight: autoPaint.maxHeight,
-        enhancedColorMatch: autoPaint.enhancedColorMatch,
-        maxRepeatedSwaps: autoPaint.maxRepeatedSwaps,
-        optimizerOptions: {
-            algorithm: autoPaint.optimizerAlgorithm,
-            maxExtraRepeats: autoPaint.maxRepeatedSwaps,
-            transitionOpacity: autoPaint.transitionOpacity,
-            preserveSeparation: autoPaint.preserveSeparation,
-            separationMaxDeltaE: autoPaint.separationMaxDeltaE,
-            failOnSeparationError: autoPaint.failOnSeparationError,
-            ...(autoPaint.optimizerSeed !== undefined && { seed: autoPaint.optimizerSeed }),
-            ...(request.onOptimizerProgress && { onProgress: request.onOptimizerProgress }),
-        },
-        appearance,
-        baseFilamentId: effectiveBaseFilamentId(autoPaint.baseFilamentId, filaments),
-        shadingBorders: simulation.shadingBorders,
-    });
+    const result =
+        request.result ??
+        runAutoPaint({
+            filaments,
+            imageSwatches,
+            layerHeight: print.layerHeight,
+            firstLayerHeight: print.slicerFirstLayerHeight,
+            maxHeight: autoPaint.maxHeight,
+            enhancedColorMatch: autoPaint.enhancedColorMatch,
+            maxRepeatedSwaps: autoPaint.maxRepeatedSwaps,
+            optimizerOptions: {
+                algorithm: autoPaint.optimizerAlgorithm,
+                maxExtraRepeats: autoPaint.maxRepeatedSwaps,
+                transitionOpacity: autoPaint.transitionOpacity,
+                preserveSeparation: autoPaint.preserveSeparation,
+                separationMaxDeltaE: autoPaint.separationMaxDeltaE,
+                failOnSeparationError: autoPaint.failOnSeparationError,
+                ...(autoPaint.optimizerSeed !== undefined && { seed: autoPaint.optimizerSeed }),
+                ...(request.onOptimizerProgress && { onProgress: request.onOptimizerProgress }),
+            },
+            appearance,
+            baseFilamentId: effectiveBaseFilamentId(autoPaint.baseFilamentId, filaments),
+            shadingBorders: simulation.shadingBorders,
+        }).result;
     if (!autoPaintResultMatchesSliceGrid(result, print.layerHeight, print.slicerFirstLayerHeight)) {
         throw new Error('Auto-paint result does not match the print layer grid');
     }

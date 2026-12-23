@@ -54,6 +54,7 @@ import { SLIDER_DEFS } from './lib/sliderDefs';
 import ProjectMenu, { type ProjectMenuHandle } from './components/ProjectMenu';
 import DropOverlay from './components/DropOverlay';
 import { useMediaQuery } from './hooks/useMediaQuery';
+import { noteProjectFilaments } from './lib/projectFilaments';
 import { type ShelfSource, useProjectWorkspace } from './hooks/useProjectWorkspace';
 import { useProjectHistory, type HistoryNotice } from './hooks/useProjectHistory';
 import { useUnsavedProject } from './hooks/useUnsavedProject';
@@ -1000,6 +1001,7 @@ function App(): React.ReactElement | null {
                 handleModeChange('2d');
                 setHasMountedThreeDControls(false);
                 setProjectPrintSettings(settings.print);
+                noteProjectFilaments(openedSettings.filaments);
                 buildSettingsStore.actions.replace(openedSettings);
                 resetBuild();
                 // Without the placeholder file name, which would show in the history list.
@@ -1758,6 +1760,7 @@ function App(): React.ReactElement | null {
                                         <ThreeDControls
                                             active={mode === '3d'}
                                             swatches={swatches}
+                                            swatchesLoading={swatchesLoading}
                                             imageSrc={imageSrc}
                                             imageCanvas={imageCanvas}
                                             imageDimensions={imageDimensions}
