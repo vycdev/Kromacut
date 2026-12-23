@@ -106,6 +106,9 @@ All notable changes to Kromacut are documented in this file.
 - **File names in every alphabet.** Exported profiles and palettes keep names such as Мой профиль or 日本, which used to become underscores.
 - **Community profiles and palettes.** A list that never answers now offers **Try again** after 30 seconds instead of loading forever. Downloading works when Kromacut is opened over plain http, and so do new and imported palettes.
 - An imported palette without any readable color is now reported instead of being skipped silently.
+- **Two filaments with the same color.** Print instructions, their copied text and the note after a download now say which one to load at each swap. Before, both steps read the same.
+- The head schedule of a multi-head print shows a filament's color when its name was cleared, instead of nothing.
+- **Command line.** When the disk is full or a write stops part way, an existing file with that name stays as it was instead of ending up empty.
 
 ## v4.5.0 - 2026-12-19
 

@@ -133,10 +133,13 @@ test('buildMultiHeadSchedule: idle nozzle (-1) carries previous filament across 
     const events = buildMultiHeadSchedule({
         multiHeadWindows: [win(0), win(4)],
         nozzleAssignments: [
-            [0, 1], // window 0: both active
+            [0, 1],  // window 0: both active
             [-1, 0], // window 1: N1 idle, N2 takes run 0 (C)
         ],
-        windowRunFilaments: [['A', 'B'], ['C']],
+        windowRunFilaments: [
+            ['A', 'B'],
+            ['C'],
+        ],
         filaments: FILAMENTS,
     });
 
@@ -145,10 +148,7 @@ test('buildMultiHeadSchedule: idle nozzle (-1) carries previous filament across 
     assert.equal(swap.swapCount, 1, 'only N2 changed');
     assert.deepEqual(
         swap.nozzles.map((n) => [n.filamentId, n.changed]),
-        [
-            ['A', false],
-            ['C', true],
-        ]
+        [['A', false], ['C', true]]
     );
 });
 
