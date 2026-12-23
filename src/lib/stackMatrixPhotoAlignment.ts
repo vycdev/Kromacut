@@ -16,6 +16,8 @@ export interface MatrixCornerEstimate {
     outerCorners: MatrixPhotoPoint[];
     confidence: number;
     method: 'detected' | 'fallback';
+    /** The board reaches the edge of the photo, so part of it may be cut off. */
+    clipped: boolean;
 }
 
 interface RectifiedMatrixPhoto {
@@ -330,6 +332,23 @@ function fallbackOuterCorners(
     ];
 }
 
+function fallbackEstimate(
+    width: number,
+    height: number,
+    rows: number,
+    columns: number,
+    confidence: number
+): MatrixCornerEstimate {
+    const outerCorners = fallbackOuterCorners(width, height, rows, columns);
+    return {
+        outerCorners,
+        corners: inferMarkerCenters(outerCorners, rows, columns),
+        confidence,
+        method: 'fallback',
+        clipped: false,
+    };
+}
+
 export function estimateStackMatrixMarkerCenters(
     pixels: Uint8ClampedArray,
     width: number,
@@ -426,6 +445,7 @@ export function estimateStackMatrixMarkerCenters(
               area: number;
               fill: number;
               aspectScore: number;
+              clipped: boolean;
               corners: MatrixPhotoPoint[];
           }
         | undefined;
@@ -513,20 +533,17 @@ export function estimateStackMatrixMarkerCenters(
                 area,
                 fill,
                 aspectScore,
+                clipped:
+                    minX === 0 ||
+                    minY === 0 ||
+                    maxX === sampleWidth - 1 ||
+                    maxY === sampleHeight - 1,
                 corners: [topLeft, topRight, bottomRight, bottomLeft],
             };
         }
     }
 
-    if (!best) {
-        const outerCorners = fallbackOuterCorners(width, height, rows, columns);
-        return {
-            outerCorners,
-            corners: inferMarkerCenters(outerCorners, rows, columns),
-            confidence: 0,
-            method: 'fallback',
-        };
-    }
+    if (!best) return fallbackEstimate(width, height, rows, columns, 0);
     const outerCorners = best.corners.map((point) => ({
         x: (point.x + 0.5) / scale,
         y: (point.y + 0.5) / scale,
@@ -536,20 +553,22 @@ export function estimateStackMatrixMarkerCenters(
         0,
         Math.min(1, areaConfidence * Math.min(1, best.fill / 0.45) * best.aspectScore)
     );
-    if (confidence < 0.12) {
-        const fallback = fallbackOuterCorners(width, height, rows, columns);
-        return {
-            outerCorners: fallback,
-            corners: inferMarkerCenters(fallback, rows, columns),
-            confidence,
-            method: 'fallback',
-        };
+    if (confidence < 0.12) return fallbackEstimate(width, height, rows, columns, confidence);
+    // A board turned about 45° has no single top-left pixel, so its corners can come out
+    // merged or crossed. They cannot place a grid, and dragging one handle cannot repair them.
+    if (!isFiniteConvexQuadrilateral(outerCorners)) {
+        return fallbackEstimate(width, height, rows, columns, 0);
+    }
+    const corners = inferMarkerCenters(outerCorners, rows, columns);
+    if (!isStackMatrixCornerLayoutValid(corners, rows, columns)) {
+        return fallbackEstimate(width, height, rows, columns, 0);
     }
     return {
         outerCorners,
-        corners: inferMarkerCenters(outerCorners, rows, columns),
+        corners,
         confidence,
         method: 'detected',
+        clipped: best.clipped,
     };
 }
 

@@ -1412,3 +1412,127 @@ test('Stack Matrix completion preserves reviewed alignment evidence through sani
     assert.equal(sanitized?.stackMatrices?.[0].alignmentMethod, 'manual');
     assert.equal(sanitized?.stackMatrices?.[0].alignmentVerified, true);
 });
+
+/** A photo of `record` as its plan predicts it, lying on a plain table. */
+function photographBoard(
+    record: StackMatrixRecord,
+    { left = 60, top = 60, quarterTurns = 0, angle = 0, tint = [1, 1, 1] } = {}
+) {
+    const size = 600;
+    const cell = 48;
+    const { rows, columns } = record.grid;
+    const span = rows + 2;
+    const colorAt = (row: number, column: number) => {
+        const sample = record.samples.find((entry) => entry.row === row && entry.column === column);
+        if (sample) return sample.predictedColor.rgb;
+        const corner = [
+            [-1, -1],
+            [-1, columns],
+            [rows, columns],
+            [rows, -1],
+        ].findIndex(([r, c]) => r === row && c === column);
+        return corner < 0 ? [244, 242, 234] : matrix.stackMatrixMarkerColor(record, corner).rgb;
+    };
+    const pixels = new Uint8ClampedArray(size * size * 4);
+    const center = (span * cell) / 2;
+    const radians = (angle * Math.PI) / 180;
+    for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+            const dx = x - left - center;
+            const dy = y - top - center;
+            let u = (dx * Math.cos(radians) + dy * Math.sin(radians) + center) / cell;
+            let v = (dy * Math.cos(radians) - dx * Math.sin(radians) + center) / cell;
+            for (let turn = 0; turn < quarterTurns; turn++) [u, v] = [v, span - u];
+            const onBoard = u >= 0 && v >= 0 && u < span && v < span;
+            const color = onBoard
+                ? colorAt(Math.floor(v) - 1, Math.floor(u) - 1)
+                : [96, 120, 96];
+            pixels.set([...color.map((value, channel) => value * tint[channel]), 255], (y * size + x) * 4);
+        }
+    }
+    return { pixels, size };
+}
+
+const photoFilaments = [
+    { id: 'black', color: '#101010', td: 0.3, name: 'Black' },
+    { id: 'red', color: '#ef3038', td: 0.5, name: 'Red' },
+    { id: 'cyan', color: '#00aeef', td: 0.7, name: 'Cyan' },
+    { id: 'white', color: '#f4f2ea', td: 0.9, name: 'White' },
+];
+
+test('only an upright, complete board is accepted without a check', () => {
+    // Two filaments share marker colors, so their markers are the hardest to tell apart.
+    for (const count of [2, 3, 4]) {
+        const record = planMatrix(64, { stackLayerCount: 6 }, photoFilaments.slice(0, count));
+        assert.equal(record.grid.rows, record.grid.columns);
+        const detect = (shot: Parameters<typeof photographBoard>[1]) => {
+            const { pixels, size } = photographBoard(record, shot);
+            return matrix.detectStackMatrixAlignment(pixels, size, size, record);
+        };
+        assert.equal(detect({}).needsReview, false, `${count} filaments, upright`);
+        assert.equal(detect({ angle: 12 }).needsReview, false, `${count} filaments, tilted`);
+        assert.equal(
+            detect({ tint: [1, 0.82, 0.6] }).needsReview,
+            false,
+            `${count} filaments, warm light`
+        );
+        for (const quarterTurns of [1, 2, 3]) {
+            const estimate = detect({ quarterTurns });
+            assert.equal(estimate.method, 'detected');
+            assert.equal(estimate.needsReview, true, `${count} filaments, ${quarterTurns} turns`);
+        }
+        for (const shot of [{ left: 200 }, { left: -120 }, { left: 240, top: 240 }]) {
+            assert.equal(detect(shot).needsReview, true, `cut off at ${JSON.stringify(shot)}`);
+        }
+    }
+});
+
+test('a board turned 45 degrees gets usable starting corners instead of crossed ones', () => {
+    const record = planMatrix(64, { stackLayerCount: 6 }, photoFilaments);
+    const { pixels, size } = photographBoard(record, { angle: 45 });
+    const { rows, columns } = record.grid;
+    const estimate = matrix.detectStackMatrixAlignment(pixels, size, size, record);
+    assert.equal(estimate.needsReview, true);
+    assert.equal(alignment.isStackMatrixCornerLayoutValid(estimate.corners, rows, columns), true);
+    // Invalid corners would also refuse every drag.
+    const target = { x: estimate.corners[0].x + 10, y: estimate.corners[0].y + 10 };
+    assert.deepEqual(
+        alignment.constrainStackMatrixCornerMove(estimate.corners, 0, target, rows, columns),
+        target
+    );
+});
+
+test('a photo with unreadable cells is refused instead of recording them as black', () => {
+    const record = planMatrix(64, { stackLayerCount: 6 }, photoFilaments);
+    const { pixels, size } = photographBoard(record);
+    const { corners } = matrix.detectStackMatrixAlignment(pixels, size, size, record);
+    for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size / 2; x++) pixels[(y * size + x) * 4 + 3] = 0;
+    }
+    assert.throws(
+        () => matrix.sampleStackMatrixPhoto(pixels, size, size, corners, record, false),
+        /Invalid Stack Matrix photo data/
+    );
+});
+
+test('a board with a very long filament name survives saving and reloading', () => {
+    const named = photoFilaments.map((filament) => ({ ...filament, name: 'x'.repeat(300) }));
+    for (const overrides of [{}, { maximumRecipeThickness: 0.24 }]) {
+        const record = completeMatrix(planMatrix(16, overrides, named));
+        const saved = profile.upsertStackMatrixCalibration(undefined, record);
+        const reloaded = profile.sanitizeAppearanceProfile(JSON.parse(JSON.stringify(saved)));
+        assert.equal(reloaded?.stackMatrices?.length, 1);
+    }
+});
+
+test('downloading a board again keeps measurements saved while it was exporting', () => {
+    const planned = planMatrix();
+    const completed = completeMatrix(planned);
+    const saved = profile.upsertStackMatrixCalibration(undefined, completed);
+    const exportedAt = '2026-08-07T12:00:00.000Z';
+    const after = profile.upsertStackMatrixCalibration(
+        saved,
+        matrix.markStackMatrixExported(planned, exportedAt)
+    );
+    assert.deepEqual(after.stackMatrices, [{ ...completed, exportedAt }]);
+});

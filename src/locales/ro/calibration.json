@@ -54,6 +54,7 @@
     "selectivity": "selectivitate {{value1}} ( {{value2}} – {{value3}} )",
     "constrainedChannelSelectivityStrengthAndTheRangeThat": "Intensitatea constrânsă a selectivității canalelor și intervalul compatibil cu citirile cuantizate ale penei",
     "enterAMatchRailPatchNumberOf1": "Introdu un număr al mostrei de potrivire cu banda de cel puțin 1 pentru a calibra acest filament. Doar treapta de contopire nu este suficientă.",
+    "readOutOfRange": "Această pană are mostrele de la 1 la {{max}}. Introdu unul dintre aceste numere întregi.",
     "fitting": "Se ajustează…",
     "saveCalibration": "Salvează calibrarea",
     "paletteProof": "Probă de paletă",

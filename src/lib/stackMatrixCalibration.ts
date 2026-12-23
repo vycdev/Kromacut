@@ -12,7 +12,12 @@ import { rgbToLab, type Rgb } from './colorDifference.ts';
 import { deltaE76Squared, srgbLuma } from './colorSpace.ts';
 import { expandShortHex } from './colorUtils.ts';
 import { fingerprintJson } from './fingerprint.ts';
-import { createProjectiveMapper, type MatrixPhotoPoint } from './stackMatrixPhotoAlignment.ts';
+import {
+    createProjectiveMapper,
+    estimateStackMatrixMarkerCenters,
+    type MatrixCornerEstimate,
+    type MatrixPhotoPoint,
+} from './stackMatrixPhotoAlignment.ts';
 import { planAdaptiveStackMatrix } from './stackMatrixPlanning.ts';
 import { randomUuid } from './uuid.ts';
 import { printableFirstLayerHeight } from './colorSliceHeight.ts';
@@ -47,6 +52,10 @@ export const STACK_MATRIX_GAP_MM = 0;
 /** Data cells of a new board unless the user picks another count. */
 export const STACK_MATRIX_DEFAULT_SAMPLES = 256;
 
+/** Longest filament name a board records. Reading a profile drops a board with a longer one. */
+const MAX_RECORDED_NAME_LENGTH = 256;
+/** Below this, a detected board outline is a guess the user has to check. */
+const MIN_TRUSTED_ALIGNMENT_CONFIDENCE = 0.55;
 const MAX_MATRIX_FILAMENTS = 8;
 const MIN_HD_GAMUT_POOL_SIZE = 8_192;
 const HD_GAMUT_POOL_MULTIPLIER = 8;
@@ -105,6 +114,11 @@ function decodeCombination(value: number, base: number, length: number): number[
         remaining = Math.floor(remaining / base);
     }
     return stack;
+}
+
+function recordedName(filament: Filament): string {
+    const name = filament.name || filament.brand || expandShortHex(filament.color);
+    return name.slice(0, MAX_RECORDED_NAME_LENGTH);
 }
 
 /** Boards record six-digit colors, which is how Auto-paint writes the layers it compares them to. */
@@ -367,7 +381,7 @@ export function buildStackMatrixCalibration(
         filaments: filaments.map((filament) => ({
             id: filament.id,
             color: recordedColor(filament),
-            name: filament.name || filament.brand || expandShortHex(filament.color),
+            name: recordedName(filament),
         })),
         backingFilamentIndex: backingIndex,
         foundationLayerThicknesses,
@@ -473,7 +487,7 @@ function buildAdaptiveStackMatrixCalibration(
         filaments: filaments.map((filament) => ({
             id: filament.id,
             color: recordedColor(filament),
-            name: filament.name || filament.brand || expandShortHex(filament.color),
+            name: recordedName(filament),
         })),
         backingFilamentIndex: backingIndex,
         foundationLayerThicknesses,
@@ -555,7 +569,6 @@ export function completeStackMatrixCalibration(
 
 function trimmedRgb(channels: number[][]): Rgb {
     return channels.map((values) => {
-        if (values.length === 0) return 0;
         values.sort((left, right) => left - right);
         const trim = Math.floor(values.length * 0.1);
         const kept = values.slice(trim, Math.max(trim + 1, values.length - trim));
@@ -591,11 +604,104 @@ function sampleProjectedCell(
             channels[2].push(pixels[offset + 2]);
         }
     }
+    // A cell without one readable pixel has no color; it must not be recorded as black.
+    if (channels[0].length === 0) throw new MessageError('messages:matrix.invalidPhoto');
     return trimmedRgb(channels);
 }
 
 function stackEquals(left: readonly number[], right: readonly number[]): boolean {
     return left.length === right.length && left.every((value, index) => value === right[index]);
+}
+
+/** The color a printed corner marker should have, clockwise from the top left. */
+export function stackMatrixMarkerColor(
+    record: Pick<StackMatrixCalibrationV1, 'cornerStacks' | 'samples' | 'filaments'>,
+    cornerIndex: number
+): CanonicalSrgbColor {
+    const stack = record.cornerStacks[cornerIndex] ?? [];
+    const sample = record.samples.find((candidate) => stackEquals(candidate.stack, stack));
+    if (sample) return sample.predictedColor;
+    const visibleFilament = record.filaments[stack.at(-1) ?? -1];
+    return canonicalColor(hexToRgb(visibleFilament?.color ?? '#808080'));
+}
+
+function sampleMarkers(
+    pixels: Uint8ClampedArray,
+    width: number,
+    height: number,
+    corners: readonly MatrixPhotoPoint[],
+    grid: StackMatrixCalibrationV1['grid']
+): Rgb[] {
+    const project = createProjectiveMapper(corners);
+    const pitchU = 1 / (grid.columns + 1);
+    const pitchV = 1 / (grid.rows + 1);
+    const centers = [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+        [0, 1],
+    ];
+    return centers.map(([u, v]) =>
+        sampleProjectedCell(pixels, width, height, project, u, v, pitchU, pitchV)
+    );
+}
+
+/** Each channel's difference from its mean over the four markers, so a color cast cancels out. */
+function markerContrast(colors: readonly CanonicalSrgbColor['rgb'][]): number[] {
+    const means = [0, 1, 2].map(
+        (channel) => colors.reduce((sum, color) => sum + color[channel], 0) / colors.length
+    );
+    return colors.flatMap((color) => color.map((value, channel) => value - means[channel]));
+}
+
+/**
+ * True when the four markers fit the board better after a quarter, half or three-quarter turn.
+ * The outline of a square board looks the same from every side, so only the markers can tell.
+ */
+function markersLookTurned(
+    measured: readonly CanonicalSrgbColor['rgb'][],
+    expected: readonly CanonicalSrgbColor['rgb'][]
+): boolean {
+    const measuredContrast = markerContrast(measured);
+    const fits = [0, 1, 2, 3].map((turns) => {
+        const turned = expected.map((_, index) => expected[(index + turns) % expected.length]);
+        return markerContrast(turned).reduce(
+            (sum, value, index) => sum + value * measuredContrast[index],
+            0
+        );
+    });
+    return Math.max(...fits) > fits[0] + 1e-6;
+}
+
+export interface StackMatrixPhotoAlignment extends MatrixCornerEstimate {
+    /** The detected corners cannot be trusted alone; the user has to confirm them. */
+    needsReview: boolean;
+}
+
+/** Finds the board in a photo and decides whether its corners may be used without a check. */
+export function detectStackMatrixAlignment(
+    pixels: Uint8ClampedArray,
+    width: number,
+    height: number,
+    record: StackMatrixCalibrationV1
+): StackMatrixPhotoAlignment {
+    const { rows, columns } = record.grid;
+    const estimate = estimateStackMatrixMarkerCenters(pixels, width, height, rows, columns);
+    const trusted =
+        estimate.method === 'detected' &&
+        estimate.confidence >= MIN_TRUSTED_ALIGNMENT_CONFIDENCE &&
+        !estimate.clipped;
+    if (!trusted) return { ...estimate, needsReview: true };
+    let turned = true;
+    try {
+        turned = markersLookTurned(
+            sampleMarkers(pixels, width, height, estimate.corners, record.grid),
+            record.cornerStacks.map((_, index) => stackMatrixMarkerColor(record, index).rgb)
+        );
+    } catch {
+        // A marker without readable pixels cannot confirm the orientation.
+    }
+    return { ...estimate, needsReview: turned };
 }
 
 export function sampleStackMatrixPhoto(
@@ -626,16 +732,10 @@ export function sampleStackMatrixPhoto(
     );
     if (!referenceCorrection) return measured;
 
-    const measuredCorners = [
-        sampleProjectedCell(pixels, width, height, project, 0, 0, pitchU, pitchV),
-        sampleProjectedCell(pixels, width, height, project, 1, 0, pitchU, pitchV),
-        sampleProjectedCell(pixels, width, height, project, 1, 1, pitchU, pitchV),
-        sampleProjectedCell(pixels, width, height, project, 0, 1, pitchU, pitchV),
-    ];
-    const expectedCorners = record.cornerStacks.map((stack) => {
-        const sample = record.samples.find((candidate) => stackEquals(candidate.stack, stack));
-        return sample?.predictedColor.rgb ?? ([128, 128, 128] as const);
-    });
+    const measuredCorners = sampleMarkers(pixels, width, height, corners, record.grid);
+    const expectedCorners = record.cornerStacks.map(
+        (_, index) => stackMatrixMarkerColor(record, index).rgb
+    );
     const gains = [0, 1, 2].map((channel) => {
         const measuredTotal = measuredCorners.reduce((sum, color) => sum + color[channel], 0);
         const expectedTotal = expectedCorners.reduce((sum, color) => sum + color[channel], 0);

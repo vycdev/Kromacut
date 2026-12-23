@@ -54,6 +54,7 @@
         "selectivity": "选择性{{value1}}（{{value2}}–{{value3}}）",
         "constrainedChannelSelectivityStrengthAndTheRangeThat": "受约束的通道选择性强度，以及符合量化楔形读数的范围",
         "enterAMatchRailPatchNumberOf1": "请输入不小于1的参考条匹配样片编号来校准此耗材。仅有合并台阶读数不够。",
+        "readOutOfRange": "此楔形的样片编号为1至{{max}}。请输入该范围内的整数。",
         "fitting": "正在拟合…",
         "saveCalibration": "保存校准",
         "paletteProof": "配色校样",

@@ -213,7 +213,7 @@ Wähle die gedruckte Tafel in der Auswahl gespeicherter Matrizen und anschließe
 | Vorlagengitter anzeigen | Zeigt projizierte Zellgrenzen zum Vergleich mit dem Druck. Eine Prüfüberlagerung, keine Farbkorrektur. |
 | Erneut erkennen | Schätzt die Ausrichtung anhand des aktuellen Fotos neu. |
 | Zurücksetzen | Stellt die anfängliche Schätzung des aktuellen Fotos wieder her und nimmt manuelle Griffänderungen zurück. Löscht keine gespeicherte Kalibrierung. |
-| Ich habe jede Gitterlinie und jedes Markierungszentrum geprüft | Nach manueller Änderung oder unsicherer Erkennung erforderlich. Erst nach Prüfung des vollständigen Rasters und aller vier Mittelpunkte bestätigen. |
+| Ich habe jede Gitterlinie und jedes Markierungszentrum geprüft | Erforderlich nach manueller Änderung, bei unsicherer Erkennung oder wenn die Platte im Foto gedreht oder abgeschnitten wirkt. Erst nach Prüfung des vollständigen Rasters und aller vier Mittelpunkte bestätigen. |
 
 Setze Griffe nicht auf die letzten Rezeptzellen oder die physischen Außenecken. Die blaue Tafellinie sollte eine halbe Zelle über jede Markermitte hinausreichen. Prüfe die **perspektivisch korrigierte Vorschau**: Zellen sollten quadratisch aussehen und zum gedruckten Aufbau passen. Die App tastet nach innen versetzte Mittelpunkte ab, um Zellgrenzen zu vermeiden. Ein verschobenes Raster weist Rezepten trotzdem falsche Farben zu.
 

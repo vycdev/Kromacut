@@ -54,6 +54,7 @@
         "selectivity": "selectivity {{value1}} ( {{value2}} – {{value3}} )",
         "constrainedChannelSelectivityStrengthAndTheRangeThat": "Constrained channel-selectivity strength and the range that fits the quantized wedge reads",
         "enterAMatchRailPatchNumberOf1": "Enter a match rail patch number of 1 or higher to calibrate this filament. A merge step on its own is not enough.",
+        "readOutOfRange": "This wedge has patches 1 to {{max}}. Enter one of those whole numbers.",
         "fitting": "Fitting...",
         "saveCalibration": "Save calibration",
         "paletteProof": "Palette Proof",

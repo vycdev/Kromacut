@@ -36,7 +36,7 @@ import {
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { hexLuminance } from '@/lib/colorUtils';
-import { suggestedFilamentName } from '@/lib/filamentNames';
+import { filamentOrBrandName } from '@/lib/filamentNames';
 import { saveBlobToFile } from '@/hooks/saveBlobToFile';
 import type { ProfileManagerState } from '@/hooks/useProfileManager';
 import type { Filament, MessageCode, RuntimeMessage } from '@/types';
@@ -56,23 +56,24 @@ import {
 } from '@/lib/appearanceProfile';
 import {
     completeStackMatrixCalibration,
+    detectStackMatrixAlignment,
     lightestStackMatrixFilamentId,
     sampleStackMatrixPhoto,
     plannedStackMatrixSize,
     STACK_MATRIX_DEFAULT_SAMPLES,
+    stackMatrixMarkerColor,
     stackMatrixPhysicalSize,
     type MatrixPhotoPoint,
+    type StackMatrixPhotoAlignment,
 } from '@/lib/stackMatrixCalibration';
 import { stackMatrixFitsHeads } from '@/lib/stackMatrixExport';
 import {
     approachStackMatrixCornerMove,
     constrainStackMatrixCornerMove,
-    estimateStackMatrixMarkerCenters,
     rectifyStackMatrixPhoto,
     rotateStackMatrixPhotoPixels,
     stackMatrixOuterCorners,
     stackMatrixTemplateLines,
-    type MatrixCornerEstimate,
 } from '@/lib/stackMatrixPhotoAlignment';
 import type { StackMatrixWorkerJob } from '@/workers/stackMatrix.worker';
 import { useStackMatrixWorker } from '@/hooks/useStackMatrixWorker';
@@ -132,32 +133,11 @@ const CORNER_MARKER_LAYOUT = [
     { cornerIndex: 2, number: 3, labelKey: 'matrix.bottomRight', rightAligned: true },
 ] as const;
 
-function filamentLabel(filament: Filament): string {
-    return filament.name || filament.brand || suggestedFilamentName(filament.color);
-}
-
 function formatMatrixThickness(thickness: number): string {
     return thickness.toLocaleString(i18n.resolvedLanguage, {
         minimumFractionDigits: 2,
         maximumFractionDigits: 6,
     });
-}
-
-function stacksEqual(left: readonly number[], right: readonly number[]): boolean {
-    return left.length === right.length && left.every((value, index) => value === right[index]);
-}
-
-function cornerMarkerColor(record: StackMatrixCalibrationV1, cornerIndex: number): string {
-    const stack = record.cornerStacks[cornerIndex] ?? [];
-    const sample = record.samples.find((candidate) => stacksEqual(candidate.stack, stack));
-    const visibleFilamentIndex = stack.at(-1);
-    return (
-        sample?.predictedColor.hex ??
-        (visibleFilamentIndex === undefined
-            ? undefined
-            : record.filaments[visibleFilamentIndex]?.color) ??
-        '#808080'
-    );
 }
 
 function formatCalibrationTimestamp(iso: string): string {
@@ -179,10 +159,6 @@ function recordLabel(record: StackMatrixCalibrationV1): string {
                 : 'calibration:matrix.awaitingPhoto'
         ),
     });
-}
-
-function isAutoDetectedEstimate(estimate: MatrixCornerEstimate | null): boolean {
-    return Boolean(estimate && estimate.method === 'detected' && estimate.confidence >= 0.55);
 }
 
 function MatrixSwitchCard({
@@ -322,7 +298,7 @@ function FilamentSwatchLabel({ filament }: { filament: Filament }) {
                 style={{ backgroundColor: filament.color }}
                 aria-hidden="true"
             />
-            <span className="truncate">{filamentLabel(filament)}</span>
+            <span className="truncate">{filamentOrBrandName(filament)}</span>
         </span>
     );
 }
@@ -382,7 +358,7 @@ export default function StackMatrixCalibrationPanel({
     });
     const [photoDragActive, setPhotoDragActive] = useState(false);
     const [corners, setCorners] = useState<MatrixPhotoPoint[]>([]);
-    const [cornerEstimate, setCornerEstimate] = useState<MatrixCornerEstimate | null>(null);
+    const [cornerEstimate, setCornerEstimate] = useState<StackMatrixPhotoAlignment | null>(null);
     const [alignmentAdjusted, setAlignmentAdjusted] = useState(false);
     const [alignmentConfirmed, setAlignmentConfirmed] = useState(false);
     const [draggingCorner, setDraggingCorner] = useState<number | null>(null);
@@ -506,7 +482,7 @@ export default function StackMatrixCalibrationPanel({
         if (localRecord?.id === activeRecordId) return localRecord;
         return records.find((record) => record.id === activeRecordId) ?? null;
     }, [activeRecordId, localRecord, records]);
-    const alignmentAutoAccepted = !alignmentAdjusted && isAutoDetectedEstimate(cornerEstimate);
+    const alignmentAutoAccepted = !alignmentAdjusted && cornerEstimate?.needsReview === false;
     const alignmentReady = alignmentAutoAccepted || alignmentConfirmed;
     const selectedFilaments = useMemo(
         () => filaments.filter((filament) => selectedIds.has(filament.id)).slice(0, maxFilaments),
@@ -693,12 +669,12 @@ export default function StackMatrixCalibrationPanel({
     }, [activeRecord, heads, runMatrixExportJob, updateOwnerState]);
 
     const applyInitialAlignment = useCallback(
-        (nextCorners: readonly MatrixPhotoPoint[], estimate: MatrixCornerEstimate | null) => {
+        (nextCorners: readonly MatrixPhotoPoint[], estimate: StackMatrixPhotoAlignment | null) => {
             const copied = copyPoints(nextCorners);
             liveCornersRef.current = copyPoints(copied);
             setCorners(copied);
             setAlignmentAdjusted(false);
-            setAlignmentConfirmed(isAutoDetectedEstimate(estimate));
+            setAlignmentConfirmed(estimate?.needsReview === false);
             clearCornerDragState();
         },
         [clearCornerDragState]
@@ -707,12 +683,11 @@ export default function StackMatrixCalibrationPanel({
     const detectPhotoAlignment = useCallback(
         (loadedPhoto: LoadedPhoto) => {
             if (!activeRecord) return;
-            const estimate = estimateStackMatrixMarkerCenters(
+            const estimate = detectStackMatrixAlignment(
                 loadedPhoto.pixels,
                 loadedPhoto.width,
                 loadedPhoto.height,
-                activeRecord.grid.rows,
-                activeRecord.grid.columns
+                activeRecord
             );
             initialCornersRef.current = copyPoints(estimate.corners);
             setCornerEstimate(estimate);
@@ -1274,6 +1249,7 @@ export default function StackMatrixCalibrationPanel({
 
     const handleSave = () => {
         if (
+            busy ||
             !activeRecord ||
             !photo ||
             photo.profileId !== profileId ||
@@ -1655,10 +1631,10 @@ export default function StackMatrixCalibrationPanel({
                             </div>
                             <div className="grid grid-cols-2 gap-2">
                                 {CORNER_MARKER_LAYOUT.map((marker) => {
-                                    const color = cornerMarkerColor(
+                                    const color = stackMatrixMarkerColor(
                                         activeRecord,
                                         marker.cornerIndex
-                                    );
+                                    ).hex;
                                     const textColor =
                                         hexLuminance(color) < 140 / 255 ? '#ffffff' : '#000000';
                                     return (
@@ -1805,13 +1781,13 @@ export default function StackMatrixCalibrationPanel({
                                 </div>
                                 {photo && cornerEstimate && (
                                     <span
-                                        className={`shrink-0 rounded-full border px-2 py-1 text-[10px] font-medium ${isAutoDetectedEstimate(cornerEstimate) ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600' : 'border-amber-500/40 bg-amber-500/10 text-amber-600'}`}
+                                        className={`shrink-0 rounded-full border px-2 py-1 text-[10px] font-medium ${cornerEstimate.needsReview ? 'border-amber-500/40 bg-amber-500/10 text-amber-600' : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600'}`}
                                     >
                                         {alignmentAdjusted
                                             ? t('matrix.adjusted')
-                                            : isAutoDetectedEstimate(cornerEstimate)
-                                              ? t('matrix.autoDetected')
-                                              : t('matrix.reviewAlignment')}
+                                            : cornerEstimate.needsReview
+                                              ? t('matrix.reviewAlignment')
+                                              : t('matrix.autoDetected')}
                                     </span>
                                 )}
                             </div>
@@ -1934,6 +1910,7 @@ export default function StackMatrixCalibrationPanel({
                         <Button
                             onClick={handleSave}
                             disabled={
+                                busy ||
                                 measuredColors.length !== activeRecord.samples.length ||
                                 !alignmentReady
                             }
@@ -2037,7 +2014,7 @@ export default function StackMatrixCalibrationPanel({
                                         style={{ backgroundColor: filament.color }}
                                     />
                                     <span className="min-w-0 truncate">
-                                        {filamentLabel(filament)}
+                                        {filamentOrBrandName(filament)}
                                     </span>
                                     {selected && <Check className="ml-auto h-4 w-4 text-primary" />}
                                 </button>

@@ -54,6 +54,7 @@
     "selectivity": "selectividad {{value1}} ( {{value2}} – {{value3}} )",
     "constrainedChannelSelectivityStrengthAndTheRangeThat": "Intensidad restringida de la selectividad de canales y rango que se ajusta a las lecturas discretas de la probeta",
     "enterAMatchRailPatchNumberOf1": "Introduce un número de casilla de coincidencia con la franja de 1 o más para calibrar este filamento. Un paso de fusión por sí solo no basta.",
+    "readOutOfRange": "Esta probeta tiene las casillas 1 a {{max}}. Introduce uno de esos números enteros.",
     "fitting": "Ajustando…",
     "saveCalibration": "Guardar calibración",
     "paletteProof": "Prueba de paleta",
