@@ -3,6 +3,7 @@
  * swap's 1-based slicer layer and height. React-free so print instructions in the app and the
  * command-line tool list the same swaps.
  */
+import { recommendedStrength } from './printProfile.ts';
 import type {
     InstructionBaseLayer,
     InstructionFiller,
@@ -148,6 +149,10 @@ export interface PrintInstructionsTextOptions {
     filler?: InstructionFiller;
     /** Fixed base layer under the model (#95). */
     baseLayer?: InstructionBaseLayer;
+    /** The 3MF pauses at each swap of the plan (#450). */
+    pausesInFile?: boolean;
+    /** Wall loops and infill percentage; Kromacut's recommendation unless a print profile sets them. */
+    strength?: { walls: number; infill: number };
 }
 
 export interface PrintInstructionsTranslator {
@@ -179,6 +184,8 @@ export function buildPrintInstructionsText(
         smoothMeshingStrength = 'none',
         filler,
         baseLayer,
+        pausesInFile = false,
+        strength: { walls, infill } = recommendedStrength(),
     }: PrintInstructionsTextOptions,
     { t }: PrintInstructionsTranslator
 ): string {
@@ -205,7 +212,7 @@ export function buildPrintInstructionsText(
         aggressive: 'printing:printSettingsCard.smoothingAggressive',
     };
     lines.push(`${t('printing:printSettingsCard.smoothMeshing')}: ${t(strengthKeys[strength])}`);
-    say('recommended');
+    say('recommended', { walls, infill });
     lines.push('');
 
     // The Base layer box, mirrored.
@@ -322,6 +329,9 @@ export function buildPrintInstructionsText(
                     });
                 }
             });
+            if (pausesInFile) {
+                lines.push(t('printing:printInstructions.pausesInFile'));
+            }
         }
         appendBase();
     }

@@ -34,7 +34,7 @@ test('a first start uses the defaults, with the calibration layer height at the 
         0.12
     );
     // The build snapshot lists exactly these settings.
-    assert.equal(BUILD_SETTING_KEYS.length, 31);
+    assert.equal(BUILD_SETTING_KEYS.length, 33);
 });
 
 test('saved settings load with their values, print settings first, and exclusions applied', () => {
@@ -169,6 +169,7 @@ test('resetting print settings also resets the line width and nothing else', () 
             slicerFirstLayerHeight: 0.3,
             pixelSize: 0.4,
             smoothMeshingStrength: 'medium',
+            filamentSwaps: 'by-hand',
         }
     );
     const reset = buildSettingsReducer(state, { type: 'resetPrintSettings' });
@@ -178,6 +179,7 @@ test('resetting print settings also resets the line width and nothing else', () 
             slicerFirstLayerHeight: reset.slicerFirstLayerHeight,
             pixelSize: reset.pixelSize,
             smoothMeshingStrength: reset.smoothMeshingStrength,
+            filamentSwaps: reset.filamentSwaps,
         },
         DEFAULT_PRINT_SETTINGS
     );

@@ -22,7 +22,8 @@ La carte affiche **Taille des pixels** et **Largeur de ligne**, puis **Hauteur d
 | **Première couche** | Premier palier au-dessus du plateau. | Faites-la correspondre séparément. La première couleur doit avoir au moins la plus grande des hauteurs normale et de première couche. |
 | **Largeur de ligne** | Largeur d’extrusion utilisée pour les contrôles de détails imprimables et le tramage de hauteur en peinture automatique. | Faites correspondre la largeur de ligne prévue dans le logiciel de découpe, pas le diamètre de buse ni la taille du pixel. Cela ne change pas le profil de l’imprimante. |
 | **Maillage lissé** | Remplace les frontières en escaliers de pixels par des contours connectés lissés. | Change la géométrie exportée, pas seulement l’éclairage. N’ajoute pas de détails à l’image et ne repasse pas la surface. |
-| **Réinitialiser** | Rétablit 0,1 mm/pixel, des couches normales de 0,12 mm, une première couche de 0,2 mm, une largeur de ligne de 0,42 mm et le lissage désactivé. | Rétablit aussi les épaisseurs manuelles minimales, en conservant l’ordre actuel des couleurs. |
+| **Changements de filament** | Indique comment l’imprimante change de filament. Avec **À la main**, le 3MF fait une pause à chaque changement. | Modifie le 3MF, pas le modèle : aucune reconstruction n’est nécessaire. Voir [Pauses pour les changements à la main](generating-exporting-output#pauses-for-swaps-by-hand). |
+| **Réinitialiser** | Rétablit 0,1 mm/pixel, des couches normales de 0,12 mm, une première couche de 0,2 mm, une largeur de ligne de 0,42 mm et le lissage désactivé. | Rétablit aussi les épaisseurs manuelles minimales, en conservant l’ordre actuel des couleurs. Les changements de filament reviennent à **Automatique**. |
 
 ### La taille du pixel n’est pas celle de la buse
 
@@ -51,6 +52,20 @@ Si la **Première couche** est plus fine que la **Hauteur de couche**, Kromacut 
 Changer la **Hauteur de couche** réinitialise les épaisseurs manuelles au nouveau pas normal, puis applique le minimum de la première couleur. Changer la **Première couche** réinitialise la première couleur à son nouveau minimum. Définissez-les avant d’affiner les curseurs et revérifiez le plan si elles changent.
 
 Les champs acceptent de larges plages : 0,01–10 mm/pixel pour la taille du pixel, 0,01–10 mm pour la hauteur de couche et 0–10 mm pour la première couche. Ce sont des limites de saisie, pas des réglages recommandés ; la première couleur reste ajustée à son minimum physique. Utilisez des valeurs compatibles avec votre buse, matériau et logiciel de découpe. Une hauteur plus fine modifie les recettes disponibles en peinture automatique ; elle ne rend pas automatiquement compatible l’étalonnage existant.
+
+### Profils d’impression
+
+Un **profil d’impression** enregistre une fois vos réglages de trancheur et les écrit dans chaque 3MF. Sans profil, le trancheur ouvre le fichier avec une imprimante **Kromacut** générique et des réglages d’usine au lieu de vos réglages habituels.
+
+1. Dans votre trancheur, préparez n’importe quel projet avec votre imprimante et votre traitement habituels, puis enregistrez-le en 3MF.
+2. Dans **Paramètres d’impression 3D**, cliquez sur **Enregistrer** à côté de **Aucun profil d’impression**.
+3. Cliquez sur **Lire depuis un projet du trancheur** et choisissez ce fichier. Nommez le profil et enregistrez-le.
+
+Le 3MF s’ouvre alors avec vos propres préréglages d’imprimante et de traitement, et seuls les réglages remplis ici changent. Chaque réglage est facultatif : un champ vide affiche **Du trancheur** et garde la valeur de votre préréglage. Les nouveaux profils commencent avec 1 périmètre et 100 % de remplissage, pour des couches de couleur pleines. Les filaments sans préréglage propre utilisent celui du premier filament de ce projet.
+
+Cela fonctionne dans Bambu Studio, OrcaSlicer et Snapmaker Orca, si les préréglages sont installés dans le trancheur qui ouvre le fichier. Bambu Studio ignore un profil qui ne nomme aucun préréglage. Les fichiers STL, les impressions d’étalonnage et PrusaSlicer n’utilisent pas les profils d’impression.
+
+Choisir un profil règle aussi **Hauteur de couche**, **Première couche** et **Largeur de ligne** quand le profil les contient. Vous pouvez toujours les modifier ; **Enregistrer** garde le changement dans le profil. Le menu **⋯** modifie, duplique et supprime les profils, et les partage en fichiers `.kprint`. Un projet garde le profil avec lequel il a été enregistré.
 
 ## Mode Manuel
 

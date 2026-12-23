@@ -22,7 +22,8 @@ La tarjeta muestra **Tamaño de píxel** y **Ancho de línea**, y debajo **Altur
 | **Primera capa** | Primer paso sobre la placa. | Hazla coincidir por separado. El primer color debe tener al menos la mayor de las alturas normal y primera. |
 | **Ancho de línea** | Ancho de extrusión para comprobar detalles imprimibles y tramado de altura. | Usa el ancho previsto del laminador, no diámetro de boquilla ni Tamaño de píxel. No cambia el perfil de impresora. |
 | **Malla suavizada** | Cambia límites escalonados por contornos conectados suavizados. | Cambia geometría exportada, no solo iluminación. No añade detalle ni alisa físicamente la superficie. |
-| **Restablecer** | Recupera 0,1 mm/píxel, capas normales de 0,12 mm, primera de 0,2 mm, ancho de línea de 0,42 mm y suavizado desactivado. | También devuelve grosores manuales al mínimo, manteniendo el orden actual. |
+| **Cambios de filamento** | Indica cómo cambia de filamento la impresora. Con **A mano**, el 3MF hace una pausa en cada cambio. | Cambia el 3MF, no el modelo, así que no hace falta reconstruir. Consulta [Pausas para cambios a mano](generating-exporting-output#pauses-for-swaps-by-hand). |
+| **Restablecer** | Recupera 0,1 mm/píxel, capas normales de 0,12 mm, primera de 0,2 mm, ancho de línea de 0,42 mm y suavizado desactivado. | También devuelve grosores manuales al mínimo, manteniendo el orden actual. Los cambios de filamento vuelven a **Automático**. |
 
 ### El tamaño de píxel no es el de la boquilla
 
@@ -51,6 +52,20 @@ Si la **Primera capa** es más fina que la **Altura de capa**, Kromacut usa en s
 Cambiar **Altura de capa** restablece los grosores manuales al nuevo paso y aplica el mínimo del primer color. Cambiar **Primera capa** devuelve el primer color a su nuevo mínimo. Defínelas antes de afinar deslizadores y revisa el plan si cambian.
 
 Los campos aceptan intervalos amplios: 0,01–10 mm/píxel para Tamaño de píxel, 0,01–10 mm para Altura de capa y 0–10 mm para Primera capa. Son límites de entrada, no recomendaciones; el primer color sigue ajustándose a su mínimo físico. Usa valores compatibles con boquilla, material y laminador. Una altura menor cambia las recetas disponibles; no hace compatible automáticamente una calibración existente.
+
+### Perfiles de impresión
+
+Un **perfil de impresión** guarda una vez los ajustes de tu laminador y los escribe en cada 3MF. Sin él, el laminador abre el archivo con una impresora **Kromacut** genérica y valores de fábrica en lugar de tus ajustes habituales.
+
+1. En tu laminador, prepara cualquier proyecto con tu impresora y proceso habituales y guárdalo como 3MF.
+2. En **Ajustes de impresión 3D**, haz clic en **Guardar** junto a **Sin perfil de impresión**.
+3. Haz clic en **Leer de un proyecto del laminador** y elige ese archivo. Ponle nombre al perfil y guárdalo.
+
+El 3MF se abre entonces con tus propios perfiles de impresora y proceso, y solo cambian los ajustes que rellenes aquí. Todos los ajustes son opcionales: uno vacío muestra **Del laminador** y conserva el valor de tu perfil. Los perfiles nuevos empiezan con 1 perímetro y 100 % de relleno, para que las capas de color queden macizas. Los filamentos sin perfil propio usan el del primer filamento de ese proyecto.
+
+Funciona en Bambu Studio, OrcaSlicer y Snapmaker Orca, si los perfiles están instalados en el laminador que abre el archivo. Bambu Studio ignora un perfil de impresión que no nombra perfiles del laminador. Los archivos STL, las impresiones de calibración y PrusaSlicer no usan perfiles de impresión.
+
+Al elegir un perfil también se ajustan **Altura de capa**, **Primera capa** y **Ancho de línea** si el perfil los incluye. Puedes seguir editándolos; **Guardar** conserva el cambio en el perfil. El menú **⋯** edita, duplica y elimina perfiles, y los comparte como archivos `.kprint`. Un proyecto conserva el perfil con el que se guardó.
 
 ## Modo Manual
 

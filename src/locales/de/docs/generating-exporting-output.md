@@ -79,6 +79,17 @@ Ein Relief mit **Stapel pro Region** hat ebenfalls keinen Wechselplan: Exportier
 
 Im **Mehrkopfmodus** zeigt eine erfolgreiche Erstellung statt Startfarbe und Wechselplan einen **Druckkopfplan**: Lade vor dem Druck die aufgeführten Filamente in ihre nummerierten Druckköpfe, lass als **LEER** markierte Köpfe unbenutzt und lade an jedem Schichtkontrollpunkt nur die markierten Köpfe neu. Ist die Erstellung auf ein Einkopfmodell zurückgefallen, erscheinen stattdessen die normale Startfarbe und der Wechselplan. Siehe [Mehrkopfdruck](multi-head-printing#head-schedule-and-export).
 
+## Pausen für Wechsel von Hand
+
+Hat dein Drucker nur eine Düse und weder AMS noch Werkzeugwechsler, stelle **Filamentwechsel** in den **3D-Druckeinstellungen** auf **Von Hand**. Die 3MF-Datei pausiert dann bei jedem Wechsel aus der **Druckanleitung**, sodass du im Slicer keine Pausen hinzufügen musst. Das gilt für manuelle Modelle und normale Autofärbung. Flachdruck, Stapel pro Region und Mehrkopfmodelle bleiben bei **Automatisch**. STL-Dateien enthalten keine Pausen.
+
+1. Lade die 3MF-Datei herunter und öffne sie als Projekt. Falls PrusaSlicer fragt, lass **Open as project** ausgewählt.
+2. Wähle deinen eigenen Drucker und dein Filament. Bambu Studio und Orca-basierte Slicer verwenden den Pausenbefehl dieses Druckers. PrusaSlicer verwendet den Befehl für den Farbwechsel, meist `M600`.
+3. Stelle die erste Schichthöhe aus der **Druckanleitung** ein. Die reguläre Schichthöhe ist im Modell gespeichert.
+4. Slice das Modell und prüfe die Stopps am Schichtregler der Vorschau.
+
+Lade vor dem Druck das Startfilament und bei jedem Stopp das angegebene Filament. Die Datei enthält nur ein Filament, daher kann der Slicer das ganze Modell in einer Farbe zeigen. Erscheinen keine Stopps, fehlt im Druckerprofil ein Pausenbefehl: Trage den Befehl ein, den dein Drucker unterstützt, zum Beispiel `M600` oder `M25`.
+
 ## Empfohlene Slicer-Einstellungen
 
 Kromacut empfiehlt:
@@ -87,6 +98,8 @@ Kromacut empfiehlt:
 - Füllung: `100%`
 - Schichthöhe: der unter **Druckanweisungen** angegebene Wert
 - Höhe der ersten Schicht: der unter **Druckanweisungen** angegebene Wert
+
+Ein [Druckprofil](3d-mode#print-profiles) schreibt deine eigenen Werte und die Profile deines Slicers in die 3MF.
 
 Prüfe vor dem Drucken immer die Slicer-Vorschau. Höhen sind Näherungswerte, und Slicer können Schichtwechsel je nach Einstellung der ersten Schicht unterschiedlich darstellen.
 

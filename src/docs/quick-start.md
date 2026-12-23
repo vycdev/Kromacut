@@ -17,7 +17,7 @@ After loading, use the mouse wheel to zoom and drag the preview to pan. If the i
 
 ## Adjust the image
 
-In **2D**, use **Adjustments** before reducing colors. Exposure, contrast, highlights, shadows, whites, blacks, saturation, vibrance, hue, temperature, tint, and clarity can all change which colors the palette tools find.
+In **2D**, use **Adjustments** before reducing colors. Exposure, contrast, highlights, shadows, whites, blacks, saturation, vibrance, hue, temperature, tint, and clarity can all change which colors the palette tools find. A **Style** at the top, such as **Sepia**, repaints the whole image in one click.
 
 Click **Apply** in the Adjustments panel to bake the current adjustments into the image before reducing colors, building 3D geometry, or downloading it. Live adjustments alone are a preview, not an updated source image. See [Image adjustments](image-adjustments) for before/after examples and reset behavior.
 

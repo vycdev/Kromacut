@@ -21,6 +21,9 @@ export const STORAGE_KEYS = {
     palettesSelectedIds: 'kromacut.palettes.selectedIds',
     /** Layer heights, pixel size and smoothing (`printSettingsStorage.ts`). */
     printSettings: 'kromacut:3d-print-settings',
+    /** Saved print profiles (`printProfileStorage.ts`). */
+    printProfiles: 'kromacut.printProfiles.v1',
+    printProfilesUnreadable: 'kromacut.printProfiles.unreadable',
     cameraMode: 'kromacut:3d-camera-mode',
     previewRenderMode: 'kromacut:3d-preview-mode',
     previewColorMode: 'kromacut:3d-preview-color-mode',
@@ -42,10 +45,14 @@ export const STORAGE_KEYS = {
     resizeMode: 'kromacut.ui.resizeMode.v1',
     borderTool: 'kromacut.ui.borderTool.v1',
     roundEdgesTool: 'kromacut.ui.roundEdgesTool.v1',
+    /** The colors last picked for the Two colors style (`imageStyles.ts`). */
+    twoColorStyle: 'kromacut.ui.twoColorStyle.v1',
     /** Whether the 2D view draws lines between pixels when zoomed in. */
     pixelGrid: 'kromacut.ui.pixelGrid.v1',
     /** Order of the Colors list in Results. */
     resultsColorSort: 'kromacut.ui.resultsColorSort.v1',
+    /** Order of the Projects page (`projectSort.ts`). */
+    projectSort: 'kromacut.ui.projectSort.v1',
     /** Whether the 2D image shows beside the 3D model. */
     modelImage: 'kromacut.ui.modelImage.v1',
     theme: 'theme',

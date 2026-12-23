@@ -59,7 +59,7 @@ Revisa después los contornos con mucho zoom. Limpiar bordes lleva cada píxel m
 
 ## Vista previa según el tamaño de boquilla
 
-En 2D, abre **Vista previa según el tamaño de boquilla** en la tarjeta **Herramientas**. Muestra dos vistas previas de la imagen a su tamaño de impresión, una junto a otra, empezando con un ancho de línea de **0,42 mm** y de **0,21 mm**. El tamaño inicial es el ancho visible de la imagen por el **Tamaño de píxel** de los [Ajustes de impresión 3D](3d-mode). La vista previa nunca cambia la imagen, su historial de deshacer ni los ajustes de impresión; solo **Fusionar zonas estrechas** (más abajo) edita la imagen.
+En 2D, abre **Vista previa según el tamaño de boquilla** en la tarjeta **Herramientas**. Muestra dos vistas previas de la imagen a su tamaño de impresión, una junto a otra, empezando con un ancho de línea de **0,42 mm** y de **0,21 mm**. El tamaño inicial es el ancho visible de la imagen por el **Tamaño de píxel** de los [Ajustes de impresión 3D](3d-mode). La vista previa nunca cambia la imagen, su historial de deshacer ni los ajustes de impresión; solo **Fusionar zonas estrechas** (más abajo) edita la imagen. Si el [perfil de impresión](3d-mode#print-profiles) elegido define un ancho de línea, la primera vista previa empieza con ese valor.
 
 Es una **estimación geométrica**, no una trayectoria laminada. Solo tiene en cuenta las zonas de color de la imagen, el tamaño de impresión y el ancho de línea. La extrusión, las paredes, el relleno y la mezcla de colores no se modelan, así que comprueba el resultado en tu laminador.
 

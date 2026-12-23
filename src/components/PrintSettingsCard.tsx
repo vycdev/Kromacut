@@ -10,11 +10,13 @@ import {
     SelectContent,
     SelectItem,
 } from '@/components/ui/select';
-import type { SmoothMeshingStrength } from '../types';
+import type { FilamentSwaps, SmoothMeshingStrength } from '../types';
 import { useBuildSettings } from '../hooks/useBuildSettings';
 import { arePrintSettingsDefault, DEFAULT_EFFECTIVE_LINE_WIDTH } from '../lib/printSettingsStorage';
+import { effectiveFilamentSwaps, needsFilamentChanger } from '../lib/swapPauses';
 import { InfoTip } from '@/components/ui/info-tip';
 import { cn } from '@/lib/utils';
+import { PrintProfileRow } from './PrintProfileRow';
 
 interface PrintSettingsCardProps {
     modelSizeEstimate?: { width: number; height: number; depth: number } | null;
@@ -192,6 +194,8 @@ export default function PrintSettingsCard({ modelSizeEstimate, onReset }: PrintS
         pixelSize,
         ditherLineWidth: effectiveLineWidth,
         smoothMeshingStrength,
+        filamentSwaps,
+        printProfile,
     } = settings;
     const {
         setLayerHeight: onLayerHeightChange,
@@ -199,6 +203,7 @@ export default function PrintSettingsCard({ modelSizeEstimate, onReset }: PrintS
         setPixelSize: onPixelSizeChange,
         setDitherLineWidth: onEffectiveLineWidthChange,
         setSmoothMeshingStrength: onSmoothMeshingStrengthChange,
+        setFilamentSwaps: onFilamentSwapsChange,
     } = actions;
     const allDefault =
         effectiveLineWidth === DEFAULT_EFFECTIVE_LINE_WIDTH &&
@@ -207,6 +212,8 @@ export default function PrintSettingsCard({ modelSizeEstimate, onReset }: PrintS
             slicerFirstLayerHeight,
             pixelSize,
             smoothMeshingStrength,
+            filamentSwaps,
+            printProfile,
         });
     const idPrefix = useId();
     const [lineWidthDraft, setLineWidthDraft] = useState(() => effectiveLineWidth.toString());
@@ -254,6 +261,7 @@ export default function PrintSettingsCard({ modelSizeEstimate, onReset }: PrintS
             }
         >
             <div className="@container space-y-3">
+                <PrintProfileRow />
                 {/* Keep the pairs together down to a 320px phone. */}
                 <div
                     className="grid grid-cols-1 items-end gap-3 @min-[15.5rem]:grid-cols-2 @max-[18rem]:gap-x-2"
@@ -393,6 +401,43 @@ export default function PrintSettingsCard({ modelSizeEstimate, onReset }: PrintS
                             </SelectItem>
                             <SelectItem value="aggressive">
                                 {t('printSettingsCard.smoothingAggressive')}
+                            </SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+
+                {/* Filament swaps */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                        <label
+                            htmlFor="filament-swaps"
+                            className="text-sm font-medium text-foreground"
+                        >
+                            {t('printSettingsCard.filamentSwaps')}
+                        </label>
+                        <InfoTip label={t('printSettingsCard.aboutFilamentSwaps')}>
+                            {t('printSettingsCard.filamentSwapsHelp')}
+                        </InfoTip>
+                    </div>
+                    <Select
+                        value={effectiveFilamentSwaps(settings)}
+                        disabled={needsFilamentChanger(settings)}
+                        onValueChange={(value) => onFilamentSwapsChange(value as FilamentSwaps)}
+                    >
+                        <SelectTrigger
+                            id="filament-swaps"
+                            data-testid="print-filament-swaps"
+                            aria-label={t('printSettingsCard.filamentSwaps')}
+                            className="ml-auto w-36 shrink-0"
+                        >
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="automatic">
+                                {t('printSettingsCard.swapsAutomatic')}
+                            </SelectItem>
+                            <SelectItem value="by-hand">
+                                {t('printSettingsCard.swapsByHand')}
                             </SelectItem>
                         </SelectContent>
                     </Select>

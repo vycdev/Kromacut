@@ -22,6 +22,7 @@ import {
 import { normalizeFillerFilamentId } from './fillerFilament.ts';
 import { normalizeBaseFilamentId } from './baseLayer.ts';
 import { IMPORTANT_AREA_STRENGTH } from './importantArea.ts';
+import { samePrintProfile } from './printProfile.ts';
 import {
     migrateLegacyFilamentsTd,
     repairDuplicateFilamentIds,
@@ -208,6 +209,7 @@ export const DEFAULT_BUILD_SETTINGS: Readonly<BuildSettings> = Object.freeze({
     slicerFirstLayerHeight: DEFAULT_PRINT_SETTINGS.slicerFirstLayerHeight,
     pixelSize: DEFAULT_PRINT_SETTINGS.pixelSize,
     smoothMeshingStrength: DEFAULT_PRINT_SETTINGS.smoothMeshingStrength,
+    filamentSwaps: DEFAULT_PRINT_SETTINGS.filamentSwaps,
     paintMode: 'autopaint',
     filaments: [],
     // Unset is Auto: the stack is as tall as it needs to be.
@@ -238,6 +240,7 @@ export const DEFAULT_BUILD_SETTINGS: Readonly<BuildSettings> = Object.freeze({
     multiHeadColorMode: 'luminance',
     fillerFilamentId: null,
     baseFilamentId: null,
+    printProfile: null,
 });
 
 /** The build settings, in the order a build snapshot lists them. */
@@ -298,6 +301,7 @@ export function createBuildSettings(
             print?.smoothMeshingStrength ??
             saved?.smoothMeshingStrength ??
             defaults.smoothMeshingStrength,
+        filamentSwaps: print?.filamentSwaps ?? saved?.filamentSwaps ?? defaults.filamentSwaps,
         paintMode: saved?.paintMode ?? defaults.paintMode,
         filaments: saved?.filaments?.length ? saved.filaments : [],
         autoPaintMaxHeight: saved?.autoPaintMaxHeight,
@@ -327,6 +331,7 @@ export function createBuildSettings(
         multiHeadColorMode: saved?.multiHeadColorMode ?? defaults.multiHeadColorMode,
         fillerFilamentId: saved?.fillerFilamentId ?? defaults.fillerFilamentId,
         baseFilamentId: saved?.baseFilamentId ?? defaults.baseFilamentId,
+        printProfile: print?.printProfile ?? saved?.printProfile ?? defaults.printProfile,
     };
 }
 
@@ -335,8 +340,9 @@ export function sameBuildSettings(a: BuildSettings, b: BuildSettings): boolean {
     return BUILD_SETTING_KEYS.every(
         (key) =>
             Object.is(a[key], b[key]) ||
-            // Only the filament list is an object, and it can carry large measurement sets.
-            (key === 'filaments' && JSON.stringify(a.filaments) === JSON.stringify(b.filaments))
+            // The filament list is an object, and it can carry large measurement sets.
+            (key === 'filaments' && JSON.stringify(a.filaments) === JSON.stringify(b.filaments)) ||
+            (key === 'printProfile' && samePrintProfile(a.printProfile, b.printProfile))
     );
 }
 
@@ -414,7 +420,9 @@ export function buildSettingsReducer(
                 slicerFirstLayerHeight: DEFAULT_BUILD_SETTINGS.slicerFirstLayerHeight,
                 pixelSize: DEFAULT_BUILD_SETTINGS.pixelSize,
                 smoothMeshingStrength: DEFAULT_BUILD_SETTINGS.smoothMeshingStrength,
+                filamentSwaps: DEFAULT_BUILD_SETTINGS.filamentSwaps,
                 ditherLineWidth: DEFAULT_BUILD_SETTINGS.ditherLineWidth,
+                printProfile: DEFAULT_BUILD_SETTINGS.printProfile,
             });
         case 'replace':
             return action.settings;

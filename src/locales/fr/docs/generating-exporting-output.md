@@ -79,6 +79,17 @@ Un relief en **Empilements par région** n’a pas non plus de plan de changemen
 
 Avec le **Mode multi-têtes**, une génération réussie affiche un **Planning des têtes** à la place de la couleur de départ et du plan de changements : avant l’impression, chargez les filaments indiqués dans leurs têtes numérotées, laissez inutilisées les têtes marquées **VIDE** et, à chaque point de contrôle de couche, ne rechargez que les têtes marquées. Si la génération s’est repliée sur un modèle à une seule tête, la couleur de départ et le plan de changements habituels s’affichent à la place. Consultez [Impression multi-têtes](multi-head-printing#head-schedule-and-export).
 
+## Pauses pour les changements à la main
+
+Si votre imprimante a une seule buse, sans AMS ni changeur d’outil, réglez **Changements de filament** sur **À la main** dans **Paramètres d’impression 3D**. Le 3MF fait alors une pause à chaque changement indiqué dans **Instructions d’impression**, sans que vous ayez à ajouter de pauses dans le logiciel de découpe. Cela concerne les modèles manuels et la peinture automatique normale. La peinture à plat, les empilements par région et les modèles multi-têtes restent sur **Automatique**. Les fichiers STL n’ont pas de pauses.
+
+1. Téléchargez le 3MF et ouvrez-le comme projet. Si PrusaSlicer pose la question, gardez **Open as project**.
+2. Choisissez votre imprimante et votre filament. Bambu Studio et les logiciels basés sur Orca utilisent la commande de pause de cette imprimante. PrusaSlicer utilise sa commande de changement de couleur, en général `M600`.
+3. Réglez la hauteur de première couche indiquée dans **Instructions d’impression**. La hauteur de couche normale est enregistrée avec le modèle.
+4. Découpez, puis vérifiez les arrêts sur le curseur des couches dans l’aperçu.
+
+Chargez le filament de départ avant l’impression, puis le filament indiqué à chaque arrêt. Le fichier ne contient qu’un filament : le logiciel peut donc afficher tout le modèle dans une seule couleur. Si aucun arrêt n’apparaît, le profil de l’imprimante n’a pas de commande de pause : ajoutez celle que votre imprimante accepte, par exemple `M600` ou `M25`.
+
 ## Paramètres de découpe recommandés
 
 Kromacut recommande :
@@ -87,6 +98,8 @@ Kromacut recommande :
 - Remplissage : `100%`
 - Hauteur de couche : la valeur des **Instructions d’impression**
 - Hauteur de première couche : la valeur des **Instructions d’impression**
+
+Un [profil d’impression](3d-mode#print-profiles) écrit vos propres valeurs et les préréglages de votre trancheur dans le 3MF.
 
 Examinez toujours l’aperçu de découpe avant l’impression. Les hauteurs sont approximatives et les logiciels peuvent afficher les changements différemment selon la première couche.
 

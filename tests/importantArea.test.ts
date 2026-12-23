@@ -226,6 +226,7 @@ const print = {
     slicerFirstLayerHeight: 0.16,
     pixelSize: 0.4,
     smoothMeshingStrength: 'none' as const,
+    filamentSwaps: 'automatic' as const,
 };
 const plan = (
     changes: Partial<HeadlessAutoPaintSettings> = {},

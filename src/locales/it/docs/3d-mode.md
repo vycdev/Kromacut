@@ -22,7 +22,8 @@ La scheda mostra **Dimensione pixel** e **Larghezza linea**, poi **Altezza dello
 | **Primo strato** | Il primo passo sopra il piatto. | Va impostata separatamente. Il primo colore deve essere spesso almeno quanto il maggiore tra altezza regolare e altezza del primo strato. |
 | **Larghezza linea** | Larghezza di estrusione usata dai controlli dei dettagli stampabili e dal dithering dell’altezza della pittura automatica. | Usa la larghezza di linea prevista dallo slicer, non il diametro dell’ugello o la dimensione pixel. Non modifica il profilo della stampante. |
 | **Mesh levigata** | Trasforma i bordi a gradini dei pixel in contorni connessi levigati. | Modifica la geometria esportata, non solo l’illuminazione. Non aggiunge dettagli all’immagine e non stira la superficie. |
-| **Reimposta** | Ripristina 0,1 mm/pixel, strati regolari da 0,12 mm, primo strato da 0,2 mm, larghezza della linea da 0,42 mm e levigatura disattivata. | Riporta anche gli spessori manuali al minimo, mantenendo l’ordine attuale dei colori. |
+| **Cambi filamento** | Indica come la stampante cambia filamento. Con **A mano** il 3MF fa una pausa a ogni cambio. | Cambia il 3MF, non il modello, quindi non serve ricostruire. Vedi [Pause per i cambi a mano](generating-exporting-output#pauses-for-swaps-by-hand). |
+| **Reimposta** | Ripristina 0,1 mm/pixel, strati regolari da 0,12 mm, primo strato da 0,2 mm, larghezza della linea da 0,42 mm e levigatura disattivata. | Riporta anche gli spessori manuali al minimo, mantenendo l’ordine attuale dei colori. I cambi filamento tornano su **Automatico**. |
 
 ### La dimensione pixel non è la dimensione dell’ugello
 
@@ -51,6 +52,20 @@ Se il **Primo strato** è più sottile dell'**Altezza dello strato**, Kromacut u
 Cambiare **Altezza dello strato** reimposta gli spessori manuali al nuovo passo regolare, poi applica il minimo del primo colore. Cambiare **Primo strato** reimposta il primo colore al nuovo minimo. Imposta questi valori prima di regolare i cursori e ricontrolla il piano se cambiano.
 
 I campi accettano intervalli ampi: 0,01–10 mm/pixel per la dimensione pixel, 0,01–10 mm per l’altezza dello strato e 0–10 mm per il primo strato. Sono limiti di immissione, non impostazioni consigliate per la stampante; il primo colore viene comunque allineato al minimo fisico. Usa valori supportati da ugello, materiale e slicer. Un’altezza più fine modifica le ricette disponibili nella pittura automatica; non rende automaticamente compatibile la calibrazione esistente.
+
+### Profili di stampa
+
+Un **profilo di stampa** salva una volta le impostazioni del tuo slicer e le scrive in ogni 3MF. Senza, lo slicer apre il file con una stampante **Kromacut** generica e valori di fabbrica al posto delle tue impostazioni abituali.
+
+1. Nel tuo slicer, prepara un progetto qualsiasi con la stampante e il processo che usi di solito e salvalo come 3MF.
+2. In **Impostazioni di stampa 3D**, fai clic su **Salva** accanto a **Nessun profilo di stampa**.
+3. Fai clic su **Leggi da un progetto dello slicer** e scegli quel file. Dai un nome al profilo e salvalo.
+
+Il 3MF si apre quindi con i tuoi preset di stampante e processo, e cambiano solo le impostazioni compilate qui. Ogni impostazione è facoltativa: se vuota mostra **Dallo slicer** e mantiene il valore del tuo preset. I nuovi profili partono da 1 perimetro e riempimento al 100%, che rendono pieni gli strati di colore. I filamenti senza un preset proprio usano quello del primo filamento di quel progetto.
+
+Funziona in Bambu Studio, OrcaSlicer e Snapmaker Orca, se i preset sono installati nello slicer che apre il file. Bambu Studio ignora un profilo che non indica preset. File STL, stampe di calibrazione e PrusaSlicer non usano i profili di stampa.
+
+Scegliere un profilo imposta anche **Altezza dello strato**, **Primo strato** e **Larghezza linea**, se il profilo li contiene. Puoi ancora modificarli; **Salva** mantiene la modifica nel profilo. Il menu **⋯** modifica, duplica ed elimina i profili e li condivide come file `.kprint`. Un progetto mantiene il profilo con cui è stato salvato.
 
 ## Modalità manuale
 

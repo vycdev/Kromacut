@@ -9,9 +9,12 @@ import {
 import { readStoredBuildSettings, type StoredBuildSettings } from './buildSettings.ts';
 import {
     DEFAULT_PRINT_SETTINGS,
+    normalizeFilamentSwaps,
     normalizeSmoothMeshingStrength,
     type PrintSettings,
 } from './printSettingsStorage.ts';
+import { readImageStyle, styleEntries } from './imageStyles.ts';
+import { readPrintProfile } from './printProfile.ts';
 import { SLIDER_DEFS } from './sliderDefs.ts';
 import {
     isChecksum,
@@ -33,6 +36,13 @@ const MANIFEST_MAX_BYTES = 2 * 1024 * 1024;
 const FORMAT = 'kromacut-project';
 const VERSION = 1;
 const CURRENT_IMAGE = 'image.png';
+/**
+ * A small picture of the project for the Projects page (#329). It is the archive's first entry,
+ * so a page of projects reads only the start of each file; older builds ignore it.
+ */
+const THUMBNAIL = 'thumbnail.png';
+/** Bytes from the start of a project that hold its whole thumbnail. */
+export const THUMBNAIL_HEAD_BYTES = 1024 * 1024;
 const MAX_PALETTES = 64;
 /**
  * Undo history lives in its own entry, so older builds, which read only `project.json` and
@@ -125,6 +135,8 @@ export interface ProjectFile {
     area?: ImportantArea;
     /** Missing: the project opens with a fresh history. */
     history?: ProjectHistory;
+    /** A small PNG of the image, for the Projects page. */
+    thumbnail?: Blob;
 }
 
 const historyImagePath = (index: number) => `images/${index}.png`;
@@ -174,13 +186,17 @@ export function readProjectState(value: unknown): ProjectState {
     const preferences = asRecord(state.quantize);
     const print = asRecord(state.print ?? state.threeD);
     const input = asRecord(state.working3D ?? state.threeD);
+    const printProfile = readPrintProfile(print.printProfile);
     const rawAdjustments = asRecord(state.adjustments);
-    const adjustments = Object.fromEntries(
-        SLIDER_DEFS.map(({ key, min, max, default: initial }) => [
-            key,
-            bounded(rawAdjustments[key], min, max, initial),
-        ])
-    );
+    const adjustments = {
+        ...Object.fromEntries(
+            SLIDER_DEFS.map(({ key, min, max, default: initial }) => [
+                key,
+                bounded(rawAdjustments[key], min, max, initial),
+            ])
+        ),
+        ...styleEntries(readImageStyle(rawAdjustments)),
+    };
     // Each setting is read on its own; a missing or invalid one keeps the app's current value.
     const working3D: Working3D = readStoredBuildSettings(input, {
         maxFilaments: 256,
@@ -244,6 +260,8 @@ export function readProjectState(value: unknown): ProjectState {
             ),
             pixelSize: bounded(print.pixelSize, 0.01, 10, DEFAULT_PRINT_SETTINGS.pixelSize),
             smoothMeshingStrength: normalizeSmoothMeshingStrength(print.smoothMeshingStrength),
+            filamentSwaps: normalizeFilamentSwaps(print.filamentSwaps),
+            ...(printProfile ? { printProfile } : {}),
         },
         working3D,
     };
@@ -445,7 +463,13 @@ function fitHistory(history: ProjectHistory, budget: number) {
     }
 }
 
-export async function encodeProject({ state, image, area, history }: ProjectFile): Promise<Blob> {
+export async function encodeProject({
+    state,
+    image,
+    area,
+    history,
+    thumbnail,
+}: ProjectFile): Promise<Blob> {
     if (image.size > PROJECT_MAX_BYTES) throw new Error('tooLarge');
     await inspectProjectImage(image);
     const manifest = JSON.stringify({
@@ -455,21 +479,23 @@ export async function encodeProject({ state, image, area, history }: ProjectFile
     });
     const manifestBytes = new Blob([manifest]).size;
     if (manifestBytes > MANIFEST_MAX_BYTES) throw new Error('tooLarge');
+    const used = image.size + manifestBytes + (area ? areaBytes(area) : 0) + ARCHIVE_OVERHEAD;
+    const small =
+        thumbnail &&
+        thumbnail.size <= THUMBNAIL_HEAD_BYTES - IMAGE_ENTRY_OVERHEAD &&
+        // An image near the size limit saves without one.
+        used + thumbnail.size <= PROJECT_MAX_BYTES
+            ? thumbnail
+            : null;
     // History fills what the current image and settings leave, so older builds, which refuse
     // larger files, still open the project.
     const usable = history && (await withStorableImages(history));
-    const kept =
-        usable &&
-        fitHistory(
-            usable,
-            PROJECT_MAX_BYTES -
-                image.size -
-                manifestBytes -
-                ARCHIVE_OVERHEAD -
-                (area ? areaBytes(area) : 0)
-        );
+    const kept = usable && fitHistory(usable, PROJECT_MAX_BYTES - used - (small?.size ?? 0));
     // Entries are stored as they are: PNG is already compressed.
     const archive = new StreamingZipWriter();
+    if (small) {
+        archive.addFile(THUMBNAIL, new Uint8Array(await small.arrayBuffer()), { store: true });
+    }
     archive.addFile('project.json', manifest, { store: true });
     archive.addFile(CURRENT_IMAGE, new Uint8Array(await image.arrayBuffer()), { store: true });
     if (kept) {
@@ -496,6 +522,29 @@ export async function encodeProject({ state, image, area, history }: ProjectFile
     const file = archive.finish('application/zip');
     if (file.size > PROJECT_MAX_BYTES) throw new Error('tooLarge');
     return file;
+}
+
+/** The thumbnail at the start of a project file, or null when it has none. */
+export function projectThumbnail(head: Uint8Array): Blob | null {
+    // A ZIP local header: signature, flags, method, sizes, then the name and the stored bytes.
+    if (head.length < 30) return null;
+    const view = new DataView(head.buffer, head.byteOffset, head.byteLength);
+    const [flags, method] = [view.getUint16(6, true), view.getUint16(8, true)];
+    const size = view.getUint32(22, true);
+    const nameLength = view.getUint16(26, true);
+    const start = 30 + nameLength + view.getUint16(28, true);
+    if (
+        view.getUint32(0, true) !== 0x04034b50 ||
+        // Bit 3 puts the sizes after the data.
+        (flags & 0x08) !== 0 ||
+        method !== 0 ||
+        size !== view.getUint32(18, true) ||
+        start + size > head.length ||
+        new TextDecoder().decode(head.subarray(30, 30 + nameLength)) !== THUMBNAIL
+    ) {
+        return null;
+    }
+    return new Blob([head.slice(start, start + size)], { type: 'image/png' });
 }
 
 const MAX_ENTRIES = 204;

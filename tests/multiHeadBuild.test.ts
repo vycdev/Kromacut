@@ -7,6 +7,7 @@ import { createFinalStackTargetHeightCache } from '../src/lib/autoPaint.ts';
 import { deltaE2000 } from '../src/lib/colorDifference.ts';
 import { buildPixelData } from '../src/lib/multiHeadAnalysis.ts';
 import {
+    importantAreaMultiHeadBuild,
     multiHeadBuildSnapshot,
     multiHeadPredictedGain,
     getMultiHeadRoutingPlan,
@@ -34,6 +35,28 @@ test('routed builds fall back when the predicted gain does not justify the head 
     assert.equal(getMultiHeadRoutingPlan(built), undefined);
     // The same plan with its real paths clears the check.
     assert.equal(multiHeadBuildSnapshot({ ...state, multiHeadCount: 2 }, analysis).multiHeadMode, true);
+});
+
+test('marks never replace a usable multi-head layout with the single-head stack', () => {
+    const { state, analysis } = improvingAnalysisFixture();
+    const autoPaintResult = structuredClone(state.autoPaintResult!);
+    const [marked, other] = autoPaintResult.finalStack.targetMappings;
+    // The single-head stack promises the marked color exactly, which it may not print.
+    marked.predictedColor = marked.targetColor;
+    other.usageWeight = 100 * marked.usageWeight;
+    const build = { ...state, autoPaintResult, multiHeadCount: 2 };
+    const area = {
+        plainSwatches: [],
+        colors: [{ hex: marked.targetColor.hex, count: 1, marked: 1 }],
+    };
+    const usual = multiHeadBuildSnapshot(build, analysis);
+    assert.equal(usual.multiHeadMode, true);
+    const rejected = { ...analysis, windows: [] };
+    assert.equal(multiHeadBuildSnapshot(build, rejected).multiHeadMode, false);
+    assert.deepEqual(
+        importantAreaMultiHeadBuild(build, { result: rejected, unmarked: analysis }, area),
+        usual
+    );
 });
 
 test('predicted gain compares routed colors with the final stack, weighted by color usage', () => {

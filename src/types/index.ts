@@ -1,4 +1,14 @@
 import type { FinalPrintableStackSnapshot, TargetSampleContext } from './appearance';
+import type { PrintProfile } from './printProfile';
+
+export type {
+    PrintProfile,
+    PrintProfileBrim,
+    PrintProfileSettings,
+    SlicerPreset,
+    SlicerPresets,
+    SlicerValue,
+} from './printProfile';
 
 export type {
     ImageEditSnapshot,
@@ -69,6 +79,12 @@ export interface CalibrationPrintOptions {
 }
 
 export type SmoothMeshingStrength = 'none' | 'minimal' | 'medium' | 'aggressive';
+
+/**
+ * How the printer changes filament (#450): `automatic` with an AMS, a toolchanger or several
+ * heads, `by-hand` with one nozzle, where the 3MF pauses at every swap.
+ */
+export type FilamentSwaps = 'automatic' | 'by-hand';
 
 export type {
     AppearanceGeometryClass,
@@ -327,6 +343,8 @@ export interface BuildSettings {
     slicerFirstLayerHeight: number;
     pixelSize: number;
     smoothMeshingStrength: SmoothMeshingStrength;
+    /** Changes the 3MF, never the model, so a build stays up to date. */
+    filamentSwaps: FilamentSwaps;
     paintMode: 'manual' | 'autopaint';
     filaments: Filament[];
     /** Max height cap for the Auto-paint stack; unset is Auto. */
@@ -360,6 +378,11 @@ export interface BuildSettings {
     fillerFilamentId: string | null;
     /** Fixed base layer under the Auto-paint stack (#95); null is None. */
     baseFilamentId: string | null;
+    /**
+     * The chosen print profile (#330) with its values as last saved or opened; null is none. It
+     * changes what a 3MF tells the slicer, never the model.
+     */
+    printProfile: PrintProfile | null;
 }
 
 export interface ThreeDControlsStateShape {
@@ -368,6 +391,8 @@ export interface ThreeDControlsStateShape {
      * falls back, so checks for later changes compare these.
      */
     requestedSettings?: BuildSettings;
+    /** The print profile (#330) a headless build exports with; the app uses the panel's. */
+    printProfile?: PrintProfile | null;
     layerHeight: number;
     slicerFirstLayerHeight: number;
     calibrationLayerHeight?: number;
@@ -376,6 +401,8 @@ export interface ThreeDControlsStateShape {
     filteredSwatches: Swatch[];
     pixelSize: number; // mm per pixel (XY)
     smoothMeshingStrength?: SmoothMeshingStrength;
+    /** How a headless build's 3MF swaps filament; the app uses the panel's current setting. */
+    filamentSwaps?: FilamentSwaps;
     filaments: Filament[];
     paintMode: 'manual' | 'autopaint';
     /** Optional user-selected cap for the generated Auto-paint stack height. */

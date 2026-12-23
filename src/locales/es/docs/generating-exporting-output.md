@@ -79,6 +79,17 @@ Un relieve con **Pilas por región** tampoco tiene plan de cambios: exporta como
 
 Con el **Modo multicabezal**, una generación correcta muestra un **Programa de cabezales** en lugar del color inicial y el plan de cambios: antes de imprimir, carga los filamentos indicados en sus cabezales numerados, deja sin usar los cabezales marcados como **VACÍO** y recarga solo los cabezales marcados en cada punto de control de capa. Si la generación recurrió a un modelo de un solo cabezal, aparecen en su lugar el color inicial y el plan de cambios normales. Consulta [Impresión multicabezal](multi-head-printing#head-schedule-and-export).
 
+## Pausas para cambios a mano
+
+Si tu impresora tiene una sola boquilla y no tiene AMS ni cambiador de herramientas, pon **Cambios de filamento** en **A mano** en **Ajustes de impresión 3D**. El 3MF hará una pausa en cada cambio de las **Instrucciones de impresión**, sin que añadas pausas en el laminador. Sirve para modelos manuales y para la pintura automática normal. La pintura plana, las pilas por región y los modelos multicabezal siguen en **Automático**. Los archivos STL no tienen pausas.
+
+1. Descarga el 3MF y ábrelo como proyecto. Si PrusaSlicer pregunta, deja **Open as project**.
+2. Elige tu impresora y tu filamento. Bambu Studio y los laminadores basados en Orca usan el comando de pausa de esa impresora. PrusaSlicer usa su comando de cambio de color, normalmente `M600`.
+3. Pon la altura de la primera capa que indican las **Instrucciones de impresión**. La altura de capa normal se guarda con el modelo.
+4. Lamina y comprueba las paradas en el control de capas de la vista previa.
+
+Carga el filamento inicial antes de imprimir y, en cada parada, el filamento indicado. El archivo tiene un solo filamento, así que el laminador puede mostrar todo el modelo de un color. Si no aparecen paradas, el perfil de la impresora no tiene comando de pausa: añade el que admita tu impresora, por ejemplo `M600` o `M25`.
+
 ## Configuración recomendada del laminador
 
 Kromacut recomienda:
@@ -87,6 +98,8 @@ Kromacut recomienda:
 - Relleno: `100%`
 - Altura de capa: el valor de **Instrucciones de impresión**
 - Altura de primera capa: el valor de **Instrucciones de impresión**
+
+Un [perfil de impresión](3d-mode#print-profiles) escribe tus propios valores y los perfiles de tu laminador en el 3MF.
 
 Inspecciona siempre la vista del laminador antes de imprimir. Las alturas son aproximadas y los cambios pueden mostrarse de forma distinta según la primera capa.
 

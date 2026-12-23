@@ -22,7 +22,8 @@ O cartão mostra **Tamanho do píxel** e **Largura de linha** e, a seguir, **Alt
 | **Primeira camada** | Primeiro passo acima da placa. | Corresponda separadamente. A primeira cor deve ter pelo menos a maior das alturas normal e inicial. |
 | **Largura de linha** | Extrusão usada nas verificações de detalhe e pontilhamento de altura. | Corresponda à linha prevista no laminador, não ao bico nem ao píxel. Não muda o perfil da impressora. |
 | **Malha suavizada** | Transforma fronteiras em degraus em contornos ligados suaves. | Muda geometria exportada, não só luz. Não acrescenta detalhe nem passa a ferro a superfície. |
-| **Repor** | Repõe 0,1 mm/píxel, camadas de 0,12 mm, primeira de 0,2 mm, largura de 0,42 mm e suavização desligada. | Também repõe espessuras manuais mínimas, preservando a ordem. |
+| **Trocas de filamento** | Indica como a impressora troca de filamento. Com **À mão**, o 3MF faz uma pausa em cada troca. | Muda o 3MF, não o modelo, por isso não é preciso reconstruir. Consulte [Pausas para trocas à mão](generating-exporting-output#pauses-for-swaps-by-hand). |
+| **Repor** | Repõe 0,1 mm/píxel, camadas de 0,12 mm, primeira de 0,2 mm, largura de 0,42 mm e suavização desligada. | Também repõe espessuras manuais mínimas, preservando a ordem. As trocas de filamento voltam a **Automático**. |
 
 ### O tamanho do píxel não é o do bico
 
@@ -51,6 +52,20 @@ Se a **Primeira camada** for mais fina do que a **Altura de camada**, o Kromacut
 Mudar **Altura de camada** repõe espessuras manuais no novo passo e aplica o mínimo da primeira cor. Mudar **Primeira camada** repõe a primeira cor no novo mínimo. Defina antes de afinar e reveja o plano se mudar.
 
 Os campos aceitam gamas amplas: 0,01–10 mm/píxel para tamanho, 0,01–10 mm para camada e 0–10 mm para primeira. São limites de entrada, não recomendações; a primeira cor respeita sempre o mínimo físico. Use valores suportados por bico, material e laminador. Uma altura mais fina muda receitas disponíveis, não torna a calibração antiga automaticamente compatível.
+
+### Perfis de impressão
+
+Um **perfil de impressão** guarda uma vez as definições do teu slicer e escreve-as em cada 3MF. Sem ele, o slicer abre o ficheiro com uma impressora **Kromacut** genérica e valores de fábrica em vez das tuas definições habituais.
+
+1. No teu slicer, prepara um projeto qualquer com a impressora e o processo habituais e guarda-o como 3MF.
+2. Em **Definições de impressão 3D**, clica em **Guardar** ao lado de **Sem perfil de impressão**.
+3. Clica em **Ler de um projeto do slicer** e escolhe esse ficheiro. Dá um nome ao perfil e guarda-o.
+
+O 3MF abre então com as tuas próprias predefinições de impressora e processo, e só mudam as definições preenchidas aqui. Todas as definições são opcionais: uma vazia mostra **Do slicer** e mantém o valor da tua predefinição. Os perfis novos começam com 1 perímetro e 100% de preenchimento, que tornam sólidas as camadas de cor. Os filamentos sem predefinição própria usam a do primeiro filamento desse projeto.
+
+Funciona no Bambu Studio, no OrcaSlicer e no Snapmaker Orca, se as predefinições estiverem instaladas no slicer que abre o ficheiro. O Bambu Studio ignora um perfil que não indica predefinições. Os ficheiros STL, as impressões de calibração e o PrusaSlicer não usam perfis de impressão.
+
+Escolher um perfil também define **Altura de camada**, **Primeira camada** e **Largura de linha**, quando o perfil os inclui. Podes continuar a editá-los; **Guardar** mantém a alteração no perfil. O menu **⋯** edita, duplica e elimina perfis, e partilha-os como ficheiros `.kprint`. Um projeto mantém o perfil com que foi guardado.
 
 ## Modo Manual
 

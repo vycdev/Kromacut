@@ -22,7 +22,8 @@ Cardul afișează **Dimensiunea pixelului** și **Lățimea liniei**, apoi **În
 | **Primul strat** | Primul pas deasupra plăcii. | Potrivește-l separat. Prima culoare trebuie să aibă cel puțin valoarea mai mare dintre înălțimea normală și cea a primului strat. |
 | **Lățimea liniei** | Lățimea de extrudare folosită pentru verificările detaliilor imprimabile și ditheringul de înălțime din colorarea automată. | Potrivește-o cu lățimea de linie dorită în slicer, nu cu diametrul duzei sau dimensiunea pixelului. Nu schimbă profilul imprimantei. |
 | **Geometrie netezită** | Transformă limitele în trepte de pixeli în contururi conectate netezite. | Schimbă geometria exportată, nu doar iluminarea. Nu adaugă detalii imaginii și nu calcă suprafața. |
-| **Resetează** | Restabilește 0,1 mm/pixel, straturi normale de 0,12 mm, primul strat de 0,2 mm, lățimea liniei de 0,42 mm și netezirea dezactivată. | Resetează și grosimile manuale la minime, păstrând ordinea curentă a culorilor. |
+| **Schimbări de filament** | Arată cum schimbă imprimanta filamentul. Cu **Manual**, fișierul 3MF face o pauză la fiecare schimbare. | Modifică fișierul 3MF, nu modelul, deci nu este nevoie de reconstruire. Vezi [Pauze pentru schimbări manuale](generating-exporting-output#pauses-for-swaps-by-hand). |
+| **Resetează** | Restabilește 0,1 mm/pixel, straturi normale de 0,12 mm, primul strat de 0,2 mm, lățimea liniei de 0,42 mm și netezirea dezactivată. | Resetează și grosimile manuale la minime, păstrând ordinea curentă a culorilor. Schimbările de filament revin la **Automat**. |
 
 ### Dimensiunea pixelului nu este dimensiunea duzei
 
@@ -51,6 +52,20 @@ Dacă **Primul strat** este mai mic decât **Înălțimea stratului**, Kromacut 
 Schimbarea **Înălțimii stratului** resetează grosimile manuale la noul pas normal, apoi aplică minimul primei culori. Schimbarea valorii **Primul strat** resetează prima culoare la noul minim. Stabilește-le înainte de reglarea glisoarelor și verifică din nou planul dacă se schimbă.
 
 Câmpurile acceptă intervale largi ale aplicației: 0,01–10 mm/pixel pentru Dimensiunea pixelului, 0,01–10 mm pentru Înălțimea stratului și 0–10 mm pentru Primul strat. Acestea sunt limite de intrare, nu setări recomandate de imprimare; prima culoare este în continuare reconciliată cu minimul său fizic. Folosește valori acceptate de duză, material și slicer. O înălțime mai fină schimbă rețetele disponibile în colorarea automată; nu face automat compatibilă calibrarea existentă.
+
+### Profiluri de imprimare
+
+Un **profil de imprimare** salvează o singură dată setările slicerului tău și le scrie în fiecare 3MF. Fără el, slicerul deschide fișierul cu o imprimantă **Kromacut** generică și valori din fabrică în locul setărilor tale obișnuite.
+
+1. În slicer, pregătește orice proiect cu imprimanta și procesul tău obișnuite și salvează-l ca 3MF.
+2. În **Setări de imprimare 3D**, apasă **Salvează** lângă **Fără profil de imprimare**.
+3. Apasă **Citește din proiectul slicerului** și alege acel fișier. Dă-i profilului un nume și salvează-l.
+
+Fișierul 3MF se deschide apoi cu presetările tale de imprimantă și proces și se schimbă doar setările completate aici. Fiecare setare este opțională: una goală arată **Din slicer** și păstrează valoarea presetării tale. Profilurile noi încep cu 1 contur de perete și umplere 100%, ca straturile de culoare să fie pline. Filamentele fără presetare proprie o folosesc pe cea a primului filament din acel proiect.
+
+Funcționează în Bambu Studio, OrcaSlicer și Snapmaker Orca, dacă presetările sunt instalate în slicerul care deschide fișierul. Bambu Studio ignoră un profil care nu indică presetări. Fișierele STL, imprimările de calibrare și PrusaSlicer nu folosesc profiluri de imprimare.
+
+Alegerea unui profil setează și **Înălțimea stratului**, **Primul strat** și **Lățimea liniei**, dacă profilul le conține. Le poți edita în continuare; **Salvează** păstrează modificarea în profil. Meniul **⋯** editează, duplică și șterge profiluri și le partajează ca fișiere `.kprint`. Un proiect păstrează profilul cu care a fost salvat.
 
 ## Modul Manual
 

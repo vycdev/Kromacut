@@ -79,6 +79,17 @@ Nici un relief cu **Stive pe regiune** nu are plan de schimbări: exportă 3MF, 
 
 Cu opțiunea **Mod cu mai multe capete** activată, o generare reușită afișează **Programul capetelor** în locul culorii de început și al planului de schimbări: înainte de imprimare, încarcă filamentele indicate în capetele numerotate corespunzătoare, lasă neutilizate capetele marcate **GOL** și, la fiecare punct de control de strat, reîncarcă doar capetele marcate. Dacă generarea a revenit la un model cu un singur cap, apar în schimb culoarea de început și planul de schimbări obișnuite. Consultă [Imprimare cu mai multe capete](multi-head-printing#head-schedule-and-export).
 
+## Pauze pentru schimbări manuale
+
+Dacă imprimanta are o singură duză și nu are AMS sau schimbător de unelte, setează **Schimbări de filament** la **Manual** în **Setări de imprimare 3D**. Fișierul 3MF face atunci o pauză la fiecare schimbare din **Instrucțiuni de imprimare**, fără să adaugi pauze în slicer. Se aplică modelelor manuale și colorării automate obișnuite. Colorarea plană, stivele pe regiune și modelele cu mai multe capete rămân pe **Automat**. Fișierele STL nu au pauze.
+
+1. Descarcă fișierul 3MF și deschide-l ca proiect. Dacă PrusaSlicer întreabă, păstrează **Open as project**.
+2. Alege imprimanta și filamentul tău. Bambu Studio și slicerele bazate pe Orca folosesc comanda de pauză a imprimantei. PrusaSlicer folosește comanda de schimbare a culorii, de obicei `M600`.
+3. Setează înălțimea primului strat din **Instrucțiuni de imprimare**. Înălțimea normală a stratului este salvată cu modelul.
+4. Feliază, apoi verifică opririle pe cursorul de straturi din previzualizare.
+
+Încarcă filamentul de început înainte de imprimare, apoi filamentul indicat la fiecare oprire. Fișierul are un singur filament, deci slicerul poate afișa tot modelul într-o singură culoare. Dacă nu apar opriri, profilul imprimantei nu are o comandă de pauză: adaug-o pe cea acceptată de imprimanta ta, de exemplu `M600` sau `M25`.
+
 ## Configurația recomandată pentru slicer
 
 Kromacut recomandă:
@@ -87,6 +98,8 @@ Kromacut recomandă:
 - Umplere: `100%`
 - Înălțimea stratului: valoarea afișată în **Instrucțiuni de imprimare**
 - Înălțimea primului strat: valoarea afișată în **Instrucțiuni de imprimare**
+
+Un [profil de imprimare](3d-mode#print-profiles) scrie în 3MF valorile tale și presetările slicerului tău.
 
 Inspectează întotdeauna previzualizarea slicerului înainte de imprimare. Înălțimile sunt aproximative, iar slicerele pot afișa diferit schimbările de strat în funcție de setările primului strat.
 

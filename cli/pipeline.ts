@@ -23,6 +23,7 @@ import {
     type ModelBuildResult,
 } from '../src/lib/modelBuild.ts';
 import { KROMACUT_BUILD_EXPORT_MESHES, KROMACUT_SOURCE_IMAGE } from '../src/lib/export3mf.ts';
+import { describePrintProfile } from '../src/lib/printProfile.ts';
 import { summarizeAutoPaintResult } from '../src/lib/autoPaintResultSummary.ts';
 import { printLayerStartingAt, printableFirstLayerHeight } from '../src/lib/colorSliceHeight.ts';
 import type { Swatch, ThreeDControlsStateShape } from '../src/types/index.ts';
@@ -31,6 +32,7 @@ import type { CommandContext } from './context.ts';
 import { CliError, usage } from './errors.ts';
 import {
     loadImportantArea,
+    loadPrintProfile,
     loadProfile,
     loadSource,
     opaqueSwatches,
@@ -198,7 +200,8 @@ export async function prepareBuild(
     forcedMode?: 'autopaint'
 ): Promise<PreparedBuild> {
     const source = await loadSource(context, sourcePath);
-    const print = resolvePrintSettings(options, source.project);
+    const printProfile = await loadPrintProfile(context, options);
+    const print = resolvePrintSettings(options, source.project, printProfile);
     if (
         print.layerHeight >
         printableFirstLayerHeight(print.layerHeight, print.slicerFirstLayerHeight) + 1e-9
@@ -246,7 +249,7 @@ export async function prepareBuild(
     }
     const { profile, source: profileSource } = await resolveFilaments(context, options, source);
     const filaments = selectFilaments(profile, options.filaments as string[] | undefined);
-    const { settings, mode } = resolveAutoPaintSettings(options, source.project);
+    const { settings, mode } = resolveAutoPaintSettings(options, source.project, printProfile);
     context.log(
         `Auto-paint: ${filtered.length} image colors, ${filaments.length} filaments, ${mode} layout`
     );
@@ -370,7 +373,13 @@ export function describeBuild(build: PreparedBuild) {
             modelWidthMm: build.bounds.boxW * print.pixelSize,
             modelDepthMm: build.bounds.boxH * print.pixelSize,
         },
-        print: { ...print, printableFirstLayerHeight: firstLayer },
+        print: {
+            ...print,
+            ...(print.printProfile
+                ? { printProfile: describePrintProfile(print.printProfile) }
+                : {}),
+            printableFirstLayerHeight: firstLayer,
+        },
         swapPlan,
     };
     if (build.paintMode === 'manual') {
