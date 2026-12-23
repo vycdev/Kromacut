@@ -36,7 +36,8 @@ import { applyFillerToBuild, createFillerModel } from './fillerFilament.ts';
 import { effectiveBaseFilamentId } from './baseLayer.ts';
 import {
     getMultiHeadRoutingPlan,
-    multiHeadBuildSnapshot,
+    importantAreaMultiHeadBuild,
+    type MultiHeadAnalyses,
     multiHeadExportOptions,
     singleHeadBuildSnapshot,
 } from './multiHeadBuild.ts';
@@ -267,8 +268,8 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
 
     const ditherActive = autoPaint.heightDithering && !autoPaint.preserveSeparation;
     const multiHeadRequested = autoPaint.multiHeadMode && !autoPaint.flatPaint;
-    let activeResult: ColorFirstResult | null = null;
-    const analyzeHeads = (swatches: typeof imageSwatches) => {
+    let analyses: MultiHeadAnalyses = { result: null };
+    const analyzeHeads = (swatches: typeof imageSwatches): ColorFirstResult | null => {
         try {
             return runMultiHeadLayerAnalysisColorFirst(
                 filaments,
@@ -293,11 +294,10 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
         }
     };
     if (multiHeadRequested) {
-        activeResult = analyzeHeads(imageSwatches);
-        // Marks must not cost the multi-head layout the picture has without them.
-        if (importantArea && !activeResult?.windows.length) {
-            activeResult = analyzeHeads(importantArea.plainSwatches);
-        }
+        analyses = {
+            result: analyzeHeads(imageSwatches),
+            ...(importantArea && { unmarked: analyzeHeads(importantArea.plainSwatches) }),
+        };
     }
 
     let regionStackPlan: RegionStackPlan | null = null;
@@ -318,7 +318,7 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
         }
     }
 
-    const routed = multiHeadBuildSnapshot(
+    const routed = importantAreaMultiHeadBuild(
         {
             paintMode: 'autopaint',
             filaments,
@@ -364,13 +364,14 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
                 fingerprint: simulation.fingerprint,
             },
         },
-        activeResult
+        analyses,
+        importantArea
     );
     // The filler relabels hidden material; it never changes the stack.
     const state = applyFillerToBuild(routed);
     if (multiHeadRequested && !state.multiHeadMode) {
         notices.push(
-            activeResult
+            analyses.result
                 ? `Multi-head found no ${autoPaint.multiHeadCount}-head layout worth its swaps; the build uses the single-head stack.`
                 : `Multi-head analysis failed; the build uses the single-head stack.`
         );

@@ -9,8 +9,9 @@ import { Check, ImagePlus, Download, Loader2, RotateCw } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import {
     createMultiHeadAnalysisCache,
-    multiHeadBuildSnapshot,
+    importantAreaMultiHeadBuild,
     singleHeadBuildSnapshot,
+    type MultiHeadAnalyses,
 } from '../lib/multiHeadBuild';
 import { autoPaintResultMatchesSliceGrid, autoPaintToSliceHeights } from '../lib/autoPaint';
 import { DEFAULT_BUILD_SETTINGS } from '../lib/buildSettings';
@@ -310,7 +311,7 @@ export default function ThreeDControls({
     const {
         autoPaintResult,
         imageSwatches: autoPaintImageSwatches,
-        unmarkedSwatches,
+        importantAreaTargets,
         isComputing: isOptimizerComputing,
         progress: optimizerProgress,
         error: optimizerError,
@@ -364,7 +365,7 @@ export default function ThreeDControls({
     }, [isBuildAnalyzing, onAnalyzingChange]);
     const [buildRevision] = useState(createBuildRevision);
     const [multiHeadAnalysisCache] = useState(() =>
-        createMultiHeadAnalysisCache<NonNullable<Awaited<ReturnType<typeof runMultiHead>>>>()
+        createMultiHeadAnalysisCache<MultiHeadAnalyses>()
     );
     // Invalidate at commit time, before a worker continuation can publish a
     // snapshot for a previous image. Cleanup also guards component unmounts.
@@ -576,7 +577,7 @@ export default function ThreeDControls({
         const multiHeadRequested =
             multiHeadMode && !flatPaint && paintMode === 'autopaint' && !!autoPaintResult;
 
-        let activeResult = null;
+        let analyses: MultiHeadAnalyses = { result: null };
         if (multiHeadRequested && autoPaintResult) {
             const dithered = heightDithering && !preserveSeparation;
             // The filler only changes head assignment, so a rebuild for a new
@@ -598,7 +599,7 @@ export default function ThreeDControls({
             ];
             const cached = multiHeadAnalysisCache.take(analysisKey, resolvedFillerId);
             if (cached) {
-                activeResult = cached;
+                analyses = cached;
             } else {
                 // Retain Auto-paint's regional priorities, including zero-weight
                 // colors whose physical regions still need filament assignments.
@@ -622,14 +623,17 @@ export default function ThreeDControls({
                                   }
                                 : undefined,
                     });
-                activeResult = await analyzeHeads(autoPaintImageSwatches);
+                analyses = { result: await analyzeHeads(autoPaintImageSwatches) };
                 if (!isCurrentBuild()) return;
-                // Marks must not cost the multi-head layout the picture has without them.
-                if (unmarkedSwatches && !activeResult?.windows.length) {
-                    activeResult = await analyzeHeads(unmarkedSwatches);
+                if (importantAreaTargets) {
+                    analyses.unmarked = await analyzeHeads(importantAreaTargets.plainSwatches);
                     if (!isCurrentBuild()) return;
                 }
-                multiHeadAnalysisCache.store(analysisKey, resolvedFillerId, activeResult);
+                multiHeadAnalysisCache.store(
+                    analysisKey,
+                    resolvedFillerId,
+                    analyses.result && analyses
+                );
             }
         }
 
@@ -667,7 +671,7 @@ export default function ThreeDControls({
             ) {
                 return;
             }
-            const routed = multiHeadBuildSnapshot(
+            const routed = importantAreaMultiHeadBuild(
                 {
                     ...settings,
                     colorSliceHeights: autoPaintSliceData.colorSliceHeights,
@@ -684,13 +688,14 @@ export default function ThreeDControls({
                         fingerprint: printableFeatureSimulation.fingerprint,
                     }),
                 },
-                activeResult
+                analyses,
+                importantAreaTargets
             );
             // The filler relabels hidden material; it never changes the stack.
             const snapshot = applyFillerToBuild(routed);
             if (multiHeadRequested && !snapshot.multiHeadMode) {
                 setMultiHeadNotice({
-                    key: activeResult
+                    key: analyses.result
                         ? 'multiHead.noLayoutFallback'
                         : 'multiHead.analysisFailedFallback',
                     heads: multiHeadCount,
@@ -722,7 +727,7 @@ export default function ThreeDControls({
         colorOrder,
         filtered,
         autoPaintImageSwatches,
-        unmarkedSwatches,
+        importantAreaTargets,
         autoPaintResult,
         autoPaintSliceData,
         printableFeatureSimulation,

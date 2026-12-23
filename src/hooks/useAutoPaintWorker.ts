@@ -46,7 +46,7 @@ import {
 import type { AutoPaintDiagnosticRunInputV1 } from '../lib/autoPaintDiagnostics.ts';
 import { frontlitCalibrationDiagnostics } from '../lib/calibration.ts';
 import { needsAutoPaintSearchGuidance } from '../lib/autoPaintSearchPolicy.ts';
-import { importantAreaImageSwatches } from '../lib/autoPaintInputs.ts';
+import { importantAreaImageSwatches, type ImportantAreaTargets } from '../lib/autoPaintInputs.ts';
 import { runWorkerRequest } from '../lib/workerClient.ts';
 
 declare const __APP_VERSION__: string;
@@ -79,8 +79,8 @@ export interface UseAutoPaintWorkerResult {
     autoPaintResult: AutoPaintResult | undefined;
     /** The weighted printable targets used by this analysis and downstream multi-head search. */
     imageSwatches: AutoPaintWorkerRequest['imageSwatches'];
-    /** With an important area marked, the targets as they are without it. */
-    unmarkedSwatches?: AutoPaintWorkerRequest['imageSwatches'];
+    /** Set when part of the image is marked as important. */
+    importantAreaTargets?: ImportantAreaTargets;
     isComputing: boolean;
     progress: number;
     error?: RuntimeMessage;
@@ -672,7 +672,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
     return {
         autoPaintResult,
         imageSwatches: stableImageSwatches,
-        unmarkedSwatches: stableImportantArea?.plainSwatches,
+        importantAreaTargets: stableImportantArea,
         isComputing,
         progress,
         error,
