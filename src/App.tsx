@@ -19,6 +19,7 @@ import { KeepResultChip, RestoredResultChip } from './components/KeepResultChip'
 import PreviewPaneSwitch from './components/PreviewPaneSwitch';
 import { PREVIEW_PANE_IDS, PREVIEW_TAB_IDS, type PreviewPaneView } from './lib/previewPane';
 import {
+    type BuildSettings,
     type FillerSummary,
     type MessageCode,
     type PreviewColorMode,
@@ -78,7 +79,12 @@ import {
 } from './lib/historySteps';
 import { createHistoryImageUrl, historyImageBlob } from './lib/historyImageBlobs';
 import { areaForSize, type ImportantArea } from './lib/importantArea';
-import { decodeProject, fitsProjectImage } from './lib/projectFile';
+import {
+    decodeProject,
+    fitsProjectImage,
+    readProjectState,
+    type ProjectState,
+} from './lib/projectFile';
 import { UnsavedProjectDialog } from './components/UnsavedProjectDialog';
 import { ChangedProjectDialog } from './components/ChangedProjectDialog';
 import { useProjectFolder } from './hooks/useProjectFolder';
@@ -115,7 +121,7 @@ import { DEFAULT_TEXT_STYLE } from './lib/textFonts';
 import type { CropShape } from './lib/cropBox';
 import type { ImageTurn } from './lib/turnImage';
 import { useImageCanvas } from './hooks/useImageCanvas';
-import { useImageSessionRecovery } from './hooks/useImageSessionRecovery';
+import { useImageSessionRecovery, type RecoverableProject } from './hooks/useImageSessionRecovery';
 import { useImageImport, type ImageImportError } from './hooks/useImageImport';
 import { useQuantize } from './hooks/useQuantize';
 import { visiblePaletteGap, type AppliedPaletteGap } from './lib/paletteMapping';
@@ -355,7 +361,8 @@ function App(): React.ReactElement | null {
     });
     const { undo, redo } = projectHistory;
     const replayingHistory = projectHistory.replayProgress !== null;
-    const { recovering: recoveringImage } = useImageSessionRecovery({
+    const recoverableProject = useRef<RecoverableProject>(null);
+    const { recovering: recoveringImage, projectChanged } = useImageSessionRecovery({
         imageSrc,
         past,
         future,
@@ -368,6 +375,7 @@ function App(): React.ReactElement | null {
         importedFileFor,
         importPending,
         importCommitted,
+        project: recoverableProject,
     });
     const awaitingImage = !imageSrc && !recoveringImage;
     const needsImage = `space-y-4 transition-opacity ${awaitingImage ? 'opacity-50' : ''}`;
@@ -727,6 +735,7 @@ function App(): React.ReactElement | null {
             imageSrc,
             past,
             future,
+            adjustments,
             settings: buildSettings,
             kept: keptResults.kept,
             keeping: keptResults.keeping,
@@ -1111,35 +1120,44 @@ function App(): React.ReactElement | null {
         isCropMode ||
         editorModalOpen;
     const hasProjects = useHasProjects(projectFolder.folder, !imageSrc);
+    const captureSettings = (): ProjectState => ({
+        name: '',
+        appVersion: __APP_VERSION__,
+        adjustments,
+        quantize: {
+            algorithm,
+            finalColors,
+            keepDetail,
+            paletteIds: selectedPaletteIds,
+            palettes: customPalettes.filter((palette) => selectedPaletteIds.includes(palette.id)),
+        },
+        print: {
+            layerHeight: buildSettings.layerHeight,
+            slicerFirstLayerHeight: buildSettings.slicerFirstLayerHeight,
+            pixelSize: buildSettings.pixelSize,
+            smoothMeshingStrength: buildSettings.smoothMeshingStrength,
+            filamentSwaps: buildSettings.filamentSwaps,
+            printProfile: buildSettings.printProfile,
+        },
+        working3D: buildSettings,
+    });
+    /** Puts an opened project's settings in use, which leave the saved defaults alone. */
+    const applyProjectSettings = (settings: ProjectState, openedSettings: BuildSettings) => {
+        setAlgorithm(settings.quantize.algorithm);
+        setFinalColors(settings.quantize.finalColors);
+        setKeepDetail(settings.quantize.keepDetail);
+        setAdjustments(settings.adjustments);
+        setAdjustmentsEpoch((epoch) => epoch + 1);
+        setProjectPrintSettings(settings.print);
+        buildSettingsStore.actions.replace(openedSettings);
+    };
     const project = useProjectWorkspace({
         blocked: projectBlocked,
         untitled: t('workspace:project.untitled'),
         imageCanvas,
         importantArea,
         folder: projectFolder.folder,
-        captureSettings: () => ({
-            name: '',
-            appVersion: __APP_VERSION__,
-            adjustments,
-            quantize: {
-                algorithm,
-                finalColors,
-                keepDetail,
-                paletteIds: selectedPaletteIds,
-                palettes: customPalettes.filter((palette) =>
-                    selectedPaletteIds.includes(palette.id)
-                ),
-            },
-            print: {
-                layerHeight: buildSettings.layerHeight,
-                slicerFirstLayerHeight: buildSettings.slicerFirstLayerHeight,
-                pixelSize: buildSettings.pixelSize,
-                smoothMeshingStrength: buildSettings.smoothMeshingStrength,
-                filamentSwaps: buildSettings.filamentSwaps,
-                printProfile: buildSettings.printProfile,
-            },
-            working3D: buildSettings,
-        }),
+        captureSettings,
         captureKept: () => keptResults.kept,
         captureHistory: projectHistory.captureHistory,
         onSaveStart: unsavedProject.snapshot,
@@ -1154,11 +1172,6 @@ function App(): React.ReactElement | null {
             const openedSettings = createBuildSettings(settings.working3D ?? {}, settings.print);
             try {
                 restoreProjectPalettes(settings.quantize.paletteIds, settings.quantize.palettes);
-                setAlgorithm(settings.quantize.algorithm);
-                setFinalColors(settings.quantize.finalColors);
-                setKeepDetail(settings.quantize.keepDetail);
-                setAdjustments(settings.adjustments);
-                setAdjustmentsEpoch((epoch) => epoch + 1);
                 setTouchUpTool(null);
                 setShapeEdgeTool(null);
                 setIsCropMode(false);
@@ -1166,12 +1179,11 @@ function App(): React.ReactElement | null {
                 handleModeChange('2d');
                 setPreviewView('model');
                 setHasMountedThreeDControls(false);
-                setProjectPrintSettings(settings.print);
                 noteProjectFilaments([
                     ...openedSettings.filaments,
                     ...kept.flatMap((result) => result.settings.filaments),
                 ]);
-                buildSettingsStore.actions.replace(openedSettings);
+                applyProjectSettings(settings, openedSettings);
                 resetBuild();
                 // Without the placeholder file name, which would show in the history list.
                 prepareImageCanvas(src, canvas, new Blob([file], { type: file.type }));
@@ -1190,10 +1202,69 @@ function App(): React.ReactElement | null {
                 steps.past.length,
                 steps.future.length,
                 openedSettings,
+                settings.adjustments,
                 kept
             );
         },
     });
+    recoverableProject.current = {
+        capture: () => ({
+            name: project.name,
+            // Outside an opened project, a reload finds the settings saved as defaults.
+            unsaved: projectPrintSettings
+                ? unsavedProject.hasUnsavedChanges()
+                : unsavedProject.hasUnsavedImage(),
+            opened: Boolean(projectPrintSettings),
+            state: projectPrintSettings ? captureSettings() : { adjustments },
+        }),
+        restore: ({
+            project: saved,
+            imageSrc: src,
+            past: undoSteps,
+            future: redoSteps,
+            edited,
+        }) => {
+            const state = readProjectState(saved?.state);
+            let openedSettings: BuildSettings | undefined;
+            if (saved?.opened) {
+                openedSettings = createBuildSettings(state.working3D ?? {}, state.print);
+                applyProjectSettings(state, openedSettings);
+            } else {
+                setAdjustments(state.adjustments);
+                setAdjustmentsEpoch((epoch) => epoch + 1);
+            }
+            if (saved) project.setName(saved.name);
+            // An edited image whose undo steps were not kept still has changes to save.
+            if (saved ? saved.unsaved : edited || undoSteps > 0 || redoSteps > 0) {
+                unsavedProject.markUnsaved();
+            } else {
+                unsavedProject.markReplaced(
+                    src,
+                    undoSteps,
+                    redoSteps,
+                    openedSettings,
+                    state.adjustments
+                );
+            }
+            if (saved?.opened) {
+                restoreProjectPalettes(state.quantize.paletteIds, state.quantize.palettes);
+            }
+        },
+    };
+    useEffect(projectChanged, [
+        projectChanged,
+        recoveringImage,
+        project.name,
+        unsavedProject.unsaved,
+        projectPrintSettings,
+        adjustments,
+        buildSettings,
+        algorithm,
+        finalColors,
+        keepDetail,
+        selectedPaletteIds,
+        customPalettes,
+    ]);
     const reportBuildPercent = useTabTitle({
         active: !docsOpen,
         name: project.name,
