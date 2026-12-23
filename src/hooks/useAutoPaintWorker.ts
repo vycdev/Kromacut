@@ -77,6 +77,8 @@ export interface UseAutoPaintWorkerOptions {
 
 export interface UseAutoPaintWorkerResult {
     autoPaintResult: AutoPaintResult | undefined;
+    /** With an important area, the plan made as if nothing were marked. */
+    plainResult: AutoPaintResult | undefined;
     /** The weighted printable targets used by this analysis and downstream multi-head search. */
     imageSwatches: AutoPaintWorkerRequest['imageSwatches'];
     /** Set when part of the image is marked as important. */
@@ -179,6 +181,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
     } = opts;
 
     const [autoPaintResult, setAutoPaintResult] = useState<AutoPaintResult | undefined>(undefined);
+    const [plainResult, setPlainResult] = useState<AutoPaintResult | undefined>(undefined);
     const [isComputing, setIsComputing] = useState(false);
     const [progress, setProgress] = useState(0);
     const [error, setError] = useState<RuntimeMessage | undefined>(undefined);
@@ -225,7 +228,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
     );
 
     const finishRequest = useCallback(
-        (id: number, failure?: unknown, result?: AutoPaintResult) => {
+        (id: number, failure?: unknown, result?: AutoPaintResult, plain?: AutoPaintResult) => {
             if (!isCurrentAutoPaintWorkerResponse(id, activeRequestIdRef.current)) return;
             // Logs and diagnostic files keep the English text; the panel shows the code.
             const errorText =
@@ -250,6 +253,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
                 closeDiagnosticSession(id, 'run-error', { error: errorText });
             } else {
                 completedRequestKeyRef.current = result ? completedKey : null;
+                setPlainResult(plain);
                 setAutoPaintResult(
                     result
                         ? {
@@ -610,7 +614,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
                             isCurrentAutoPaintWorkerResponse(id, activeRequestIdRef.current)
                         )
                             plainResultRef.current = { key: plainRequestKey, result: plain };
-                        finishRequest(id, undefined, resp.result);
+                        finishRequest(id, undefined, resp.result, resp.plainResult);
                     },
                     (workerError: unknown) => {
                         if (workerRequest.signal.aborted) return;
@@ -671,6 +675,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
 
     return {
         autoPaintResult,
+        plainResult: autoPaintResult && plainResult,
         imageSwatches: stableImageSwatches,
         importantAreaTargets: stableImportantArea,
         isComputing,

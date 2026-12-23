@@ -1,7 +1,6 @@
 import type { MultiHeadRoutingPlan, ThreeDControlsStateShape } from '../types';
 import type { FinalPrintableStackSnapshot } from '../types/appearance';
 import { hexToRgb, rgbToHex } from './autoPaint.ts';
-import { importantAreaError, type ImportantAreaTargets } from './autoPaintInputs.ts';
 import { deltaE2000, type Rgb } from './colorDifference.ts';
 import { findLayerIdxAtHeight, type PrinterLayer } from './multiHeadAnalysis.ts';
 import { MAX_MULTI_HEAD_HEADS, type ColorFirstResult } from './multiHeadAnalysisColorFirst.ts';
@@ -344,67 +343,6 @@ export function multiHeadBuildSnapshot(
         })),
     };
     return getMultiHeadRoutingPlan(built) ? built : singleHeadBuildSnapshot(state);
-}
-
-/** Head analyses of one Auto-paint result: with its weights, and without the important area's. */
-export interface MultiHeadAnalyses {
-    result: ColorFirstResult | null;
-    /** Set when part of the image is marked. */
-    unmarked?: ColorFirstResult | null;
-}
-
-/** Smallest gain in the marked area, in mean CIEDE2000, that lets its layout replace the usual one. */
-const MIN_IMPORTANT_AREA_GAIN = 0.01;
-
-/** Mean predicted error of a build inside the marked area. */
-function markedAreaError(
-    build: ThreeDControlsStateShape,
-    colors: ImportantAreaTargets['colors']
-): number {
-    const mappings = new Map(
-        build.autoPaintResult?.finalStack?.targetMappings.map((mapping) => [
-            mapping.targetColor.hex.toLowerCase(),
-            mapping,
-        ])
-    );
-    const plan = getMultiHeadRoutingPlan(build);
-    const byHex = <T>(values: ReadonlyMap<string, T> | undefined) =>
-        new Map([...(values ?? [])].map(([hex, value]) => [rgbToHex(hexToRgb(hex)), value]));
-    const tops = byHex(plan && routingColorTopLayers(build, plan));
-    const routed = byHex(plan?.perColorLayerColors);
-    const error = importantAreaError(colors, (hex) => {
-        const mapping = mappings.get(hex);
-        if (!mapping) return undefined;
-        const printed = routed.get(hex)?.[tops.get(hex) ?? -1];
-        const color = printed ? hexToRgb(printed) : undefined;
-        return deltaE2000(
-            [...mapping.targetColor.rgb] as Rgb,
-            color ? [color.r, color.g, color.b] : ([...mapping.predictedColor.rgb] as Rgb)
-        );
-    });
-    return error.marked ?? Infinity;
-}
-
-/**
- * `multiHeadBuildSnapshot`, with an important area. Its weights can lead to heads that cannot
- * print the plan or that miss the marked colors, so the build made with them must beat the usual
- * one where the image is marked.
- */
-export function importantAreaMultiHeadBuild(
-    state: ThreeDControlsStateShape,
-    { result, unmarked }: MultiHeadAnalyses,
-    importantArea: ImportantAreaTargets | undefined
-): ThreeDControlsStateShape {
-    const build = multiHeadBuildSnapshot(state, result);
-    if (!importantArea || !unmarked) return build;
-    const usual = multiHeadBuildSnapshot(state, unmarked);
-    // Without routing the build falls back to the single-head stack, whose predicted colors are
-    // not what it prints when Enhanced color matching is off, so the two errors don't compare.
-    if (!getMultiHeadRoutingPlan(build)) return usual;
-    return markedAreaError(build, importantArea.colors) <
-        markedAreaError(usual, importantArea.colors) - MIN_IMPORTANT_AREA_GAIN
-        ? build
-        : usual;
 }
 
 /** The same schedule drives the on-screen instructions and exported pauses. */

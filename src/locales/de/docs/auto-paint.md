@@ -192,7 +192,7 @@ Markiere ein Gesicht oder eine Beschriftung [in 2D](loading-images#mark-the-impo
 Ist **Verbesserte Farbabstimmung** eingeschaltet, plant die Autofärbung einmal ohne und einmal mit den Markierungen. Der zweite Plan gilt nur, wenn der markierte Bereich näher herankommt. Unter **Ergebnisse** stehen beide Werte für den markierten Bereich und für den Rest des Bildes, damit du siehst, was der Rest dafür einbüßt. Markierungen zählen pro Farbe: Eine Wand in derselben Farbe wie ein Gesicht ändert sich mit.
 
 - Normale Modelle und **Flachdruck** brauchen **Verbesserte Farbabstimmung**. Ohne sie bestimmt die Helligkeit die Schichten, und Markierungen ändern nichts.
-- **Stapel pro Region** und **Mehrkopfmodus** nutzen die Markierungen mit und ohne sie. Unter **Ergebnisse** wird dann weiterhin die gemeinsame Abfolge verglichen, und in seltenen Fällen kann der markierte Bereich etwas schlechter ausfallen.
+- **Stapel pro Region** und **Mehrkopfmodus** nutzen die Markierungen mit und ohne sie. Dort werden die fertigen Modelle verglichen, deshalb zeigen die **Ergebnisse** den markierten Bereich erst, wenn du das Modell erstellt hast.
 
 ## Ergebnisansicht
 

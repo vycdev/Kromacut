@@ -60,7 +60,6 @@ const HISTORY_MAX_BYTES = 16 * 1024 * 1024;
 const AREAS_ENTRY = 'important-area.json';
 const AREAS_FORMAT = 'kromacut-important-area';
 const AREAS_VERSION = 1;
-const AREAS_MAX_BYTES = 32 * 1024 * 1024;
 const MAX_IMAGE_PIXELS = 16_777_216;
 /** Undo and redo steps a project keeps per side, nearest the current image first. */
 export const MAX_PROJECT_HISTORY = 30;
@@ -610,7 +609,7 @@ async function readProjectAreas(archive: ProjectArchive): Promise<ProjectAreas> 
     if (!archive.has(AREAS_ENTRY)) return none;
     let saved: Record<string, unknown>;
     try {
-        saved = asRecord(JSON.parse(await archive.read(AREAS_ENTRY, AREAS_MAX_BYTES).text()));
+        saved = asRecord(JSON.parse(await archive.read(AREAS_ENTRY, PROJECT_MAX_BYTES).text()));
     } catch {
         return none;
     }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { sameBuildRequest, sameNumbers, sameRoutedArea } from '../src/lib/buildFreshness.ts';
+import { sameBuildRequest, sameNumbers } from '../src/lib/buildFreshness.ts';
 import { createBuildSettings } from '../src/lib/buildSettings.ts';
 
 test('settings that change the built model make the build outdated', () => {
@@ -36,12 +36,6 @@ test('the important area counts where colors are routed by it', () => {
     assert.equal(sameBuildRequest(built, { ...built, importantAreaStrength: 80 }), false);
     const shared = { ...built, regionStacks: false };
     assert.ok(sameBuildRequest(shared, { ...shared, importantAreaStrength: 80 }));
-
-    const match = { after: { marked: 4.2, rest: 6 } };
-    assert.ok(sameRoutedArea(built, match, { after: { marked: 4.2, rest: 6 } }));
-    assert.equal(sameRoutedArea(built, undefined, match), false);
-    assert.ok(sameRoutedArea(built, undefined, undefined));
-    assert.ok(sameRoutedArea(shared, undefined, match));
 });
 
 test('number lists compare by value and length', () => {

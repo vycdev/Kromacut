@@ -215,8 +215,13 @@ test('@smoke Auto-paint plans for the marked area and reports it beside the rest
     await expect(ignored).toHaveCount(0);
     await page.getByRole('switch', { name: 'Per-region stacks' }).click();
     await expect(ignored).toHaveCount(0);
-    const build = await build3DModel(page);
-    expect(build).toBeTruthy();
+    // Their match is known once the model is built, and only for that model.
+    await expect(report).toContainText('Build the model to compare.', { timeout: 90_000 });
+    expect(await build3DModel(page)).toBeTruthy();
+    await expect(report).toContainText('ΔE');
+    await slider.focus();
+    await page.keyboard.press('Home');
+    await expect(report).toContainText('Build the model to compare.', { timeout: 90_000 });
 });
 
 test.describe('on a phone', () => {

@@ -9,13 +9,13 @@ import { Check, ImagePlus, Download, Loader2, RotateCw } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import {
     createMultiHeadAnalysisCache,
-    importantAreaMultiHeadBuild,
+    multiHeadBuildSnapshot,
     singleHeadBuildSnapshot,
-    type MultiHeadAnalyses,
 } from '../lib/multiHeadBuild';
+import { importantAreaBuild } from '../lib/importantAreaBuild';
 import { autoPaintResultMatchesSliceGrid, autoPaintToSliceHeights } from '../lib/autoPaint';
 import { DEFAULT_BUILD_SETTINGS } from '../lib/buildSettings';
-import { sameBuildRequest, sameRoutedArea, sameNumbers } from '../lib/buildFreshness';
+import { sameBuildRequest, sameNumbers, sameRoutedWeight } from '../lib/buildFreshness';
 import { useBuildSettings } from '../hooks/useBuildSettings';
 import { useProfileManager } from '../hooks/useProfileManager';
 import { useColorSlicing } from '../hooks/useColorSlicing';
@@ -29,6 +29,7 @@ import {
     effectiveFillerFilamentId,
     resolveFillerChoice,
 } from '../lib/fillerFilament';
+import type { ColorFirstResult } from '../lib/multiHeadAnalysisColorFirst';
 import { baseLayerCount, effectiveBaseFilamentId } from '../lib/baseLayer';
 import { faceDownBaseExtraThickness } from '../lib/flatPaint';
 import { printableFirstLayerHeight } from '../lib/colorSliceHeight';
@@ -314,6 +315,7 @@ export default function ThreeDControls({
     // --- Auto-paint (runs in Web Worker to avoid blocking the UI) ---
     const {
         autoPaintResult,
+        plainResult: plainAutoPaintResult,
         imageSwatches: autoPaintImageSwatches,
         importantAreaTargets,
         isComputing: isOptimizerComputing,
@@ -369,7 +371,7 @@ export default function ThreeDControls({
     }, [isBuildAnalyzing, onAnalyzingChange]);
     const [buildRevision] = useState(createBuildRevision);
     const [multiHeadAnalysisCache] = useState(() =>
-        createMultiHeadAnalysisCache<MultiHeadAnalyses>()
+        createMultiHeadAnalysisCache<Array<ColorFirstResult | null>>()
     );
     // Invalidate at commit time, before a worker continuation can publish a
     // snapshot for a previous image. Cleanup also guards component unmounts.
@@ -521,8 +523,14 @@ export default function ThreeDControls({
     // The filler a build would apply: null for Auto, and for the stack's own
     // foundation filament, which prints the same model as Auto.
     const resolvedFillerId =
-        resolveFillerChoice(effectiveFillerId, filaments, autoPaintResult?.finalStack)
-            ?.filamentId ?? null;
+        resolveFillerChoice(
+            effectiveFillerId,
+            filaments,
+            builtState?.requestedStackFingerprint !== undefined &&
+                builtState.requestedStackFingerprint === autoPaintResult?.finalStack?.fingerprint
+                ? builtState.autoPaintResult?.finalStack
+                : autoPaintResult?.finalStack
+        )?.filamentId ?? null;
     const builtFillerId =
         builtState?.paintMode === 'autopaint' ? (builtState.builtFiller?.filamentId ?? null) : null;
     // The result line describes the built model when it uses the chosen filler.
@@ -586,8 +594,26 @@ export default function ThreeDControls({
         const multiHeadRequested =
             multiHeadMode && !flatPaint && paintMode === 'autopaint' && !!autoPaintResult;
 
-        let analyses: MultiHeadAnalyses = { result: null };
-        if (multiHeadRequested && autoPaintResult) {
+        const regionStacksRequested =
+            regionStacks && !multiHeadRequested && paintMode === 'autopaint' && !!autoPaintResult;
+        // Per-region stacks and Multi-head print other colors than the shared stack predicts, so
+        // with an important area they are planned without the marks too, to keep the better build.
+        const candidates = autoPaintResult
+            ? [{ stack: autoPaintResult, swatches: autoPaintImageSwatches }]
+            : [];
+        if (
+            importantAreaTargets &&
+            plainAutoPaintResult &&
+            (multiHeadRequested || regionStacksRequested)
+        ) {
+            candidates.push({
+                stack: plainAutoPaintResult,
+                swatches: importantAreaTargets.plainSwatches,
+            });
+        }
+
+        let analyses: Array<ColorFirstResult | null> = [];
+        if (multiHeadRequested) {
             const dithered = heightDithering && !preserveSeparation;
             // The filler only changes head assignment, so a rebuild for a new
             // filler with the same analysis inputs reuses the last analysis.
@@ -610,13 +636,13 @@ export default function ThreeDControls({
             if (cached) {
                 analyses = cached;
             } else {
-                // Retain Auto-paint's regional priorities, including zero-weight
-                // colors whose physical regions still need filament assignments.
-                const analyzeHeads = (imageSwatches: typeof autoPaintImageSwatches) =>
-                    runMultiHead({
+                for (const { stack, swatches } of candidates) {
+                    // Retain Auto-paint's regional priorities, including zero-weight
+                    // colors whose physical regions still need filament assignments.
+                    const analysis = await runMultiHead({
                         filaments,
-                        autoPaintResult,
-                        imageSwatches,
+                        autoPaintResult: stack,
+                        imageSwatches: swatches,
                         layerHeight,
                         firstLayerHeight: slicerFirstLayerHeight,
                         n: multiHeadCount,
@@ -632,39 +658,33 @@ export default function ThreeDControls({
                                   }
                                 : undefined,
                     });
-                analyses = { result: await analyzeHeads(autoPaintImageSwatches) };
-                if (!isCurrentBuild()) return;
-                if (importantAreaTargets) {
-                    analyses.unmarked = await analyzeHeads(importantAreaTargets.plainSwatches);
                     if (!isCurrentBuild()) return;
+                    analyses.push(analysis);
                 }
                 multiHeadAnalysisCache.store(
                     analysisKey,
                     resolvedFillerId,
-                    analyses.result && analyses
+                    analyses.every(Boolean) ? analyses : null
                 );
             }
         }
 
-        const regionStacksRequested =
-            regionStacks && !multiHeadRequested && paintMode === 'autopaint' && !!autoPaintResult;
-        let regionStackPlan: RegionStackPlan | null = null;
-        if (regionStacksRequested && autoPaintResult) {
-            regionStackPlan = await runRegionStacks({
-                result: { finalStack: autoPaintResult.finalStack },
-                filaments,
-                alignment: flatPaint ? 'top' : 'bottom',
-                maxFilamentsPerLayer: regionStacksMaxFilaments,
-                imageSwatches: autoPaintImageSwatches,
-                ...(autoPaintResult.importantArea && { weighBySwatches: true }),
-                pixelCount: printableFeatureSimulation
-                    ? printableFeatureSimulation.width * printableFeatureSimulation.height
-                    : undefined,
-            });
-            if (!isCurrentBuild()) return;
-            if (!regionStackPlan) {
-                setRegionStacksNotice(true);
-                setRegionStacksFallbackFor(autoPaintResult.finalStack?.fingerprint);
+        const regionStackPlans: Array<RegionStackPlan | null> = [];
+        if (regionStacksRequested) {
+            for (const [index, { stack, swatches }] of candidates.entries()) {
+                const plan = await runRegionStacks({
+                    result: { finalStack: stack.finalStack },
+                    filaments,
+                    alignment: flatPaint ? 'top' : 'bottom',
+                    maxFilamentsPerLayer: regionStacksMaxFilaments,
+                    imageSwatches: swatches,
+                    ...(importantAreaTargets && index === 0 && { weighBySwatches: true }),
+                    pixelCount: printableFeatureSimulation
+                        ? printableFeatureSimulation.width * printableFeatureSimulation.height
+                        : undefined,
+                });
+                if (!isCurrentBuild()) return;
+                regionStackPlans.push(plan);
             }
         }
 
@@ -680,37 +700,57 @@ export default function ThreeDControls({
             ) {
                 return;
             }
-            const routed = importantAreaMultiHeadBuild(
-                {
-                    ...settings,
-                    colorSliceHeights: autoPaintSliceData.colorSliceHeights,
-                    colorOrder: autoPaintSliceData.colorOrder,
-                    filteredSwatches: autoPaintSliceData.virtualSwatches,
-                    regionStackPlan: regionStackPlan ?? undefined,
-                    autoPaintResult,
-                    autoPaintSwatches: autoPaintSliceData.virtualSwatches,
-                    autoPaintFilamentSwatches: autoPaintSliceData.filamentSwatches,
-                    printableFeaturePixels: concealPrintableFeatureBuffers({
-                        width: printableFeatureSimulation.width,
-                        height: printableFeatureSimulation.height,
-                        data: printableFeatureSimulation.data,
-                        fingerprint: printableFeatureSimulation.fingerprint,
-                    }),
-                },
-                analyses,
-                importantAreaTargets
-            );
+            const builds: ThreeDControlsStateShape[] = [];
+            for (const [index, { stack }] of candidates.entries()) {
+                const sliceData =
+                    stack === autoPaintResult
+                        ? autoPaintSliceData
+                        : autoPaintToSliceHeights(stack, layerHeight, slicerFirstLayerHeight);
+                builds.push(
+                    multiHeadBuildSnapshot(
+                        {
+                            ...settings,
+                            colorSliceHeights: sliceData.colorSliceHeights,
+                            colorOrder: sliceData.colorOrder,
+                            filteredSwatches: sliceData.virtualSwatches,
+                            regionStackPlan: regionStackPlans[index] ?? undefined,
+                            autoPaintResult: stack,
+                            autoPaintSwatches: sliceData.virtualSwatches,
+                            autoPaintFilamentSwatches: sliceData.filamentSwatches,
+                            printableFeaturePixels: concealPrintableFeatureBuffers({
+                                width: printableFeatureSimulation.width,
+                                height: printableFeatureSimulation.height,
+                                data: printableFeatureSimulation.data,
+                                fingerprint: printableFeatureSimulation.fingerprint,
+                            }),
+                        },
+                        analyses[index] ?? null
+                    )
+                );
+            }
+            const routed =
+                importantAreaTargets && (multiHeadRequested || regionStacksRequested)
+                    ? importantAreaBuild(builds[0], builds[1], importantAreaTargets.colors)
+                    : builds[0];
+            if (regionStacksRequested && !routed.regionStackPlan) {
+                setRegionStacksNotice(true);
+                setRegionStacksFallbackFor(autoPaintResult.finalStack?.fingerprint);
+            }
             // The filler relabels hidden material; it never changes the stack.
             const snapshot = applyFillerToBuild(routed);
             if (multiHeadRequested && !snapshot.multiHeadMode) {
                 setMultiHeadNotice({
-                    key: analyses.result
+                    key: analyses[0]
                         ? 'multiHead.noLayoutFallback'
                         : 'multiHead.analysisFailedFallback',
                     heads: multiHeadCount,
                 });
             }
-            onChange({ ...snapshot, requestedSettings: settings });
+            onChange({
+                ...snapshot,
+                requestedSettings: settings,
+                requestedStackFingerprint: autoPaintResult.finalStack?.fingerprint,
+            });
             return;
         }
 
@@ -738,6 +778,7 @@ export default function ThreeDControls({
         autoPaintImageSwatches,
         importantAreaTargets,
         autoPaintResult,
+        plainAutoPaintResult,
         autoPaintSliceData,
         printableFeatureSimulation,
         autoPaintError,
@@ -774,29 +815,22 @@ export default function ThreeDControls({
     // Snapshots restored from older sessions or test fixtures may lack a final stack.
     const builtResultFingerprint =
         builtState?.paintMode === 'autopaint'
-            ? builtState.autoPaintResult?.finalStack?.fingerprint
+            ? (builtState.requestedStackFingerprint ??
+              builtState.autoPaintResult?.finalStack?.fingerprint)
             : undefined;
     const currentResultFingerprint = autoPaintResult?.finalStack?.fingerprint;
-    const sameArea = sameRoutedArea(
-        settings,
-        builtState?.autoPaintResult?.importantArea,
-        autoPaintResult?.importantArea
-    );
     // Nothing changed since the build, so downloading it is the next step instead of building.
-    const downloadsModel =
-        !!onDownload3mf &&
-        modelReady &&
-        !buildDisabled &&
+    const buildIsCurrent =
         !!builtState?.requestedSettings &&
         sameBuildRequest(builtState.requestedSettings, settings) &&
         (paintMode === 'autopaint'
             ? !isAwaitingStart &&
               builtResultFingerprint !== undefined &&
               builtResultFingerprint === currentResultFingerprint &&
-              sameArea &&
               builtFillerId === resolvedFillerId
             : sameNumbers(builtState.colorSliceHeights, colorSliceHeights) &&
               sameNumbers(builtState.colorOrder, colorOrder));
+    const downloadsModel = !!onDownload3mf && modelReady && !buildDisabled && buildIsCurrent;
     const paneStatus: AutoPaintPaneStatus = {
         autoPaintActive: paintMode === 'autopaint',
         available: paintMode === 'autopaint' && (!!autoPaintResult || isAutoPaintComputing),
@@ -808,7 +842,8 @@ export default function ThreeDControls({
             !!builtState &&
             (builtResultFingerprint === undefined ||
                 builtResultFingerprint !== currentResultFingerprint ||
-                !sameArea ||
+                (!!builtState.requestedSettings &&
+                    !sameRoutedWeight(builtState.requestedSettings, settings)) ||
                 builtFillerId !== resolvedFillerId),
         canRebuild: !buildDisabled && !(paintMode === 'autopaint' && isAwaitingStart),
     };
@@ -912,6 +947,14 @@ export default function ThreeDControls({
                           addFilamentWithProps={addFilamentWithProps}
                           onOpenPaletteProof={openPaletteProof}
                           predictionBasis={predictionBasis}
+                          importantArea={
+                              predictionBasis === 'routed'
+                                  ? buildIsCurrent
+                                      ? builtState?.autoPaintResult?.importantArea
+                                      : undefined
+                                  : autoPaintResult.importantArea
+                          }
+                          hasImportantArea={!!importantAreaTargets}
                           onEnableEnhancedMatching={() => actions.setEnhancedColorMatch(true)}
                           openSections={resultsOpenSections}
                           onOpenSectionsChange={setResultsOpenSections}
@@ -1106,6 +1149,9 @@ export default function ThreeDControls({
                     printableFeatureIsComputing={isPrintableFeatureComputing}
                     filteredCount={printableSwatches.length}
                     hasImportantArea={!!importantArea}
+                    importantAreaEmpty={
+                        !!importantArea && !!printableFeatureSimulation && !importantAreaTargets
+                    }
                     onMarkImportantArea={onMarkImportantArea}
                     paletteProofImageCanvas={imageCanvas}
                     regionStacksNotice={

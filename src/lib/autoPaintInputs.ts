@@ -244,8 +244,11 @@ export function generateAutoPaintLayers(
     if (!importantArea) return { result: planLayers(request, appearanceModel, imageSwatches) };
     const { colors, plainSwatches } = importantArea;
     if (!request.enhancedColorMatch) {
-        const result = planLayers(request, appearanceModel, plainSwatches);
-        return { result: { ...result, importantArea: { after: stackAreaError(result, colors) } } };
+        const plain = request.plainResult ?? planLayers(request, appearanceModel, plainSwatches);
+        return {
+            plainResult: plain,
+            result: { ...plain, importantArea: { after: stackAreaError(plain, colors) } },
+        };
     }
 
     // Both searches report into one progress bar.
@@ -299,10 +302,9 @@ export function generateAutoPaintLayers(
  * Fit the profile's appearance evidence, then plan the filament stack. The app's worker runs
  * the same two steps separately, to time each one.
  */
-export function runAutoPaint(request: AutoPaintRunRequest): {
-    result: AutoPaintResult;
-    appearanceModel: ReturnType<typeof fitAppearanceRankModel>;
-} {
+export function runAutoPaint(
+    request: AutoPaintRunRequest
+): AutoPaintPlanRun & { appearanceModel: ReturnType<typeof fitAppearanceRankModel> } {
     const appearanceModel = fitAutoPaintAppearanceModel(request);
-    return { result: generateAutoPaintLayers(request, appearanceModel).result, appearanceModel };
+    return { ...generateAutoPaintLayers(request, appearanceModel), appearanceModel };
 }

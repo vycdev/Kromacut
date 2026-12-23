@@ -192,7 +192,7 @@ Marchează o față sau un text [în 2D](loading-images#mark-the-important-area)
 Cu **Potrivire îmbunătățită a culorilor** activată, colorarea automată planifică o dată fără marcaje și o dată cu ele. Folosește al doilea plan doar dacă zona marcată se apropie mai mult. **Rezultate** arată ambele valori pentru zona marcată și pentru restul imaginii, ca să vezi cât pierde restul. Marcajele contează pe culoare: un perete de aceeași culoare cu o față se schimbă odată cu ea.
 
 - Modelele obișnuite și **Colorare plană** au nevoie de **Potrivire îmbunătățită a culorilor**. Fără ea, luminozitatea stabilește straturile, iar marcajele nu schimbă nimic.
-- **Stive pe regiune** și **Mod cu mai multe capete** folosesc marcajele cu sau fără ea. Acolo, **Rezultate** compară în continuare secvența comună și, în cazuri rare, zona marcată poate ieși puțin mai slab.
+- **Stive pe regiune** și **Mod cu mai multe capete** folosesc marcajele cu sau fără ea. Acolo se compară modelele finalizate, așa că **Rezultate** arată zona marcată după ce construiești modelul.
 
 ## Vizualizarea rezultatelor
 

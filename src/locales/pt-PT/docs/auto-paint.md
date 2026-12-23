@@ -192,7 +192,7 @@ Marque um rosto ou um texto [em 2D](loading-images#mark-the-important-area) e a 
 Com **Correspondência de cores melhorada** ativada, a pintura automática planeia uma vez sem as marcas e outra com elas. Só usa o segundo plano se a zona marcada ficar mais próxima. **Resultados** mostra os dois valores para a zona marcada e para o resto da imagem, para ver o que o resto perde. As marcas contam por cor: uma parede da mesma cor que um rosto muda com ele.
 
 - Os modelos normais e **Pintura plana** precisam de **Correspondência de cores melhorada**. Sem ela, o brilho define as camadas e as marcas não mudam nada.
-- **Pilhas por região** e **Modo multicabeças** usam as marcas com ou sem ela. Aí, **Resultados** continua a comparar a sequência partilhada e, em casos raros, a zona marcada pode ficar um pouco pior.
+- **Pilhas por região** e **Modo multicabeças** usam as marcas com ou sem ela. Aí comparam-se os modelos terminados, por isso **Resultados** mostra a zona marcada depois de criar o modelo.
 
 ## Vista de resultados
 

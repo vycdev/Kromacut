@@ -336,18 +336,29 @@ export function useProjectHistory({
             if (isPendingStep(previous)) return { kind: 'image', image: await pngOf(src) };
             // No recorded operation (a touch-up, or a step crash recovery brought back): save
             // the pixels that changed.
-            const [before, after] = await Promise.all([loadCanvas(previous), loadCanvas(src)]);
+            // Marking changes none.
+            const marked = isMarkStep(src);
+            const [before, after] = await Promise.all([
+                marked ? null : loadCanvas(previous),
+                loadCanvas(src),
+            ]);
             try {
-                if (!before || !after) throw new Error('Cannot decode history image');
+                if ((!before && !marked) || !after) throw new Error('Cannot decode history image');
                 const afterPixels = {
                     data: readCanvasPixels(after),
                     width: after.width,
                     height: after.height,
                 };
-                const bounds = changedBounds(
-                    { data: readCanvasPixels(before), width: before.width, height: before.height },
-                    afterPixels
-                );
+                const bounds = before
+                    ? changedBounds(
+                          {
+                              data: readCanvasPixels(before),
+                              width: before.width,
+                              height: before.height,
+                          },
+                          afterPixels
+                      )
+                    : { x: 0, y: 0, width: 1, height: 1 };
                 if (!bounds) return { kind: 'image', image: await pngOf(src) };
                 const region = cropPixels(
                     afterPixels,
@@ -364,7 +375,10 @@ export function useProjectHistory({
                 const image = await canvasToPngBlob(canvas);
                 release(canvas);
                 if (!image) throw new Error('Cannot encode history image');
-                const checksum = knownChecksum(src) ?? (await pixelChecksum(afterPixels));
+                const checksum =
+                    knownChecksum(src) ??
+                    (marked ? knownChecksum(previous) : undefined) ??
+                    (await pixelChecksum(afterPixels));
                 rememberChecksum(src, checksum);
                 const text = textTouchUpFor(src);
                 const step: StepDescriptor = {
@@ -373,7 +387,7 @@ export function useProjectHistory({
                     y: bounds.y,
                     image,
                     ...(text ? { text } : {}),
-                    ...(isMarkStep(src) ? { mark: true } : {}),
+                    ...(marked ? { mark: true } : {}),
                 };
                 recordHistoryStep(src, previous, step);
                 return toProjectStep(step, checksum);

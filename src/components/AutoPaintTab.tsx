@@ -224,6 +224,7 @@ function ImportantAreaRow({
     onStrengthChange,
     onMark,
     ignored,
+    empty,
     onEnableEnhanced,
 }: {
     marked: boolean;
@@ -232,6 +233,8 @@ function ImportantAreaRow({
     onMark?: () => void;
     /** The stack goes by brightness only, so marks would change nothing. */
     ignored: boolean;
+    /** The marks cover no pixels that print. */
+    empty: boolean;
     onEnableEnhanced: () => void;
 }) {
     const { t } = useTranslation('printing');
@@ -257,7 +260,7 @@ function ImportantAreaRow({
                                 setDraft(null);
                                 onStrengthChange(value);
                             }}
-                            disabled={ignored}
+                            disabled={ignored || empty}
                             aria-label={t('autoPaintTab.importantAreaStrength')}
                             className="min-w-8 flex-1 cursor-pointer"
                         />
@@ -278,7 +281,15 @@ function ImportantAreaRow({
                     {action}
                 </Button>
             </div>
-            {marked && ignored && (
+            {marked && empty && (
+                <p
+                    className="text-[11px] text-muted-foreground"
+                    data-testid="autopaint-important-area-empty"
+                >
+                    {t('autoPaintTab.importantAreaEmpty')}
+                </p>
+            )}
+            {marked && ignored && !empty && (
                 <div
                     className="flex items-center gap-2 text-[11px] text-muted-foreground"
                     data-testid="autopaint-important-area-ignored"
@@ -615,6 +626,8 @@ interface AutoPaintTabProps {
     filteredCount: number;
     /** Part of the 2D image is marked as important. */
     hasImportantArea?: boolean;
+    /** The marks cover only pixels that don't print, so they change nothing. */
+    importantAreaEmpty?: boolean;
     /** Opens the 2D tool that marks it. */
     onMarkImportantArea?: () => void;
     paletteProofImageCanvas: HTMLCanvasElement | null;
@@ -645,6 +658,7 @@ export default function AutoPaintTab({
     printableFeatureIsComputing = false,
     filteredCount,
     hasImportantArea = false,
+    importantAreaEmpty = false,
     onMarkImportantArea,
     paletteProofImageCanvas,
     regionStacksNotice,
@@ -1532,6 +1546,7 @@ export default function AutoPaintTab({
                                         paletteProofImageCanvas ? onMarkImportantArea : undefined
                                     }
                                     ignored={marksIgnored}
+                                    empty={importantAreaEmpty}
                                     onEnableEnhanced={() => setEnhancedColorMatch(true)}
                                 />
                                 <div className={optimizerGroup}>

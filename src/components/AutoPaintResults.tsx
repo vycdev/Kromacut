@@ -65,6 +65,10 @@ interface AutoPaintResultsProps {
      * off) and 'routed' (Multi-head or Per-region stacks) can print other colors than listed.
      */
     predictionBasis: ResultPredictionBasis;
+    /** Part of the image is marked as important. */
+    hasImportantArea: boolean;
+    /** The match there, once known: routed modes only know it from the built model. */
+    importantArea?: AutoPaintResult['importantArea'];
     /** Turns on Enhanced color matching, so the build prints these matches. */
     onEnableEnhancedMatching: () => void;
     /** Open state of the collapsible sections, kept by the parent across recomputes. */
@@ -977,7 +981,7 @@ function ResultsNavigation({ onNavigate }: { onNavigate: (id: string) => void })
 }
 
 /** How close the marked part of the picture comes, and what the rest pays for it. */
-function ImportantAreaStat({ match }: { match: NonNullable<AutoPaintResult['importantArea']> }) {
+function ImportantAreaStat({ match }: { match: AutoPaintResult['importantArea'] }) {
     const { t } = useTranslation('printing');
     const show = (value: number | null | undefined) =>
         value === null || value === undefined ? null : fixed(value, 1);
@@ -986,7 +990,7 @@ function ImportantAreaStat({ match }: { match: NonNullable<AutoPaintResult['impo
         ['rest', t('autoPaintResults.areaRest')],
     ] as const;
     const changed = cells.some(
-        ([key]) => match.before && show(match.before[key]) !== show(match.after[key])
+        ([key]) => match?.before && show(match.before[key]) !== show(match.after[key])
     );
     return (
         <div
@@ -996,15 +1000,17 @@ function ImportantAreaStat({ match }: { match: NonNullable<AutoPaintResult['impo
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-3 pt-2 text-xs">
                 <h3 className="font-semibold">{t('autoPaintTab.importantArea')}</h3>
                 <span className="text-muted-foreground">
-                    {changed
-                        ? t('autoPaintResults.areaBeforeAfter')
-                        : t('autoPaintResults.kpiAverageDeltaE')}
+                    {!match
+                        ? t('autoPaintResults.areaAfterBuild')
+                        : changed
+                          ? t('autoPaintResults.areaBeforeAfter')
+                          : t('autoPaintResults.kpiAverageDeltaE')}
                 </span>
             </div>
             <dl className="grid grid-cols-2">
                 {cells.map(([key, label]) => {
-                    const after = show(match.after[key]) ?? t('autoPaintResults.unknown');
-                    const before = changed ? show(match.before?.[key]) : null;
+                    const after = show(match?.after[key]) ?? '–';
+                    const before = changed ? show(match?.before?.[key]) : null;
                     return (
                         <div
                             key={key}
@@ -1037,6 +1043,8 @@ export default function AutoPaintResults({
     addFilamentWithProps,
     onOpenPaletteProof,
     predictionBasis,
+    hasImportantArea,
+    importantArea,
     onEnableEnhancedMatching,
     openSections,
     onOpenSectionsChange,
@@ -1178,7 +1186,7 @@ export default function AutoPaintResults({
                                 </div>
                             ))}
                         </dl>
-                        {result.importantArea && <ImportantAreaStat match={result.importantArea} />}
+                        {hasImportantArea && <ImportantAreaStat match={importantArea} />}
                         {predictionBasis !== 'match' && (
                             <div
                                 className="flex items-center gap-2 rounded-xl border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"

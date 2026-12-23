@@ -391,6 +391,8 @@ export interface ThreeDControlsStateShape {
      * falls back, so checks for later changes compare these.
      */
     requestedSettings?: BuildSettings;
+    /** The Auto-paint stack the build was asked for, when an important area kept another one. */
+    requestedStackFingerprint?: string;
     /** The print profile (#330) a headless build exports with; the app uses the panel's. */
     printProfile?: PrintProfile | null;
     layerHeight: number;

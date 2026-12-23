@@ -192,7 +192,7 @@ Marquez un visage ou un texte [en 2D](loading-images#mark-the-important-area) et
 Lorsque **Correspondance des couleurs améliorée** est activée, la peinture automatique planifie une fois sans les marques et une fois avec. Elle n’utilise le second plan que si la zone marquée devient plus fidèle. **Résultats** affiche les deux valeurs pour la zone marquée et pour le reste de l’image, ce qui montre ce que le reste y perd. Les marques comptent par couleur : un mur de la même couleur qu’un visage change avec lui.
 
 - Les modèles standard et **Peinture à plat** ont besoin de **Correspondance des couleurs améliorée**. Sans elle, la luminosité fixe les couches et les marques ne changent rien.
-- **Empilements par région** et **Mode multi-têtes** utilisent les marques avec ou sans elle. **Résultats** y compare toujours la séquence partagée et, dans de rares cas, la zone marquée peut être un peu moins fidèle.
+- **Empilements par région** et **Mode multi-têtes** utilisent les marques avec ou sans elle. Ce sont alors les modèles terminés qui sont comparés : **Résultats** affiche donc la zone marquée une fois le modèle construit.
 
 ## Vue des résultats
 

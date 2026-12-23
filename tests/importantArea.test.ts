@@ -296,6 +296,50 @@ test('without Enhanced color matching, marks still reach the modes that route co
     assert.ok(deltaE(regions(faceArea)) < deltaE(regions()) - 0.1);
 });
 
+test('routed builds are compared as printed, so marks never leave the marked area worse', () => {
+    // Marked colors whose better shared stack routes to a worse print, by mode.
+    const cases: Array<[Partial<HeadlessAutoPaintSettings>, number[][]]> = [
+        [{ regionStacks: true }, [wall[1], face[0], face[1]]],
+        [{ regionStacks: true, regionWeightingMode: 'center' }, [wall[1], face[0]]],
+        [{ regionStacks: true, flatPaint: true }, [wall[1], face[0], face[1]]],
+        [
+            { multiHeadMode: true, multiHeadCount: 3, regionWeightingMode: 'center' },
+            [wall[1], wall[2], face[0], face[2]],
+        ],
+    ];
+    for (const [mode, colors] of cases) {
+        const mask = Uint8Array.from(faceMask, (_, i) =>
+            colors.some((color) => color.every((value, c) => image.data[i * 4 + c] === value))
+                ? 1
+                : 0
+        );
+        const usual = plan(mode);
+        const marked = plan(mode, areaFromMask(mask, WIDTH, HEIGHT));
+        const name = JSON.stringify(mode);
+        assert.equal(!!marked.multiHeadPlan, !!usual.multiHeadPlan, name);
+        const { before, after } = marked.result.importantArea!;
+        assert.ok(after.marked! <= before!.marked!, name);
+        if (!mode.regionStacks) continue;
+        // Results reports the stacks that print, not the shared one.
+        const printed = ({ regionStackPlan }: typeof usual) => {
+            const hexes = colors.map(
+                (color) => '#' + color.map((v) => v.toString(16).padStart(2, '0')).join('')
+            );
+            const stacks = regionStackPlan!.stacks.filter(({ targetHex }) =>
+                hexes.includes(targetHex.toLowerCase())
+            );
+            const weight = (hex: string) => filtered.find((entry) => entry.hex === hex)!.count!;
+            const total = stacks.reduce((sum, { targetHex }) => sum + weight(targetHex), 0);
+            return (
+                stacks.reduce((sum, { targetHex, deltaE }) => sum + deltaE * weight(targetHex), 0) /
+                total
+            );
+        };
+        assert.ok(Math.abs(before!.marked! - printed(usual)) < 1e-6, name);
+        assert.ok(Math.abs(after.marked! - printed(marked)) < 1e-6, name);
+    }
+});
+
 const request = (): AutoPaintRunRequest => {
     const swatches = filtered.map((entry) => {
         const [r, g, b] = [1, 3, 5].map((at) => parseInt(entry.hex.slice(at, at + 2), 16));

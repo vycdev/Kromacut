@@ -192,7 +192,7 @@ Mark a face or lettering [in 2D](loading-images#mark-the-important-area) and Aut
 With **Enhanced color matching** on, Auto-paint plans once without the marks and once with them. It uses the second plan only if the marked area gets closer. **Results** shows both values for the marked area and for the rest of the picture, so you can see what the rest pays. Marks count per color: a wall in the same color as a face changes with it.
 
 - Standard builds and **Flat Paint** need **Enhanced color matching**. Without it, brightness sets the layers and marks change nothing.
-- **Per-region stacks** and **Multi-head mode** use the marks with or without it. There **Results** still compares the shared sequence, and in rare cases the marked area can print slightly worse.
+- **Per-region stacks** and **Multi-head mode** use the marks with or without it. There the finished builds are compared, so **Results** shows the marked area once you build the model.
 
 ## Results view
 
