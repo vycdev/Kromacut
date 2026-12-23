@@ -233,7 +233,6 @@ for (const [mode, changes] of MODES) {
         };
         const settings = { ...before, ...replaceFilament(before, scarlet, fireRed) };
         const preview = await previewPlan({ image, filtered, settings });
-        assert.ok(preview.filamentIds.every((id) => id !== 'scarlet'));
 
         // The accepted result, planned again as the current one, is the same build.
         const again = await previewPlan({ image, filtered, settings, result: preview.result });

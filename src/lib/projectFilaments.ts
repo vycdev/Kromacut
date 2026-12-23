@@ -21,15 +21,20 @@ const NONE: ProjectFilaments = { keys: [], dismissed: [] };
 const strings = (value: unknown): string[] =>
     Array.isArray(value) ? value.filter((item) => typeof item === 'string') : [];
 
+/** What storage had no room for, kept until this tab closes. */
+let unsaved: ProjectFilaments | null = null;
+
 function save(next: ProjectFilaments) {
     try {
         localStorage.setItem(STORAGE_KEYS.autoPaintProjectFilaments, JSON.stringify(next));
+        unsaved = null;
     } catch {
-        // Without storage the project's filaments join the library, as other working ones do.
+        unsaved = next;
     }
 }
 
 export function loadProjectFilaments(): ProjectFilaments {
+    if (unsaved) return unsaved;
     try {
         const stored = JSON.parse(
             localStorage.getItem(STORAGE_KEYS.autoPaintProjectFilaments) ?? 'null'
