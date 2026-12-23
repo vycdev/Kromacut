@@ -286,6 +286,8 @@ testWithStorage(
         try {
             const loaded = loadCustomPalettes(new Set(['auto', 'p4']));
             assert.notEqual(loaded[0].id, 'p4');
+            // Every palette change reads the list again and looks for the shown id.
+            assert.deepEqual(loadCustomPalettes(new Set(['auto', 'p4'])), loaded);
             assert.equal(storage.getItem(storageKey), raw);
             assert.equal(storage.getItem('kromacut.palettes.selected'), 'p4');
             assert.equal(storage.getItem('kromacut.palettes.lastId'), 'p4');

@@ -30,6 +30,8 @@ export const UNREADABLE_PALETTES_KEY = STORAGE_KEYS.palettesUnreadable;
 let unreadablePaletteEntries: unknown[] = [];
 /** Stored text the last load could not parse as a list; backed up before the next save. */
 let unreadablePalettesRaw: string | null = null;
+/** New ids for reserved ones that are not saved yet, so reading the same list again finds them. */
+const unsavedPaletteIds = new Map<string, string>();
 
 /* ---------------------------------------------------------------------------
  * localStorage helpers
@@ -161,10 +163,12 @@ export function loadCustomPalettes(reservedIds?: Set<string>): CustomPalette[] {
             // A reserved (built-in) id in storage would shadow the built-in and
             // be undeletable — re-assign such palettes a fresh user id. Supplier
             // (`sup_`) ids are no longer built in: downloaded community palettes keep them.
-            .map((p) => {
+            .map((p, index) => {
                 if (reservedIds?.has(p.id)) {
                     migrated = true;
-                    const id = randomUuid();
+                    const key = `${index} ${p.id}`;
+                    const id = unsavedPaletteIds.get(key) ?? randomUuid();
+                    unsavedPaletteIds.set(key, id);
                     // Preserve the palette that a duplicated id resolved to
                     // before migration: custom palettes retain array-order
                     // precedence among themselves.
@@ -215,6 +219,7 @@ export function saveCustomPalettes(palettes: CustomPalette[]): boolean {
             PALETTES_STORAGE_KEY,
             JSON.stringify([...palettes, ...unreadablePaletteEntries])
         );
+        unsavedPaletteIds.clear();
         return true;
     } catch {
         return false;
