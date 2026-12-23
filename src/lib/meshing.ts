@@ -129,11 +129,15 @@ export function repairBinaryCornerContacts(
     let repaired: Uint8Array | null = null;
     // Filling can make a new contact, so look again, but only at rows a filled pixel touches.
     const pending = new Uint8Array(height).fill(1);
-    const maxPasses = 8;
+    // Contacts climb a zigzag one row per pass. A filled pixel never affects the rows below, so
+    // the last pass goes from the bottom up and closes the rest. The passes before it stay so
+    // that every mask they settle keeps its shape.
+    const lastPass = 8;
     let changed = true;
-    for (let pass = 0; changed && pass < maxPasses; pass++) {
+    for (let pass = 0; changed && pass <= lastPass; pass++) {
         changed = false;
-        for (let y = 0; y < height - 1; y++) {
+        for (let row = 0; row < height - 1; row++) {
+            const y = pass === lastPass ? height - 2 - row : row;
             if (!pending[y]) continue;
             pending[y] = 0;
             const start = y * width + 1;
@@ -149,7 +153,7 @@ export function repairBinaryCornerContacts(
                 repaired[repaired[index] ? index - 1 : index] = 1;
             }
             changed = true;
-            pending[y] = 1;
+            // This row is settled: a filled pixel now matches the one below it.
             if (y > 0) pending[y - 1] = 1;
         }
     }
