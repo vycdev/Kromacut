@@ -387,24 +387,20 @@ interface Phase {
 
 function phasesOf(plan: MultiHeadRoutingPlan): Phase[] {
     const phases: Phase[] = [
-        ...plan.multiHeadWindows.map(
-            (window, index): Phase => ({
-                kind: 'window',
-                start: window.windowStart,
-                end: window.windowEnd,
-                window,
-                runs: [...(plan.windowRunFilaments[index] ?? [])],
-                assignment: [...(plan.nozzleAssignments[index] ?? [])],
-            })
-        ),
-        ...plan.nonWindowedRanges.map(
-            (range): Phase => ({
-                kind: 'range',
-                start: range.rangeStart,
-                end: range.rangeEnd,
-                nozzleFilaments: [...range.nozzleFilaments],
-            })
-        ),
+        ...plan.multiHeadWindows.map((window, index): Phase => ({
+            kind: 'window',
+            start: window.windowStart,
+            end: window.windowEnd,
+            window,
+            runs: [...(plan.windowRunFilaments[index] ?? [])],
+            assignment: [...(plan.nozzleAssignments[index] ?? [])],
+        })),
+        ...plan.nonWindowedRanges.map((range): Phase => ({
+            kind: 'range',
+            start: range.rangeStart,
+            end: range.rangeEnd,
+            nozzleFilaments: [...range.nozzleFilaments],
+        })),
     ];
     return phases.sort((a, b) => a.start - b.start);
 }

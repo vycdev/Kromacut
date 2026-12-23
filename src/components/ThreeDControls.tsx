@@ -12,10 +12,17 @@ import {
     multiHeadBuildSnapshot,
     singleHeadBuildSnapshot,
 } from '../lib/multiHeadBuild';
-import { autoPaintResultMatchesSliceGrid, autoPaintToSliceHeights } from '../lib/autoPaint';
+import {
+    autoPaintResultMatchesSliceGrid,
+    autoPaintToSliceHeights,
+    type AutoPaintResult,
+} from '../lib/autoPaint';
 import { DEFAULT_BUILD_SETTINGS } from '../lib/buildSettings';
 import { sameBuildRequest, sameNumbers } from '../lib/buildFreshness';
 import { useBuildSettings } from '../hooks/useBuildSettings';
+import { findLibraryFilament } from '../lib/filamentLibrary';
+import { replacementOptions, type ReplacedFilaments } from '../lib/filamentReplacement';
+import { ReplaceFilamentDialog, type AcceptedReplacement } from './ReplaceFilamentDialog';
 import { useProfileManager } from '../hooks/useProfileManager';
 import { useColorSlicing } from '../hooks/useColorSlicing';
 import { useSwapPlan } from '../hooks/useSwapPlan';
@@ -29,9 +36,10 @@ import {
     resolveFillerChoice,
 } from '../lib/fillerFilament';
 import { baseLayerCount, effectiveBaseFilamentId } from '../lib/baseLayer';
-import { faceDownBaseExtraThickness } from '../lib/flatPaint';
+import { modelDepth } from '../lib/modelDepth';
 import { printableFirstLayerHeight } from '../lib/colorSliceHeight';
 import type {
+    Filament,
     FillerResult,
     FillerSummary,
     RegionStackPlan,
@@ -53,7 +61,7 @@ import {
     shouldApplyInitialProfileFilaments,
 } from '../lib/threeDWorkLifecycle';
 import type { DesktopFileRequest } from '../lib/desktopFileInbox';
-import type { RestorePoint, RestoreRequest } from '../lib/keptResults';
+import { needsRebuild, type RestorePoint, type RestoreRequest } from '../lib/keptResults';
 import { printInstructionSettings } from '../lib/printInstructionSettings';
 import { effectiveFilamentSwaps } from '../lib/swapPauses';
 import { recommendedStrength } from '../lib/printProfile';
@@ -66,6 +74,8 @@ interface ThreeDControlsProps {
     /** Whether the 3D workspace is visible and may run expensive background work. */
     active?: boolean;
     swatches: Swatch[] | null;
+    /** The image is being scanned, and `swatches` is empty until then. */
+    swatchesLoading: boolean;
     imageSrc: string | null;
     imageCanvas: HTMLCanvasElement | null;
     imageDimensions: ImageDimensions | null;
@@ -131,6 +141,7 @@ export interface AutoPaintPaneStatus {
 export default function ThreeDControls({
     active = true,
     swatches,
+    swatchesLoading,
     imageSrc,
     imageCanvas,
     imageDimensions,
@@ -324,6 +335,8 @@ export default function ThreeDControls({
         isCancelled: isAutoPaintCancelled,
         start: startAutoPaint,
         cancel: cancelAutoPaint,
+        keyFor: autoPaintKeyFor,
+        adopt: adoptAutoPaintResult,
     } = useAutoPaintWorker({
         active,
         paintMode,
@@ -345,9 +358,88 @@ export default function ThreeDControls({
         appearance: profileManager.appearance,
     });
     const isAutoPaintComputing = isPrintableFeatureComputing || isOptimizerComputing;
+    // The analysis starts one render after the image scan ends.
+    const isImageAnalyzing =
+        swatchesLoading ||
+        isPrintableFeatureComputing ||
+        (!!imageCanvas &&
+            filtered.length > 0 &&
+            !printableFeatureSimulation &&
+            !printableFeatureError);
     const autoPaintProgress = isPrintableFeatureComputing ? 0 : optimizerProgress;
     const autoPaintError = printableFeatureError ?? optimizerError;
     const autoPaintProgressPercent = Math.round(Math.max(0, Math.min(1, autoPaintProgress)) * 100);
+
+    // --- Replacing a filament with one the user owns (#452) ---
+    const [replacingId, setReplacingId] = useState<string | null>(null);
+    // The filament as it is now: another tab can rename or remove it while the dialog is open.
+    const replacing = filaments.find(({ id }) => id === replacingId) ?? null;
+    if (replacingId !== null && !replacing) setReplacingId(null);
+    const openReplacement = useCallback((filament: Filament) => setReplacingId(filament.id), []);
+    useEffect(
+        () => handleFilamentEditingChange('replace', replacing !== null),
+        [handleFilamentEditingChange, replacing]
+    );
+    const {
+        profiles,
+        library: { library },
+    } = profileManager;
+    const replacementChoices = useMemo(
+        () =>
+            replacing
+                ? replacementOptions(
+                      replacing,
+                      library,
+                      filaments,
+                      profiles.find(({ id }) => id === activeProfileId)?.filaments ?? [],
+                      profiles.map((profile) => profile.filaments)
+                  )
+                : [],
+        [replacing, library, filaments, profiles, activeProfileId]
+    );
+    // Kept while the filaments are the ones the replacement left, so Undo never drops a later edit.
+    const [replacement, setReplacement] = useState<{
+        from: Filament;
+        to: Filament;
+        after: ReplacedFilaments;
+        before: ReplacedFilaments;
+        beforePlan?: { result: AutoPaintResult; key: string };
+        /** The replaced filament had a library entry. */
+        owned: boolean;
+    } | null>(null);
+    const canUndoReplacement =
+        !!replacement &&
+        // Renamed or deleted in the library since, it would come back as an entry of its own.
+        (!replacement.owned || !!findLibraryFilament(library, replacement.from)) &&
+        replacement.after.filaments === filaments &&
+        replacement.after.baseFilamentId === baseFilamentId &&
+        replacement.after.fillerFilamentId === fillerFilamentId;
+    const acceptReplacement = ({ settings: after, replacement: to, plan }: AcceptedReplacement) => {
+        if (!replacing) return;
+        setReplacement({
+            from: replacing,
+            to,
+            after,
+            before: { filaments, baseFilamentId, fillerFilamentId },
+            owned: !!findLibraryFilament(library, replacing),
+            beforePlan: autoPaintResult && { result: autoPaintResult, key: autoPaintKeyFor() },
+        });
+        // The plan the user saw becomes the plan in place; a new search could find another one.
+        if (plan) adoptAutoPaintResult(plan.result, plan.key);
+        actions.change(after);
+        setReplacingId(null);
+    };
+    const undoReplacement = () => {
+        if (!replacement) return;
+        const { before, beforePlan } = replacement;
+        // Other settings can have changed since, and then the old plan no longer fits them.
+        const appearance = profileManager.appearanceFor(before.filaments);
+        if (beforePlan && beforePlan.key === autoPaintKeyFor({ ...before, appearance })) {
+            adoptAutoPaintResult(beforePlan.result, beforePlan.key);
+        }
+        actions.change(before);
+        setReplacement(null);
+    };
 
     // --- Multi-head analysis (runs in Web Worker to avoid blocking the UI) ---
     const {
@@ -403,31 +495,15 @@ export default function ThreeDControls({
             paintMode === 'autopaint' && autoPaintSliceData
                 ? autoPaintSliceData.colorSliceHeights
                 : colorSliceHeights;
-        const activeFlatLayerCount = estimateOrder.filter(
-            (swatchIndex) => (estimateHeights[swatchIndex] ?? 0) > 0
-        ).length;
-        const depth =
-            flatPaintActive && paintMode === 'autopaint'
-                ? flatPaintFaceUp
-                    ? activeFlatLayerCount > 0
-                        ? Math.max(slicerFirstLayerHeight, layerHeight) +
-                          Math.max(0, activeFlatLayerCount - 1) * layerHeight
-                        : 0
-                    : Math.max(slicerFirstLayerHeight, layerHeight) +
-                      activeFlatLayerCount * layerHeight +
-                      (baseLayerCount(autoPaintResult?.finalStack) > 0
-                          ? faceDownBaseExtraThickness(
-                                Math.max(slicerFirstLayerHeight, layerHeight),
-                                layerHeight
-                            )
-                          : 0)
-                : estimateOrder.reduce((total, swatchIndex, position) => {
-                      const height = estimateHeights[swatchIndex] ?? 0;
-                      return (
-                          total +
-                          (position === 0 ? Math.max(height, slicerFirstLayerHeight) : height)
-                      );
-                  }, 0);
+        const depth = modelDepth({
+            colorOrder: estimateOrder,
+            colorSliceHeights: estimateHeights,
+            layerHeight,
+            slicerFirstLayerHeight,
+            flatPaint: flatPaintActive,
+            flatPaintFaceUp,
+            hasBaseLayer: baseLayerCount(autoPaintResult?.finalStack) > 0,
+        });
 
         return {
             width: widthPx * pixelSize,
@@ -818,7 +894,7 @@ export default function ThreeDControls({
     }, [rebuildRequest, paneStatus.canRebuild, handleApply]);
 
     // A restore puts the settings and the profile back in one step, then builds once Auto-paint
-    // has the plan for them. Changing a setting or cancelling Auto-paint meanwhile stops it.
+    // has the plan for them. Another change to what is built, or cancelling Auto-paint, stops it.
     const [restoring, setRestoring] = useState<
         (RestoreRequest & { imageSrc: string | null }) | null
     >(null);
@@ -853,7 +929,7 @@ export default function ThreeDControls({
         // Another project or image withdraws the request.
         if (
             !restoreRequest ||
-            settings !== restoring.settings ||
+            needsRebuild(restoring.settings, settings) ||
             imageSrc !== restoring.imageSrc ||
             !imageCanvas
         ) {
@@ -998,6 +1074,23 @@ export default function ThreeDControls({
     return (
         <div className="space-y-4">
             {resultsPortal}
+            {replacing && (
+                <ReplaceFilamentDialog
+                    target={replacing}
+                    options={replacementChoices}
+                    settings={settings}
+                    appearanceFor={profileManager.appearanceFor}
+                    imageCanvas={imageCanvas}
+                    filtered={filtered}
+                    currentResult={autoPaintResult}
+                    currentPending={isAutoPaintComputing}
+                    isAnalyzing={isImageAnalyzing}
+                    keyFor={autoPaintKeyFor}
+                    largeSearchColors={needsSearchGuidance ? targetColorCount : null}
+                    onAccept={acceptReplacement}
+                    onClose={() => setReplacingId(null)}
+                />
+            )}
             {profileReady && onDesktopFileFinished && (
                 <DesktopProfileImport
                     file={desktopProfileFile}
@@ -1160,6 +1253,10 @@ export default function ThreeDControls({
                     calibrationInitialFilamentId={calibrationInitialFilamentId}
                     onCalibrationDialogOpenChange={handleCalibrationDialogOpenChange}
                     onCalibrateFilament={openFilamentCalibration}
+                    onReplaceFilament={openReplacement}
+                    replaced={canUndoReplacement ? replacement : null}
+                    onUndoReplace={undoReplacement}
+                    onDismissReplaced={() => setReplacement(null)}
                     profileManager={profileManager}
                     autoPaintResult={autoPaintResult}
                     isComputing={isAutoPaintComputing}

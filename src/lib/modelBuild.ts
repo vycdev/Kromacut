@@ -37,11 +37,7 @@ import {
 } from './flatPaint.ts';
 import type { BuildExportMeshes, LoadExportGeometry } from './exportObjectModel.ts';
 import { modelPartMesh } from './modelPartMesh.ts';
-import {
-    autoPaintPixelHeights,
-    buildNearestSwatchFinder,
-    stackLayerTops,
-} from './pixelColumns.ts';
+import { autoPaintPixelHeights, buildNearestSwatchFinder, stackLayerTops } from './pixelColumns.ts';
 import { clampProgress, layeredBuildScanProgress, progressInSpan } from './progress.ts';
 import { printableFirstLayerHeight } from './colorSliceHeight.ts';
 import { normalizeHexColor } from './colorUtils.ts';
