@@ -267,18 +267,26 @@ async function flushQueuedWrites(store: ProfileRecordStore): Promise<void> {
  * edits and deletions win, as whole-list saves did in localStorage. A profile
  * this tab left as it was in `base` follows the stored list (another tab's
  * newer version, or its deletion), and profiles the other tab added (absent
- * from both `base` and `ours`) are kept, not erased.
+ * from both `base` and `ours`) are kept, not erased. A damaged list, or one
+ * not made `fromBase`, shows no deletions: a profile missing there stays.
  */
 export function keepProfilesAddedElsewhere(
     ours: string,
     current: string | null,
-    base: string | null
+    base: string | null,
+    fromBase = parseList(current) !== null
 ): string {
     if (current === base || current === null) return ours;
-    // A damaged list says nothing about what another tab deleted, so then nothing counts as deleted.
-    const known = parseList(current) ? base : null;
-    const [mine, stored, before] = [ours, current, known].map(parseStoredRecords);
-    const merged = mergeListEdits(mine, stored, before);
+    const [mine, stored, before] = [ours, current, base].map(parseStoredRecords);
+    const kept = new Set(mine.map(identity));
+    const deletedHere = new Set(before.map(identity).filter((record) => !kept.has(record)));
+    const merged = fromBase
+        ? mergeListEdits(mine, stored, before)
+        : mergeListEdits(
+              mine,
+              stored.filter((record) => !deletedHere.has(identity(record))),
+              []
+          );
     return merged ? JSON.stringify(merged) : ours;
 }
 
@@ -441,11 +449,11 @@ function fallBackToLocalStorage(raw: string): void {
         const base = mode.kind === 'indexedDB' ? (mode.confirmed ?? '') : '';
         const marker: LocalMarker = { source: 'fallback', base: profileListChecksum(base) };
         // Keep what localStorage holds already: another tab's fallback list, or a list or damaged
-        // text startup left there. Only a fallback from the same list shows what was deleted.
+        // text startup left there. Only a fallback from the same list shows what it deleted.
         const left = storage.getItem(PROFILES_STORAGE_KEY);
         const other = readMarker(storage.getItem(PROFILES_SOURCE_KEY), left);
-        const sameBase = other?.source === 'fallback' && other.base === marker.base;
-        const list = keepProfilesAddedElsewhere(raw, left, sameBase ? base : null);
+        const fromBase = other?.source === 'fallback' && other.base === marker.base;
+        const list = keepProfilesAddedElsewhere(raw, left, base, fromBase);
         writeLocalList(storage, list, marker);
         mode = { kind: 'localStorage', marker };
         unsavedLocalChanges = false;

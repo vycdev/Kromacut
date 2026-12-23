@@ -409,13 +409,14 @@ test('damaged text never costs the profiles or text beside it', async () => {
 });
 
 test("a tab falling back to localStorage keeps what another tab's fallback saved", async () => {
-    const base = profileList({ id: 'a' }, { id: 'b' });
-    const theirs = profileList({ id: 'b' }, { id: 'theirs' });
+    const base = profileList({ id: 'a' }, { id: 'b' }, { id: 'gone' });
+    const theirs = profileList({ id: 'b' }, { id: 'gone' }, { id: 'theirs' });
+    // This tab deleted gone, which holds whatever the other tab started from.
     for (const [otherBase, expected] of [
         // The other tab deleted a from the same list, so a stays deleted.
         [base, ['b', 'mine', 'theirs']],
         // From a different list, a may be one it never had.
-        [profileList({ id: 'b' }), ['a', 'b', 'mine', 'theirs']],
+        [profileList({ id: 'b' }, { id: 'gone' }), ['a', 'b', 'mine', 'theirs']],
     ] as const) {
         const storage = createMemoryStorage();
         const store = createRecordStore(base);

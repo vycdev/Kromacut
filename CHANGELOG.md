@@ -95,7 +95,7 @@ All notable changes to Kromacut are documented in this file.
 - The request for a GitHub star waits until the download note is closed instead of covering the model.
 - **Palettes in two tabs.** Saving a palette no longer removes the ones another tab saved since this tab opened, and changes to palettes show up in every open tab.
 - **Profiles deleted in another tab.** The filaments stay as an unsaved list you can save again. Before, the profile menu went blank and **Save** stopped working.
-- **Damaged profile data is kept.** Saving a filament profile no longer erases stored profiles this version cannot read, such as half-written ones.
+- **Damaged profile data is kept.** Saving a filament profile no longer erases stored profiles this version cannot read, such as half-written ones. When the browser's database refuses a save in two tabs, both tabs' profiles are kept.
 - **File names in every alphabet.** Exported profiles and palettes keep names such as Мой профиль or 日本, which used to become underscores.
 - **Community profiles and palettes.** A list that never answers now offers **Try again** after 30 seconds instead of loading forever. Downloading works when Kromacut is opened over plain http, and so do new and imported palettes.
 - An imported palette without any readable color is now reported instead of being skipped silently.
