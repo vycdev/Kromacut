@@ -16,6 +16,7 @@ import {
     communityFileUrl,
     communityPaletteFromFile,
     communityProfileFromFile,
+    loadCommunityIndex,
     parseCommunityIndex,
     verifyCommunityFile,
 } from '../src/lib/communityCatalog.ts';
@@ -271,6 +272,15 @@ test('palettes are validated like profiles', () => {
         edit(real, 'palettes/bambu-lab/pla-basic.meta.json', (meta) => delete meta.source),
         /Add "source"/
     );
+    // A day that doesn't exist gets the same message as any other wrong date.
+    for (const checkedOn of ['2026-13-01', '2026-02-30', '2026-1-1']) {
+        assertProblem(
+            edit(real, 'palettes/bambu-lab/pla-basic.meta.json', (meta) => {
+                (meta.source as Record<string, unknown>).checkedOn = checkedOn;
+            }),
+            /"source.checkedOn" must be the date/
+        );
+    }
 });
 
 test('downloads are checked against the index and saved as ordinary copies', async () => {
@@ -322,4 +332,31 @@ test('entries from a newer app are skipped, not fatal', () => {
     assert.equal(index.profiles.length, raw.profiles.length - 1);
     assert.equal(index.palettes.length, raw.palettes.length - 1);
     assert.throws(() => parseCommunityIndex({ schemaVersion: 2, profiles: [], palettes: [] }));
+    // The dialog draws and searches each filament, so one without a name or color would crash it.
+    raw.profiles[0].profileVersion = 3;
+    raw.profiles[0].filaments[0] = { name: 'No color' };
+    assert.equal(parseCommunityIndex(raw).profiles.length, raw.profiles.length - 1);
+});
+
+test('a community list that never answers fails, and the next try asks again', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const index = readCommunityFile('index.json');
+    let requests = 0;
+    t.mock.method(globalThis, 'fetch', (_url: string, init?: RequestInit) => {
+        requests++;
+        if (requests > 1) return Promise.resolve(new Response(index));
+        return new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => reject(init.signal!.reason));
+        });
+    });
+    let outcome = 'waiting';
+    const stalled = loadCommunityIndex().then(
+        () => (outcome = 'loaded'),
+        () => (outcome = 'failed')
+    );
+    t.mock.timers.tick(60_000);
+    await Promise.race([stalled, new Promise((resolve) => setImmediate(resolve))]);
+    assert.equal(outcome, 'failed');
+    assert.ok((await loadCommunityIndex()).profiles.length > 0);
+    assert.equal(requests, 2);
 });

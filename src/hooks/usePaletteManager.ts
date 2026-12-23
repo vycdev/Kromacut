@@ -13,6 +13,7 @@ import {
     deleteCustomPalette as deleteFromList,
     importCustomPalettes,
     importSupplierPalette,
+    keepCheckedPalettes,
     parseCustomPaletteFile,
     exportCustomPaletteBlob,
     customPaletteFileName,
@@ -22,6 +23,7 @@ import {
     clonePalette,
 } from '../lib/paletteManager';
 import { samePaletteSelection } from '../lib/paletteSelection';
+import { STORAGE_KEYS } from '../lib/storageKeys.ts';
 import { messageCode } from '../lib/messageCode.ts';
 import { importSummaryMessage } from '../lib/importSummary.ts';
 
@@ -53,26 +55,40 @@ function toPalette(cp: CustomPalette): Palette & { custom: true; totalColors: nu
 /** Built-in palette ids are reserved — imported files can never claim them. */
 const RESERVED_PALETTE_IDS = new Set(ALL_BUILTIN_PALETTES.map((p) => p.id));
 
+/** The palettes as stored now, with what another tab saved. */
+const storedPalettes = () => loadCustomPalettes(RESERVED_PALETTE_IDS);
+
 const INVALID_PALETTE_MESSAGE = messageCode('messages:palettes.invalid');
 const IMPORT_SAVE_FAILED_MESSAGE = messageCode('messages:palettes.importSaveFailed');
 
 export function usePaletteManager() {
-    const [customPalettes, setCustomPalettesState] = useState<CustomPalette[]>(() =>
-        loadCustomPalettes(RESERVED_PALETTE_IDS)
-    );
-    const customPalettesRef = useRef(customPalettes);
-    // Successful writes update the import snapshot synchronously, before React renders.
-    // A delayed FileReader must merge with every palette saved since its read began.
-    const setCustomPalettes = useCallback((updated: CustomPalette[]) => {
-        customPalettesRef.current = updated;
-        setCustomPalettesState(updated);
-    }, []);
+    const [customPalettes, setCustomPalettes] = useState<CustomPalette[]>(storedPalettes);
     const [importFeedback, setImportFeedback] = useState<RuntimeMessage | null>(null);
     const importInputRef = useRef<HTMLInputElement>(null);
 
     // The checked palettes from localStorage; [] is Auto.
     const [selectedPaletteIds, setSelectedPaletteIdsState] =
         useState<string[]>(loadSelectedPaletteIds);
+
+    const shown = useRef({ palettes: customPalettes, checked: selectedPaletteIds });
+    useEffect(() => {
+        shown.current = { palettes: customPalettes, checked: selectedPaletteIds };
+    }, [customPalettes, selectedPaletteIds]);
+    /** What every change starts from: the stored palettes, and checked ones another tab deleted. */
+    const currentPalettes = useCallback(
+        () => keepCheckedPalettes(storedPalettes(), shown.current.palettes, shown.current.checked),
+        []
+    );
+    // Another tab saved its palettes.
+    useEffect(() => {
+        const onStorage = (event: StorageEvent) => {
+            if (event.key === STORAGE_KEYS.palettes || event.key === null) {
+                setCustomPalettes(currentPalettes());
+            }
+        };
+        window.addEventListener('storage', onStorage);
+        return () => window.removeEventListener('storage', onStorage);
+    }, [currentPalettes]);
     // Keep an unavailable supplier checked until the user can download it or uncheck it.
     // These rows belong only to the picker. Never save an empty snapshot in the project or library.
     const missingSuppliers = useMemo(
@@ -132,7 +148,7 @@ export function usePaletteManager() {
             setImportFeedback(feedback);
             return true;
         },
-        [setCustomPalettes]
+        []
     );
 
     // ---- CRUD ----
@@ -150,7 +166,7 @@ export function usePaletteManager() {
             const newPal = createCustomPalette(name, colors, disabledColors, colorNames);
             if (
                 !commitPalettes(
-                    [...customPalettes, newPal],
+                    [...currentPalettes(), newPal],
                     messageCode('messages:palettes.newSaveFailed')
                 )
             )
@@ -158,7 +174,7 @@ export function usePaletteManager() {
             if (select) setSelectedPalette(newPal.id);
             return true;
         },
-        [customPalettes, commitPalettes, setSelectedPalette]
+        [commitPalettes, currentPalettes, setSelectedPalette]
     );
 
     const handleUpdatePalette = useCallback(
@@ -172,11 +188,11 @@ export function usePaletteManager() {
             }
         ) => {
             commitPalettes(
-                updateCustomPalette(customPalettes, id, patch),
+                updateCustomPalette(currentPalettes(), id, patch),
                 messageCode('messages:palettes.changesSaveFailed')
             );
         },
-        [customPalettes, commitPalettes]
+        [commitPalettes, currentPalettes]
     );
 
     /** `builtInName` is the name the app shows for a built-in palette; its copy starts from it. */
@@ -200,11 +216,12 @@ export function usePaletteManager() {
                   : undefined;
             if (!source || source.colors.length === 0) return;
 
-            const clone = clonePalette(source, customPalettes);
+            const current = currentPalettes();
+            const clone = clonePalette(source, current);
             if (!clone) return;
             if (
                 commitPalettes(
-                    [...customPalettes, clone],
+                    [...current, clone],
                     messageCode('messages:palettes.cloneSaveFailed'),
                     messageCode('messages:palettes.cloned', { name: clone.name })
                 )
@@ -212,14 +229,14 @@ export function usePaletteManager() {
                 setSelectedPalette(clone.id);
             }
         },
-        [customPalettes, commitPalettes, setSelectedPalette]
+        [customPalettes, commitPalettes, currentPalettes, setSelectedPalette]
     );
 
     const handleDeletePalette = useCallback(
         (id: string) => {
             if (
                 commitPalettes(
-                    deleteFromList(customPalettes, id),
+                    deleteFromList(currentPalettes(), id),
                     messageCode('messages:palettes.deleteSaveFailed')
                 ) &&
                 selectedPaletteIds.includes(id)
@@ -227,32 +244,28 @@ export function usePaletteManager() {
                 setSelectedPaletteIds(selectedPaletteIds.filter((selected) => selected !== id));
             }
         },
-        [customPalettes, selectedPaletteIds, commitPalettes, setSelectedPaletteIds]
+        [selectedPaletteIds, commitPalettes, currentPalettes, setSelectedPaletteIds]
     );
 
     /** Save a palette downloaded from the community catalog and check it. */
     const importCommunityPalette = useCallback(
-        (palette: CustomPalette): boolean => {
-            const result = importSupplierPalette(
-                customPalettesRef.current,
-                palette,
-                RESERVED_PALETTE_IDS
-            );
-            if (result.imported.length > 0) {
-                if (!saveCustomPalettes(result.palettes)) {
-                    setImportFeedback(IMPORT_SAVE_FAILED_MESSAGE);
-                    return false;
-                }
-                setCustomPalettes(result.palettes);
+        (download: CustomPalette): boolean => {
+            const result = importSupplierPalette(currentPalettes(), download, RESERVED_PALETTE_IDS);
+            // A palette already listed is saved too, since another tab may have deleted it.
+            const saved = result.resolved.length > 0 && saveCustomPalettes(result.palettes);
+            if (result.imported.length > 0 && !saved) {
+                setImportFeedback(IMPORT_SAVE_FAILED_MESSAGE);
+                return false;
             }
-            const saved = result.resolved[0];
-            if (!saved) return false;
+            setCustomPalettes(result.palettes);
+            const palette = result.resolved[0];
+            if (!palette) return false;
             // Filling a gap in an open project must preserve its other checks and the user's default.
-            if (!missingSuppliers.length) setSelectedPalette(saved.id);
-            setImportFeedback(messageCode('messages:palettes.downloaded', { name: saved.name }));
+            if (!missingSuppliers.length) setSelectedPalette(palette.id);
+            setImportFeedback(messageCode('messages:palettes.downloaded', { name: palette.name }));
             return true;
         },
-        [setCustomPalettes, setSelectedPalette, missingSuppliers]
+        [currentPalettes, setSelectedPalette, missingSuppliers]
     );
 
     // ---- Import / Export ----
@@ -295,18 +308,14 @@ export function usePaletteManager() {
                       projectPaletteIds.current.has(palette.id) ? { ...palette, id: '' } : palette
                   )
                 : parsed;
-            const result = importCustomPalettes(
-                customPalettesRef.current,
-                incoming,
-                RESERVED_PALETTE_IDS
-            );
-            if (result.imported.length > 0) {
-                if (!saveCustomPalettes(result.palettes)) {
-                    setImportFeedback(IMPORT_SAVE_FAILED_MESSAGE);
-                    return false;
-                }
-                setCustomPalettes(result.palettes);
+            const result = importCustomPalettes(currentPalettes(), incoming, RESERVED_PALETTE_IDS);
+            // A palette already listed is saved too, since another tab may have deleted it.
+            const saved = result.resolved.length > 0 && saveCustomPalettes(result.palettes);
+            if (result.imported.length > 0 && !saved) {
+                setImportFeedback(IMPORT_SAVE_FAILED_MESSAGE);
+                return false;
             }
+            setCustomPalettes(result.palettes);
 
             setImportFeedback(importSummaryMessage(result, messageCode('messages:palettes.none')));
 
@@ -317,7 +326,7 @@ export function usePaletteManager() {
             }
             return result.resolved.length > 0;
         },
-        [setCustomPalettes, setSelectedPalette, missingSuppliers]
+        [currentPalettes, setSelectedPalette, missingSuppliers]
     );
 
     const handleImportFile = useCallback(
@@ -346,7 +355,7 @@ export function usePaletteManager() {
         (ids: string[], snapshots: CustomPalette[]) => {
             selectionGeneration.current++;
             const kept = new Set<string>();
-            let palettes = customPalettesRef.current;
+            let palettes = currentPalettes();
             let changed = false;
             const checked: string[] = [];
             for (const id of ids) {
@@ -382,11 +391,11 @@ export function usePaletteManager() {
                 kept.add(selected.id);
             }
             if (changed && !saveCustomPalettes(palettes)) throw new Error('storage');
-            if (changed) setCustomPalettes(palettes);
+            setCustomPalettes(palettes);
             projectPaletteIds.current = kept;
             setSelectedPaletteIdsState([...new Set(checked)]);
         },
-        [setCustomPalettes]
+        [currentPalettes]
     );
 
     // Clear import feedback after a few seconds
