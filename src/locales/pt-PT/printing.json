@@ -525,7 +525,30 @@
     "measuredNote": "Uma nova cor desativa as medições deste filamento em: {{profiles}}.",
     "duplicate": "Duplicar",
     "delete": "Eliminar",
-    "deleteInUse": "Em uso. Retire-o primeiro dos seus perfis."
+    "deleteInUse": "Em uso. Retire-o primeiro dos seus perfis.",
+    "slicer": {
+      "title": "Definições do slicer",
+      "tip": "Opcional. São escritas no 3MF para este filamento. Os valores vazios mantêm os do slicer.",
+      "mode": {
+        "default": "Predefinição",
+        "profile": "Perfil do slicer",
+        "values": "Definir aqui"
+      },
+      "profile": "Perfil de filamento no seu slicer",
+      "profileTip": "Escreva o nome exatamente como aparece no seu slicer. O 3MF abre com esse perfil e todas as suas definições.",
+      "material": "Material",
+      "nozzleTemp": "Bico",
+      "nozzleTempFirst": "Bico, primeira camada",
+      "bedTemp": "Mesa",
+      "bedTempFirst": "Mesa, primeira camada",
+      "flowRatio": "Rácio de fluxo",
+      "maxFlow": "Fluxo máx.",
+      "pressureAdvance": "Pressure advance",
+      "retraction": "Retração",
+      "retractionSpeed": "Velocidade de retração",
+      "fanMin": "Ventoinha mín.",
+      "fanMax": "Ventoinha máx."
+    }
   },
   "threeDColorRow": {
     "reorderColorDragHandle": "Reordenar cor — pega de arrastamento",

@@ -23,6 +23,7 @@ import {
     findLibraryFilament,
     sameFilament,
     withFilaments,
+    withLibrarySlicerSettings,
     type FilamentIdentity,
     type LibraryFilament,
 } from '../lib/filamentLibrary';
@@ -119,21 +120,29 @@ export function useFilamentLibrary({
     );
 
     useEffect(() => {
-        const next = withFilaments(libraryRef.current, [
-            ...profiles.map((profile) => profile.filaments),
-            filaments,
-        ]);
-        if (next === libraryRef.current) return;
-        setLibrary(next);
-        // A failed save loses nothing: these entries come from the filaments again next time.
-        saveFilamentLibrary(next);
-    }, [profiles, filaments, setLibrary]);
+        // Only an import gives an entry settings. A project, or a profile a newer build saved, can
+        // still hold the ones an entry had before they were cleared.
+        const next = withFilaments(
+            libraryRef.current,
+            [...profiles.map((profile) => profile.filaments), filaments],
+            false
+        );
+        if (next !== libraryRef.current) {
+            setLibrary(next);
+            // A failed save loses nothing: these entries come from the filaments again next time.
+            saveFilamentLibrary(next);
+        }
+        // An older project or profile can hold slicer settings from before a library edit.
+        const current = withLibrarySlicerSettings(filaments, next);
+        if (current !== filaments) setFilaments(current);
+        // `library` is here for settings an import just gave it.
+    }, [profiles, filaments, library, setLibrary, setFilaments]);
 
     // An opened project replaces the working list, but the saved one follows library edits too. Its
     // filaments need entries, so none is taken for a new filament. Mounting follows each opening.
     useEffect(() => {
         const stored = loadAutoPaintPersisted()?.filaments ?? [];
-        const next = withFilaments(libraryRef.current, [stored]);
+        const next = withFilaments(libraryRef.current, [stored], false);
         if (next === libraryRef.current) return;
         setLibrary(next);
         saveFilamentLibrary(next);
@@ -246,6 +255,15 @@ export function useFilamentLibrary({
         [commit]
     );
 
+    /** Slicer settings from an imported profile, for entries without any. */
+    const takeSettings = useCallback(
+        (filaments: readonly Filament[]) => {
+            const next = withFilaments(libraryRef.current, [filaments]);
+            if (next !== libraryRef.current) commit(next);
+        },
+        [commit]
+    );
+
     const importFile = useCallback(
         async (file: File) => {
             let incoming: AutoPaintProfile[] | null = null;
@@ -264,7 +282,7 @@ export function useFilamentLibrary({
             }
             const next = withFilaments(libraryRef.current, [found]);
             const added = next.length - libraryRef.current.length;
-            if (added > 0 && !commit(next)) return;
+            if (next !== libraryRef.current && !commit(next)) return;
             setFeedback(messageCode('messages:library.added', { count: added }));
         },
         [commit]
@@ -316,6 +334,7 @@ export function useFilamentLibrary({
             setFeedback(null);
         }, []),
         reload,
+        takeSettings,
         edit,
         setInProfile,
         add,
@@ -329,5 +348,5 @@ export function useFilamentLibrary({
 
 export type FilamentLibraryState = Omit<
     ReturnType<typeof useFilamentLibrary>,
-    'libraryRef' | 'reload'
+    'libraryRef' | 'reload' | 'takeSettings'
 >;

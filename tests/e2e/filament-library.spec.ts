@@ -2,12 +2,21 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 import { storedAutoPaint, storedLibrary, storedProfiles } from './helpers/appStorage';
+import { build3DModel, downloadModelFile, read3mfProjectSettings } from './helpers/model3d';
+import { uploadStripesPng } from './helpers/testImages';
 import { chooseProfileAction, initAppStorage } from './helpers/workspace';
 
 interface Profile {
     id: string;
     updatedAt: number;
-    filaments: { id: string; name?: string; brand?: string; color: string; td: number }[];
+    filaments: {
+        id: string;
+        name?: string;
+        brand?: string;
+        color: string;
+        td: number;
+        slicer?: object;
+    }[];
 }
 
 const red = { id: 'red-1', name: 'Red', brand: 'Acme', color: '#c12e1f', td: 0.21 };
@@ -254,6 +263,107 @@ test('@smoke the library imports a spool list, searches it and exports it', asyn
     await expect(library(page).getByRole('status').first()).toHaveText(
         'No filaments found in this file.'
     );
+});
+
+test('@smoke slicer settings reach the 3MF without a rebuild, and only the ones that are set', async ({
+    page,
+}) => {
+    await initAppStorage(page, {
+        onceKey: 'filament-library-test',
+        storage: {
+            [STORAGE_KEYS.language]: 'en',
+            [STORAGE_KEYS.starPromptShown]: 'true',
+            ...twoProfiles,
+        },
+        e2eHook: true,
+    });
+    await page.goto('/app');
+    await uploadStripesPng(page, 'slicer-settings.png', 32, 16, ['#c12e1f', '#ffffff']);
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
+    await build3DModel(page);
+    const plain = await read3mfProjectSettings((await downloadModelFile(page, '3mf')).bytes);
+    expect(plain).not.toHaveProperty('nozzle_temperature');
+    const slot = (plain.filament_colour as string[]).indexOf('#C12E1F');
+    expect(slot).toBeGreaterThanOrEqual(0);
+
+    await names(page).first().click();
+    const mode = (name: string) =>
+        library(page).getByTestId('library-slicer').getByRole('button', { name, exact: true });
+    await expect(mode('Slicer default')).toHaveAttribute('aria-pressed', 'true');
+    await mode('Set here').click();
+    await field(page, 'Nozzle').fill('225');
+    await field(page, 'Nozzle').press('Enter');
+    await expect(field(page, 'Nozzle, first layer')).toHaveAttribute('placeholder', '225');
+    // Out of range, so it becomes the closest value a slicer accepts.
+    await field(page, 'Flow ratio').fill('9');
+    await field(page, 'Flow ratio').press('Enter');
+    await expect(field(page, 'Flow ratio')).toHaveValue('1.5');
+    await library(page).getByRole('button', { name: 'Done', exact: true }).click();
+    // The settings belong to the filament, so no profile has unsaved changes.
+    await expect(page.getByText('Unsaved changes', { exact: true })).toHaveCount(0);
+    const saved = (await storedProfiles<Profile>(page)).map(({ filaments }) => filaments[0].slicer);
+    expect(saved).toEqual(Array(2).fill({ nozzleTemp: 225, flowRatio: 1.5 }));
+
+    const withValues = await read3mfProjectSettings((await downloadModelFile(page, '3mf')).bytes);
+    expect((withValues.nozzle_temperature as string[])[slot]).toBe('225');
+    expect((withValues.filament_flow_ratio as string[])[slot]).toBe('1.5');
+    expect(withValues).not.toHaveProperty('hot_plate_temp');
+
+    // Looking at another option without filling it in keeps the saved settings.
+    await names(page).first().click();
+    await mode('Slicer profile').click();
+    await library(page).getByRole('button', { name: 'Done', exact: true }).click();
+    await names(page).first().click();
+    await expect(field(page, 'Nozzle')).toHaveValue('225');
+    await mode('Slicer profile').click();
+    await library(page)
+        .getByLabel('Filament profile in your slicer', { exact: true })
+        .fill('My PLA');
+    await page.keyboard.press('Escape');
+    const linked = await read3mfProjectSettings((await downloadModelFile(page, '3mf')).bytes);
+    expect((linked.filament_settings_id as string[])[slot]).toBe('My PLA');
+    expect((linked.inherits_group as string[])[slot + 1]).toBe('My PLA');
+    expect(linked).not.toHaveProperty('nozzle_temperature');
+
+    // The slicer's defaults give the first file's settings again.
+    await names(page).first().click();
+    await mode('Slicer default').click();
+    await library(page).getByRole('button', { name: 'Done', exact: true }).click();
+    const reset = await read3mfProjectSettings((await downloadModelFile(page, '3mf')).bytes);
+    expect(reset).toEqual(plain);
+
+    const [first] = await storedProfiles<Profile>(page);
+    const copy = (id: string, nozzleTemp: number, changes: object = {}) => ({
+        ...first,
+        id,
+        filaments: [{ ...first.filaments[0], slicer: { nozzleTemp } }, first.filaments[1]],
+        ...changes,
+    });
+    const importProfiles = (...profiles: object[]) =>
+        page.getByTestId('autopaint-profile-import-input').setInputFiles({
+            name: 'copies.kfil',
+            mimeType: 'application/json',
+            buffer: Buffer.from(JSON.stringify(profiles)),
+        });
+    const librarySettings = async () => (await storedLibrary(page))[0].slicer;
+
+    // Of a newer Kromacut's profile and a skipped copy of it, the first in the file counts.
+    await importProfiles(copy('newer', 230, { version: 99 }), copy('again', 260));
+    await expect(page.getByText(/1 skipped/)).toBeVisible();
+    await expect.poll(librarySettings).toEqual({ nozzleTemp: 230 });
+    // Clearing the settings holds, although that newer profile is kept as it was saved.
+    await names(page).first().click();
+    await mode('Slicer default').click();
+    await library(page).getByRole('button', { name: 'Done', exact: true }).click();
+    const cleared = await read3mfProjectSettings((await downloadModelFile(page, '3mf')).bytes);
+    expect(cleared).toEqual(plain);
+    expect(await librarySettings()).toBeUndefined();
+    // A profile that is already saved under another id still brings its slicer settings.
+    await importProfiles(copy('same', 215));
+    await expect(page.getByText(/1 skipped/)).toBeVisible();
+    await expect.poll(librarySettings).toEqual({ nozzleTemp: 215 });
+    const imported = await read3mfProjectSettings((await downloadModelFile(page, '3mf')).bytes);
+    expect((imported.nozzle_temperature as string[])[slot]).toBe('215');
 });
 
 test('@smoke a library edit in another tab reaches this tab’s filaments', async ({

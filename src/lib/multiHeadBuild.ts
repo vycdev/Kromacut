@@ -348,11 +348,12 @@ export function multiHeadBuildSnapshot(
 /** The same schedule drives the on-screen instructions and exported pauses. */
 export function multiHeadExportOptions(
     plan: MultiHeadRoutingPlan | undefined
-): Pick<Export3MFOptions, 'extruderCount' | 'swapLayers'> {
+): Pick<Export3MFOptions, 'extruderCount' | 'headFilamentIds' | 'swapLayers'> {
     if (!plan) return {};
     const schedule = buildMultiHeadSchedule(plan);
     return {
         extruderCount: plan.multiHeadCount,
+        headFilamentIds: schedule?.[0].nozzles.map(({ filamentId }) => filamentId),
         swapLayers: schedule
             ?.filter((event) => !event.isPrePrint && event.swapCount > 0)
             .map((event) => ({

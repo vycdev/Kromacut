@@ -492,7 +492,30 @@
         "measuredNote": "A new color turns off this filament's measurements in {{profiles}}.",
         "duplicate": "Duplicate",
         "delete": "Delete",
-        "deleteInUse": "In use. Remove it from your profiles first."
+        "deleteInUse": "In use. Remove it from your profiles first.",
+        "slicer": {
+            "title": "Slicer settings",
+            "tip": "Optional. Written into the 3MF for this filament. Empty values keep the slicer's own defaults.",
+            "mode": {
+                "default": "Slicer default",
+                "profile": "Slicer profile",
+                "values": "Set here"
+            },
+            "profile": "Filament profile in your slicer",
+            "profileTip": "Type the name exactly as your slicer lists it. The 3MF opens with that profile and all its settings.",
+            "material": "Material",
+            "nozzleTemp": "Nozzle",
+            "nozzleTempFirst": "Nozzle, first layer",
+            "bedTemp": "Bed",
+            "bedTempFirst": "Bed, first layer",
+            "flowRatio": "Flow ratio",
+            "maxFlow": "Max flow",
+            "pressureAdvance": "Pressure advance",
+            "retraction": "Retraction",
+            "retractionSpeed": "Retraction speed",
+            "fanMin": "Fan min",
+            "fanMax": "Fan max"
+        }
     },
     "threeDColorRow": {
         "reorderColorDragHandle": "Reorder color - drag handle",

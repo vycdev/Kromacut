@@ -10,9 +10,8 @@ export interface SlicerPresetLink {
     /** The preset's exact name in the slicer. */
     preset: string;
     /**
-     * The system preset a user's own preset is based on. Leave it out for a system preset, and
-     * never name the preset itself: once saved in the slicer, a preset based on itself no longer
-     * loads.
+     * The system preset a user's own preset is based on; leave it out for a system preset. A
+     * link that changes nothing names the preset itself, which works for either kind.
      */
     parent?: string;
     /** Settings whose values the 3MF brings; the slicer takes every other one from the preset. */
@@ -27,6 +26,16 @@ export interface SlicerPresetLinks {
 }
 
 /**
+ * Slicers fill a user preset's missing settings only from its named parent. Naming the preset
+ * itself is safe while nothing is changed: the filled settings match the installed preset, so the
+ * slicer selects that one and applies nothing. With changed settings it would save the preset as
+ * based on itself, and such a preset no longer loads.
+ */
+function parentOf({ preset, parent = '', changedKeys }: SlicerPresetLink): string {
+    return parent === preset && changedKeys.length > 0 ? '' : parent;
+}
+
+/**
  * Writes the preset names, their parents and the changed keys. Writes nothing without a link, so
  * other exports stay as they are.
  */
@@ -36,9 +45,7 @@ export function applySlicerPresetLinks(
 ): void {
     const slots = [process, ...filaments, printer];
     if (!slots.some(Boolean)) return;
-    projectSettings.inherits_group = slots.map((link) =>
-        link?.parent && link.parent !== link.preset ? link.parent : ''
-    );
+    projectSettings.inherits_group = slots.map((link) => (link ? parentOf(link) : ''));
     projectSettings.different_settings_to_system = slots.map((link) =>
         [...new Set(link?.changedKeys)].sort().join(';')
     );

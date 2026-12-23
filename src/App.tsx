@@ -100,6 +100,7 @@ import { useImagePaste, usePreventFileNavigation, useWindowFileDrop } from './ho
 import { kromacutDataFileKind } from './lib/imageFile';
 import type { DesktopFileRequest } from './lib/desktopFileInbox';
 import { exportBuiltModel3mf, exportBuiltModelStl } from './lib/modelExport';
+import { followLibrary } from './lib/filamentLibrary';
 import { export3mfOptionsFromState, modelBuildSettingsFromState } from './lib/headlessBuild';
 import { effectiveFilamentSwaps } from './lib/swapPauses';
 import { currentProfileSettings } from './lib/printProfile';
@@ -145,7 +146,7 @@ import { buildDocsPath, parseDocsLocation } from './lib/docs/navigation';
 import { applyAppSeo } from './lib/seo';
 import { PROJECTS_HASH, appPath, isDocsRoute, markLaunched } from './lib/routes';
 import { isTauri } from '@tauri-apps/api/core';
-import { prewarmAutoPaintProfiles } from './lib/profileManager';
+import { loadFilamentLibrary, prewarmAutoPaintProfiles } from './lib/profileManager';
 import {
     AlertDialog,
     AlertDialogContent,
@@ -639,6 +640,10 @@ function App(): React.ReactElement | null {
     const builtModelSettings = useMemo(
         () => modelBuildSettingsFromState(builtModelState),
         [builtModelState]
+    );
+    const builtFilaments = useMemo(
+        () => builtThreeDState && followLibrary(builtThreeDState.filaments, loadFilamentLibrary()),
+        [builtThreeDState]
     );
     const builtMultiHeadPlan = builtModelSettings.multiHeadPlan;
     const builtRegionStackPlan = builtModelSettings.regionStackPlan;
@@ -1340,7 +1345,8 @@ function App(): React.ReactElement | null {
             exportBuiltModel3mf(obj, {
                 ...export3mfOptionsFromState(
                     builtModelState,
-                    effectiveFilamentSwaps(buildSettings)
+                    effectiveFilamentSwaps(buildSettings),
+                    builtFilaments?.(loadFilamentLibrary())
                 ),
                 printProfile:
                     buildSettings.printProfile &&

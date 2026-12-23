@@ -489,7 +489,30 @@
         "measuredNote": "色を変えると、次のプロファイルでこのフィラメントの測定が無効になります：{{profiles}}。",
         "duplicate": "複製",
         "delete": "削除",
-        "deleteInUse": "使用中です。先にプロファイルから外してください。"
+        "deleteInUse": "使用中です。先にプロファイルから外してください。",
+        "slicer": {
+            "title": "スライサー設定",
+            "tip": "任意です。このフィラメントの設定として3MFに書き込まれます。空欄はスライサーの既定値のままです。",
+            "mode": {
+                "default": "スライサーの既定",
+                "profile": "スライサーのプロファイル",
+                "values": "ここで設定"
+            },
+            "profile": "スライサーのフィラメントプロファイル",
+            "profileTip": "スライサーに表示される名前をそのまま入力します。3MFはそのプロファイルとすべての設定で開きます。",
+            "material": "材料",
+            "nozzleTemp": "ノズル",
+            "nozzleTempFirst": "ノズル（1層目）",
+            "bedTemp": "ベッド",
+            "bedTempFirst": "ベッド（1層目）",
+            "flowRatio": "フロー比",
+            "maxFlow": "最大流量",
+            "pressureAdvance": "Pressure advance",
+            "retraction": "リトラクション",
+            "retractionSpeed": "リトラクション速度",
+            "fanMin": "ファン最小",
+            "fanMax": "ファン最大"
+        }
     },
     "threeDColorRow": {
         "reorderColorDragHandle": "色の並べ替え用ドラッグハンドル",

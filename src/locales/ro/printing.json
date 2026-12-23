@@ -525,7 +525,30 @@
     "measuredNote": "O culoare nouă dezactivează măsurătorile acestui filament în: {{profiles}}.",
     "duplicate": "Duplică",
     "delete": "Șterge",
-    "deleteInUse": "În uz. Scoate-l mai întâi din profiluri."
+    "deleteInUse": "În uz. Scoate-l mai întâi din profiluri.",
+    "slicer": {
+      "title": "Setări de slicer",
+      "tip": "Opțional. Se scriu în 3MF pentru acest filament. Valorile goale le păstrează pe cele ale slicerului.",
+      "mode": {
+        "default": "Implicit",
+        "profile": "Profil din slicer",
+        "values": "Setează aici"
+      },
+      "profile": "Profil de filament din slicerul tău",
+      "profileTip": "Scrie numele exact așa cum apare în slicer. Fișierul 3MF se deschide cu acel profil și toate setările lui.",
+      "material": "Material",
+      "nozzleTemp": "Duză",
+      "nozzleTempFirst": "Duză, primul strat",
+      "bedTemp": "Pat",
+      "bedTempFirst": "Pat, primul strat",
+      "flowRatio": "Raport de debit",
+      "maxFlow": "Debit max.",
+      "pressureAdvance": "Pressure advance",
+      "retraction": "Retracție",
+      "retractionSpeed": "Viteză de retracție",
+      "fanMin": "Ventilator min.",
+      "fanMax": "Ventilator max."
+    }
   },
   "threeDColorRow": {
     "reorderColorDragHandle": "Reordonează culoarea — mâner de tragere",
