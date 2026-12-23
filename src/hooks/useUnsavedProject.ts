@@ -60,7 +60,8 @@ export function useUnsavedProject(
         const marker = clean.current;
         // Without an image there is no project to save, and the settings stay in use.
         if (now.imageSrc && !sameBuildSettings(cleanSettings.current, now.settings)) return true;
-        if (now.imageSrc && (now.keeping || !sameItems(cleanKept.current, now.kept))) return true;
+        const keptChanged = now.keeping || !sameItems(cleanKept.current, now.kept);
+        if (now.imageSrc && keptChanged) return true;
         if (!marker) return now.past > 0 || now.future > 0;
         const sameSteps =
             marker.past === now.past &&
@@ -68,7 +69,7 @@ export function useUnsavedProject(
             marker.edits === editCount();
         // Remove image keeps the undo steps, so they are still unsaved changes; removing the
         // saved image itself loses nothing, nor does an empty workspace.
-        if (!now.imageSrc) return !sameSteps && (now.past > 0 || now.future > 0);
+        if (!now.imageSrc) return (!sameSteps || keptChanged) && (now.past > 0 || now.future > 0);
         return marker.imageSrc !== now.imageSrc || !sameSteps;
     }, [editCount]);
     useEffect(() => {

@@ -578,18 +578,6 @@ function App(): React.ReactElement | null {
         [lastBuildRequest, buildSettings]
     );
 
-    // Open Results the first time they appear for an image in Auto-paint, and the model after
-    // each build. Recomputing, or a cancelled or failed run, keeps the current view, so
-    // inspecting an outdated model is never interrupted.
-    const resultsKey = autoPaintPaneStatus.autoPaintActive ? (imageSrc ?? '') : null;
-    const [resultsOpenedFor, setResultsOpenedFor] = useState<string | null>(null);
-    if (resultsKey === null) {
-        if (resultsOpenedFor !== null) setResultsOpenedFor(null);
-    } else if (autoPaintPaneStatus.available && resultsOpenedFor !== resultsKey) {
-        setResultsOpenedFor(resultsKey);
-        // Not on phones, where full-height Results would hide the settings, nor over Compare.
-        if (previewView !== 'compare') setPreviewView(phone ? 'model' : 'results');
-    }
     const [lastBuildSignal, setLastBuildSignal] = useState(threeDBuildSignal);
     if (threeDBuildSignal !== lastBuildSignal) {
         setLastBuildSignal(threeDBuildSignal);
@@ -634,7 +622,9 @@ function App(): React.ReactElement | null {
     const keptResults = useKeptResults({
         imageSrc,
         imageCanvas,
+        settings: buildSettings,
         builtState: builtThreeDState,
+        buildId: threeDBuildSignal,
         builtSettings: builtModelSettings,
         modelHeightMm: modelReady && !threeDBuildBusy ? modelHeightMm : null,
         fillerSummary: builtFillerSummary,
@@ -656,6 +646,18 @@ function App(): React.ReactElement | null {
     const selectedKept = keptResults.selected;
     // Removing the last kept result closes Compare.
     if (previewView === 'compare' && !selectedKept) setPreviewView('model');
+    // Open Results the first time they appear for an image in Auto-paint, and the model after
+    // each build. Recomputing, or a cancelled or failed run, keeps the current view, so
+    // inspecting an outdated model is never interrupted.
+    const resultsKey = autoPaintPaneStatus.autoPaintActive ? (imageSrc ?? '') : null;
+    const [resultsOpenedFor, setResultsOpenedFor] = useState<string | null>(null);
+    if (resultsKey === null) {
+        if (resultsOpenedFor !== null) setResultsOpenedFor(null);
+    } else if (autoPaintPaneStatus.available && resultsOpenedFor !== resultsKey) {
+        setResultsOpenedFor(resultsKey);
+        // Not on phones, where full-height Results would hide the settings, nor over Compare.
+        if (previewView !== 'compare' || !selectedKept) setPreviewView(phone ? 'model' : 'results');
+    }
     const { restoreNote } = keptResults;
     const resultsAvailable = autoPaintPaneStatus.available;
     // Kept results, and Undo after using one, stay within reach when Auto-paint has no result.
@@ -705,6 +707,11 @@ function App(): React.ReactElement | null {
         setModelReady(false);
         markBuildStarted();
     }, [markBuildStarted]);
+    // The model's pane shows the error.
+    const handleBuildFailed = useCallback(
+        () => setPreviewView((view) => (view === 'compare' ? 'model' : view)),
+        []
+    );
     // These models are built from parts that only 3MF keeps apart.
     const builtModelStlUnavailable =
         builtFlatPaint || builtMultiHeadPlan !== undefined || builtRegionStackPlan !== undefined;
@@ -797,6 +804,8 @@ function App(): React.ReactElement | null {
         clearCurrent: () => {
             projectHistory.forgetRedoFromCurrent();
             clearCurrent();
+            // Without steps back to it the image is gone, and what was kept of it too.
+            if (!past.length && !future.length) keptResults.replaceAll([]);
         },
         resetTouchUp: () => {
             setTouchUpTool(null);
@@ -970,6 +979,8 @@ function App(): React.ReactElement | null {
         // Until then Save would download instead.
         projectFolder.loading ||
         threeDBuildBusy ||
+        // A save would miss the result being kept.
+        keptResults.keeping ||
         // Opening a project replaces the model an export is still writing.
         exportingSTL ||
         isImporting ||
@@ -1516,7 +1527,9 @@ function App(): React.ReactElement | null {
 
     const modelOutdated = autoPaintPaneStatus.modelOutdated;
     const modelChips =
-        previewSwitchShown && (modelOutdated || restoreNote || keptResults.canKeep) ? (
+        mode === '3d' &&
+        autoPaintPaneStatus.autoPaintActive &&
+        (modelOutdated || restoreNote || keptResults.canKeep) ? (
             <div className="flex flex-wrap items-center gap-2">
                 {modelOutdated && (
                     <ModelOutdatedChip
@@ -2111,6 +2124,7 @@ function App(): React.ReactElement | null {
                                                     previewRenderMode={previewRenderMode}
                                                     previewColorMode={previewColorMode}
                                                     onBuildStarted={handleBuildStarted}
+                                                    onBuildFailed={handleBuildFailed}
                                                     onBuildingChange={setIsThreeDBuilding}
                                                     onModelReadyChange={handleModelReadyChange}
                                                     topRightAccessory={

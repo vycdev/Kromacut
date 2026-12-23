@@ -363,7 +363,13 @@ export default function CompareResults({
                       {
                           label: t('compare.notPrinted'),
                           value: `${formatFixed(stats.unprintedShare * 100, 0, i18n.language)}%`,
-                          ...tone(isLower(stats.unprintedShare, other?.unprintedShare, 2)),
+                          ...tone(
+                              isLower(
+                                  stats.unprintedShare * 100,
+                                  other && other.unprintedShare * 100,
+                                  0
+                              )
+                          ),
                       },
                   ]
                 : []),

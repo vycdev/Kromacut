@@ -825,14 +825,29 @@ export default function ThreeDControls({
         if (!restoreRequest || restoreRequest.id === handledRestoreRef.current) return;
         handledRestoreRef.current = restoreRequest.id;
         restoreStartedAutoPaintRef.current = false;
+        // A build still being analyzed is of the settings this replaces.
+        buildRevision.invalidate();
+        cancelMultiHead();
+        cancelRegionStacks();
         onRestoreStart?.({ settings, profileId: activeProfileId });
         actions.replace(restoreRequest.settings);
         restoreActiveProfile(restoreRequest.profileId);
         setRestoring(restoreRequest);
-    }, [restoreRequest, onRestoreStart, settings, activeProfileId, actions, restoreActiveProfile]);
+    }, [
+        restoreRequest,
+        onRestoreStart,
+        settings,
+        activeProfileId,
+        actions,
+        restoreActiveProfile,
+        buildRevision,
+        cancelMultiHead,
+        cancelRegionStacks,
+    ]);
     useEffect(() => {
         if (!restoring) return;
-        if (settings !== restoring.settings || !imageCanvas) {
+        // Another project or image withdraws the request.
+        if (!restoreRequest || settings !== restoring.settings || !imageCanvas) {
             setRestoring(null);
             return;
         }
@@ -856,6 +871,7 @@ export default function ThreeDControls({
         void handleApply();
     }, [
         restoring,
+        restoreRequest,
         settings,
         imageCanvas,
         isPrintableFeatureSettled,

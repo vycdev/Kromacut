@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { FillerSummary, ThreeDControlsStateShape } from '../types';
+import type { BuildSettings, FillerSummary, ThreeDControlsStateShape } from '../types';
 import { requestBuiltPicture } from '../lib/builtPictureClient';
 import { knownChecksum, pixelChecksum, rememberChecksum } from '../lib/historySteps';
 import {
     builtPlanFingerprint,
+    downloadSettings,
     isKeptBuild,
     keptPictureSize,
     keptResultStats,
@@ -25,7 +26,11 @@ export type CurrentResult =
 interface Params {
     imageSrc: string | null;
     imageCanvas: HTMLCanvasElement | null;
+    /** The settings in the panel. */
+    settings: BuildSettings;
     builtState: ThreeDControlsStateShape | null;
+    /** Changes with every build. */
+    buildId: number;
     builtSettings: ModelBuildSettings;
     /** The built model's height, or null while no finished model is on screen. */
     modelHeightMm: number | null;
@@ -42,11 +47,10 @@ interface RestoreNote {
     /** The settings it replaced. */
     before: RestorePoint | null;
     /** The build on screen when it started; one with other settings ends the note. */
-    replaced: ThreeDControlsStateShape | null;
+    replaced: number;
 }
 
 interface Capture {
-    state: ThreeDControlsStateShape;
     controller: AbortController;
     /** Keep waits for it, so a newer build must not stop it. */
     claimed: boolean;
@@ -135,16 +139,18 @@ async function captureResult(
  * back. Only settings, numbers and a small picture are held; the 3D panel builds the model again.
  */
 export function useKeptResults(params: Params) {
-    const { imageSrc, imageCanvas, builtState, modelHeightMm, comparing } = params;
+    const { imageSrc, imageCanvas, settings, builtState, buildId, modelHeightMm, comparing } =
+        params;
     const [kept, setKept] = useState<KeptResult[]>([]);
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [keeping, setKeeping] = useState(false);
     const [keepFailed, setKeepFailed] = useState(false);
     const [current, setCurrent] = useState<{
-        state: ThreeDControlsStateShape;
+        buildId: number;
         result: KeptResult | 'failed';
     } | null>(null);
     const [restore, setRestore] = useState<RestoreNote | null>(null);
+    const [restoreRequest, setRestoreRequest] = useState<RestoreRequest | null>(null);
     const latest = useRef(params);
     latest.current = params;
     const captureRef = useRef<Capture | null>(null);
@@ -169,7 +175,6 @@ export function useKeptResults(params: Params) {
         if (!active) {
             const controller = new AbortController();
             active = {
-                state: builtState,
                 controller,
                 claimed: false,
                 result: captureResult(
@@ -200,19 +205,19 @@ export function useKeptResults(params: Params) {
         let stopped = false;
         job.result.then(
             (result) => {
-                if (!stopped) setCurrent({ state: job.state, result });
+                if (!stopped) setCurrent({ buildId, result });
             },
             (error: unknown) => {
                 if (captureRef.current === job) captureRef.current = null;
                 if (stopped || job.controller.signal.aborted) return;
                 console.error('Could not draw the current result', error);
-                setCurrent({ state: job.state, result: 'failed' });
+                setCurrent({ buildId, result: 'failed' });
             }
         );
         return () => {
             stopped = true;
         };
-    }, [wantsCurrent, builtState, capture]);
+    }, [wantsCurrent, buildId, capture]);
 
     // Kept results name their image by checksum, so Undo and an opened project find it again.
     const [, setChecksumRead] = useState(0);
@@ -266,21 +271,25 @@ export function useKeptResults(params: Params) {
         const job = capture(true);
         if (!job) return;
         const startedIn = workspace.current;
+        const keptWith = settings;
         setKeeping(true);
         setKeepFailed(false);
         try {
-            const result = await job.result;
+            const built = await job.result;
             if (workspace.current !== startedIn) return;
-            setKept((list) =>
-                list.length >= MAX_KEPT_RESULTS || list.includes(result) ? list : [...list, result]
-            );
+            const result = {
+                ...built,
+                id: `result-${nextId++}`,
+                settings: downloadSettings(built.settings, keptWith),
+            };
+            setKept((list) => (list.length >= MAX_KEPT_RESULTS ? list : [...list, result]));
         } catch (error) {
             if (captureRef.current === job) captureRef.current = null;
             if (workspace.current !== startedIn) return;
             console.error('Could not keep the result', error);
             setKeepFailed(true);
         } finally {
-            setKeeping(false);
+            if (workspace.current === startedIn) setKeeping(false);
         }
     };
 
@@ -293,9 +302,11 @@ export function useKeptResults(params: Params) {
     const replaceAll = useCallback((results: KeptResult[]) => {
         workspace.current++;
         setKept(results);
+        setKeeping(false);
         setSelectedId(null);
         setCurrent(null);
         setRestore(null);
+        setRestoreRequest(null);
     }, []);
 
     const request = (point: RestorePoint): RestoreRequest => ({
@@ -303,15 +314,15 @@ export function useKeptResults(params: Params) {
         settings: point.settings,
         profileId: point.profileId,
     });
-    const [restoreRequest, setRestoreRequest] = useState<RestoreRequest | null>(null);
     const apply = (result: KeptResult) => {
         const next = request(result);
         setRestoreRequest(next);
         setRestore({
             request: next,
             result,
-            before: null,
-            replaced: builtState,
+            // Using another one, or the same again, still leads back to the user's own settings.
+            before: settings === restore?.request.settings ? restore.before : null,
+            replaced: buildId,
         });
     };
     const undoApply = () => {
@@ -320,11 +331,12 @@ export function useKeptResults(params: Params) {
         setRestore(null);
     };
     const onRestoreStart = useCallback(
-        (before: RestorePoint) => setRestore((note) => note && { ...note, before }),
+        (before: RestorePoint) =>
+            setRestore((note) => note && { ...note, before: note.before ?? before }),
         []
     );
     // The note ends with the next build of other settings.
-    const rebuilt = !!restore && !!builtState && builtState !== restore.replaced;
+    const rebuilt = !!restore && !!builtState && buildId !== restore.replaced;
     if (rebuilt && builtState.requestedSettings !== restore.request.settings) setRestore(null);
     /** The rebuild gave another plan, as after new calibration. */
     const planChanged =
@@ -334,12 +346,18 @@ export function useKeptResults(params: Params) {
 
     const currentResult: CurrentResult = !ready
         ? { status: 'none' }
-        : current?.state !== builtState
+        : current?.buildId !== buildId
           ? { status: 'pending' }
           : current?.result === 'failed'
             ? { status: 'failed' }
             : current
-              ? { status: 'ready', result: current.result }
+              ? {
+                    status: 'ready',
+                    result: {
+                        ...current.result,
+                        settings: downloadSettings(current.result.settings, settings),
+                    },
+                }
               : { status: 'pending' };
 
     return {

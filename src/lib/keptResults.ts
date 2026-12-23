@@ -12,6 +12,7 @@ import type {
 import type { BuiltPictureSummary } from './builtPicture.ts';
 import { BUILD_SETTING_KEYS } from './buildSettings.ts';
 import { toHex6 } from './colorUtils.ts';
+import { faceDownBaseExtraThickness } from './flatPaint.ts';
 import type { MultiHeadScheduleEvent } from './multiHeadSchedule.ts';
 import { samePrintProfile } from './printProfile.ts';
 import {
@@ -115,8 +116,18 @@ export function keptResultStats(
     const settings = printInstructionSettingsFromState(state, fillerSummary);
     const heads = instructionHeadSchedule(settings);
     // Layers of the plan above the built model print nothing, so their swaps never happen.
+    const { layerHeight, slicerFirstLayerHeight: firstLayer } = settings;
+    const aboveFirst = (heightMm - firstLayer) / layerHeight;
+    // Face-down, the first layer is the clear carrier, and a base layer at the back is thicker.
     const layerCount =
-        1 + Math.round((heightMm - settings.slicerFirstLayerHeight) / settings.layerHeight);
+        settings.flatPaint && !settings.flatPaintFaceUp
+            ? Math.round(
+                  aboveFirst -
+                      (settings.baseLayer
+                          ? faceDownBaseExtraThickness(firstLayer, layerHeight) / layerHeight
+                          : 0)
+              )
+            : 1 + Math.round(aboveFirst);
     let swaps: number | null = null;
     if (!settings.flatPaint && !settings.regionStacks) {
         swaps = heads
@@ -173,6 +184,12 @@ export function sameFilament(a: Filament, b: Filament): boolean {
 /** Settings that only change the downloaded file, never the model. */
 const DOWNLOAD_ONLY = new Set<keyof BuildSettings>(['printProfile', 'filamentSwaps']);
 
+/** The settings a build is downloaded with: its own, and `current` ones that only change the file. */
+export function downloadSettings(built: BuildSettings, current: BuildSettings): BuildSettings {
+    const { printProfile, filamentSwaps } = current;
+    return { ...built, printProfile, filamentSwaps };
+}
+
 /** Whether a model built with `built` has to be built again for `current`. */
 export function needsRebuild(built: BuildSettings, current: BuildSettings): boolean {
     return differentBuildSettings(built, current).some((key) => !DOWNLOAD_ONLY.has(key));
@@ -195,7 +212,7 @@ export function differentBuildSettings(
     });
 }
 
-/** Whether a build made with `settings` on the same image and profile is this kept result. */
+/** Whether a build is the model of this kept result. */
 export function isKeptBuild(
     kept: Pick<KeptResult, 'settings' | 'planFingerprint' | 'imageChecksum'>,
     built: Pick<KeptResult, 'settings' | 'planFingerprint' | 'imageChecksum'>
@@ -203,6 +220,6 @@ export function isKeptBuild(
     return (
         kept.imageChecksum === built.imageChecksum &&
         kept.planFingerprint === built.planFingerprint &&
-        differentBuildSettings(kept.settings, built.settings).length === 0
+        !needsRebuild(kept.settings, built.settings)
     );
 }

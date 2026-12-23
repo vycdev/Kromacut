@@ -137,6 +137,8 @@ interface ThreeDViewProps {
     previewColorMode?: PreviewColorMode;
     /** Signals that mesh generation has taken over from the parent's preparation overlay. */
     onBuildStarted?: () => void;
+    /** The build ended in an error, which the preview shows. */
+    onBuildFailed?: () => void;
     /** Reports whether mesh generation is running, so the parent can block export meanwhile. */
     onBuildingChange?: (building: boolean) => void;
     /** Pauses continuous preview rendering while the retained 3D workspace is hidden. */
@@ -447,6 +449,7 @@ export default function ThreeDView({
     previewRenderMode = 'shaded',
     previewColorMode = 'simulated',
     onBuildStarted,
+    onBuildFailed,
     onBuildingChange,
     active = true,
     topLeftAccessory,
@@ -1245,6 +1248,7 @@ export default function ThreeDView({
                 });
                 requestRender();
                 finishCurrentBuild();
+                onBuildFailed?.();
             });
         }, 120);
     }, [
@@ -1283,6 +1287,7 @@ export default function ThreeDView({
         clearWireframeOverlay,
         rebuildWireframeOverlay,
         onBuildStarted,
+        onBuildFailed,
         sceneReady,
         previewFailure,
         meshWorker,

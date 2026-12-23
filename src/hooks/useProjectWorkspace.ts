@@ -73,6 +73,22 @@ export type ChangedFileChoice = 'replace' | 'copy' | null;
 const projectFileName = (name: string, untitled: string) =>
     `${safeFileStem(name) || untitled}.kproj`;
 
+/** The kept results whose picture opens; a damaged one is left out like any damaged entry. */
+async function withReadablePictures(kept: KeptResult[]): Promise<KeptResult[]> {
+    const readable = await Promise.all(
+        kept.map((result) =>
+            createImageBitmap(result.picture.png).then(
+                (bitmap) => {
+                    bitmap.close();
+                    return true;
+                },
+                () => false
+            )
+        )
+    );
+    return kept.filter((_, index) => readable[index]);
+}
+
 export function useProjectWorkspace({
     blocked,
     untitled,
@@ -286,13 +302,14 @@ export function useProjectWorkspace({
         try {
             const file = new File([image], 'image.png', { type: 'image/png' });
             const own = await ownFileFor(source);
+            const readable = await withReadablePictures(kept);
             const decoded = await validateCanvasImageFile(file);
             if (!decoded.ok) throw new Error('image');
             let canvas: HTMLCanvasElement | undefined;
             try {
                 if (cancelled?.()) throw new Error('cancelled');
                 canvas = createImageCanvas(decoded.image);
-                commit(state, decoded.url, canvas, decoded.sourceFile, history, kept);
+                commit(state, decoded.url, canvas, decoded.sourceFile, history, readable);
                 projectCount.current++;
                 const projectName = own
                     ? openedProjectName(own.entry, state.name, untitled)

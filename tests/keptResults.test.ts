@@ -192,6 +192,15 @@ test('the numbers count hand swaps and list only the filaments a build loads', (
             built.filter((layer, i) => i > 0 && layer.filamentId !== built[i - 1].filamentId).length
         );
         assert.equal(stats.swaps === 0, partial);
+
+        // Face-down, the slab adds a clear first layer under the same stack.
+        const { layerHeight, slicerFirstLayerHeight } = shared;
+        const faceDown = keptResultStats(
+            { ...shared, flatPaint: true },
+            summary,
+            slicerFirstLayerHeight + printed * layerHeight
+        );
+        assert.deepEqual(faceDown.filaments, stats.filaments);
     }
 
     // These change filaments inside layers, which only the printer can do.
@@ -226,6 +235,8 @@ test('different settings leave out the ones that do nothing in either build', ()
 test('a build is a kept one only with its settings, plan and image', () => {
     const kept = keptWith();
     assert.ok(isKeptBuild(kept, { ...kept, settings: { ...kept.settings } }));
+    const byHand = { ...kept.settings, filamentSwaps: 'by-hand' as const };
+    assert.ok(isKeptBuild(kept, { ...kept, settings: byHand }));
     assert.ok(!isKeptBuild(kept, { ...kept, planFingerprint: 'other' }));
     assert.ok(!isKeptBuild(kept, { ...kept, imageChecksum: 'cd'.repeat(16) }));
     assert.ok(!isKeptBuild(kept, { ...kept, settings: { ...kept.settings, pixelSize: 0.3 } }));
