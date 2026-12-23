@@ -416,8 +416,8 @@ test('@smoke a merge of narrow regions still commits after switching to 3D', asy
     await page.getByRole('button', { name: '2D image', exact: true }).click();
     await expect(undoButton(page)).toBeEnabled();
     await expect
-        .poll(async () => (await swatchTitles(page)).some((t) => /e01010/i.test(t ?? '')))
-        .toBe(false);
+        .poll(async () => (await swatchTitles(page)).map((t) => /#\w{6}/.exec(t ?? '')?.[0]))
+        .toEqual(['#000000', '#2040c0']); // Black is the transparent margin.
     expect(alerts).toEqual([]);
 });
 

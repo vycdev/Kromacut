@@ -82,6 +82,8 @@ export type { CanvasPreviewHandle };
 interface Props {
     imageSrc: string | null;
     imageCanvas: HTMLCanvasElement | null;
+    /** False with no `imageCanvas` when the image could not be decoded. */
+    imageLoading: boolean;
     isCropMode?: boolean;
     /** What shows behind the image; display only. */
     background?: CanvasBackground;
@@ -307,6 +309,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         {
             imageSrc,
             imageCanvas,
+            imageLoading,
             isCropMode,
             background = 'plain',
             adjustments,
@@ -408,6 +411,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         onImportantAreaCommitRef.current = onImportantAreaCommit;
         const imageCanvasRef = useRef(imageCanvas);
         imageCanvasRef.current = imageCanvas;
+        const imageFailedRef = useRef(false);
+        imageFailedRef.current = !!imageSrc && !imageCanvas && !imageLoading;
         // Object URLs of our own pending commits. When one of them arrives back
         // as imageSrc, the live canvases already hold exactly those pixels and
         // are kept as-is — drawing never blocks on the round trip.
@@ -1633,13 +1638,14 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 try {
                     while (
                         current() &&
+                        !imageFailedRef.current &&
                         (selfCommitSrcsRef.current.size > 0 ||
                             !imageCanvasRef.current ||
                             committedCanvasRef.current !== imageCanvasRef.current)
                     ) {
                         await nextAnimationFrame();
                     }
-                    if (!current()) return;
+                    if (!current() || imageFailedRef.current) return;
                     url = onImportantAreaCommitRef.current?.(area);
                     if (typeof url === 'string') selfCommitSrcsRef.current.add(url);
                 } finally {

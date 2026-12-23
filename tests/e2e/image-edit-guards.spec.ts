@@ -731,6 +731,49 @@ test('@smoke an earlier resize cannot land while an edit waits for a stroke', as
     expect(history.current).toMatchObject({ kind: 'op', op: { type: 'quantize' } });
 });
 
+test('@smoke a history step picked before an edit does not take the image from it', async ({
+    page,
+}) => {
+    await resizeToHalf(page);
+    await expect(currentSize(page)).toContainText('32 × 32');
+    await expect(imageToolsApply(page)).toBeEnabled();
+    await strokeStillSaving(page);
+    await page.getByTestId('history-menu').click();
+    const steps = page.getByRole('dialog', { name: 'History' }).getByRole('button');
+    await steps.first().click();
+    await page.getByTestId('dedither-apply').click();
+    await releaseEncoding(page);
+    await expect(page.getByTestId('dedither-apply')).toBeEnabled();
+
+    const history = await savedHistory(page);
+    expect(history.past.map((step) => step.kind)).toEqual(['image', 'op', 'patch']);
+    expect(history.current).toMatchObject({ kind: 'op', op: { type: 'dedither' } });
+    expect(history.future).toEqual([]);
+});
+
+test('@smoke an edit does not wait forever for a mark behind a stroke that cannot be decoded', async ({
+    page,
+}) => {
+    await strokeStillSaving(page);
+    await page.getByTestId('touchup-tool-mark').click();
+    await drawStroke(page, 0.8);
+    await page.getByTestId('dedither-apply').click();
+    await page.evaluate(() => {
+        // The next image to load comes out empty.
+        const width = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'naturalWidth')!;
+        Object.defineProperty(HTMLImageElement.prototype, 'naturalWidth', {
+            configurable: true,
+            get() {
+                Object.defineProperty(HTMLImageElement.prototype, 'naturalWidth', width);
+                return 0;
+            },
+        });
+    });
+    await releaseEncoding(page);
+    await expect(page.getByTestId('dedither-apply')).toBeEnabled();
+    await expect(undoButton(page)).toBeEnabled();
+});
+
 test('@smoke a resize clicked while a stroke is still saving is saved as a resize step', async ({
     page,
 }) => {

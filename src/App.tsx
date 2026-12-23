@@ -1220,7 +1220,9 @@ function App(): React.ReactElement | null {
                         : redoIndex >= 0
                           ? future.length - redoIndex
                           : 0;
-                if (offset && imageActions.beginEdit()) void projectHistory.jump(offset);
+                // An edit started meanwhile reads the image the strokes left, so it goes first.
+                if (offset && !imageActions.areEditsPaused() && imageActions.beginEdit())
+                    void projectHistory.jump(offset);
             },
         };
     });
@@ -2190,6 +2192,7 @@ function App(): React.ReactElement | null {
                                             ref={canvasPreviewRef}
                                             imageSrc={imageSrc}
                                             imageCanvas={imageCanvas}
+                                            imageLoading={imageCanvasLoading}
                                             isCropMode={isCropMode}
                                             background={canvasBackground}
                                             adjustments={adjustments}
