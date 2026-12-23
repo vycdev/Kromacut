@@ -1004,6 +1004,9 @@ export default function ThreeDControls({
                 ? builtState?.autoPaintResult?.importantArea
                 : undefined
             : autoPaintResult?.importantArea;
+    // The build may have kept the plan made without the marks; Results then describes that one.
+    const keptBuild =
+        importantAreaTargets && predictionBasis === 'routed' && buildIsCurrent ? builtState : null;
 
     // Auto-paint's separation summary links to the full breakdown under Results > Details.
     const [separationDetailsRequest, setSeparationDetailsRequest] = useState(0);
@@ -1028,8 +1031,11 @@ export default function ThreeDControls({
             ? createPortal(
                   autoPaintResult ? (
                       <AutoPaintResults
-                          result={autoPaintResult}
-                          physicalLayerCount={autoPaintSliceData?.virtualSwatches.length}
+                          result={keptBuild?.autoPaintResult ?? autoPaintResult}
+                          physicalLayerCount={
+                              (keptBuild?.autoPaintSwatches ?? autoPaintSliceData?.virtualSwatches)
+                                  ?.length
+                          }
                           autoPaintMaxHeight={autoPaintMaxHeight}
                           filaments={filaments}
                           imageSwatches={printableSwatches}

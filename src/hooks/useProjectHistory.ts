@@ -178,15 +178,25 @@ export function useProjectHistory({
                     const entry = pendingStep(id);
                     try {
                         if (!entry || !previous) throw new Error('History step unavailable');
-                        const source = await loadCanvas(previous);
-                        if (!source) throw new Error('Cannot decode history image');
-                        let blob: Blob;
-                        try {
-                            blob = await replayHistoryStep(source, entry.step, session);
-                        } finally {
-                            release(source);
+                        // Marking changes no pixels, so its image is the one before it.
+                        let blob =
+                            entry.step.kind === 'patch' &&
+                            entry.step.mark &&
+                            (await checksumOf(previous)) === entry.checksum
+                                ? historyImageBlob(previous)
+                                : undefined;
+                        const unchanged = !!blob;
+                        if (!blob) {
+                            const source = await loadCanvas(previous);
+                            if (!source) throw new Error('Cannot decode history image');
+                            try {
+                                blob = await replayHistoryStep(source, entry.step, session);
+                            } finally {
+                                release(source);
+                            }
                         }
                         const url = createHistoryImageUrl(blob);
+                        if (unchanged) rememberChecksum(url, entry.checksum);
                         let actual: string;
                         try {
                             actual = await checksumOf(url);

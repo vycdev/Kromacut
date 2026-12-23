@@ -285,7 +285,7 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
     const multiHeadRequested = autoPaint.multiHeadMode && !autoPaint.flatPaint;
     const regionStacksRequested = autoPaint.regionStacks && !multiHeadRequested;
     const ditherActive = autoPaint.heightDithering && !autoPaint.preserveSeparation;
-    let headAnalysisFailed = false;
+    let headAnalysisFinished = false;
 
     /** The complete build of one stack, routed by these weights. */
     const buildFrom = (
@@ -328,8 +328,9 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
                           }
                         : undefined
                 );
+                headAnalysisFinished = true;
             } catch {
-                headAnalysisFailed = true;
+                // The build falls back to the single-head stack, with a notice.
             }
         }
         const regionStackPlan = regionStacksRequested
@@ -422,7 +423,7 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
     const state = applyFillerToBuild(routed);
     if (multiHeadRequested && !state.multiHeadMode) {
         notices.push(
-            !headAnalysisFailed
+            headAnalysisFinished
                 ? `Multi-head found no ${autoPaint.multiHeadCount}-head layout worth its swaps; the build uses the single-head stack.`
                 : `Multi-head analysis failed; the build uses the single-head stack.`
         );
