@@ -52,6 +52,8 @@ export interface AutoPaintDiagnosticRunInputV1 {
         failOnSeparationError: boolean;
         /** Fixed base layer filament (#95); null is none. Absent in older recordings. */
         baseFilamentId?: string | null;
+        /** Present only when part of the image was marked as important. */
+        importantAreaStrength?: number;
     };
     appearanceProfile: AppearanceProfileV1 | null;
 }

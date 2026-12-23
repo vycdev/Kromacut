@@ -60,6 +60,7 @@ Causas habituales:
 - **Altura máxima** comprime demasiado las transiciones.
 - El optimizador necesita **Correspondencia de color mejorada**.
 - El sujeto importante está en el centro o los bordes, pero **Prioridad regional** está en **Uniforme**.
+- El motivo importante ocupa poco espacio en la imagen. [Márcalo](loading-images#mark-the-important-area) para que sus colores cuenten más.
 
 Calibra los filamentos y abre **Resultados** para obtener pistas: la lista **Colores** muestra qué colores fallan y **Siguiente paso** indica qué imprimir o añadir.
 

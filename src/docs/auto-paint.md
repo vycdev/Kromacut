@@ -211,12 +211,22 @@ _Schematic weights and choices, not measured colors or exact layer counts. Dimme
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Algorithm**         | **Fast:** narrower, quicker search. **Balanced:** general-purpose default. **Thorough:** deeper multi-start refinement. **Deep:** wider, more expensive search. **Exact base order:** enumerate applicable no-repeat orders.         |
 | **Region priority**   | **Uniform:** equal pixel weight. **Center-weighted:** favor colors near the center. **Edge-weighted:** favor colors near image edges. It changes matching priorities, not the crop or extrusion.                                     |
+| **Important area** | **Mark in 2D** opens the tool that marks what should match best. The slider sets how much the marks count, 50% by default. See [Important area](#important-area). |
 | **Transition detail** | **Compact (80%)**, **Detailed (90%, default)**, **Maximum (95%)** set transition opacity endpoints. Higher values permit taller transitions and more printable intermediate colors, subject to early convergence and the height cap. |
 | **Seed (optional)**   | **Automatic** uses a stable input-derived seed. Enter an integer to compare a different deterministic search; clear to restore automatic. Not a quality slider.                                                                      |
 
 Transition detail affects upper material transitions, not the opaque-foundation requirement. It does not increase image resolution or narrow line width. Added transition colors may not help the current image.
 
 For the same seed, higher heuristic tiers retain the best result from the lower tier, except with **Keep shading**. This is still optimization of predictions. Exact base order checks 109,600 nonempty orders at eight filaments and 986,409 at nine. Repeats use separate refinement, not exhaustive proof of every repeated stack.
+
+## Important area
+
+Mark a face or lettering [in 2D](loading-images#mark-the-important-area) and Auto-paint favors the colors there. The marked pixels share the percentage on the slider and the whole picture shares the rest, so a small mark counts as much as a large one. More filaments give marks more to work with; with only two, they rarely change anything.
+
+With **Enhanced color matching** on, Auto-paint plans once without the marks and once with them. It uses the second plan only if the marked area gets closer. **Results** shows both values for the marked area and for the rest of the picture, so you can see what the rest pays. Marks count per color: a wall in the same color as a face changes with it. With **Keep shading**, marks also strengthen the shading there, so a marked face prints less flat.
+
+- Standard builds and **Flat Paint** need **Enhanced color matching**. Without it, brightness sets the layers and marks change nothing.
+- **Per-region stacks** and **Multi-head mode** use the marks with or without it. There the finished builds are compared, so **Results** shows the marked area once you build the model.
 
 ## Results view
 
@@ -225,6 +235,7 @@ After Auto-paint computes, the right pane shows a **3D model** / **Results** swi
 | Section                                       | What it shows                                                                                                                                                          |
 | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Summary**                                   | How well the colors match and whether they are calibrated, plus average ΔE, certainty, and stack height. |
+| **Important area** | Shown when marks can change the model: average ΔE in the marked area and in the rest of the picture, without and with the marks. |
 | **Next step**                                 | What to do next: print a Palette Proof for the largest simulated colors, complete a validation proof, or try another filament. **Suggest next filament** is here too.  |
 | **Colors**                                    | Each image color beside its predicted print color, its ΔE, where the prediction comes from, and its share of the image. The worst color is tagged. Sort the list by **Largest area** or **Worst match**. |
 | **Typical** / **95th percentile** / **Worst** | **Typical** is the median ΔE by image area. At most 5% of the image area with a prediction is worse than the **95th percentile**. **Worst** is the single worst color. |
@@ -238,7 +249,7 @@ When the built model is older than the current results, the **3D model** tab sho
 
 Press **Keep this one** on a built model to set it aside. Change any settings, build again, and open **Compare** to see both side by side: the picture each one prints, its average ΔE, height, filament swaps and filaments, and a list of the settings that differ. Green marks the better number. The picture and ΔE use the colors the build really prints, so they can differ from the closest matches listed in **Results**.
 
-**Use this one** puts back every setting of the kept result, including its filaments and seed, and builds it again. **Undo** beside the model returns to the settings you had before. If your calibration or the Kromacut version changed in the meantime, the plan can differ, and a note says so.
+**Use this one** puts back every setting of the kept result, including its filaments and seed, and builds it again. **Undo** beside the model returns to the settings you had before. It does not change the [important area](#important-area) on the image. If that, your calibration or the Kromacut version changed in the meantime, the plan can differ, and a note says so.
 
 You can keep up to four Auto-paint builds; small pictures above the cards choose which one to compare. After an edit to the 2D image, kept results stay but are marked as made from another version. They are saved in [project files](loading-images#save-and-open-projects). Loading another image clears them, and so does a reload unless you saved a project.
 

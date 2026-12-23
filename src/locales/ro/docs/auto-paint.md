@@ -211,12 +211,22 @@ _Ponderi și alegeri schematice, nu culori măsurate sau numere exacte de stratu
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Algoritm** | **Rapid:** căutare mai restrânsă și mai rapidă. **Echilibrat:** opțiunea implicită generală. **Minuțios:** rafinare mai profundă cu porniri multiple. **Profund:** căutare mai largă și mai costisitoare. **Ordine de bază exactă:** enumeră ordinele aplicabile fără repetări. |
 | **Prioritatea regiunii** | **Uniformă:** pondere egală a pixelilor. **Accent pe centru:** favorizează culorile din apropierea centrului. **Accent pe margini:** favorizează culorile de lângă marginile imaginii. Schimbă prioritățile potrivirii, nu decupajul sau extrudarea. |
+| **Zonă importantă** | **Marchează în 2D** deschide instrumentul cu care marchezi ce trebuie să se potrivească cel mai bine. Glisorul stabilește cât contează marcajele, implicit 50%. Vezi [Zonă importantă](#important-area). |
 | **Detalierea tranzițiilor** | **Compact (80%)**, **Detaliat (90%, implicit)**, **Maxim (95%)** stabilesc punctele finale de opacitate ale tranziției. Valorile mai mari permit tranziții mai înalte și mai multe culori intermediare imprimabile, în limitele convergenței timpurii și ale înălțimii maxime. |
 | **Sămânță aleatorie (opțional)** | **Automat** folosește o sămânță stabilă derivată din intrări. Introdu un întreg pentru a compara o altă căutare deterministă; golește pentru revenire la automat. Nu este un glisor de calitate. |
 
 Detalierea tranzițiilor afectează tranzițiile materialelor superioare, nu cerința fundației opace. Nu mărește rezoluția imaginii și nu îngustează lățimea liniei. Culorile de tranziție suplimentare pot să nu ajute imaginea curentă.
 
 Pentru aceeași sămânță, nivelurile euristice mai înalte păstrează cel mai bun rezultat al nivelului inferior, cu excepția opțiunii **Păstrează umbrele**. Rămâne tot o optimizare a predicțiilor. Ordinea de bază exactă verifică 109.600 de ordine nevide cu opt filamente și 986.409 cu nouă. Repetările folosesc o rafinare separată, nu o demonstrație exhaustivă pentru fiecare stivă repetată.
+
+## Zonă importantă
+
+Marchează o față sau un text [în 2D](loading-images#mark-the-important-area), iar colorarea automată favorizează culorile de acolo. Pixelii marcați împart procentul de pe glisor, iar întreaga imagine împarte restul, așa că un marcaj mic contează cât unul mare. Cu mai multe filamente, marcajele obțin mai mult; cu doar două, rareori schimbă ceva.
+
+Cu **Potrivire îmbunătățită a culorilor** activată, colorarea automată planifică o dată fără marcaje și o dată cu ele. Folosește al doilea plan doar dacă zona marcată se apropie mai mult. **Rezultate** arată ambele valori pentru zona marcată și pentru restul imaginii, ca să vezi cât pierde restul. Marcajele contează pe culoare: un perete de aceeași culoare cu o față se schimbă odată cu ea. Cu **Păstrează umbrele**, marcajele întăresc și umbrele de acolo, așa că o față marcată iese mai puțin plată.
+
+- Modelele obișnuite și **Colorare plană** au nevoie de **Potrivire îmbunătățită a culorilor**. Fără ea, luminozitatea stabilește straturile, iar marcajele nu schimbă nimic.
+- **Stive pe regiune** și **Mod cu mai multe capete** folosesc marcajele cu sau fără ea. Acolo se compară modelele finalizate, așa că **Rezultate** arată zona marcată după ce construiești modelul.
 
 ## Vizualizarea rezultatelor
 
@@ -225,6 +235,7 @@ După ce colorarea automată termină calculul, panoul din dreapta afișează un
 | Secțiune | Ce afișează |
 | -------- | ----------- |
 | **Rezumat** | Cât de bine se potrivesc culorile și dacă sunt calibrate, plus ΔE mediu, certitudinea și înălțimea stivei. |
+| **Zonă importantă** | Apare când marcajele pot schimba modelul: ΔE mediu în zona marcată și în restul imaginii, fără marcaje și cu ele. |
 | **Pasul următor** | Ce urmează: imprimă o probă de paletă pentru cele mai mari culori simulate, finalizează o probă de validare sau încearcă alt filament. **Sugerează următorul filament** se află tot aici. |
 | **Culori** | Fiecare culoare a imaginii lângă culoarea de imprimare prezisă, ΔE-ul ei, sursa predicției și ponderea ei în imagine. Cea mai slabă culoare este marcată. Sortează lista după **Suprafața cea mai mare** sau **Cea mai slabă potrivire**. |
 | **Tipic** / **Percentila 95** / **Cel mai slab** | **Tipic** este mediana ΔE după suprafața imaginii. Cel mult 5% din suprafața imaginii cu predicție iese mai rău decât **Percentila 95**. **Cel mai slab** este cea mai slabă culoare individuală. |
@@ -238,7 +249,7 @@ Când modelul generat este mai vechi decât rezultatele curente, fila **Model 3D
 
 Apasă **Păstrează-l** la un model generat ca să-l pui deoparte. Schimbă orice setări, generează din nou și deschide **Compară** ca să le vezi alăturat: imaginea pe care o imprimă fiecare, ΔE mediu, înălțimea, schimbările de filament și filamentele, plus o listă cu setările diferite. Verdele marchează valoarea mai bună. Imaginea și ΔE folosesc culorile pe care modelul le imprimă cu adevărat, deci pot diferi de cele mai apropiate potriviri din **Rezultate**.
 
-**Folosește-l** readuce toate setările rezultatului păstrat, inclusiv filamentele și sămânța, și îl generează din nou. **Anulează**, lângă model, revine la setările de dinainte. Dacă între timp s-a schimbat calibrarea sau versiunea Kromacut, planul poate fi diferit, iar o notă îți spune asta.
+**Folosește-l** readuce toate setările rezultatului păstrat, inclusiv filamentele și sămânța, și îl generează din nou. **Anulează**, lângă model, revine la setările de dinainte. Nu modifică [zona importantă](#important-area) din imagine. Dacă între timp s-a schimbat aceasta, calibrarea sau versiunea Kromacut, planul poate fi diferit, iar o notă îți spune asta.
 
 Poți păstra până la patru modele de colorare automată; imaginile mici de deasupra cardurilor aleg pe care îl compari. După o editare a imaginii 2D, rezultatele păstrate rămân, dar sunt marcate ca fiind create din altă versiune. Ele se salvează în [fișierele de proiect](loading-images#save-and-open-projects). Încărcarea altei imagini le șterge, la fel și reîncărcarea paginii fără un proiect salvat.
 

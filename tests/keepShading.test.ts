@@ -3,12 +3,15 @@ import test from 'node:test';
 import { opaqueSwatches, resolveAutoPaintSettings } from '../cli/inputs.ts';
 import { channelHdsForSubstrate } from '../src/lib/calibration.ts';
 import { deltaE2000Lab } from '../src/lib/colorDifference.ts';
+import { rgbToLab } from '../src/lib/colorSpace.ts';
 import {
     DEFAULT_HEADLESS_AUTO_PAINT,
     DEFAULT_HEADLESS_PRINT_SETTINGS,
     planAutoPaintBuild,
     type HeadlessAutoPaintSettings,
 } from '../src/lib/headlessBuild.ts';
+import { areaFromMask } from '../src/lib/importantArea.ts';
+import { createShadingMatcher } from '../src/lib/keepShading.ts';
 import type { ProjectState } from '../src/lib/projectFile.ts';
 import {
     groupSimilarColors,
@@ -104,6 +107,57 @@ test('borders count where colors touch, not across transparency', () => {
     assert.equal(touching.lengths[red * 2 + blue], 3);
     assert.equal(touching.lengths[blue * 2 + red], 3);
     assert.notEqual(touching.fingerprint, separate.fingerprint);
+});
+
+test('borders of the marked area share its weight, so a marked face does not print flat (#451)', () => {
+    // A small face of two shades on a wall whose own colors have far longer borders.
+    const [light, dark, wall, trim]: Rgb[] = [
+        [214, 148, 118],
+        [186, 116, 90],
+        [60, 90, 60],
+        [230, 235, 230],
+    ];
+    const inFace = (x: number, y: number) => x >= 2 && x < 6 && y >= 2 && y < 6;
+    const picture = image(40, 40, (x, y) =>
+        inFace(x, y) ? (x < 4 ? light : dark) : x < 8 || x % 2 ? wall : trim
+    );
+    const area = areaFromMask(
+        Uint8Array.from({ length: 1600 }, (_, i) => Number(inFace(i % 40, Math.floor(i / 40)))),
+        40,
+        40
+    );
+    const colors = opaqueSwatches(picture).map(({ hex, count }) => ({ hex, count: count! }));
+    const borders = measureShadingBorders(picture, colors, area);
+    const usual = measureShadingBorders(picture, colors);
+    assert.equal(usual.marked, undefined);
+    assert.equal(borders.fingerprint, usual.fingerprint);
+    assert.deepEqual(borders.lengths, usual.lengths);
+    // 4 pixels of border inside the face and 16 around it, each counted from both sides.
+    assert.equal(
+        borders.marked!.lengths.reduce((sum, length) => sum + length, 0),
+        40
+    );
+
+    const lab = (rgb: Rgb) => rgbToLab([...rgb]);
+    const hexOf = (rgb: Rgb) => '#' + rgb.map((v) => v.toString(16).padStart(2, '0')).join('');
+    const targets = [light, dark, wall, trim].map((rgb) => ({
+        ...lab(rgb),
+        hex: hexOf(rgb),
+        // The marked face has half of the weight, as at 50% strength.
+        weight: 0.25,
+    }));
+    const palette = [light, [140, 80, 60], wall, trim].map((rgb, index) => ({
+        height: index,
+        lab: lab(rgb as Rgb),
+        rgb: { r: rgb[0], g: rgb[1], b: rgb[2] },
+    }));
+    const printed = (markedShare: number) =>
+        createShadingMatcher(targets, { ...borders, markedShare }, 4)
+            .map(palette)
+            .slice(0, 2)
+            .map(({ paletteIndex }) => paletteIndex);
+    assert.deepEqual(printed(0), [0, 0]);
+    assert.deepEqual(printed(0.5), [0, 1]);
 });
 
 test('thousands of colors are grouped, and similar ones share a group', () => {

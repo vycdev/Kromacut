@@ -141,6 +141,7 @@ async function captureResult(
         settings: requestedSettings,
         profileId: requestedProfileId ?? null,
         imageChecksum,
+        ...(builtState.autoPaintResult?.importantArea && { marked: true }),
         planFingerprint: builtPlanFingerprint(builtState),
         picture: await smallPicture(picture.data, width, height),
         stats: keptResultStats(builtState, summary, modelHeightMm, params.fillerSummary),
@@ -281,7 +282,11 @@ export function useKeptResults(params: Params) {
     const imageChecksum = imageSrc ? knownChecksum(imageSrc) : undefined;
 
     const builtSettings = builtState?.requestedSettings;
-    const planFingerprint = builtState ? builtPlanFingerprint(builtState) : '';
+    const planFingerprint = useMemo(
+        () => (builtState ? builtPlanFingerprint(builtState) : ''),
+        [builtState]
+    );
+    const marked = !!builtState?.autoPaintResult?.importantArea;
     /** The kept result the model on screen is. */
     const currentKept = useMemo(
         () =>
@@ -291,10 +296,11 @@ export function useKeptResults(params: Params) {
                           settings: builtSettings,
                           planFingerprint,
                           imageChecksum,
+                          ...(marked && { marked }),
                       })
                   )
                 : undefined,
-        [kept, ready, builtSettings, planFingerprint, imageChecksum]
+        [kept, ready, builtSettings, planFingerprint, imageChecksum, marked]
     );
     const selected =
         kept.find((result) => result.id === selectedId) ??

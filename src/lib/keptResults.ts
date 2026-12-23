@@ -13,6 +13,7 @@ import type { BuiltPictureSummary } from './builtPicture.ts';
 import { BUILD_SETTING_KEYS } from './buildSettings.ts';
 import { toHex6 } from './colorUtils.ts';
 import { applyLibraryEdits, findLibraryFilament, type LibraryFilament } from './filamentLibrary.ts';
+import { stableHash32 } from './fingerprint.ts';
 import { faceDownBaseExtraThickness } from './flatPaint.ts';
 import type { MultiHeadScheduleEvent } from './multiHeadSchedule.ts';
 import { samePrintProfile } from './printProfile.ts';
@@ -47,6 +48,8 @@ export interface KeptResult {
     profileId: string | null;
     /** Checksum of the 2D image it was built from (`pixelChecksum`). */
     imageChecksum: string;
+    /** An important area counted in the plan; the marks themselves stay with the image. */
+    marked?: true;
     /** `builtPlanFingerprint` of the build, to check a rebuild against. */
     planFingerprint: string;
     picture: { png: Blob; width: number; height: number };
@@ -78,7 +81,18 @@ export function builtPlanFingerprint(state: ThreeDControlsStateShape): string {
     const fellBack = multiHead
         ? !state.multiHeadMode
         : !!asked?.regionStacks && !state.regionStackPlan;
-    return fellBack ? `${plan}:shared` : plan;
+    if (fellBack) return `${plan}:shared`;
+    // An important area can change the routing on top of the same shared stack, unless the build
+    // planned without it was kept.
+    const area = state.autoPaintResult?.importantArea;
+    if (!area || area.before?.marked === area.after.marked) return plan;
+    const routes =
+        state.regionStackPlan?.stacks.map(({ targetHex, runs }) => [
+            targetHex,
+            runs.map(({ filamentId, layerCount }) => [filamentId, layerCount]),
+        ]) ??
+        (state.multiHeadMode && state.colorLayerFilaments && [...state.colorLayerFilaments]);
+    return routes ? `${plan}:${stableHash32(JSON.stringify(routes)).toString(16)}` : plan;
 }
 
 /** Filaments that print in the lowest `layerCount` layers, in the working list's order. */
@@ -286,12 +300,14 @@ export function differentBuildSettings(
 
 /** Whether a build is the model of this kept result. */
 export function isKeptBuild(
-    kept: Pick<KeptResult, 'settings' | 'planFingerprint' | 'imageChecksum'>,
-    built: Pick<KeptResult, 'settings' | 'planFingerprint' | 'imageChecksum'>
+    kept: Pick<KeptResult, 'settings' | 'planFingerprint' | 'imageChecksum' | 'marked'>,
+    built: Pick<KeptResult, 'settings' | 'planFingerprint' | 'imageChecksum' | 'marked'>
 ): boolean {
+    // The strength does nothing without an important area.
+    const { importantAreaStrength } = kept.marked || built.marked ? built.settings : kept.settings;
     return (
         kept.imageChecksum === built.imageChecksum &&
         kept.planFingerprint === built.planFingerprint &&
-        !needsRebuild(kept.settings, built.settings)
+        !needsRebuild(kept.settings, { ...built.settings, importantAreaStrength })
     );
 }

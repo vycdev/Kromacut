@@ -78,6 +78,12 @@ Pulsa la marca de verificación o **Ctrl+Intro** (**Comando+Intro** en macOS) pa
 
 Cada trazo modificado, relleno o colocación de texto constituye un paso del historial. Un trazo de un píxel a 0,1 mm/píxel solo tiene 0,1 mm de ancho, por grande que parezca ampliado. Inspecciona las letras finas en el laminador.
 
+## Marcar la zona importante
+
+Elige el botón del marcador, después de las herramientas de recorte y contorno, o pulsa **M**, y arrastra sobre lo que deba coincidir mejor, como una cara o un texto. La [pintura automática](auto-paint#important-area) se esfuerza entonces más con los colores de esa zona. **Borrar** borra marcas y **Quitar** las elimina todas. El tamaño va de 1 a 256 píxeles de imagen, 32 de forma predeterminada.
+
+Las marcas están encima de la imagen y nunca cambian sus píxeles. Solo se ven mientras la herramienta está abierta. Cada marca es un paso que se puede deshacer. Las marcas siguen los recortes, los contornos y los cambios de tamaño, y se guardan en el proyecto.
+
 ## Añadir un contorno
 
 **Contorno**, junto a **Recortar** en la barra de herramientas de la vista previa, dibuja un contorno de un solo color a lo largo del borde de la forma: allí donde un píxel con color toca uno totalmente transparente. Sigue siluetas irregulares y las siluetas de los huecos. Todo lo que queda fuera de la imagen cuenta como transparente, así que una imagen sin transparencia recibe un marco.

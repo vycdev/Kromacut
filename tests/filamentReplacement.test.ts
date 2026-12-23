@@ -20,6 +20,7 @@ import {
     planAutoPaintBuild,
 } from '../src/lib/headlessBuild.ts';
 import { buildModelParts, opaqueBounds } from '../src/lib/modelBuild.ts';
+import { areaFromMask } from '../src/lib/importantArea.ts';
 import { previewPlan } from '../src/lib/planPreview.ts';
 import {
     createProfile,
@@ -192,7 +193,7 @@ test('a plan shaped by a Stack Matrix alone counts as measured', async () => {
     const plan = (appearanceJson?: string) =>
         previewPlan({ image, filtered: opaqueSwatches(image), settings, appearanceJson });
     const measured = await plan(serializeAppearanceProfile(appearance));
-    assert.equal(measured.result.finalStack.appearanceModel.applied, false);
+    assert.equal(measured.search.result.finalStack.appearanceModel.applied, false);
     assert.equal(measured.measured, true);
     assert.equal((await plan()).measured, false);
 });
@@ -225,6 +226,28 @@ const MODES: [string, Partial<BuildSettings>][] = [
     ['per-region stacks', { regionStacks: true }],
     ['Multi-head', { multiHeadMode: true, multiHeadCount: 2, maxRepeatedSwaps: 4 }],
 ];
+test('the comparison plans for the marked area, and so does the plan it hands over', async () => {
+    const image = poster();
+    const { width, height } = image;
+    const mask = Uint8Array.from({ length: width * height }, (_, i) => (i % width < 6 ? 1 : 0));
+    const request = {
+        image,
+        filtered: opaqueSwatches(image),
+        settings: {
+            ...DEFAULT_BUILD_SETTINGS,
+            paintMode: 'autopaint',
+            enhancedColorMatch: true,
+            regionStacks: true,
+            filaments: working,
+        } satisfies BuildSettings,
+        importantArea: areaFromMask(mask, width, height),
+    };
+    const preview = await previewPlan(request);
+    assert.ok(preview.search.plainResult);
+    assert.ok(preview.search.result.importantArea);
+    assert.deepEqual(await previewPlan({ ...request, search: preview.search }), preview);
+});
+
 for (const [mode, changes] of MODES) {
     test(`the comparison plans the build that follows: ${mode}`, async () => {
         const image = poster();
@@ -241,15 +264,15 @@ for (const [mode, changes] of MODES) {
         const preview = await previewPlan({ image, filtered, settings });
 
         // The accepted result, planned again as the current one, is the same build.
-        const again = await previewPlan({ image, filtered, settings, result: preview.result });
+        const again = await previewPlan({ image, filtered, settings, search: preview.search });
         assert.deepEqual(again, preview);
         const { state, simulation, regionStackPlan } = planAutoPaintBuild({
             ...headlessSettingsFromBuildSettings(settings),
             image,
             filtered,
-            result: preview.result,
+            search: preview.search,
         });
-        assert.equal(state.autoPaintResult, preview.result);
+        assert.equal(state.autoPaintResult, preview.search.result);
         const { data, width, height } = simulation;
         const noYield = { onYield: async () => {} };
         const built = await buildModelParts(

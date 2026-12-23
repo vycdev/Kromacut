@@ -78,6 +78,12 @@ Klicke zum Übernehmen auf den Haken oder drücke **Strg+Enter** (**Command+Ente
 
 Jeder verändernde Pinselstrich, jede Füllung und jede Textplatzierung ist ein Schritt im Bildverlauf. Ein ein Pixel breiter Strich bei 0,1 mm/Pixel ist nur 0,1 mm breit, unabhängig davon, wie groß er beim Hineinzoomen wirkt. Prüfe schmale Schrift im Slicer.
 
+## Den wichtigen Bereich markieren
+
+Wähle die Marker-Schaltfläche nach den Werkzeugen für Zuschnitt und Umrandung oder drücke **M** und ziehe über das, was am besten passen soll, etwa ein Gesicht oder eine Beschriftung. Die [Autofärbung](auto-paint#important-area) achtet dann stärker auf die Farben dort. **Radieren** entfernt Markierungen, **Löschen** entfernt alle. Die Größe reicht von 1 bis 256 Bildpixeln, Standard ist 32.
+
+Markierungen liegen über dem Bild und ändern seine Pixel nie. Sie sind nur zu sehen, solange das Werkzeug offen ist. Jede Markierung ist ein Schritt zum Rückgängigmachen. Markierungen folgen Zuschnitt, Umrandung und Größenänderung und werden im Projekt gespeichert.
+
 ## Eine Umrandung hinzufügen
 
 **Umrandung** neben **Zuschneiden** in der Vorschau-Werkzeugleiste zeichnet eine einfarbige Umrandung entlang der Kante der Form: überall dort, wo ein farbiges Pixel auf ein vollständig transparentes trifft. Sie folgt unregelmäßigen Umrissen und den Umrissen von Löchern. Alles außerhalb des Bildes gilt als transparent, daher bekommt ein Bild ohne Transparenz einen Rahmen.

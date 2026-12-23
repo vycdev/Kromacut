@@ -16,7 +16,8 @@ import { cn } from '@/lib/utils';
 import type { BuildSettings, Filament, Swatch } from '../types';
 import type { AppearanceProfileV1 } from '../lib/appearanceProfile';
 import { serializeAppearanceProfile } from '../lib/appearanceProfile';
-import type { AutoPaintResult } from '../lib/autoPaint';
+import type { AutoPaintPlanRun } from '../lib/autoPaintInputs';
+import type { ImportantArea } from '../lib/importantArea';
 import { activeFrontlitCalibration } from '../lib/calibration';
 import { filamentKey } from '../lib/filamentLibrary';
 import { filamentDisplayName } from '../lib/filamentNames';
@@ -38,8 +39,8 @@ export const UNDO_REPLACEMENT_ID = 'undo-filament-replacement';
 export interface AcceptedReplacement {
     settings: ReplacedFilaments;
     replacement: Filament;
-    /** The Auto-paint result shown, and the key of the inputs it belongs to. */
-    plan?: { result: AutoPaintResult; key: string };
+    /** The Auto-paint search shown, and the key of the inputs it belongs to. */
+    plan?: { search: AutoPaintPlanRun; key: string };
 }
 
 interface ReplaceFilamentDialogProps {
@@ -52,8 +53,10 @@ interface ReplaceFilamentDialogProps {
     /** The 2D image, and its opaque swatches; without them there is nothing to compare. */
     imageCanvas: HTMLCanvasElement | null;
     filtered: Swatch[];
+    /** The marked part of the image, if any. */
+    importantArea: ImportantArea | null;
     /** The plan in place, once Auto-paint has one, or whether it is being worked out. */
-    currentResult?: AutoPaintResult;
+    currentSearch?: AutoPaintPlanRun;
     currentPending: boolean;
     /** The image is still being read, so how many colors to search is not known yet. */
     isAnalyzing: boolean;
@@ -78,7 +81,8 @@ export function ReplaceFilamentDialog({
     appearanceFor,
     imageCanvas,
     filtered,
-    currentResult,
+    importantArea,
+    currentSearch,
     currentPending,
     isAnalyzing,
     keyFor,
@@ -111,7 +115,7 @@ export function ReplaceFilamentDialog({
         [appearance, keyFor, next]
     );
     const request =
-        (planned: BuildSettings, result?: AutoPaintResult) => (): PlanPreviewRequest => {
+        (planned: BuildSettings, search?: AutoPaintPlanRun) => (): PlanPreviewRequest => {
             const { width, height } = imageCanvas!;
             const image = imageCanvas!.getContext('2d')!.getImageData(0, 0, width, height);
             return {
@@ -119,22 +123,23 @@ export function ReplaceFilamentDialog({
                 filtered,
                 settings: planned,
                 appearanceJson: serializeAppearanceProfile(appearanceFor(planned.filaments)),
-                result,
+                importantArea,
+                search,
             };
         };
     const waitsForStart = largeSearchColors !== null && !!optionKey && !startedFor.has(optionKey);
     // Without a plan in place, one is worked out here too, so there is always a picture to compare.
     const plansNow =
         !isAnalyzing &&
-        (!!currentResult ||
+        (!!currentSearch ||
             (!currentPending && (largeSearchColors === null || startedFor.size > 0)));
     // The Auto-paint key leaves the filler out, since it only changes the build. A result that is
     // dropped after another tab's edit must not be planned as the one for the new settings.
     const previewKey = (key: string, { fillerFilamentId }: ReplacedFilaments, planned = false) =>
         JSON.stringify([key, fillerFilamentId, planned]);
     const now = usePlanPreview(
-        canCompare && plansNow ? previewKey(keyFor(), settings, !!currentResult) : null,
-        request(settings, currentResult)
+        canCompare && plansNow ? previewKey(keyFor(), settings, !!currentSearch) : null,
+        request(settings, currentSearch)
     );
     const then = usePlanPreview(
         canCompare && !isAnalyzing && !waitsForStart && next && nextKey
@@ -354,7 +359,7 @@ export function ReplaceFilamentDialog({
                                         busy:
                                             now.isPlanning ||
                                             isAnalyzing ||
-                                            (!currentResult && currentPending),
+                                            (!currentSearch && currentPending),
                                         children: now.plan
                                             ? undefined
                                             : now.error
@@ -414,7 +419,7 @@ export function ReplaceFilamentDialog({
                                 replacement: option.filament,
                                 plan:
                                     then.plan && nextKey
-                                        ? { result: then.plan.result, key: nextKey }
+                                        ? { search: then.plan.search, key: nextKey }
                                         : undefined,
                             });
                         }}

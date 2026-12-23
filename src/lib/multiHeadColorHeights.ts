@@ -1,7 +1,8 @@
 import type { FinalPrintableStackSnapshot } from '../types/appearance.ts';
-import type { MultiHeadDitherContext } from '../types/index.ts';
+import type { LayerPixels, MultiHeadDitherContext } from '../types/index.ts';
 import { snapToPrintableGrid } from './colorSliceHeight.ts';
 import { quantizeHeightMap } from './heightDithering.ts';
+import { areaForSize, maskFromArea } from './importantArea.ts';
 import { LAYER_ACTIVATION_EPSILON } from './layerActivation.ts';
 import {
     createFinalStackTargetHeightCache,
@@ -90,6 +91,8 @@ interface MultiHeadColorPrintedLayers {
      * color prints up to its top.
      */
     bottoms?: Map<string, number>;
+    /** With an important area, the layers each color's dithered pixels print up to. */
+    pixels?: Map<string, LayerPixels>;
 }
 
 /** multiHeadColorTopLayers, with the lowest printed layers of dithered pixels. */
@@ -167,7 +170,12 @@ function ditheredColorPrintedLayers(
     layerTops: number[],
     minimumHeight: number,
     layerHeight: number,
-    { pixels: { width, height, data }, pixelSize, ditherLineWidth }: MultiHeadDitherContext
+    {
+        pixels: { width, height, data },
+        pixelSize,
+        ditherLineWidth,
+        importantArea,
+    }: MultiHeadDitherContext
 ): MultiHeadColorPrintedLayers {
     if (
         !Number.isInteger(width) ||
@@ -196,7 +204,13 @@ function ditheredColorPrintedLayers(
         }
     const tops = new Map(colors.map((hex) => [hex, -1]));
     const bottoms = new Map(colors.map((hex) => [hex, -1]));
-    if (maxX < minX || maxY < minY) return { tops, bottoms };
+    const area = areaForSize(importantArea, { width, height });
+    const mask = area && maskFromArea(area);
+    const noPixels = () => new Array<number>(layerTops.length).fill(0);
+    const pixels = mask
+        ? new Map(colors.map((hex) => [hex, { marked: noPixels(), rest: noPixels() }]))
+        : undefined;
+    if (maxX < minX || maxY < minY) return { tops, bottoms, pixels };
     const boxWidth = maxX - minX + 1,
         boxHeight = maxY - minY + 1;
     const pixelHeights = new Float32Array(boxWidth * boxHeight);
@@ -244,6 +258,7 @@ function ditheredColorPrintedLayers(
             tops.set(hex, Math.max(tops.get(hex)!, top));
             const bottom = bottoms.get(hex)!;
             bottoms.set(hex, bottom < 0 ? top : Math.min(bottom, top));
+            if (pixels && top >= 0) pixels.get(hex)![mask![source / 4] ? 'marked' : 'rest'][top]++;
         }
-    return { tops, bottoms };
+    return { tops, bottoms, pixels };
 }

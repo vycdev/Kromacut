@@ -5,7 +5,8 @@
  */
 import type { BuildSettings, RegionStackPlan, Swatch } from '../types/index.ts';
 import type { AppearanceProfileV1 } from './appearanceProfile.ts';
-import type { AutoPaintResult } from './autoPaint.ts';
+import type { AutoPaintPlanRun } from './autoPaintInputs.ts';
+import type { ImportantArea } from './importantArea.ts';
 import { baseLayerCount } from './baseLayer.ts';
 import {
     renderBuiltPicture,
@@ -32,12 +33,14 @@ export interface PlanPreviewRequest {
     settings: BuildSettings;
     /** The profile's appearance evidence, serialized. */
     appearanceJson?: string;
-    /** The Auto-paint result of these settings, when there is one; without it Auto-paint runs. */
-    result?: AutoPaintResult;
+    /** The marked part of the image, if any. */
+    importantArea?: ImportantArea | null;
+    /** The Auto-paint search of these settings, when there is one; without it Auto-paint runs. */
+    search?: AutoPaintPlanRun;
 }
 
 export interface PlanPreview {
-    result: AutoPaintResult;
+    search: AutoPaintPlanRun;
     picture: ModelBuildImage;
     summary: BuiltPictureSummary;
     /** The plan's height in mm, as Results gives it; less prints when no color reaches the top. */
@@ -71,7 +74,7 @@ function fillerPrints(filler: FillerModel, plan?: RegionStackPlan, flatPaint?: b
 }
 
 export async function previewPlan(
-    { image, filtered, settings, appearanceJson, result }: PlanPreviewRequest,
+    { image, filtered, settings, appearanceJson, importantArea, search }: PlanPreviewRequest,
     onProgress?: (iteration: number, total: number) => void
 ): Promise<PlanPreview> {
     const plan = planAutoPaintBuild({
@@ -81,7 +84,8 @@ export async function previewPlan(
         appearance: appearanceJson
             ? (JSON.parse(appearanceJson) as AppearanceProfileV1)
             : undefined,
-        result,
+        importantArea,
+        search,
         onOptimizerProgress: onProgress,
     });
     const { state, simulation, regionStackPlan } = plan;
@@ -104,7 +108,7 @@ export async function previewPlan(
             : []),
     ]);
     return {
-        result: plan.result,
+        search: plan.search,
         picture,
         summary: summarizeBuiltPicture(image, picture),
         height: modelDepth({

@@ -125,6 +125,12 @@ Plans filament stacks for an image or project, as the 3D panel's Apply does.
     - `--repeats` lets the optimizer add repeated filament occurrences.
     - `--max-height` caps the stack height.
     - `--transition-opacity` sets the target opacity for each color transition.
+- **Important area:** `--important-area mask.png` matches the colors in part of the picture better,
+  and with `--keep-shading` also strengthens the shading there.
+  The mask has the size of the image, white where it matters and black or transparent elsewhere.
+  `--important-strength 10`–`90` sets how much it counts (50 by default). A project's own marks are
+  used without the flag. Without enhanced color matching, only the per-region and multi-head layouts
+  use it.
 - **Detail:** one of the four choices in the panel. A flag replaces the project's choice:
     - `--keep-shading`, the default, keeps image colors that touch apart, and turns on enhanced color
       matching. `--no-keep-shading` turns it off. With none of the three on, every color gets
@@ -156,6 +162,8 @@ The result contains:
 - `colors`: target and predicted color, ΔE00, share and height for each image color.
 - `deltaE00`: average, median, p95 and the worst color.
 - `quality`, `optimizer`, `colorSeparation` and `printableDetail`.
+- `importantArea`: ΔE in the marked area and in the rest, before and after the marks, when an area is
+  used.
 - `swapPlan`, plus `multiHead.headSchedule` or `regionStacks` for those layouts.
 - `notices`: requested modes that fell back.
 - `instructions`: the print instructions text.

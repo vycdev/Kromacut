@@ -65,11 +65,16 @@ import type { KeptResult } from './lib/keptResults';
 import {
     grownCanvasFor,
     historyStepFor,
+    importantAreaAt,
     isPendingStep,
     pendingStep,
     recordHistoryOp,
+    recordImportantArea,
+    recordMarkStep,
     type HistoryOp,
 } from './lib/historySteps';
+import { createHistoryImageUrl, historyImageBlob } from './lib/historyImageBlobs';
+import { areaForSize, type ImportantArea } from './lib/importantArea';
 import { decodeProject, fitsProjectImage } from './lib/projectFile';
 import { UnsavedProjectDialog } from './components/UnsavedProjectDialog';
 import { ChangedProjectDialog } from './components/ChangedProjectDialog';
@@ -90,7 +95,7 @@ import { useImageHistoryShortcuts } from './hooks/useImageHistoryShortcuts';
 import { useCanvasShortcuts } from './hooks/useCanvasShortcuts';
 import { historyStepName, historyTimeline, type HistoryStepName } from './lib/historyTimeline';
 import { pixelGridPreference } from './lib/pixelGridPreference';
-import { BRUSH_SIZE, TEXT_SIZE } from './lib/touchup';
+import { BRUSH_SIZE, MARK_SIZE, TEXT_SIZE } from './lib/touchup';
 import type { CropShape } from './lib/cropBox';
 import { useImageCanvas } from './hooks/useImageCanvas';
 import { useImageSessionRecovery } from './hooks/useImageSessionRecovery';
@@ -301,6 +306,12 @@ function App(): React.ReactElement | null {
         adoptImportedFile,
         importedFileFor,
     } = useImageCanvas(imageSrc, past, future);
+    // Marked parts of the image travel with its history, so Undo brings the last marks back.
+    const historyArea = useMemo(
+        () => (imageSrc ? importantAreaAt([...past, imageSrc]) : null),
+        [past, imageSrc]
+    );
+    const importantArea = areaForSize(historyArea, imageCanvas);
     const projectHistory = useProjectHistory({
         imageSrc,
         past,
@@ -386,6 +397,9 @@ function App(): React.ReactElement | null {
     const [touchUpColor, setTouchUpColor] = useState('#000000');
     const [touchUpBrushSize, setTouchUpBrushSize] = useState(4);
     const [touchUpTextSize, setTouchUpTextSize] = useState(24);
+    const [markSize, setMarkSize] = useState<number>(MARK_SIZE.default);
+    const [markErase, setMarkErase] = useState(false);
+    const samplesMarkedRef = useRef(0);
     // The open shape-edge tool (Border or Round edges); never together with crop or a touch-up
     // tool.
     const [shapeEdgeTool, setShapeEdgeTool] = useState<ShapeEdgeTool | null>(null);
@@ -1003,6 +1017,7 @@ function App(): React.ReactElement | null {
         blocked: projectBlocked,
         untitled: t('workspace:project.untitled'),
         imageCanvas,
+        importantArea,
         folder: projectFolder.folder,
         captureSettings: () => ({
             name: '',
@@ -1036,7 +1051,7 @@ function App(): React.ReactElement | null {
             projectRestoreLock.current = restoring;
             setRestoringProject(restoring);
         },
-        commit: (settings, src, canvas, file, history, kept) => {
+        commit: (settings, src, canvas, file, history, area, kept) => {
             const steps = projectHistory.adoptHistory(history, src);
             const openedSettings = createBuildSettings(settings.working3D ?? {}, settings.print);
             try {
@@ -1067,6 +1082,7 @@ function App(): React.ReactElement | null {
                 steps.discard();
                 throw error;
             }
+            recordImportantArea(src, area);
             replaceWorkspaceImage(src, steps.past, steps.future);
             keptResults.replaceAll(kept);
             resetCheckerboard();
@@ -1134,6 +1150,20 @@ function App(): React.ReactElement | null {
         prepareImageCanvas(url, canvas);
         setImage(url, true);
     };
+    /** A mark is a history step of its own whose image is the one before it, pixel for pixel. */
+    const commitImportantArea = (area: ImportantArea | null) => {
+        if (!imageSrc || !imageCanvas || !imageActions.beginEdit()) return;
+        const file = importedFileFor(imageSrc);
+        const blob = file ?? historyImageBlob(imageSrc);
+        // The bundled sample has no Blob; a fragment keeps its steps apart.
+        const url = blob
+            ? createHistoryImageUrl(blob)
+            : `${imageSrc.split('#')[0]}#marks-${++samplesMarkedRef.current}`;
+        recordMarkStep(url, imageSrc, area);
+        prepareImageCanvas(url, imageCanvas, file);
+        setImage(url, true);
+        return url;
+    };
     const colorCleanup = useColorCleanup({
         ...commonImageToolParams,
         swatches,
@@ -1185,6 +1215,7 @@ function App(): React.ReactElement | null {
             if (touchUpTool === 'brush' || touchUpTool === 'eraser')
                 setTouchUpBrushSize(clampTo(BRUSH_SIZE));
             else if (touchUpTool === 'text') setTouchUpTextSize(clampTo(TEXT_SIZE));
+            else if (touchUpTool === 'mark') setMarkSize(clampTo(MARK_SIZE));
         },
     });
 
@@ -1322,7 +1353,13 @@ function App(): React.ReactElement | null {
             resetSwatchInspector();
             setShapeEdgeTool(null);
         }
+        if (nextTool === 'mark') setMarkErase(false);
         setTouchUpTool(nextTool);
+    };
+    const openMarkTool = () => {
+        if (isCropMode) imageActions.cancelCrop();
+        handleModeChange('2d');
+        handleTouchUpToolChange('mark');
     };
 
     const handleShapeEdgeToolChange = (nextTool: ShapeEdgeTool | null) => {
@@ -1515,6 +1552,12 @@ function App(): React.ReactElement | null {
             onTouchUpBrushSizeChange={setTouchUpBrushSize}
             touchUpTextSize={touchUpTextSize}
             onTouchUpTextSizeChange={setTouchUpTextSize}
+            markSize={markSize}
+            onMarkSizeChange={setMarkSize}
+            markErase={markErase}
+            onMarkEraseChange={setMarkErase}
+            hasMarks={!!importantArea}
+            onClearMarks={() => canvasPreviewRef.current?.clearImportantArea?.()}
             paletteColors={touchUpPaletteColors}
             shapeEdgeTool={shapeEdgeTool}
             onShapeEdgeToolChange={handleShapeEdgeToolChange}
@@ -1852,6 +1895,8 @@ function App(): React.ReactElement | null {
                                             imageSrc={imageSrc}
                                             imageCanvas={imageCanvas}
                                             imageDimensions={imageDimensions}
+                                            importantArea={importantArea}
+                                            onMarkImportantArea={openMarkTool}
                                             builtState={builtThreeDState}
                                             builtFillerSummary={builtFillerSummary}
                                             onChange={handleThreeDStateChange}
@@ -1938,8 +1983,13 @@ function App(): React.ReactElement | null {
                                             touchUpDisabled={processingActive || swatchRemapping}
                                             touchUpPaused={imageActions.bakingAdjustments}
                                             touchUpColor={touchUpColor}
-                                            touchUpBrushSize={touchUpBrushSize}
+                                            touchUpBrushSize={
+                                                touchUpTool === 'mark' ? markSize : touchUpBrushSize
+                                            }
                                             touchUpTextSize={touchUpTextSize}
+                                            importantArea={importantArea}
+                                            markErase={markErase}
+                                            onImportantAreaCommit={commitImportantArea}
                                             onTouchUpCommit={imageActions.commitTouchUp}
                                             onTouchUpPickColor={(hex) => {
                                                 setTouchUpColor(hex);

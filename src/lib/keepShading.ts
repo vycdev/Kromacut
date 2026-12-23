@@ -153,25 +153,41 @@ export function createShadingMatcher(
     }
 
     const wanted = groups.map((from) => groups.map((to) => difference(from, to)));
-    const lengthBetween = (from: number, to: number) =>
-        from === to || used[from] < 0 || used[to] < 0
-            ? 0
-            : borders.lengths[used[from] * borders.groupCount + used[to]];
-    // A photo's many faint steps must not drown its visible edges.
-    let visibleLength = 0;
-    groups.forEach((_, from) =>
-        groups.forEach((__, to) => {
-            visibleLength +=
-                lengthBetween(from, to) * Math.min(1, wanted[from][to].size / KEPT_DIFFERENCE);
-        })
-    );
+    /** The weight of each border, by its share of the visible border length. */
+    const weightsOf = (lengths: Float64Array) => {
+        const lengthBetween = (from: number, to: number) =>
+            from === to || used[from] < 0 || used[to] < 0
+                ? 0
+                : lengths[used[from] * borders.groupCount + used[to]];
+        // A photo's many faint steps must not drown its visible edges.
+        let visibleLength = 0;
+        groups.forEach((_, from) =>
+            groups.forEach((__, to) => {
+                visibleLength +=
+                    lengthBetween(from, to) * Math.min(1, wanted[from][to].size / KEPT_DIFFERENCE);
+            })
+        );
+        return visibleLength > 0
+            ? (from: number, to: number) =>
+                  (shadingWeight * lengthBetween(from, to)) / visibleLength
+            : undefined;
+    };
+    const usualWeights = weightsOf(borders.lengths);
+    // Marked colors weigh more (#451), so the borders there must too, or a marked face prints flat.
+    const markedShare = borders.markedShare ?? 0;
+    const markedWeights =
+        markedShare > 0 && borders.marked ? weightsOf(borders.marked.lengths) : undefined;
+    const weightBetween = (from: number, to: number) => {
+        const weight = usualWeights?.(from, to) ?? 0;
+        return markedWeights
+            ? (1 - markedShare) * weight + markedShare * markedWeights(from, to)
+            : weight;
+    };
     /** Each group's neighbors, with the weight of their shared border. */
     const neighbors = groups.map((_, from) =>
         groups.flatMap((__, to) => {
-            const length = lengthBetween(from, to);
-            return length > 0 && visibleLength > 0
-                ? [{ to, weight: (shadingWeight * length) / visibleLength }]
-                : [];
+            const weight = weightBetween(from, to);
+            return weight > 0 ? [{ to, weight }] : [];
         })
     );
 

@@ -213,7 +213,7 @@ for (const mode of ['relief', 'flat-paint', 'per-region', 'multi-head'] as const
             baseFilamentId: null,
             shadingBorders: simulation.shadingBorders,
         };
-        const result = generateAutoPaintLayers(request, fitAutoPaintAppearanceModel(request));
+        const { result } = generateAutoPaintLayers(request, fitAutoPaintAppearanceModel(request));
         const sliceData = autoPaintToSliceHeights(
             result,
             print.layerHeight,

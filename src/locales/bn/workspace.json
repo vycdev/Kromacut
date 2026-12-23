@@ -316,6 +316,12 @@
         "clickAColorRegionToFillIt": "রঙ ভরতে কোনো রঙের এলাকায় ক্লিক করুন",
         "clickTheImageAndStartTyping": "ছবিতে ক্লিক করে লিখতে শুরু করুন",
         "clickTheImageToPickAColor": "রঙ নিতে ছবিতে ক্লিক করুন",
+        "markImportantArea": "গুরুত্বপূর্ণ অংশ চিহ্নিত করুন",
+        "markHint": "যা সবচেয়ে ভালো মিলতে হবে তার ওপর টানুন",
+        "markPaint": "আঁকুন",
+        "markErase": "মুছুন",
+        "clearMarks": "সব চিহ্ন সরান",
+        "clearMarksShort": "সরান",
         "3dPreviewView": "3D প্রিভিউ দৃশ্য",
         "switchToPerspectiveCamera": "পার্সপেক্টিভ ক্যামেরায় যান",
         "switchToOrthographicCamera": "অর্থোগ্রাফিক ক্যামেরায় যান",
@@ -665,6 +671,7 @@
             "eraser_other": "{{count}}টি রাবারের টান",
             "fill": "একটি অংশ ভরা হয়েছে",
             "text": "লেখা যোগ করা হয়েছে",
+            "mark": "গুরুত্বপূর্ণ অংশ বদলানো হয়েছে",
             "touchUp": "পিক্সেল ঠিক করা হয়েছে",
             "edit": "ছবি সম্পাদনা করা হয়েছে"
         },
@@ -687,6 +694,7 @@
             "eraser": "রাবারের টান",
             "fill": "রঙ ভরা",
             "text": "লেখা",
+            "mark": "গুরুত্বপূর্ণ অংশ",
             "touchUp": "সংশোধন"
         }
     },

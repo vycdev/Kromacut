@@ -256,6 +256,10 @@ test('a build is a kept one only with its settings, plan and image', () => {
     assert.ok(isKeptBuild(kept, { ...kept, settings: { ...kept.settings } }));
     const byHand = { ...kept.settings, filamentSwaps: 'by-hand' as const };
     assert.ok(isKeptBuild(kept, { ...kept, settings: byHand }));
+    // The strength of an important area counts only when there is one.
+    const strength = { ...kept.settings, importantAreaStrength: 90 };
+    assert.ok(isKeptBuild(kept, { ...kept, settings: strength }));
+    assert.ok(!isKeptBuild(kept, { ...kept, settings: strength, marked: true }));
     assert.ok(!isKeptBuild(kept, { ...kept, planFingerprint: 'other' }));
     assert.ok(!isKeptBuild(kept, { ...kept, imageChecksum: 'cd'.repeat(16) }));
     assert.ok(!isKeptBuild(kept, { ...kept, settings: { ...kept.settings, pixelSize: 0.3 } }));
@@ -301,6 +305,30 @@ test('a build that fell back to the shared stack is another plan', () => {
         builtPlanFingerprint({ ...routed, regionStackPlan: undefined }),
         builtPlanFingerprint(routed)
     );
+    // So is another routing that marks gave the same shared stack; a filament's name is not.
+    const match = { marked: 1, rest: 1 };
+    const marked = {
+        ...routed,
+        autoPaintResult: { ...routed.autoPaintResult!, importantArea: { after: match } },
+    };
+    const withStacks = (stacks: typeof routed.regionStackPlan.stacks) =>
+        builtPlanFingerprint({
+            ...marked,
+            regionStackPlan: { ...routed.regionStackPlan!, stacks },
+        });
+    const { stacks } = routed.regionStackPlan;
+    assert.notEqual(withStacks(stacks.slice(1)), builtPlanFingerprint(marked));
+    const renamed = stacks.map((stack) => ({
+        ...stack,
+        runs: stack.runs.map((run) => ({ ...run, filamentName: 'Renamed' })),
+    }));
+    assert.equal(withStacks(renamed), builtPlanFingerprint(marked));
+    // Marks that kept the usual build leave it the same plan.
+    const unhelped = { ...routed.autoPaintResult!, importantArea: { before: match, after: match } };
+    assert.equal(
+        builtPlanFingerprint({ ...marked, autoPaintResult: unhelped }),
+        builtPlanFingerprint(routed)
+    );
 });
 
 test('a kept picture is scaled down to its limit and never up', () => {
@@ -311,7 +339,7 @@ test('a kept picture is scaled down to its limit and never up', () => {
 
 test('a project round-trips its kept results', async () => {
     const kept = [
-        keptWith({ profileId: 'profile-1' }),
+        keptWith({ profileId: 'profile-1', marked: true }),
         keptWith({
             settings: settingsWith({
                 flatPaint: true,

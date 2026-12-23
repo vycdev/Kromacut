@@ -29,7 +29,8 @@ import type { AppearanceProfileV1 } from './appearanceProfile.ts';
 import {
     printableSwatchesFromSimulation,
     runAutoPaint,
-    weightAutoPaintImageSwatches,
+    importantAreaImageSwatches,
+    type AutoPaintPlanRun,
     type RegionWeightingMode,
 } from './autoPaintInputs.ts';
 import { reconcileColorOrder } from './colorOrder.ts';
@@ -37,6 +38,7 @@ import { reconcileColorSliceHeight } from './colorSliceHeight.ts';
 import type { Export3MFOptions } from './export3mf.ts';
 import { applyFillerToBuild, createFillerModel } from './fillerFilament.ts';
 import { effectiveBaseFilamentId } from './baseLayer.ts';
+import { importantAreaBuild } from './importantAreaBuild.ts';
 import {
     getMultiHeadRoutingPlan,
     multiHeadBuildSnapshot,
@@ -63,6 +65,7 @@ import {
 import { effectiveFilamentSwaps, swapPausesFromPlan, type SwapPauses } from './swapPauses.ts';
 import type { PrintInstructionsTranslator, SwapEntry } from './swapPlan.ts';
 import { DEFAULT_BUILD_SETTINGS } from './buildSettings.ts';
+import type { ImportantArea } from './importantArea.ts';
 
 export interface HeadlessPrintSettings {
     layerHeight: number;
@@ -96,6 +99,8 @@ export interface HeadlessAutoPaintSettings {
     optimizerAlgorithm: 'fast' | 'balanced' | 'thorough' | 'deep' | 'exact';
     optimizerSeed?: number;
     regionWeightingMode: RegionWeightingMode;
+    /** Share of the whole weight a marked important area gets, in percent. */
+    importantAreaStrength: number;
     multiHeadMode: boolean;
     multiHeadCount: number;
     multiHeadSearchDepth: 'fast' | 'balanced' | 'thorough';
@@ -130,6 +135,7 @@ export const DEFAULT_HEADLESS_AUTO_PAINT: HeadlessAutoPaintSettings = {
     regionStacksMaxFilaments: DEFAULT_BUILD_SETTINGS.regionStacksMaxFilaments,
     optimizerAlgorithm: DEFAULT_BUILD_SETTINGS.optimizerAlgorithm,
     regionWeightingMode: DEFAULT_BUILD_SETTINGS.regionWeightingMode,
+    importantAreaStrength: DEFAULT_BUILD_SETTINGS.importantAreaStrength,
     multiHeadMode: DEFAULT_BUILD_SETTINGS.multiHeadMode,
     multiHeadCount: DEFAULT_BUILD_SETTINGS.multiHeadCount,
     multiHeadSearchDepth: DEFAULT_BUILD_SETTINGS.multiHeadSearchDepth,
@@ -180,6 +186,9 @@ export interface AutoPaintPlan {
     simulation: PrintableFeatureSimulation;
     printableSwatches: Swatch[];
     imageSwatches: AutoPaintImageSwatch[];
+    /** What Auto-paint found; the build may keep the plan made without the marks. */
+    search: AutoPaintPlanRun;
+    /** The stack the build prints. */
     result: AutoPaintResult;
     /** The built state, as the 3D panel hands it to the 3D view and exporters. */
     state: ThreeDControlsStateShape;
@@ -197,9 +206,11 @@ export interface AutoPaintPlanRequest {
     appearance?: AppearanceProfileV1;
     print: HeadlessPrintSettings;
     autoPaint: HeadlessAutoPaintSettings;
+    /** The marked part of the image, if any. */
+    importantArea?: ImportantArea | null;
     onOptimizerProgress?: (iteration: number, total: number, bestScore: number) => void;
-    /** A finished Auto-paint result for these inputs, to plan its build without a new search. */
-    result?: AutoPaintResult;
+    /** A finished Auto-paint search for these inputs, to plan its build without a new one. */
+    search?: AutoPaintPlanRun;
 }
 
 /** The app's build settings as this planner takes them. */
@@ -241,18 +252,21 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
         pixelSizeMm: print.pixelSize,
         lineWidthMm: autoPaint.ditherLineWidth,
         omitAtRiskPixels: autoPaint.omitAtRiskPixels,
-        measureShading: !request.result && autoPaint.enhancedColorMatch && autoPaint.keepShading,
+        importantArea: request.importantArea,
+        measureShading: !request.search && autoPaint.enhancedColorMatch && autoPaint.keepShading,
     });
     const printableSwatches = printableSwatchesFromSimulation(simulation, filtered);
-    const imageSwatches = weightAutoPaintImageSwatches(
+    const { imageSwatches, importantArea } = importantAreaImageSwatches(
         printableSwatches,
-        autoPaint.regionWeightingMode
+        autoPaint.regionWeightingMode,
+        autoPaint.importantAreaStrength
     );
-    const result =
-        request.result ??
+    const search: AutoPaintPlanRun =
+        request.search ??
         runAutoPaint({
             filaments,
             imageSwatches,
+            ...(importantArea && { importantArea }),
             layerHeight: print.layerHeight,
             firstLayerHeight: print.slicerFirstLayerHeight,
             maxHeight: autoPaint.maxHeight,
@@ -271,121 +285,151 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
             appearance,
             baseFilamentId: effectiveBaseFilamentId(autoPaint.baseFilamentId, filaments),
             shadingBorders: simulation.shadingBorders,
-        }).result;
-    if (!autoPaintResultMatchesSliceGrid(result, print.layerHeight, print.slicerFirstLayerHeight)) {
-        throw new Error('Auto-paint result does not match the print layer grid');
-    }
-    const sliceData = autoPaintToSliceHeights(
-        result,
-        print.layerHeight,
-        print.slicerFirstLayerHeight
-    );
-    const notices: string[] = [];
-
-    const ditherActive = autoPaint.heightDithering && !autoPaint.preserveSeparation;
-    const multiHeadRequested = autoPaint.multiHeadMode && !autoPaint.flatPaint;
-    let activeResult: ColorFirstResult | null = null;
-    if (multiHeadRequested) {
-        try {
-            activeResult = runMultiHeadLayerAnalysisColorFirst(
-                filaments,
-                result,
-                imageSwatches,
-                print.layerHeight,
-                print.slicerFirstLayerHeight,
-                autoPaint.multiHeadCount,
-                autoPaint.multiHeadSearchDepth,
-                autoPaint.multiHeadColorMode,
-                ditherActive,
-                ditherActive
-                    ? {
-                          pixels: simulation,
-                          pixelSize: print.pixelSize,
-                          ditherLineWidth: autoPaint.ditherLineWidth,
-                      }
-                    : undefined
-            );
-        } catch {
-            activeResult = null;
-        }
-    }
-
-    let regionStackPlan: RegionStackPlan | null = null;
-    if (autoPaint.regionStacks && !multiHeadRequested) {
-        regionStackPlan = planRegionStacksOrShared({
-            result: { finalStack: result.finalStack },
-            filaments,
-            alignment: autoPaint.flatPaint ? 'top' : 'bottom',
-            maxFilamentsPerLayer: autoPaint.regionStacksMaxFilaments,
-            imageSwatches,
-            pixelCount: simulation.width * simulation.height,
         });
-        if (!regionStackPlan) {
-            notices.push(
-                'Per-region stacks could not plan this palette; the build uses the shared stack.'
-            );
-        }
-    }
+    const multiHeadRequested = autoPaint.multiHeadMode && !autoPaint.flatPaint;
+    const regionStacksRequested = autoPaint.regionStacks && !multiHeadRequested;
+    const ditherActive = autoPaint.heightDithering && !autoPaint.preserveSeparation;
+    let headAnalysisFinished = false;
 
-    const routed = multiHeadBuildSnapshot(
-        {
-            paintMode: 'autopaint',
-            filaments,
-            autoPaintMaxHeight: autoPaint.maxHeight,
-            enhancedColorMatch: autoPaint.enhancedColorMatch,
-            keepShading: autoPaint.keepShading,
-            preserveSeparation: autoPaint.preserveSeparation,
-            separationMaxDeltaE: autoPaint.separationMaxDeltaE,
-            failOnSeparationError: autoPaint.failOnSeparationError,
-            maxRepeatedSwaps: autoPaint.maxRepeatedSwaps,
-            transitionOpacity: autoPaint.transitionOpacity,
-            heightDithering: autoPaint.heightDithering,
-            ditherLineWidth: autoPaint.ditherLineWidth,
-            omitAtRiskPixels: autoPaint.omitAtRiskPixels,
-            flatPaint: autoPaint.flatPaint,
-            flatPaintFaceUp: autoPaint.flatPaintFaceUp,
-            regionStacks: autoPaint.regionStacks,
-            regionStacksMaxFilaments: autoPaint.regionStacksMaxFilaments,
-            optimizerAlgorithm: autoPaint.optimizerAlgorithm,
-            optimizerSeed: autoPaint.optimizerSeed,
-            regionWeightingMode: autoPaint.regionWeightingMode,
-            layerHeight: print.layerHeight,
-            slicerFirstLayerHeight: print.slicerFirstLayerHeight,
-            pixelSize: print.pixelSize,
-            smoothMeshingStrength: print.smoothMeshingStrength,
-            filamentSwaps: effectiveFilamentSwaps({
-                ...autoPaint,
+    /** The complete build of one stack, routed by these weights. */
+    const buildFrom = (
+        result: AutoPaintResult,
+        swatches: AutoPaintImageSwatch[],
+        weighBySwatches: boolean
+    ): ThreeDControlsStateShape => {
+        if (
+            !autoPaintResultMatchesSliceGrid(
+                result,
+                print.layerHeight,
+                print.slicerFirstLayerHeight
+            )
+        ) {
+            throw new Error('Auto-paint result does not match the print layer grid');
+        }
+        const sliceData = autoPaintToSliceHeights(
+            result,
+            print.layerHeight,
+            print.slicerFirstLayerHeight
+        );
+        let heads: ColorFirstResult | null = null;
+        if (multiHeadRequested) {
+            try {
+                heads = runMultiHeadLayerAnalysisColorFirst(
+                    filaments,
+                    result,
+                    swatches,
+                    print.layerHeight,
+                    print.slicerFirstLayerHeight,
+                    autoPaint.multiHeadCount,
+                    autoPaint.multiHeadSearchDepth,
+                    autoPaint.multiHeadColorMode,
+                    ditherActive,
+                    ditherActive
+                        ? {
+                              pixels: simulation,
+                              pixelSize: print.pixelSize,
+                              ditherLineWidth: autoPaint.ditherLineWidth,
+                              importantArea: request.importantArea,
+                          }
+                        : undefined
+                );
+                headAnalysisFinished = true;
+            } catch {
+                // The build falls back to the single-head stack, with a notice.
+            }
+        }
+        const regionStackPlan = regionStacksRequested
+            ? planRegionStacksOrShared({
+                  result: { finalStack: result.finalStack },
+                  filaments,
+                  alignment: autoPaint.flatPaint ? 'top' : 'bottom',
+                  maxFilamentsPerLayer: autoPaint.regionStacksMaxFilaments,
+                  imageSwatches: swatches,
+                  ...(weighBySwatches && { weighBySwatches }),
+                  pixelCount: simulation.width * simulation.height,
+              })
+            : null;
+        return multiHeadBuildSnapshot(
+            {
                 paintMode: 'autopaint',
-                filamentSwaps: print.filamentSwaps,
-            }),
-            printProfile: print.printProfile,
-            multiHeadMode: autoPaint.multiHeadMode,
-            multiHeadCount: autoPaint.multiHeadCount,
-            multiHeadSearchDepth: autoPaint.multiHeadSearchDepth,
-            multiHeadColorMode: autoPaint.multiHeadColorMode,
-            fillerFilamentId: autoPaint.fillerFilamentId,
-            baseFilamentId: effectiveBaseFilamentId(autoPaint.baseFilamentId, filaments),
-            colorSliceHeights: sliceData.colorSliceHeights,
-            colorOrder: sliceData.colorOrder,
-            filteredSwatches: sliceData.virtualSwatches,
-            regionStackPlan: regionStackPlan ?? undefined,
-            autoPaintResult: result,
-            autoPaintSwatches: sliceData.virtualSwatches,
-            autoPaintFilamentSwatches: sliceData.filamentSwatches,
-            printableFeaturePixels: {
-                width: simulation.width,
-                height: simulation.height,
-                data: simulation.data,
-                fingerprint: simulation.fingerprint,
+                filaments,
+                autoPaintMaxHeight: autoPaint.maxHeight,
+                enhancedColorMatch: autoPaint.enhancedColorMatch,
+                keepShading: autoPaint.keepShading,
+                preserveSeparation: autoPaint.preserveSeparation,
+                separationMaxDeltaE: autoPaint.separationMaxDeltaE,
+                failOnSeparationError: autoPaint.failOnSeparationError,
+                maxRepeatedSwaps: autoPaint.maxRepeatedSwaps,
+                transitionOpacity: autoPaint.transitionOpacity,
+                heightDithering: autoPaint.heightDithering,
+                ditherLineWidth: autoPaint.ditherLineWidth,
+                omitAtRiskPixels: autoPaint.omitAtRiskPixels,
+                flatPaint: autoPaint.flatPaint,
+                flatPaintFaceUp: autoPaint.flatPaintFaceUp,
+                regionStacks: autoPaint.regionStacks,
+                regionStacksMaxFilaments: autoPaint.regionStacksMaxFilaments,
+                optimizerAlgorithm: autoPaint.optimizerAlgorithm,
+                optimizerSeed: autoPaint.optimizerSeed,
+                regionWeightingMode: autoPaint.regionWeightingMode,
+                importantAreaStrength: autoPaint.importantAreaStrength,
+                layerHeight: print.layerHeight,
+                slicerFirstLayerHeight: print.slicerFirstLayerHeight,
+                pixelSize: print.pixelSize,
+                smoothMeshingStrength: print.smoothMeshingStrength,
+                filamentSwaps: effectiveFilamentSwaps({
+                    ...autoPaint,
+                    paintMode: 'autopaint',
+                    filamentSwaps: print.filamentSwaps,
+                }),
+                printProfile: print.printProfile,
+                multiHeadMode: autoPaint.multiHeadMode,
+                multiHeadCount: autoPaint.multiHeadCount,
+                multiHeadSearchDepth: autoPaint.multiHeadSearchDepth,
+                multiHeadColorMode: autoPaint.multiHeadColorMode,
+                fillerFilamentId: autoPaint.fillerFilamentId,
+                baseFilamentId: effectiveBaseFilamentId(autoPaint.baseFilamentId, filaments),
+                colorSliceHeights: sliceData.colorSliceHeights,
+                colorOrder: sliceData.colorOrder,
+                filteredSwatches: sliceData.virtualSwatches,
+                regionStackPlan: regionStackPlan ?? undefined,
+                autoPaintResult: result,
+                autoPaintSwatches: sliceData.virtualSwatches,
+                autoPaintFilamentSwatches: sliceData.filamentSwatches,
+                printableFeaturePixels: {
+                    width: simulation.width,
+                    height: simulation.height,
+                    data: simulation.data,
+                    fingerprint: simulation.fingerprint,
+                },
             },
-        },
-        activeResult
-    );
+            heads,
+            weighBySwatches ? swatches : undefined
+        );
+    };
+
+    const planWithMarks = buildFrom(search.result, imageSwatches, !!importantArea);
+    const routed =
+        importantArea && (multiHeadRequested || regionStacksRequested)
+            ? importantAreaBuild(
+                  planWithMarks,
+                  search.plainResult &&
+                      buildFrom(search.plainResult, importantArea.plainSwatches, false),
+                  importantArea.colors
+              )
+            : planWithMarks;
+    const result = routed.autoPaintResult!;
+    const { regionStackPlan } = routed;
+    const notices: string[] = [];
+    if (regionStacksRequested && !regionStackPlan) {
+        notices.push(
+            'Per-region stacks could not plan this palette; the build uses the shared stack.'
+        );
+    }
     // The filler relabels hidden material; it never changes the stack.
     const state = applyFillerToBuild(routed);
     if (multiHeadRequested && !state.multiHeadMode) {
         notices.push(
-            activeResult
+            headAnalysisFinished
                 ? `Multi-head found no ${autoPaint.multiHeadCount}-head layout worth its swaps; the build uses the single-head stack.`
                 : `Multi-head analysis failed; the build uses the single-head stack.`
         );
@@ -394,10 +438,11 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
         simulation,
         printableSwatches,
         imageSwatches,
+        search,
         result,
         state,
         multiHeadPlan: getMultiHeadRoutingPlan(state),
-        regionStackPlan: regionStackPlan ?? undefined,
+        regionStackPlan,
         notices,
     };
 }

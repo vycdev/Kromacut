@@ -78,6 +78,12 @@ Clique na confirmação ou prima **Ctrl+Enter** (**Command+Enter** no macOS) par
 
 Cada traço alterado, preenchimento ou colocação de texto é um passo do histórico. Um traço de um píxel a 0,1 mm/píxel tem apenas 0,1 mm de largura, por grande que pareça ampliado. Examine letras estreitas no laminador.
 
+## Marcar a zona importante
+
+Escolha o botão do marcador, depois das ferramentas de recorte e borda, ou prima **M**, e arraste sobre o que deve corresponder melhor, como um rosto ou um texto. A [pintura automática](auto-paint#important-area) esforça-se então mais nas cores dessa zona. **Apagar** remove marcas e **Limpar** remove-as todas. O tamanho vai de 1 a 256 píxeis da imagem, 32 por predefinição.
+
+As marcas ficam sobre a imagem e nunca alteram os seus píxeis. Só se veem enquanto a ferramenta está aberta. Cada marca é um passo que pode ser anulado. As marcas acompanham recortes, bordas e redimensionamentos e são guardadas no projeto.
+
 ## Adicionar uma borda
 
 **Borda**, ao lado de **Recortar** na barra de ferramentas da pré-visualização, desenha uma borda de uma só cor ao longo da orla da forma: onde quer que um píxel com cor toque num píxel totalmente transparente. Segue contornos irregulares e os contornos de buracos. Tudo o que fica fora da imagem conta como transparente, por isso uma imagem sem transparência recebe uma moldura.

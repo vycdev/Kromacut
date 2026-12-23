@@ -240,6 +240,30 @@ export function freezeFinalPrintableStackSnapshot(
     return freezeSnapshotValue(snapshot);
 }
 
+function achievableColors(palette: FinalPrintableStackSnapshot['palette']): AchievableColor[] {
+    const lab = ([L, a, b]: readonly [number, number, number]) => ({ L, a, b });
+    return palette.map((entry) => {
+        const [r, g, b] = entry.predictedColor.rgb;
+        return {
+            surfaceEligible: entry.surfaceEligible,
+            height: entry.height,
+            lab: lab(entry.predictedLab),
+            rgb: { r, g, b },
+            exactAnchorId: entry.exactAnchorId,
+            exactAnchorTargetLab: entry.exactAnchorTargetLab && lab(entry.exactAnchorTargetLab),
+            predictionConfidence: entry.predictionConfidence,
+        };
+    });
+}
+
+/** The palette entry that a color outside the stack's own targets prints. */
+export function paletteEntryFor(stack: FinalPrintableStackSnapshot, lab: Lab) {
+    const [mapped] = mapTargetsToPrintablePalette(achievableColors(stack.palette), [
+        { ...lab, weight: 1 },
+    ]);
+    return mapped && stack.palette[mapped.paletteIndex];
+}
+
 function buildFinalPrintableStackSnapshot(
     stack: PrintableAutoPaintStack,
     imageSwatches: AutoPaintImageSwatch[],
@@ -484,34 +508,11 @@ function buildFinalPrintableStackSnapshot(
             },
         }))
         .filter((target) => target.weight > 0);
-    const printablePalette: AchievableColor[] = palette.map((entry) => ({
-        surfaceEligible: entry.surfaceEligible,
-        height: entry.height,
-        lab: {
-            L: entry.predictedLab[0],
-            a: entry.predictedLab[1],
-            b: entry.predictedLab[2],
-        },
-        rgb: {
-            r: entry.predictedColor.rgb[0],
-            g: entry.predictedColor.rgb[1],
-            b: entry.predictedColor.rgb[2],
-        },
-        exactAnchorId: entry.exactAnchorId,
-        exactAnchorTargetLab: entry.exactAnchorTargetLab
-            ? {
-                  L: entry.exactAnchorTargetLab[0],
-                  a: entry.exactAnchorTargetLab[1],
-                  b: entry.exactAnchorTargetLab[2],
-              }
-            : undefined,
-        predictionConfidence: entry.predictionConfidence,
-    }));
     const mappedTargets =
         settings.shadedTargets ??
         (palette.length > 0
             ? mapTargetsToPrintablePalette(
-                  printablePalette,
+                  achievableColors(palette),
                   sourceTargets.map((target) => ({ ...target.lab, weight: target.weight })),
                   {
                       preserveSeparation: settings.preserveSeparation,

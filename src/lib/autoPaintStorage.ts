@@ -57,6 +57,7 @@ export function parseAutoPaintPersisted(raw: string | null): AutoPaintPersisted 
         optimizerAlgorithm: stored.optimizerAlgorithm ?? defaults.optimizerAlgorithm,
         optimizerSeed: stored.optimizerSeed,
         regionWeightingMode: stored.regionWeightingMode,
+        importantAreaStrength: stored.importantAreaStrength ?? defaults.importantAreaStrength,
         enhancedColorMatch: stored.enhancedColorMatch ?? defaults.enhancedColorMatch,
         keepShading: stored.keepShading ?? defaults.keepShading,
         preserveSeparation: stored.preserveSeparation ?? defaults.preserveSeparation,

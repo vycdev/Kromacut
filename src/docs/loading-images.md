@@ -78,6 +78,12 @@ Click the check button or press **Ctrl+Enter** (**Command+Enter** on macOS) to a
 
 Each changed stroke, fill, or text placement is one image-history step. A 1-pixel stroke at 0.1 mm/pixel is only 0.1 mm wide, however large it looks when zoomed in. Inspect narrow lettering in the slicer.
 
+## Mark the important area
+
+Choose the marker button after the crop and border tools, or press **M**, and drag over what should match best, such as a face or lettering. [Auto-paint](auto-paint#important-area) then works harder on the colors there. **Erase** removes marks and **Clear** removes them all. The size goes from 1 to 256 image pixels, default 32.
+
+Marks lie over the picture and never change its pixels. They show only while the tool is open. Each mark is one undo step. Marks follow crops, borders and resizing, and are saved in the project.
+
 ## Add a border
 
 **Border**, next to **Crop** in the preview toolbar, draws a one-color border along the edge of the shape: wherever a colored pixel meets a fully transparent one. It follows irregular outlines and the outlines of holes. Everything beyond the image counts as transparent, so an image without transparency gets a frame.

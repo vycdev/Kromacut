@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { canvasToPngBlob } from './canvasTools';
 import { saveBlobToFile } from './saveBlobToFile';
 import { createImageCanvas, validateCanvasImageFile } from '../lib/imageCanvas';
+import { areaForSize, type ImportantArea } from '../lib/importantArea';
 import { safeFileStem } from '../lib/fileName';
 import { messageCode } from '../lib/messageCode.ts';
 import { browserProjects } from '../lib/browserShelf';
@@ -35,6 +36,8 @@ interface Options {
     /** File name for a project without a name. */
     untitled: string;
     imageCanvas: HTMLCanvasElement | null;
+    /** The important area over the current image. */
+    importantArea: ImportantArea | null;
     /** Where Save puts projects; without one it asks for a file or downloads. */
     folder: ProjectFolder | null;
     captureSettings: () => ProjectState;
@@ -51,6 +54,7 @@ interface Options {
         canvas: HTMLCanvasElement,
         file: File,
         history: ProjectHistory | undefined,
+        importantArea: ImportantArea | null,
         kept: KeptResult[]
     ) => void;
     /** A save finished; `startedWith` is what `onSaveStart` returned. */
@@ -93,6 +97,7 @@ export function useProjectWorkspace({
     blocked,
     untitled,
     imageCanvas,
+    importantArea,
     folder,
     captureSettings,
     captureKept,
@@ -138,9 +143,11 @@ export function useProjectWorkspace({
         await inspectProjectImage(image);
         const thumbnail = await renderThumbnail(imageCanvas);
         const history = await captureHistory(image.size + keptResultsBytes(kept));
+        const area = areaForSize(importantArea, imageCanvas);
         return {
             state,
             image,
+            ...(area ? { area } : {}),
             kept,
             ...(history ? { history } : {}),
             ...(thumbnail ? { thumbnail } : {}),
@@ -291,7 +298,7 @@ export function useProjectWorkspace({
      * file it was read from.
      */
     const restore = async (
-        { state, image, history, kept = [] }: ProjectFile,
+        { state, image, history, area, kept = [] }: ProjectFile,
         source?: File | ShelfSource,
         cancelled?: () => boolean
     ) => {
@@ -309,7 +316,15 @@ export function useProjectWorkspace({
             try {
                 if (cancelled?.()) throw new Error('cancelled');
                 canvas = createImageCanvas(decoded.image);
-                commit(state, decoded.url, canvas, decoded.sourceFile, history, readable);
+                commit(
+                    state,
+                    decoded.url,
+                    canvas,
+                    decoded.sourceFile,
+                    history,
+                    areaForSize(area, canvas),
+                    readable
+                );
                 projectCount.current++;
                 const projectName = own
                     ? openedProjectName(own.entry, state.name, untitled)

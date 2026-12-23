@@ -211,12 +211,22 @@ _Pesos e escolhas esquemáticos, não cores medidas nem contagens exatas. Zonas 
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Algoritmo** | **Rápido:** pesquisa menor e rápida. **Equilibrado:** predefinição geral. **Minucioso:** refinamento mais fundo com vários inícios. **Profundo:** pesquisa ampla e cara. **Ordem base exata:** enumera ordens aplicáveis sem repetição. |
 | **Prioridade regional** | **Uniforme:** mesmo peso por píxel. **Centro:** favorece cores centrais. **Margens:** favorece cores exteriores. Altera prioridades, não recorte nem extrusão. |
+| **Zona importante** | **Marcar em 2D** abre a ferramenta que marca o que deve corresponder melhor. O controlo deslizante define quanto contam as marcas, 50% por predefinição. Consulte [Zona importante](#important-area). |
 | **Detalhe de transição** | **Compacto (80%)**, **Detalhado (90%, predefinição)** e **Máximo (95%)** definem opacidades finais. Mais permite transições altas e cores intermédias, sujeitas a convergência antecipada e limite. |
 | **Semente (opcional)** | **Automática** deriva uma semente estável das entradas. Introduza inteiro para outra pesquisa determinística; limpe para automática. Não é um controlo de qualidade. |
 
 O detalhe afeta transições superiores, não a fundação opaca. Não aumenta resolução nem estreita extrusão. Cores adicionais podem não ajudar esta imagem.
 
 Com a mesma semente, níveis heurísticos superiores conservam o melhor inferior, exceto com **Manter sombreado**. Continua a ser otimização de previsões. A ordem exata verifica 109 600 ordens não vazias com oito filamentos e 986 409 com nove. Repetições usam refinamento separado, não prova exaustiva de todos os empilhamentos repetidos.
+
+## Zona importante
+
+Marque um rosto ou um texto [em 2D](loading-images#mark-the-important-area) e a pintura automática favorece as cores dessa zona. Os píxeis marcados partilham a percentagem do controlo deslizante e toda a imagem partilha o resto, por isso uma marca pequena conta tanto como uma grande. Com mais filamentos, as marcas conseguem mais; com apenas dois, raramente mudam alguma coisa.
+
+Com **Correspondência de cores melhorada** ativada, a pintura automática planeia uma vez sem as marcas e outra com elas. Só usa o segundo plano se a zona marcada ficar mais próxima. **Resultados** mostra os dois valores para a zona marcada e para o resto da imagem, para ver o que o resto perde. As marcas contam por cor: uma parede da mesma cor que um rosto muda com ele. Com **Manter sombreado**, as marcas também reforçam o sombreado dessa zona, por isso um rosto marcado fica menos plano.
+
+- Os modelos normais e **Pintura plana** precisam de **Correspondência de cores melhorada**. Sem ela, o brilho define as camadas e as marcas não mudam nada.
+- **Pilhas por região** e **Modo multicabeças** usam as marcas com ou sem ela. Aí comparam-se os modelos terminados, por isso **Resultados** mostra a zona marcada depois de criar o modelo.
 
 ## Vista de resultados
 
@@ -225,6 +235,7 @@ Depois de a Pintura automática concluir o cálculo, o painel direito mostra um 
 | Secção | O que mostra |
 | ------ | ------------ |
 | **Resumo** | Quão bem as cores correspondem e se estão calibradas, além de ΔE médio, certeza e altura da pilha. |
+| **Zona importante** | Surge quando as marcas podem alterar o modelo: ΔE médio na zona marcada e no resto da imagem, sem e com as marcas. |
 | **Próximo passo** | O que fazer a seguir: imprimir uma Prova de paleta para as maiores cores simuladas, concluir uma prova de validação ou experimentar outro filamento. **Sugerir o próximo filamento** também está aqui. |
 | **Cores** | Cada cor da imagem ao lado da cor de impressão prevista, o seu ΔE, a origem da previsão e a sua parte da imagem. A pior cor fica assinalada. Ordene a lista por **Maior área** ou **Pior correspondência**. |
 | **Típico** / **Percentil 95** / **Pior** | **Típico** é a mediana do ΔE por área da imagem. No máximo, 5% da área da imagem com previsão está pior do que o **Percentil 95**. **Pior** é a pior cor individual. |
@@ -238,7 +249,7 @@ Quando o modelo gerado é mais antigo do que os resultados atuais, o separador *
 
 Clique em **Manter este** num modelo gerado para o pôr de lado. Altere as definições que quiser, gere o modelo de novo e abra **Comparar** para ver os dois lado a lado: a imagem que cada um imprime, o ΔE médio, a altura, as trocas de filamento e os filamentos, e uma lista das definições diferentes. O verde marca o melhor valor. A imagem e o ΔE usam as cores que o modelo imprime de facto, por isso podem diferir das correspondências mais próximas em **Resultados**.
 
-**Usar este** repõe todas as definições do resultado mantido, incluindo os filamentos e a semente, e gera-o de novo. **Anular**, ao lado do modelo, volta às definições que tinha antes. Se entretanto a calibração ou a versão do Kromacut mudou, o plano pode ser diferente e uma nota indica-o.
+**Usar este** repõe todas as definições do resultado mantido, incluindo os filamentos e a semente, e gera-o de novo. **Anular**, ao lado do modelo, volta às definições que tinha antes. Não altera a [zona importante](#important-area) da imagem. Se entretanto esta, a calibração ou a versão do Kromacut mudou, o plano pode ser diferente e uma nota indica-o.
 
 Pode manter até quatro modelos de Pintura automática; as imagens pequenas acima dos cartões escolhem qual comparar. Depois de editar a imagem 2D, os resultados mantidos continuam disponíveis, mas ficam marcados como criados a partir de outra versão. São incluídos nos [ficheiros de projeto](loading-images#save-and-open-projects). Carregar outra imagem apaga-os, tal como recarregar a página sem ter guardado um projeto.
 

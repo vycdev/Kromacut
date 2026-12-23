@@ -1,6 +1,12 @@
 import type { MultiHeadRoutingPlan, ThreeDControlsStateShape } from '../types';
 import type { FinalPrintableStackSnapshot } from '../types/appearance';
-import { hexToRgb, rgbToHex } from './autoPaint.ts';
+import {
+    hexToRgb,
+    paletteEntryFor,
+    rgbToHex,
+    rgbToLab,
+    type AutoPaintImageSwatch,
+} from './autoPaint.ts';
 import { deltaE2000, type Rgb } from './colorDifference.ts';
 import { findLayerIdxAtHeight, type PrinterLayer } from './multiHeadAnalysis.ts';
 import { MAX_MULTI_HEAD_HEADS, type ColorFirstResult } from './multiHeadAnalysisColorFirst.ts';
@@ -26,6 +32,7 @@ export function singleHeadBuildSnapshot(state: ThreeDControlsStateShape): ThreeD
         colorLayerFilaments: undefined,
         colorPrintTopLayers: undefined,
         colorPrintBottomLayers: undefined,
+        colorPrintLayerPixels: undefined,
         windowRunFilaments: undefined,
         nozzleAssignments: undefined,
         preWindowFilaments: undefined,
@@ -246,21 +253,44 @@ export function routingColorBottomLayers(
  */
 export const MIN_MULTI_HEAD_PREDICTED_GAIN = 0.25;
 
+/** The stack's targets weighed by `swatches`, with the colors it dropped for having no weight. */
+function weighTargets(finalStack: FinalPrintableStackSnapshot, swatches: readonly AutoPaintImageSwatch[]) {
+    const mappings = new Map(
+        finalStack.targetMappings.map((mapping) => [mapping.targetColor.hex, mapping])
+    );
+    return swatches.flatMap(({ hex: swatchHex, count: usageWeight = 1 }) => {
+        const color = hexToRgb(swatchHex);
+        const hex = rgbToHex(color);
+        const mapping = mappings.get(hex);
+        if (mapping) return [{ ...mapping, usageWeight }];
+        const entry = paletteEntryFor(finalStack, rgbToLab(color));
+        if (!entry) return [];
+        return [{
+            targetColor: { hex, rgb: [color.r, color.g, color.b] as const },
+            predictedColor: entry.predictedColor,
+            projectedHeight: entry.height,
+            usageWeight,
+        }];
+    });
+}
+
 /**
  * Usage-weighted mean CIEDE2000 improvement of routed colors over the final
  * stack's own predictions. Pass colors corrected with the same appearance model.
+ * `swatches` weigh the colors in place of the stack's targets, as an important area does.
  */
 export function multiHeadPredictedGain(
     finalStack: FinalPrintableStackSnapshot,
     layers: PrinterLayer[],
-    perColorLayerColors: Map<string, string[]>
+    perColorLayerColors: Map<string, string[]>,
+    swatches?: readonly AutoPaintImageSwatch[]
 ): number {
     const colorsByHex = new Map(
         [...perColorLayerColors].map(([hex, colors]) => [rgbToHex(hexToRgb(hex)), colors])
     );
     let totalWeight = 0;
     let weightedGain = 0;
-    for (const mapping of finalStack.targetMappings) {
+    for (const mapping of swatches ? weighTargets(finalStack, swatches) : finalStack.targetMappings) {
         const colors = colorsByHex.get(mapping.targetColor.hex);
         const routedHex = colors?.[findLayerIdxAtHeight(layers, mapping.projectedHeight)];
         if (!routedHex || mapping.usageWeight <= 0) continue;
@@ -276,11 +306,12 @@ export function multiHeadPredictedGain(
 
 /**
  * Publish a routed plan only when all its regions can use the scheduled heads
- * and its predicted colors are worth their head swaps.
+ * and its predicted colors are worth their head swaps, by the weight of `swatches` if given.
  */
 export function multiHeadBuildSnapshot(
     state: ThreeDControlsStateShape,
-    result: ColorFirstResult | null
+    result: ColorFirstResult | null,
+    swatches?: readonly AutoPaintImageSwatch[]
 ): ThreeDControlsStateShape {
     const headCount = state.multiHeadCount ?? 0;
     if (
@@ -303,7 +334,7 @@ export function multiHeadBuildSnapshot(
     );
     if (
         finalStack &&
-        multiHeadPredictedGain(finalStack, result.patchedLayers, perColorLayerColors) <
+        multiHeadPredictedGain(finalStack, result.patchedLayers, perColorLayerColors, swatches) <
             MIN_MULTI_HEAD_PREDICTED_GAIN
     ) {
         return singleHeadBuildSnapshot(state);
@@ -326,6 +357,7 @@ export function multiHeadBuildSnapshot(
         colorLayerFilaments: result.colorLayerFilaments,
         colorPrintTopLayers: result.colorPrintTopLayers,
         colorPrintBottomLayers: result.colorPrintBottomLayers,
+        colorPrintLayerPixels: result.colorPrintLayerPixels,
         windowRunFilaments: result.windowRunFilaments,
         // Analysis only needs as many slots as there are filaments. Retain the
         // selected physical head count, including never-used heads, downstream.

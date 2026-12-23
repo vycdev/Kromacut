@@ -67,6 +67,17 @@ export function buildSummaryText(description: BuildDescription): string[] {
     lines.push(
         `ΔE00 average ${auto.deltaE00.average.toFixed(2)}, median ${auto.deltaE00.median.toFixed(2)}, p95 ${auto.deltaE00.p95.toFixed(2)}; quality ${auto.quality.label}`
     );
+    if (auto.importantArea) {
+        const { before, after } = auto.importantArea;
+        const change = (key: 'marked' | 'rest') =>
+            [before?.[key], after[key]]
+                .filter((value) => typeof value === 'number')
+                .map((value) => value.toFixed(2))
+                .join(' → ');
+        lines.push(
+            `Important area (${auto.autoPaint.importantAreaStrength}%): ΔE00 ${change('marked')}, rest of the picture ${change('rest')}`
+        );
+    }
     lines.push('Stack (bottom to top):');
     for (const band of auto.stack) {
         lines.push(

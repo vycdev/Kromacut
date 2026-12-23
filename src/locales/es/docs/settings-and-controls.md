@@ -50,7 +50,7 @@ La mayoría de las secciones laterales se pliegan desde sus títulos. Plegar ocu
 
 En 2D, **Ctrl+Z** (**Cmd+Z** en macOS) deshace y **Ctrl+Mayús+Z** (**Cmd+Mayús+Z**) rehace una edición de imagen. En Windows y Linux, **Ctrl+Y** también rehace. Los atajos se ignoran en campos editables, cuadros de diálogo, paneles emergentes, menús y listas abiertas, al recortar, durante el procesamiento y en 3D. Consulta [Atajos del historial 2D](image-adjustments#2d-history-shortcuts).
 
-En 2D también funcionan teclas sueltas: **B** para Pincel, **E** para Borrador, **G** para Relleno, **T** para Texto, **I** para tomar un color, **C** para Recortar, **[** y **]** para el tamaño de la herramienta y **0** para ajustar la imagen. Pulsa **?**, o el botón con el signo de interrogación del encabezado, para ver la lista de todos los atajos.
+En 2D también funcionan teclas sueltas: **B** para Pincel, **E** para Borrador, **G** para Relleno, **T** para Texto, **I** para tomar un color, **C** para Recortar, **M** para marcar la zona importante, **[** y **]** para el tamaño de la herramienta y **0** para ajustar la imagen. Pulsa **?**, o el botón con el signo de interrogación del encabezado, para ver la lista de todos los atajos.
 
 ## Aceleración WebAssembly experimental
 
@@ -84,6 +84,7 @@ Se conservan entre sesiones los siguientes ajustes:
 - Capa base y filamento oculto. Si se elimina el filamento de la base, la elección vuelve a Ninguna, y si se elimina el filamento oculto, vuelve a Auto.
 - Algoritmo y semilla del optimizador.
 - Prioridad regional.
+- Intensidad de la zona importante. Las marcas pertenecen a la imagen y a su proyecto.
 
 Los perfiles son independientes de este estado. Úsalos para conjuntos nombrados que puedas cargar, importar o exportar.
 

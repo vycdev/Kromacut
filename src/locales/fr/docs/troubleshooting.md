@@ -60,6 +60,7 @@ Causes courantes :
 - La **Hauteur maximale** comprime trop les zones de transition.
 - L’optimiseur a besoin de la **Correspondance des couleurs améliorée**.
 - Le sujet important se situe au centre ou sur les bords, mais la **Priorité régionale** est **Uniforme**.
+- Le sujet important occupe peu de place dans l’image. [Marquez-le](loading-images#mark-the-important-area) pour que ses couleurs comptent davantage.
 
 Étalonnez vos filaments et ouvrez **Résultats** pour trouver des indices : la liste **Couleurs** montre les couleurs mal reproduites, et **Étape suivante** indique quoi imprimer ou ajouter.
 
