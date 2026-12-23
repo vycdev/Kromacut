@@ -380,22 +380,23 @@ const touchUpTools = new Map<string, TouchUpEditTool>();
  * so Undo and Redo bring the area back with it.
  */
 const importantAreas = new Map<string, ImportantArea | null>();
-/** History images made by marking, whose pixels equal the image before them. */
-const markSteps = new Set<string>();
+/** History images made by marking, with the image each was made from and has the pixels of. */
+const markSteps = new Map<string, string>();
 
 /** Sets the important area of the history image `url`. */
 export function recordImportantArea(url: string, area: ImportantArea | null): void {
     importantAreas.set(url, area);
 }
 
-/** Records that marking made the history image `url`, with the same pixels as the one before. */
-export function recordMarkStep(url: string, area: ImportantArea | null): void {
+/** Records that marking made the history image `url` from `from`, with the same pixels. */
+export function recordMarkStep(url: string, from: string, area: ImportantArea | null): void {
     importantAreas.set(url, area);
-    markSteps.add(url);
+    markSteps.set(url, from);
 }
 
-export function isMarkStep(url: string): boolean {
-    return markSteps.has(url);
+/** Whether marking made `url` from `from`; removing an image can leave another one before it. */
+export function isMarkStep(url: string, from: string): boolean {
+    return markSteps.get(url) === from;
 }
 
 /**
@@ -460,6 +461,7 @@ export function recordHistoryOp(url: string, from: string | null, op: HistoryOp)
 /** Steps recorded as made from `from` are now made from `to`, the same pixels. */
 export function moveHistoryStepSource(from: string, to: string): void {
     for (const step of recorded.values()) if (step.from === from) step.from = to;
+    for (const [url, source] of markSteps) if (source === from) markSteps.set(url, to);
 }
 
 /** The recorded step for `url`, when it was made from `from`. */
@@ -509,7 +511,7 @@ export function pruneHistorySteps(retained: ReadonlySet<string>): void {
     for (const url of grownCanvases.keys()) if (!retained.has(url)) grownCanvases.delete(url);
     for (const url of touchUpTools.keys()) if (!retained.has(url)) touchUpTools.delete(url);
     for (const url of importantAreas.keys()) if (!retained.has(url)) importantAreas.delete(url);
-    for (const url of markSteps) if (!retained.has(url)) markSteps.delete(url);
+    for (const url of markSteps.keys()) if (!retained.has(url)) markSteps.delete(url);
     for (const id of pending.keys()) if (!retained.has(id)) pending.delete(id);
 }
 

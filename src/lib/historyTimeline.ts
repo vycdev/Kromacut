@@ -55,7 +55,7 @@ export function historyStepName(src: string, previous: string): HistoryStepName 
             return { kind: op.type, values: { width: op.width, height: op.height } };
         return { kind: op.type };
     }
-    if (isMarkStep(src) || (step?.kind === 'patch' && step.mark)) return { kind: 'mark' };
+    if (isMarkStep(src, previous) || (step?.kind === 'patch' && step.mark)) return { kind: 'mark' };
     const tool = touchUpToolFor(src);
     if (tool) return { kind: tool };
     if (textTouchUpFor(src) || (step?.kind === 'patch' && step.text)) return { kind: 'text' };
@@ -73,8 +73,8 @@ interface HistoryState {
 
 /**
  * The whole history, oldest first. Brush strokes in a row are one row, as are eraser strokes and
- * marks; the
- * current image always has its own end of a row, so undone strokes stay apart from kept ones.
+ * marks; the current image always has its own end of a row, so undone strokes stay apart from kept
+ * ones.
  */
 export function historyTimeline({ past, current, future, openedAs }: HistoryState): HistoryRow[] {
     const entries = past.map((src, index) => ({ src, offset: index - past.length }));

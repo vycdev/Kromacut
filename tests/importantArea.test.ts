@@ -30,6 +30,7 @@ import {
     importantAreaAt,
     recordGrownCanvas,
     recordHistoryOp,
+    isMarkStep,
     recordMarkStep,
     recordTouchUpTool,
 } from '../src/lib/historySteps.ts';
@@ -89,11 +90,11 @@ test('crops, borders and resizes move the area with the picture', () => {
 });
 
 test('undo steps carry the area, and marking is a step of its own', () => {
-    recordMarkStep('m1', MARKS);
+    recordMarkStep('m1', 'm0', MARKS);
     recordTouchUpTool('m2', 'brush');
     recordHistoryOp('m3', 'm2', { type: 'crop', x: 1, y: 0, width: 3, height: 2 });
     recordGrownCanvas('m4', { from: { width: 3, height: 2 }, x: 1, y: 1, width: 5, height: 4 });
-    recordMarkStep('m5', null);
+    recordMarkStep('m5', 'm4', null);
     const all = ['m0', 'm1', 'm2', 'm3', 'm4', 'm5'];
     const at = (steps: number) => rows(importantAreaAt(all.slice(0, steps)));
     assert.equal(at(1), null);
@@ -104,14 +105,16 @@ test('undo steps carry the area, and marking is a step of its own', () => {
     // Undo asks again for an earlier image.
     assert.deepEqual(at(4), ['.##', '#..']);
 
-    recordMarkStep('m6', MARKS);
+    recordMarkStep('m6', 'm5', MARKS);
     const kinds = historyTimeline({
-        past: ['m0', 'm1', 'm2'],
+        past: all.slice(0, -1),
         current: 'm5',
         future: ['m6'],
         openedAs: () => ({ kind: 'start' }),
     }).map(({ kind }) => kind);
-    assert.deepEqual(kinds, ['start', 'mark', 'brush', 'mark', 'mark']);
+    assert.deepEqual(kinds, ['start', 'mark', 'brush', 'crop', 'edit', 'mark', 'mark']);
+    // With the image before it removed, a mark step no longer has its neighbor's pixels.
+    assert.equal(isMarkStep('m5', 'm1'), false);
 });
 
 test('areas read back from a project exactly, and damaged ones are refused', () => {

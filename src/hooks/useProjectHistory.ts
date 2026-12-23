@@ -335,6 +335,9 @@ export function useProjectHistory({
         [loadCanvas]
     );
 
+    /** The last mark's 1 × 1 patch: marks in a row share their pixels, so they share it too. */
+    const markPatchRef = useRef<{ checksum: string; step: StepDescriptor } | null>(null);
+
     /** How `src` is saved, given the step before it (null: it starts the undo side). */
     const describePixels = useCallback(
         async (src: string, previous: string | null): Promise<ProjectStep> => {
@@ -347,7 +350,15 @@ export function useProjectHistory({
             // No recorded operation (a touch-up, or a step crash recovery brought back): save
             // the pixels that changed.
             // Marking changes none.
-            const marked = isMarkStep(src);
+            const marked = isMarkStep(src, previous);
+            const sameChecksum = marked ? knownChecksum(previous) : undefined;
+            const saved = markPatchRef.current;
+            if (sameChecksum && saved?.checksum === sameChecksum) {
+                // The mark before this one lies over the same pixels.
+                rememberChecksum(src, sameChecksum);
+                recordHistoryStep(src, previous, saved.step);
+                return toProjectStep(saved.step, sameChecksum);
+            }
             const [before, after] = await Promise.all([
                 marked ? null : loadCanvas(previous),
                 loadCanvas(src),
@@ -386,9 +397,7 @@ export function useProjectHistory({
                 release(canvas);
                 if (!image) throw new Error('Cannot encode history image');
                 const checksum =
-                    knownChecksum(src) ??
-                    (marked ? knownChecksum(previous) : undefined) ??
-                    (await pixelChecksum(afterPixels));
+                    knownChecksum(src) ?? sameChecksum ?? (await pixelChecksum(afterPixels));
                 rememberChecksum(src, checksum);
                 const text = textTouchUpFor(src);
                 const step: StepDescriptor = {
@@ -400,6 +409,7 @@ export function useProjectHistory({
                     ...(marked ? { mark: true } : {}),
                 };
                 recordHistoryStep(src, previous, step);
+                if (marked) markPatchRef.current = { checksum, step };
                 return toProjectStep(step, checksum);
             } finally {
                 release(before);

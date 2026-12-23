@@ -1101,7 +1101,7 @@ function App(): React.ReactElement | null {
         const url = blob
             ? createHistoryImageUrl(blob)
             : `${imageSrc.split('#')[0]}#marks-${++samplesMarkedRef.current}`;
-        recordMarkStep(url, area);
+        recordMarkStep(url, imageSrc, area);
         prepareImageCanvas(url, imageCanvas, file);
         setImage(url, true);
         return url;
@@ -1299,6 +1299,7 @@ function App(): React.ReactElement | null {
         setTouchUpTool(nextTool);
     };
     const openMarkTool = () => {
+        if (isCropMode) imageActions.cancelCrop();
         handleModeChange('2d');
         handleTouchUpToolChange('mark');
     };

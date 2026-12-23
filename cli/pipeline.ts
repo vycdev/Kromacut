@@ -286,6 +286,8 @@ export async function prepareBuild(
     } else if (importantArea && !plan.result.importantArea && mode !== 'multi-head') {
         // Multi-head has its own notice, and may find a layout at another strength.
         context.warn('The important area changes nothing without --enhanced-match');
+    } else if (!importantArea && options['important-strength']) {
+        context.warn('--important-strength changes nothing without an important area');
     }
     const buildImage = {
         data: plan.simulation.data,
