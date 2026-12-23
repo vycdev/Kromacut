@@ -1,6 +1,7 @@
 import type { CustomPalette, SupplierPaletteInfo } from '../types';
 import { mergeImport, parseCollectionFile, type ImportSummary } from './collectionImport.ts';
 import { underscoredFileStem } from './fileName.ts';
+import { stableHash32 } from './fingerprint.ts';
 import { deduplicateName } from './nameUtils.ts';
 import { toHex6 } from './colorUtils.ts';
 import { normalizePaletteSelection } from './paletteSelection.ts';
@@ -162,12 +163,12 @@ export function loadCustomPalettes(reservedIds?: Set<string>): CustomPalette[] {
             // A reserved (built-in) id in storage would shadow the built-in and
             // be undeletable — re-assign such palettes a fresh user id. Supplier
             // (`sup_`) ids are no longer built in: downloaded community palettes keep them.
-            // The new id is always the same one, so another read or tab finds the same
-            // palette even when it could not be saved.
+            // The new id comes from the palette's content, so another read or tab finds the
+            // same palette even when it could not be saved.
             .map((p) => {
                 if (reservedIds?.has(p.id)) {
                     migrated = true;
-                    let id = `${p.id}-${p.createdAt ?? 0}`;
+                    let id = `${p.id}-${stableHash32(JSON.stringify(p)).toString(36)}`;
                     while (usedIds.has(id)) id += '-2';
                     usedIds.add(id);
                     // Preserve the palette that a duplicated id resolved to
