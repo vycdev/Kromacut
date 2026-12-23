@@ -445,12 +445,21 @@ test.describe('with touch', () => {
             .toBe(true);
         const pane = (await page.locator('#preview-pane-model canvas').first().boundingBox())!;
         const [x, y] = [pane.x + pane.width / 2, pane.y + pane.height / 2];
-        // On a busy machine the taps can come too far apart to count as a double tap.
-        await expect(async () => {
-            await page.touchscreen.tap(x, y);
-            await page.touchscreen.tap(x, y);
-            await expect.poll(line, { timeout: 3000 }).not.toBe(fitted);
-        }).toPass();
+        // `touchscreen.tap` waits for the page, which draws slowly without a graphics card: the
+        // second tap would come too late for a double tap.
+        const touch = await page.context().newCDPSession(page);
+        const send = (type: 'touchStart' | 'touchEnd') =>
+            touch.send('Input.dispatchTouchEvent', {
+                type,
+                touchPoints: type === 'touchStart' ? [{ x, y }] : [],
+            });
+        await Promise.all([
+            send('touchStart'),
+            send('touchEnd'),
+            send('touchStart'),
+            send('touchEnd'),
+        ]);
+        await expect.poll(line).not.toBe(fitted);
     });
 });
 
