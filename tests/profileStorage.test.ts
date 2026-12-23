@@ -372,6 +372,30 @@ test('a library this version cannot read never costs the one another tab or sess
     );
 });
 
+test('damaged text never costs the profiles or text beside it', async () => {
+    // IndexedDB damaged since this tab read it: its other profiles were not deleted.
+    const base = profileList({ id: 'existing' });
+    const ours = profileList({ id: 'existing' }, { id: 'new' });
+    assert.deepEqual(JSON.parse(keepProfilesAddedElsewhere(ours, '[{"id"', base)), [
+        ...JSON.parse(ours),
+        '[{"id"',
+    ]);
+
+    // localStorage damaged: a failed IndexedDB write falls back to it without erasing the text.
+    const storage = createMemoryStorage({ [PROFILES_STORAGE_KEY]: '[{"id":"legacy"' });
+    const store = createRecordStore(base);
+    await withStorage(storage, async () => {
+        await initWith(store, storage);
+        store.failWrites = true;
+        writeStoredProfiles(ours);
+        await flushStoredProfiles();
+        assert.deepEqual(JSON.parse(storage.getItem(PROFILES_STORAGE_KEY)!), [
+            ...JSON.parse(ours),
+            '[{"id":"legacy"',
+        ]);
+    });
+});
+
 test('a failed background write falls back to localStorage', async () => {
     const storage = createMemoryStorage();
     const store = createRecordStore();

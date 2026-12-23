@@ -275,7 +275,9 @@ export function keepProfilesAddedElsewhere(
     base: string | null
 ): string {
     if (current === base || current === null) return ours;
-    const [mine, stored, before] = [ours, current, base].map(parseStoredRecords);
+    // A damaged list says nothing about what another tab deleted, so then nothing counts as deleted.
+    const known = parseList(current) ? base : null;
+    const [mine, stored, before] = [ours, current, known].map(parseStoredRecords);
     const merged = mergeListEdits(mine, stored, before);
     return merged ? JSON.stringify(merged) : ours;
 }
@@ -438,7 +440,11 @@ function fallBackToLocalStorage(raw: string): void {
         // unless IndexedDB has changed since (another tab saved): then both are kept.
         const base = mode.kind === 'indexedDB' ? (mode.confirmed ?? '') : '';
         const marker: LocalMarker = { source: 'fallback', base: profileListChecksum(base) };
-        writeLocalList(storage, raw, marker);
+        // Damaged text startup left in localStorage is kept as an entry of the list replacing it.
+        const left = storage.getItem(PROFILES_STORAGE_KEY);
+        const damaged = left !== null && !parseList(left);
+        const list = damaged ? JSON.stringify([...parseStoredRecords(raw), left]) : raw;
+        writeLocalList(storage, list, marker);
         mode = { kind: 'localStorage', marker };
         unsavedLocalChanges = false;
     } catch (error) {
