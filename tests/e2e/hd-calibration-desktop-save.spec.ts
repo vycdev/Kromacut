@@ -141,15 +141,11 @@ for (const format of ['stl', '3mf'] as const) {
                 await expect(exportError).toHaveCount(0);
             } else {
                 expect(state.calls).toContainEqual({
-                    command: 'plugin:fs|open',
+                    command: 'plugin:fs|write_file',
                     args: {
                         path: `C:\\mock-save-dialog\\.calibration.${format}.kromacut-tmp`,
-                        options: { read: false, write: true, create: true, truncate: true },
+                        byteLength: expect.any(Number),
                     },
-                });
-                expect(state.calls).toContainEqual({
-                    command: 'plugin:resources|close',
-                    args: { rid: 91 },
                 });
                 if (outcome === 'failure') {
                     await expect(exportError).toHaveText(
