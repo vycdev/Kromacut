@@ -23,7 +23,7 @@
             }
         ],
         "security": {
-            "csp": "default-src 'self'; connect-src 'self' https://kromacut.com https://raw.githubusercontent.com/vycdev/Kromacut/refs/heads/notifications/notifications.json https://raw.githubusercontent.com/vycdev/Kromacut/refs/heads/develop/community/; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:"
+            "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost https://kromacut.com https://raw.githubusercontent.com/vycdev/Kromacut/refs/heads/notifications/notifications.json https://raw.githubusercontent.com/vycdev/Kromacut/refs/heads/develop/community/; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:"
         }
     },
     "bundle": {

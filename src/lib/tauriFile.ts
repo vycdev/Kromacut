@@ -1,31 +1,21 @@
-/** Streams a blob into a temporary file the desktop app opened, then puts it in place. */
+/** Streams a blob into a temporary file the desktop app created, then puts it in place. */
 import { invoke } from '@tauri-apps/api/core';
-import { open } from '@tauri-apps/plugin-fs';
-import { translate } from './i18n.ts';
+import { writeFile } from '@tauri-apps/plugin-fs';
 
+/**
+ * Appends the blob to the empty file at `filePath`. `writeFile` sends each chunk as raw bytes, while
+ * the `write` of an opened file sends JSON, which took about 12 times as long.
+ */
 async function streamBlob(filePath: string, blob: Blob) {
-    const file = await open(filePath, {
-        read: false,
-        write: true,
-        create: true,
-        truncate: true,
-    });
     const reader = blob.stream().getReader();
-
     try {
         while (true) {
             const { done, value } = await reader.read();
             if (done) break;
-            let offset = 0;
-            while (offset < value.byteLength) {
-                const written = await file.write(value.subarray(offset));
-                if (written === 0) throw new Error(translate('messages:files.writeFailed'));
-                offset += written;
-            }
+            await writeFile(filePath, value, { append: true, create: false });
         }
     } finally {
         reader.releaseLock();
-        await file.close();
     }
 }
 
