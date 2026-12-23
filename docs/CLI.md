@@ -243,7 +243,8 @@ for p in projects/*.kproj; do kromacut export "$p" -o "out/$(basename "$p" .kpro
   stack colors darkest first, as the app does for a new image, with one-layer bands unless you pass
   `--order`/`--heights`.
 - **Instructions** are always in English.
-- The experimental WebAssembly kernels are not used. They give the same pixels as JavaScript.
+- The experimental WebAssembly kernels are not used. They give the same pixels as JavaScript, and
+  the same model in a 3MF, which the app may compress to a different file size.
 
 ## Desktop app (Tauri) idea
 
