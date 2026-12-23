@@ -13,6 +13,7 @@ import {
     type KeptResultStats,
 } from '../lib/keptResults';
 import { formatFixed, formatTrimmed } from '../lib/numberFormat';
+import { effectiveFilamentSwaps } from '../lib/swapPauses';
 import { cn } from '../lib/utils';
 import PlanComparison, { type PlanComparisonPlan } from './PlanComparison';
 import { Button } from './ui/button';
@@ -87,13 +88,24 @@ function KeptThumbnail({
     );
 }
 
-const Swatch = ({ color }: { color: string }) => (
+/** A filament's color, or the checkerboard for the clear one. */
+const Swatch = ({ color }: { color?: string }) => (
     <span
         className="inline-block size-4 shrink-0 rounded-full border border-border"
-        style={{ backgroundColor: color }}
+        style={{
+            background:
+                color ??
+                'repeating-conic-gradient(rgba(255,255,255,0.35) 0% 25%, rgba(90,90,90,0.35) 0% 50%) 50% / 8px 8px',
+        }}
         aria-hidden
     />
 );
+
+/** The settings as a build uses them: some modes always change filaments automatically. */
+const inEffect = (settings: BuildSettings): BuildSettings => ({
+    ...settings,
+    filamentSwaps: effectiveFilamentSwaps(settings),
+});
 
 /** The lower of two numbers is the better one, unless both read the same at `decimals`. */
 const isLower = (value: number | null, other: number | null | undefined, decimals: number) =>
@@ -344,7 +356,7 @@ export default function CompareResults({
             : t('compare.kept');
 
     const statsOf = (
-        stats: KeptResultStats,
+        { stats, settings: { flatPaint, flatPaintFaceUp } }: KeptResult,
         against: KeptResultStats | undefined
     ): PlanComparisonPlan['stats'] => {
         // Another version of the image has other colors to match, so neither side is better.
@@ -390,6 +402,14 @@ export default function CompareResults({
                 label: t('autoPaintTab.sectionFilaments'),
                 value: (
                     <span className="flex flex-wrap items-center justify-end gap-1.5">
+                        {flatPaint && !flatPaintFaceUp && (
+                            <span title={t('printInstructions.clearFilament')}>
+                                <Swatch />
+                                <span className="sr-only">
+                                    {t('printInstructions.clearFilament')}
+                                </span>
+                            </span>
+                        )}
                         {stats.filaments.map((filament, index) => (
                             <span key={index} title={filamentDisplayName(filament)}>
                                 <Swatch color={filament.color} />
@@ -407,7 +427,7 @@ export default function CompareResults({
     const inUse =
         currentKept === selected &&
         !modelOutdated &&
-        !differentBuildSettings(settings, selected.settings).length;
+        !differentBuildSettings(inEffect(settings), inEffect(selected.settings)).length;
     return (
         <div className="mx-auto max-w-5xl space-y-4 p-4 sm:p-6" data-testid="compare-results">
             {kept.length > 1 && (
@@ -437,7 +457,7 @@ export default function CompareResults({
                                   height: selected.picture.height,
                               }
                             : null,
-                        stats: statsOf(selected.stats, now?.stats),
+                        stats: statsOf(selected, now?.stats),
                         action: (
                             <div className="flex items-center gap-1">
                                 <Button
@@ -480,7 +500,7 @@ export default function CompareResults({
                                   height: now!.picture.height,
                               }
                             : null,
-                        stats: now ? statsOf(now.stats, selected.stats) : [],
+                        stats: now ? statsOf(now, selected.stats) : [],
                         busy: !now && (building || current.status === 'pending'),
                         action: (
                             <Button
@@ -539,9 +559,9 @@ export default function CompareResults({
                 <section className="space-y-2">
                     <h3 className="text-sm font-semibold">{t('compare.differentSettings')}</h3>
                     <DifferentSettings
-                        kept={selected.settings}
+                        kept={inEffect(selected.settings)}
                         keptTitle={keptTitle(selected)}
-                        current={now.settings}
+                        current={inEffect(now.settings)}
                     />
                 </section>
             )}

@@ -192,7 +192,10 @@ export function useKeptResults(params: Params) {
     }>({ state: builtState, library });
     const builtBefore =
         built.state === builtState ? built.library : (builtState?.requestedLibrary ?? library);
-    const builtLibrary = withNewEntries(builtBefore, library);
+    const builtLibrary = useMemo(
+        () => withNewEntries(builtBefore, library),
+        [builtBefore, library]
+    );
     if (built.state !== builtState || built.library !== builtLibrary) {
         setBuilt({ state: builtState, library: builtLibrary });
     }
