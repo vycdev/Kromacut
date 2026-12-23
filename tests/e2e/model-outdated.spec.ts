@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { build3DModel, setSwitchState } from './helpers/model3d';
+import { chooseManualPaint } from './helpers/paintMode';
 import { uploadRectsPng } from './helpers/testImages';
 import { FOUR_COLOR_PROFILE_PATH, initAppStorage } from './helpers/workspace';
 
@@ -103,4 +104,13 @@ test('@smoke a model stays marked while there is no plan for the settings', asyn
     await cancel.click();
     await expect(page.getByTestId('build-3d-model')).toHaveText('Run Auto-paint');
     await expect(chip(page)).toHaveCount(0);
+
+    // A Manual model never matches Auto-paint settings.
+    await chooseManualPaint(page);
+    await build3DModel(page, TIMEOUT);
+    await expect(chip(page)).toHaveCount(0);
+    await page.getByRole('tab', { name: 'Auto-paint' }).click();
+    await cancel.click(TIMEOUT);
+    await expect(page.getByTestId('build-3d-model')).toHaveText('Run Auto-paint');
+    await expect(chip(page)).toBeVisible();
 });

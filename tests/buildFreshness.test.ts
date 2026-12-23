@@ -32,6 +32,7 @@ test('an option of a mode that is off in both leaves the build as it is', () => 
         { multiHeadCount: 6, multiHeadSearchDepth: 'fast', multiHeadColorMode: 'color' },
         { separationMaxDeltaE: 3 },
         { ditherLineWidth: 0.6 },
+        { baseFilamentId: 'not-in-the-profile' },
     ] as const) {
         assert.ok(sameBuildRequest(built, { ...built, ...change }), JSON.stringify(change));
     }
@@ -40,6 +41,12 @@ test('an option of a mode that is off in both leaves the build as it is', () => 
     for (const mode of [{ heightDithering: true }, { omitAtRiskPixels: true }]) {
         const sized = { ...built, ...mode };
         assert.equal(sameBuildRequest(sized, { ...sized, ditherLineWidth: 0.6 }), false);
+    }
+    // A region's own stack is never dithered, but the shared stack it can fall back to is.
+    const regions = { ...built, regionStacks: true, heightDithering: true };
+    for (const change of [{ heightDithering: false }, { ditherLineWidth: 0.6 }]) {
+        assert.ok(sameBuildRequest(regions, { ...regions, ...change }, true));
+        assert.equal(sameBuildRequest(regions, { ...regions, ...change }, false), false);
     }
     const heads = { ...built, multiHeadMode: true };
     assert.equal(sameBuildRequest(heads, { ...heads, multiHeadCount: 6 }), false);
@@ -56,9 +63,18 @@ test('settings covered by the Auto-paint result, and Auto-paint ones in Manual, 
 test('an outdated Auto-paint model names what changed', () => {
     const filament = { id: 'a', color: '#101010', td: 0.4, name: 'Black' };
     const settings = createBuildSettings({ paintMode: 'autopaint', filaments: [filament] });
-    const built = { settings, calibration: 'a' };
-    const changed = (changes: Partial<BuildSettings>, calibration = 'a', marked = false) =>
-        buildChanges(built, { settings: { ...settings, ...changes }, calibration }, marked);
+    const built = { settings, calibration: 'a', fillerId: null };
+    const changed = (
+        changes: Partial<BuildSettings>,
+        calibration = 'a',
+        marked = false,
+        fillerId: string | null = null
+    ) =>
+        buildChanges(
+            built,
+            { settings: { ...settings, ...changes }, calibration, fillerId },
+            { marked }
+        );
     assert.deepEqual(changed({ layerHeight: 0.2, filaments: [{ ...filament, td: 0.5 }] }), [
         'layerHeight',
         'filaments',
@@ -77,17 +93,19 @@ test('an outdated Auto-paint model names what changed', () => {
     assert.deepEqual(changed({ importantAreaStrength: 80 }, 'a', true), ['importantAreaStrength']);
     // A finished Palette Proof is named beside the settings.
     assert.deepEqual(changed({ pixelSize: 0.3 }, 'b'), ['pixelSize', 'calibration']);
+    // The foundation filament as the filler is the same as Auto, and so resolves to none.
+    assert.deepEqual(changed({ fillerFilamentId: 'a' }), []);
+    assert.deepEqual(changed({ fillerFilamentId: 'a' }, 'a', false, 'a'), ['fillerFilamentId']);
     const manual = { ...built, settings: { ...settings, paintMode: 'manual' as const } };
-    assert.deepEqual(buildChanges(manual, built, false), []);
+    assert.deepEqual(buildChanges(manual, built), []);
 });
 
 test('Detail is named on its own, and not when it only follows Enhanced color matching', () => {
     const settings = createBuildSettings({ paintMode: 'autopaint', enhancedColorMatch: true });
     const names = (a: Partial<BuildSettings>, b: Partial<BuildSettings>) =>
         buildChanges(
-            { settings: { ...settings, ...a }, calibration: '' },
-            { settings: { ...settings, ...b }, calibration: '' },
-            false
+            { settings: { ...settings, ...a }, calibration: '', fillerId: null },
+            { settings: { ...settings, ...b }, calibration: '', fillerId: null }
         );
     const off = { enhancedColorMatch: false, keepShading: false };
     assert.deepEqual(names({ keepShading: true }, off), ['enhancedColorMatch']);
@@ -100,6 +118,17 @@ test('the important area counts where colors are routed by it', () => {
     assert.equal(sameBuildRequest(built, { ...built, importantAreaStrength: 80 }), false);
     const shared = { ...built, regionStacks: false };
     assert.ok(sameBuildRequest(shared, { ...shared, importantAreaStrength: 80 }));
+});
+
+test('without enhanced matching the search settings change nothing', () => {
+    const build = (changes: Partial<BuildSettings>, enhancedColorMatch: boolean) => ({
+        settings: createBuildSettings({ paintMode: 'autopaint', enhancedColorMatch, ...changes }),
+        calibration: '',
+        fillerId: null,
+    });
+    const search = { optimizerSeed: 7, optimizerAlgorithm: 'deep', maxRepeatedSwaps: 2 } as const;
+    assert.deepEqual(buildChanges(build({}, false), build(search, false)), []);
+    assert.equal(buildChanges(build({}, true), build(search, true)).length, 3);
 });
 
 test('number lists compare by value and length', () => {

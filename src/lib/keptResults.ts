@@ -182,18 +182,16 @@ export function keptResultStats(
 }
 
 /**
- * Options that do nothing until a setting they belong to is on. `failOnSeparationError` is not one:
+ * Options that do nothing until the setting they belong to is on. `failOnSeparationError` is not one:
  * it is always part of the automatic seed.
  */
-const DEPENDS_ON: Partial<Record<keyof BuildSettings, readonly (keyof BuildSettings)[]>> = {
-    separationMaxDeltaE: ['preserveSeparation'],
-    flatPaintFaceUp: ['flatPaint'],
-    regionStacksMaxFilaments: ['regionStacks'],
-    multiHeadCount: ['multiHeadMode'],
-    multiHeadSearchDepth: ['multiHeadMode'],
-    multiHeadColorMode: ['multiHeadMode'],
-    // It sizes the dither dots, and tells which specks are too thin to print.
-    ditherLineWidth: ['heightDithering', 'omitAtRiskPixels'],
+const DEPENDS_ON: Partial<Record<keyof BuildSettings, keyof BuildSettings>> = {
+    separationMaxDeltaE: 'preserveSeparation',
+    flatPaintFaceUp: 'flatPaint',
+    regionStacksMaxFilaments: 'regionStacks',
+    multiHeadCount: 'multiHeadMode',
+    multiHeadSearchDepth: 'multiHeadMode',
+    multiHeadColorMode: 'multiHeadMode',
 };
 /** The calibration wedge's own layer height never reaches a build. */
 const NOT_BUILT = new Set<keyof BuildSettings>(['calibrationLayerHeight']);
@@ -298,7 +296,8 @@ export function differentBuildSettings(
 ): (keyof BuildSettings)[] {
     return BUILD_SETTING_KEYS.filter((key) => {
         if (NOT_BUILT.has(key)) return false;
-        if (DEPENDS_ON[key]?.every((parent) => !a[parent] && !b[parent])) return false;
+        const parent = DEPENDS_ON[key];
+        if (parent && !a[parent] && !b[parent]) return false;
         if (key === 'printProfile') return !samePrintProfile(a.printProfile, b.printProfile);
         return key === 'filaments'
             ? a.filaments.length !== b.filaments.length ||

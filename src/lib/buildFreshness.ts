@@ -1,5 +1,6 @@
 import type { BuildSettings } from '../types/index.ts';
-import { DETAIL_KEYS, detailModeOf } from './buildSettings.ts';
+import { effectiveBaseFilamentId } from './baseLayer.ts';
+import { DEFAULT_BUILD_SETTINGS, DETAIL_KEYS, detailModeOf } from './buildSettings.ts';
 import { rebuildSettings } from './keptResults.ts';
 import { SETTING_LABELS, type SettingLabelKey } from './settingLabels.ts';
 
@@ -33,11 +34,43 @@ const AUTO_PAINT_KEYS: readonly (keyof BuildSettings)[] = [
 ];
 
 /**
- * Whether a build asked for with `built` settings would come out the same with `current` ones. An
- * option of a mode that is off in both, such as Face up without Flat Paint, changes nothing.
+ * The settings with those that change nothing beside the others set to a fixed value, so changing
+ * them alone leaves a build as it is.
  */
-export function sameBuildRequest(built: BuildSettings, current: BuildSettings): boolean {
-    const changed = rebuildSettings(built, current);
+function inEffect(settings: BuildSettings, ownStacks: boolean): BuildSettings {
+    // Color separation and a region's own stack leave no heights to dither.
+    const dithers =
+        settings.heightDithering &&
+        !settings.preserveSeparation &&
+        !(ownStacks && settings.regionStacks);
+    return {
+        ...settings,
+        // A base that left the profile is None.
+        baseFilamentId: effectiveBaseFilamentId(settings.baseFilamentId, settings.filaments),
+        heightDithering: dithers,
+        // It sizes the dither dots, and tells which specks are too thin to print.
+        ditherLineWidth: dithers || settings.omitAtRiskPixels ? settings.ditherLineWidth : 0,
+        // Without enhanced matching the filaments are sorted by brightness, not searched.
+        ...(!settings.enhancedColorMatch && {
+            optimizerAlgorithm: DEFAULT_BUILD_SETTINGS.optimizerAlgorithm,
+            optimizerSeed: undefined,
+            maxRepeatedSwaps: 0,
+        }),
+    };
+}
+
+/** The settings that matter to a build and differ, in panel order. */
+const changedSettings = (built: BuildSettings, current: BuildSettings, ownStacks: boolean) =>
+    rebuildSettings(inEffect(built, ownStacks), inEffect(current, ownStacks));
+
+/** Whether a build asked for with `built` settings would come out the same with `current` ones. */
+export function sameBuildRequest(
+    built: BuildSettings,
+    current: BuildSettings,
+    /** The build has Per-region stacks, not the shared stack they can fall back to. */
+    ownStacks = false
+): boolean {
+    const changed = changedSettings(built, current, ownStacks);
     const same = (key: keyof BuildSettings) => !changed.includes(key);
     return (
         SHARED_KEYS.every(same) &&
@@ -65,6 +98,8 @@ export interface BuildInputs {
     settings: BuildSettings;
     /** Fingerprint of the profile's finished Palette Proof and Stack Matrix results. */
     calibration: string | undefined;
+    /** The filler that prints: null for Auto, and for a filament that changes nothing. */
+    fillerId: string | null;
 }
 
 /**
@@ -74,8 +109,15 @@ export interface BuildInputs {
 export function buildChanges(
     built: BuildInputs,
     current: BuildInputs,
-    /** The image has an important area, without which its strength does nothing. */
-    marked: boolean
+    {
+        marked = false,
+        ownStacks = false,
+    }: {
+        /** The image has an important area, without which its strength does nothing. */
+        marked?: boolean;
+        /** As in `sameBuildRequest`. */
+        ownStacks?: boolean;
+    } = {}
 ): BuildChange[] {
     const [before, after] = [built.settings, current.settings];
     if (before.paintMode !== after.paintMode) return [];
@@ -84,10 +126,11 @@ export function buildChanges(
     const detailFollows =
         before.enhancedColorMatch !== after.enhancedColorMatch &&
         detailModeOf(unmatched) === 'closest';
-    const changes: BuildChange[] = rebuildSettings(before, after).filter(
+    const changes: BuildChange[] = changedSettings(before, after, ownStacks).filter(
         (key): key is SettingLabelKey =>
             key in SETTING_LABELS &&
             (key !== 'importantAreaStrength' || marked) &&
+            (key !== 'fillerFilamentId' || built.fillerId !== current.fillerId) &&
             !(detailFollows && DETAIL_KEYS.has(key))
     );
     if (built.calibration !== current.calibration) changes.push('calibration');

@@ -956,7 +956,8 @@ export default function ThreeDControls({
             : undefined;
     const currentResultFingerprint = autoPaintResult?.finalStack?.fingerprint;
     const builtRequest = builtState?.requestedSettings;
-    const sameRequest = !!builtRequest && sameBuildRequest(builtRequest, settings);
+    const ownStacks = !!builtState?.regionStackPlan;
+    const sameRequest = !!builtRequest && sameBuildRequest(builtRequest, settings, ownStacks);
     // Picking the foundation filament as the filler prints the same model as Auto.
     const builtFromCurrentPlan =
         builtResultFingerprint !== undefined &&
@@ -971,16 +972,37 @@ export default function ThreeDControls({
             : sameNumbers(builtState.colorSliceHeights, colorSliceHeights) &&
               sameNumbers(builtState.colorOrder, colorOrder));
     const downloadsModel = !!onDownload3mf && modelReady && !buildDisabled && buildIsCurrent;
+    // Without a plan, the filler is the one the built plan would get.
+    const nextFillerId = autoPaintResult
+        ? resolvedFillerId
+        : (resolveFillerChoice(
+              effectiveFillerId,
+              filaments,
+              builtState?.autoPaintResult?.finalStack
+          )?.filamentId ?? null);
     const changedSinceBuild = useMemo(
         () =>
             builtRequest
                 ? buildChanges(
-                      { settings: builtRequest, calibration: builtState?.requestedCalibration },
-                      { settings, calibration },
-                      !!importantArea
+                      {
+                          settings: builtRequest,
+                          calibration: builtState?.requestedCalibration,
+                          fillerId: builtFillerId,
+                      },
+                      { settings, calibration, fillerId: nextFillerId },
+                      { marked: !!importantArea, ownStacks }
                   )
                 : NO_CHANGES,
-        [builtRequest, builtState?.requestedCalibration, settings, calibration, importantArea]
+        [
+            builtRequest,
+            builtState?.requestedCalibration,
+            builtFillerId,
+            nextFillerId,
+            settings,
+            calibration,
+            importantArea,
+            ownStacks,
+        ]
     );
     const modelOutdated =
         paintMode === 'autopaint' &&
@@ -988,7 +1010,7 @@ export default function ThreeDControls({
         // Without a plan, as while one is made or after it was canceled, the settings tell.
         (autoPaintResult
             ? !builtFromCurrentPlan || (!!builtRequest && !sameRequest)
-            : changedSinceBuild.length > 0);
+            : builtState.paintMode !== 'autopaint' || changedSinceBuild.length > 0);
     const outdatedBy = modelOutdated ? changedSinceBuild : NO_CHANGES;
     const paneStatus: Omit<AutoPaintPaneStatus, 'outdatedBy'> = {
         autoPaintActive: paintMode === 'autopaint',
