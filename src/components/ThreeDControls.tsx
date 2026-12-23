@@ -73,6 +73,8 @@ interface ThreeDControlsProps {
     /** Whether the 3D workspace is visible and may run expensive background work. */
     active?: boolean;
     swatches: Swatch[] | null;
+    /** The image is being scanned, and `swatches` is empty until then. */
+    swatchesLoading: boolean;
     imageSrc: string | null;
     imageCanvas: HTMLCanvasElement | null;
     imageDimensions: ImageDimensions | null;
@@ -134,6 +136,7 @@ export interface AutoPaintPaneStatus {
 export default function ThreeDControls({
     active = true,
     swatches,
+    swatchesLoading,
     imageSrc,
     imageCanvas,
     imageDimensions,
@@ -975,7 +978,7 @@ export default function ThreeDControls({
                     filtered={filtered}
                     currentResult={autoPaintResult}
                     currentPending={isAutoPaintComputing}
-                    isAnalyzing={isPrintableFeatureComputing}
+                    isAnalyzing={swatchesLoading || isPrintableFeatureComputing}
                     keyFor={autoPaintKeyFor}
                     largeSearchColors={needsSearchGuidance ? targetColorCount : null}
                     onAccept={acceptReplacement}

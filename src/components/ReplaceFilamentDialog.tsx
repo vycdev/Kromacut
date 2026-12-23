@@ -104,7 +104,7 @@ export function ReplaceFilamentDialog({
         () => option && replaceFilament(settings, target, option.filament),
         [option, settings, target]
     );
-    const canCompare = imageCanvas !== null && filtered.length > 0;
+    const canCompare = isAnalyzing || (imageCanvas !== null && filtered.length > 0);
     const appearance = useMemo(() => next && appearanceFor(next.filaments), [appearanceFor, next]);
     const nextKey = useMemo(
         () => (next ? keyFor({ ...next, appearance }) : null),
@@ -125,7 +125,9 @@ export function ReplaceFilamentDialog({
     const waitsForStart = largeSearchColors !== null && !!optionKey && !startedFor.has(optionKey);
     // Without a plan in place, one is worked out here too, so there is always a picture to compare.
     const plansNow =
-        !!currentResult || (!currentPending && (largeSearchColors === null || startedFor.size > 0));
+        !isAnalyzing &&
+        (!!currentResult ||
+            (!currentPending && (largeSearchColors === null || startedFor.size > 0)));
     // The Auto-paint key leaves the filler out, since it only changes the build. A result that is
     // dropped after another tab's edit must not be planned as the one for the new settings.
     const previewKey = (key: string, { fillerFilamentId }: ReplacedFilaments, planned = false) =>
@@ -349,12 +351,16 @@ export function ReplaceFilamentDialog({
                                         title: t('replaceFilament.now'),
                                         picture: now.plan?.picture ?? null,
                                         stats: statsFor(now.plan, then.plan, settings.filaments),
-                                        busy: now.isPlanning || (!currentResult && currentPending),
+                                        busy:
+                                            now.isPlanning ||
+                                            isAnalyzing ||
+                                            (!currentResult && currentPending),
                                         children: now.plan
                                             ? undefined
                                             : now.error
                                               ? translateMessage(now.error)
                                               : !plansNow &&
+                                                !isAnalyzing &&
                                                 !currentPending &&
                                                 t('threeDControls.noAutoPaintResultYet'),
                                     },

@@ -1754,6 +1754,7 @@ function App(): React.ReactElement | null {
                                         <ThreeDControls
                                             active={mode === '3d'}
                                             swatches={swatches}
+                                            swatchesLoading={swatchesLoading}
                                             imageSrc={imageSrc}
                                             imageCanvas={imageCanvas}
                                             imageDimensions={imageDimensions}

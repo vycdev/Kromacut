@@ -106,11 +106,10 @@ export function replaceFilament(
     const loaded = filaments.find(
         (filament) => !removed.has(filament.id) && sameFilament(filament, replacement)
     );
-    // Measurements belong to a filament id, so the replaced one's never pass to another filament.
-    const next = loaded ?? {
-        ...replacement,
-        id: filaments.some(({ id }) => id === replacement.id) ? randomUuid() : replacement.id,
-    };
+    // The profile's measurements know their filaments by id, so it stays when only the replaced
+    // one has it too. They also check the color, so they never pass to another filament.
+    const taken = filaments.some(({ id }) => id === replacement.id && !removed.has(id));
+    const next = loaded ?? { ...replacement, id: taken ? randomUuid() : replacement.id };
     const remap = (id: string | null) => (id !== null && removed.has(id) ? next.id : id);
     const at = filaments.findIndex(({ id }) => removed.has(id));
     return {

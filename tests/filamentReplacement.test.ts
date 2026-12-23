@@ -119,6 +119,15 @@ test('a replacement takes the place, base layer and filler of every copy', () =>
     assert.equal(other.baseFilamentId, 'white');
     assert.equal(other.fillerFilamentId, null);
     assert.equal(new Set(other.filaments.map(({ id }) => id)).size, 4);
+
+    // The profile's copy keeps the id its measurements know, even when the replaced one shares it.
+    const own = { ...fireRed, id: 'scarlet' };
+    assert.deepEqual(replaceFilament(settings, scarlet, own).filaments, [
+        black,
+        own,
+        orange,
+        white,
+    ]);
 });
 
 test('a replacement that is loaded already is not listed twice', () => {
