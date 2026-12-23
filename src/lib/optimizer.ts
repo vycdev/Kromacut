@@ -174,8 +174,6 @@ export interface ScoringContext {
     appearanceModel?: AppearanceRankModelV1;
     /** Fixed base layer under every candidate sequence (#95). */
     baseFilament?: Filament;
-    /** Rank orders whose foundation doesn't fit under the height limit after all that do. */
-    fittingFirst?: boolean;
 }
 
 export interface SequenceScorer {
@@ -396,7 +394,6 @@ function canonicalOptimizerInput(
         ...(context.baseFilament
             ? { baseFilament: filamentOpticalFingerprint(context.baseFilament) }
             : {}),
-        ...(context.fittingFirst ? { fittingFirst: true } : {}),
         algorithm,
         seed: seed ?? null,
         tuning: tuningFingerprint(options),
@@ -585,10 +582,6 @@ export function createSequenceScorer(
     score.compare = (left, right) => {
         const leftEvaluation = evaluate(left);
         const rightEvaluation = evaluate(right);
-        if (context.fittingFirst) {
-            const leftFits = leftEvaluation.printableLayerCount > 0;
-            if (leftFits !== rightEvaluation.printableLayerCount > 0) return leftFits ? -1 : 1;
-        }
         if (context.preserveSeparation) {
             const separationComparison = compareSeparationSequenceEvaluations(
                 leftEvaluation,
@@ -608,6 +601,15 @@ export function createSequenceScorer(
     score.cacheSize = () => evaluationCache.size;
     score.appearanceCacheSize = () => appearancePredictionCache?.size ?? 0;
     return score;
+}
+
+/** The same scorer, ranking orders that don't fit under the height limit after all that do. */
+function rankFittingFirst(scoreSequence: SequenceScorer): SequenceScorer {
+    const fits = (order: Filament[]) => scoreSequence.evaluate(order).printableLayerCount > 0;
+    return Object.assign((order: Filament[]) => scoreSequence(order), scoreSequence, {
+        compare: (left: Filament[], right: Filament[]) =>
+            Number(fits(right)) - Number(fits(left)) || scoreSequence.compare(left, right),
+    });
 }
 
 export function scoreFilamentSequence(filaments: Filament[], context: ScoringContext): number {
@@ -1507,102 +1509,114 @@ export function optimizeFilamentOrder(
         }
     }
 
-    const scoreSequence = createSequenceScorer(scoringContext);
-    let result: OptimizerResult;
-    let repeatTiersEvaluated = 1;
+    const search = (scoreSequence: SequenceScorer, opts: OptimizerOptions) => {
+        let result: OptimizerResult;
+        let repeatTiersEvaluated = 1;
 
-    if (scoringContext.preserveSeparation && requestedRepeats > 0) {
-        let retained: OptimizerResult | undefined;
-        let exactBase: OptimizerResult | undefined;
-        let totalIterations = 0;
-        repeatTiersEvaluated = 0;
-        // Search physical complexity conservatively: completely search the
-        // selected effort tier without repeats, then permit one additional
-        // occurrence at a time and stop at the first valid separation.
-        for (let repeatLimit = 0; repeatLimit <= requestedRepeats; repeatLimit++) {
-            repeatTiersEvaluated++;
-            // This search may stop after any tier. Give the primary no-repeat
-            // tier half the bar, then split the remainder geometrically instead
-            // of making Exact appear stuck in 1/(repeat limit + 1) of the bar.
-            const progressStart = repeatLimit === 0 ? 0 : 1 - 0.5 ** repeatLimit;
-            const progressEnd = repeatLimit === requestedRepeats ? 1 : 1 - 0.5 ** (repeatLimit + 1);
-            const tierOptions: OptimizerOptions = {
-                ...opts,
-                allowRepeatedSwaps: repeatLimit > 0,
-                maxExtraRepeats: repeatLimit,
-                onProgress: opts.onProgress
-                    ? withProgressSpan(opts, progressStart, progressEnd).onProgress
-                    : undefined,
-            };
-            const candidate = runResolvedOptimizer(
-                resolved,
-                filaments,
-                scoreSequence,
-                tierOptions,
-                exactBase
-            );
-            totalIterations += candidate.iterations;
-            candidate.separation = sequenceSeparationReport(candidate.order, scoringContext);
-            candidate.extraRepeatCount = countExtraFilamentOccurrences(candidate.order);
-            candidate.iterations = totalIterations;
-            const retainedCandidate =
-                !retained || isBetterCandidate(candidate, retained, scoreSequence);
-            if (retainedCandidate) {
-                retained = candidate;
+        if (scoringContext.preserveSeparation && requestedRepeats > 0) {
+            let retained: OptimizerResult | undefined;
+            let exactBase: OptimizerResult | undefined;
+            let totalIterations = 0;
+            repeatTiersEvaluated = 0;
+            // Search physical complexity conservatively: completely search the
+            // selected effort tier without repeats, then permit one additional
+            // occurrence at a time and stop at the first valid separation.
+            for (let repeatLimit = 0; repeatLimit <= requestedRepeats; repeatLimit++) {
+                repeatTiersEvaluated++;
+                // This search may stop after any tier. Give the primary no-repeat
+                // tier half the bar, then split the remainder geometrically instead
+                // of making Exact appear stuck in 1/(repeat limit + 1) of the bar.
+                const progressStart = repeatLimit === 0 ? 0 : 1 - 0.5 ** repeatLimit;
+                const progressEnd =
+                    repeatLimit === requestedRepeats ? 1 : 1 - 0.5 ** (repeatLimit + 1);
+                const tierOptions: OptimizerOptions = {
+                    ...opts,
+                    allowRepeatedSwaps: repeatLimit > 0,
+                    maxExtraRepeats: repeatLimit,
+                    onProgress: opts.onProgress
+                        ? withProgressSpan(opts, progressStart, progressEnd).onProgress
+                        : undefined,
+                };
+                const candidate = runResolvedOptimizer(
+                    resolved,
+                    filaments,
+                    scoreSequence,
+                    tierOptions,
+                    exactBase
+                );
+                totalIterations += candidate.iterations;
+                candidate.separation = sequenceSeparationReport(candidate.order, scoringContext);
+                candidate.extraRepeatCount = countExtraFilamentOccurrences(candidate.order);
+                candidate.iterations = totalIterations;
+                const retainedCandidate =
+                    !retained || isBetterCandidate(candidate, retained, scoreSequence);
+                if (retainedCandidate) {
+                    retained = candidate;
+                }
+                opts.onDiagnostic?.({
+                    type: 'repeat-tier',
+                    repeatLimit,
+                    order: candidate.order.map((filament) => filament.id),
+                    score: candidate.score,
+                    iterations: candidate.iterations,
+                    retained: retainedCandidate,
+                    evaluation: scoreSequence.evaluate(candidate.order),
+                });
+                if (repeatLimit === 0 && resolved === 'exact-base') exactBase = candidate;
+                if (candidate.separation.satisfied) {
+                    retained = candidate;
+                    break;
+                }
             }
-            opts.onDiagnostic?.({
-                type: 'repeat-tier',
-                repeatLimit,
-                order: candidate.order.map((filament) => filament.id),
-                score: candidate.score,
-                iterations: candidate.iterations,
-                retained: retainedCandidate,
-                evaluation: scoreSequence.evaluate(candidate.order),
-            });
-            if (repeatLimit === 0 && resolved === 'exact-base') exactBase = candidate;
-            if (candidate.separation.satisfied) {
-                retained = candidate;
-                break;
+            result = retained!;
+        } else {
+            result = runResolvedOptimizer(resolved, filaments, scoreSequence, opts);
+            if (scoringContext.preserveSeparation) {
+                result.separation = sequenceSeparationReport(result.order, scoringContext);
             }
         }
-        result = retained!;
-    } else {
-        result = runResolvedOptimizer(resolved, filaments, scoreSequence, opts);
+
         if (scoringContext.preserveSeparation) {
-            result.separation = sequenceSeparationReport(result.order, scoringContext);
+            const beforeOrder = result.order.map((filament) => filament.id);
+            const minimized = minimizeBySingleRemoval(result, scoreSequence);
+            result = minimized.result;
+            result.minimizationEvaluations = minimized.evaluations;
+            opts.onDiagnostic?.({
+                type: 'minimization',
+                beforeOrder,
+                afterOrder: result.order.map((filament) => filament.id),
+                evaluations: minimized.evaluations,
+                evaluation: scoreSequence.evaluate(result.order),
+            });
         }
-    }
 
-    if (scoringContext.preserveSeparation) {
-        const beforeOrder = result.order.map((filament) => filament.id);
-        const minimized = minimizeBySingleRemoval(result, scoreSequence);
-        result = minimized.result;
-        result.minimizationEvaluations = minimized.evaluations;
-        opts.onDiagnostic?.({
-            type: 'minimization',
-            beforeOrder,
-            afterOrder: result.order.map((filament) => filament.id),
-            evaluations: minimized.evaluations,
-            evaluation: scoreSequence.evaluate(result.order),
-        });
-    }
+        return { result, repeatTiersEvaluated };
+    };
+
+    const scoreSequence = createSequenceScorer(scoringContext);
+    const exactBaseSearch = resolved === 'exhaustive' || resolved === 'exact-base';
+    let { result, repeatTiersEvaluated } = search(scoreSequence, opts);
 
     // When no order keeps a color, one that doesn't fit under the height limit can win on having
     // fewer filaments, and nothing prints. Search again for one that fits, if any can.
     const fits = (order: Filament[]) => scoreSequence.evaluate(order).printableLayerCount > 0;
-    if (
-        scoringContext.preserveSeparation &&
-        !scoringContext.fittingFirst &&
-        !fits(result.order) &&
-        filaments.some((filament) => fits([filament]))
-    ) {
-        const fitting = optimizeFilamentOrder(
-            filaments,
-            { ...context, fittingFirst: true },
-            { ...options, seed }
-        );
-        if (opts.cachingEnabled) globalCache.set(cacheKey, fitting);
-        return fitting;
+    const foundation =
+        scoringContext.preserveSeparation && !fits(result.order)
+            ? filaments.find((filament) => fits([filament]))
+            : undefined;
+    if (foundation && exactBaseSearch && requestedRepeats === 0) {
+        // Every order was compared, so none keeps a color. One that fits tells the user so.
+        result = minimizeBySingleRemoval({ ...result, order: [foundation] }, scoreSequence).result;
+    } else if (foundation) {
+        const first = result;
+        // The first search already reported its progress up to the end.
+        ({ result, repeatTiersEvaluated } = search(rankFittingFirst(scoreSequence), {
+            ...opts,
+            onProgress: undefined,
+        }));
+        result.iterations += first.iterations;
+        result.minimizationEvaluations =
+            (first.minimizationEvaluations ?? 0) + (result.minimizationEvaluations ?? 0);
     }
 
     const actualExtraRepeats = countExtraFilamentOccurrences(result.order);
@@ -1614,7 +1628,6 @@ export function optimizeFilamentOrder(
     }
     result.extraRepeatCount = actualExtraRepeats;
     result.repeatTiersEvaluated = repeatTiersEvaluated;
-    const exactBaseSearch = resolved === 'exhaustive' || resolved === 'exact-base';
     const searchedOnlyExactRepeatTier =
         requestedRepeats === 0 ||
         (scoringContext.preserveSeparation === true && repeatTiersEvaluated === 1);
