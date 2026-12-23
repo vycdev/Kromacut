@@ -3,8 +3,20 @@
  * text otherwise); progress, warnings and diagnostics go to stderr, so `--json` output is
  * always exactly one JSON document.
  */
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { constants } from 'node:fs';
+import {
+    access,
+    chmod,
+    mkdir,
+    readFile,
+    realpath,
+    rename,
+    rm,
+    stat,
+    writeFile,
+} from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
 import { ioError } from './errors.ts';
 
 export interface CliStreams {
@@ -85,7 +97,7 @@ export function createContext(options: {
             const absolute = context.resolvePath(path);
             try {
                 await mkdir(dirname(absolute), { recursive: true });
-                await writeFile(absolute, bytes);
+                await replaceFile(absolute, bytes);
             } catch (error) {
                 throw ioError(path, error, 'write');
             }
@@ -93,6 +105,31 @@ export function createContext(options: {
         },
     };
     return context;
+}
+
+/**
+ * Write a file as the app does: into a temporary file beside it that then takes its place, so a
+ * full disk or an interruption leaves an existing file as it was.
+ */
+async function replaceFile(path: string, bytes: Uint8Array | string): Promise<void> {
+    const existing = await stat(path).catch(() => null);
+    // Devices and pipes, such as /dev/stdout, have nothing to replace.
+    if (existing && !existing.isFile()) return writeFile(path, bytes);
+    // Follow a link, and refuse a read-only file as writing into it would.
+    const target = existing ? await realpath(path) : path;
+    if (existing) await access(target, constants.W_OK);
+    const temporary = join(dirname(target), `.${process.pid}-${randomUUID()}.kromacut-tmp`);
+    try {
+        await writeFile(temporary, bytes, { flag: 'wx' });
+        if (existing) await chmod(temporary, existing.mode);
+        await rename(temporary, target);
+    } catch (error) {
+        await rm(temporary, { force: true });
+        // A folder that takes no new files can still hold a writable one.
+        const code = (error as NodeJS.ErrnoException).code;
+        if (existing && (code === 'EACCES' || code === 'EPERM')) return writeFile(target, bytes);
+        throw error;
+    }
 }
 
 /** Stable JSON: two-space indented, numbers rounded to 6 decimals to avoid float noise. */

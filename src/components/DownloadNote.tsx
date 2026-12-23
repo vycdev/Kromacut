@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { NamedColor } from '@/components/NamedColor';
 import type { DownloadSteps } from '@/lib/downloadSteps';
-import { filamentNameForColor } from '@/lib/filamentNames';
+import { swapFilamentName } from '@/lib/swapPlan';
 import type { Filament } from '@/types';
 
 /** More layers than this read better as a count. */
@@ -92,7 +92,13 @@ function NoteCard({
                                 ns="printing"
                                 i18nKey="downloadSteps.start"
                                 values={{
-                                    color: filamentNameForColor(steps.startColor, filaments),
+                                    color: swapFilamentName(
+                                        {
+                                            swatch: { hex: steps.startColor, a: 255 },
+                                            filamentId: steps.startFilamentId,
+                                        },
+                                        filaments
+                                    ),
                                 }}
                                 components={{ color: <NamedColor hex={steps.startColor} /> }}
                             />

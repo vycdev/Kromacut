@@ -13,10 +13,10 @@ import type {
 } from '../types';
 import { fillerEmptyKey, fillerLoadKey, fillerSharePercent } from '../lib/fillerFilament';
 import { baseLayerInstructionKey } from '../lib/baseLayer';
-import { filamentNameForColor, suggestedFilamentName } from '../lib/filamentNames';
+import { suggestedFilamentName } from '../lib/filamentNames';
 import { formatTrimmed } from '../lib/numberFormat';
 import { recommendedStrength } from '../lib/printProfile';
-import { INSTRUCTION_HEIGHT_DECIMALS } from '../lib/swapPlan';
+import { INSTRUCTION_HEIGHT_DECIMALS, swapFilamentName } from '../lib/swapPlan';
 
 interface PrintInstructionsProps {
     swapPlan: SwapEntry[];
@@ -312,7 +312,7 @@ export default function PrintInstructions({
                                             />
                                             <span className="min-w-0 text-sm">
                                                 <NamedColor hex={sw.hex}>
-                                                    {filamentNameForColor(sw.hex, filaments)}
+                                                    {swapFilamentName(swapPlan[0], filaments)}
                                                 </NamedColor>
                                             </span>
                                         </div>
@@ -365,10 +365,7 @@ export default function PrintInstructions({
                                         const step = (
                                             <SwapStep
                                                 entry={entry}
-                                                name={filamentNameForColor(
-                                                    entry.swatch.hex,
-                                                    filaments
-                                                )}
+                                                name={swapFilamentName(entry, filaments)}
                                                 marker={
                                                     builtPlanKey === undefined ? (
                                                         <span className="shrink-0 font-semibold tabular-nums text-primary">

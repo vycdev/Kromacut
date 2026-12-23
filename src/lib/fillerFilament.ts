@@ -387,20 +387,24 @@ interface Phase {
 
 function phasesOf(plan: MultiHeadRoutingPlan): Phase[] {
     const phases: Phase[] = [
-        ...plan.multiHeadWindows.map((window, index): Phase => ({
-            kind: 'window',
-            start: window.windowStart,
-            end: window.windowEnd,
-            window,
-            runs: [...(plan.windowRunFilaments[index] ?? [])],
-            assignment: [...(plan.nozzleAssignments[index] ?? [])],
-        })),
-        ...plan.nonWindowedRanges.map((range): Phase => ({
-            kind: 'range',
-            start: range.rangeStart,
-            end: range.rangeEnd,
-            nozzleFilaments: [...range.nozzleFilaments],
-        })),
+        ...plan.multiHeadWindows.map(
+            (window, index): Phase => ({
+                kind: 'window',
+                start: window.windowStart,
+                end: window.windowEnd,
+                window,
+                runs: [...(plan.windowRunFilaments[index] ?? [])],
+                assignment: [...(plan.nozzleAssignments[index] ?? [])],
+            })
+        ),
+        ...plan.nonWindowedRanges.map(
+            (range): Phase => ({
+                kind: 'range',
+                start: range.rangeStart,
+                end: range.rangeEnd,
+                nozzleFilaments: [...range.nozzleFilaments],
+            })
+        ),
     ];
     return phases.sort((a, b) => a.start - b.start);
 }
@@ -707,28 +711,40 @@ export function applyFillerToBuild(state: ThreeDControlsStateShape): ThreeDContr
  * print starts on the base and swaps to the filler at `fillerBottom`.
  */
 export function sharedFillerSwapLayers<
-    T extends { filamentColor: string; startHeight: number; endHeight: number },
+    T extends {
+        filamentId?: string;
+        filamentColor: string;
+        startHeight: number;
+        endHeight: number;
+    },
 >(
     layers: readonly T[],
     fillerTop: number,
     fillerHex: string,
-    fillerBottom = 0
-): Array<Pick<T, 'filamentColor' | 'startHeight' | 'endHeight'>> {
+    fillerBottom = 0,
+    fillerId?: string
+): Array<Pick<T, 'filamentId' | 'filamentColor' | 'startHeight' | 'endHeight'>> {
     if (!(fillerTop > fillerBottom + 1e-9) || layers.length === 0) return layers.slice();
     const clip = (from: number, to: number) =>
         layers
             .filter((layer) => layer.endHeight > from + 1e-9 && layer.startHeight < to - 1e-9)
             .map((layer) => ({
+                ...(layer.filamentId ? { filamentId: layer.filamentId } : {}),
                 filamentColor: layer.filamentColor,
                 startHeight: Math.max(layer.startHeight, from),
                 endHeight: Math.min(layer.endHeight, to),
             }));
     const below = clip(0, fillerBottom);
     const rest = clip(fillerTop, Infinity);
-    const plan: Array<{ filamentColor: string; startHeight: number; endHeight: number }> = [];
+    const plan: ReturnType<typeof clip> = [];
     for (const layer of [
         ...below,
-        { filamentColor: fillerHex, startHeight: fillerBottom, endHeight: fillerTop },
+        {
+            ...(fillerId ? { filamentId: fillerId } : {}),
+            filamentColor: fillerHex,
+            startHeight: fillerBottom,
+            endHeight: fillerTop,
+        },
         ...rest,
     ]) {
         const last = plan[plan.length - 1];
