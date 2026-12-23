@@ -408,6 +408,26 @@ test('damaged text never costs the profiles or text beside it', async () => {
     });
 });
 
+test('a filament deleted here stays deleted when joining a list from another base', () => {
+    const library = (...ids: string[]) => ({
+        id: 'library:filaments',
+        name: 'Filament library',
+        version: 3,
+        filaments: ids.map((id) => ({ id, name: id, color: '#ff0000', td: 0.2 })),
+        createdAt: 0,
+        updatedAt: ids.length,
+    });
+    const joined = JSON.parse(
+        keepProfilesAddedElsewhere(
+            JSON.stringify([library('red', 'mine')]),
+            JSON.stringify([library('blue', 'theirs')]),
+            JSON.stringify([library('red', 'blue')]),
+            false
+        )
+    );
+    assert.deepEqual(parsedIds(JSON.stringify(joined[0].filaments)), ['red', 'mine', 'theirs']);
+});
+
 test("a tab falling back to localStorage keeps what another tab's fallback saved", async () => {
     const base = profileList({ id: 'a' }, { id: 'b' }, { id: 'gone' });
     const theirs = profileList({ id: 'b' }, { id: 'gone' }, { id: 'theirs' });

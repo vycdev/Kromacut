@@ -278,16 +278,20 @@ export function keepProfilesAddedElsewhere(
 ): string {
     if (current === base || current === null) return ours;
     const [mine, stored, before] = [ours, current, base].map(parseStoredRecords);
-    const kept = new Set(mine.map(identity));
-    const deletedHere = new Set(before.map(identity).filter((record) => !kept.has(record)));
-    const merged = fromBase
-        ? mergeListEdits(mine, stored, before)
-        : mergeListEdits(
-              mine,
-              stored.filter((record) => !deletedHere.has(identity(record))),
-              []
-          );
+    const merged = mergeListEdits(mine, stored, fromBase ? before : deletedRecords(mine, before));
     return merged ? JSON.stringify(merged) : ours;
+}
+
+/** What this tab deleted since `before`: records, and filaments of the library. */
+function deletedRecords(mine: RawProfile[], before: RawProfile[]): RawProfile[] {
+    const kept = new Map(mine.map((record) => [identity(record), record]));
+    return before.flatMap((record): RawProfile[] => {
+        const own = kept.get(identity(record));
+        if (own === undefined) return [record];
+        if (record?.id !== FILAMENT_LIBRARY_ID) return [];
+        const filaments = deletedRecords(filamentsOf(own), filamentsOf(record));
+        return filaments.length > 0 ? [{ ...record, filaments } as RawProfile] : [];
+    });
 }
 
 /** The merged list, or null when `mine` can be stored as it is. */
