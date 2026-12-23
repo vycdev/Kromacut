@@ -1,9 +1,12 @@
 import type { CustomPalette, SupplierPaletteInfo } from '../types';
 import { mergeImport, parseCollectionFile, type ImportSummary } from './collectionImport.ts';
+import { underscoredFileStem } from './fileName.ts';
+import { fingerprintJson } from './fingerprint.ts';
 import { deduplicateName } from './nameUtils.ts';
 import { toHex6 } from './colorUtils.ts';
 import { normalizePaletteSelection } from './paletteSelection.ts';
 import { STORAGE_KEYS } from './storageKeys.ts';
+import { randomUuid } from './uuid.ts';
 
 /**
  * Palette record versions. Each change so far has been additive, so no migration runs on load:
@@ -150,19 +153,24 @@ export function loadCustomPalettes(reservedIds?: Set<string>): CustomPalette[] {
         }
         let migrated = false;
         const reassignedPaletteIds = new Map<string, string>();
-        const palettes = parsed
-            .flatMap((entry: unknown) => {
-                const palette = readStoredPalette(entry);
-                if (!palette) unreadablePaletteEntries.push(entry);
-                return palette ? [palette] : [];
-            })
+        const readable = parsed.flatMap((entry: unknown) => {
+            const palette = readStoredPalette(entry);
+            if (!palette) unreadablePaletteEntries.push(entry);
+            return palette ? [palette] : [];
+        });
+        const usedIds = new Set(readable.map((p) => p.id));
+        const palettes = readable
             // A reserved (built-in) id in storage would shadow the built-in and
             // be undeletable — re-assign such palettes a fresh user id. Supplier
             // (`sup_`) ids are no longer built in: downloaded community palettes keep them.
+            // The new id comes from the palette's content, so another read or tab finds the
+            // same palette even when it could not be saved.
             .map((p) => {
                 if (reservedIds?.has(p.id)) {
                     migrated = true;
-                    const id = crypto.randomUUID();
+                    let id = fingerprintJson(p.id, p);
+                    while (usedIds.has(id)) id += '-2';
+                    usedIds.add(id);
                     // Preserve the palette that a duplicated id resolved to
                     // before migration: custom palettes retain array-order
                     // precedence among themselves.
@@ -321,7 +329,7 @@ export function createCustomPalette(
 ): CustomPalette {
     const now = Date.now();
     return normalizeCustomPalette({
-        id: crypto.randomUUID(),
+        id: randomUuid(),
         name: name.trim(),
         version: CURRENT_PALETTE_VERSION,
         colors: [...colors],
@@ -382,7 +390,7 @@ export function clonePalette(
     const colors = converted.map((c) => c.hex);
     const now = Date.now();
     return normalizeCustomPalette({
-        id: crypto.randomUUID(),
+        id: randomUuid(),
         name: deduplicateName(
             `${source.label} (copy)`,
             existing.map((p) => p.name)
@@ -394,6 +402,25 @@ export function clonePalette(
         createdAt: now,
         updatedAt: now,
     });
+}
+
+/**
+ * The stored palettes, and the checked ones of this tab that another tab deleted. They stay in this
+ * tab's order, which decides between two equally close colors; new ones come last.
+ */
+export function keepCheckedPalettes(
+    stored: CustomPalette[],
+    shown: CustomPalette[],
+    checkedIds: readonly string[]
+): CustomPalette[] {
+    const deleted = shown.filter(
+        (palette) => checkedIds.includes(palette.id) && !stored.some((p) => p.id === palette.id)
+    );
+    const place = ({ id }: CustomPalette) => {
+        const index = shown.findIndex((palette) => palette.id === id);
+        return index < 0 ? shown.length : index;
+    };
+    return [...stored, ...deleted].sort((a, b) => place(a) - place(b));
 }
 
 export function deleteCustomPalette(palettes: CustomPalette[], id: string): CustomPalette[] {
@@ -497,13 +524,16 @@ export function importCustomPalettes(
                 },
             ];
         });
-        if (validEntries.length === 0) continue;
+        if (validEntries.length === 0) {
+            result.rejected!.push(`${raw.name} (no usable colors)`);
+            continue;
+        }
 
         const now = Date.now();
         const incomingId =
             raw.id && typeof raw.id === 'string' && !reservedIds?.has(raw.id)
                 ? raw.id
-                : crypto.randomUUID();
+                : randomUuid();
         // Like a stored palette, a newer build's palette keeps the fields this build cannot read.
         const newer = typeof raw.version === 'number' && raw.version > CURRENT_PALETTE_VERSION;
         const palette: CustomPalette = normalizeCustomPalette({
@@ -575,7 +605,6 @@ export function exportCustomPaletteBlob(palette: CustomPalette): Blob {
     });
 }
 
-/** Sanitize a name for use as a filename. */
 export function customPaletteFileName(name: string): string {
-    return `${name.replace(/[^a-zA-Z0-9_-]/g, '_')}.kpal`;
+    return `${underscoredFileStem(name)}.kpal`;
 }
