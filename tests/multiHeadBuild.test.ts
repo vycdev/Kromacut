@@ -117,7 +117,12 @@ test('clamped analysis retains selected physical heads as EMPTY in the schedule 
             assert.equal(event.nozzles.length, headCount);
             assert.ok(event.nozzles.slice(2).every((head) => head.empty && !head.changed));
         }
-        assert.equal(multiHeadExportOptions(plan).extruderCount, headCount);
+        const options = multiHeadExportOptions(plan);
+        assert.equal(options.extruderCount, headCount);
+        assert.deepEqual(
+            options.headFilamentIds,
+            schedule[0].nozzles.map(({ filamentId }) => filamentId)
+        );
     }
     assert.deepEqual(analysis, original, 'padding must not mutate the worker result');
 });

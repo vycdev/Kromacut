@@ -13,7 +13,7 @@ import {
     exportZipProgress,
     progressInSpan,
 } from './progress.ts';
-import { normalizeHexColor } from './colorUtils.ts';
+import { toHex6 } from './colorUtils.ts';
 import {
     orcaPausesXml,
     PRUSA_CONFIG,
@@ -52,9 +52,11 @@ import {
 import { applyMatrix4ToPoint, meshMatrix } from './exportMesh.ts';
 import { exportModelFromObject } from './exportObjectModel.ts';
 import type * as THREE from 'three';
-import type { PrintProfileSettings, SmoothMeshingStrength } from '../types';
+import type { Filament, PrintProfileSettings, SmoothMeshingStrength } from '../types';
+import { applyFilamentSlicerSettings, slicerSettingsForSlots } from './filamentSlicerSettings.ts';
 import { COORD_SCALE, meshRowsXml, type MeshRows } from './meshRows.ts';
 import { applyPrintProfile } from './printProfileSlicerSettings.ts';
+import { FLAT_PAINT_CARRIER_GROUP } from './flatPaint.ts';
 import { applySlicerPresetLinks } from './slicerPresetLinks.ts';
 import type { ZipEntryWasm } from './zipEntryWasm.ts';
 import type { ZipEntryWriter } from './zipWriter.ts';
@@ -86,6 +88,11 @@ export interface Export3MFOptions {
     smoothMeshingStrength?: SmoothMeshingStrength;
     layerFilamentColors?: string[]; // Optional per-layer filament colors (hex) for export
     /**
+     * The filaments the model was built with, for the slicer settings (#331) the 3MF brings. On a
+     * multi-head printer each slot is a head, with the settings of its starting filament.
+     */
+    filaments?: readonly Pick<Filament, 'id' | 'color' | 'slicer'>[];
+    /**
      * Number of physical heads on the target printer (e.g. 4 for a Snapmaker U1).
      * When set, the 3MF declares exactly N nozzle_diameter entries and part extruder
      * values are clamped to [1, N]. Print it with an N-head printer profile selected in
@@ -93,6 +100,8 @@ export interface Export3MFOptions {
      * When omitted, falls back to AMS-style: single nozzle_diameter, K filament slots.
      */
     extruderCount?: number;
+    /** The id in `filaments` each head starts with; without them, its color tells. */
+    headFilamentIds?: readonly string[];
     /**
      * Printer layers (1-based) where the print must pause so the operator can swap the
      * filament loaded on the heads — i.e. the multi-head "Head Schedule" swap checkpoints.
@@ -378,15 +387,11 @@ async function writeModelPackage(
     // We map hex string -> index in basematerials
     const colorMap = new Map<string, number>();
     const colors: string[] = [];
-
-    const normalizeHex = (hex?: string): string | null => {
-        const normalized = normalizeHexColor(hex, '');
-        return normalized ? normalized.slice(1) : null;
-    };
+    const colorKeys: (string | undefined)[] = [];
 
     // A mesh without a filament color takes its material's color.
     const groupHex = (mesh: ExportMesh, overrideHex?: string): string =>
-        overrideHex ? normalizeHex(overrideHex) || 'FFFFFF' : (mesh.materialHex ?? 'FFFFFF');
+        overrideHex ? (toHex6(overrideHex)?.slice(1) ?? 'FFFFFF') : (mesh.materialHex ?? 'FFFFFF');
 
     const getMaterialIndex = (
         mesh: ExportMesh,
@@ -398,6 +403,7 @@ async function writeModelPackage(
         if (!colorMap.has(mapKey)) {
             colorMap.set(mapKey, colors.length);
             colors.push(hex);
+            colorKeys.push(materialKey);
         }
         return colorMap.get(mapKey)!;
     };
@@ -443,10 +449,25 @@ async function writeModelPackage(
         options?.printProfile ?? undefined,
         N >= 2 ? N : 0
     );
+    const slots =
+        N >= 2
+            ? Array.from({ length: N }, (_, k) => ({
+                  color: nozzleRepColor.get(k + 1),
+                  filamentId: options?.headFilamentIds?.[k],
+              }))
+            : exportColors.map((color, index) => ({
+                  // The carrier prints in clear filament, whatever filament shares its preview color.
+                  color: colorKeys[index] === FLAT_PAINT_CARRIER_GROUP ? undefined : color,
+                  materialKey: colorKeys[index],
+              }));
     applySlicerPresetLinks(projectSettings, {
         process: presetLinks.process,
         printer: presetLinks.printer,
-        filaments: Array(N >= 2 ? N : exportColors.length).fill(presetLinks.filament),
+        filaments: applyFilamentSlicerSettings(
+            projectSettings,
+            slicerSettingsForSlots(slots, options?.filaments ?? []),
+            presetLinks.filament
+        ),
     });
     if (swapPauses) {
         // Without a linked preset: M600 runs until the user picks their printer, whose own pause

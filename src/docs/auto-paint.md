@@ -23,7 +23,7 @@ During the filament search, **Cancel Auto-paint** stops the background worker. A
 
 | Control                      | What to enter or do                                                                                                      | Effect                                                                                                             |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| **Add filament**             | Create a new neutral-gray row.                                                                                           | Adds an available material, not a physical printer slot.                                                           |
+| **Add filament**             | Open the [filament library](#filament-library) and tick a filament, or create a new one.                                 | Adds an available material, not a physical printer slot.                                                           |
 | **Color swatch / Hex**       | Choose the filament's opaque color or enter hex.                                                                         | Changes blends and exported material color. Enter the actual spool color, not a desired output color.              |
 | **Name**                     | Give the spool a useful label.                                                                                           | Identifies it. A blank name returns to an automatic color-based label.                                             |
 | **HD**                       | Frontlit hiding distance, 0.01 to 2 mm.                                                                                  | Shorter HD hides lower colors faster. Longer HD needs more thickness and transmits more at the same thickness.     |
@@ -34,9 +34,28 @@ During the filament search, **Cancel Auto-paint** stops the background worker. A
 | **Remove filament**          | In the status chip menu, remove the row.                                                                                 | That filament is no longer available. Saved profiles are unchanged until saved.                                    |
 | **Calibrate**                | Open Hiding distance, Palette Proof, or Stack Matrix.                                                                    | Record physical evidence using [Calibration workflows](calibration-workflows).                                     |
 
-Committing an HD value, converting TD, or using **Estimate HD from color** clears that row's stored HD calibration. Changing a calibrated filament's color makes its calibration inactive and uses a color-derived estimate. Reverting to the measured color can reactivate preserved calibration unless it was cleared or replaced meanwhile. A name change is not a measurement.
+Committing an HD value, converting TD, or using **Estimate HD from color** clears that row's stored HD calibration. Changing a calibrated filament's color makes its calibration inactive and uses a color-derived estimate. Reverting to the measured color can reactivate preserved calibration unless it was cleared or replaced meanwhile. A name change is not a measurement. Name, brand and color are edited in the [filament library](#filament-library); click the filament's name.
 
 Measured channel behavior affects both predicted color and transition thickness. If material or process changes, do not assume the old preview remains verified.
+
+## Filament library
+
+The library lists every filament once, for all your profiles. Open it with **Add filament**, from a filament's name, or with **Filament library…** in the **⋯** menu. Filaments from saved, imported and downloaded profiles are added automatically. The same name, brand and color count as the same filament.
+
+- **Tick** a filament to use it in the current profile.
+- **Name, brand and color** belong to the filament. A change applies to every saved profile that uses it. A new color makes measurements taken for the old one inactive.
+- **Starting HD** is copied when you add the filament to a profile. After that, HD and calibration belong to the profile: calibrating in one profile never changes another.
+- **Import…** adds the filaments of a profile or a HueForge spool list without creating a profile. **Export** saves the whole library as a `.kfil` file.
+- **Delete** is available once no profile uses the filament.
+
+### Slicer settings
+
+A filament can carry optional slicer settings, written into the 3MF for that filament. With **Slicer default**, nothing is written.
+
+- **Slicer profile** names a filament profile your slicer already has. The 3MF opens with that profile and all its settings, so it is the closest to your usual setup. Type the name exactly as the slicer lists it.
+- **Set here** writes only the values you enter. An empty first-layer temperature follows the other layers, and **Bed** applies to every plate type.
+
+If the slicer doesn't have the named profile, it uses its generic defaults. On a multi-head printer, each head gets the settings of the filament it starts with. With **Filament swaps** set to **By hand**, the whole print uses the starting filament's settings. Bambu Studio reads filament settings only together with a [print profile](3d-mode#print-profiles) that names your printer, or with **By hand** swaps. Calibration prints don't carry these settings. Always check the temperatures in the slicer before printing. Filaments that share a color and a slot need the same settings, or none are written.
 
 ## Filament profiles
 

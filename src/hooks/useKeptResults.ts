@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BuildSettings, FillerSummary, ThreeDControlsStateShape } from '../types';
 import { requestBuiltPicture } from '../lib/builtPictureClient';
+import { withLibrarySlicerSettings } from '../lib/filamentLibrary';
 import { knownChecksum, pixelChecksum, rememberChecksum } from '../lib/historySteps';
 import {
     builtPlanFingerprint,
@@ -14,6 +15,7 @@ import {
     type RestoreRequest,
 } from '../lib/keptResults';
 import type { ModelBuildSettings } from '../lib/modelBuild';
+import { loadFilamentLibrary } from '../lib/profileManager';
 import { canvasToPngBlob, pixelsToCanvas, readCanvasPixels } from './canvasTools';
 
 /** A finished Auto-paint build, as it is compared with the kept ones. */
@@ -309,11 +311,15 @@ export function useKeptResults(params: Params) {
         setRestoreRequest(null);
     }, []);
 
-    const request = (point: RestorePoint): RestoreRequest => ({
-        id: ++restoreIds.current,
-        settings: point.settings,
-        profileId: point.profileId,
-    });
+    const request = ({ settings, profileId }: RestorePoint): RestoreRequest => {
+        // The library owns the slicer settings, and would change these right after they are back.
+        const filaments = withLibrarySlicerSettings(settings.filaments, loadFilamentLibrary());
+        return {
+            id: ++restoreIds.current,
+            settings: filaments === settings.filaments ? settings : { ...settings, filaments },
+            profileId,
+        };
+    };
     const apply = (result: KeptResult) => {
         const next = request(result);
         setRestoreRequest(next);
