@@ -436,25 +436,26 @@ test('Flat Paint masks stay exact when meshed at once or after a stopped mask (#
             masks.map((mask) => meshMask(mask, { ...pausing, cells: cellsOf(mask) }))
         );
         together.forEach(same);
-        // A mask stopped early or late, and then a different mask in the same buffers.
-        for (let stopAt = 1, stopped = true; stopped; stopAt += 7) {
-            let yields = 0;
-            const options = {
-                cells: cellsOf(masks[0]),
-                yieldIntervalMs: 0,
-                onYield: async () => {
-                    if (++yields === stopAt) throw new Error('stopped');
-                },
-            };
-            stopped = await meshMask(masks[0], options).then(
-                () => false,
-                (error: Error) => {
-                    if (error.message !== 'stopped') throw error;
-                    return true;
-                }
-            );
-            same(await meshMask(masks[1], { ...noYield, cells: cellsOf(masks[1]) }), 1);
-        }
+    }
+    // One mask stopped wherever it can be, and then another in what would be its place.
+    const row = await createFlatPaintMesher(Uint8Array.of(1, 2, 1), 3, 1, 0.1, 'none', noYield);
+    for (let stopAt = 1, stopped = true; stopped; stopAt++) {
+        let yields = 0;
+        const options = {
+            yieldIntervalMs: 0,
+            onYield: async () => {
+                if (++yields === stopAt) throw new Error('stopped');
+            },
+        };
+        stopped = await row(Uint8Array.of(1, 0, 1), options).then(
+            () => false,
+            (error: Error) => {
+                if (error.message !== 'stopped') throw error;
+                return true;
+            }
+        );
+        const after = await row(Uint8Array.of(0, 1, 0), noYield);
+        assert.equal(after.metrics!.vertexCount, 8);
     }
 });
 

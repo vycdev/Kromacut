@@ -164,18 +164,15 @@ export async function createFlatPaintMesher(
     const triangulateCap = outlineTriangulator(pixelSize);
 
     // Whole-image buffers, kept for the next mask, so a small region of a large image costs its
-    // own cells. A second mask meshed meanwhile gets its own.
+    // own cells. A second mask meshed meanwhile gets its own, and so does one after a mask that
+    // failed or was stopped, as that one's may not be clear.
     const createScratch = () => {
         const outline = new Outline();
         return {
             outline,
             capper: createCapper(tessellation, width, height, outline),
-            /**
-             * Each point's top vertex, counted from one over every mask so far: a number up to
-             * `taken` is an earlier mask's. East copies of grid points come after all points.
-             */
+            /** Each point's top vertex plus one. East copies of grid points come after all points. */
             topAt: new PagedInt32(pointCount + gridPointCount),
-            taken: 0,
             /** The outline's top vertices. */
             tops: new Int32Array(MAX_CAP_BOUNDARY_VERTICES),
             positions: new Growable((length) => new Float32Array(length)),
@@ -195,11 +192,6 @@ export async function createFlatPaintMesher(
         const scratch = idle ?? createScratch();
         idle = undefined;
         const { outline, capper, topAt, tops, positions, indices, bottoms, walls, runs } = scratch;
-        if (scratch.taken > 1 << 30) {
-            topAt.clear();
-            scratch.taken = 0;
-        }
-        const taken = scratch.taken;
         outline.contacts = mask;
         let vertexCount = 0;
         const cells = meshOptions.cells;
@@ -221,14 +213,14 @@ export async function createFlatPaintMesher(
             const known = vertexCount;
             for (let i = 0; i < count; i++) {
                 let top = topAt.get(ids[i]);
-                if (top <= taken) {
-                    top = taken + ++vertexCount;
+                if (top === 0) {
+                    top = ++vertexCount;
                     topAt.set(ids[i], top);
                     positions.push(xs[i]);
                     positions.push(ys[i]);
                     positions.push(1);
                 }
-                tops[i] = top - taken - 1;
+                tops[i] = top - 1;
             }
             const added = vertexCount - known;
             bottoms.reserve(added * 2);
@@ -268,79 +260,74 @@ export async function createFlatPaintMesher(
             if (capper.open[cell] === 2) completedCapCells++;
             await capper.cap(cell, emit, yieldMesh, onPart);
         };
-        try {
-            reportCapsProgress(0);
-            if (cells) {
-                for (let k = 0; k < cells.length; k++) {
-                    const cell = cells[k];
-                    if (k > 0 && cell <= cells[k - 1]) {
-                        throw new Error('Flat Paint mask cells must be in ascending order');
-                    }
-                    activePixelCount += capper.addSet(mask, cell, cell + 1, runs);
-                    if (k % YIELD_CHECK_EVERY === 0) await yieldMesh();
+        reportCapsProgress(0);
+        if (cells) {
+            for (let k = 0; k < cells.length; k++) {
+                const cell = cells[k];
+                if (k > 0 && cell <= cells[k - 1]) {
+                    throw new Error('Flat Paint mask cells must be in ascending order');
                 }
-            } else {
-                for (let y = 0; y < height; y++) {
-                    activePixelCount += capper.addSet(mask, y * width, (y + 1) * width, runs);
+                activePixelCount += capper.addSet(mask, cell, cell + 1, runs);
+                if (k % YIELD_CHECK_EVERY === 0) await yieldMesh();
+            }
+        } else {
+            for (let y = 0; y < height; y++) {
+                activePixelCount += capper.addSet(mask, y * width, (y + 1) * width, runs);
+                await yieldMesh();
+            }
+        }
+        // In row-major order either way, so a mask gives the same mesh listed or not.
+        let visited = 0;
+        let rowEnd = 0;
+        for (let run = 0; run < runs.length; run += 2) {
+            const end = runs.data[run + 1];
+            for (let cell = runs.data[run]; cell < end; cell++) {
+                // Dense rows may contain many small special-cell caps.
+                if (visited++ % 128 === 0) await yieldMesh();
+                if (cell >= rowEnd) {
+                    if (rowEnd > 0) reportCapsProgress((rowEnd / width / height) * 0.9);
+                    rowEnd = (Math.floor(cell / width) + 1) * width;
                     await yieldMesh();
                 }
+                if (capper.open[cell]) await cap(cell);
             }
-            // In row-major order either way, so a mask gives the same mesh listed or not.
-            let visited = 0;
-            let rowEnd = 0;
-            for (let run = 0; run < runs.length; run += 2) {
-                const end = runs.data[run + 1];
-                for (let cell = runs.data[run]; cell < end; cell++) {
-                    // Dense rows may contain many small special-cell caps.
-                    if (visited++ % 128 === 0) await yieldMesh();
-                    if (cell >= rowEnd) {
-                        if (rowEnd > 0) reportCapsProgress((rowEnd / width / height) * 0.9);
-                        rowEnd = (Math.floor(cell / width) + 1) * width;
-                        await yieldMesh();
-                    }
-                    if (capper.open[cell]) await cap(cell);
-                }
-            }
-            reportCapsProgress(0.9);
-            indices.reserve(walls.length * 3);
-            for (let i = 0; i < walls.length; i += 2) {
-                const a = walls.data[i];
-                const b = walls.data[i + 1];
-                const belowA = bottoms.data[a];
-                const belowB = bottoms.data[b];
-                indices.push(belowA);
-                indices.push(belowB);
-                indices.push(b);
-                indices.push(belowA);
-                indices.push(b);
-                indices.push(a);
-                if (i % YIELD_CHECK_EVERY === 0) await yieldMesh();
-            }
-            meshOptions.onProgress?.({
-                phase: 'walls',
-                label: meshStepLabel(mesher, 'complete'),
-                progress: 1,
-            });
-            return {
-                positions: positions.data.slice(0, positions.length),
-                indices: new Uint32Array(indices.data.subarray(0, indices.length)),
-                metrics: {
-                    mesher,
-                    elapsedMs: performance.now() - startedAt,
-                    activePixelCount,
-                    vertexCount,
-                    triangleCount: indices.length / 3,
-                },
-            };
-        } catch (error) {
-            capper.open.fill(0);
-            throw error;
-        } finally {
-            outline.contacts = undefined;
-            scratch.taken = taken + vertexCount;
-            for (const buffer of [positions, indices, bottoms, walls, runs]) buffer.clear();
-            idle = scratch;
         }
+        reportCapsProgress(0.9);
+        indices.reserve(walls.length * 3);
+        for (let i = 0; i < walls.length; i += 2) {
+            const a = walls.data[i];
+            const b = walls.data[i + 1];
+            const belowA = bottoms.data[a];
+            const belowB = bottoms.data[b];
+            indices.push(belowA);
+            indices.push(belowB);
+            indices.push(b);
+            indices.push(belowA);
+            indices.push(b);
+            indices.push(a);
+            if (i % YIELD_CHECK_EVERY === 0) await yieldMesh();
+        }
+        meshOptions.onProgress?.({
+            phase: 'walls',
+            label: meshStepLabel(mesher, 'complete'),
+            progress: 1,
+        });
+        const mesh: MeshData = {
+            positions: positions.data.slice(0, positions.length),
+            indices: new Uint32Array(indices.data.subarray(0, indices.length)),
+            metrics: {
+                mesher,
+                elapsedMs: performance.now() - startedAt,
+                activePixelCount,
+                vertexCount,
+                triangleCount: indices.length / 3,
+            },
+        };
+        outline.contacts = undefined;
+        topAt.clear();
+        for (const buffer of [positions, indices, bottoms, walls, runs]) buffer.clear();
+        idle = scratch;
+        return mesh;
     };
 }
 
@@ -483,33 +470,38 @@ export async function createFlatPaintSolidMesher(
         // then where they end (facing up).
         const capStarts = new Int32Array(levels.length * 2 + 1);
         let activePixelCount = 0;
-        const countCaps = (from: number, to: number) => {
-            for (let cell = from; cell < to; cell++) {
+        // Both passes stop after a bounded number of cells and caps, and return where.
+        const cellCount = width * height;
+        const countCaps = (cell: number) => {
+            for (let work = 0; cell < cellCount && work < YIELD_CHECK_EVERY; cell++, work++) {
                 if (profiles[cell] < 0) continue;
                 const cellRuns = runs[profiles[cell]];
+                work += cellRuns.length;
                 if (cellRuns.length > 0) activePixelCount++;
                 for (let i = 0; i < cellRuns.length; i++)
                     capStarts[cellRuns[i] * 2 + (i & 1) + 1]++;
             }
+            return cell;
         };
-        const listCaps = (from: number, to: number) => {
-            for (let cell = from; cell < to; cell++) {
+        const listCaps = (cell: number) => {
+            for (let work = 0; cell < cellCount && work < YIELD_CHECK_EVERY; cell++, work++) {
                 if (profiles[cell] < 0) continue;
                 const cellRuns = runs[profiles[cell]];
+                work += cellRuns.length;
                 for (let i = 0; i < cellRuns.length; i++)
                     capCells[capFill[cellRuns[i] * 2 + (i & 1)]++] = cell;
             }
+            return cell;
         };
-        const cellCount = width * height;
-        for (let cell = 0; cell < cellCount; cell += YIELD_CHECK_EVERY) {
-            countCaps(cell, Math.min(cellCount, cell + YIELD_CHECK_EVERY));
+        for (let cell = 0; cell < cellCount; ) {
+            cell = countCaps(cell);
             await yieldMesh();
         }
         for (let i = 0; i < levels.length * 2; i++) capStarts[i + 1] += capStarts[i];
         const capCells = new Int32Array(capStarts[levels.length * 2]);
         const capFill = capStarts.slice();
-        for (let cell = 0; cell < cellCount; cell += YIELD_CHECK_EVERY) {
-            listCaps(cell, Math.min(cellCount, cell + YIELD_CHECK_EVERY));
+        for (let cell = 0; cell < cellCount; ) {
+            cell = listCaps(cell);
             await yieldMesh();
         }
 
@@ -644,8 +636,10 @@ export async function createFlatPaintSolidMesher(
         };
         // Walls: level ranges where exactly one side of an edge is covered,
         // facing the uncovered side.
+        let work = 0;
         for (let edge = 0; edge < edges.length; edge += 4) {
-            if (edge % 4096 === 0) {
+            if (edge % 4096 === 0 || work > YIELD_CHECK_EVERY) {
+                work = 0;
                 const done = edge / edges.length;
                 report(
                     'walls',
@@ -656,6 +650,7 @@ export async function createFlatPaintSolidMesher(
             }
             const left = runs[edges[edge + 2]];
             const right = edges[edge + 3] < 0 ? NO_RUNS : runs[edges[edge + 3]];
+            work += left.length + right.length;
             let i = 0;
             let j = 0;
             let side = 0;
@@ -676,10 +671,7 @@ export async function createFlatPaintSolidMesher(
                 start = mark;
             }
         }
-        for (let vertex = 0; vertex < vertexCount; vertex++) {
-            slotAt.set(vertexPoints.data[vertex], 0);
-            if (vertex % YIELD_CHECK_EVERY === 0) await yieldMesh();
-        }
+        slotAt.clear();
         // Not kept if this one failed or was stopped, as it may not be clear.
         idle = scratch;
         return {

@@ -37,7 +37,7 @@ export class Growable<T extends NumberArray> {
 export const growableInt32 = () => new Growable((length) => new Int32Array(length));
 export const growableFloat64 = () => new Growable((length) => new Float64Array(length));
 
-const PAGE_BITS = 6;
+const PAGE_BITS = 4;
 const PAGE_SIZE = 1 << PAGE_BITS;
 
 /**
@@ -48,6 +48,8 @@ export class PagedInt32 {
     /** Each page's place in `data`, in pages. Place 0 stays all zeros, for pages never written. */
     private readonly pages: Int32Array;
     private readonly data = growableInt32();
+    /** Which pages have a place. */
+    private readonly used = growableInt32();
 
     constructor(length: number) {
         this.pages = new Int32Array(Math.ceil(length / PAGE_SIZE));
@@ -65,14 +67,21 @@ export class PagedInt32 {
         if (page === 0) {
             page = this.data.length >> PAGE_BITS;
             this.pages[index >> PAGE_BITS] = page;
+            this.used.push(index >> PAGE_BITS);
             this.data.reserve(PAGE_SIZE);
             this.data.length += PAGE_SIZE;
         }
         this.data.data[(page << PAGE_BITS) | (index & (PAGE_SIZE - 1))] = value;
     }
 
-    /** Sets everything back to 0. */
+    /** Sets everything back to 0, at the cost of the pages written, and frees a large buffer. */
     clear() {
-        this.data.data.fill(0, 0, this.data.length);
+        for (let i = 0; i < this.used.length; i++) this.pages[this.used.data[i]] = 0;
+        this.used.clear();
+        const { data } = this.data;
+        const { length } = this.data;
+        this.data.clear();
+        if (this.data.data === data) data.fill(0, 0, length);
+        this.data.length = PAGE_SIZE;
     }
 }
