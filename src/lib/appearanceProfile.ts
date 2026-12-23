@@ -636,10 +636,12 @@ export function upsertStackMatrixCalibration(
 ): AppearanceProfileV1 {
     const current = appearance ?? createEmptyAppearanceProfile();
     const previous = current.stackMatrices?.find((matrix) => matrix.id === record.id);
-    // Downloading a board again carries the plan it started from. It must not undo a photo
-    // saved in the meantime.
-    const measured = previous?.status === 'complete' && record.status === 'planned';
-    const nextRecord = measured
+    // Downloading a board again carries the record it started from. It must not undo a photo
+    // saved in the meantime, here or in another tab.
+    const keepsMeasurement =
+        previous?.status === 'complete' &&
+        (record.completedAt ?? '') < (previous.completedAt ?? '');
+    const nextRecord = keepsMeasurement
         ? { ...previous, exportedAt: record.exportedAt }
         : previous
           ? { ...record, createdAt: previous.createdAt }

@@ -63,7 +63,7 @@ const MIN_BOARD_MATCH = 0.8;
 /** How much better the board must match as found than after any quarter turn. */
 const MIN_UPRIGHT_MARGIN = 0.1;
 /** How much better a corner moved by half a cell may match before the found one is in doubt. */
-const MOVED_CORNER_TOLERANCE = 0.004;
+const MOVED_CORNER_TOLERANCE = 0.003;
 /** Cells compared per tried placement; more would only make a large board slower to check. */
 const MAX_CONFIRMING_CELLS = 128;
 const MAX_MATRIX_FILAMENTS = 8;

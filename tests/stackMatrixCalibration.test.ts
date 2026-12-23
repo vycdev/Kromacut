@@ -1612,12 +1612,18 @@ test('a board with a very long filament name survives saving and reloading', () 
 
 test('downloading a board again keeps measurements saved while it was exporting', () => {
     const planned = planMatrix();
-    const completed = completeMatrix(planned);
+    const older = completeMatrix(planned, undefined, { completedAt: '2026-08-07T10:30:00.000Z' });
+    const completed = completeMatrix(planned, undefined, {
+        completedAt: '2026-08-07T11:30:00.000Z',
+    });
     const saved = profile.upsertStackMatrixCalibration(undefined, completed);
     const exportedAt = '2026-08-07T12:00:00.000Z';
-    const after = profile.upsertStackMatrixCalibration(
-        saved,
-        matrix.markStackMatrixExported(planned, exportedAt)
-    );
-    assert.deepEqual(after.stackMatrices, [{ ...completed, exportedAt }]);
+    // The download started from the plan, or from an earlier photo in another tab.
+    for (const started of [planned, older]) {
+        const after = profile.upsertStackMatrixCalibration(
+            saved,
+            matrix.markStackMatrixExported(started, exportedAt)
+        );
+        assert.deepEqual(after.stackMatrices, [{ ...completed, exportedAt }]);
+    }
 });
