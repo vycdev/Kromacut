@@ -323,6 +323,12 @@ test('a build that fell back to the shared stack is another plan', () => {
         runs: stack.runs.map((run) => ({ ...run, filamentName: 'Renamed' })),
     }));
     assert.equal(withStacks(renamed), builtPlanFingerprint(marked));
+    // Marks that kept the usual build leave it the same plan.
+    const unhelped = { ...routed.autoPaintResult!, importantArea: { before: match, after: match } };
+    assert.equal(
+        builtPlanFingerprint({ ...marked, autoPaintResult: unhelped }),
+        builtPlanFingerprint(routed)
+    );
 });
 
 test('a kept picture is scaled down to its limit and never up', () => {

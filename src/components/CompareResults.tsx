@@ -610,6 +610,7 @@ export default function CompareResults({
                         otherMarks={
                             !!selected.marked &&
                             !!now.marked &&
+                            selected.imageChecksum === now.imageChecksum &&
                             selected.planFingerprint !== now.planFingerprint
                         }
                     />

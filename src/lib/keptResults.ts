@@ -82,8 +82,10 @@ export function builtPlanFingerprint(state: ThreeDControlsStateShape): string {
         ? !state.multiHeadMode
         : !!asked?.regionStacks && !state.regionStackPlan;
     if (fellBack) return `${plan}:shared`;
-    if (!state.autoPaintResult?.importantArea) return plan;
-    // An important area can change the routing on top of the same shared stack.
+    // An important area can change the routing on top of the same shared stack, unless the build
+    // planned without it was kept.
+    const area = state.autoPaintResult?.importantArea;
+    if (!area || area.before?.marked === area.after.marked) return plan;
     const routes =
         state.regionStackPlan?.stacks.map(({ targetHex, runs }) => [
             targetHex,

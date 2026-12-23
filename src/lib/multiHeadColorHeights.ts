@@ -90,6 +90,8 @@ interface MultiHeadColorPrintedLayers {
      * color prints up to its top.
      */
     bottoms?: Map<string, number>;
+    /** How many of each color's dithered pixels print up to each layer. */
+    pixels?: Map<string, number[]>;
 }
 
 /** multiHeadColorTopLayers, with the lowest printed layers of dithered pixels. */
@@ -196,7 +198,8 @@ function ditheredColorPrintedLayers(
         }
     const tops = new Map(colors.map((hex) => [hex, -1]));
     const bottoms = new Map(colors.map((hex) => [hex, -1]));
-    if (maxX < minX || maxY < minY) return { tops, bottoms };
+    const pixels = new Map(colors.map((hex) => [hex, new Array<number>(layerTops.length).fill(0)]));
+    if (maxX < minX || maxY < minY) return { tops, bottoms, pixels };
     const boxWidth = maxX - minX + 1,
         boxHeight = maxY - minY + 1;
     const pixelHeights = new Float32Array(boxWidth * boxHeight);
@@ -244,6 +247,7 @@ function ditheredColorPrintedLayers(
             tops.set(hex, Math.max(tops.get(hex)!, top));
             const bottom = bottoms.get(hex)!;
             bottoms.set(hex, bottom < 0 ? top : Math.min(bottom, top));
+            if (top >= 0) pixels.get(hex)![top]++;
         }
-    return { tops, bottoms };
+    return { tops, bottoms, pixels };
 }

@@ -526,6 +526,8 @@ export interface ThreeDControlsStateShape {
     colorPrintTopLayers?: Map<string, number>;
     /** Lowest layer any dithered pixel of each color prints up to; -1 means absent. */
     colorPrintBottomLayers?: Map<string, number>;
+    /** How many of each color's dithered pixels print up to each layer. */
+    colorPrintLayerPixels?: Map<string, number[]>;
     /**
      * Unique filament IDs required by final printable color paths per window.
      * Slots here are independent of the original window's filament/LUT indices.

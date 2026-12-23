@@ -32,6 +32,7 @@ export function singleHeadBuildSnapshot(state: ThreeDControlsStateShape): ThreeD
         colorLayerFilaments: undefined,
         colorPrintTopLayers: undefined,
         colorPrintBottomLayers: undefined,
+        colorPrintLayerPixels: undefined,
         windowRunFilaments: undefined,
         nozzleAssignments: undefined,
         preWindowFilaments: undefined,
@@ -356,6 +357,7 @@ export function multiHeadBuildSnapshot(
         colorLayerFilaments: result.colorLayerFilaments,
         colorPrintTopLayers: result.colorPrintTopLayers,
         colorPrintBottomLayers: result.colorPrintBottomLayers,
+        colorPrintLayerPixels: result.colorPrintLayerPixels,
         windowRunFilaments: result.windowRunFilaments,
         // Analysis only needs as many slots as there are filaments. Retain the
         // selected physical head count, including never-used heads, downstream.

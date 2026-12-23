@@ -7,12 +7,25 @@ import {
     type ImportantAreaTargets,
 } from './autoPaintInputs.ts';
 import { deltaE2000, type Rgb } from './colorDifference.ts';
+import { linearChannelToSrgb, srgbChannelToLinear } from './colorSpace.ts';
 import { getMultiHeadRoutingPlan, routingColorTopLayers } from './multiHeadBuild.ts';
 
 const rgbOf = (hex: string): Rgb => {
     const { r, g, b } = hexToRgb(hex);
     return [r, g, b];
 };
+
+/** What a routed color prints as, by how many of its pixels end at each layer, averaged as light. */
+function averagePrinted(layerColors: string[], pixels: number[]): Rgb {
+    const sum = [0, 0, 0];
+    let total = 0;
+    pixels.forEach((count, layer) => {
+        if (!count) return;
+        total += count;
+        rgbOf(layerColors[layer]).forEach((v, c) => (sum[c] += count * srgbChannelToLinear(v)));
+    });
+    return sum.map((v) => linearChannelToSrgb(v / total)) as Rgb;
+}
 
 /**
  * Predicted error of a complete build, in the marked area and in the rest of the picture.
@@ -33,9 +46,14 @@ function areaErrorOf(
     );
     const tops = byHex(plan && routingColorTopLayers(build, plan));
     const heads = byHex(plan?.perColorLayerColors);
+    const dithered = byHex(build.colorPrintLayerPixels);
     const shared = stackColorError(build.autoPaintResult);
     return importantAreaError(colors, (hex) => {
-        const printed = heads.get(hex)?.[tops.get(hex) ?? -1];
+        const layerColors = heads.get(hex);
+        const pixels = dithered.get(hex);
+        if (layerColors && pixels?.some(Boolean))
+            return deltaE2000(rgbOf(hex), averagePrinted(layerColors, pixels));
+        const printed = layerColors?.[tops.get(hex) ?? -1];
         if (printed) return deltaE2000(rgbOf(hex), rgbOf(printed));
         return regions.get(hex) ?? shared(hex);
     });
@@ -58,7 +76,11 @@ export function importantAreaBuild(
     const closer =
         after &&
         (!before ||
-            (after.marked ?? Infinity) < (before.marked ?? Infinity) - IMPORTANT_AREA_MIN_GAIN);
+            // Dithered layers are only counted in a routed build, so it can't be compared with a
+            // shared stack.
+            (!marked.colorPrintLayerPixels === !usual?.colorPrintLayerPixels &&
+                (after.marked ?? Infinity) <
+                    (before.marked ?? Infinity) - IMPORTANT_AREA_MIN_GAIN));
     const build = closer || !usual ? marked : usual;
     const printed = build === marked ? after : before;
     return {

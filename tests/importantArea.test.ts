@@ -23,6 +23,7 @@ import {
 } from '../src/lib/autoPaintInputs.ts';
 import {
     DEFAULT_HEADLESS_AUTO_PAINT,
+    modelBuildSettingsFromState,
     planAutoPaintBuild,
     type HeadlessAutoPaintSettings,
 } from '../src/lib/headlessBuild.ts';
@@ -41,6 +42,7 @@ import {
     readProjectState,
     type ProjectHistory,
 } from '../src/lib/projectFile.ts';
+import { renderBuiltPicture, summarizeBuiltPicture } from '../src/lib/builtPicture.ts';
 import type { Swatch } from '../src/types/index.ts';
 
 /** An area from rows of text, `#` where marked. */
@@ -336,6 +338,33 @@ test('routed builds are compared as printed, so marks never leave the marked are
         assert.ok(Math.abs(before!.marked! - printed(usual)) < 1e-6, name);
         assert.ok(Math.abs(after.marked! - printed(marked)) < 1e-6, name);
     }
+});
+
+test('a dithered Multi-head build is judged by the layers its pixels really print', async () => {
+    const mode = {
+        multiHeadMode: true,
+        multiHeadCount: 3,
+        regionWeightingMode: 'center' as const,
+        maxHeight: 0.8,
+        keepShading: false,
+        heightDithering: true,
+    };
+    const marks = [face[1], face[2]];
+    const mask = faceMask.map((_, i) =>
+        marks.some((color) => color.every((value, c) => image.data[i * 4 + c] === value)) ? 1 : 0
+    );
+    const marked = plan(mode, areaFromMask(mask, WIDTH, HEIGHT));
+    const printed = async ({ simulation, state }: typeof marked) => {
+        const picture = await renderBuiltPicture(simulation, modelBuildSettingsFromState(state));
+        const only = { ...image, data: image.data.slice() };
+        mask.forEach((value, i) => value || (only.data[i * 4 + 3] = 0));
+        return summarizeBuiltPicture(only, picture).averageDeltaE!;
+    };
+    const usual = await printed(plan(mode));
+    const { before, after } = marked.result.importantArea!;
+    assert.ok(Math.abs(before!.marked! - usual) < 0.01);
+    assert.ok(Math.abs(after.marked! - (await printed(marked))) < 0.01);
+    assert.ok(after.marked! <= before!.marked!);
 });
 
 const request = (): AutoPaintRunRequest => {
