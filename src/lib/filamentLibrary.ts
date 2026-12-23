@@ -108,7 +108,7 @@ export function withFilaments(
  * hiding distance that was only estimated from the old color is estimated again.
  */
 function recolor(filament: Filament, color: string): Partial<Filament> {
-    // The same color stays as written: a calibration doesn't take `#eee` for `#eeeeee`.
+    // The same color stays as written, so `#eee` and `#eeeeee` never replace each other.
     if (cleanColor(filament.color) === cleanColor(color)) return {};
     if (!filament.calibration && filament.td === estimateHidingDistanceFromColor(filament.color)) {
         return { color, td: estimateHidingDistanceFromColor(color) };
