@@ -495,6 +495,13 @@ export async function createFlatPaintSolidMesher(
             }
             return cell;
         };
+        for (let cell = 0; cell < cellCount; ) {
+            cell = countCaps(cell);
+            await yieldMesh();
+        }
+        for (let i = 0; i < levels.length * 2; i++) capStarts[i + 1] += capStarts[i];
+        const capCells = new Int32Array(capStarts[levels.length * 2]);
+        const capFill = capStarts.slice();
         const listCaps = (run: number) => {
             for (let work = 0; run < covered.length && work < YIELD_CHECK_EVERY; run += 2) {
                 for (let cell = covered.data[run]; cell < covered.data[run + 1]; cell++) {
@@ -506,13 +513,6 @@ export async function createFlatPaintSolidMesher(
             }
             return run;
         };
-        for (let cell = 0; cell < cellCount; ) {
-            cell = countCaps(cell);
-            await yieldMesh();
-        }
-        for (let i = 0; i < levels.length * 2; i++) capStarts[i + 1] += capStarts[i];
-        const capCells = new Int32Array(capStarts[levels.length * 2]);
-        const capFill = capStarts.slice();
         for (let run = 0; run < covered.length; ) {
             run = listCaps(run);
             await yieldMesh();

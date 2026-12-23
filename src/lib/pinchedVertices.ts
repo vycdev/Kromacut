@@ -277,9 +277,10 @@ export async function splitPinchedVertices(
         sheets.fill(-1);
         if (flipped.length === 0) break;
         if (round > 64) throw new Error('Unable to separate a pinched Flat Paint solid');
-        for (const i of flipped) {
-            modes[i] ^= 1;
-            pair(i);
+        for (let i = 0; i < flipped.length; i++) {
+            modes[flipped[i]] ^= 1;
+            pair(flipped[i]);
+            if (i % YIELD_CHECK_EVERY === 0) await maybeYield();
         }
         // Rounds rarely run long; approach the split pass without reaching it.
         onProgress?.(0.75 - 0.15 / (round + 2));
