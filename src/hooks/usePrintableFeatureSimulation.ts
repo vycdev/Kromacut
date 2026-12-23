@@ -31,6 +31,8 @@ interface UsePrintableFeatureSimulationOptions {
     omitAtRiskPixels: boolean;
     /** The marked part of this image; each mark is its own history image, so `imageSrc` keys it. */
     importantArea?: ImportantArea | null;
+    /** Also measure where colors touch, for Keep shading. */
+    measureShading?: boolean;
 }
 
 interface UsePrintableFeatureSimulationResult {
@@ -73,6 +75,7 @@ export function usePrintableFeatureSimulation(
         lineWidthMm,
         omitAtRiskPixels,
         importantArea = null,
+        measureShading = false,
     } = options;
     const [simulation, setSimulation] = useState<PrintableFeatureSimulation | undefined>();
     const [isComputing, setIsComputing] = useState(false);
@@ -100,7 +103,10 @@ export function usePrintableFeatureSimulation(
         if (!imageSrc || !imageCanvas) return;
 
         const cacheKey = simulationKey(imageSrc, pixelSizeMm, lineWidthMm, omitAtRiskPixels);
-        if (lastCompletedSimulation?.key === cacheKey) {
+        if (
+            lastCompletedSimulation?.key === cacheKey &&
+            (!measureShading || lastCompletedSimulation.simulation.shadingBorders)
+        ) {
             completedKeyRef.current = cacheKey;
             setSimulation(lastCompletedSimulation.simulation);
             setIsComputing(false);
@@ -143,6 +149,7 @@ export function usePrintableFeatureSimulation(
                             lineWidthMm,
                             omitAtRiskPixels,
                             importantArea,
+                            measureShading,
                         }),
                         {
                             signal,
@@ -202,6 +209,7 @@ export function usePrintableFeatureSimulation(
         imageCanvas,
         importantArea,
         lineWidthMm,
+        measureShading,
         omitAtRiskPixels,
         pixelSizeMm,
     ]);

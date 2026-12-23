@@ -53,6 +53,7 @@ import {
     type AutoPaintPlanRun,
     type ImportantAreaTargets,
 } from '../lib/autoPaintInputs.ts';
+import type { ShadingBorders } from '../lib/shadingBorders.ts';
 import { runWorkerRequest } from '../lib/workerClient.ts';
 
 declare const __APP_VERSION__: string;
@@ -66,6 +67,8 @@ export interface UseAutoPaintWorkerOptions {
     slicerFirstLayerHeight: number;
     autoPaintMaxHeight?: number;
     enhancedColorMatch: boolean;
+    /** Where the image's colors touch, when Keep shading is on. */
+    shadingBorders?: ShadingBorders;
     preserveSeparation: boolean;
     separationMaxDeltaE: number;
     failOnSeparationError: boolean;
@@ -198,6 +201,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
         slicerFirstLayerHeight,
         autoPaintMaxHeight,
         enhancedColorMatch,
+        shadingBorders,
         preserveSeparation,
         separationMaxDeltaE,
         failOnSeparationError,
@@ -210,6 +214,8 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
         baseFilamentId = null,
         appearance,
     } = opts;
+    const shadingFingerprint = shadingBorders?.fingerprint ?? null;
+    const markedBorders = shadingBorders?.marked?.fingerprint ?? '';
 
     const [autoPaintResult, setAutoPaintResult] = useState<AutoPaintResult | undefined>(undefined);
     const [plainResult, setPlainResult] = useState<AutoPaintResult | undefined>(undefined);
@@ -307,9 +313,9 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
         () =>
             swatchesKey(selectedImageSwatches) +
             (importantArea
-                ? `|${importantArea.colors.map((color) => `${color.count}:${color.marked}`).join(';')}`
+                ? `|${importantArea.colors.map((color) => `${color.count}:${color.marked}`).join(';')}|${markedBorders}`
                 : ''),
-        [selectedImageSwatches, importantArea]
+        [selectedImageSwatches, importantArea, markedBorders]
     );
     const plainFilteredKey = useMemo(
         () => (importantArea ? swatchesKey(importantArea.plainSwatches) : filteredKey),
@@ -320,6 +326,10 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
     const stableFilaments = useStableValueByKey(filaments, filamentsKey);
     const stableImageSwatches = useStableValueByKey(selectedImageSwatches, filteredKey);
     const stableImportantArea = useStableValueByKey(importantArea, filteredKey);
+    const stableShadingBorders = useStableValueByKey(
+        shadingBorders,
+        `${shadingFingerprint}|${markedBorders}`
+    );
     const appearanceKey = useMemo(
         () => fingerprintCompletedAppearanceEvidence(appearance),
         [appearance]
@@ -344,6 +354,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
                 slicerFirstLayerHeight,
                 autoPaintMaxHeight,
                 enhancedColorMatch,
+                shadingFingerprint,
                 preserveSeparation,
                 separationMaxDeltaE,
                 failOnSeparationError,
@@ -368,6 +379,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
             preserveSeparation,
             regionWeightingMode,
             separationMaxDeltaE,
+            shadingFingerprint,
             slicerFirstLayerHeight,
             transitionOpacity,
         ]
@@ -454,7 +466,11 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
             ),
         [stableImageSwatches]
     );
-    const needsSearchGuidance = needsAutoPaintSearchGuidance(targetColorCount, enhancedColorMatch);
+    const needsSearchGuidance = needsAutoPaintSearchGuidance(
+        targetColorCount,
+        enhancedColorMatch,
+        shadingBorders !== undefined
+    );
     // A choice applies only until the inputs change. Do not restore an old
     // approval/cancellation when a user changes settings and then reverts them.
     useEffect(() => {
@@ -592,6 +608,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
                             firstLayerHeight: slicerFirstLayerHeight,
                             maxHeight: autoPaintMaxHeight ?? null,
                             enhancedColorMatch,
+                            keepShading: stableShadingBorders !== undefined,
                             maxRepeatedSwaps,
                             optimizerAlgorithm,
                             optimizerSeed: optimizerSeed ?? null,
@@ -632,6 +649,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
                         ...(optimizerSeed !== undefined && { seed: optimizerSeed }),
                     },
                     baseFilamentId,
+                    shadingBorders: stableShadingBorders,
                     appearanceJson: serializedAppearance,
                     diagnostics: diagnosticSession !== null,
                 };
@@ -714,6 +732,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
         stableFilaments,
         stableImageSwatches,
         stableImportantArea,
+        stableShadingBorders,
         serializedAppearance,
         clearTimers,
         cancelWorker,

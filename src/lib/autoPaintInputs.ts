@@ -16,6 +16,7 @@ import { fitAppearanceRankModel } from './appearanceModel.ts';
 import { fingerprintAppearanceFilaments, type AppearanceProfileV1 } from './appearanceProfile.ts';
 import type { OptimizerOptions } from './optimizer.ts';
 import type { PrintableFeatureSimulation } from './printableFeatures.ts';
+import type { ShadingBorders } from './shadingBorders.ts';
 import { printableFirstLayerHeight } from './colorSliceHeight.ts';
 import { deltaE2000, type Rgb } from './colorDifference.ts';
 import { MessageError } from './messageError.ts';
@@ -99,6 +100,8 @@ export interface ImportantAreaTargets {
     plainSwatches: AutoPaintImageSwatch[];
     /** Pixels per color, with those inside the marked area. */
     colors: Array<{ hex: string; count: number; marked: number }>;
+    /** The share of the whole weight that the marks get, from 0 to 1. */
+    strength: number;
 }
 
 /**
@@ -130,6 +133,7 @@ export function importantAreaImageSwatches(
                 count: swatch.count ?? 1,
                 marked: swatch.markedCount ?? 0,
             })),
+            strength,
         },
     };
 }
@@ -172,6 +176,8 @@ export interface AutoPaintRunRequest {
     appearance?: AppearanceProfileV1;
     /** Fixed base layer filament under the stack (#95); null or missing is none. */
     baseFilamentId?: string | null;
+    /** Where the image's colors touch; given only to keep shading with enhanced matching. */
+    shadingBorders?: ShadingBorders;
 }
 
 /** Fit the profile's appearance evidence to this request's filaments and print grid. */
@@ -195,7 +201,8 @@ function planLayers(
     request: AutoPaintRunRequest,
     appearanceModel: ReturnType<typeof fitAppearanceRankModel>,
     imageSwatches: AutoPaintImageSwatch[],
-    optimizerOptions = request.optimizerOptions
+    optimizerOptions = request.optimizerOptions,
+    markedShare = 0
 ): AutoPaintResult {
     return generateAutoLayers(
         request.filaments,
@@ -207,7 +214,8 @@ function planLayers(
         (request.maxRepeatedSwaps ?? 0) > 0,
         optimizerOptions,
         appearanceModel,
-        request.baseFilamentId
+        request.baseFilamentId,
+        request.shadingBorders && { ...request.shadingBorders, markedShare }
     );
 }
 
@@ -258,7 +266,7 @@ export function generateAutoPaintLayers(
 ): AutoPaintPlanRun {
     const { importantArea, imageSwatches } = request;
     if (!importantArea) return { result: planLayers(request, appearanceModel, imageSwatches) };
-    const { colors, plainSwatches } = importantArea;
+    const { colors, plainSwatches, strength } = importantArea;
     if (!request.enhancedColorMatch) {
         const plain = request.plainResult ?? planLayers(request, appearanceModel, plainSwatches);
         return { plainResult: plain, result: plain };
@@ -291,7 +299,7 @@ export function generateAutoPaintLayers(
         request.plainResult ??
         attempt(() => planLayers(request, appearanceModel, plainSwatches, spanned(0, half)));
     const marked = attempt(() =>
-        planLayers(request, appearanceModel, imageSwatches, spanned(half, 1))
+        planLayers(request, appearanceModel, imageSwatches, spanned(half, 1), strength)
     );
     if (plain instanceof MessageError) {
         if (marked instanceof MessageError) throw plain;

@@ -140,8 +140,9 @@ test('a manual build shows each color, or the one its layer order leaves on top'
 
 const separated = { preserveSeparation: true, separationMaxDeltaE: 40 };
 const cases: [string, Partial<HeadlessAutoPaintSettings>][] = [
-    ['brightness mapping', { enhancedColorMatch: false }],
+    ['brightness mapping', {}],
     ['enhanced color matching', { enhancedColorMatch: true }],
+    ['Keep shading', { enhancedColorMatch: true, keepShading: true }],
     ['separated colors', { ...separated, enhancedColorMatch: true }],
     ['height dithering', { enhancedColorMatch: true, heightDithering: true }],
     ['a base layer and a filler', { baseFilamentId: 'white', fillerFilamentId: 'black' }],
@@ -160,7 +161,13 @@ for (const [name, autoPaint] of cases) {
             filtered: opaqueSwatches(image),
             filaments,
             print,
-            autoPaint: { ...DEFAULT_HEADLESS_AUTO_PAINT, optimizerSeed: 7, ...autoPaint },
+            autoPaint: {
+                ...DEFAULT_HEADLESS_AUTO_PAINT,
+                enhancedColorMatch: false,
+                keepShading: false,
+                optimizerSeed: 7,
+                ...autoPaint,
+            },
         });
         assert.equal(!!plan.regionStackPlan, !!autoPaint.regionStacks);
         assert.equal(!!plan.multiHeadPlan, !!autoPaint.multiHeadMode);

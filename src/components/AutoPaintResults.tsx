@@ -177,7 +177,10 @@ function AppearanceModelStat({ result }: { result: AutoPaintResult }) {
             : null;
     const minimumPredictionConfidence =
         mappedPredictionConfidence.length > 0
-            ? Math.min(...mappedPredictionConfidence.map((entry) => entry.confidence.confidence))
+            ? mappedPredictionConfidence.reduce(
+                  (lowest, entry) => Math.min(lowest, entry.confidence.confidence),
+                  Infinity
+              )
             : null;
     const predictionMethods = new Map<string, number>();
     for (const entry of mappedPredictionConfidence) {

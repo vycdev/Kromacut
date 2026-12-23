@@ -190,6 +190,8 @@ test('@smoke Results turn on Enhanced color matching and name a shared source on
         results.getByTestId('autopaint-results-color').first().getByText('Simulated')
     ).toHaveCount(0);
 
+    // It is on by default, so the report offers it only once it is off.
+    await page.getByRole('switch', { name: 'Enhanced color matching', exact: true }).click();
     await results.getByRole('button', { name: 'Turn on Enhanced color matching' }).click();
     await expect(
         page.getByRole('switch', { name: 'Enhanced color matching', exact: true })

@@ -15,6 +15,7 @@ export interface PrintableFeatureWorkerRequest {
     lineWidthMm: number;
     omitAtRiskPixels: boolean;
     importantArea?: ImportantArea | null;
+    measureShading: boolean;
 }
 
 export interface PrintableFeatureWorkerResponse {

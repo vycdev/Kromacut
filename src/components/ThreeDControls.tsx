@@ -186,6 +186,7 @@ export default function ThreeDControls({
         paintMode,
         autoPaintMaxHeight,
         enhancedColorMatch,
+        keepShading,
         preserveSeparation,
         separationMaxDeltaE,
         failOnSeparationError,
@@ -318,7 +319,9 @@ export default function ThreeDControls({
         lineWidthMm: ditherLineWidth,
         omitAtRiskPixels,
         importantArea,
+        measureShading: keepShading,
     });
+    const shadingBorders = keepShading ? printableFeatureSimulation?.shadingBorders : undefined;
 
     // --- Auto-paint (runs in Web Worker to avoid blocking the UI) ---
     const {
@@ -341,11 +344,14 @@ export default function ThreeDControls({
         active,
         paintMode,
         filaments,
-        filtered: printableFeatureSimulation ? printableSwatches : [],
+        // Turning on Keep shading measures the image again first.
+        filtered:
+            printableFeatureSimulation && (!keepShading || shadingBorders) ? printableSwatches : [],
         layerHeight,
         slicerFirstLayerHeight,
         autoPaintMaxHeight,
         enhancedColorMatch,
+        shadingBorders,
         preserveSeparation,
         separationMaxDeltaE,
         failOnSeparationError,

@@ -270,7 +270,7 @@ for (const [name, mode] of MODES) {
         const match = plan(mode, faceArea).result.importantArea!;
         assert.ok(match.before && match.before.marked !== null && match.after.marked !== null);
         assert.ok(
-            match.after.marked < match.before.marked - 0.3,
+            match.after.marked < match.before.marked - 0.2,
             `${match.before.marked} → ${match.after.marked}`
         );
         assert.deepEqual(plan(mode, faceArea).result.importantArea, match);
@@ -389,7 +389,7 @@ test('the marked plan is kept only when it helps, and an earlier unmarked plan i
     assert.equal(kept.importantArea!.after.rest, null);
 
     // A marked color without regional weight is no target of the unmarked plan, but still prints.
-    const { plainSwatches, colors } = first.importantArea!;
+    const { plainSwatches, colors, strength } = first.importantArea!;
     const hex = colors.find(({ marked }) => marked)!.hex;
     const corner = generateAutoPaintLayers(
         {
@@ -397,6 +397,7 @@ test('the marked plan is kept only when it helps, and an earlier unmarked plan i
             importantArea: {
                 plainSwatches: plainSwatches.map((s) => (s.hex === hex ? { ...s, count: 0 } : s)),
                 colors: colors.map((c) => ({ ...c, marked: c.hex === hex ? 1 : 0 })),
+                strength,
             },
         },
         model

@@ -73,10 +73,10 @@ Se conservan entre sesiones los siguientes ajustes:
 - Filamentos.
 - Modo de pintura.
 - Altura máxima y altura de capa de la cuña de calibración.
-- Correspondencia de color mejorada.
-- Conservación de separación, su límite ΔE único y la exigencia de correspondencia única para cada color.
+- Correspondencia de colores mejorada y su opción de **Detalle**.
+- El límite ΔE único de la separación de colores y la exigencia de correspondencia única para cada color.
 - Límite total de repeticiones, compartido entre apariciones adicionales en todo el apilamiento.
-- Detalle de transición y tramado de altura.
+- Detalle de transición.
 - Ancho de línea, editado en **Ajustes de impresión 3D**, para avisos, limpieza de motas y tramado de altura, junto con la preferencia **Omitir motas de color aisladas**. La limpieza no quita todos los avisos ni controla el tramado de altura.
 - Pintura plana y la preferencia boca arriba sin capa transparente.
 - Modo multicabezal, número de cabezales, profundidad de búsqueda y agrupación de colores.

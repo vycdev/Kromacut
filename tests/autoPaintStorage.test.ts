@@ -15,6 +15,7 @@ import {
 import {
     DEFAULT_AUTO_PAINT_SETTINGS,
     readStoredBuildSettings,
+    SAVED_BUILD_SETTING_FALLBACKS,
     STORED_BUILD_SETTING_KEYS,
 } from '../src/lib/buildSettings.ts';
 import { SEPARATION_MAX_DELTA_E } from '../src/lib/autoPaint.ts';
@@ -49,6 +50,7 @@ const everySetting: AutoPaintPersisted = {
     regionWeightingMode: 'center',
     importantAreaStrength: 70,
     enhancedColorMatch: true,
+    keepShading: false,
     preserveSeparation: true,
     separationMaxDeltaE: 12.5,
     failOnSeparationError: false,
@@ -144,7 +146,7 @@ test('profiles and the Auto-paint record share one td-migration gate', () => {
     assert.equal(nonNumeric?.filaments[0].td, 0.4);
 });
 
-test('missing fields load as their defaults', () => {
+test('missing fields load as their defaults, or as the older ones they were saved with', () => {
     const loaded = parseAutoPaintPersisted(JSON.stringify({ schemaVersion: 2, filaments: [] }));
     assert.deepEqual(loaded, {
         filaments: [],
@@ -156,6 +158,7 @@ test('missing fields load as their defaults', () => {
         regionWeightingMode: undefined,
         importantAreaStrength: 50,
         enhancedColorMatch: false,
+        keepShading: false,
         preserveSeparation: false,
         separationMaxDeltaE: SEPARATION_MAX_DELTA_E,
         failOnSeparationError: true,
@@ -175,7 +178,8 @@ test('missing fields load as their defaults', () => {
         fillerFilamentId: null,
         baseFilamentId: null,
     });
-    for (const [key, value] of Object.entries(DEFAULT_AUTO_PAINT_SETTINGS)) {
+    const saved = { ...DEFAULT_AUTO_PAINT_SETTINGS, ...SAVED_BUILD_SETTING_FALLBACKS };
+    for (const [key, value] of Object.entries(saved)) {
         assert.deepEqual(loaded?.[key as keyof AutoPaintPersisted], value, key);
     }
 });
@@ -197,6 +201,7 @@ test('out-of-range and mistyped values fall back to defaults while the rest load
             optimizerSeed: 'seven',
             regionWeightingMode: 'diagonal',
             enhancedColorMatch: 'yes',
+            keepShading: 1,
             separationMaxDeltaE: 500,
             failOnSeparationError: 0,
             maxRepeatedSwaps: 3,
@@ -220,6 +225,7 @@ test('out-of-range and mistyped values fall back to defaults while the rest load
     assert.equal(loaded.optimizerSeed, undefined);
     assert.equal(loaded.regionWeightingMode, undefined);
     assert.equal(loaded.enhancedColorMatch, false);
+    assert.equal(loaded.keepShading, false);
     assert.equal(loaded.separationMaxDeltaE, SEPARATION_MAX_DELTA_E);
     assert.equal(loaded.failOnSeparationError, true);
     assert.equal(loaded.maxRepeatedSwaps, 0);

@@ -15,7 +15,7 @@ Sem filamentos, escolha **Explorar perfis da comunidade** para transferir um [pe
 
 ## Paletas grandes e cancelamento
 
-O tempo de pesquisa depende das cores de destino distintas, não apenas das dimensões. A partir de 1024 cores, a correspondência melhorada apresenta orientações e aguarda **Iniciar pintura automática**. Para fotografias, experimente primeiro **2D → Reduzir cores → Aplicar** com 16–32 cores. Desativar o **Limite total de repetições** ou escolher **Rápido** e **Compacto** também reduz o trabalho; estas escolhas podem alterar o resultado. O atalho configura as três opções e aguarda o início. As cores não são reduzidas automaticamente. O limiar é um aviso baseado em pesquisas Equilibrado com repetições medidas, não um limite de tempo; paletas mais pequenas também podem ser lentas com pesquisas mais profundas ou mais filamentos.
+O tempo de pesquisa depende das cores de destino distintas, não apenas das dimensões. A partir de 1024 cores, a correspondência melhorada apresenta orientações e aguarda **Iniciar pintura automática**. Para fotografias, experimente primeiro **2D → Reduzir cores → Aplicar** com 16–32 cores. Desativar o **Limite total de repetições** ou escolher **Rápido** e **Compacto** também reduz o trabalho; estas escolhas podem alterar o resultado. O atalho configura as três opções e aguarda o início. As cores não são reduzidas automaticamente. O limiar é um aviso baseado em pesquisas Equilibrado com repetições medidas, não um limite de tempo; paletas mais pequenas também podem ser lentas com pesquisas mais profundas ou mais filamentos. Com **Manter sombreado** em **Detalhe**, a predefinição das novas configurações, as cores semelhantes são agrupadas para a pesquisa, que por isso começa sozinha.
 
 Durante a pesquisa de filamentos, **Cancelar pintura automática** termina o processo em segundo plano. A pesquisa fica parada até **Iniciar pintura automática** ou uma alteração das definições. Alterar as definições ou mudar para 2D também cancela o trabalho ativo. O progresso é aproximado, não uma estimativa de tempo. O cancelamento não cria um modelo novo; a pré-visualização anterior pode continuar visível. Após o cálculo, escolha **Gerar modelo 3D**.
 
@@ -95,7 +95,7 @@ Consulte [Perfis e paletas da comunidade](community-profiles) para saber o que s
 
 ## Correspondência normal
 
-Com **Correspondência de cor melhorada desligada**, os filamentos ordenam-se do escuro ao claro por luminância e calculam-se transições, não pela ordem de adição. O mapeamento de alturas usa também luminância: normaliza brilho entre píxeis não transparentes mais escuro e mais claro, coloca esse intervalo entre fundação e topo e ajusta a camadas imprimíveis. Com uma **Camada de base**, os píxeis mais escuros vão para a superfície prevista mais escura e não para a base descoberta, que pode ser mais clara. Matizes diferentes com igual brilho podem receber a mesma altura independentemente da cor. Repetições, separação, pontilhamento e otimizador ficam inativos.
+Com **Correspondência de cor melhorada desligada**, os filamentos ordenam-se do escuro ao claro por luminância e calculam-se transições, não pela ordem de adição. O mapeamento de alturas usa também luminância: normaliza brilho entre píxeis não transparentes mais escuro e mais claro, coloca esse intervalo entre fundação e topo e ajusta a camadas imprimíveis. Com uma **Camada de base**, os píxeis mais escuros vão para a superfície prevista mais escura e não para a base descoberta, que pode ser mais clara. Matizes diferentes com igual brilho podem receber a mesma altura independentemente da cor. Repetições e otimizador ficam inativos.
 
 Use esta base simples para relevo guiado por brilho. A correspondência melhorada considera cor na sequência e atribuição de alturas, sendo adequada quando importam diferenças de matiz.
 
@@ -142,11 +142,11 @@ Após mudar a opção, aguarde e volte a **Gerar modelo 3D**. A análise mede re
 
 ## Correspondência de cor melhorada
 
-Procura sequências para a paleta 2D atual. Pode omitir filamentos sem cobertura útil. Oito bobinas não exigem oito sequências.
+Procura sequências para a paleta 2D atual. Pode omitir filamentos sem cobertura útil. Oito bobinas não exigem oito sequências. Nas novas configurações vem ativada. As definições e os projetos guardados antes mantêm a sua escolha.
 
 O otimizador não volta a reduzir secretamente a paleta. Mais cores exigem mais trabalho. Prepare em [Redução de cores](reducing-colors) e avalie a aparência possível em 3D.
 
-Desligar a melhoria desliga separação e pontilhamento. Novos cálculos cancelam anteriores; progresso é aproximado. Um cálculo falhado não recorre a empilhamento manual sem relação. O modelo antigo pode permanecer até gerar um novo válido.
+Desligar a melhoria desliga também **Detalhe**. Novos cálculos cancelam anteriores; progresso é aproximado. Um cálculo falhado não recorre a empilhamento manual sem relação. O modelo antigo pode permanecer até gerar um novo válido.
 
 ### Limite total de repetições
 
@@ -158,9 +158,22 @@ _Sequências e atribuições conceptuais, não previsões de materiais._
 
 Mais repetições permitem pesquisa mais ampla e possíveis trocas adicionais na impressão. O orçamento é um teto. Sequências desnecessárias podem ser omitidas.
 
+### Detalhe
+
+**Detalhe** decide o que acontece quando várias cores da imagem ficariam iguais na impressão.
+
+| Opção | O que faz |
+| --- | --- |
+| **Manter sombreado** | A predefinição das novas configurações. Distingue as cores da imagem que se tocam, para que rostos e céus mantenham a forma. Algumas cores correspondem um pouco menos. |
+| **Cores mais próximas** | Dá a cada cor da imagem a cor imprimível mais próxima. Tons semelhantes podem ser impressos como uma única área lisa. |
+| **Pontilhamento** | Como **Cores mais próximas**, mais pequenos blocos a alturas vizinhas. Consulte [Pontilhamento de altura](#height-dithering). |
+| **Separação de cores** | Dá a cada cor da imagem uma cor imprimível própria, dentro de um limite de erro. Adequada a logótipos e letras. |
+
+Os filamentos e o número de camadas continuam a limitar quantos tons se podem imprimir. Com dois filamentos, **Manter sombreado** imprime normalmente primeiro o mais escuro. Quando uma cor exata importa mais do que o sombreado, compare com **Cores mais próximas**.
+
 ### Preservar separação de cores
 
-A correspondência normal pode mapear cores diferentes para o mesmo resultado. Ative **Preservar separação de cores** quando as distinções importam, como letras no fundo ou tons de rosto adjacentes.
+A correspondência normal pode mapear cores diferentes para o mesmo resultado. Escolha **Separação de cores** em **Detalhe** quando as distinções importam, como letras no fundo ou tons de rosto adjacentes.
 
 **Limite de correspondência única (ΔE)** é a diferença máxima estrita para uma cor ter um resultado distinto. Intervalo 1–100; predefinição 6. Menor exige proximidade mais difícil. Maior permite erro, não filamentos fisicamente melhores.
 
@@ -172,11 +185,11 @@ O otimizador maximiza primeiro cores preservadas e cobertura. Depois prefere men
 
 Perante falha estrita, considere menos cores, mais altura/repetições, outro filamento, limite ΔE maior ou fusão parcial. Escolha o compromisso pretendido em vez de subir limites só para ocultar o erro.
 
-Separação e **Pontilhamento de altura** são exclusivos. Ativar um desliga o outro.
+**Detalhe** aceita uma só opção de cada vez, por isso a separação de cores não se combina com **Manter sombreado** nem com **Pontilhamento**.
 
 ## Pontilhamento de altura
 
-Pode distribuir erro de arredondamento por blocos pequenos de alturas vizinhas quando a entrada contém alturas entre fronteiras de camada. Estas diferenças podem sugerir tons intermédios à distância. Exige correspondência melhorada e atua no mapa exportado, não na origem 2D.
+Pode distribuir erro de arredondamento por blocos pequenos de alturas vizinhas quando a entrada contém alturas entre fronteiras de camada. Estas diferenças podem sugerir tons intermédios à distância. Exige correspondência melhorada e atua no mapa exportado, não na origem 2D. Para o usar, escolha **Pontilhamento** em **Detalhe**.
 
 ![Com alturas fracionárias, compara-se ajuste direto com distribuição do erro por alturas imprimíveis próximas.](16_height_dithering.svg)
 
@@ -204,13 +217,13 @@ _Pesos e escolhas esquemáticos, não cores medidas nem contagens exatas. Zonas 
 
 O detalhe afeta transições superiores, não a fundação opaca. Não aumenta resolução nem estreita extrusão. Cores adicionais podem não ajudar esta imagem.
 
-Com a mesma semente, níveis heurísticos superiores conservam o melhor inferior. Continua a ser otimização de previsões. A ordem exata verifica 109 600 ordens não vazias com oito filamentos e 986 409 com nove. Repetições usam refinamento separado, não prova exaustiva de todos os empilhamentos repetidos.
+Com a mesma semente, níveis heurísticos superiores conservam o melhor inferior, exceto com **Manter sombreado**. Continua a ser otimização de previsões. A ordem exata verifica 109 600 ordens não vazias com oito filamentos e 986 409 com nove. Repetições usam refinamento separado, não prova exaustiva de todos os empilhamentos repetidos.
 
 ## Zona importante
 
 Marque um rosto ou um texto [em 2D](loading-images#mark-the-important-area) e a pintura automática favorece as cores dessa zona. Os píxeis marcados partilham a percentagem do controlo deslizante e toda a imagem partilha o resto, por isso uma marca pequena conta tanto como uma grande. Com mais filamentos, as marcas conseguem mais; com apenas dois, raramente mudam alguma coisa.
 
-Com **Correspondência de cores melhorada** ativada, a pintura automática planeia uma vez sem as marcas e outra com elas. Só usa o segundo plano se a zona marcada ficar mais próxima. **Resultados** mostra os dois valores para a zona marcada e para o resto da imagem, para ver o que o resto perde. As marcas contam por cor: uma parede da mesma cor que um rosto muda com ele.
+Com **Correspondência de cores melhorada** ativada, a pintura automática planeia uma vez sem as marcas e outra com elas. Só usa o segundo plano se a zona marcada ficar mais próxima. **Resultados** mostra os dois valores para a zona marcada e para o resto da imagem, para ver o que o resto perde. As marcas contam por cor: uma parede da mesma cor que um rosto muda com ele. Com **Manter sombreado**, as marcas também reforçam o sombreado dessa zona, por isso um rosto marcado mantém a sua forma.
 
 - Os modelos normais e **Pintura plana** precisam de **Correspondência de cores melhorada**. Sem ela, o brilho define as camadas e as marcas não mudam nada.
 - **Pilhas por região** e **Modo multicabeças** usam as marcas com ou sem ela. Aí comparam-se os modelos terminados, por isso **Resultados** mostra a zona marcada depois de criar o modelo.
@@ -276,7 +289,7 @@ Ative **Pilhas por região** para dar a cada cor da imagem a sua própria pilha 
 - Vários filamentos partilham a mesma camada impressa, por isso é necessária uma impressora multimaterial (AMS, CFS ou trocador de ferramentas). Exporte em 3MF e atribua cada objeto de filamento no fatiador.
 - **Máx. de filamentos por camada** (2–16, predefinição 4) limita quantos filamentos uma camada pode conter. Na pintura plana, todas as cores terminam na mesma camada de face, pelo que o limite nunca desce abaixo do que a pintura plana normal já precisa.
 - As impressões em relevo precisam de mais trocas de ferramenta do que a sequência partilhada. As placas de pintura plana ficam normalmente mais finas, com aproximadamente o mesmo número de trocas de ferramenta.
-- O pontilhado de altura não se aplica, e as pilhas por região não podem ser combinadas com o modo multicabeças. Com a preservação da separação de cores ativa, as cores que ela mantém separadas continuam separadas nas suas próprias pilhas, dentro do seu limite. São planeadas até 128 cores da imagem, menos em imagens muito grandes; acima disso, o modelo usa a sequência partilhada, por isso reduza primeiro as paletas grandes em 2D.
+- O pontilhado de altura não se aplica, e as pilhas por região não podem ser combinadas com o modo multicabeças. Com a preservação da separação de cores ativa, as cores que ela mantém separadas continuam separadas nas suas próprias pilhas, dentro do seu limite. São planeadas até 128 cores da imagem, menos em imagens muito grandes; acima disso, o modelo usa a sequência partilhada, por isso reduza primeiro as paletas grandes em 2D. **Manter sombreado** atua apenas na sequência partilhada; a pilha própria de uma região procura a sua cor mais próxima.
 
 ## Camada de base
 

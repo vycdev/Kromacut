@@ -43,6 +43,12 @@ import {
 } from '../lib/fillerFilament';
 import { IMPORTANT_AREA_STRENGTH } from '../lib/importantArea';
 import { effectiveBaseFilamentId } from '../lib/baseLayer';
+import {
+    DETAIL_MODES,
+    detailModeOf,
+    detailModeSettings,
+    type DetailMode,
+} from '../lib/buildSettings';
 import { filamentDisplayName } from '../lib/filamentNames';
 import { useBuildSettings } from '../hooks/useBuildSettings';
 import FilamentRow from './FilamentRow';
@@ -164,6 +170,7 @@ function SelectRow({
     options,
     disabled,
     compact = false,
+    fill = false,
 }: {
     id: string;
     label: string;
@@ -175,6 +182,8 @@ function SelectRow({
     options: ReadonlyArray<readonly [string, string]>;
     disabled?: boolean;
     compact?: boolean;
+    /** With a tip, use the whole row, for options too long for the usual width. */
+    fill?: boolean;
 }) {
     const labelEl = tip ? (
         <span className={LABEL_GROUP}>
@@ -201,7 +210,9 @@ function SelectRow({
             <Select value={value} onValueChange={onValueChange} disabled={disabled}>
                 <SelectTrigger
                     id={id}
-                    className={tip ? 'ml-auto h-7 w-36 shrink-0 text-xs' : 'h-7 text-xs flex-1'}
+                    className={
+                        tip && !fill ? 'ml-auto h-7 w-36 shrink-0 text-xs' : 'h-7 text-xs flex-1'
+                    }
                 >
                     <SelectValue>{selectedLabel}</SelectValue>
                 </SelectTrigger>
@@ -602,6 +613,13 @@ const REPEAT_LIMIT_OPTIONS: ReadonlyArray<readonly [string, string]> = [
     ['12', 'autoPaintTab.upTo12ExtraAppearances'],
 ];
 
+const DETAIL_LABELS: Record<DetailMode, string> = {
+    shading: 'autoPaintTab.detailShading',
+    closest: 'autoPaintTab.detailClosest',
+    dithering: 'autoPaintTab.detailDithering',
+    separation: 'autoPaintTab.detailSeparation',
+};
+
 function formatBaseOrderCount(count: number, locale: string): string {
     return new Intl.NumberFormat(locale, {
         notation: count >= 1_000_000 ? 'compact' : 'standard',
@@ -714,12 +732,10 @@ export default function AutoPaintTab({
         updateFilament,
         setAutoPaintMaxHeight,
         setEnhancedColorMatch,
-        setPreserveSeparation,
         setSeparationMaxDeltaE,
         setFailOnSeparationError,
         setMaxRepeatedSwaps,
         setTransitionOpacity,
-        setHeightDithering,
         setOmitAtRiskPixels,
         setFlatPaint,
         setFlatPaintFaceUp,
@@ -736,6 +752,7 @@ export default function AutoPaintTab({
         setFillerFilamentId,
         setBaseFilamentId,
     } = actions;
+    const detailMode = detailModeOf(settings);
     // A filler or base filament no longer in the profile shows as Auto or None.
     const fillerFilamentId = effectiveFillerFilamentId(settings.fillerFilamentId, filaments);
     const baseFilamentId = effectiveBaseFilamentId(settings.baseFilamentId, filaments);
@@ -1273,12 +1290,22 @@ export default function AutoPaintTab({
                                                 t(k),
                                             ])}
                                         />
-                                        <SwitchRow
-                                            id="preserve-separation"
-                                            testId="autopaint-preserve-separation"
-                                            label={t('autoPaintTab.preserveColorSeparation')}
-                                            checked={preserveSeparation}
-                                            onCheckedChange={setPreserveSeparation}
+                                        <SelectRow
+                                            id="auto-paint-detail"
+                                            fill
+                                            label={t('autoPaintTab.detail')}
+                                            aboutLabel={about(t('autoPaintTab.detail'))}
+                                            tip={t('autoPaintTab.detailTip')}
+                                            value={detailMode}
+                                            onValueChange={(value) =>
+                                                actions.change(
+                                                    detailModeSettings(value as DetailMode)
+                                                )
+                                            }
+                                            options={DETAIL_MODES.map((mode) => [
+                                                mode,
+                                                t(DETAIL_LABELS[mode]),
+                                            ])}
                                         />
                                         {preserveSeparation && (
                                             <>
@@ -1359,13 +1386,6 @@ export default function AutoPaintTab({
                                                 )}
                                             </>
                                         )}
-                                        <SwitchRow
-                                            id="height-dithering"
-                                            testId="autopaint-height-dithering"
-                                            label={t('autoPaintTab.heightDithering')}
-                                            checked={heightDithering}
-                                            onCheckedChange={setHeightDithering}
-                                        />
                                     </div>
                                 )}
                             </div>

@@ -11,7 +11,7 @@ Start here when a result looks wrong or a control is disabled.
 
 ## Auto-paint is slow on a small photo
 
-A small unquantized photo can contain thousands of distinct colors, each scored for many candidate stacks. Use **2D → Reduce colors → Apply** (start with 16–32), turn repeats off, or choose **Fast / Compact**. At 1,024 or more target colors, Enhanced matching shows guidance and waits for **Run Auto-paint**. Use **Cancel Auto-paint** during the search to stop it; restart with **Run Auto-paint** or change settings. The percentage is not a time estimate. See [Auto-paint](auto-paint).
+A small unquantized photo can contain thousands of distinct colors, each scored for many candidate stacks. Use **2D → Reduce colors → Apply** (start with 16–32), turn repeats off, or choose **Fast / Compact**. At 1,024 or more target colors, Enhanced matching shows guidance and waits for **Run Auto-paint**. Use **Cancel Auto-paint** during the search to stop it; restart with **Run Auto-paint** or change settings. The percentage is not a time estimate. **Keep shading** groups similar colors and starts without waiting. See [Auto-paint](auto-paint).
 
 ## An image will not open
 
@@ -68,7 +68,7 @@ Check the **Appearance model** row separately. A high summary score does not gua
 
 ## a toggle turned another toggle off
 
-**Preserve color separation** and **Height dithering** are intentionally exclusive because they assign source colors to printable heights differently. **Flat Paint** and **Multi-head mode** turn each other off, as do **Multi-head mode** and **Per-region stacks**. Turning off **Enhanced color matching** also turns off **Preserve color separation** and **Height dithering**. **Smooth meshing** and **Flat Paint** can be used together; rebuild after changing either setting. See [Flat Paint](flat-paint) and [Auto-paint](auto-paint).
+**Flat Paint** and **Multi-head mode** turn each other off, as do **Multi-head mode** and **Per-region stacks**. Turning off **Enhanced color matching** also hides **Detail**; turning it back on before you reload brings your choice back. **Smooth meshing** and **Flat Paint** can be used together; rebuild after changing either setting. See [Flat Paint](flat-paint) and [Auto-paint](auto-paint).
 
 ## Color separation cannot find a result
 

@@ -11,7 +11,7 @@ Comece aqui quando um resultado parecer errado ou um controlo estiver desativado
 
 ## A pintura automática é lenta numa fotografia pequena
 
-Uma fotografia pequena sem quantização pode conter milhares de cores distintas, avaliadas para muitas pilhas candidatas. Reduza as cores em **2D → Reduzir cores → Aplicar** (comece por 16–32), desative as repetições ou escolha **Rápido / Compacto**. A partir de 1024 cores de destino, a correspondência melhorada apresenta orientações e aguarda **Iniciar pintura automática**. Use **Cancelar pintura automática** para parar a pesquisa; reinicie ou altere as definições. A percentagem não estima o tempo restante. Consulte [Pintura automática](auto-paint).
+Uma fotografia pequena sem quantização pode conter milhares de cores distintas, avaliadas para muitas pilhas candidatas. Reduza as cores em **2D → Reduzir cores → Aplicar** (comece por 16–32), desative as repetições ou escolha **Rápido / Compacto**. A partir de 1024 cores de destino, a correspondência melhorada apresenta orientações e aguarda **Iniciar pintura automática**. Use **Cancelar pintura automática** para parar a pesquisa; reinicie ou altere as definições. A percentagem não estima o tempo restante. **Manter sombreado** agrupa as cores semelhantes e começa sem esperar. Consulte [Pintura automática](auto-paint).
 
 ## Uma Imagem Não Abre
 
@@ -68,7 +68,7 @@ Verifique separadamente **Modelo de aparência**. Uma pontuação global alta n�
 
 ## Uma opção desligou outra
 
-**Preservar separação de cores** e **Pontilhamento de altura** continuam a ser exclusivos, pois atribuem as cores de origem às alturas imprimíveis de formas diferentes. **Pintura plana** e **Modo multicabeças** desativam-se mutuamente, tal como **Modo multicabeças** e **Pilhas por região**. Desativar **Correspondência de cor melhorada** desativa também **Preservar separação de cores** e **Pontilhamento de altura**. **Malha suavizada** e **Pintura plana** podem ser usadas em conjunto; gere novamente depois de alterar qualquer definição. Consulte [Pintura plana](flat-paint) e [Pintura automática](auto-paint).
+**Pintura plana** e **Modo multicabeças** desativam-se mutuamente, tal como **Modo multicabeças** e **Pilhas por região**. Desativar **Correspondência de cores melhorada** também oculta **Detalhe**; se a reativar antes de recarregar, a sua escolha volta. **Malha suavizada** e **Pintura plana** podem ser usadas em conjunto; gere novamente depois de alterar qualquer definição. Consulte [Pintura plana](flat-paint) e [Pintura automática](auto-paint).
 
 ## A separação de cores não encontra resultado
 

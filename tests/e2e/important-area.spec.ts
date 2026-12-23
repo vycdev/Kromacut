@@ -183,6 +183,7 @@ test('@smoke Auto-paint plans for the marked area and reports it beside the rest
     const report = results.getByTestId('autopaint-results-important-area');
     await expect(results).toBeVisible({ timeout: 90_000 });
     await expect(report).toHaveCount(0);
+    await page.getByTestId('autopaint-enhanced-color-match').click();
 
     // The panel leads to the 2D tool.
     const row = page.getByTestId('autopaint-important-area');
