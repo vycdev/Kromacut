@@ -115,6 +115,19 @@ const image = png();
 const reopen = async (kept: KeptResult[]) =>
     (await decodeProject(await encodeProject({ state, image, kept }))).kept;
 
+test('a saved project keeps the filament colors as written, so it gives the same plan', async () => {
+    const colors = ['#abc', '#2040c0', '#F4F4F0'];
+    const working3D = settingsWith({
+        filaments: colors.map((color, index) => makeFilament(`f${index}`, color, 1)),
+    });
+    const saved = await encodeProject({ state: readProjectState({ working3D }), image });
+    const opened = (await decodeProject(saved)).state.working3D.filaments;
+    assert.deepEqual(
+        opened?.map(({ color }) => color),
+        colors
+    );
+});
+
 const planCases: [string, Partial<BuildSettings>][] = [
     ['the defaults and no seed', {}],
     ['enhanced matching and a seed', { enhancedColorMatch: true, optimizerSeed: 4711 }],

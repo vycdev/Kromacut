@@ -59,6 +59,7 @@ All notable changes to Kromacut are documented in this file.
 ### Fixed
 
 - **Short color codes (#468).** A filament color such as `#f00` in an imported profile now works exactly like `#ff0000`. Swap pauses, PrusaSlicer color changes, per-region and calibration 3MF files no longer show it as gray, and multi-head files no longer show it as white. Auto-paint plans the same layers for both, such a filament can be calibrated and used as the filler, its calibrations and Stack Matrix boards are no longer lost on reload, and HueForge lists keep its row. Saved colors stay as written.
+- **Same plan after opening a project.** Projects saved filament colors in capitals, which could give a different Auto-paint plan after opening. They now keep each color as you wrote it.
 - On phones in Manual mode, the 3D toolbar no longer covers the model size. **On this page** in Results marks the section you see at the end of the report, and resizing the 3D pane keeps the whole model in view.
 
 ## v4.5.0 - 2026-12-19

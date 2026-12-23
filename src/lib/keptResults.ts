@@ -182,7 +182,7 @@ const DEPENDS_ON: Partial<Record<keyof BuildSettings, keyof BuildSettings>> = {
 /** The calibration wedge's own layer height never reaches a build. */
 const NOT_BUILT = new Set<keyof BuildSettings>(['calibrationLayerHeight']);
 
-/** Whether two filaments are the same; an opened project has its colors in capitals. */
+/** Whether two filaments are the same; a project of an older version has its colors in capitals. */
 export function sameFilament(a: Filament, b: Filament): boolean {
     const values = (filament: Filament) => [
         filament.id,

@@ -192,7 +192,7 @@ function readPrintSettings(value: unknown): PrintSettings {
 
 /** Each setting is read on its own; a missing or invalid one is left out. */
 function readWorking3D(value: unknown): Working3D {
-    return readStoredBuildSettings(value, { maxFilaments: 256, normalizeFilamentColors: true });
+    return readStoredBuildSettings(value, { maxFilaments: 256, checkFilamentColors: true });
 }
 
 /** Read supported fields independently, with defaults for fields introduced later. */
