@@ -212,6 +212,9 @@ test('a height limit the automatic print fits under changes nothing', () => {
     assert.deepEqual(limited.layers, automatic.layers);
     assert.deepEqual(limited.finalStack.targetMappings, automatic.finalStack.targetMappings);
     assert.equal(limited.autoHeight, automatic.totalHeight);
+    // Per-region stacks get the same height to use, never more than what prints.
+    for (const { finalStack } of [automatic, limited])
+        assert.equal(finalStack.settings.printableMaxHeight, automatic.totalHeight);
     assert.equal(limited.compressionRatio, 1);
 });
 

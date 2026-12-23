@@ -1209,13 +1209,15 @@ export function generateAutoLayers(
                 ? withProgressSpan(optimizerOptions, start, end)
                 : optimizerOptions;
         const automatic = planShading(undefined, span(0, 0.5));
-        const plan =
+        const fits =
             maxHeight === undefined ||
-            (automatic.height ?? Infinity) <= maxHeight + PRINTABLE_HEIGHT_EPSILON
-                ? automatic
-                : planShading(maxHeight, span(0.5, 1));
+            (automatic.height ?? Infinity) <= maxHeight + PRINTABLE_HEIGHT_EPSILON;
+        const plan = fits ? automatic : planShading(maxHeight, span(0.5, 1));
+        if (fits) optimizerOptions?.onProgress?.(1, 1, plan.score);
         sortedFilaments = plan.order;
         optimizerResult = plan.result;
+        if (!fits && optimizerResult)
+            optimizerResult.iterations += automatic.result?.iterations ?? 0;
         planMaxHeight = plan.limit;
         shaded = { ...plan, autoHeight: automatic.height };
     } else if (enhancedColorMatch) {
@@ -1246,11 +1248,10 @@ export function generateAutoLayers(
         layerHeight,
         firstLayerHeight
     );
-    const printableLimit =
-        maxHeight === undefined
-            ? Infinity
-            : floorAutoPaintHeightToPrintableStack(maxHeight, layerHeight, firstLayerHeight);
-    const targetMaxHeight = planMaxHeight === undefined ? autoHeight : printableLimit;
+    const targetMaxHeight =
+        planMaxHeight === undefined
+            ? autoHeight
+            : floorAutoPaintHeightToPrintableStack(planMaxHeight, layerHeight, firstLayerHeight);
     const { compressedZones, compressionRatio } = compressZones(zones, targetMaxHeight);
 
     // --- STEP 5: BUILD THE ACTUAL PRINTABLE STACK ---
@@ -1278,7 +1279,8 @@ export function generateAutoLayers(
         layerHeight,
         firstLayerHeight,
         requestedMaxHeight: maxHeight,
-        printableMaxHeight: Math.min(targetMaxHeight, printableLimit),
+        // Per-region stacks may use this height, so with Keep shading it is what prints.
+        printableMaxHeight: shaded ? printableStack.totalHeight : targetMaxHeight,
         transitionOpacity: optimizerOptions?.transitionOpacity,
         compressionRatio,
         preserveSeparation: optimizerOptions?.preserveSeparation,
