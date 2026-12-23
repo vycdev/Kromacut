@@ -1097,14 +1097,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         const pendingTouchUpCommitsRef = useRef(0);
         const rollbackUnsavedTouchUpsRef = useRef<() => void>(() => {});
         useLayoutEffect(() => {
-            if (!touchUpDisabled) return;
-            if (
-                !activeTouchStrokeRef.current &&
-                !markStrokeRef.current &&
-                pendingTouchUpCommitsRef.current === 0
-            )
-                return;
-            rollbackUnsavedTouchUpsRef.current();
+            if (touchUpDisabled) rollbackUnsavedTouchUpsRef.current();
         }, [touchUpDisabled]);
 
         // Leaving the text tool (or entering crop) commits whatever was typed
@@ -1552,7 +1545,14 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             invalidatePreview();
             requestDraw();
         };
-        rollbackUnsavedTouchUpsRef.current = rollbackUnsavedTouchUps;
+        rollbackUnsavedTouchUpsRef.current = () => {
+            if (
+                activeTouchStrokeRef.current ||
+                markStrokeRef.current ||
+                pendingTouchUpCommitsRef.current > 0
+            )
+                rollbackUnsavedTouchUps();
+        };
 
         // Commits are serialized so rapid strokes land in history in order.
         // Drawing never waits on a commit: the offscreen canvases stay the
@@ -2422,6 +2422,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 !!activeTouchStrokeRef.current ||
                 !!markStrokeRef.current,
             settleTouchUps: () => touchUpCommitChainRef.current,
+            dropUnsavedTouchUps: () => rollbackUnsavedTouchUpsRef.current(),
             clearImportantArea: () => {
                 markStrokeRef.current = null;
                 markLayerRef.current = imageCanvas && createMarkLayer(null, imageCanvas);
