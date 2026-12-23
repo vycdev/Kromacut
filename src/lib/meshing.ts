@@ -158,7 +158,7 @@ export function repairBinaryCornerContacts(
     // Contacts climb a zigzag one row per pass. A filled pixel never affects the rows below, so
     // one sweep from the bottom up closes the rest. The passes stay so that every mask they
     // settle keeps its shape.
-    for (let y = height - 2; y >= 0; y--) {
+    for (let y = height - 2; changed && y >= 0; y--) {
         if (pending[y]) repairRow(y);
     }
 

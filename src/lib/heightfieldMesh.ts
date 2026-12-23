@@ -120,16 +120,16 @@ function settleCornerContacts(
         }
     };
     for (const pixel of raised) lookAround(pixel);
-    while (waiting.size > 0) {
-        let highest = 0;
-        for (const target of waiting.keys()) highest = Math.max(highest, target);
-        const corners = waiting.get(highest)!;
+    if (waiting.size === 0) return;
+    const levels = Int32Array.from(new Set(heightUnits)).sort().reverse();
+    for (const level of levels) {
+        const corners = waiting.get(level);
+        if (!corners) continue;
         for (let corner = corners.pop(); corner !== undefined; corner = corners.pop()) {
             // Another raise may have closed it or changed its height; then it waits there.
-            if (cornerContactHeight(heightUnits, width, corner) !== highest) continue;
-            lookAround(closeCornerContact(heightUnits, width, corner, highest));
+            if (cornerContactHeight(heightUnits, width, corner) !== level) continue;
+            lookAround(closeCornerContact(heightUnits, width, corner, level));
         }
-        waiting.delete(highest);
     }
 }
 
