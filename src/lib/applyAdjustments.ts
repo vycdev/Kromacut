@@ -36,6 +36,12 @@ export function isAllDefault(adj: Adjustments): boolean {
     return slidersAtDefault(adj) && !readImageStyle(adj);
 }
 
+/** Whether two sets of adjustments change an image the same way; a missing one is at its default. */
+export function sameAdjustments(a: Adjustments, b: Adjustments): boolean {
+    const value = (adj: Adjustments, key: string) => adj[key] ?? DEFAULTS[key];
+    return [...Object.keys(a), ...Object.keys(b)].every((key) => value(a, key) === value(b, key));
+}
+
 // Fast RGB <-> HSL helpers (H in [0,360), S/L in [0,1])
 function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
     r /= 255;

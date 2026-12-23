@@ -117,7 +117,13 @@ export function writeStoredProfilesText(page: Page, raw: string): Promise<void> 
 }
 
 export interface StoredImageSessionState {
-    record: { current: string; past: string[]; future: string[]; savedAt: number } | null;
+    record: {
+        current: string;
+        past: string[];
+        future: string[];
+        savedAt: number;
+        project?: unknown;
+    } | null;
     blobs: { id: string; kind: unknown; size: number; type: string }[];
 }
 
