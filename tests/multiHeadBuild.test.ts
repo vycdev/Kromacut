@@ -37,14 +37,14 @@ test('routed builds fall back when the predicted gain does not justify the head 
     assert.equal(multiHeadBuildSnapshot({ ...state, multiHeadCount: 2 }, analysis).multiHeadMode, true);
 });
 
-test('marks never replace a usable multi-head layout with the single-head stack', () => {
+test('without Enhanced color matching, marks never cost a usable multi-head layout', () => {
     const { state, analysis } = improvingAnalysisFixture();
     const autoPaintResult = structuredClone(state.autoPaintResult!);
     const [marked, other] = autoPaintResult.finalStack.targetMappings;
     // The single-head stack promises the marked color exactly, which it may not print.
     marked.predictedColor = marked.targetColor;
     other.usageWeight = 100 * marked.usageWeight;
-    const build = { ...state, autoPaintResult, multiHeadCount: 2 };
+    const build = { ...state, autoPaintResult, multiHeadCount: 2, enhancedColorMatch: false };
     const colors = [{ hex: marked.targetColor.hex, count: 1, marked: 1 }];
     const usual = multiHeadBuildSnapshot(build, analysis);
     assert.equal(usual.multiHeadMode, true);

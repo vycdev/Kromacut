@@ -316,7 +316,6 @@ test('routed builds are compared as printed, so marks never leave the marked are
         const usual = plan(mode);
         const marked = plan(mode, areaFromMask(mask, WIDTH, HEIGHT));
         const name = JSON.stringify(mode);
-        assert.equal(!!marked.multiHeadPlan, !!usual.multiHeadPlan, name);
         const { before, after } = marked.result.importantArea!;
         assert.ok(after.marked! <= before!.marked!, name);
         if (!mode.regionStacks) continue;

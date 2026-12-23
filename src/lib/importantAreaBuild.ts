@@ -55,11 +55,11 @@ export function importantAreaBuild(
 ): ThreeDControlsStateShape {
     const after = areaErrorOf(marked, colors);
     const before = usual && areaErrorOf(usual, colors);
-    // A build that falls back to the shared stack may not print the colors it predicts, so it
-    // never replaces one that is routed.
+    // Without Enhanced color matching a build that falls back to the shared stack goes by
+    // brightness, so it doesn't print the colors it predicts and never replaces a routed one.
     const keepUsual =
         !!usual &&
-        ((isRouted(usual) && !isRouted(marked)) ||
+        ((!marked.enhancedColorMatch && isRouted(usual) && !isRouted(marked)) ||
             !((after.marked ?? Infinity) < (before!.marked ?? Infinity) - MIN_GAIN));
     const build = keepUsual ? usual : marked;
     return {
