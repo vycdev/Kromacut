@@ -92,7 +92,6 @@ test('@smoke Star on GitHub opens the repository in a new tab and closes the pro
 test('@smoke a cancelled desktop save does not use up the star prompt', async ({ page }) => {
     const desktopSave = await installDesktopSaveMock(page, {
         selectedPath: '/mock/model.stl',
-        rid: 7,
         beforeLoad: true,
     });
     await fakeDesktopBeforeLoad(page, (desktop) => {

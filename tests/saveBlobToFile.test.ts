@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import { loadViteModule } from './helpers/viteModule.ts';
 
 type SaveBlobModule = typeof import('../src/hooks/saveBlobToFile.ts');
-type NativeCall = { command: string; args: Record<string, unknown> };
+type NativeCall = {
+    command: string;
+    args: Record<string, unknown>;
+    headers?: Record<string, string>;
+};
 
 let saveModule: Promise<SaveBlobModule> | null = null;
 
@@ -27,7 +31,7 @@ const tempPathFor = (path: string) => path.replace(/[^/]+$/, (name) => `.${name}
 
 /** Fakes the Tauri runtime over an in-memory file map, so tests can check what ends up on disk. */
 async function withNativeSave(
-    write: (data: Uint8Array) => number,
+    write: (data: Uint8Array) => void,
     run: (
         save: SaveBlobModule['saveBlobToFile'],
         calls: NativeCall[],
@@ -42,7 +46,6 @@ async function withNativeSave(
     ));
     const calls: NativeCall[] = [];
     const pending = new Map<string, string>();
-    let openPath = '';
     const windowDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'window');
     const tauriDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'isTauri');
     Object.defineProperty(globalThis, 'isTauri', { configurable: true, value: true });
@@ -50,8 +53,12 @@ async function withNativeSave(
         configurable: true,
         value: {
             __TAURI_INTERNALS__: {
-                async invoke(command: string, args: Record<string, unknown>) {
-                    calls.push({ command, args });
+                async invoke(
+                    command: string,
+                    args: Record<string, unknown>,
+                    options?: { headers: Record<string, string> }
+                ) {
+                    calls.push({ command, args, headers: options?.headers });
                     if (command === 'plugin:dialog|save') return path;
                     if (command === 'begin_safe_file_save') {
                         const tempPath = tempPathFor(args.path as string);
@@ -59,19 +66,14 @@ async function withNativeSave(
                         files.set(tempPath, Buffer.alloc(0));
                         return tempPath;
                     }
-                    if (command === 'plugin:fs|open') {
-                        openPath = args.path as string;
-                        files.set(openPath, Buffer.alloc(0));
-                        return 91;
+                    if (command === 'plugin:fs|write_file') {
+                        // The bytes are the whole message, so they travel raw instead of as JSON.
+                        assert.ok(args instanceof Uint8Array);
+                        write(args);
+                        const file = decodeURIComponent(options!.headers.path);
+                        files.set(file, Buffer.concat([files.get(file)!, args]));
+                        return;
                     }
-                    if (command === 'plugin:fs|write') {
-                        const data = args.data as Uint8Array;
-                        const count = write(data);
-                        const chunk = data.subarray(0, count);
-                        files.set(openPath, Buffer.concat([files.get(openPath)!, chunk]));
-                        return count;
-                    }
-                    if (command === 'plugin:resources|close') return;
                     if (command === 'finish_safe_file_save') {
                         const tempPath = args.tempPath as string;
                         const destination = pending.get(tempPath)!;
@@ -105,23 +107,26 @@ async function withNativeSave(
     }
 }
 
-test('native palette saves retry partial writes before reporting success', async () => {
+test('native saves append every chunk as raw bytes before reporting success', async () => {
+    let writes = 0;
     await withNativeSave(
-        (data) => Math.min(data.byteLength, 7),
+        () => void writes++,
         async (save, calls, files) => {
-            const path = await save(new Blob([JSON.stringify(palette)]), options);
-            assert.equal(path, 'C:/prints/palette.kpal');
-            assert.deepEqual(JSON.parse(files.get(path)!.toString('utf8')), palette);
+            const path = await save(new Blob(['first ', 'second']), options);
+            assert.equal(path, 'C:/prints/Culori 🌈.kpal');
+            assert.equal(files.get(path)!.toString(), 'first second');
             assert.deepEqual([...files.keys()], [path]);
-            assert.deepEqual(calls.find(({ command }) => command === 'plugin:fs|open')?.args, {
-                path: 'C:/prints/.palette.kpal.kromacut-tmp',
-                options: { read: false, write: true, create: true, truncate: true },
-            });
+            assert.equal(writes, 2);
+            const headers = calls.find(
+                ({ command }) => command === 'plugin:fs|write_file'
+            )!.headers!;
+            assert.deepEqual(JSON.parse(headers.options), { append: true, create: false });
             assert.deepEqual(
                 calls.slice(-3).map(({ command }) => command),
-                ['plugin:resources|close', 'finish_safe_file_save', 'plugin:dialog|message']
+                ['plugin:fs|write_file', 'finish_safe_file_save', 'plugin:dialog|message']
             );
-        }
+        },
+        'C:/prints/Culori 🌈.kpal'
     );
 });
 
@@ -130,12 +135,11 @@ test('a failed native overwrite keeps the existing file contents', async () => {
     const original = Buffer.from(JSON.stringify({ ...palette, name: 'Original' }));
     let writes = 0;
     await withNativeSave(
-        (data) => {
+        () => {
             if (++writes > 1) throw new Error('Disk full');
-            return Math.min(data.byteLength, 7);
         },
         async (save, calls, files) => {
-            await assert.rejects(save(new Blob([JSON.stringify(palette)]), options), /Disk full/);
+            await assert.rejects(save(new Blob(['first ', 'second']), options), /Disk full/);
             assert.deepEqual(files.get(path), original);
             assert.deepEqual([...files.keys()], [path]);
             assert.ok(calls.some(({ command }) => command === 'discard_safe_file_save'));
@@ -151,7 +155,7 @@ test('a failed native replace keeps the existing file without reporting success'
     const path = 'C:/prints/palette.kpal';
     const original = Buffer.from('original palette');
     await withNativeSave(
-        (data) => data.byteLength,
+        () => undefined,
         async (save, calls, files) => {
             await assert.rejects(
                 save(new Blob([JSON.stringify(palette)]), options),
@@ -169,21 +173,7 @@ test('a failed native replace keeps the existing file without reporting success'
     );
 });
 
-test('native saves reject a zero-byte write and close the file without reporting success', async () => {
-    await withNativeSave(
-        () => 0,
-        async (save, calls) => {
-            await assert.rejects(save(new Blob([JSON.stringify(palette)]), options));
-            assert.deepEqual(
-                calls.slice(-2).map(({ command }) => command),
-                ['plugin:resources|close', 'discard_safe_file_save']
-            );
-            assert.ok(!calls.some(({ command }) => command === 'plugin:dialog|message'));
-        }
-    );
-});
-
-test('native save write failures close the file without reporting success', async () => {
+test('native save write failures discard the file without reporting success', async () => {
     await withNativeSave(
         () => {
             throw new Error('Disk full');
@@ -192,7 +182,7 @@ test('native save write failures close the file without reporting success', asyn
             await assert.rejects(save(new Blob([JSON.stringify(palette)]), options), /Disk full/);
             assert.deepEqual(
                 calls.slice(-2).map(({ command }) => command),
-                ['plugin:resources|close', 'discard_safe_file_save']
+                ['plugin:fs|write_file', 'discard_safe_file_save']
             );
             assert.ok(!calls.some(({ command }) => command === 'plugin:dialog|message'));
         }

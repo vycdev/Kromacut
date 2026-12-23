@@ -61,7 +61,7 @@ test('@smoke filament profile export preserves browser downloads and uses deskto
             },
         });
         if (outcome === 'cancel') expect(commands).toEqual(['plugin:dialog|save']);
-        else expect(commands).toContain('plugin:resources|close');
+        else expect(commands).toContain('plugin:fs|write_file');
         if (outcome !== 'success') expect(commands).not.toContain('plugin:dialog|message');
         else
             expect(JSON.parse(Buffer.from(state.chunks.flat()).toString('utf8'))).toEqual({
