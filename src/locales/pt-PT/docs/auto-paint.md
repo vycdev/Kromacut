@@ -234,6 +234,14 @@ O ΔE compara uma cor-alvo com a previsão do Kromacut para ela. Um ΔE pequeno 
 
 Quando o modelo gerado é mais antigo do que os resultados atuais, o separador **Modelo 3D** mostra um ponto e a vista 3D mostra uma pequena etiqueta **Desatualizado**. O modelo antigo continua visível e ainda o pode rodar, ampliar e exportar. Clique em **Gerar de novo** na etiqueta, ou em **Gerar modelo 3D**, quando quiser que o modelo corresponda aos resultados.
 
+## Comparar resultados
+
+Clique em **Manter este** num modelo gerado para o pôr de lado. Altere as definições que quiser, gere o modelo de novo e abra **Comparar** para ver os dois lado a lado: a imagem que cada um imprime, o ΔE médio, a altura, as trocas de filamento e os filamentos, e uma lista das definições diferentes. O verde marca o melhor valor. A imagem e o ΔE usam as cores que o modelo imprime de facto, por isso podem diferir das correspondências mais próximas em **Resultados**.
+
+**Usar este** repõe todas as definições do resultado mantido, incluindo os filamentos e a semente, e gera-o de novo. **Anular**, ao lado do modelo, volta às definições que tinha antes. Se entretanto a calibração ou a versão do Kromacut mudou, o plano pode ser diferente e uma nota indica-o.
+
+Pode manter até quatro modelos de Pintura automática; as imagens pequenas acima dos cartões escolhem qual comparar. Depois de editar a imagem 2D, os resultados mantidos continuam disponíveis, mas ficam marcados como criados a partir de outra versão. São incluídos nos [ficheiros de projeto](loading-images#save-and-open-projects). Carregar outra imagem apaga-os, tal como recarregar a página sem ter guardado um projeto.
+
 ## Zonas de transição e confiança
 
 Estas leituras estão na vista de resultados: as zonas em **Zonas de transição** e o resto em **Detalhes**.

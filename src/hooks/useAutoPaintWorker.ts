@@ -83,6 +83,8 @@ export interface UseAutoPaintWorkerResult {
     /** The weighted printable targets used by this analysis and downstream multi-head search. */
     imageSwatches: AutoPaintWorkerRequest['imageSwatches'];
     isComputing: boolean;
+    /** The result or the error is for the current inputs, not the ones before them. */
+    isSettled: boolean;
     progress: number;
     error?: RuntimeMessage;
     needsSearchGuidance: boolean;
@@ -211,6 +213,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
     const activeRequestIdRef = useRef<number>(0);
     const activeRequestKeyRef = useRef<string | null>(null);
     const completedRequestKeyRef = useRef<string | null>(null);
+    const [settledRequestKey, setSettledRequestKey] = useState<string | null>(null);
     const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const diagnosticSessionRef = useRef<{
         requestId: number;
@@ -259,6 +262,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
             const completedKey = activeRequestKeyRef.current;
             activeRequestIdRef.current = 0;
             activeRequestKeyRef.current = null;
+            setSettledRequestKey(completedKey);
             setIsComputing(false);
             setProgress(nextError ? 0 : 1);
             setError(nextError);
@@ -447,6 +451,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
             cancelWorker(reason);
             if (clearResult) {
                 completedRequestKeyRef.current = null;
+                setSettledRequestKey(null);
                 setAutoPaintResult(undefined);
             }
             setIsComputing(false);
@@ -469,6 +474,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
             clearTimers();
             resetWorkerRequest('result-adopted', 1);
             completedRequestKeyRef.current = key;
+            setSettledRequestKey(key);
             setAutoPaintResult(withFrozenStack(result));
             // The search it took is done, so a large one doesn't ask to start again.
             setDecision({ key, action: 'run' });
@@ -513,6 +519,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
         activeRequestIdRef.current = id;
         activeRequestKeyRef.current = requestKey;
         completedRequestKeyRef.current = null;
+        setSettledRequestKey(null);
         setAutoPaintResult(undefined);
         setIsComputing(true);
         setProgress(0);
@@ -685,6 +692,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
         autoPaintResult,
         imageSwatches: stableImageSwatches,
         isComputing,
+        isSettled: settledRequestKey === requestKey,
         progress,
         error,
         needsSearchGuidance,

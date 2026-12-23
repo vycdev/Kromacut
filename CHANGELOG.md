@@ -26,6 +26,7 @@ All notable changes to Kromacut are documented in this file.
 - **Styles.** One click under **Style** in Adjustments repaints the image in black and white, high contrast, sepia, warm, cool or two colors of your choice, shown as small pictures of your own image. A strength slider mixes the style with the image, and **Apply** keeps it as one undo step. Projects save it. In the CLI, `process` takes `--style`, `--style-strength` and `--style-colors`.
 - **Filament swaps by hand.** For printers with one nozzle and no AMS or toolchanger, set **Filament swaps** to **By hand** in 3D print settings, or use `--filament-swaps by-hand` on the command line. The 3MF then pauses at every swap in Print instructions, in Bambu Studio, Orca-based slicers and PrusaSlicer.
 - **Quick tips.** Hovering or tabbing to a control shows a styled tip with its name and keyboard shortcut, in place of the browser's own.
+- **Compare plans.** **Keep this one** sets an Auto-paint build aside. After the next build, **Compare** shows both side by side: the picture each one prints, average ΔE, height, swaps, filaments and the settings that differ. **Use this one** brings back all of its settings and builds it again, with Undo. Up to four results can be kept, and projects save them; earlier versions open those projects without them.
 
 ### Changed
 
@@ -61,6 +62,7 @@ All notable changes to Kromacut are documented in this file.
 ### Fixed
 
 - **Short color codes (#468).** A filament color such as `#f00` in an imported profile now works exactly like `#ff0000`. Swap pauses, PrusaSlicer color changes, per-region and calibration 3MF files no longer show it as gray, and multi-head files no longer show it as white. Auto-paint plans the same layers for both, such a filament can be calibrated and used as the filler, its calibrations and Stack Matrix boards are no longer lost on reload, and HueForge lists keep its row. Saved colors stay as written.
+- **Same plan after opening a project.** Projects saved filament colors in capitals, which could give a different Auto-paint plan after opening. They now keep each color as you wrote it.
 - On phones in Manual mode, the 3D toolbar no longer covers the model size. **On this page** in Results marks the section you see at the end of the report, and resizing the 3D pane keeps the whole model in view.
 
 ## v4.5.0 - 2026-12-19

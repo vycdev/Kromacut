@@ -234,6 +234,14 @@ After Auto-paint computes, the right pane shows a **3D model** / **Results** swi
 
 When the built model is older than the current results, the **3D model** tab shows a dot and the viewport shows a small **Outdated** chip. The old model stays visible and you can still rotate, zoom, and export it. Click **Rebuild** in the chip, or **Build 3D model**, when you want the model to match the results.
 
+## Compare results
+
+Press **Keep this one** on a built model to set it aside. Change any settings, build again, and open **Compare** to see both side by side: the picture each one prints, its average ΔE, height, filament swaps and filaments, and a list of the settings that differ. Green marks the better number. The picture and ΔE use the colors the build really prints, so they can differ from the closest matches listed in **Results**.
+
+**Use this one** puts back every setting of the kept result, including its filaments and seed, and builds it again. **Undo** beside the model returns to the settings you had before. If your calibration or the Kromacut version changed in the meantime, the plan can differ, and a note says so.
+
+You can keep up to four Auto-paint builds; small pictures above the cards choose which one to compare. After an edit to the 2D image, kept results stay but are marked as made from another version. They are saved in [project files](loading-images#save-and-open-projects). Loading another image clears them, and so does a reload unless you saved a project.
+
 ## Transition zones and confidence
 
 These readouts are in the Results view: zones under **Transition zones**, the rest under **Details**.

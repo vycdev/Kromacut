@@ -234,6 +234,14 @@ Il ΔE confronta un colore obiettivo con la previsione di Kromacut per quel colo
 
 Quando il modello creato è più vecchio dei risultati attuali, la scheda **Modello 3D** mostra un punto e la vista mostra una piccola etichetta **Obsoleto**. Il vecchio modello resta visibile e puoi ancora ruotarlo, ingrandirlo ed esportarlo. Fai clic su **Ricrea** nell’etichetta, o su **Crea modello 3D**, quando vuoi che il modello corrisponda ai risultati.
 
+## Confrontare i risultati
+
+Fai clic su **Conserva questo** su un modello creato per metterlo da parte. Cambia le impostazioni che vuoi, crea di nuovo il modello e apri **Confronta** per vederli fianco a fianco: l’immagine che ciascuno stampa, il ΔE medio, l’altezza, i cambi di filamento e i filamenti, e un elenco delle impostazioni diverse. Il verde indica il valore migliore. L’immagine e il ΔE usano i colori che il modello stampa davvero, quindi possono differire dalle corrispondenze più vicine in **Risultati**.
+
+**Usa questo** ripristina tutte le impostazioni del risultato conservato, compresi filamenti e seme, e lo crea di nuovo. **Annulla** accanto al modello torna alle impostazioni precedenti. Se nel frattempo è cambiata la calibrazione o la versione di Kromacut, il piano può essere diverso e una nota lo segnala.
+
+Puoi conservare fino a quattro modelli di pittura automatica; le piccole immagini sopra le schede scelgono quale confrontare. Dopo una modifica all’immagine 2D i risultati conservati restano, ma sono segnalati come creati da un’altra versione. Vengono salvati nei [file di progetto](loading-images#save-and-open-projects). Caricare un’altra immagine li cancella, e così anche ricaricare la pagina senza aver salvato un progetto.
+
 ## Zone di transizione e affidabilità
 
 Questi indicatori si trovano nella vista dei risultati: le zone in **Zone di transizione**, il resto in **Dettagli**.
