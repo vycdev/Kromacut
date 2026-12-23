@@ -291,7 +291,8 @@ export function useImageSessionRecovery({
                         saver.dirty = true;
                         continue;
                     }
-                    if (saver.closing) return;
+                    // Another tab's session may be stored by now, which a refill must leave.
+                    if (saver.closing || saver.refilling) return;
                     // A stale copy must not come back as the current image.
                     console.warn('Image recovery copy could not be saved', error);
                     saver.stored = new Map();
@@ -375,7 +376,7 @@ export function useImageSessionRecovery({
             const saver = saverRef.current;
             const { imageSrc } = latestRef.current;
             if (!saver.ready || saver.restoredState || !imageSrc || imageSrc === starterSrc) return;
-            const editPending = saver.timer !== null || saver.saving;
+            const editPending = !saver.refilling && (saver.timer !== null || saver.saving);
             saver.stored = new Map();
             scheduleSave();
             saver.refilling = !editPending;

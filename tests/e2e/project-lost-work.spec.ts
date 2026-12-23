@@ -180,7 +180,7 @@ test('@smoke a damaged undo step does not stop a project from being saved', asyn
     expect([header.getUint32(16), header.getUint32(20)]).toEqual([6, 4]);
 });
 
-test('@smoke moved adjustments are unsaved until they are saved or put back', async ({ page }) => {
+test('@smoke moved adjustments are unsaved until they are saved', async ({ page }) => {
     await page.goto('/app');
     await loadImage(page, 24, 16);
     await expect(unsavedDot(page)).toHaveCount(0);
