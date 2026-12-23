@@ -5,7 +5,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { selectFilaments } from '../cli/inputs.ts';
-import { sanitizeAppearanceProfile } from '../src/lib/appearanceProfile.ts';
+import { fitAppearanceRankModel } from '../src/lib/appearanceModel.ts';
+import {
+    fingerprintAppearanceFilaments,
+    sanitizeAppearanceProfile,
+} from '../src/lib/appearanceProfile.ts';
 import { generateAutoLayers } from '../src/lib/autoPaint.ts';
 import { describeBaseLayer } from '../src/lib/baseLayer.ts';
 import {
@@ -27,7 +31,7 @@ import {
     parseHueForgeCSV,
     sanitizeProfileFilament,
 } from '../src/lib/profileManager.ts';
-import { buildRegionStackLayout } from '../src/lib/regionStacks.ts';
+import { buildRegionStackLayout, planRegionStacks } from '../src/lib/regionStacks.ts';
 import {
     buildStackMatrixCalibration,
     completeStackMatrixCalibration,
@@ -262,6 +266,12 @@ test('a Stack Matrix prints, reloads and is matched with its real colors', async
         );
     const short = board(SHORT);
     assert.deepEqual({ ...short, id: '' }, { ...board(LONG), id: '' });
+    // An unnamed filament goes by its color.
+    const unnamed = board(SHORT.map(({ id, color, td }) => ({ id, color, td })));
+    assert.deepEqual(
+        unnamed.filaments.map(({ name }) => name).sort(),
+        LONG.map(({ color }) => color).sort()
+    );
     const { projectSettings } = await read3mfArchive(await generateStackMatrix3mf(short, {}));
     assert.ok((projectSettings.filament_colour as string[]).includes('#ff0000'));
 
@@ -292,6 +302,62 @@ test('a Stack Matrix prints, reloads and is matched with its real colors', async
         assert.equal(reload(color)?.filaments.find(({ id }) => id === 'red')?.color, '#ff0000');
     }
     assert.equal(reload('#ff00'), undefined);
+});
+
+test('per-region stacks use the colors a Stack Matrix measured', () => {
+    const swatches = ['#101010', '#C01010', '#1070A0', '#F4F4F4', '#808080'].map((hex) => ({
+        hex,
+        count: 10,
+    }));
+    const board = buildStackMatrixCalibration(
+        LONG,
+        {
+            layerHeight: LAYER_HEIGHT,
+            firstLayerHeight: FIRST_LAYER,
+            stackLayerCount: 2,
+            maximumSamples: 64,
+            backingFilamentId: 'black',
+        } as Parameters<typeof buildStackMatrixCalibration>[1],
+        '2026-08-07T10:00:00.000Z'
+    );
+    // The board printed lighter than predicted.
+    const lighter = (value: number) => Math.min(255, value + 45);
+    const measured = completeStackMatrixCalibration(
+        board,
+        board.samples.map(({ predictedColor: { rgb } }): [number, number, number] => [
+            lighter(rgb[0]),
+            lighter(rgb[1]),
+            lighter(rgb[2]),
+        ]),
+        'matrix.jpg',
+        true,
+        '2026-08-07T11:00:00.000Z'
+    );
+    const { finalStack } = generateAutoLayers(LONG, swatches, LAYER_HEIGHT, FIRST_LAYER);
+    const appearanceModel = fitAppearanceRankModel(
+        {
+            schemaVersion: 1,
+            proofs: [],
+            viewingSessions: [],
+            targetJudgments: [],
+            stackMatrices: [measured],
+        } as unknown as Parameters<typeof fitAppearanceRankModel>[0],
+        {
+            filamentProfileFingerprint: fingerprintAppearanceFilaments(LONG),
+            filaments: LONG,
+            layerHeight: LAYER_HEIGHT,
+            firstLayerHeight: FIRST_LAYER,
+            transitionOpacity: finalStack.settings.transitionOpacity,
+        } as Parameters<typeof fitAppearanceRankModel>[1]
+    );
+    assert.ok(appearanceModel.empiricalLuts.length > 0);
+    const plan = (filaments: Filament[]) =>
+        planRegionStacks({
+            result: { finalStack: { ...finalStack, appearanceModel } },
+            filaments,
+            alignment: 'bottom',
+        });
+    assert.deepEqual(plan(SHORT), plan(LONG));
 });
 
 test('light passes through a filament the same way, so Auto-paint plans the same print', () => {
@@ -404,13 +470,21 @@ test('--filaments finds a color in either spelling', () => {
             );
         }
     }
-    // Without a `#`, three letters are a name first, so they never pick a second filament.
-    const named = [
-        { ...LONG[0], name: 'Fab' },
-        { ...LONG[1], color: '#ffaabb' },
-    ];
-    assert.deepEqual(
-        selectFilaments(profile(named), ['fab']).map(({ id }) => id),
-        ['black']
-    );
+    // Without a `#`, three letters are a name first, and a color only when nothing has that name.
+    for (const color of ['#fab', '#ffaabb']) {
+        for (const [name, chosen] of [
+            ['Fab', 'black'],
+            ['Black', 'red'],
+        ]) {
+            const filaments = [
+                { ...LONG[0], name },
+                { ...LONG[1], color },
+            ];
+            assert.deepEqual(
+                selectFilaments(profile(filaments), ['fab']).map(({ id }) => id),
+                [chosen],
+                `${name}, ${color}`
+            );
+        }
+    }
 });

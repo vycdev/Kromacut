@@ -193,18 +193,15 @@ export function selectFilaments(
 ): AutoPaintProfile['filaments'] {
     if (!selection?.length) return profile.filaments;
     const wanted = selection.map((item) => item.toLowerCase());
-    const matches = (filament: AutoPaintProfile['filaments'][number], item: string) => {
-        const color = filament.color.toLowerCase();
-        return (
-            filament.id.toLowerCase() === item ||
-            filament.name?.toLowerCase() === item ||
-            color === item ||
-            color === `#${item}` ||
-            // Without its `#`, a short code such as `fab` could also be a name.
-            (/^#|^.{6}$/.test(item) &&
-                normalizeHexColor(color, color) === normalizeHexColor(item, item))
-        );
-    };
+    type ProfileFilament = AutoPaintProfile['filaments'][number];
+    const named = (filament: ProfileFilament, item: string) =>
+        filament.id.toLowerCase() === item || filament.name?.toLowerCase() === item;
+    const matches = (filament: ProfileFilament, item: string) =>
+        named(filament, item) ||
+        (normalizeHexColor(filament.color, filament.color.toLowerCase()) ===
+            normalizeHexColor(item, item) &&
+            // Without its `#`, a short code such as `fab` can also be a name, which goes first.
+            (item.length !== 3 || !profile.filaments.some((other) => named(other, item))));
     const chosen = profile.filaments.filter((filament) =>
         wanted.some((item) => matches(filament, item))
     );

@@ -367,7 +367,7 @@ export function buildStackMatrixCalibration(
         filaments: filaments.map((filament) => ({
             id: filament.id,
             color: recordedColor(filament),
-            name: filament.name || filament.brand || filament.color,
+            name: filament.name || filament.brand || expandShortHex(filament.color),
         })),
         backingFilamentIndex: backingIndex,
         foundationLayerThicknesses,
@@ -473,7 +473,7 @@ function buildAdaptiveStackMatrixCalibration(
         filaments: filaments.map((filament) => ({
             id: filament.id,
             color: recordedColor(filament),
-            name: filament.name || filament.brand || filament.color,
+            name: filament.name || filament.brand || expandShortHex(filament.color),
         })),
         backingFilamentIndex: backingIndex,
         foundationLayerThicknesses,
