@@ -639,6 +639,7 @@ export default function AutoPaintTab({
         importCommunityProfile,
         library,
     } = profileManager;
+    const { offered } = library;
     const { t, i18n } = useTranslation('printing');
     const about = (setting: string) => t('autoPaintTab.aboutSetting', { setting });
 
@@ -903,7 +904,7 @@ export default function AutoPaintTab({
                                     })}
                                 </FilamentNotice>
                             )}
-                            {library.showMissing && (
+                            {offered && (
                                 <FilamentNotice
                                     testId="project-filaments-note"
                                     actions={
@@ -920,9 +921,7 @@ export default function AutoPaintTab({
                                                 variant="outline"
                                                 size="sm"
                                                 className="h-7 text-xs"
-                                                onClick={() =>
-                                                    onReplaceFilament(library.missing[0])
-                                                }
+                                                onClick={() => onReplaceFilament(offered)}
                                             >
                                                 {t('replaceFilament.useMine')}
                                             </Button>

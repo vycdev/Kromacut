@@ -362,10 +362,11 @@ export function useFilamentLibrary({
         add,
         entryFor,
         missing,
-        /** Whether to offer replacing `missing`, which takes filaments to replace them with. */
-        showMissing:
-            library.length > 0 &&
-            missing.some((filament) => !fromProject.dismissed.includes(filamentKey(filament))),
+        /** The missing filament to offer replacing, which takes filaments to replace it with. */
+        offered:
+            library.length > 0
+                ? missing.find((filament) => !fromProject.dismissed.includes(filamentKey(filament)))
+                : undefined,
         dismissMissing: useCallback(() => {
             dismissProjectFilaments(missing);
             setFromProject(({ keys, dismissed }) => ({
