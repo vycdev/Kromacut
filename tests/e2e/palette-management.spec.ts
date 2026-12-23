@@ -214,11 +214,17 @@ test('@smoke palettes saved in two tabs are all kept', async ({ context, page })
     await page.keyboard.press('Escape');
     await expect(paletteMenu(page)).toContainText('From two');
 
-    // Deleting it there while it is being edited here unchecks it, and Save keeps the edit.
+    // Deleting it there leaves it checked here, where the open project uses it.
     await choosePaletteAction(page, 'Edit palette');
     await page.getByLabel('Palette name').fill('Edited two');
+    const heard = page.evaluate(
+        () => new Promise<void>((done) => window.addEventListener('storage', () => done()))
+    );
     await choosePaletteAction(other, 'Delete palette');
-    await expect(paletteMenu(page)).not.toContainText('From two');
+    await heard;
+    expect(await savedNames()).toEqual(['From one']);
+    await expect(paletteMenu(page)).toContainText('From two');
+    // Save writes it back with the edit.
     await page.getByRole('button', { name: 'Save changes' }).click();
     await expect(paletteMenu(page)).toContainText('Edited two');
     await expect.poll(savedNames).toEqual(['From one', 'Edited two']);
