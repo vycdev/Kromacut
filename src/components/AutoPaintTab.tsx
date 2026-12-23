@@ -251,6 +251,12 @@ function ImportantAreaRow({
     const { t } = useTranslation('printing');
     // Every change plans again, so a drag counts once it ends.
     const [draft, setDraft] = React.useState<number | null>(null);
+    // The keyboard reports a change after its commit, so the draft ends with the new strength.
+    const [draftedFrom, setDraftedFrom] = React.useState(strength);
+    if (draftedFrom !== strength) {
+        setDraftedFrom(strength);
+        setDraft(null);
+    }
     const shown = draft ?? strength;
     const action = marked ? t('autoPaintTab.editMarks') : t('autoPaintTab.markIn2d');
     return (
@@ -267,10 +273,7 @@ function ImportantAreaRow({
                             max={IMPORTANT_AREA_STRENGTH.max}
                             step={IMPORTANT_AREA_STRENGTH.step}
                             onValueChange={([value]) => setDraft(value)}
-                            onValueCommit={([value]) => {
-                                setDraft(null);
-                                onStrengthChange(value);
-                            }}
+                            onValueCommit={([value]) => onStrengthChange(value)}
                             disabled={ignored || empty}
                             aria-label={t('autoPaintTab.importantAreaStrength')}
                             className="min-w-8 flex-1 cursor-pointer"

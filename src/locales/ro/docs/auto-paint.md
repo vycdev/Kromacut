@@ -245,6 +245,14 @@ După ce colorarea automată termină calculul, panoul din dreapta afișează un
 
 Când modelul generat este mai vechi decât rezultatele curente, fila **Model 3D** afișează un punct, iar vizualizarea 3D afișează o mică etichetă **Învechit**. Modelul vechi rămâne vizibil și îl poți în continuare roti, mări și exporta. Apasă **Regenerează** în etichetă sau **Generează modelul 3D** când vrei ca modelul să corespundă rezultatelor.
 
+## Compararea rezultatelor
+
+Apasă **Păstrează-l** la un model generat ca să-l pui deoparte. Schimbă orice setări, generează din nou și deschide **Compară** ca să le vezi alăturat: imaginea pe care o imprimă fiecare, ΔE mediu, înălțimea, schimbările de filament și filamentele, plus o listă cu setările diferite. Verdele marchează valoarea mai bună. Imaginea și ΔE folosesc culorile pe care modelul le imprimă cu adevărat, deci pot diferi de cele mai apropiate potriviri din **Rezultate**.
+
+**Folosește-l** readuce toate setările rezultatului păstrat, inclusiv filamentele și sămânța, și îl generează din nou. **Anulează**, lângă model, revine la setările de dinainte. Nu modifică [zona importantă](#important-area) din imagine. Dacă între timp s-a schimbat aceasta, calibrarea sau versiunea Kromacut, planul poate fi diferit, iar o notă îți spune asta.
+
+Poți păstra până la patru modele de colorare automată; imaginile mici de deasupra cardurilor aleg pe care îl compari. După o editare a imaginii 2D, rezultatele păstrate rămân, dar sunt marcate ca fiind create din altă versiune. Ele se salvează în [fișierele de proiect](loading-images#save-and-open-projects). Încărcarea altei imagini le șterge, la fel și reîncărcarea paginii fără un proiect salvat.
+
 ## Zonele de tranziție și încrederea
 
 Acești indicatori se află în vizualizarea rezultatelor: zonele la **Zone de tranziție**, restul la **Detalii**.

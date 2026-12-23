@@ -61,6 +61,8 @@ import {
     shouldApplyInitialProfileFilaments,
 } from '../lib/threeDWorkLifecycle';
 import type { DesktopFileRequest } from '../lib/desktopFileInbox';
+import { needsRebuild, type RestorePoint, type RestoreRequest } from '../lib/keptResults';
+import { lastFilamentLibrary } from '../lib/profileManager';
 import { printInstructionSettings } from '../lib/printInstructionSettings';
 import { effectiveFilamentSwaps } from '../lib/swapPauses';
 import { recommendedStrength } from '../lib/printProfile';
@@ -107,6 +109,10 @@ interface ThreeDControlsProps {
     onAutoPaintStatusChange?: (status: AutoPaintPaneStatus) => void;
     /** Incremented by the right pane's Rebuild action. */
     rebuildRequest?: number;
+    /** Settings to put back and build, from a kept result or its Undo. */
+    restoreRequest?: RestoreRequest | null;
+    /** Reports the settings a restore request is about to replace. */
+    onRestoreStart?: (before: RestorePoint) => void;
     /** Switches the right pane to the Auto-paint Results report. */
     onShowResults?: () => void;
     /** Opens the image file picker. Without an image, the build button does this instead. */
@@ -162,6 +168,8 @@ export default function ThreeDControls({
     resultsContainer = null,
     onAutoPaintStatusChange,
     rebuildRequest = 0,
+    restoreRequest = null,
+    onRestoreStart,
     onShowResults,
     onChooseImage,
     modelReady = false,
@@ -217,6 +225,7 @@ export default function ThreeDControls({
         showRenamePopover: profileRenameOpen,
         setShowRenamePopover: onProfileRenameOpenChange,
     });
+    const { activeProfileId, restoreActiveProfile } = profileManager;
     const [profileReady, setProfileReady] = useState(false);
     const editingFilaments = useRef(new Set<string>());
     const handleFilamentEditingChange = useCallback(
@@ -308,6 +317,7 @@ export default function ThreeDControls({
         simulation: printableFeatureSimulation,
         printableSwatches,
         isComputing: isPrintableFeatureComputing,
+        isSettled: isPrintableFeatureSettled,
         error: printableFeatureError,
     } = usePrintableFeatureSimulation({
         active,
@@ -330,6 +340,7 @@ export default function ThreeDControls({
         imageSwatches: autoPaintImageSwatches,
         importantAreaTargets,
         isComputing: isOptimizerComputing,
+        isSettled: isAutoPaintSettled,
         progress: optimizerProgress,
         error: optimizerError,
         needsSearchGuidance,
@@ -389,7 +400,6 @@ export default function ThreeDControls({
     );
     const {
         profiles,
-        activeProfileId,
         library: { library },
     } = profileManager;
     const replacementChoices = useMemo(
@@ -652,6 +662,7 @@ export default function ThreeDControls({
     const handleApply = useCallback(async () => {
         if (!onChange || !imageCanvas) return;
         const isCurrentBuild = buildRevision.begin();
+        const requestedLibrary = lastFilamentLibrary();
         const {
             ditherLineWidth,
             filaments,
@@ -835,6 +846,8 @@ export default function ThreeDControls({
                 ...snapshot,
                 requestedSettings: settings,
                 requestedStackFingerprint: autoPaintResult.finalStack?.fingerprint,
+                requestedProfileId: activeProfileId,
+                requestedLibrary,
             });
             return;
         }
@@ -855,6 +868,7 @@ export default function ThreeDControls({
         imageCanvas,
         buildRevision,
         settings,
+        activeProfileId,
         multiHeadAnalysisCache,
         resolvedFillerId,
         colorSliceHeights,
@@ -953,6 +967,86 @@ export default function ThreeDControls({
         handledRebuildRequestRef.current = rebuildRequest;
         if (paneStatus.canRebuild) void handleApply();
     }, [rebuildRequest, paneStatus.canRebuild, handleApply]);
+
+    // A restore puts the settings and the profile back in one step, then builds once Auto-paint
+    // has the plan for them. Another change to what is built, or cancelling Auto-paint, stops it.
+    const [restoring, setRestoring] = useState<
+        (RestoreRequest & { imageSrc: string | null }) | null
+    >(null);
+    const handledRestoreRef = useRef(restoreRequest?.id);
+    const restoreStartedAutoPaintRef = useRef(false);
+    useEffect(() => {
+        if (!restoreRequest || restoreRequest.id === handledRestoreRef.current) return;
+        handledRestoreRef.current = restoreRequest.id;
+        restoreStartedAutoPaintRef.current = false;
+        // A build still being analyzed is of the settings this replaces.
+        buildRevision.invalidate();
+        cancelMultiHead();
+        cancelRegionStacks();
+        onRestoreStart?.({ settings, profileId: activeProfileId });
+        actions.replace(restoreRequest.settings);
+        restoreActiveProfile(restoreRequest.profileId);
+        setRestoring({ ...restoreRequest, imageSrc });
+    }, [
+        restoreRequest,
+        imageSrc,
+        onRestoreStart,
+        settings,
+        activeProfileId,
+        actions,
+        restoreActiveProfile,
+        buildRevision,
+        cancelMultiHead,
+        cancelRegionStacks,
+    ]);
+    useEffect(() => {
+        if (!restoring) return;
+        // Another project or image withdraws the request.
+        if (
+            !restoreRequest ||
+            needsRebuild(restoring.settings, settings) ||
+            imageSrc !== restoring.imageSrc ||
+            !imageCanvas
+        ) {
+            setRestoring(null);
+            return;
+        }
+        if (!isPrintableFeatureSettled) return;
+        if (isAwaitingStart) {
+            if (restoreStartedAutoPaintRef.current && isAutoPaintCancelled) setRestoring(null);
+            else if (printableFeatureSimulation) {
+                restoreStartedAutoPaintRef.current = true;
+                startAutoPaint();
+            }
+            return;
+        }
+        // It can also start on its own.
+        if (isAutoPaintComputing) restoreStartedAutoPaintRef.current = true;
+        if (autoPaintError && (printableFeatureError || isAutoPaintSettled)) {
+            setRestoring(null);
+            return;
+        }
+        if (!isAutoPaintSettled || !paneStatus.canRebuild) return;
+        setRestoring(null);
+        void handleApply();
+    }, [
+        restoring,
+        restoreRequest,
+        settings,
+        imageSrc,
+        imageCanvas,
+        isPrintableFeatureSettled,
+        isAwaitingStart,
+        isAutoPaintCancelled,
+        printableFeatureSimulation,
+        printableFeatureError,
+        startAutoPaint,
+        isAutoPaintComputing,
+        autoPaintError,
+        isAutoPaintSettled,
+        paneStatus.canRebuild,
+        handleApply,
+    ]);
 
     const [calibrationInitialSurface, setCalibrationInitialSurface] = useState<
         CalibrationSurface | undefined

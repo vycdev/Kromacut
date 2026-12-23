@@ -330,6 +330,8 @@ export interface FillerSummary {
     /** Most filaments in one printed layer, when it is above `peakLimit`. */
     peakFilaments?: number;
     peakLimit?: number;
+    /** Slabs: colors of the filaments that still print beside the filler. */
+    printedHexes?: string[];
     /** The filler filament also prints visible material. */
     alsoVisible: boolean;
     /** Shared swap sequence: the filler is a normal swap step, not one more filament. */
@@ -393,7 +395,7 @@ export interface BuildSettings {
     regionStacks: boolean;
     regionStacksMaxFilaments: number;
     optimizerAlgorithm: 'fast' | 'balanced' | 'thorough' | 'deep' | 'exact';
-    /** Unset picks a fresh seed for each run. */
+    /** Unset derives the seed from the inputs, so the same inputs give the same plan. */
     optimizerSeed: number | undefined;
     regionWeightingMode: 'uniform' | 'center' | 'edge';
     /** Share of the whole weight the marked important area gets, in percent (#451). */
@@ -421,6 +423,10 @@ export interface ThreeDControlsStateShape {
     requestedSettings?: BuildSettings;
     /** The Auto-paint stack the build was asked for, when an important area kept another one. */
     requestedStackFingerprint?: string;
+    /** The filament profile selected for the build, whose calibration shaped the plan. */
+    requestedProfileId?: string | null;
+    /** The filament library when the build was asked for, to follow later edits of its filaments. */
+    requestedLibrary?: readonly Omit<Filament, 'calibration'>[];
     /** The print profile (#330) a headless build exports with; the app uses the panel's. */
     printProfile?: PrintProfile | null;
     layerHeight: number;

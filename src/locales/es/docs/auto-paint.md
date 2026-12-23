@@ -245,6 +245,14 @@ Cuando la Pintura automática termina el cálculo, el panel derecho muestra un s
 
 Cuando el modelo generado es anterior a los resultados actuales, la pestaña **Modelo 3D** muestra un punto y la vista 3D muestra una pequeña etiqueta **Desactualizado**. El modelo anterior sigue visible y aún puedes girarlo, ampliarlo y exportarlo. Pulsa **Regenerar** en la etiqueta, o **Generar modelo 3D**, cuando quieras que el modelo coincida con los resultados.
 
+## Comparar resultados
+
+Pulsa **Conservar este** en un modelo generado para apartarlo. Cambia los ajustes que quieras, genera el modelo de nuevo y abre **Comparar** para ver ambos uno al lado del otro: la imagen que imprime cada uno, su ΔE medio, altura, cambios de filamento y filamentos, y una lista de los ajustes que difieren. El verde marca el mejor número. La imagen y el ΔE usan los colores que el modelo imprime de verdad, así que pueden diferir de las coincidencias más cercanas de **Resultados**.
+
+**Usar este** restaura todos los ajustes del resultado conservado, incluidos sus filamentos y la semilla, y lo genera de nuevo. **Deshacer**, junto al modelo, vuelve a los ajustes que tenías antes. No cambia la [zona importante](#important-area) de la imagen. Si mientras tanto cambió esta, la calibración o la versión de Kromacut, el plan puede ser distinto y un aviso lo indica.
+
+Puedes conservar hasta cuatro modelos de Pintura automática; las imágenes pequeñas sobre las tarjetas eligen cuál comparar. Tras editar la imagen 2D, los resultados conservados se mantienen, pero marcados como hechos con otra versión. Se guardan en los [archivos de proyecto](loading-images#save-and-open-projects). Cargar otra imagen los borra, y también recargar la página si no guardaste un proyecto.
+
 ## Zonas de transición y confianza
 
 Estos indicadores están en la vista de resultados: las zonas en **Zonas de transición** y el resto en **Detalles**.

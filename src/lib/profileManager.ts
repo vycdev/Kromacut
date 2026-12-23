@@ -50,6 +50,7 @@ const LAST_PROFILE_KEY = STORAGE_KEYS.autoPaintLastProfileId;
 let cachedProfilesRaw: string | null | undefined;
 let cachedProfiles: AutoPaintProfile[] | undefined;
 let cachedLibrary: { filaments: LibraryFilament[]; updatedAt: number } = emptyLibrary();
+const libraryListeners = new Set<() => void>();
 
 function emptyLibrary() {
     return { filaments: [], updatedAt: 0 };
@@ -62,7 +63,10 @@ function rememberProfiles(
 ): AutoPaintProfile[] {
     cachedProfilesRaw = raw;
     cachedProfiles = profiles;
+    const changed = library.filaments !== cachedLibrary.filaments;
     cachedLibrary = library;
+    // Later, because the library is also read while React renders.
+    if (changed) queueMicrotask(() => libraryListeners.forEach((listener) => listener()));
     return profiles;
 }
 
@@ -329,6 +333,12 @@ export function loadFilamentLibrary(): LibraryFilament[] {
 /** The library as this tab last read or saved it, before another tab's changes are loaded. */
 export function lastFilamentLibrary(): LibraryFilament[] {
     return cachedLibrary.filaments;
+}
+
+/** Calls `listener` after `lastFilamentLibrary` changes; returns how to stop. */
+export function subscribeToFilamentLibrary(listener: () => void): () => void {
+    libraryListeners.add(listener);
+    return () => libraryListeners.delete(listener);
 }
 
 /**

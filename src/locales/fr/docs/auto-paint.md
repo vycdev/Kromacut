@@ -245,6 +245,14 @@ Le ΔE compare une couleur cible à la prédiction que Kromacut en fait. Un faib
 
 Lorsque le modèle généré est plus ancien que les résultats actuels, l’onglet **Modèle 3D** affiche un point et la vue 3D affiche une petite pastille **Obsolète**. L’ancien modèle reste visible : vous pouvez toujours le faire pivoter, zoomer et l’exporter. Cliquez sur **Régénérer** dans la pastille, ou sur **Générer le modèle 3D**, quand vous voulez que le modèle corresponde aux résultats.
 
+## Comparer les résultats
+
+Cliquez sur **Conserver celui-ci** sur un modèle généré pour le mettre de côté. Modifiez les réglages de votre choix, générez à nouveau et ouvrez **Comparer** pour voir les deux côte à côte : l’image que chacun imprime, son ΔE moyen, sa hauteur, ses changements de filament et ses filaments, ainsi que la liste des réglages différents. Le vert indique la meilleure valeur. L’image et le ΔE utilisent les couleurs réellement imprimées et peuvent donc différer des correspondances les plus proches indiquées dans **Résultats**.
+
+**Utiliser celui-ci** rétablit tous les réglages du résultat conservé, y compris ses filaments et sa graine, puis le génère à nouveau. **Annuler**, à côté du modèle, revient aux réglages précédents. La [zone importante](#important-area) de l’image reste telle quelle. Si celle-ci, l’étalonnage ou la version de Kromacut a changé entre-temps, le plan peut être différent et une note le signale.
+
+Vous pouvez conserver jusqu’à quatre modèles de peinture automatique ; les petites images au-dessus des cartes choisissent celui à comparer. Après une modification de l’image 2D, les résultats conservés restent, mais sont signalés comme créés à partir d’une autre version. Ils sont enregistrés dans les [fichiers de projet](loading-images#save-and-open-projects). Charger une autre image les efface, tout comme un rechargement de la page sans projet enregistré.
+
 ## Zones de transition et confiance
 
 Ces indicateurs se trouvent dans la vue des résultats : les zones sous **Zones de transition**, le reste sous **Détails**.

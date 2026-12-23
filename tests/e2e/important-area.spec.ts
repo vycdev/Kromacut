@@ -1,7 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { storedImageSession } from './helpers/appStorage';
-import { build3DModel, detailPicker } from './helpers/model3d';
+import {
+    build3DModel,
+    buildHistoryCount,
+    detailPicker,
+    waitForBuildAfter,
+} from './helpers/model3d';
 import { uploadRectsPng } from './helpers/testImages';
 import {
     canvasSize,
@@ -227,6 +232,45 @@ test('@smoke Auto-paint plans for the marked area and reports it beside the rest
     await expect(ignored).toBeVisible();
     await page.getByRole('switch', { name: 'Per-region stacks' }).click();
     await expect(ignored).toHaveCount(0);
+});
+
+test('@smoke Compare lists the marks, and a kept result leaves them on the image', async ({
+    page,
+}) => {
+    const timeout = 90_000;
+    await openImage(page);
+    await openAutoPaintTab(page);
+    await importFilamentProfile(page, FOUR_COLOR_PROFILE_PATH);
+    await expect(page.getByTestId('autopaint-results')).toBeVisible({ timeout });
+    expect(await build3DModel(page, { timeout })).toBeTruthy();
+    await page.getByTestId('keep-result').click();
+    await expect(page.getByTestId('keep-result')).toHaveText('Kept', { timeout });
+
+    await page.getByTestId('autopaint-important-area').getByRole('button').click();
+    await page.getByTestId('touchup-size').fill('8');
+    await drag(page, SIZE, [30, 8], [30, 10]);
+    await expect(undoButton(page)).toHaveAttribute('title', 'Undo Important area');
+    await openAutoPaintTab(page);
+    const report = page.getByTestId('autopaint-results-important-area');
+    await expect(report).toContainText('Rest of the picture', { timeout });
+    await page.getByTestId('autopaint-important-area').getByRole('slider').focus();
+    await page.keyboard.press('End');
+    await expect(report).toContainText('Rest of the picture', { timeout });
+    expect(await build3DModel(page, { timeout })).toBeTruthy();
+    await page.getByTestId('preview-view-compare').click();
+    // Marks change no pixels, so both results are of the same image.
+    await expect(page.getByTestId('compare-other-image')).toHaveCount(0);
+    const rows = page.getByTestId('compare-settings').locator('tbody tr');
+    await expect(rows).toHaveText([/Important area\s*Off\s*90%/], { timeout });
+
+    // Using the kept one puts its strength back, but the marks stay with the image.
+    const builds = await buildHistoryCount(page);
+    await page.getByTestId('compare-use').click();
+    await waitForBuildAfter(page, builds, { timeout });
+    await expect(page.getByTestId('restored-result')).toBeVisible();
+    await expect(page.getByTestId('autopaint-important-area')).toContainText('50%');
+    await page.getByTestId('preview-view-compare').click();
+    await expect(rows).toHaveText([/Important area\s*Off\s*50%/], { timeout });
 });
 
 test.describe('on a phone', () => {

@@ -115,8 +115,11 @@ export interface ReadBuildSettingsOptions {
     schemaVersion?: number;
     /** Most filaments kept, for untrusted files. */
     maxFilaments?: number;
-    /** Store filament colors as `#rrggbb`, dropping filaments whose color cannot be read. */
-    normalizeFilamentColors?: boolean;
+    /**
+     * Drop filaments whose color cannot be read. `#rgb` and `#rrggbb` stay as written, because an
+     * unset seed is derived from them and capitals could give another plan; others become `#RRGGBB`.
+     */
+    checkFilamentColors?: boolean;
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -189,9 +192,11 @@ export function readStoredBuildSettings(
         const filaments = source.flatMap((entry) => {
             const filament = sanitizeProfileFilament(entry);
             if (!filament) return [];
-            if (!options.normalizeFilamentColors) return [filament];
+            if (!options.checkFilamentColors) return [filament];
             const hex = toHex6(filament.color);
-            return hex ? [{ ...filament, color: hex }] : [];
+            if (!hex) return [];
+            const usable = /^#([0-9a-f]{3}){1,2}$/i.test(filament.color);
+            return [usable ? filament : { ...filament, color: hex }];
         });
         settings.filaments = repairDuplicateFilamentIds(
             options.schemaVersion === undefined
@@ -234,7 +239,7 @@ export const DEFAULT_BUILD_SETTINGS: Readonly<BuildSettings> = Object.freeze({
     regionStacks: false,
     regionStacksMaxFilaments: DEFAULT_MAX_FILAMENTS_PER_LAYER,
     optimizerAlgorithm: 'balanced',
-    // Unset picks a fresh seed for each run.
+    // Unset derives the seed from the inputs, so the same inputs give the same plan.
     optimizerSeed: undefined,
     regionWeightingMode: 'uniform',
     importantAreaStrength: IMPORTANT_AREA_STRENGTH.default,
