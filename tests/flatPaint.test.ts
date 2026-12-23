@@ -396,7 +396,7 @@ async function buildFixturePartMeshes(
         }
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute('position', new THREE.BufferAttribute(meshData.positions, 3));
-        geometry.setIndex(meshData.indices);
+        geometry.setIndex(Array.from(meshData.indices));
         geometry.userData.kromacutExportGeometry = {
             positions: meshData.positions,
             indices: meshData.indices,

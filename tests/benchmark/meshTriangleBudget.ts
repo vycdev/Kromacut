@@ -163,7 +163,7 @@ function layerObject(
 ) {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3));
-    geometry.setIndex(mesh.indices);
+    geometry.setIndex(Array.from(mesh.indices));
     geometry.userData.kromacutExportGeometry = {
         positions: mesh.positions,
         indices: mesh.indices,
