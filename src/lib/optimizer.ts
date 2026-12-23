@@ -774,7 +774,11 @@ function reportProgress(
     options.onProgress?.(Math.min(iteration, total), Math.max(total, 1), bestScore);
 }
 
-function withProgressSpan(options: OptimizerOptions, start: number, end: number): OptimizerOptions {
+export function withProgressSpan<T extends Partial<OptimizerOptions>>(
+    options: T,
+    start: number,
+    end: number
+): T {
     if (!options.onProgress) return { ...options, onProgress: undefined };
 
     return {

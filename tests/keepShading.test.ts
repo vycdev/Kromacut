@@ -185,12 +185,6 @@ test('a filament no color uses adds no height or swap', () => {
     const partly = plan(stripes, [BLACK, WHITE, RED, BLUE]);
     assert.equal(partly.totalHeight, highestSurface(partly));
     assert.equal(partly.autoHeight, partly.totalHeight);
-
-    // A height limit that this print already fits changes nothing.
-    const capped = plan(stripes, [BLACK, WHITE, RED, BLUE], { maxHeight: partly.totalHeight });
-    assert.deepEqual(capped.layers, partly.layers);
-    assert.equal(capped.autoHeight, partly.autoHeight);
-    assert.equal(capped.compressionRatio, 1);
 });
 
 test('a height limit never leaves a swap from a filament to itself', () => {
@@ -202,6 +196,23 @@ test('a height limit never leaves a swap from a filament to itself', () => {
         maxRepeatedSwaps: 2,
     });
     assert.ok(filamentOrder.every((id, index) => id !== filamentOrder[index - 1]));
+});
+
+test('a height limit the automatic print fits under changes nothing', () => {
+    const colors: Rgb[] = [
+        [200, 150, 140],
+        [250, 80, 30],
+        [180, 0, 120],
+        [120, 100, 190],
+    ];
+    const stripes = image(32, 32, (x) => colors[x >> 3]);
+    const filaments = [BLACK, WHITE, RED, BLUE];
+    const automatic = plan(stripes, filaments);
+    const limited = plan(stripes, filaments, { maxHeight: automatic.totalHeight });
+    assert.deepEqual(limited.layers, automatic.layers);
+    assert.deepEqual(limited.finalStack.targetMappings, automatic.finalStack.targetMappings);
+    assert.equal(limited.autoHeight, automatic.totalHeight);
+    assert.equal(limited.compressionRatio, 1);
 });
 
 test('a height limit does not predict a measured color over one it squeezed out', () => {
