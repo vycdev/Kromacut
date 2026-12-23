@@ -1222,6 +1222,14 @@ function App(): React.ReactElement | null {
         await settleTouchUps();
         settledRef.current?.jumpTo(target);
     };
+    const modeRequest = useRef(0);
+    /** Switches the view once an edit waiting for a brush stroke has read the image. */
+    const changeMode = async (next: '2d' | '3d') => {
+        const request = ++modeRequest.current;
+        const waiting = next === '3d' && imageActions.waitingEditRead();
+        if (waiting) await waiting;
+        if (request === modeRequest.current) handleModeChange(next);
+    };
     /** Saves the project with every brush stroke made so far. */
     const saveProject = async (options?: { elsewhere?: boolean }) =>
         (await settleTouchUps()) && settledRef.current
@@ -1591,7 +1599,7 @@ function App(): React.ReactElement | null {
 
     // In 3D with Results, the actions join the view switch in a header row that wraps,
     // instead of floating over it.
-    const modeTabs = <ModeTabs mode={mode} onChange={handleModeChange} />;
+    const modeTabs = <ModeTabs mode={mode} onChange={(next) => void changeMode(next)} />;
     const projectMenu = (
         <ProjectMenu
             ref={projectMenuRef}
@@ -1796,7 +1804,7 @@ function App(): React.ReactElement | null {
                             onShowWorkspace={(next = mode) => {
                                 backToApp();
                                 // The same mode keeps its full screen.
-                                if (next !== mode) handleModeChange(next);
+                                if (next !== mode) void changeMode(next);
                             }}
                         />
                     }

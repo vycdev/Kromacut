@@ -43,7 +43,7 @@ Eliminar tramado lee la imagen ajustada, y después incorpora los ajustes activo
 
 1. Empieza con una pasada. La intensidad predeterminada es 4; prueba valores menores si importan los detalles finos. Las dos miniaturas bajo los deslizadores muestran un trozo ampliado de tu imagen, antes y después, y siguen los ajustes.
 2. Haz clic en **Aplicar** y examina contornos, letras y bordes transparentes con mucho aumento.
-3. Deshaz antes de comparar otro ajuste con la misma imagen inicial.
+3. Deshaz antes de comparar otra configuración con la misma imagen inicial. Deshacer no recupera los deslizadores, así que, si usas ajustes, haz clic antes en **Aplicar** en Ajustes.
 
 Pulsar Aplicar repetidamente sigue limpiando la imagen ya limpiada. No son comparaciones independientes con el original.
 

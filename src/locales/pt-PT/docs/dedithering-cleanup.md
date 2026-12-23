@@ -43,7 +43,7 @@ Remover pontilhamento lê a imagem ajustada e depois incorpora os ajustes em dir
 
 1. Comece com uma passagem. A intensidade predefinida é 4; experimente menos quando o detalhe fino importa. As duas miniaturas por baixo dos controlos mostram um pedaço ampliado da sua imagem, antes e depois, e acompanham os controlos.
 2. Clique em **Aplicar** e examine contornos, letras e bordos transparentes com grande ampliação.
-3. Anule antes de comparar outra definição na mesma imagem inicial.
+3. Anule antes de comparar outra definição na mesma imagem inicial. Anular não recupera os controlos deslizantes, por isso, se os usar, clique primeiro em **Aplicar** nos Ajustes.
 
 Cliques repetidos em Aplicar continuam a limpar a imagem já limpa. Não são comparações independentes com a original.
 

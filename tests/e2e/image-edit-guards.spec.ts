@@ -349,56 +349,71 @@ for (const reenter of [false, true]) {
     });
 }
 
-test('@smoke an import started before processing cannot land after processing completes', async ({
-    page,
-}) => {
-    await page.evaluate(() => {
-        const w = window as unknown as { releaseImport?: () => void; staleBitmapClosed: boolean };
-        w.staleBitmapClosed = false;
-        const create = window.createImageBitmap.bind(window);
-        window.createImageBitmap = (async (...args: Parameters<typeof createImageBitmap>) => {
-            const bitmap = await create(...args);
-            if (args[0] instanceof File && args[0].name === '48.png') {
-                const close = bitmap.close.bind(bitmap);
-                bitmap.close = () => {
-                    w.staleBitmapClosed = true;
-                    close();
-                };
-                await new Promise<void>((resolve) => {
-                    w.releaseImport = resolve;
-                });
-            }
-            return bitmap;
-        }) as typeof window.createImageBitmap;
+for (const strokeSaving of [false, true]) {
+    test(`@smoke an import started before processing cannot land ${strokeSaving ? 'while it waits for a stroke' : 'after processing completes'}`, async ({
+        page,
+    }) => {
+        await page.evaluate(() => {
+            const w = window as unknown as {
+                releaseImport?: () => void;
+                staleBitmapClosed: boolean;
+            };
+            w.staleBitmapClosed = false;
+            const create = window.createImageBitmap.bind(window);
+            window.createImageBitmap = (async (...args: Parameters<typeof createImageBitmap>) => {
+                const bitmap = await create(...args);
+                if (args[0] instanceof File && args[0].name === '48.png') {
+                    const close = bitmap.close.bind(bitmap);
+                    bitmap.close = () => {
+                        w.staleBitmapClosed = true;
+                        close();
+                    };
+                    await new Promise<void>((resolve) => {
+                        w.releaseImport = resolve;
+                    });
+                }
+                return bitmap;
+            }) as typeof window.createImageBitmap;
+        });
+        await page.getByTestId('image-file-input').setInputFiles(await image(page, 48));
+        await expect
+            .poll(() =>
+                page.evaluate(
+                    () => !!(window as unknown as { releaseImport?: () => void }).releaseImport
+                )
+            )
+            .toBe(true);
+        if (strokeSaving) await strokeStillSaving(page);
+        else await holdNextEncoding(page);
+        await page.getByTestId('quantize-apply').click();
+        const finish = async () => {
+            await waitForEncoding(page);
+            await releaseEncoding(page);
+            await expect(page.getByTestId('quantize-apply')).toBeEnabled();
+            await expect(undoButton(page)).toBeEnabled();
+        };
+        if (!strokeSaving) await finish();
+        await page.evaluate(() =>
+            (window as unknown as { releaseImport: () => void }).releaseImport()
+        );
+        await expect
+            .poll(() =>
+                page.evaluate(
+                    () => (window as unknown as { staleBitmapClosed: boolean }).staleBitmapClosed
+                )
+            )
+            .toBe(true);
+        await expect(currentSize(page)).toContainText('64 × 64');
+        if (strokeSaving) {
+            await finish();
+            await undoButton(page).click();
+        }
+        // Only the quantize, and the stroke, are in history; the import neither landed nor reset it.
+        await page.getByRole('button', { name: 'Undo', exact: true }).click();
+        await expect(currentSize(page)).toContainText('64 × 64');
+        await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
     });
-    await page.getByTestId('image-file-input').setInputFiles(await image(page, 48));
-    await expect
-        .poll(() =>
-            page.evaluate(
-                () => !!(window as unknown as { releaseImport?: () => void }).releaseImport
-            )
-        )
-        .toBe(true);
-    await holdNextEncoding(page);
-    await page.getByTestId('quantize-apply').click();
-    await waitForEncoding(page);
-    await releaseEncoding(page);
-    await expect(page.getByTestId('quantize-apply')).toBeEnabled();
-    await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
-    await page.evaluate(() => (window as unknown as { releaseImport: () => void }).releaseImport());
-    await expect
-        .poll(() =>
-            page.evaluate(
-                () => (window as unknown as { staleBitmapClosed: boolean }).staleBitmapClosed
-            )
-        )
-        .toBe(true);
-    await expect(currentSize(page)).toContainText('64 × 64');
-    // Only the quantize is in history; the late import neither landed nor reset it.
-    await page.getByRole('button', { name: 'Undo', exact: true }).click();
-    await expect(currentSize(page)).toContainText('64 × 64');
-    await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
-});
+}
 
 for (const operation of ['quantize', 'dedither']) {
     test(`@smoke a text draft survives ${operation} without output and still commits to history`, async ({
@@ -449,7 +464,8 @@ for (const operation of ['quantize', 'dedither']) {
 interface ProcessingEncodes {
     failProcessingEncode: boolean;
     failPatched?: boolean;
-    processingInputs: boolean[];
+    /** For each image read, the rows that differ from the clean fixture. */
+    processingInputs: number[][];
 }
 const processingInputs = (page: Page) =>
     page.evaluate(() => (window as unknown as ProcessingEncodes).processingInputs);
@@ -467,12 +483,13 @@ async function failProcessingEncodes(page: Page, fail: boolean) {
         const recordInput = (canvas: HTMLCanvasElement) => {
             if (canvas.width !== 64 || canvas.height !== 64) return;
             const data = canvas.getContext('2d')!.getImageData(0, 0, 64, 64).data;
-            w.processingInputs.push(
-                data.every((value, i) => {
-                    if (i % 4 === 3) return value === 255;
-                    return value === (Math.floor(i / 4) % 64 < 32 ? 0 : 255);
-                })
-            );
+            const rows = new Set<number>();
+            data.forEach((value, i) => {
+                const pixel = Math.floor(i / 4);
+                const clean = i % 4 === 3 || pixel % 64 >= 32 ? 255 : 0;
+                if (value !== clean) rows.add(Math.floor(pixel / 64));
+            });
+            w.processingInputs.push([...rows]);
         };
         const toBlob = HTMLCanvasElement.prototype.toBlob;
         HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
@@ -542,7 +559,8 @@ for (const operation of ['quantize', 'dedither']) {
         expect(await pixels()).toBe(stroked);
         expect(await processingInputs(page)).toEqual([]);
         await releaseEncoding(page);
-        await expect.poll(() => processingInputs(page)).toEqual([false]);
+        // The held stroke crosses the middle, the earlier one does not.
+        await expect.poll(() => processingInputs(page)).toEqual([expect.arrayContaining([32])]);
         await expect(page.getByTestId(`${operation}-apply`)).toBeEnabled();
         await failProcessingEncodes(page, false);
 
@@ -558,9 +576,15 @@ for (const operation of ['quantize', 'dedither']) {
     test(`@smoke ${operation} after a stroke still being saved is saved as its own step`, async ({
         page,
     }) => {
+        const tab3d = page.getByRole('button', { name: '3D model', exact: true });
         await strokeStillSaving(page);
         await page.getByTestId(`${operation}-apply`).click();
+        // Leaving 2D waits too, so it drops neither the stroke nor the edit.
+        await tab3d.click();
+        await expect(tab3d).toHaveAttribute('aria-pressed', 'false');
         await releaseEncoding(page);
+        await expect(tab3d).toHaveAttribute('aria-pressed', 'true');
+        await page.getByRole('button', { name: '2D image', exact: true }).click();
         await expect(page.getByTestId(`${operation}-apply`)).toBeEnabled();
         await expect(undoButton(page)).toBeEnabled();
 
@@ -585,7 +609,7 @@ for (const operation of ['quantize', 'dedither']) {
         await page
             .getByTestId(`${operation}-apply`)
             .evaluate((button: HTMLButtonElement) => button.click());
-        await expect.poll(() => processingInputs(page)).toEqual([true]);
+        await expect.poll(() => processingInputs(page)).toEqual([[]]);
         await expect(page.getByTestId(`${operation}-apply`)).toBeEnabled();
         await failProcessingEncodes(page, false);
         await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.7, { steps: 8 });

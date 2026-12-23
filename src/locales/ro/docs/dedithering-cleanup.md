@@ -43,7 +43,7 @@ Eliminarea ditheringului citește imaginea ajustată, apoi aplică definitiv aju
 
 1. Începe cu o trecere. Intensitatea implicită este 4; încearcă valori mai mici dacă detaliile fine sunt importante. Cele două miniaturi de sub glisoare arată o bucată mărită din imagine, înainte și după, și urmează glisoarele.
 2. Apasă **Aplică**, apoi inspectează contururile, literele și marginile transparente la zoom mare.
-3. Anulează înainte de a compara altă setare pe aceeași imagine inițială.
+3. Anulează înainte de a compara altă setare pe aceeași imagine inițială. Anularea nu readuce glisoarele, așa că, dacă le folosești, apasă mai întâi **Aplică** din Ajustări.
 
 Apăsările repetate pe Aplică continuă curățarea imaginii deja curățate. Nu sunt comparații independente cu originalul.
 

@@ -43,7 +43,7 @@ Rimuovi dithering legge l’immagine regolata, poi incorpora le regolazioni atti
 
 1. Parti da un passaggio. L’intensità predefinita è 4; prova meno per conservare dettagli fini. Le due miniature sotto i cursori mostrano un pezzo ingrandito della tua immagine, prima e dopo, e seguono i cursori.
 2. **Applica** e controlla contorni, lettere e bordi trasparenti ad alto ingrandimento.
-3. Annulla prima di confrontare un’altra impostazione sulla stessa immagine iniziale.
+3. Annulla prima di confrontare un’altra impostazione sulla stessa immagine iniziale. Annulla non ripristina i cursori: se li usi, fai prima clic su **Applica** in Regolazioni.
 
 Clic ripetuti continuano a pulire l’immagine già pulita, non confrontano indipendentemente l’originale.
 

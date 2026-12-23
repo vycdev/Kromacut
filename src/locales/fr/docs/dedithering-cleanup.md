@@ -43,7 +43,7 @@ Le détramage lit l’image ajustée, puis intègre les réglages en direct et r
 
 1. Commencez avec une seule passe. L’intensité est de 4 par défaut ; essayez des valeurs inférieures si les détails fins sont importants. Les deux vignettes sous les curseurs montrent un morceau agrandi de votre image, avant et après, et suivent les réglages.
 2. Cliquez sur **Appliquer**, puis examinez les contours, les lettres et les bords transparents avec un fort zoom.
-3. Annulez avant de comparer un autre réglage sur la même image de départ.
+3. Annulez avant de comparer un autre réglage sur la même image de départ. L’annulation ne rétablit pas les curseurs : si vous les utilisez, cliquez d’abord sur **Appliquer** dans Réglages.
 
 Des clics répétés sur Appliquer poursuivent le nettoyage de l’image déjà nettoyée. Ce ne sont pas des comparaisons indépendantes avec l’original.
 

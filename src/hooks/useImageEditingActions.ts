@@ -114,8 +114,10 @@ export function useImageEditingActions({
     // is the latest one, not the one this render saw.
     const latestImageSrc = useRef(imageSrc);
     latestImageSrc.current = imageSrc;
+    const latestCanvasLoading = useRef(imageCanvasLoading);
+    latestCanvasLoading.current = imageCanvasLoading;
     const beginProcessingEdit = () => {
-        if (imageCanvasLoading || !beginEdit() || !latestImageSrc.current) return null;
+        if (latestCanvasLoading.current || !beginEdit() || !latestImageSrc.current) return null;
         operation.current.busy = true;
         const generation = ++operation.current.generation;
         cancelPendingImport();
@@ -146,6 +148,7 @@ export function useImageEditingActions({
         }
     };
     const areEditsPaused = () => pauses.current > 0;
+    const waitingEdit = useRef<Promise<unknown> | null>(null);
     /**
      * Takes an edit guard with `begin` once strokes still being saved are in history: starting
      * first would refuse them, and the user would lose them.
@@ -153,11 +156,25 @@ export function useImageEditingActions({
     const beginSettled = async (begin: () => (() => boolean) | null) => {
         if (operation.current.busy) return null;
         if (!canvasPreviewRef.current?.hasPendingTouchUps?.()) return begin();
-        return whileEditsPaused(async () => {
+        // An import already loading must not replace the image this edit waits for.
+        cancelPendingImport();
+        const waiting = whileEditsPaused(async () => {
             await settlePendingTouchUps();
+            while (latestCanvasLoading.current) await afterNextPaint();
             return begin();
         });
+        waitingEdit.current = waiting;
+        try {
+            return await waiting;
+        } finally {
+            if (waitingEdit.current === waiting) waitingEdit.current = null;
+        }
     };
+    /**
+     * Null unless an edit is waiting for strokes; otherwise resolves once it has read the image.
+     * Leaving 2D sooner would drop the stroke and the edit.
+     */
+    const waitingEditRead = () => waitingEdit.current?.then(afterNextPaint) ?? null;
     const beginSettledProcessingEdit = () => beginSettled(beginProcessingEdit);
     const commit = (blob: Blob, op?: HistoryOp) => {
         const url = createHistoryImageUrl(blob);
@@ -472,6 +489,7 @@ export function useImageEditingActions({
         bakeAdjustments,
         editsPaused,
         areEditsPaused,
+        waitingEditRead,
         captureThresholdSnapshot,
         commitAdjustedImage,
         saveCrop,

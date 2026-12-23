@@ -43,7 +43,7 @@ Dedither reads the adjusted image, then bakes any live adjustments in and resets
 
 1. Start with one pass. Strength defaults to 4; try lower values when fine features matter. The two pictures below the sliders show a zoomed piece of your image, before and after, and follow them.
 2. Click **Apply**, then inspect outlines, lettering, and transparent edges at high zoom.
-3. Undo before comparing another setting on the same starting image.
+3. Undo before comparing another setting on the same starting image. Undo does not bring the sliders back, so click **Apply** in Adjustments first if you use any.
 
 Repeated Apply clicks continue cleaning the already-cleaned image. They are not independent comparisons with the original.
 
