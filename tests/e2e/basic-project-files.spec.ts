@@ -302,6 +302,19 @@ test('@smoke project palette snapshots preserve existing palettes and find downl
         id: 'sup_bambu-pla-basic',
         name: 'Bambu Lab PLA Basic',
     });
+
+    // Deleted in another tab while it is checked here, it is still there when the project reopens.
+    await load({ id: 'sup_bambu-pla-basic', name: 'Unused', colors: [] }, false);
+    await expect(page.locator('#palette-select')).toContainText('Bambu Lab PLA Basic (30)');
+    await page.evaluate(() => {
+        const palettes = JSON.parse(localStorage.getItem('kromacut.palettes') ?? '[]');
+        localStorage.setItem(
+            'kromacut.palettes',
+            JSON.stringify(palettes.filter((p: { id: string }) => p.id !== 'sup_bambu-pla-basic'))
+        );
+    });
+    await load({ id: 'sup_bambu-pla-basic', name: 'Unused', colors: [] }, false);
+    await expect(page.locator('#palette-select')).toContainText('Bambu Lab PLA Basic (30)');
 });
 
 test('@smoke an opened project keeps its adjustments and 3D options, and defaults save again after leaving it', async ({

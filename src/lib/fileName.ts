@@ -6,3 +6,8 @@ export function safeFileStem(name: string): string {
         .replace(/[<>:"/\\|?*]/g, '_')
         .trim();
 }
+
+/** `name` with every character except letters, digits, `_` and `-` replaced, in any alphabet. */
+export function underscoredFileStem(name: string): string {
+    return name.replace(/[^\p{L}\p{M}\p{N}_-]/gu, '_');
+}
