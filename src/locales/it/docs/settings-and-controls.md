@@ -54,7 +54,7 @@ In 2D funzionano anche i tasti singoli: **B** per Pennello, **E** per Gomma, **G
 
 ## Accelerazione WebAssembly sperimentale
 
-L’interruttore **Accelerazione WebAssembly** nelle Impostazioni esegue la **Rimozione dithering** e la riduzione dei colori di **Applica** in **Riduci i colori** con versioni WebAssembly più veloci degli stessi passaggi. Esegue anche **Ripulisci i bordi** e **Unisci i colori piccoli** sulle immagini da circa 512 × 512 pixel in su. La riduzione dei colori guadagna di più sulle foto grandi. È acceso per impostazione predefinita. Il risultato è identico pixel per pixel, quindi puoi attivarlo o disattivarlo in qualsiasi momento. Se la versione WebAssembly non si carica o non funziona, subentra la versione standard e il passaggio termina comunque. Gli altri strumenti non cambiano ancora.
+L’interruttore **Accelerazione WebAssembly** nelle Impostazioni esegue la **Rimozione dithering** e la riduzione dei colori di **Applica** in **Riduci i colori** con versioni WebAssembly più veloci degli stessi passaggi. Esegue anche **Ripulisci i bordi** e **Unisci i colori piccoli** sulle immagini da circa 512 × 512 pixel in su. Anche **Scarica 3MF** scrive e comprime il modello più in fretta, e il file contiene lo stesso modello. La riduzione dei colori guadagna di più sulle foto grandi. È acceso per impostazione predefinita. Il risultato è identico pixel per pixel, quindi puoi attivarlo o disattivarlo in qualsiasi momento. Se la versione WebAssembly non si carica o non funziona, subentra la versione standard e il passaggio termina comunque. Gli altri strumenti non cambiano ancora.
 
 ## Impostazioni di stampa salvate
 
