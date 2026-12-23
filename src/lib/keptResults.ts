@@ -12,6 +12,7 @@ import type {
 import type { BuiltPictureSummary } from './builtPicture.ts';
 import { BUILD_SETTING_KEYS } from './buildSettings.ts';
 import { toHex6 } from './colorUtils.ts';
+import { applyLibraryEdits, type LibraryFilament } from './filamentLibrary.ts';
 import { faceDownBaseExtraThickness } from './flatPaint.ts';
 import type { MultiHeadScheduleEvent } from './multiHeadSchedule.ts';
 import { samePrintProfile } from './printProfile.ts';
@@ -192,6 +193,10 @@ export function sameFilament(a: Filament, b: Filament): boolean {
     return a === b || JSON.stringify(values(a)) === JSON.stringify(values(b));
 }
 
+/** Whether two filaments print the same; a name or brand changes no plan and no model. */
+const printsSame = (a: Filament, b: Filament) =>
+    a === b || sameFilament({ ...a, name: '', brand: '' }, { ...b, name: '', brand: '' });
+
 /** Settings that only change the downloaded file, never the model. */
 const DOWNLOAD_ONLY = new Set<keyof BuildSettings>(['printProfile', 'filamentSwaps']);
 
@@ -203,13 +208,53 @@ export function downloadSettings(built: BuildSettings, current: BuildSettings): 
 
 /** Whether a model built with `built` has to be built again for `current`. */
 export function needsRebuild(built: BuildSettings, current: BuildSettings): boolean {
-    return differentBuildSettings(built, current).some((key) => !DOWNLOAD_ONLY.has(key));
+    return differentBuildSettings(built, current, printsSame).some(
+        (key) => !DOWNLOAD_ONLY.has(key)
+    );
+}
+
+/**
+ * Settings after edits turned the filament library from `before` into `after`: names, brands and
+ * slicer settings follow their entries, as they do in the panel. A recolored entry is another
+ * filament here, because the new color would give another plan. Returns `settings` itself when
+ * nothing changes.
+ */
+export function followLibraryEdits(
+    settings: BuildSettings,
+    before: readonly LibraryFilament[],
+    after: readonly LibraryFilament[]
+): BuildSettings {
+    if (before === after) return settings;
+    const colors = new Map(before.map(({ id, color }) => [id, toHex6(color)]));
+    const sameColor = after.filter(({ id, color }) => colors.get(id) === toHex6(color));
+    const filaments = applyLibraryEdits(settings.filaments, before, sameColor);
+    return filaments === settings.filaments ? settings : { ...settings, filaments };
+}
+
+/** `followLibraryEdits` for a kept result, whose list of printed filaments has names too. */
+export function followLibraryEditsInResult(
+    result: KeptResult,
+    before: readonly LibraryFilament[],
+    after: readonly LibraryFilament[]
+): KeptResult {
+    const settings = followLibraryEdits(result.settings, before, after);
+    if (settings === result.settings) return result;
+    const filaments = result.stats.filaments.map((listed) => {
+        const index = result.settings.filaments.findIndex(
+            ({ color, name }) =>
+                (name || undefined) === listed.name && toHex6(color) === toHex6(listed.color)
+        );
+        const name = index < 0 ? listed.name : settings.filaments[index].name;
+        return { color: listed.color, ...(name ? { name } : {}) };
+    });
+    return { ...result, settings, stats: { ...result.stats, filaments } };
 }
 
 /** Settings that make two builds different, in panel order. */
 export function differentBuildSettings(
     a: BuildSettings,
-    b: BuildSettings
+    b: BuildSettings,
+    same: (a: Filament, b: Filament) => boolean = sameFilament
 ): (keyof BuildSettings)[] {
     return BUILD_SETTING_KEYS.filter((key) => {
         if (NOT_BUILT.has(key)) return false;
@@ -218,7 +263,7 @@ export function differentBuildSettings(
         if (key === 'printProfile') return !samePrintProfile(a.printProfile, b.printProfile);
         return key === 'filaments'
             ? a.filaments.length !== b.filaments.length ||
-                  a.filaments.some((filament, index) => !sameFilament(filament, b.filaments[index]))
+                  a.filaments.some((filament, index) => !same(filament, b.filaments[index]))
             : !Object.is(a[key], b[key]);
     });
 }

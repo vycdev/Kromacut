@@ -197,6 +197,7 @@ function DifferentSettings({
             <ul className="space-y-1">
                 {changed.map((filament) => {
                     const twin = other.find((entry) => entry.id === filament.id);
+                    const otherBrand = (twin?.brand ?? '') !== (filament.brand ?? '');
                     const looksSame =
                         twin?.color.toLowerCase() === filament.color.toLowerCase() &&
                         twin.td === filament.td &&
@@ -209,7 +210,9 @@ function DifferentSettings({
                             </span>
                             <span className="text-muted-foreground">
                                 {looksSame && !reordered
-                                    ? t('autoPaintTab.calibration')
+                                    ? otherBrand
+                                        ? filament.brand
+                                        : t('autoPaintTab.calibration')
                                     : `HD ${formatTrimmed(filament.td, 3, i18n.language)}`}
                             </span>
                         </li>

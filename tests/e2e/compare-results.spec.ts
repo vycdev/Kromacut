@@ -102,14 +102,25 @@ test('@smoke a kept result is compared with the next build, put back and undone'
             await expect(card).toContainText(label);
     }
 
-    // The library owns the slicer settings, so an edit there must not stop a later Use.
+    // The kept result follows library edits, so a later Use builds and adds no old filament.
     await page.getByRole('button', { name: 'Add filament', exact: true }).click();
     const library = page.getByTestId('filament-library');
-    await library.getByTestId('library-row').first().getByRole('button').click();
+    const libraryRows = library.getByTestId('library-row');
+    const owned = await libraryRows.count();
+    await libraryRows.first().getByRole('button').click();
+    const name = library.getByTestId('library-details').getByLabel('Name', { exact: true });
+    await name.fill('Renamed');
+    await name.press('Enter');
     await library.getByRole('button', { name: 'Slicer profile', exact: true }).click();
     await library.getByLabel('Filament profile in your slicer', { exact: true }).fill('My PLA');
     await library.getByRole('button', { name: 'Done', exact: true }).click();
     await expect(rows).toHaveCount(1);
+    for (const side of ['kept', 'now']) {
+        await expect(
+            page.getByTestId(`compare-cards-${side}`).getByTitle('Renamed', { exact: true })
+        ).toBeVisible();
+    }
+    await expect(page.getByTestId('compare-outdated')).toHaveCount(0);
 
     // Use puts every setting back and builds.
     const beforeUse = await buildHistoryCount(page);
@@ -120,6 +131,9 @@ test('@smoke a kept result is compared with the next build, put back and undone'
     const restored = page.getByTestId('restored-result');
     await expect(restored).toContainText('Settings restored');
     await expect(page.getByTestId('model-outdated-chip')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Add filament', exact: true }).click();
+    await expect(libraryRows).toHaveCount(owned);
+    await library.getByRole('button', { name: 'Done', exact: true }).click();
     await compareTab(page).click();
     await expect(page.getByTestId('compare-use')).toHaveText('In use', TIMEOUT);
     expect(await cardPicture(page, 'now')).toBe(await cardPicture(page, 'kept'));

@@ -6,12 +6,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import JSZip from 'jszip';
 import { opaqueSwatches } from '../cli/inputs.ts';
+import { editLibraryFilament, normalizeLibrary } from '../src/lib/filamentLibrary.ts';
 import { createBuildSettings } from '../src/lib/buildSettings.ts';
 import { renderBuiltPicture, summarizeBuiltPicture } from '../src/lib/builtPicture.ts';
 import { modelBuildSettingsFromState, planAutoPaintBuild } from '../src/lib/headlessBuild.ts';
 import {
     builtPlanFingerprint,
     differentBuildSettings,
+    followLibraryEditsInResult,
     isKeptBuild,
     KEPT_PICTURE_MAX_SIDE,
     keptPictureSize,
@@ -240,6 +242,30 @@ test('a build is a kept one only with its settings, plan and image', () => {
     assert.ok(!isKeptBuild(kept, { ...kept, planFingerprint: 'other' }));
     assert.ok(!isKeptBuild(kept, { ...kept, imageChecksum: 'cd'.repeat(16) }));
     assert.ok(!isKeptBuild(kept, { ...kept, settings: { ...kept.settings, pixelSize: 0.3 } }));
+});
+
+test('a kept result follows library edits, but keeps the color its plan was made for', () => {
+    const kept = keptWith();
+    const library = normalizeLibrary(kept.settings.filaments);
+    const [first] = library;
+    const edit = (changes: Parameters<typeof editLibraryFilament>[2]) =>
+        followLibraryEditsInResult(
+            kept,
+            library,
+            editLibraryFilament(library, first.id, changes, ({ name }) => name ?? '')
+        );
+    const renamed = edit({ name: 'Coal', brand: 'Acme', slicer: { profile: 'My PLA' } });
+    const { name, brand, slicer, ...rest } = renamed.settings.filaments[0];
+    assert.deepEqual([name, brand, slicer], ['Coal', 'Acme', { profile: 'My PLA' }]);
+    assert.equal(rest.td, kept.settings.filaments[0].td);
+    assert.equal(renamed.settings.filaments[1], kept.settings.filaments[1]);
+    assert.ok(renamed.stats.filaments.some((filament) => filament.name === 'Coal'));
+    // The same model, so nothing asks for a rebuild.
+    assert.ok(!needsRebuild(kept.settings, renamed.settings));
+    assert.ok(isKeptBuild(renamed, kept));
+
+    assert.equal(edit({ name: 'Coal', color: '#444444' }), kept);
+    assert.equal(followLibraryEditsInResult(kept, library, library.slice(1)), kept);
 });
 
 test('a build that fell back to the shared stack is another plan', () => {

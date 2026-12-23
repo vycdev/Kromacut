@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { BuildSettings, FillerSummary, ThreeDControlsStateShape } from '../types';
 import { requestBuiltPicture } from '../lib/builtPictureClient';
 import { withLibrarySlicerSettings } from '../lib/filamentLibrary';
@@ -6,16 +6,23 @@ import { knownChecksum, pixelChecksum, rememberChecksum } from '../lib/historySt
 import {
     builtPlanFingerprint,
     downloadSettings,
+    followLibraryEdits,
+    followLibraryEditsInResult,
     isKeptBuild,
     keptPictureSize,
     keptResultStats,
     MAX_KEPT_RESULTS,
+    needsRebuild,
     type KeptResult,
     type RestorePoint,
     type RestoreRequest,
 } from '../lib/keptResults';
 import type { ModelBuildSettings } from '../lib/modelBuild';
-import { loadFilamentLibrary } from '../lib/profileManager';
+import {
+    lastFilamentLibrary,
+    loadFilamentLibrary,
+    subscribeToFilamentLibrary,
+} from '../lib/profileManager';
 import { canvasToPngBlob, pixelsToCanvas, readCanvasPixels } from './canvasTools';
 
 /** A finished Auto-paint build, as it is compared with the kept ones. */
@@ -160,6 +167,25 @@ export function useKeptResults(params: Params) {
     const workspace = useRef(0);
     const restoreIds = useRef(0);
 
+    // Library edits reach the kept settings and Undo's too. Without that they would bring back a
+    // renamed filament under its old name, as a second entry.
+    const library = useSyncExternalStore(subscribeToFilamentLibrary, lastFilamentLibrary);
+    const [followed, setFollowed] = useState(library);
+    if (followed !== library) {
+        setFollowed(library);
+        setKept((list) =>
+            list.map((result) => followLibraryEditsInResult(result, followed, library))
+        );
+        if (restore?.before) {
+            const { before } = restore;
+            const settings = followLibraryEdits(before.settings, followed, library);
+            setRestore({ ...restore, before: { ...before, settings } });
+        }
+    }
+    /** The library when the model on screen was built. */
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const builtLibrary = useMemo(() => lastFilamentLibrary(), [builtState]);
+
     const ready =
         !!imageSrc &&
         !!imageCanvas &&
@@ -279,10 +305,11 @@ export function useKeptResults(params: Params) {
         try {
             const built = await job.result;
             if (workspace.current !== startedIn) return;
+            const now = followLibraryEditsInResult(built, builtLibrary, lastFilamentLibrary());
             const result = {
-                ...built,
+                ...now,
                 id: `result-${nextId++}`,
-                settings: downloadSettings(built.settings, keptWith),
+                settings: downloadSettings(now.settings, keptWith),
             };
             setKept((list) => (list.length >= MAX_KEPT_RESULTS ? list : [...list, result]));
         } catch (error) {
@@ -343,26 +370,29 @@ export function useKeptResults(params: Params) {
     );
     // The note ends with the next build of other settings.
     const rebuilt = !!restore && !!builtState && buildId !== restore.replaced;
-    if (rebuilt && builtState.requestedSettings !== restore.request.settings) setRestore(null);
+    if (rebuilt && (!builtSettings || needsRebuild(restore.request.settings, builtSettings))) {
+        setRestore(null);
+    }
     /** The rebuild gave another plan, as after new calibration. */
     const planChanged =
         rebuilt &&
         restore.result.imageChecksum === imageChecksum &&
         restore.result.planFingerprint !== planFingerprint;
 
+    const now =
+        current?.buildId === buildId && current.result !== 'failed'
+            ? followLibraryEditsInResult(current.result, builtLibrary, library)
+            : null;
     const currentResult: CurrentResult = !ready
         ? { status: 'none' }
         : current?.buildId !== buildId
           ? { status: 'pending' }
           : current?.result === 'failed'
             ? { status: 'failed' }
-            : current
+            : now
               ? {
                     status: 'ready',
-                    result: {
-                        ...current.result,
-                        settings: downloadSettings(current.result.settings, settings),
-                    },
+                    result: { ...now, settings: downloadSettings(now.settings, settings) },
                 }
               : { status: 'pending' };
 
