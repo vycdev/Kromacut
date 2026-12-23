@@ -225,6 +225,9 @@ export async function prepareBuild(
     }
 
     if (paintMode === 'manual') {
+        if (options['important-area'] || options['important-strength']) {
+            throw usage('--important-area and --important-strength apply to Auto-paint only');
+        }
         const stack = manualColorStack(filtered, print, {
             colorOrder: resolveManualOrder(options.order as string[] | undefined, filtered),
             colorSliceHeights: resolveManualHeights(
@@ -278,12 +281,11 @@ export async function prepareBuild(
         );
     }
     for (const notice of plan.notices) context.warn(notice);
-    if (importantArea && !plan.result.importantArea) {
-        context.warn(
-            plan.simulation.colorStats.some((color) => color.markedCount)
-                ? 'The important area changes nothing without --enhanced-match'
-                : 'The important area covers no pixels that print'
-        );
+    if (importantArea && !plan.simulation.colorStats.some((color) => color.markedCount)) {
+        context.warn('The important area covers no pixels that print');
+    } else if (importantArea && !plan.result.importantArea && mode !== 'multi-head') {
+        // Multi-head has its own notice, and may find a layout at another strength.
+        context.warn('The important area changes nothing without --enhanced-match');
     }
     const buildImage = {
         data: plan.simulation.data,

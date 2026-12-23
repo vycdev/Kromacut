@@ -51,12 +51,6 @@ export function maskFromArea(area: ImportantArea): Uint8Array {
     return mask;
 }
 
-export function sameArea(a: ImportantArea | null, b: ImportantArea | null): boolean {
-    if (a === b) return true;
-    if (!a || !b || a.width !== b.width || a.height !== b.height) return false;
-    return a.runs.length === b.runs.length && a.runs.every((value, i) => value === b.runs[i]);
-}
-
 /** The area when it belongs to an image of this size, else null. */
 export function areaForSize(
     area: ImportantArea | null | undefined,

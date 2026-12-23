@@ -236,8 +236,8 @@ export function stackColorError({
 const stackAreaError = (result: AutoPaintResult, colors: ImportantAreaTargets['colors']) =>
     importantAreaError(colors, stackColorError(result));
 
-/** Marks must bring the marked area at least this much closer to be worth another stack. */
-const IMPORTANT_AREA_MIN_GAIN = 0.01;
+/** Marks must bring the marked area at least this much closer to be worth another plan. */
+export const IMPORTANT_AREA_MIN_GAIN = 0.01;
 
 export interface AutoPaintPlanRun {
     result: AutoPaintResult;

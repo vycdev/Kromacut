@@ -1,6 +1,12 @@
 import type { MultiHeadRoutingPlan, ThreeDControlsStateShape } from '../types';
 import type { FinalPrintableStackSnapshot } from '../types/appearance';
-import { hexToRgb, rgbToHex, type AutoPaintImageSwatch } from './autoPaint.ts';
+import {
+    hexToRgb,
+    paletteEntryFor,
+    rgbToHex,
+    rgbToLab,
+    type AutoPaintImageSwatch,
+} from './autoPaint.ts';
 import { deltaE2000, type Rgb } from './colorDifference.ts';
 import { findLayerIdxAtHeight, type PrinterLayer } from './multiHeadAnalysis.ts';
 import { MAX_MULTI_HEAD_HEADS, type ColorFirstResult } from './multiHeadAnalysisColorFirst.ts';
@@ -246,6 +252,27 @@ export function routingColorBottomLayers(
  */
 export const MIN_MULTI_HEAD_PREDICTED_GAIN = 0.25;
 
+/** The stack's targets weighed by `swatches`, with the colors it dropped for having no weight. */
+function weighTargets(finalStack: FinalPrintableStackSnapshot, swatches: readonly AutoPaintImageSwatch[]) {
+    const mappings = new Map(
+        finalStack.targetMappings.map((mapping) => [mapping.targetColor.hex, mapping])
+    );
+    return swatches.flatMap(({ hex: swatchHex, count: usageWeight = 1 }) => {
+        const color = hexToRgb(swatchHex);
+        const hex = rgbToHex(color);
+        const mapping = mappings.get(hex);
+        if (mapping) return [{ ...mapping, usageWeight }];
+        const entry = paletteEntryFor(finalStack, rgbToLab(color));
+        if (!entry) return [];
+        return [{
+            targetColor: { hex, rgb: [color.r, color.g, color.b] as const },
+            predictedColor: entry.predictedColor,
+            projectedHeight: entry.height,
+            usageWeight,
+        }];
+    });
+}
+
 /**
  * Usage-weighted mean CIEDE2000 improvement of routed colors over the final
  * stack's own predictions. Pass colors corrected with the same appearance model.
@@ -257,22 +284,19 @@ export function multiHeadPredictedGain(
     perColorLayerColors: Map<string, string[]>,
     swatches?: readonly AutoPaintImageSwatch[]
 ): number {
-    const weights = swatches &&
-        new Map(swatches.map(({ hex, count }) => [rgbToHex(hexToRgb(hex)), count ?? 1]));
     const colorsByHex = new Map(
         [...perColorLayerColors].map(([hex, colors]) => [rgbToHex(hexToRgb(hex)), colors])
     );
     let totalWeight = 0;
     let weightedGain = 0;
-    for (const mapping of finalStack.targetMappings) {
+    for (const mapping of swatches ? weighTargets(finalStack, swatches) : finalStack.targetMappings) {
         const colors = colorsByHex.get(mapping.targetColor.hex);
         const routedHex = colors?.[findLayerIdxAtHeight(layers, mapping.projectedHeight)];
-        const weight = weights ? (weights.get(mapping.targetColor.hex) ?? 0) : mapping.usageWeight;
-        if (!routedHex || weight <= 0) continue;
+        if (!routedHex || mapping.usageWeight <= 0) continue;
         const target = [...mapping.targetColor.rgb] as Rgb;
         const { r, g, b } = hexToRgb(routedHex);
-        totalWeight += weight;
-        weightedGain += weight * (
+        totalWeight += mapping.usageWeight;
+        weightedGain += mapping.usageWeight * (
             deltaE2000(target, [...mapping.predictedColor.rgb] as Rgb) - deltaE2000(target, [r, g, b])
         );
     }

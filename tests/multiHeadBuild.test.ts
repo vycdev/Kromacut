@@ -90,6 +90,9 @@ test('predicted gain compares routed colors with the final stack, weighted by co
     // An important area weighs the colors itself.
     const marked = [{ hex: heavy.targetColor.hex, count: 1 }, { hex: light.targetColor.hex, count: 0 }];
     assert.equal(multiHeadPredictedGain(stack, layers, perColor, marked), heavyError);
+    // That includes a color the stack dropped, by the palette entry it prints.
+    const dropped = { ...stack, targetMappings: [stack.targetMappings[1]] };
+    assert.ok(Math.abs(multiHeadPredictedGain(dropped, layers, perColor, marked) - heavyError) < 1e-9);
 });
 
 test('routed preview colors use the final stack appearance model', () => {

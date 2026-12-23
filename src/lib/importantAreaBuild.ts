@@ -1,15 +1,13 @@
 import type { ImportantAreaMatch, ThreeDControlsStateShape } from '../types/index.ts';
 import { hexToRgb, rgbToHex } from './autoPaint.ts';
 import {
+    IMPORTANT_AREA_MIN_GAIN,
     importantAreaError,
     stackColorError,
     type ImportantAreaTargets,
 } from './autoPaintInputs.ts';
 import { deltaE2000, type Rgb } from './colorDifference.ts';
 import { getMultiHeadRoutingPlan, routingColorTopLayers } from './multiHeadBuild.ts';
-
-/** Smallest gain in the marked area, in mean CIEDE2000, that lets the marks change the build. */
-const MIN_GAIN = 0.01;
 
 const rgbOf = (hex: string): Rgb => {
     const { r, g, b } = hexToRgb(hex);
@@ -58,7 +56,9 @@ export function importantAreaBuild(
     const after = areaErrorOf(marked, colors);
     const before = usual && areaErrorOf(usual, colors);
     const closer =
-        after && (!before || (after.marked ?? Infinity) < (before.marked ?? Infinity) - MIN_GAIN);
+        after &&
+        (!before ||
+            (after.marked ?? Infinity) < (before.marked ?? Infinity) - IMPORTANT_AREA_MIN_GAIN);
     const build = closer || !usual ? marked : usual;
     const printed = build === marked ? after : before;
     return {

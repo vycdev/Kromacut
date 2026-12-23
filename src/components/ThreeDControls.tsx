@@ -819,7 +819,7 @@ export default function ThreeDControls({
             const snapshot = applyFillerToBuild(routed);
             if (multiHeadRequested && !snapshot.multiHeadMode) {
                 setMultiHeadNotice({
-                    key: analyses[0]
+                    key: analyses.some(Boolean)
                         ? 'multiHead.noLayoutFallback'
                         : 'multiHead.analysisFailedFallback',
                     heads: multiHeadCount,
@@ -996,13 +996,14 @@ export default function ThreeDControls({
     });
 
     // Without Enhanced color matching the shared stack goes by brightness, so marks change nothing
-    // there. A Multi-head build that found no layout prints that stack too.
-    const importantAreaIgnored =
-        predictionBasis === 'brightness' ||
-        (predictionBasis === 'routed' &&
-            !!importantAreaTargets &&
-            buildIsCurrent &&
-            !builtState?.autoPaintResult?.importantArea);
+    // there. A Multi-head build that found no layout prints that stack too, and has no match.
+    const importantAreaIgnored = predictionBasis === 'brightness';
+    const importantAreaMatch =
+        predictionBasis === 'routed'
+            ? buildIsCurrent
+                ? builtState?.autoPaintResult?.importantArea
+                : undefined
+            : autoPaintResult?.importantArea;
 
     // Auto-paint's separation summary links to the full breakdown under Results > Details.
     const [separationDetailsRequest, setSeparationDetailsRequest] = useState(0);
@@ -1035,14 +1036,12 @@ export default function ThreeDControls({
                           addFilamentWithProps={addFilamentWithProps}
                           onOpenPaletteProof={openPaletteProof}
                           predictionBasis={predictionBasis}
-                          importantArea={
-                              predictionBasis === 'routed'
-                                  ? buildIsCurrent
-                                      ? builtState?.autoPaintResult?.importantArea
-                                      : undefined
-                                  : autoPaintResult.importantArea
+                          importantArea={importantAreaMatch}
+                          hasImportantArea={
+                              !!importantAreaTargets &&
+                              !importantAreaIgnored &&
+                              (!!importantAreaMatch || !buildIsCurrent)
                           }
-                          hasImportantArea={!!importantAreaTargets && !importantAreaIgnored}
                           onEnableEnhancedMatching={() => actions.setEnhancedColorMatch(true)}
                           openSections={resultsOpenSections}
                           onOpenSectionsChange={setResultsOpenSections}

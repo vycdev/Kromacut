@@ -12,7 +12,6 @@ import {
     maskFromArea,
     moveArea,
     resizeArea,
-    sameArea,
     type ImportantArea,
 } from '../src/lib/importantArea.ts';
 import {
@@ -62,8 +61,6 @@ test('an area keeps its pixels as runs, across row ends too', () => {
     assert.deepEqual([...MARKS.runs], [2, 4, 11, 1]);
     assert.deepEqual(rows(MARKS), ['..##', '##..', '...#']);
     assert.equal(areaFromMask(new Uint8Array(12), 4, 3), null);
-    assert.equal(sameArea(MARKS, area('..##', '##..', '...#')), true);
-    assert.equal(sameArea(MARKS, null), false);
     assert.equal(areaForSize(MARKS, { width: 3, height: 4 }), null);
     assert.equal(areaForSize(MARKS, { width: 4, height: 3 }), MARKS);
 });
