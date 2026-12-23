@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { opaqueSwatches, resolveAutoPaintSettings } from '../cli/inputs.ts';
+import { channelHdsForSubstrate } from '../src/lib/calibration.ts';
 import { deltaE2000Lab } from '../src/lib/colorDifference.ts';
 import {
     DEFAULT_HEADLESS_AUTO_PAINT,
@@ -15,6 +16,7 @@ import {
     measureShadingBorders,
 } from '../src/lib/shadingBorders.ts';
 import type { Filament } from '../src/types/index.ts';
+import { makeFrontlitCalibration } from './helpers/appearanceFixtures.ts';
 
 type Rgb = readonly [number, number, number];
 interface TestImage {
@@ -182,6 +184,13 @@ test('a filament no color uses adds no height or swap', () => {
     const stripes = image(24, 24, (x) => (x < 12 ? [21, 21, 21] : [128, 128, 128]));
     const partly = plan(stripes, [BLACK, WHITE, RED, BLUE]);
     assert.equal(partly.totalHeight, highestSurface(partly));
+    assert.equal(partly.autoHeight, partly.totalHeight);
+
+    // A height limit that this print already fits changes nothing.
+    const capped = plan(stripes, [BLACK, WHITE, RED, BLUE], { maxHeight: partly.totalHeight });
+    assert.deepEqual(capped.layers, partly.layers);
+    assert.equal(capped.autoHeight, partly.autoHeight);
+    assert.equal(capped.compressionRatio, 1);
 });
 
 test('a height limit never leaves a swap from a filament to itself', () => {
@@ -193,6 +202,38 @@ test('a height limit never leaves a swap from a filament to itself', () => {
         maxRepeatedSwaps: 2,
     });
     assert.ok(filamentOrder.every((id, index) => id !== filamentOrder[index - 1]));
+});
+
+test('a height limit does not predict a measured color over one it squeezed out', () => {
+    const black: Filament = { ...BLACK, color: '#000000' };
+    const orange: Filament = {
+        id: 'orange',
+        color: '#d83400',
+        td: 0.11,
+        calibration: makeFrontlitCalibration([0.39, 0.11, 0.07], {
+            filamentColor: '#d83400',
+            channelSource: 'measured',
+            reads: [{ baseColor: black.color, opacityLayers: 6, mergeLayers: 5 }],
+        }),
+    };
+    const colors: Rgb[] = [
+        [169, 107, 145],
+        [58, 50, 67],
+        [73, 231, 38],
+    ];
+    const filaments = [black, WHITE, orange, BLUE];
+    const { transitionZones } = plan(
+        image(3, 1, (x) => colors[x]),
+        filaments,
+        { maxHeight: 0.8 }
+    );
+    transitionZones.slice(1).forEach((zone, index) => {
+        const filament = filaments.find(({ id }) => id === zone.filamentId)!;
+        assert.deepEqual(
+            zone.filamentTdChannels,
+            channelHdsForSubstrate(filament, transitionZones[index].filamentColor)
+        );
+    });
 });
 
 test('two filaments over a Base layer add no band the image does not need', () => {

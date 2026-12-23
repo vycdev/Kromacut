@@ -1063,7 +1063,9 @@ export function generateAutoLayers(
     // --- STEP 2: DETERMINE FILAMENT ORDERING ---
     let sortedFilaments: Filament[];
     let optimizerResult: OptimizerResult | undefined;
-    let shadedTargets: MappedTarget[] | undefined;
+    /** What Keep shading plans: its color matches, the height they reach, and that without a limit. */
+    let shaded: { targets: MappedTarget[]; height?: number; autoHeight?: number } | undefined;
+    let planMaxHeight = maxHeight;
     const shading =
         enhancedColorMatch && shadingBorders && !optimizerOptions?.preserveSeparation
             ? createShadingMatcher(shadingTargets(imageSwatches), shadingBorders, filaments.length)
@@ -1087,43 +1089,64 @@ export function generateAutoLayers(
         sortedFilaments = orderingResult.sortedFilaments;
         optimizerResult = orderingResult.result;
 
-        if (shading && optimizerResult) {
+        if (shading) {
             const darkToLight = sortFilamentsByLuminance(filaments, appearanceModel);
             const transitionThicknesses = new Map<string, number>();
-            const paletteOf = (order: readonly Filament[]) =>
+            const paletteOf = (order: readonly Filament[], limit: number | undefined) =>
                 buildAchievableColorPalette(
                     [...order],
                     layerHeight,
                     firstLayerHeight,
-                    maxHeight,
+                    limit,
                     optimizerOptions?.transitionOpacity,
                     transitionThicknesses,
                     appearanceModel,
                     undefined,
                     baseFilament
                 );
-            const scoreOrder = (order: readonly Filament[]) => {
-                const palette = paletteOf(order);
-                // A height limit can squeeze out a band and leave one filament on both sides of it,
-                // which would print a swap to itself.
-                const swapsToItself = palette.some(
-                    ({ filamentId, zoneIndex }, index) =>
-                        filamentId === palette[index - 1]?.filamentId &&
-                        zoneIndex !== palette[index - 1].zoneIndex
+            // Measured filaments print differently over each color, so what a height limit squeezes
+            // out from under one must not count as lying there.
+            const measured =
+                !!appearanceModel?.effectiveOptics?.applied ||
+                filaments.some(({ calibration }) => calibration);
+            /** The filaments that get layers; a height limit can squeeze some out. */
+            const printedOrder = (order: readonly Filament[], palette: AchievableColor[]) => {
+                const bands = palette.filter(
+                    ({ zoneIndex }, index) => zoneIndex !== palette[index - 1]?.zoneIndex
                 );
-                return swapsToItself ? Infinity : shading.score(palette, order.length - 1);
+                const baseAdded = baseFilament !== undefined && order[0]?.id !== baseFilament.id;
+                return bands
+                    .slice(baseAdded ? 1 : 0)
+                    .map(({ filamentId }) => filaments.find(({ id }) => id === filamentId)!);
             };
-            let starts = [sortedFilaments, darkToLight];
-            if (filaments.length <= 2) {
-                // Dark first, unless a low height limit leaves no room to show both.
-                const shown = paletteOf(darkToLight).filter(
-                    ({ surfaceEligible }) => surfaceEligible !== false
+            const swapsToItself = (order: readonly Filament[]) =>
+                order.some(({ id }, index) => id === order[index - 1]?.id);
+            const scoreOrder = (order: readonly Filament[]) => {
+                const palette = paletteOf(order, maxHeight);
+                const printed = printedOrder(order, palette);
+                return swapsToItself(printed) || (measured && printed.length < order.length)
+                    ? Infinity
+                    : shading.score(palette, order.length - 1);
+            };
+            /** An order the search can start from: this one, or what prints of it. */
+            const printable = (order: Filament[]): Filament[] => {
+                if (scoreOrder(order) < Infinity) return order;
+                const kept = printedOrder(order, paletteOf(order, maxHeight)).filter(
+                    ({ id }, index, printed) => id !== printed[index - 1]?.id
                 );
-                const showsAll = darkToLight.every(({ id }) =>
-                    shown.some(({ filamentId }) => filamentId === id)
-                );
-                starts = [showsAll ? darkToLight : [...new Set(sortedFilaments)]];
-            }
+                return kept.length === 0 || kept.length === order.length ? order : printable(kept);
+            };
+            const showsAll = (order: readonly Filament[]) =>
+                printedOrder(order, paletteOf(order, maxHeight)).length === order.length;
+            const starts =
+                filaments.length > 2
+                    ? [printable(sortedFilaments), printable(darkToLight)]
+                    : // Dark first, unless a low height limit leaves no room to show both.
+                      [
+                          showsAll(darkToLight) && scoreOrder(darkToLight) < Infinity
+                              ? darkToLight
+                              : printable([...new Set(sortedFilaments)]),
+                      ];
             const refined = refineOrderForShading(
                 starts,
                 filaments,
@@ -1131,30 +1154,50 @@ export function generateAutoLayers(
                 scoreOrder,
                 baseFilament !== undefined
             );
-            sortedFilaments = refined.order;
 
             // Plan only what the image's colors use: a band or layer above them never prints, so it
             // must not count as height or a swap.
-            let palette = paletteOf(sortedFilaments);
-            shadedTargets = shading.map(palette);
-            const topUsed = () =>
-                palette[shadedTargets!.reduce((top, t) => Math.max(top, t.paletteIndex), -1)];
-            while (
-                sortedFilaments.length > 1 &&
-                shadedTargets.length > 0 &&
-                topUsed().zoneIndex !== palette.at(-1)!.zoneIndex
-            ) {
-                // Without the top band, a height limit squeezes the others less.
-                const shorter = sortedFilaments.slice(0, -1);
-                if (scoreOrder(shorter) === Infinity) break;
-                sortedFilaments = shorter;
-                palette = paletteOf(sortedFilaments);
-                shadedTargets = shading.map(palette);
+            const planOf = (order: Filament[], limit: number | undefined) => {
+                const all = paletteOf(order, limit);
+                const targets = shading.map(all);
+                const top = targets.reduce((most, t) => Math.max(most, t.paletteIndex), -1);
+                const used = all.slice(0, top + 1);
+                const swaps = used.at(-1)?.zoneIndex ?? 0;
+                return {
+                    order,
+                    limit,
+                    targets,
+                    height: used.at(-1)?.height,
+                    hasUnusedBand: swaps !== all.at(-1)?.zoneIndex,
+                    score: shading.score(used, swaps),
+                };
+            };
+            let plan = planOf(refined.order, maxHeight);
+            while (plan.hasUnusedBand && plan.order.length > 1) {
+                // Under a height limit the bands below get thicker without it, which can look worse.
+                const shorter = plan.order.slice(0, -1);
+                const next = scoreOrder(shorter) < Infinity && planOf(shorter, maxHeight);
+                if (!next || next.score > plan.score) break;
+                plan = next;
             }
-            optimizerResult = {
+            let shadedAutoHeight = plan.height;
+            if (maxHeight !== undefined) {
+                // A limit above what prints without one has nothing to squeeze.
+                const free = planOf(plan.order, undefined);
+                shadedAutoHeight = free.height;
+                if (
+                    (free.height ?? Infinity) <= maxHeight + PRINTABLE_HEIGHT_EPSILON &&
+                    free.score <= plan.score
+                )
+                    plan = free;
+            }
+            sortedFilaments = plan.order;
+            planMaxHeight = plan.limit;
+            shaded = { ...plan, autoHeight: shadedAutoHeight };
+            optimizerResult = optimizerResult && {
                 order: sortedFilaments,
-                usedHeight: topUsed()?.height,
-                score: scoreOrder(sortedFilaments),
+                usedHeight: plan.height,
+                score: plan.score,
                 iterations: optimizerResult.iterations + refined.candidates,
                 converged: optimizerResult.converged,
                 cacheHit: optimizerResult.cacheHit,
@@ -1187,18 +1230,17 @@ export function generateAutoLayers(
         layerHeight,
         firstLayerHeight
     );
-    const targetMaxHeight =
+    const printableLimit =
         maxHeight === undefined
-            ? autoHeight
+            ? Infinity
             : floorAutoPaintHeightToPrintableStack(maxHeight, layerHeight, firstLayerHeight);
+    const targetMaxHeight = planMaxHeight === undefined ? autoHeight : printableLimit;
     const { compressedZones, compressionRatio } = compressZones(zones, targetMaxHeight);
 
     // --- STEP 5: BUILD THE ACTUAL PRINTABLE STACK ---
     const printableStack = trimPrintableAutoPaintStack(
         buildPrintableAutoPaintStack(compressedZones, layerHeight, firstLayerHeight),
-        optimizerOptions?.preserveSeparation || shadedTargets
-            ? optimizerResult?.usedHeight
-            : undefined
+        optimizerOptions?.preserveSeparation ? optimizerResult?.usedHeight : shaded?.height
     );
     if (!printableStack.layers.some((layer) => layer.surfaceEligible !== false)) {
         throw new MessageError('messages:model.opaqueFoundation');
@@ -1220,14 +1262,14 @@ export function generateAutoLayers(
         layerHeight,
         firstLayerHeight,
         requestedMaxHeight: maxHeight,
-        printableMaxHeight: targetMaxHeight,
+        printableMaxHeight: Math.min(targetMaxHeight, printableLimit),
         transitionOpacity: optimizerOptions?.transitionOpacity,
         compressionRatio,
         preserveSeparation: optimizerOptions?.preserveSeparation,
         separationMaxDeltaE: optimizerOptions?.separationMaxDeltaE,
         failOnSeparationError: optimizerOptions?.failOnSeparationError,
         appearanceModel,
-        shadedTargets,
+        shadedTargets: shaded?.targets,
         ...(baseFilament
             ? {
                   baseFilamentId: baseFilament.id,
@@ -1289,7 +1331,7 @@ export function generateAutoLayers(
         layers,
         totalHeight: printableStack.totalHeight,
         idealHeight,
-        autoHeight,
+        autoHeight: shaded?.autoHeight ?? autoHeight,
         compressionRatio,
         filamentOrder,
         transitionZones: printableStack.zones,
