@@ -1,6 +1,6 @@
 import { decodeImage } from './decodeImage.ts';
 import { isTruncatedImageData } from './imageTruncation.ts';
-import { findPngDamage } from './pngIntegrity.ts';
+import { findPngDamage, hasPngSignature } from './pngIntegrity.ts';
 
 /**
  * Whether a chosen or dropped file should be treated as an image. Some platforms
@@ -132,7 +132,7 @@ export function fitsImageCanvasLimits(
     );
 }
 
-type ImageFileValidation =
+export type ImageFileValidation =
     | { ok: true; image: DecodedImage; url: string; sourceFile: File }
     | { ok: false; reason: 'notImage' | 'undecodable' };
 
@@ -168,4 +168,28 @@ export async function validateImageFile(
     }
     URL.revokeObjectURL(url);
     return { ok: false, reason: 'undecodable' };
+}
+
+/** Whether reading an image failed because its data no longer exists; other failures can pass. */
+export function isImageGone(error: unknown): boolean {
+    return error instanceof DOMException && error.name === 'NotFoundError';
+}
+
+/**
+ * Whether a stored image's own bytes are damaged or gone, so it can never be read again. A decode
+ * can also fail for a passing reason, such as low memory; the bytes are then intact and this is
+ * false. An `edited` image is always a PNG; an import can hold another format than its type says.
+ */
+export async function isDamagedImage(image: Blob, edited: boolean): Promise<boolean> {
+    let bytes: Uint8Array;
+    try {
+        bytes = new Uint8Array(await image.arrayBuffer());
+    } catch (error) {
+        return isImageGone(error);
+    }
+    if (!bytes.length || isTruncatedImageData(bytes)) return true;
+    if (edited && !hasPngSignature(bytes)) return true;
+    const damage = await findPngDamage(bytes).catch(() => null);
+    // Inflating can run out of memory too, so image data that ends early proves nothing.
+    return damage !== null && damage !== 'incompleteImageData';
 }

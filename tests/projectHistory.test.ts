@@ -445,6 +445,32 @@ test('a step whose image a project cannot hold is left out, and the project stil
     assert.deepEqual(opened.future, [keptOp]);
 });
 
+test('a step whose image is gone is left out, and one that cannot be read for now stops the save', async () => {
+    const failing = (name: string) => {
+        const lost = png();
+        lost.slice = () =>
+            ({
+                arrayBuffer: () => Promise.reject(new DOMException('', name)),
+            }) as unknown as Blob;
+        return encodeProject({
+            state,
+            image,
+            history: {
+                appVersion: '4.5.0',
+                past: [
+                    { kind: 'image', image: lost },
+                    { kind: 'image', image: png() },
+                ],
+                future: [],
+                unreadable: 0,
+            },
+        });
+    };
+    const saved = await decodeProject(await failing('NotFoundError'));
+    assert.equal(saved.history?.past.length, 1);
+    await assert.rejects(failing('NotReadableError'), { name: 'NotReadableError' });
+});
+
 test('a quantize to any built-in palette reads back, the hsl() Gray palettes included', async () => {
     // useQuantize records the checked palettes' colors as written; the Gray palettes use hsl().
     const toPalette = (ids: string[]): HistoryOp => ({

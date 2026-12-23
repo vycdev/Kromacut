@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
-import { applyAdjustments, isAllDefault, type Adjustments } from '../src/lib/applyAdjustments.ts';
+import {
+    applyAdjustments,
+    isAllDefault,
+    sameAdjustments,
+    type Adjustments,
+} from '../src/lib/applyAdjustments.ts';
 import {
     applyImageStyle,
     IMAGE_STYLE_IDS,
@@ -141,4 +146,12 @@ test('styles read back from the adjustments record, and damaged ones are refused
         { 'style.later': 50 },
     ])
         assert.equal(readImageStyle(damaged), null, JSON.stringify(damaged));
+});
+
+test('adjustments are the same when they change an image the same way', () => {
+    const sepia = withImageStyle({}, { id: 'sepia', strength: 50 } as ImageStyle);
+    assert.ok(sameAdjustments({}, { exposure: 0, contrast: 0 }));
+    assert.ok(!sameAdjustments({ exposure: 0.5 }, {}));
+    assert.ok(!sameAdjustments({}, sepia));
+    assert.ok(sameAdjustments({ ...sepia }, sepia));
 });
