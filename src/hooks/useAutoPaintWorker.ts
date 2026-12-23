@@ -662,7 +662,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
                             isCurrentAutoPaintWorkerResponse(id, activeRequestIdRef.current)
                         )
                             plainResultRef.current = { key: plainRequestKey, result: plain };
-                        finishRequest(id, undefined, resp.result, resp.plainResult);
+                        finishRequest(id, undefined, resp.result, resp.plainResult ?? knownPlain);
                     },
                     (workerError: unknown) => {
                         if (workerRequest.signal.aborted) return;

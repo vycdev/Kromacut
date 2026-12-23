@@ -779,6 +779,13 @@ describe('cli: autopaint', () => {
         assert.match(text.stdout, /Important area \(50%\): ΔE00 [\d.]+, rest of the picture/);
         assert.match(text.stderr, /changes nothing without --enhanced-match/);
 
+        // The image's top left corner is transparent.
+        const corner = { ...mask, data: new Uint8ClampedArray(mask.data.length) };
+        corner.data.fill(255, 0, 4);
+        writeFileSync(join(dir, 'corner.png'), encodePng(corner));
+        const empty = await run('stripes.png', '--important-area', 'corner.png');
+        assert.match(empty.json.warnings.join(), /covers no pixels that print/);
+
         writeFileSync(join(dir, 'black.png'), encodePng({ ...mask, data: mask.data.fill(0) }));
         for (const [file, message] of [
             ['black.png', /marks nothing/],

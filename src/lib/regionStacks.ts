@@ -476,7 +476,8 @@ export function planRegionStacks(options: RegionStackPlanOptions): RegionStackPl
         targets.push({
             hex: rgbToHex(hexToRgb(swatch.hex)),
             lab,
-            weight: 0,
+            // Nothing, unless the important area gave them some.
+            weight: swatchWeights?.get(key) ?? 0,
             sharedLayerCount: sharedLayerCount(entry.height),
             sharedHex: entry.predictedColor.hex,
             keepApart: false,

@@ -208,20 +208,23 @@ test('@smoke Auto-paint plans for the marked area and reports it beside the rest
     await slider.focus();
     await page.keyboard.press('End');
     await expect(row).toContainText('90%');
-    // Per-region stacks and Multi-head use the marks without Enhanced color matching.
-    await page.getByTestId('autopaint-enhanced-color-match').click();
-    await expect(ignored).toBeVisible();
-    await page.getByRole('switch', { name: 'Multi-head mode' }).click();
-    await expect(ignored).toHaveCount(0);
-    await page.getByRole('switch', { name: 'Per-region stacks' }).click();
-    await expect(ignored).toHaveCount(0);
-    // Their match is known once the model is built, and only for that model.
+    // The match of a Multi-head build is known once it is built, against the build without marks.
+    const multiHead = page.getByRole('switch', { name: 'Multi-head mode' });
+    await multiHead.click();
     await expect(report).toContainText('Build the model to compare.', { timeout: 90_000 });
     expect(await build3DModel(page)).toBeTruthy();
-    await expect(report).toContainText('ΔE');
+    await expect(report).toContainText('ΔE without → with marks');
     await slider.focus();
     await page.keyboard.press('Home');
     await expect(report).toContainText('Build the model to compare.', { timeout: 90_000 });
+
+    // Per-region stacks and Multi-head use the marks without Enhanced color matching.
+    await page.getByTestId('autopaint-enhanced-color-match').click();
+    await expect(ignored).toHaveCount(0);
+    await multiHead.click();
+    await expect(ignored).toBeVisible();
+    await page.getByRole('switch', { name: 'Per-region stacks' }).click();
+    await expect(ignored).toHaveCount(0);
 });
 
 test.describe('on a phone', () => {

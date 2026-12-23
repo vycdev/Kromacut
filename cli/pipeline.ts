@@ -281,6 +281,9 @@ export async function prepareBuild(
         );
     }
     for (const notice of plan.notices) context.warn(notice);
+    if (importantArea && !plan.result.importantArea) {
+        context.warn('The important area covers no pixels that print');
+    }
     const buildImage = {
         data: plan.simulation.data,
         width: plan.simulation.width,

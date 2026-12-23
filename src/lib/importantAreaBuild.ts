@@ -7,6 +7,11 @@ import { getMultiHeadRoutingPlan, routingColorTopLayers } from './multiHeadBuild
 /** Smallest gain in the marked area, in mean CIEDE2000, that lets the marks change the build. */
 const MIN_GAIN = 0.01;
 
+const rgbOf = (hex: string): Rgb => {
+    const { r, g, b } = hexToRgb(hex);
+    return [r, g, b];
+};
+
 const isRouted = (build: ThreeDControlsStateShape) =>
     !!build.regionStackPlan || !!getMultiHeadRoutingPlan(build);
 
@@ -31,13 +36,12 @@ function areaErrorOf(
     return importantAreaError(colors, (hex) => {
         const region = regions.get(hex);
         if (region !== undefined) return region;
-        const mapping = mappings.get(hex);
-        if (!mapping) return undefined;
         const printed = heads.get(hex)?.[tops.get(hex) ?? -1];
-        const color = printed ? hexToRgb(printed) : undefined;
-        return deltaE2000(
-            [...mapping.targetColor.rgb] as Rgb,
-            color ? [color.r, color.g, color.b] : ([...mapping.predictedColor.rgb] as Rgb)
+        if (printed) return deltaE2000(rgbOf(hex), rgbOf(printed));
+        const mapping = mappings.get(hex);
+        return (
+            mapping &&
+            deltaE2000([...mapping.targetColor.rgb] as Rgb, [...mapping.predictedColor.rgb] as Rgb)
         );
     });
 }

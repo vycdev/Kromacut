@@ -101,7 +101,7 @@ export async function loadProject(
     };
 }
 
-/** An important area drawn as an image: every opaque pixel that isn't black is marked. */
+/** An important area drawn as an image: every visible pixel that isn't dark is marked. */
 export async function loadImportantArea(
     context: CommandContext,
     path: string,
@@ -116,7 +116,8 @@ export async function loadImportantArea(
     const mask = new Uint8Array(width * height);
     for (let i = 0; i < mask.length; i++) {
         const at = i * 4;
-        if (data[at + 3] && (data[at] || data[at + 1] || data[at + 2])) mask[i] = 1;
+        // JPEG leaves near-black noise around a white area.
+        if (data[at + 3] && Math.max(data[at], data[at + 1], data[at + 2]) >= 128) mask[i] = 1;
     }
     const area = areaFromMask(mask, width, height);
     if (!area) throw usage(`--important-area: ${path} marks nothing; paint the area white`);
