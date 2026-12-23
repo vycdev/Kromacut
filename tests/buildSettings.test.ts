@@ -8,6 +8,9 @@ import {
     createBuildSettings,
     DEFAULT_AUTO_PAINT_SETTINGS,
     DEFAULT_BUILD_SETTINGS,
+    DETAIL_MODES,
+    detailModeOf,
+    detailModeSettings,
 } from '../src/lib/buildSettings.ts';
 import { DEFAULT_HEADLESS_AUTO_PAINT } from '../src/lib/headlessBuild.ts';
 import { DEFAULT_PRINT_SETTINGS } from '../src/lib/printSettingsStorage.ts';
@@ -34,7 +37,46 @@ test('a first start uses the defaults, with the calibration layer height at the 
         0.12
     );
     // The build snapshot lists exactly these settings.
-    assert.equal(BUILD_SETTING_KEYS.length, 32);
+    assert.equal(BUILD_SETTING_KEYS.length, 34);
+});
+
+test('a first start keeps shading, and anything saved before that option keeps its old build (#449)', () => {
+    const fresh = createBuildSettings();
+    assert.equal(fresh.enhancedColorMatch, true);
+    assert.equal(detailModeOf(fresh), 'shading');
+
+    // Saved settings and projects without the fields were built with both off.
+    for (const saved of [{}, { filaments }, { paintMode: 'autopaint' as const }]) {
+        const loaded = createBuildSettings(saved);
+        assert.equal(loaded.enhancedColorMatch, false);
+        assert.equal(loaded.keepShading, false);
+    }
+    const enhanced = createBuildSettings({ enhancedColorMatch: true });
+    assert.equal(detailModeOf(enhanced), 'closest');
+    const separated = { enhancedColorMatch: true, preserveSeparation: true };
+    assert.equal(detailModeOf(createBuildSettings(separated)), 'separation');
+    const dithered = { enhancedColorMatch: true, heightDithering: true };
+    assert.equal(detailModeOf(createBuildSettings(dithered)), 'dithering');
+    // Combinations the panel cannot make load as the option that wins there.
+    assert.equal(createBuildSettings({ ...separated, keepShading: true }).keepShading, false);
+    assert.equal(createBuildSettings({ ...dithered, keepShading: true }).keepShading, false);
+    assert.equal(createBuildSettings({ keepShading: true }).keepShading, false);
+});
+
+test('every Detail choice sets exactly its own option', () => {
+    let state: BuildSettings = { ...DEFAULT_BUILD_SETTINGS };
+    for (const mode of [...DETAIL_MODES, ...DETAIL_MODES.toReversed()]) {
+        state = applyBuildSettingsChange(state, detailModeSettings(mode));
+        assert.equal(detailModeOf(state), mode);
+        assert.equal(state.enhancedColorMatch, true);
+        const on = [state.keepShading, state.preserveSeparation, state.heightDithering];
+        assert.equal(on.filter(Boolean).length, mode === 'closest' ? 0 : 1);
+    }
+    // A project can have dithering on without enhanced matching; Keep shading needs it.
+    const alone = createBuildSettings({ heightDithering: true });
+    const changed = applyBuildSettingsChange(alone, detailModeSettings('shading'));
+    assert.equal(changed.enhancedColorMatch, true);
+    assert.equal(detailModeOf(changed), 'shading');
 });
 
 test('saved settings load with their values, print settings first, and exclusions applied', () => {
@@ -86,6 +128,7 @@ test('settings stored by the app load into the store unchanged', () => {
         optimizerAlgorithm: 'deep',
         optimizerSeed: 99,
         regionWeightingMode: 'edge',
+        importantAreaStrength: 30,
         multiHeadCount: 5,
         multiHeadSearchDepth: 'thorough',
         multiHeadColorMode: 'color',
@@ -110,8 +153,8 @@ test('options that exclude each other switch each other off', () => {
         { enhancedColorMatch: false }
     );
     assert.deepEqual(
-        [off.enhancedColorMatch, off.preserveSeparation, off.heightDithering],
-        [false, false, false]
+        [off.enhancedColorMatch, off.keepShading, off.preserveSeparation, off.heightDithering],
+        [false, false, false, false]
     );
 
     const multiHead = applyBuildSettingsChange(

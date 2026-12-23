@@ -67,7 +67,7 @@ Per una prima prova:
 2. Imposta ogni colore il più accuratamente possibile.
 3. Imposta **HD**. Fai clic sul chip di stato del filamento: **Stima HD dal colore** va bene per sperimentare e **Converti da TD…** converte una TD convenzionale (≈10 volte HD); valori calibrati danno in genere i risultati migliori.
 4. Lascia inizialmente **Altezza massima** su **Auto**.
-5. Attiva **Corrispondenza colori avanzata** se mancano colori importanti o vuoi cercare un ordine migliore.
+5. Lascia attiva **Corrispondenza colori avanzata** con **Dettaglio** su **Mantieni sfumature**. Prova **Colori più vicini** se i colori esatti contano più delle sfumature, o **Separazione dei colori** per loghi e scritte.
 
 Dopo il calcolo, verifica transizioni e affidabilità prima di esportare. Una bassa affidabilità indica spesso un colore utile mancante, HD da calibrare o altezza massima troppo restrittiva.
 

@@ -90,6 +90,12 @@ Pulsa la marca de verificación o **Ctrl+Intro** (**Comando+Intro** en macOS) pa
 
 Cada trazo modificado, relleno o colocación de texto constituye un paso del historial. Un trazo de un píxel a 0,1 mm/píxel solo tiene 0,1 mm de ancho, por grande que parezca ampliado. Inspecciona las letras finas en el laminador.
 
+## Marcar la zona importante
+
+Elige el botón del marcador, después de las herramientas de recorte y contorno, o pulsa **M**, y arrastra sobre lo que deba coincidir mejor, como una cara o un texto. La [pintura automática](auto-paint#important-area) se esfuerza entonces más con los colores de esa zona. **Borrar** borra marcas y **Quitar** las elimina todas. El tamaño va de 1 a 256 píxeles de imagen, 32 de forma predeterminada.
+
+Las marcas están encima de la imagen y nunca cambian sus píxeles. Solo se ven mientras la herramienta está abierta. Cada marca es un paso que se puede deshacer. Las marcas siguen los recortes, los contornos, los cambios de tamaño, los giros y los volteos, y se guardan en el proyecto.
+
 ## Añadir un contorno
 
 **Contorno**, junto a **Recortar** en la barra de herramientas de la vista previa, dibuja un contorno de un solo color a lo largo del borde de la forma: allí donde un píxel con color toca uno totalmente transparente. Sigue siluetas irregulares y las siluetas de los huecos. Todo lo que queda fuera de la imagen cuenta como transparente, así que una imagen sin transparencia recibe un marco.
@@ -138,9 +144,9 @@ No hay selección automática de sujeto ni eliminación de fondo por IA. Para un
 
 ## Guardar y abrir proyectos
 
-El nombre del proyecto está en la parte superior de la ventana o, en teléfonos, encima de los controles. Haz clic en él para guardar, abrir o cambiar el nombre del proyecto. Un punto azul indica cambios en la imagen que aún no están en un archivo de proyecto. **Guardar proyecto** reúne la imagen, los ajustes, la cuantización, las paletas marcadas, los parámetros de impresión y los filamentos de trabajo en un archivo `.kproj`. Confirma **Abrir proyecto** para sustituir la sesión. Si falta una paleta personalizada, se crea una copia. Se conservan los ajustes de impresión guardados.
+El nombre del proyecto está en la parte superior de la ventana o, en teléfonos, encima de los controles. Haz clic en él para guardar, abrir o cambiar el nombre del proyecto. Un punto azul indica cambios en la imagen que aún no están en un archivo de proyecto. **Guardar proyecto** reúne la imagen, los ajustes, la cuantización, las paletas marcadas, los parámetros de impresión y los filamentos de trabajo en un archivo `.kproj`. Confirma **Abrir proyecto** para sustituir la sesión. Si falta una paleta personalizada, se crea una copia. Se conservan los ajustes de impresión guardados. Los resultados que conservas para [comparar](auto-paint#compare-results) también se guardan; las versiones anteriores de Kromacut abren el proyecto sin ellos.
 
-**Proyecto nuevo**, en el mismo menú, empieza de cero sin imagen ni pasos de deshacer; tus filamentos y ajustes de impresión se mantienen. El punto azul también marca los cambios en filamentos y ajustes de impresión. Kromacut pregunta por los cambios sin guardar antes de iniciar un proyecto nuevo.
+**Proyecto nuevo**, en el mismo menú, empieza de cero sin imagen ni pasos de deshacer; tus filamentos y ajustes de impresión se mantienen. El punto azul también marca los cambios en filamentos, ajustes de impresión y resultados conservados. Kromacut pregunta por los cambios sin guardar antes de iniciar un proyecto nuevo.
 
 Elige una **Carpeta de proyectos** en **Ajustes** para que **Guardar proyecto** ponga allí cada proyecto, un archivo cada uno. Un proyecto nuevo usa su nombre como nombre de archivo, con un número si ya está ocupado. Al cambiar el nombre de un proyecto, su archivo cambia de nombre al guardar de nuevo. Si otro programa ha modificado el archivo, Kromacut pregunta si quieres reemplazarlo o guardar una copia. **Guardar como…** sigue guardando donde quieras. Funciona en la aplicación de escritorio y en Chrome, Edge y otros navegadores Chromium, que pueden volver a pedir acceso a la carpeta. Firefox y Safari descargan el archivo. Cambiar u olvidar la carpeta nunca mueve ni elimina proyectos.
 

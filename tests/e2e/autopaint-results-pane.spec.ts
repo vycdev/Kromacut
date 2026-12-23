@@ -65,7 +65,10 @@ test('@smoke Auto-paint results live in the right pane and an outdated model sta
     await expect(page.getByTestId('autopaint-results-headline')).toHaveText(
         / match · not calibrated yet$/
     );
-    // Enhanced color matching is off by default: the print maps by brightness, and the report says so.
+    // With Enhanced color matching, on by default, the print uses the listed colors as they are.
+    await expect(results.getByTestId('autopaint-results-basis-note')).toHaveCount(0);
+    // Without it the print maps by brightness, and the report says so.
+    await page.getByTestId('autopaint-enhanced-color-match').click();
     await expect(results.getByTestId('autopaint-results-basis-note')).toHaveAttribute(
         'data-basis',
         'brightness'

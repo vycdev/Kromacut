@@ -27,8 +27,8 @@ Uma linha descreve uma bobina real, não uma cor desejada da imagem.
 
 | Controlo | Função | Consequência importante |
 | -------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Amostra / Hex | Define cor opaca nominal | Mudar desativa calibração da cor antiga e altera compatibilidade de evidências guardadas. |
-| Nome | Dá nome legível | Não altera ótica. Guarde antes de acompanhar provas ou matrizes. |
+| Amostra / Hex | Define cor opaca nominal ([biblioteca de filamentos](auto-paint#filament-library)) | Mudar desativa calibração da cor antiga e altera compatibilidade de evidências guardadas. |
+| Nome | Dá nome legível ([biblioteca de filamentos](auto-paint#filament-library)) | Não altera ótica. |
 | HD | Introduz HD frontal em mm, 0,01–2 | Maior costuma exigir mais espessura. Confirmar manualmente apaga calibração de cunha. |
 | Chip de estado | Mostra Estimativa (ícone de varinha mágica nos telemóveis com ecrã estreito) ou qualidade medida. Clique para abrir o menu HD da linha | Passe o rato para HD por canal. Não garante correspondência da obra final. |
 | Calibrar este filamento… | No menu do chip de estado, abre a calibração com este filamento já selecionado | Mesmo fluxo de **Calibrar**, a partir desta bobina. |

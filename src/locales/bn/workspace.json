@@ -345,6 +345,12 @@
         "similarColors": "কাছাকাছি রং",
         "clickTheImageAndStartTyping": "ছবিতে ক্লিক করে লিখতে শুরু করুন",
         "clickTheImageToPickAColor": "রঙ নিতে ছবিতে ক্লিক করুন",
+        "markImportantArea": "গুরুত্বপূর্ণ অংশ চিহ্নিত করুন",
+        "markHint": "যা সবচেয়ে ভালো মিলতে হবে তার ওপর টানুন",
+        "markPaint": "আঁকুন",
+        "markErase": "মুছুন",
+        "clearMarks": "সব চিহ্ন সরান",
+        "clearMarksShort": "সরান",
         "dragOverTheImageToMeasure": "মাপতে ছবির ওপর টানুন",
         "3dPreviewView": "3D প্রিভিউ দৃশ্য",
         "reliefHeight": "উচ্চতা",
@@ -726,6 +732,7 @@
             "eraser_other": "{{count}}টি রাবারের টান",
             "fill": "একটি অংশ ভরা হয়েছে",
             "text": "লেখা যোগ করা হয়েছে",
+            "mark": "গুরুত্বপূর্ণ অংশ বদলানো হয়েছে",
             "touchUp": "পিক্সেল ঠিক করা হয়েছে",
             "edit": "ছবি সম্পাদনা করা হয়েছে"
         },
@@ -753,6 +760,7 @@
             "eraser": "রাবারের টান",
             "fill": "রঙ ভরা",
             "text": "লেখা",
+            "mark": "গুরুত্বপূর্ণ অংশ",
             "touchUp": "সংশোধন"
         }
     },

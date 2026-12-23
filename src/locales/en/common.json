@@ -66,7 +66,7 @@
         "slicerForget": "Forget",
         "experimental": "Experimental",
         "wasm": "WebAssembly acceleration",
-        "wasmDescription": "Runs Dedither, color reduction (Apply in Reduce colors) and Clean up colors with faster WebAssembly kernels. Results are identical; if they cannot load, the standard version runs.",
+        "wasmDescription": "Speeds up image edits and 3MF downloads. Results are identical; if it cannot load, the standard version runs.",
         "wasmEnable": "Enable experimental WebAssembly acceleration"
     },
     "yourData": {
@@ -77,6 +77,7 @@
         "confirmDescription": "Kromacut then starts again as if new. This can't be undone. Close other Kromacut tabs first.",
         "image": "Open image and its undo steps",
         "profiles": "Filament profiles ({{number}})",
+        "library": "Filament library ({{number}})",
         "printProfiles": "Print profiles ({{number}})",
         "palettes": "Custom palettes ({{number}})",
         "projectCopies": "Browser copies of saved projects ({{number}})",

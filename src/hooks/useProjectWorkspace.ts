@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { canvasToPngBlob } from './canvasTools';
 import { saveBlobToFile } from './saveBlobToFile';
 import { createImageCanvas, validateCanvasImageFile } from '../lib/imageCanvas';
+import { areaForSize, type ImportantArea } from '../lib/importantArea';
 import { safeFileStem } from '../lib/fileName';
 import { messageCode } from '../lib/messageCode.ts';
 import { browserProjects } from '../lib/browserShelf';
@@ -23,21 +24,27 @@ import {
     encodeProject,
     fitsProjectImage,
     inspectProjectImage,
+    keptResultsBytes,
     type ProjectFile,
     type ProjectHistory,
     type ProjectState,
 } from '../lib/projectFile';
+import type { KeptResult } from '../lib/keptResults';
 
 interface Options {
     blocked: boolean;
     /** File name for a project without a name. */
     untitled: string;
     imageCanvas: HTMLCanvasElement | null;
+    /** The important area over the current image. */
+    importantArea: ImportantArea | null;
     /** Where Save puts projects; without one it asks for a file or downloads. */
     folder: ProjectFolder | null;
     captureSettings: () => ProjectState;
-    /** The undo history to save, or undefined for none. */
-    captureHistory: (imageBytes: number) => Promise<ProjectHistory | undefined>;
+    /** The results set aside to compare, saved with the project. */
+    captureKept: () => readonly KeptResult[];
+    /** The undo history to save beside this many bytes, or undefined for none. */
+    captureHistory: (otherBytes: number) => Promise<ProjectHistory | undefined>;
     cancelImport: () => void;
     /** True while opening, or while saving reads the image and its history; edits wait. */
     onRestoringChange: (restoring: boolean) => void;
@@ -46,7 +53,9 @@ interface Options {
         src: string,
         canvas: HTMLCanvasElement,
         file: File,
-        history: ProjectHistory | undefined
+        history: ProjectHistory | undefined,
+        importantArea: ImportantArea | null,
+        kept: KeptResult[]
     ) => void;
     /** A save finished; `startedWith` is what `onSaveStart` returned. */
     onSaved?: (startedWith: unknown) => void;
@@ -68,12 +77,30 @@ export type ChangedFileChoice = 'replace' | 'copy' | null;
 const projectFileName = (name: string, untitled: string) =>
     `${safeFileStem(name) || untitled}.kproj`;
 
+/** The kept results whose picture opens; a damaged one is left out like any damaged entry. */
+async function withReadablePictures(kept: KeptResult[]): Promise<KeptResult[]> {
+    const readable = await Promise.all(
+        kept.map((result) =>
+            createImageBitmap(result.picture.png).then(
+                (bitmap) => {
+                    bitmap.close();
+                    return true;
+                },
+                () => false
+            )
+        )
+    );
+    return kept.filter((_, index) => readable[index]);
+}
+
 export function useProjectWorkspace({
     blocked,
     untitled,
     imageCanvas,
+    importantArea,
     folder,
     captureSettings,
+    captureKept,
     captureHistory,
     cancelImport,
     onRestoringChange,
@@ -110,14 +137,18 @@ export function useProjectWorkspace({
             throw new Error('imageTooLarge');
         }
         const state = { ...captureSettings(), name };
+        const kept = [...captureKept()];
         const image = await canvasToPngBlob(imageCanvas);
         if (!image) throw new Error('image');
         await inspectProjectImage(image);
         const thumbnail = await renderThumbnail(imageCanvas);
-        const history = await captureHistory(image.size);
+        const history = await captureHistory(image.size + keptResultsBytes(kept));
+        const area = areaForSize(importantArea, imageCanvas);
         return {
             state,
             image,
+            ...(area ? { area } : {}),
+            kept,
             ...(history ? { history } : {}),
             ...(thumbnail ? { thumbnail } : {}),
         };
@@ -267,7 +298,7 @@ export function useProjectWorkspace({
      * file it was read from.
      */
     const restore = async (
-        { state, image, history }: ProjectFile,
+        { state, image, history, area, kept = [] }: ProjectFile,
         source?: File | ShelfSource,
         cancelled?: () => boolean
     ) => {
@@ -278,13 +309,22 @@ export function useProjectWorkspace({
         try {
             const file = new File([image], 'image.png', { type: 'image/png' });
             const own = await ownFileFor(source);
+            const readable = await withReadablePictures(kept);
             const decoded = await validateCanvasImageFile(file);
             if (!decoded.ok) throw new Error('image');
             let canvas: HTMLCanvasElement | undefined;
             try {
                 if (cancelled?.()) throw new Error('cancelled');
                 canvas = createImageCanvas(decoded.image);
-                commit(state, decoded.url, canvas, decoded.sourceFile, history);
+                commit(
+                    state,
+                    decoded.url,
+                    canvas,
+                    decoded.sourceFile,
+                    history,
+                    areaForSize(area, canvas),
+                    readable
+                );
                 projectCount.current++;
                 const projectName = own
                     ? openedProjectName(own.entry, state.name, untitled)

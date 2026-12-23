@@ -319,5 +319,12 @@
   },
   "errors": {
     "outOfMemory": "Memoria insufficiente. Chiudi altre schede, oppure usa un'immagine più piccola o meno colori."
+  },
+  "library": {
+    "saveFailed": "Impossibile salvare la libreria filamenti. Libera spazio nel browser e riprova.",
+    "noFilaments": "Nessun filamento trovato in questo file.",
+    "added_one": "{{count}} filamento aggiunto.",
+    "added_other": "{{count}} filamenti aggiunti.",
+    "added_many": "{{count}} di filamenti aggiunti."
   }
 }

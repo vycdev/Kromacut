@@ -13,7 +13,7 @@ import {
     exportZipProgress,
     progressInSpan,
 } from './progress.ts';
-import { normalizeHexColor } from './colorUtils.ts';
+import { toHex6 } from './colorUtils.ts';
 import {
     orcaPausesXml,
     PRUSA_CONFIG,
@@ -52,9 +52,14 @@ import {
 import { applyMatrix4ToPoint, meshMatrix } from './exportMesh.ts';
 import { exportModelFromObject } from './exportObjectModel.ts';
 import type * as THREE from 'three';
-import type { PrintProfileSettings, SmoothMeshingStrength } from '../types';
+import type { Filament, PrintProfileSettings, SmoothMeshingStrength } from '../types';
+import { applyFilamentSlicerSettings, slicerSettingsForSlots } from './filamentSlicerSettings.ts';
+import { COORD_SCALE, meshRowsXml, type MeshRows } from './meshRows.ts';
 import { applyPrintProfile } from './printProfileSlicerSettings.ts';
+import { FLAT_PAINT_CARRIER_GROUP } from './flatPaint.ts';
 import { applySlicerPresetLinks } from './slicerPresetLinks.ts';
+import type { ZipEntryWasm } from './zipEntryWasm.ts';
+import type { ZipEntryWriter } from './zipWriter.ts';
 import { yieldToEventLoop } from './yield.ts';
 
 export {
@@ -83,6 +88,11 @@ export interface Export3MFOptions {
     smoothMeshingStrength?: SmoothMeshingStrength;
     layerFilamentColors?: string[]; // Optional per-layer filament colors (hex) for export
     /**
+     * The filaments the model was built with, for the slicer settings (#331) the 3MF brings. On a
+     * multi-head printer each slot is a head, with the settings of its starting filament.
+     */
+    filaments?: readonly Pick<Filament, 'id' | 'color' | 'slicer'>[];
+    /**
      * Number of physical heads on the target printer (e.g. 4 for a Snapmaker U1).
      * When set, the 3MF declares exactly N nozzle_diameter entries and part extruder
      * values are clamped to [1, N]. Print it with an N-head printer profile selected in
@@ -90,6 +100,8 @@ export interface Export3MFOptions {
      * When omitted, falls back to AMS-style: single nozzle_diameter, K filament slots.
      */
     extruderCount?: number;
+    /** The id in `filaments` each head starts with; without them, its color tells. */
+    headFilamentIds?: readonly string[];
     /**
      * Printer layers (1-based) where the print must pause so the operator can swap the
      * filament loaded on the heads — i.e. the multi-head "Head Schedule" swap checkpoints.
@@ -121,6 +133,9 @@ export interface Export3MFOptions {
      * `null` leaves the image out.
      */
     sourceImage?: RgbaPixels | null;
+    /** The WebAssembly kernel that writes the model faster; JavaScript takes over if it fails. */
+    wasm?: ZipEntryWasm | null;
+    onWasmFailure?: (reason: string) => void;
 }
 
 /**
@@ -236,6 +251,22 @@ export async function exportModelTo3MFBlob(
     model: ExportModel,
     options?: Export3MFOptions
 ): Promise<Blob> {
+    let modelXml: ZipEntryWriter | undefined;
+    try {
+        return await writeModelPackage(model, options, (entry) => (modelXml = entry));
+    } catch (error) {
+        // Frees the kernel's memory; does nothing once the model is complete.
+        modelXml?.abort();
+        throw error;
+    }
+}
+
+/** `onModelEntry` gets the package's model entry as soon as it is open. */
+async function writeModelPackage(
+    model: ExportModel,
+    options: Export3MFOptions | undefined,
+    onModelEntry: (entry: ZipEntryWriter) => void
+): Promise<Blob> {
     const metadataFiles = options?.metadataFiles ?? [];
     const metadataNames = new Set<string>();
     for (const file of metadataFiles) {
@@ -281,6 +312,8 @@ export async function exportModelTo3MFBlob(
                   },
               ]
             : [],
+        wasm: options?.wasm,
+        onWasmFailure: options?.onWasmFailure,
     });
 
     const onProgress = options?.onProgress;
@@ -354,15 +387,11 @@ export async function exportModelTo3MFBlob(
     // We map hex string -> index in basematerials
     const colorMap = new Map<string, number>();
     const colors: string[] = [];
-
-    const normalizeHex = (hex?: string): string | null => {
-        const normalized = normalizeHexColor(hex, '');
-        return normalized ? normalized.slice(1) : null;
-    };
+    const colorKeys: (string | undefined)[] = [];
 
     // A mesh without a filament color takes its material's color.
     const groupHex = (mesh: ExportMesh, overrideHex?: string): string =>
-        overrideHex ? normalizeHex(overrideHex) || 'FFFFFF' : (mesh.materialHex ?? 'FFFFFF');
+        overrideHex ? (toHex6(overrideHex)?.slice(1) ?? 'FFFFFF') : (mesh.materialHex ?? 'FFFFFF');
 
     const getMaterialIndex = (
         mesh: ExportMesh,
@@ -374,6 +403,7 @@ export async function exportModelTo3MFBlob(
         if (!colorMap.has(mapKey)) {
             colorMap.set(mapKey, colors.length);
             colors.push(hex);
+            colorKeys.push(materialKey);
         }
         return colorMap.get(mapKey)!;
     };
@@ -419,10 +449,25 @@ export async function exportModelTo3MFBlob(
         options?.printProfile ?? undefined,
         N >= 2 ? N : 0
     );
+    const slots =
+        N >= 2
+            ? Array.from({ length: N }, (_, k) => ({
+                  color: nozzleRepColor.get(k + 1),
+                  filamentId: options?.headFilamentIds?.[k],
+              }))
+            : exportColors.map((color, index) => ({
+                  // The carrier prints in clear filament, whatever filament shares its preview color.
+                  color: colorKeys[index] === FLAT_PAINT_CARRIER_GROUP ? undefined : color,
+                  materialKey: colorKeys[index],
+              }));
     applySlicerPresetLinks(projectSettings, {
         process: presetLinks.process,
         printer: presetLinks.printer,
-        filaments: Array(N >= 2 ? N : exportColors.length).fill(presetLinks.filament),
+        filaments: applyFilamentSlicerSettings(
+            projectSettings,
+            slicerSettingsForSlots(slots, options?.filaments ?? []),
+            presetLinks.filament
+        ),
     });
     if (swapPauses) {
         // Without a linked preset: M600 runs until the user picks their printer, whose own pause
@@ -435,6 +480,7 @@ export async function exportModelTo3MFBlob(
     // Build object resources in chunks: each chunk is encoded and compressed
     // into the package as soon as it fills, then dropped.
     const modelXml = pkg.beginModel();
+    onModelEntry(modelXml);
     const xmlEncoder = new TextEncoder();
     let currentChunkParts: string[] = [];
     let currentChunkLength = 0;
@@ -455,13 +501,23 @@ export async function exportModelTo3MFBlob(
         }
     };
 
+    // A long run of mesh rows goes to the package as numbers; a short one joins the text around it.
+    const ROWS_PER_WRITE = 16384;
+    const MIN_ROWS = 256;
+    const writeRows = (rows: MeshRows) => {
+        if (rows.values.length < 3 * MIN_ROWS) {
+            write(meshRowsXml(rows));
+            return;
+        }
+        flushXmlChunk();
+        modelXml.writeRows(rows);
+    };
+
     // IDs: 1 = BaseMaterials, 2..N = Objects
     const baseMatId = 1;
     let nextId = 2;
 
-    const COORD_SCALE = 100000;
     const toCoordUnits = (n: number) => Math.round(n * COORD_SCALE);
-    const formatCoord = (units: number) => (units / COORD_SCALE).toString();
     // XY extent of every written vertex, in coordinate units, to place the model on the plate.
     const plateBounds = emptyPlateBounds();
 
@@ -849,15 +905,14 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
             write(`  <vertices>
 `);
 
-            const exportVertexCount = exportVertexLength / 3;
             for (let j = 0; j < exportVertexLength; j += 3) {
-                const vertexIndex = j / 3;
                 addPlatePoint(plateBounds, exportVertexCoords[j], exportVertexCoords[j + 1]);
                 if (exportVertexCoords[j + 2] > modelTop) modelTop = exportVertexCoords[j + 2];
-                write(`   <vertex x="${formatCoord(exportVertexCoords[j])}" y="${formatCoord(exportVertexCoords[j + 1])}" z="${formatCoord(exportVertexCoords[j + 2])}" />
-`);
-
-                opsSinceYield++;
+            }
+            for (let j = 0; j < exportVertexLength; j += 3 * ROWS_PER_WRITE) {
+                const end = Math.min(exportVertexLength, j + 3 * ROWS_PER_WRITE);
+                writeRows({ kind: 'vertices', values: exportVertexCoords.subarray(j, end) });
+                opsSinceYield += (end - j) / 3;
                 if (opsSinceYield > YIELD_EVERY) {
                     opsSinceYield = 0;
                     reportMeshProgress(
@@ -865,7 +920,7 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
                         progressInSpan(
                             COLLECT_END,
                             VERTEX_WRITE_END - COLLECT_END,
-                            exportVertexCount > 0 ? (vertexIndex + 1) / exportVertexCount : 1
+                            end / exportVertexLength
                         )
                     );
                     await yieldToEventLoop();
@@ -880,11 +935,11 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
 
             let trianglesWritten = 0;
             for (const chunk of triangleChunks) {
-                for (let j = 0; j < chunk.length; j += 3) {
-                    write(`   <triangle v1="${chunk.data[j]}" v2="${chunk.data[j + 1]}" v3="${chunk.data[j + 2]}" />
-`);
-                    trianglesWritten++;
-                    opsSinceYield++;
+                for (let j = 0; j < chunk.length; j += 3 * ROWS_PER_WRITE) {
+                    const end = Math.min(chunk.length, j + 3 * ROWS_PER_WRITE);
+                    writeRows({ kind: 'triangles', values: chunk.data.subarray(j, end) });
+                    trianglesWritten += (end - j) / 3;
+                    opsSinceYield += (end - j) / 3;
                     if (opsSinceYield > YIELD_EVERY) {
                         opsSinceYield = 0;
                         reportMeshProgress(
@@ -892,7 +947,7 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
                             progressInSpan(
                                 VERTEX_WRITE_END,
                                 TRIANGLE_WRITE_END - VERTEX_WRITE_END,
-                                exportTriangleCount > 0 ? trianglesWritten / exportTriangleCount : 1
+                                trianglesWritten / exportTriangleCount
                             )
                         );
                         await yieldToEventLoop();

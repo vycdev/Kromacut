@@ -66,7 +66,7 @@
     "slicerForget": "Uită",
     "experimental": "Experimental",
     "wasm": "Accelerare WebAssembly",
-    "wasmDescription": "Rulează eliminarea dithering-ului, reducerea culorilor (Aplică din „Redu culorile”) și „Curăță culorile” cu nuclee WebAssembly mai rapide. Rezultatele sunt identice; dacă nu se pot încărca, rulează versiunea standard.",
+    "wasmDescription": "Accelerează editările de imagine și descărcările 3MF. Rezultatele sunt identice; dacă nu se poate încărca, rulează versiunea standard.",
     "wasmEnable": "Activează accelerarea experimentală WebAssembly"
   },
   "yourData": {
@@ -77,6 +77,7 @@
     "confirmDescription": "Kromacut repornește apoi ca nou. Acțiunea nu poate fi anulată. Închide mai întâi celelalte file Kromacut.",
     "image": "Imaginea deschisă și pașii ei de anulare",
     "profiles": "Profiluri de filamente ({{number}})",
+    "library": "Biblioteca de filamente ({{number}})",
     "printProfiles": "Profiluri de imprimare ({{number}})",
     "palettes": "Palete personalizate ({{number}})",
     "projectCopies": "Copii ale proiectelor în browser ({{number}})",

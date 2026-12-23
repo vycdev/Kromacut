@@ -142,7 +142,7 @@ Define **Ancho de línea** en **Ajustes de impresión 3D** y usa **Vista previa*
 
 ## Correspondencia de color mejorada
 
-Busca órdenes de materiales con repeticiones, requisitos de colores distintos o tramado espacial de altura. Ofrecen compromisos entre cobertura, grosor, cambios y cálculo. Consulta [Correspondencia de color mejorada](auto-paint#enhanced-color-matching).
+Busca órdenes de material con repeticiones y elige en **Detalle** cómo se trata el sombreado: **Conservar sombreado**, **Colores más cercanos**, **Tramado** o **Separación de colores**. Consulta [Correspondencia de color mejorada](auto-paint#enhanced-color-matching).
 
 ## Pintura plana
 
@@ -150,7 +150,7 @@ Crea una placa multimaterial en lugar de relieve, boca abajo con soporte transpa
 
 ## Ajustes del optimizador
 
-**Algoritmo**, **Prioridad regional**, **Detalle de transición** y **Semilla** ajustan la correspondencia, no la velocidad de impresión. Consulta [Ajustes del optimizador](auto-paint#optimizer-settings).
+**Algoritmo**, **Prioridad regional**, **Zona importante**, **Detalle de transición** y **Semilla** ajustan la correspondencia, no la velocidad de impresión. Consulta [Ajustes del optimizador](auto-paint#optimizer-settings).
 
 ## Zonas de transición y confianza
 

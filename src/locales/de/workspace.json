@@ -345,6 +345,12 @@
         "similarColors": "Ähnliche Farben",
         "clickTheImageAndStartTyping": "Auf das Bild klicken und Text eingeben",
         "clickTheImageToPickAColor": "Auf das Bild klicken, um eine Farbe aufzunehmen",
+        "markImportantArea": "Wichtigen Bereich markieren",
+        "markHint": "Über das ziehen, was am besten passen soll",
+        "markPaint": "Malen",
+        "markErase": "Radieren",
+        "clearMarks": "Alle Markierungen löschen",
+        "clearMarksShort": "Löschen",
         "dragOverTheImageToMeasure": "Zum Messen über das Bild ziehen",
         "3dPreviewView": "3D-Vorschauansicht",
         "reliefHeight": "Höhe",
@@ -726,6 +732,7 @@
             "eraser_other": "{{count}} Radierstriche",
             "fill": "Fläche gefüllt",
             "text": "Text hinzugefügt",
+            "mark": "Wichtigen Bereich geändert",
             "touchUp": "Pixel retuschiert",
             "edit": "Bild bearbeitet"
         },
@@ -753,6 +760,7 @@
             "eraser": "Radierstrich",
             "fill": "Füllen",
             "text": "Text",
+            "mark": "Wichtiger Bereich",
             "touchUp": "Retusche"
         }
     },

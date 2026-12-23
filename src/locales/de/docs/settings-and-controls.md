@@ -54,13 +54,13 @@ Die meisten Seitenleistenbereiche lassen sich über ihre Überschrift einklappen
 
 Im 2D-Modus macht **Strg+Z** (**Cmd+Z** unter macOS) eine Bildbearbeitung rückgängig, und **Strg+Umschalt+Z** (**Cmd+Umschalt+Z**) stellt sie wieder her. Unter Windows und Linux stellt auch **Strg+Y** sie wieder her. In bearbeitbaren Feldern, Dialogen, Popovers, Menüs und geöffneten Listen, beim Zuschneiden, während der Verarbeitung und im 3D-Modus werden die Kürzel ignoriert. Siehe [Tastenkürzel für den 2D-Verlauf](image-adjustments#2d-history-shortcuts).
 
-In 2D funktionieren auch einzelne Tasten: **B** für Pinsel, **E** für Radierer, **G** für Füllen, **T** für Text, **I** zum Aufnehmen einer Farbe, **M** zum Messen, **C** für Zuschneiden, **[** und **]** für die Werkzeuggröße, **+** und **-** zum Zoomen, **1** für 100 % und **0**, um das Bild einzupassen. Drücke **?** oder die Fragezeichen-Schaltfläche in der Kopfzeile für eine Liste aller Tastenkürzel. Halte die **Leertaste** und ziehe, um das Bild bei aktivem Werkzeug zu verschieben.
+In 2D funktionieren auch einzelne Tasten: **B** für Pinsel, **E** für Radierer, **G** für Füllen, **T** für Text, **I** zum Aufnehmen einer Farbe, **R** zum Messen, **C** für Zuschneiden, **M** zum Markieren des wichtigen Bereichs, **[** und **]** für die Werkzeuggröße, **+** und **-** zum Zoomen, **1** für 100 % und **0**, um das Bild einzupassen. Drücke **?** oder die Fragezeichen-Schaltfläche in der Kopfzeile für eine Liste aller Tastenkürzel. Halte die **Leertaste** und ziehe, um das Bild bei aktivem Werkzeug zu verschieben.
 
 In 3D spielt die **Leertaste** die Schichten ab, **←** und **→** gehen eine Schicht weiter, **F** passt das Modell ein, und **1**, **2**, **3** und **4** zeigen es schräg, von oben, von vorne und von unten.
 
 ## Experimentelle WebAssembly-Beschleunigung
 
-Der Schalter **WebAssembly-Beschleunigung** in den Einstellungen führt **Raster glätten** und die Farbreduktion hinter **Anwenden** unter **Farben reduzieren** mit schnelleren WebAssembly-Versionen derselben Schritte aus. Bei Bildern ab etwa 512 × 512 Pixeln gilt das auch für **Kanten bereinigen** und **Kleine Farben zusammenführen**. Die Farbreduktion gewinnt bei großen Fotos am meisten. Der Schalter ist standardmäßig an. Das Ergebnis ist Pixel für Pixel identisch, du kannst ihn also jederzeit ein- oder ausschalten. Lässt sich die WebAssembly-Version nicht laden oder ausführen, übernimmt die Standardversion und der Schritt wird trotzdem fertig. Andere Werkzeuge sind noch nicht betroffen.
+Der Schalter **WebAssembly-Beschleunigung** in den Einstellungen führt **Raster glätten** und die Farbreduktion hinter **Anwenden** unter **Farben reduzieren** mit schnelleren WebAssembly-Versionen derselben Schritte aus. Bei Bildern ab etwa 512 × 512 Pixeln gilt das auch für **Kanten bereinigen** und **Kleine Farben zusammenführen**. Auch **3MF herunterladen** schreibt und komprimiert das Modell schneller; die Datei enthält dasselbe Modell. Die Farbreduktion gewinnt bei großen Fotos am meisten. Der Schalter ist standardmäßig an. Das Ergebnis ist Pixel für Pixel identisch, du kannst ihn also jederzeit ein- oder ausschalten. Lässt sich die WebAssembly-Version nicht laden oder ausführen, übernimmt die Standardversion und der Schritt wird trotzdem fertig. Andere Werkzeuge sind noch nicht betroffen.
 
 ## Gespeicherte Druckeinstellungen
 
@@ -70,9 +70,9 @@ Verwende die Rücksetz-Schaltfläche unter **3D-Druckeinstellungen**, um zu den 
 
 Gespeicherte Einstellungen gehören lokal zum aktuellen Browser und zur Website beziehungsweise zur Desktop-App. Sie sind weder eine Sicherung des Motivs noch ein vollständig gespeichertes Projekt. Verschiedene Browser und die Desktop-App müssen sie nicht teilen. Exportiere wichtige Paletten und Filamentprofile, bevor du App- oder Browserdaten löschst. Das Laden eines Profils stellt dessen Filamente und Daten wieder her, kein Bild und kein fertig erstelltes Netz.
 
-Filamentprofile mit ihren Kalibrierungs- und Erscheinungsdaten liegen im größeren IndexedDB-Speicher des Browsers statt in den wenigen Megabyte des gewöhnlichen Website-Speichers. Profile aus früheren Versionen werden beim ersten Öffnen dieser Version automatisch und unverändert dorthin verschoben. Ist IndexedDB nicht verfügbar, etwa in manchen privaten Fenstern, bleiben Profile im gewöhnlichen Website-Speicher, wo sehr große Kalibrierungssätze möglicherweise nicht gespeichert werden können. Auch die Wiederherstellungskopie des Arbeitsbilds liegt in IndexedDB; siehe [Rückgängig, Herunterladen und Leeren](loading-images#undo-download-and-clear).
+Filamentprofile mit ihren Kalibrierungs- und Erscheinungsdaten liegen im größeren IndexedDB-Speicher des Browsers statt in den wenigen Megabyte des gewöhnlichen Website-Speichers. Profile aus früheren Versionen werden beim ersten Öffnen dieser Version automatisch und unverändert dorthin verschoben. Ist IndexedDB nicht verfügbar, etwa in manchen privaten Fenstern, bleiben Profile im gewöhnlichen Website-Speicher, wo sehr große Kalibrierungssätze möglicherweise nicht gespeichert werden können. Auch die Wiederherstellungskopie des Arbeitsbilds liegt in IndexedDB; siehe [Rückgängig, Herunterladen und Leeren](loading-images#undo-download-and-clear). Die [Filamentbibliothek](auto-paint#filament-library) wird zusammen mit den Profilen gespeichert.
 
-**Deine Daten** in den Einstellungen zeigt, wie viel Kromacut ungefähr in diesem Browser oder der Desktop-App speichert. **Löschen…** entfernt alles: das geöffnete Bild mit seinen Rückgängig-Schritten, Filamentprofile samt Kalibrierung, eigene Paletten, Druckprofile, die Browserkopien gespeicherter Projekte, die aktuellen Filamente und alle Einstellungen. Vorher kannst du Projekt, alle Profile und Paletten als Dateien speichern und später wieder importieren. Schließe vor dem Löschen andere Kromacut-Tabs, denn ein offener Tab kann seine Arbeit erneut speichern. Gespeicherte und exportierte Dateien bleiben erhalten, ebenso die Slicer-Auswahl und die Diagnosedateien der Desktop-App.
+**Deine Daten** in den Einstellungen zeigt, wie viel Kromacut ungefähr in diesem Browser oder der Desktop-App speichert. **Löschen…** entfernt alles: das geöffnete Bild mit seinen Rückgängig-Schritten, die Filamentbibliothek, Filamentprofile samt Kalibrierung, eigene Paletten, Druckprofile, die Browserkopien gespeicherter Projekte, die aktuellen Filamente und alle Einstellungen. Vorher kannst du Projekt, Bibliothek, alle Profile und Paletten als Dateien speichern und später wieder importieren. Schließe vor dem Löschen andere Kromacut-Tabs, denn ein offener Tab kann seine Arbeit erneut speichern. Gespeicherte und exportierte Dateien bleiben erhalten, ebenso die Slicer-Auswahl und die Diagnosedateien der Desktop-App.
 
 ## Gespeicherter Zustand der Autofärbung
 
@@ -81,10 +81,10 @@ Die Einstellungen der Autofärbung bleiben sitzungsübergreifend erhalten, darun
 - Filamente.
 - Farbmodus.
 - Maximale Höhe und Schichthöhe des Kalibrierkeils.
-- Verbesserte Farbabstimmung.
-- Farbtrennung erhalten, deren ΔE-Grenze für eindeutige Zuordnung und die Vorgabe, ob jede Farbe eindeutig zugeordnet werden muss.
+- Verbesserte Farbabstimmung und die Auswahl unter **Details**.
+- Die ΔE-Grenze für eindeutige Zuordnung bei der Farbtrennung und die Vorgabe, ob jede Farbe eindeutig zugeordnet werden muss.
 - Gesamtlimit für Wiederholungen, also die gemeinsam genutzten zusätzlichen Filamentvorkommen im Stapel.
-- Übergangsdetail und Höhen-Dithering.
+- Übergangsdetail.
 - Linienbreite, bearbeitet unter **3D-Druckeinstellungen**, für Breitenwarnungen, die Bereinigung isolierter Punkte und Höhen-Dithering sowie die gespeicherte Auswahl **Isolierte Farbpunkte auslassen**. Diese Bereinigungsoption entfernt nicht jede Breitenwarnung und steuert nicht das Höhen-Dithering.
 - Flachdruck und dessen Auswahl für Bildseite oben ohne transparente Schicht.
 - Mehrkopfmodus, Druckkopfzahl, Suchtiefe und Farbgruppierung.
@@ -92,6 +92,7 @@ Die Einstellungen der Autofärbung bleiben sitzungsübergreifend erhalten, darun
 - Basisschicht und Füllung. Ein gelöschtes Basisfilament fällt auf Keine zurück, eine gelöschte Füllung auf Auto.
 - Optimierungsalgorithmus und Startwert.
 - Bereichspriorität.
+- Stärke des wichtigen Bereichs. Die Markierungen selbst gehören zum Bild und seinem Projekt.
 
 Profile sind von diesem gespeicherten Zustand getrennt. Verwende Profile für benannte Filamentsets, die geladen, importiert oder exportiert werden können.
 
@@ -105,7 +106,7 @@ Nutze eigene Paletten, wenn das reduzierte Bild einem bekannten Filamentset oder
 
 ## Filamentprofildateien
 
-Filamentprofile der Autofärbung sind benannte Filamentsets zum Speichern, Laden, Importieren und Exportieren. Sie verwenden `.kfil` und speichern Filamentfarben, Namen, Deckdistanzen, Kalibrierdaten, gespeicherte Aufzeichnungen und Bewertungen von Palettenproben sowie, sofern vorhanden, begrenzte Stapelmatrix-Pläne und gemessene Farben. Ältere `.kapp`-Profile lassen sich weiterhin importieren. Frühere Versionen speicherten unkalibrierte Werte auf der herkömmlichen TD-Skala; beim Laden oder Importieren werden sie automatisch umgerechnet (×0,1).
+Filamentprofile der Autofärbung sind benannte Filamentsets zum Speichern, Laden, Importieren und Exportieren. Sie verwenden `.kfil` und speichern Filamentfarben, Namen, Deckdistanzen, Kalibrierdaten, gespeicherte Aufzeichnungen und Bewertungen von Palettenproben sowie, sofern vorhanden, begrenzte Stapelmatrix-Pläne und gemessene Farben. Ältere `.kapp`-Profile lassen sich weiterhin importieren. Frühere Versionen speicherten unkalibrierte Werte auf der herkömmlichen TD-Skala; beim Laden oder Importieren werden sie automatisch umgerechnet (×0,1). Jede Datei enthält vollständige Kopien ihrer Filamente und funktioniert daher auch ohne deine Filamentbibliothek.
 
 Öffne das Menü **⋯** neben dem Autofärbungsprofil und wähle **Aus Datei…**, um eine Datei zu importieren, oder **Community-Profile…**, um ein [geteiltes Profil herunterzuladen](community-profiles). Eine ältere Datei mit derselben ID ohne Erscheinungsdaten wird als separate, umbenannte Kopie importiert, statt neuere Kalibrierdaten zu löschen. Bei einem Speicherfehler bleibt die bestehende Profilliste unverändert und eine Fehlermeldung erscheint. **Als .kfil-Datei exportieren** im selben Menü exportiert das aktuelle Filamentset. Exporte verwenden standardmäßig `.kfil`. Hat das geladene Profil ungespeicherte Filamentänderungen, entsteht beim Export ein neues Profil „ungespeicherte Änderungen“ ohne Erscheinungsdaten, die an die alten Filamentidentitäten gebunden sind.
 

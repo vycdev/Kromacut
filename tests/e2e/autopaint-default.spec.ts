@@ -113,7 +113,7 @@ test('@smoke the empty Auto-paint list downloads a community profile', async ({ 
     await expect(
         page.getByText('Loaded Bambu Lab PLA Basic (estimated). Calibrate before printing.')
     ).toBeVisible();
-    await expect(page.getByPlaceholder('Name', { exact: true }).first()).toHaveValue('Jade White');
+    await expect(page.getByTestId('filament-name').first()).toHaveText('Jade White');
     await expect(page.getByTestId('build-3d-model')).not.toHaveText('Add filaments to build');
 });
 
@@ -137,7 +137,7 @@ test('@smoke a downloaded Snapmaker U1 profile uses its measured stacks and keep
     await u1.getByRole('button', { name: /^Download Snapmaker U1/ }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page.getByText('Downloaded Snapmaker U1 · SnapSpeed PLA.')).toBeVisible();
-    await expect(page.getByPlaceholder('Name', { exact: true })).toHaveCount(4);
+    await expect(page.getByTestId('filament-name')).toHaveCount(4);
 
     // Measured HDs show at the field's 0.01 step. Tabbing through one keeps the exact value
     // and its calibration.
@@ -194,7 +194,7 @@ test('@smoke a downloaded Snapmaker U1 profile uses its measured stacks and keep
     await page.reload();
     await open3D(page);
     await expect(page.getByRole('combobox').filter({ hasText: 'Snapmaker U1' })).toBeVisible();
-    await expect(page.getByPlaceholder('Name', { exact: true })).toHaveCount(4);
+    await expect(page.getByTestId('filament-name')).toHaveCount(4);
 });
 
 test('@smoke the community list can be retried after a failed download', async ({ page }) => {

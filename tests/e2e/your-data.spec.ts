@@ -117,6 +117,10 @@ test('@smoke Your data saves what it can and deletes everything Kromacut stored,
     expect(JSON.parse(await readFile(profiles, 'utf8'))).toMatchObject([
         { version: 99, later: { note: 'kept' } },
     ]);
+    await expect(dialog).toContainText(/Filament library \([1-9]\d*\)/);
+    const library = await save('library');
+    expect(library.suggestedFilename()).toBe('kromacut-filament-library.kfil');
+    expect(JSON.parse(await readFile(await library.path(), 'utf8')).filaments).not.toEqual([]);
     const palettes = await (await save('palettes')).path();
     expect(JSON.parse(await readFile(palettes, 'utf8'))).toMatchObject([{ name: 'Mine' }]);
     const printProfiles = await save('print-profiles');

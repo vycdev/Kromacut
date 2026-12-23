@@ -66,7 +66,7 @@
         "slicerForget": "清除",
         "experimental": "实验性功能",
         "wasm": "WebAssembly 加速",
-        "wasmDescription": "使用更快的 WebAssembly 内核运行去抖色、减色（“减少颜色”中的“应用”）和“清理颜色”。结果完全相同；无法加载时改用标准版本。",
+        "wasmDescription": "加快图像编辑和 3MF 下载。结果完全相同；无法加载时改用标准版本。",
         "wasmEnable": "启用实验性 WebAssembly 加速"
     },
     "yourData": {
@@ -77,6 +77,7 @@
         "confirmDescription": "之后 Kromacut 会像首次使用一样启动。此操作无法撤销。请先关闭其他 Kromacut 标签页。",
         "image": "打开的图像及其撤销步骤",
         "profiles": "耗材配置（{{number}}）",
+        "library": "耗材库（{{number}}）",
         "printProfiles": "打印配置（{{number}}）",
         "palettes": "自定义调色板（{{number}}）",
         "projectCopies": "浏览器中的项目副本（{{number}}）",

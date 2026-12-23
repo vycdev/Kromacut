@@ -5,7 +5,12 @@ import {
     pruneHistoryImageBlobs,
     revokeHistoryImageUrl,
 } from '../lib/historyImageBlobs';
-import { isPendingStep, pruneHistorySteps } from '../lib/historySteps';
+import {
+    importantAreaOf,
+    isPendingStep,
+    pruneHistorySteps,
+    recordImportantArea,
+} from '../lib/historySteps';
 import { loadImageCanvas } from '../lib/imageCanvas';
 import { isQuotaExceeded } from '../lib/kromacutDb';
 import {
@@ -149,7 +154,12 @@ export function useImageSessionRecovery({
                 const blob = file ?? historyImageBlob(src) ?? (await (await fetch(src)).blob());
                 if (!force && bytes + blob.size > MAX_RECOVERED_BYTES) return false;
                 const id = crypto.randomUUID();
-                await storeImageEntry(id, { kind: file ? 'import' : 'edit', blob });
+                const area = importantAreaOf(src);
+                await storeImageEntry(id, {
+                    kind: file ? 'import' : 'edit',
+                    blob,
+                    ...(area ? { area } : {}),
+                });
                 const entry = { id, size: blob.size };
                 saver.stored.set(src, entry);
                 kept.set(src, entry);
@@ -346,6 +356,7 @@ export function useImageSessionRecovery({
             const toUrl = ({ entry }: RecoveredImageEntry) => {
                 if (!entry) return starterSrc;
                 const url = createHistoryImageUrl(entry.blob);
+                recordImportantArea(url, entry.area ?? null);
                 created.push(url);
                 return url;
             };

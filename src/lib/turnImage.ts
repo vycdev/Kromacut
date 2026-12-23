@@ -8,9 +8,14 @@ interface Pixels {
     height: number;
 }
 
-export function turnPixels({ data, width, height }: Pixels, turn: ImageTurn): Pixels {
-    const from = new Uint32Array(data.buffer, data.byteOffset, width * height);
-    const to = new Uint32Array(width * height);
+/** Moves one value per pixel from `from` into `to`, and returns the size of the turned image. */
+export function turnValues<T extends Uint8Array | Uint32Array>(
+    from: T,
+    to: T,
+    width: number,
+    height: number,
+    turn: ImageTurn
+): { width: number; height: number } {
     const quarter = turn === 'rotateLeft' || turn === 'rotateRight';
     const outWidth = quarter ? height : width;
     const last = to.length - 1;
@@ -24,9 +29,12 @@ export function turnPixels({ data, width, height }: Pixels, turn: ImageTurn): Pi
     for (let y = 0, i = 0; y < height; y++) {
         for (let x = 0, at = start + y * down; x < width; x++, at += right) to[at] = from[i++];
     }
-    return {
-        data: new Uint8ClampedArray(to.buffer),
-        width: outWidth,
-        height: quarter ? width : height,
-    };
+    return { width: outWidth, height: quarter ? width : height };
+}
+
+export function turnPixels({ data, width, height }: Pixels, turn: ImageTurn): Pixels {
+    const from = new Uint32Array(data.buffer, data.byteOffset, width * height);
+    const to = new Uint32Array(width * height);
+    const size = turnValues(from, to, width, height, turn);
+    return { data: new Uint8ClampedArray(to.buffer), ...size };
 }

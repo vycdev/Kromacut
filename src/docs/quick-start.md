@@ -67,7 +67,7 @@ For a first Auto-paint run:
 2. Set each filament color as accurately as you can.
 3. Set each filament's **HD**. Click the filament's status chip: **Estimate HD from color** is fine for experimenting, and **Convert from TD…** converts a conventional TD value (≈10× the HD); calibrated hiding distances usually give the best results.
 4. Leave **Max height** on **Auto** at first.
-5. Enable **Enhanced color matching** if the first result misses important colors or you want the optimizer to search for a better filament order.
+5. Leave **Enhanced color matching** on with **Detail** set to **Keep shading**. Try **Closest colors** if exact colors matter more than shading, or **Color separation** for logos and lettering.
 
 After Auto-paint computes a stack, check the transition zones and confidence details before exporting. Low confidence usually means the filament set is missing a useful color, the hiding distances need calibration, or the max height is too restrictive.
 

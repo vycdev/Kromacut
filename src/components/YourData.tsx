@@ -17,7 +17,13 @@ import { messageCode } from '@/lib/messageCode';
 import { loadCustomPalettes } from '@/lib/paletteManager';
 import { PRINT_PROFILE_EXTENSION, printProfileFile } from '@/lib/printProfile';
 import { loadPrintProfiles } from '@/lib/printProfileStorage';
-import { loadProfiles, storedProfileRecord } from '@/lib/profileManager';
+import {
+    createProfile,
+    exportProfileBlob,
+    loadFilamentLibrary,
+    loadProfiles,
+    storedProfileRecord,
+} from '@/lib/profileManager';
 import { forgetProjectFolder } from '@/lib/projectFolder';
 import { countProjectCopies, deleteStoredData, measureStoredData } from '@/lib/storedData';
 
@@ -85,6 +91,7 @@ interface DeleteDataDialogProps {
 export function DeleteDataDialog({ saveProject, onClose }: DeleteDataDialogProps) {
     const { t } = useTranslation('common');
     const [profiles] = React.useState(loadProfiles);
+    const [library] = React.useState(loadFilamentLibrary);
     const [palettes] = React.useState(() => loadCustomPalettes());
     const [printProfiles] = React.useState(loadPrintProfiles);
     const [projectCopies, setProjectCopies] = React.useState(0);
@@ -134,6 +141,18 @@ export function DeleteDataDialog({ saveProject, onClose }: DeleteDataDialogProps
                 ? () =>
                       saveBlobToFile(jsonFile(profiles.map(storedProfileRecord)), {
                           defaultFileName: 'kromacut-profiles.kfil',
+                          extension: 'kfil',
+                          filterName: messageCode('messages:files.profile'),
+                      })
+                : undefined,
+        },
+        {
+            id: 'library',
+            name: t('yourData.library', { number: library.length }),
+            save: library.length
+                ? () =>
+                      saveBlobToFile(exportProfileBlob(createProfile('Filament library', library)), {
+                          defaultFileName: 'kromacut-filament-library.kfil',
                           extension: 'kfil',
                           filterName: messageCode('messages:files.profile'),
                       })

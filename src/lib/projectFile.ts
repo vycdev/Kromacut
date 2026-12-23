@@ -1,12 +1,22 @@
 import { unzipSync } from 'fflate';
-import type { CustomPalette } from '../types/index.ts';
+import type { BuildSettings, CustomPalette } from '../types/index.ts';
 import { toHex6 } from './colorUtils.ts';
 import {
     normalizeColorNames,
     normalizeDisabledColors,
     normalizeSupplierInfo,
 } from './paletteManager.ts';
-import { readStoredBuildSettings, type StoredBuildSettings } from './buildSettings.ts';
+import {
+    createBuildSettings,
+    readStoredBuildSettings,
+    type StoredBuildSettings,
+} from './buildSettings.ts';
+import {
+    KEPT_PICTURE_MAX_SIDE,
+    MAX_KEPT_RESULTS,
+    type KeptResult,
+    type KeptResultStats,
+} from './keptResults.ts';
 import {
     DEFAULT_PRINT_SETTINGS,
     normalizeFilamentSwaps,
@@ -23,6 +33,12 @@ import {
     type HistoryOp,
     type TextTouchUp,
 } from './historySteps.ts';
+import {
+    decodeArea,
+    encodeArea,
+    type EncodedImportantArea,
+    type ImportantArea,
+} from './importantArea.ts';
 import { StreamingZipWriter } from './zipWriter.ts';
 
 export const PROJECT_MAX_BYTES = 128 * 1024 * 1024;
@@ -47,8 +63,25 @@ const HISTORY_ENTRY = 'history.json';
 const HISTORY_FORMAT = 'kromacut-history';
 const HISTORY_VERSION = 1;
 const HISTORY_MAX_BYTES = 16 * 1024 * 1024;
+/**
+ * Important areas (#451) live in their own entry too. Earlier builds ignore it, and see a marking
+ * step as a patch that changes no pixels.
+ */
+const AREAS_ENTRY = 'important-area.json';
+const AREAS_FORMAT = 'kromacut-important-area';
+const AREAS_VERSION = 1;
+const MAX_IMAGE_PIXELS = 16_777_216;
 /** Undo and redo steps a project keeps per side, nearest the current image first. */
 export const MAX_PROJECT_HISTORY = 30;
+/**
+ * Kept results live in their own entries for the same reasons: older builds open the project
+ * without them, and their filament lists do not count against the manifest limit.
+ */
+const KEPT_ENTRY = 'kept.json';
+const KEPT_FORMAT = 'kromacut-kept-results';
+const KEPT_VERSION = 1;
+const KEPT_MAX_BYTES = 16 * 1024 * 1024;
+const KEPT_PICTURE_MAX_BYTES = 8 * 1024 * 1024;
 // ZIP headers per stored image, with room to spare.
 const IMAGE_ENTRY_OVERHEAD = 1024;
 // The archive's other headers.
@@ -79,10 +112,23 @@ export interface ProjectState {
  * step before it; an operation replays on the step before it. The checksum is of the step's
  * pixels as saved, so a replay can be checked.
  */
-export type ProjectStep =
+export type ProjectStep = {
+    /** The important area over the step's image; absent when nothing is marked. */
+    area?: ImportantArea;
+} & (
     | { kind: 'image'; image: Blob; checksum?: string }
-    | { kind: 'patch'; x: number; y: number; image: Blob; checksum: string; text?: TextTouchUp }
-    | { kind: 'op'; op: HistoryOp; checksum: string };
+    | {
+          kind: 'patch';
+          x: number;
+          y: number;
+          image: Blob;
+          checksum: string;
+          text?: TextTouchUp;
+          /** The step only marked the important area. */
+          mark?: true;
+      }
+    | { kind: 'op'; op: HistoryOp; checksum: string }
+);
 
 export interface ProjectHistory {
     /** The Kromacut version that saved the steps. */
@@ -103,13 +149,18 @@ export interface ProjectHistory {
 export interface ProjectFile {
     state: ProjectState;
     image: Blob;
+    /** The important area over `image`; absent when nothing is marked. */
+    area?: ImportantArea;
     /** Missing: the project opens with a fresh history. */
     history?: ProjectHistory;
+    /** Builds set aside to compare with later ones. */
+    kept?: KeptResult[];
     /** A small PNG of the image, for the Projects page. */
     thumbnail?: Blob;
 }
 
 const historyImagePath = (index: number) => `images/${index}.png`;
+const keptPicturePath = (index: number) => `kept/${index}.png`;
 
 function asRecord(value: unknown): Record<string, unknown> {
     return value && typeof value === 'object' && !Array.isArray(value)
@@ -150,13 +201,33 @@ function paletteFrom(value: unknown): CustomPalette | undefined {
     };
 }
 
+function readPrintSettings(value: unknown): PrintSettings {
+    const print = asRecord(value);
+    const printProfile = readPrintProfile(print.printProfile);
+    return {
+        layerHeight: bounded(print.layerHeight, 0.01, 10, DEFAULT_PRINT_SETTINGS.layerHeight),
+        slicerFirstLayerHeight: bounded(
+            print.slicerFirstLayerHeight,
+            0,
+            10,
+            DEFAULT_PRINT_SETTINGS.slicerFirstLayerHeight
+        ),
+        pixelSize: bounded(print.pixelSize, 0.01, 10, DEFAULT_PRINT_SETTINGS.pixelSize),
+        smoothMeshingStrength: normalizeSmoothMeshingStrength(print.smoothMeshingStrength),
+        filamentSwaps: normalizeFilamentSwaps(print.filamentSwaps),
+        ...(printProfile ? { printProfile } : {}),
+    };
+}
+
+/** Each setting is read on its own; a missing or invalid one is left out. */
+function readWorking3D(value: unknown): Working3D {
+    return readStoredBuildSettings(value, { maxFilaments: 256, checkFilamentColors: true });
+}
+
 /** Read supported fields independently, with defaults for fields introduced later. */
 export function readProjectState(value: unknown): ProjectState {
     const state = asRecord(value);
     const preferences = asRecord(state.quantize);
-    const print = asRecord(state.print ?? state.threeD);
-    const input = asRecord(state.working3D ?? state.threeD);
-    const printProfile = readPrintProfile(print.printProfile);
     const rawAdjustments = asRecord(state.adjustments);
     const adjustments = {
         ...Object.fromEntries(
@@ -167,11 +238,6 @@ export function readProjectState(value: unknown): ProjectState {
         ),
         ...styleEntries(readImageStyle(rawAdjustments)),
     };
-    // Each setting is read on its own; a missing or invalid one keeps the app's current value.
-    const working3D: Working3D = readStoredBuildSettings(input, {
-        maxFilaments: 256,
-        normalizeFilamentColors: true,
-    });
 
     const algorithm = text(preferences.algorithm, 'kmeans');
     // Version 1 files from before multi-palette select store one `paletteId` and `palette`.
@@ -220,20 +286,8 @@ export function readProjectState(value: unknown): ProjectState {
             paletteIds,
             palettes,
         },
-        print: {
-            layerHeight: bounded(print.layerHeight, 0.01, 10, DEFAULT_PRINT_SETTINGS.layerHeight),
-            slicerFirstLayerHeight: bounded(
-                print.slicerFirstLayerHeight,
-                0,
-                10,
-                DEFAULT_PRINT_SETTINGS.slicerFirstLayerHeight
-            ),
-            pixelSize: bounded(print.pixelSize, 0.01, 10, DEFAULT_PRINT_SETTINGS.pixelSize),
-            smoothMeshingStrength: normalizeSmoothMeshingStrength(print.smoothMeshingStrength),
-            filamentSwaps: normalizeFilamentSwaps(print.filamentSwaps),
-            ...(printProfile ? { printProfile } : {}),
-        },
-        working3D,
+        print: readPrintSettings(state.print ?? state.threeD),
+        working3D: readWorking3D(state.working3D ?? state.threeD),
     };
 }
 
@@ -289,30 +343,63 @@ export async function inspectProjectImage(image: Blob) {
         throw new Error('invalid');
     }
     const view = new DataView(header.buffer);
-    if (!fitsProjectImage(view.getUint32(16), view.getUint32(20))) throw new Error('tooLarge');
+    const size = { width: view.getUint32(16), height: view.getUint32(20) };
+    if (!fitsProjectImage(size.width, size.height)) throw new Error('tooLarge');
+    return size;
 }
 
 /** Projects hold images up to 16.7 megapixels and 32768 pixels on a side. */
 export function fitsProjectImage(width: number, height: number) {
     return (
-        width > 0 && height > 0 && width <= 32768 && height <= 32768 && width * height <= 16_777_216
+        width > 0 &&
+        height > 0 &&
+        width <= 32768 &&
+        height <= 32768 &&
+        width * height <= MAX_IMAGE_PIXELS
     );
 }
 
-type SavedStep =
+type SavedStep = { area?: number } & (
     | { kind: 'image'; image: number; checksum?: string }
-    | { kind: 'patch'; x: number; y: number; image: number; checksum: string; text?: TextTouchUp }
-    | { kind: 'op'; op: HistoryOp; checksum: string };
+    | {
+          kind: 'patch';
+          x: number;
+          y: number;
+          image: number;
+          checksum: string;
+          text?: TextTouchUp;
+          mark?: true;
+      }
+    | { kind: 'op'; op: HistoryOp; checksum: string }
+);
+
+const encodedAreas = new WeakMap<ImportantArea, EncodedImportantArea>();
+/** Encoded once per area: fitting the history to the file size asks again and again. */
+function encodedArea(area: ImportantArea): EncodedImportantArea {
+    let encoded = encodedAreas.get(area);
+    if (!encoded) encodedAreas.set(area, (encoded = encodeArea(area)));
+    return encoded;
+}
+
+/** Bytes an area takes in the file. */
+const areaBytes = (area: ImportantArea) => encodedArea(area).runs.length + 64;
 
 /** The history as written: steps refer to images by index, and each image is stored once. */
 function serializeHistory(history: ProjectHistory) {
     const images: Blob[] = [];
+    const areas: ImportantArea[] = [];
     const indexOf = (blob: Blob) => {
         if (!images.includes(blob)) images.push(blob);
         return images.indexOf(blob);
     };
-    const save = (step: ProjectStep): SavedStep =>
-        step.kind === 'op' ? step : { ...step, image: indexOf(step.image) };
+    const areaIndexOf = (area: ImportantArea) => {
+        if (!areas.includes(area)) areas.push(area);
+        return areas.indexOf(area);
+    };
+    const save = ({ area, ...step }: ProjectStep): SavedStep => ({
+        ...(step.kind === 'op' ? step : { ...step, image: indexOf(step.image) }),
+        ...(area ? { area: areaIndexOf(area) } : {}),
+    });
     const json = JSON.stringify({
         format: HISTORY_FORMAT,
         version: HISTORY_VERSION,
@@ -323,7 +410,8 @@ function serializeHistory(history: ProjectHistory) {
     });
     const bytes = new Blob([json]).size;
     const imageBytes = images.reduce((sum, blob) => sum + blob.size + IMAGE_ENTRY_OVERHEAD, 0);
-    return { json, images, jsonBytes: bytes, bytes: bytes + imageBytes };
+    const areasBytes = areas.reduce((sum, area) => sum + areaBytes(area), 0);
+    return { json, images, areas, jsonBytes: bytes, bytes: bytes + imageBytes + areasBytes };
 }
 
 /**
@@ -361,11 +449,16 @@ async function withStorableImages(history: ProjectHistory): Promise<ProjectHisto
  * most room the settings can take. Callers that can save a step whole trim to this first;
  * `encodeProject` checks again with the exact sizes.
  */
-export function projectHistoryFits(history: ProjectHistory, imageBytes: number): boolean {
+export function projectHistoryFits(
+    history: ProjectHistory,
+    imageBytes: number,
+    area?: ImportantArea | null
+): boolean {
     const { bytes, jsonBytes } = serializeHistory(history);
+    const currentBytes = imageBytes + (area ? areaBytes(area) : 0);
     return (
         jsonBytes <= HISTORY_MAX_BYTES &&
-        bytes <= PROJECT_MAX_BYTES - imageBytes - MANIFEST_MAX_BYTES - ARCHIVE_OVERHEAD
+        bytes <= PROJECT_MAX_BYTES - currentBytes - MANIFEST_MAX_BYTES - ARCHIVE_OVERHEAD
     );
 }
 
@@ -396,10 +489,114 @@ function fitHistory(history: ProjectHistory, budget: number) {
     }
 }
 
+/** The kept results as written; each picture is an entry of its own, by index. */
+function serializeKept(kept: readonly KeptResult[]) {
+    const results = kept.slice(0, MAX_KEPT_RESULTS);
+    const json = JSON.stringify({
+        format: KEPT_FORMAT,
+        version: KEPT_VERSION,
+        results: results.map((result, index) => ({
+            ...result,
+            picture: index,
+        })),
+    });
+    const jsonBytes = new Blob([json]).size;
+    const pictures = results.map((result) => result.picture.png);
+    const bytes = pictures.reduce(
+        (sum, picture) => sum + picture.size + IMAGE_ENTRY_OVERHEAD,
+        jsonBytes
+    );
+    return { json, jsonBytes, pictures, bytes };
+}
+
+/** Room `kept` takes in a project file, which its undo history then cannot use. */
+export function keptResultsBytes(kept: readonly KeptResult[]): number {
+    return kept.length ? serializeKept(kept).bytes : 0;
+}
+
+function readKeptStats(value: unknown): KeptResultStats | null {
+    const stats = asRecord(value);
+    const heightMm = bounded(stats.heightMm, 0, 100_000, -1);
+    if (heightMm < 0) return null;
+    const swaps = bounded(stats.swaps, 0, 1_000_000, -1);
+    const averageDeltaE = bounded(stats.averageDeltaE, 0, 1000, -1);
+    return {
+        averageDeltaE: averageDeltaE < 0 ? null : averageDeltaE,
+        unprintedShare: bounded(stats.unprintedShare, 0, 1, 0),
+        heightMm,
+        swaps: swaps < 0 ? null : Math.round(swaps),
+        filaments: (Array.isArray(stats.filaments) ? stats.filaments.slice(0, 256) : []).flatMap(
+            (entry) => {
+                const { color, name } = asRecord(entry);
+                const hex = typeof color === 'string' ? toHex6(color) : null;
+                return hex ? [{ color: hex, ...(name ? { name: text(name, '') } : {}) }] : [];
+            }
+        ),
+    };
+}
+
+/**
+ * Every setting of a kept result, or null when it is not an Auto-paint one with usable filaments.
+ * Colors stay as they were written: an unset seed is derived from them, so `#2040c0` read back as
+ * `#2040C0` could give another plan.
+ */
+function readKeptSettings(value: unknown): BuildSettings | null {
+    const working3D = readStoredBuildSettings(value, { maxFilaments: 256 });
+    const settings = createBuildSettings(working3D, readPrintSettings(value));
+    const usable =
+        settings.paintMode === 'autopaint' &&
+        settings.filaments.length > 0 &&
+        settings.filaments.every((filament) => toHex6(filament.color));
+    return usable ? settings : null;
+}
+
+/** Reads the kept results; one that is damaged or unknown to this build is left out. */
+async function readKeptResults(archive: ProjectArchive): Promise<KeptResult[]> {
+    if (!archive.has(KEPT_ENTRY)) return [];
+    let saved: Record<string, unknown>;
+    try {
+        saved = asRecord(JSON.parse(await archive.read(KEPT_ENTRY, KEPT_MAX_BYTES).text()));
+    } catch {
+        return [];
+    }
+    if (saved.format !== KEPT_FORMAT || saved.version !== KEPT_VERSION) return [];
+    const kept: KeptResult[] = [];
+    const list = Array.isArray(saved.results) ? saved.results.slice(0, MAX_KEPT_RESULTS) : [];
+    for (const [index, raw] of list.entries()) {
+        const result = asRecord(raw);
+        const settings = readKeptSettings(result.settings);
+        const stats = readKeptStats(result.stats);
+        if (!settings || !stats || !isChecksum(result.imageChecksum)) continue;
+        try {
+            const png = archive.read(
+                keptPicturePath(Number(result.picture)),
+                KEPT_PICTURE_MAX_BYTES
+            );
+            const size = await inspectProjectImage(png);
+            if (Math.max(size.width, size.height) > KEPT_PICTURE_MAX_SIDE) continue;
+            kept.push({
+                id: `saved-${index}`,
+                settings,
+                profileId: typeof result.profileId === 'string' ? text(result.profileId, '') : null,
+                imageChecksum: result.imageChecksum,
+                ...(result.marked === true && { marked: true }),
+                planFingerprint: text(result.planFingerprint, ''),
+                picture: { png: new Blob([png], { type: 'image/png' }), ...size },
+                stats,
+            });
+        } catch {
+            continue;
+        }
+    }
+    return kept;
+}
+
 export async function encodeProject({
     state,
     image,
+    area,
     history,
+    kept,
     thumbnail,
 }: ProjectFile): Promise<Blob> {
     if (image.size > PROJECT_MAX_BYTES) throw new Error('tooLarge');
@@ -411,22 +608,25 @@ export async function encodeProject({
     });
     const manifestBytes = new Blob([manifest]).size;
     if (manifestBytes > MANIFEST_MAX_BYTES) throw new Error('tooLarge');
+    const results = kept?.length ? serializeKept(kept) : null;
+    if (results && results.jsonBytes > KEPT_MAX_BYTES) throw new Error('tooLarge');
+    const required =
+        image.size +
+        manifestBytes +
+        (area ? areaBytes(area) : 0) +
+        (results?.bytes ?? 0) +
+        ARCHIVE_OVERHEAD;
     const small =
         thumbnail &&
         thumbnail.size <= THUMBNAIL_HEAD_BYTES - IMAGE_ENTRY_OVERHEAD &&
         // An image near the size limit saves without one.
-        image.size + manifestBytes + thumbnail.size + ARCHIVE_OVERHEAD <= PROJECT_MAX_BYTES
+        required + thumbnail.size <= PROJECT_MAX_BYTES
             ? thumbnail
             : null;
-    // History fills what the current image and settings leave, so older builds, which refuse
-    // larger files, still open the project.
+    // History fills what the current image, settings and kept results leave, so older builds,
+    // which refuse larger files, still open the project.
     const usable = history && (await withStorableImages(history));
-    const kept =
-        usable &&
-        fitHistory(
-            usable,
-            PROJECT_MAX_BYTES - image.size - manifestBytes - (small?.size ?? 0) - ARCHIVE_OVERHEAD
-        );
+    const steps = usable && fitHistory(usable, PROJECT_MAX_BYTES - required - (small?.size ?? 0));
     // Entries are stored as they are: PNG is already compressed.
     const archive = new StreamingZipWriter();
     if (small) {
@@ -434,12 +634,31 @@ export async function encodeProject({
     }
     archive.addFile('project.json', manifest, { store: true });
     archive.addFile(CURRENT_IMAGE, new Uint8Array(await image.arrayBuffer()), { store: true });
-    if (kept) {
-        archive.addFile(HISTORY_ENTRY, kept.json, { store: true });
+    if (steps) {
+        archive.addFile(HISTORY_ENTRY, steps.json, { store: true });
         // The folder entry keeps the layout earlier versions wrote.
-        if (kept.images.length) archive.addDirectory('images/');
-        for (const [index, blob] of kept.images.entries()) {
+        if (steps.images.length) archive.addDirectory('images/');
+        for (const [index, blob] of steps.images.entries()) {
             archive.addFile(historyImagePath(index), new Uint8Array(await blob.arrayBuffer()), {
+                store: true,
+            });
+        }
+    }
+    const areas = [...(steps ? steps.areas : [])];
+    if (area && !areas.includes(area)) areas.push(area);
+    if (areas.length) {
+        const json = JSON.stringify({
+            format: AREAS_FORMAT,
+            version: AREAS_VERSION,
+            areas: areas.map(encodedArea),
+            ...(area ? { current: areas.indexOf(area) } : {}),
+        });
+        archive.addFile(AREAS_ENTRY, json, { store: true });
+    }
+    if (results) {
+        archive.addFile(KEPT_ENTRY, results.json, { store: true });
+        for (const [index, blob] of results.pictures.entries()) {
+            archive.addFile(keptPicturePath(index), new Uint8Array(await blob.arrayBuffer()), {
                 store: true,
             });
         }
@@ -524,11 +743,42 @@ export function checkZipDirectory(bytes: Uint8Array) {
     if (at !== offset + size || records !== entries) throw new Error('invalid');
 }
 
+interface ProjectAreas {
+    at(index: unknown): ImportantArea | undefined;
+    current: ImportantArea | undefined;
+}
+
+/** The saved important areas. An entry that is missing, damaged or newer reads as nothing marked. */
+async function readProjectAreas(archive: ProjectArchive): Promise<ProjectAreas> {
+    const none: ProjectAreas = { at: () => undefined, current: undefined };
+    if (!archive.has(AREAS_ENTRY)) return none;
+    let saved: Record<string, unknown>;
+    try {
+        saved = asRecord(JSON.parse(await archive.read(AREAS_ENTRY, PROJECT_MAX_BYTES).text()));
+    } catch {
+        return none;
+    }
+    if (saved.format !== AREAS_FORMAT || saved.version !== AREAS_VERSION) return none;
+    const list: unknown[] = Array.isArray(saved.areas) ? saved.areas : [];
+    // Decoded once, so steps that share an area keep sharing it.
+    const decoded = new Map<number, ImportantArea | undefined>();
+    const at = (index: unknown) => {
+        if (typeof index !== 'number' || !(index in list)) return undefined;
+        if (!decoded.has(index))
+            decoded.set(index, decodeArea(list[index], MAX_IMAGE_PIXELS) ?? undefined);
+        return decoded.get(index);
+    };
+    return { at, current: at(saved.current) };
+}
+
 /**
  * Reads the saved history. A step that is missing, damaged or unknown to this build is left
  * out with every step beyond it, so the rest of the project still opens.
  */
-async function readProjectHistory(archive: ProjectArchive): Promise<ProjectHistory | undefined> {
+async function readProjectHistory(
+    archive: ProjectArchive,
+    areas: ProjectAreas
+): Promise<ProjectHistory | undefined> {
     if (!archive.has(HISTORY_ENTRY)) return undefined;
     // A history this build cannot read at all still opens the project, and says its steps were
     // left out, so saving over a newer build's history is not a surprise.
@@ -567,6 +817,11 @@ async function readProjectHistory(archive: ProjectArchive): Promise<ProjectHisto
         return image;
     };
     const readStep = async (value: unknown): Promise<ProjectStep | null> => {
+        const read = await readStepImage(value);
+        const area = areas.at(asRecord(value).area);
+        return read && area ? { ...read, area } : read;
+    };
+    const readStepImage = async (value: unknown): Promise<ProjectStep | null> => {
         const step = asRecord(value);
         const checksum = isChecksum(step.checksum) ? step.checksum : undefined;
         if (step.kind === 'image') {
@@ -601,6 +856,7 @@ async function readProjectHistory(archive: ProjectArchive): Promise<ProjectHisto
                     image,
                     checksum,
                     ...(touchUp ? { text: touchUp } : {}),
+                    ...(step.mark === true ? { mark: true as const } : {}),
                 }
             );
         }
@@ -646,7 +902,10 @@ async function readProjectHistory(archive: ProjectArchive): Promise<ProjectHisto
     };
 }
 
-/** `history: false` skips the undo history, for callers that use only the current image. */
+/**
+ * `history: false` skips the undo history and the kept results, for callers that use only the
+ * current image and settings.
+ */
 export async function decodeProject(
     file: Blob,
     { history = true }: { history?: boolean } = {}
@@ -683,10 +942,14 @@ export async function decodeProject(
     }
     const image = archive.read(entry, PROJECT_MAX_BYTES);
     await inspectProjectImage(image);
-    const savedHistory = history ? await readProjectHistory(archive) : undefined;
+    const areas = await readProjectAreas(archive);
+    const savedHistory = history ? await readProjectHistory(archive, areas) : undefined;
+    const kept = history ? await readKeptResults(archive) : [];
     return {
         state: readProjectState(manifest.state),
         image: new Blob([image], { type: 'image/png' }),
+        ...(areas.current ? { area: areas.current } : {}),
         ...(savedHistory ? { history: savedHistory } : {}),
+        ...(kept.length ? { kept } : {}),
     };
 }

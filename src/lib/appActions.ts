@@ -264,7 +264,8 @@ export const APP_ACTIONS: readonly AppAction[] = [
     },
     imageTool('border', 'shape-edge-tool-border'),
     imageTool('roundEdges', 'shape-edge-tool-round-edges'),
-    imageTool('measure', 'touchup-tool-measure', 'M'),
+    imageTool('measure', 'touchup-tool-measure', 'R'),
+    imageTool('markImportantArea', 'touchup-tool-mark', 'M'),
     {
         ...imageTool('undo', '', 'Z'),
         mode: undefined,
@@ -353,8 +354,23 @@ export const APP_ACTIONS: readonly AppAction[] = [
             'printing:printInstructions.filamentEstimate',
         ],
     },
+    {
+        label: 'printing:filamentLibrary.title',
+        group: 'autoPaint',
+        mode: '3d',
+        via: [AUTO_PAINT_TAB, byId('autopaint-profile-menu')],
+        card: 'autopaint',
+        target: byId('open-filament-library'),
+    },
     autoPaintSetting('autoPaintTab.maxHeight', 'autopaint-max-height'),
     autoPaintSetting('autoPaintTab.enhancedColorMatching', 'autopaint-enhanced-color-match'),
+    {
+        ...autoPaintSetting('autoPaintTab.detail', ''),
+        keywords: ['Shading', 'Closest', 'Dithering', 'Separation'].map(
+            (mode) => `printing:autoPaintTab.detail${mode}`
+        ),
+        target: '#auto-paint-detail',
+    },
     autoPaintSetting('autoPaintTab.flatPaint', 'autopaint-flat-paint'),
     autoPaintSetting('autoPaintTab.regionStacks', 'autopaint-region-stacks'),
     autoPaintSetting('multiHead.mode', 'autopaint-multi-head-mode'),

@@ -213,6 +213,8 @@ test('@smoke Results turn on Enhanced color matching and name a shared source on
         results.getByTestId('autopaint-results-color').first().getByText('Simulated')
     ).toHaveCount(0);
 
+    // It is on by default, so the report offers it only once it is off.
+    await page.getByRole('switch', { name: 'Enhanced color matching', exact: true }).click();
     await results.getByRole('button', { name: 'Turn on Enhanced color matching' }).click();
     await expect(
         page.getByRole('switch', { name: 'Enhanced color matching', exact: true })
@@ -394,7 +396,7 @@ test('@smoke keys that 2D and 3D share act only in the open one', async ({ page 
     // The keys of the 2D tools and zoom do nothing in 3D.
     await page.keyboard.press('2');
     await expect(view('Top')).toHaveAttribute('aria-pressed', 'true');
-    for (const key of ['+', '-', '0', 'm', 'b', 'c']) await page.keyboard.press(key);
+    for (const key of ['+', '-', '0', 'r', 'b', 'c']) await page.keyboard.press(key);
     await expect(view('Top')).toHaveAttribute('aria-pressed', 'true');
     await view('2D image').click();
     await expect(zoom).not.toHaveText('100%');
@@ -405,7 +407,7 @@ test('@smoke keys that 2D and 3D share act only in the open one', async ({ page 
     await page.keyboard.press('1');
     await expect(zoom).toHaveText('100%');
     await page.keyboard.press('0');
-    await page.keyboard.press('m');
+    await page.keyboard.press('r');
     await expect(measure).toHaveAttribute('aria-pressed', 'true');
     await page.getByTestId('canvas-preview').hover();
     for (const key of ['Space', 'ArrowLeft', '3', 'f']) await page.keyboard.press(key);

@@ -21,6 +21,7 @@ import {
 } from './printSettingsStorage.ts';
 import { normalizeFillerFilamentId } from './fillerFilament.ts';
 import { normalizeBaseFilamentId } from './baseLayer.ts';
+import { IMPORTANT_AREA_STRENGTH } from './importantArea.ts';
 import { samePrintProfile } from './printProfile.ts';
 import {
     migrateLegacyFilamentsTd,
@@ -39,11 +40,18 @@ export const BUILD_SETTING_NUMBER_BOUNDS = {
     multiHeadCount: [2, 8],
     // MIN/MAX_MAX_FILAMENTS_PER_LAYER in regionStacks.ts; a unit test keeps them in step.
     regionStacksMaxFilaments: [2, 16],
+    importantAreaStrength: [IMPORTANT_AREA_STRENGTH.min, IMPORTANT_AREA_STRENGTH.max],
 } as const;
-const INTEGER_SETTINGS = new Set(['optimizerSeed', 'multiHeadCount', 'regionStacksMaxFilaments']);
+const INTEGER_SETTINGS = new Set([
+    'optimizerSeed',
+    'multiHeadCount',
+    'regionStacksMaxFilaments',
+    'importantAreaStrength',
+]);
 
 export const BUILD_SETTING_TOGGLES = [
     'enhancedColorMatch',
+    'keepShading',
     'preserveSeparation',
     'failOnSeparationError',
     'heightDithering',
@@ -73,7 +81,9 @@ export const STORED_BUILD_SETTING_KEYS = [
     'optimizerAlgorithm',
     'optimizerSeed',
     'regionWeightingMode',
+    'importantAreaStrength',
     'enhancedColorMatch',
+    'keepShading',
     'preserveSeparation',
     'separationMaxDeltaE',
     'failOnSeparationError',
@@ -105,8 +115,11 @@ export interface ReadBuildSettingsOptions {
     schemaVersion?: number;
     /** Most filaments kept, for untrusted files. */
     maxFilaments?: number;
-    /** Store filament colors as `#rrggbb`, dropping filaments whose color cannot be read. */
-    normalizeFilamentColors?: boolean;
+    /**
+     * Drop filaments whose color cannot be read. `#rgb` and `#rrggbb` stay as written, because an
+     * unset seed is derived from them and capitals could give another plan; others become `#RRGGBB`.
+     */
+    checkFilamentColors?: boolean;
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -179,9 +192,11 @@ export function readStoredBuildSettings(
         const filaments = source.flatMap((entry) => {
             const filament = sanitizeProfileFilament(entry);
             if (!filament) return [];
-            if (!options.normalizeFilamentColors) return [filament];
+            if (!options.checkFilamentColors) return [filament];
             const hex = toHex6(filament.color);
-            return hex ? [{ ...filament, color: hex }] : [];
+            if (!hex) return [];
+            const usable = /^#([0-9a-f]{3}){1,2}$/i.test(filament.color);
+            return [usable ? filament : { ...filament, color: hex }];
         });
         settings.filaments = repairDuplicateFilamentIds(
             options.schemaVersion === undefined
@@ -194,7 +209,8 @@ export function readStoredBuildSettings(
 
 /**
  * Defaults for every build setting: what a first start uses, and what a field missing from saved
- * settings or a project file falls back to. The CLI's headless defaults come from here too.
+ * settings or a project file falls back to, except those in `SAVED_BUILD_SETTING_FALLBACKS`. The
+ * CLI's headless defaults come from here too.
  */
 export const DEFAULT_BUILD_SETTINGS: Readonly<BuildSettings> = Object.freeze({
     layerHeight: DEFAULT_PRINT_SETTINGS.layerHeight,
@@ -208,7 +224,8 @@ export const DEFAULT_BUILD_SETTINGS: Readonly<BuildSettings> = Object.freeze({
     autoPaintMaxHeight: undefined,
     // Without a saved value, the print layer height (see createBuildSettings).
     calibrationLayerHeight: DEFAULT_PRINT_SETTINGS.layerHeight,
-    enhancedColorMatch: false,
+    enhancedColorMatch: true,
+    keepShading: true,
     preserveSeparation: false,
     separationMaxDeltaE: SEPARATION_MAX_DELTA_E,
     failOnSeparationError: true,
@@ -222,9 +239,10 @@ export const DEFAULT_BUILD_SETTINGS: Readonly<BuildSettings> = Object.freeze({
     regionStacks: false,
     regionStacksMaxFilaments: DEFAULT_MAX_FILAMENTS_PER_LAYER,
     optimizerAlgorithm: 'balanced',
-    // Unset picks a fresh seed for each run.
+    // Unset derives the seed from the inputs, so the same inputs give the same plan.
     optimizerSeed: undefined,
     regionWeightingMode: 'uniform',
+    importantAreaStrength: IMPORTANT_AREA_STRENGTH.default,
     multiHeadMode: false,
     multiHeadCount: 4,
     multiHeadSearchDepth: 'balanced',
@@ -233,6 +251,15 @@ export const DEFAULT_BUILD_SETTINGS: Readonly<BuildSettings> = Object.freeze({
     baseFilamentId: null,
     printProfile: null,
 });
+
+/**
+ * What settings saved without these fields were built with. Both became on by default later
+ * (#449), and an update must not change a saved setup or an opened project.
+ */
+export const SAVED_BUILD_SETTING_FALLBACKS = {
+    enhancedColorMatch: false,
+    keepShading: false,
+} as const satisfies Partial<BuildSettings>;
 
 /** The build settings, in the order a build snapshot lists them. */
 export const BUILD_SETTING_KEYS = Object.keys(DEFAULT_BUILD_SETTINGS) as (keyof BuildSettings)[];
@@ -245,6 +272,7 @@ export const BUILD_SETTING_KEYS = Object.keys(DEFAULT_BUILD_SETTINGS) as (keyof 
 export const DEFAULT_AUTO_PAINT_SETTINGS = {
     paintMode: DEFAULT_BUILD_SETTINGS.paintMode,
     enhancedColorMatch: DEFAULT_BUILD_SETTINGS.enhancedColorMatch,
+    keepShading: DEFAULT_BUILD_SETTINGS.keepShading,
     preserveSeparation: DEFAULT_BUILD_SETTINGS.preserveSeparation,
     separationMaxDeltaE: DEFAULT_BUILD_SETTINGS.separationMaxDeltaE,
     failOnSeparationError: DEFAULT_BUILD_SETTINGS.failOnSeparationError,
@@ -257,6 +285,7 @@ export const DEFAULT_AUTO_PAINT_SETTINGS = {
     regionStacks: DEFAULT_BUILD_SETTINGS.regionStacks,
     regionStacksMaxFilaments: DEFAULT_BUILD_SETTINGS.regionStacksMaxFilaments,
     optimizerAlgorithm: DEFAULT_BUILD_SETTINGS.optimizerAlgorithm,
+    importantAreaStrength: DEFAULT_BUILD_SETTINGS.importantAreaStrength,
     multiHeadMode: DEFAULT_BUILD_SETTINGS.multiHeadMode,
     multiHeadCount: DEFAULT_BUILD_SETTINGS.multiHeadCount,
     multiHeadSearchDepth: DEFAULT_BUILD_SETTINGS.multiHeadSearchDepth,
@@ -268,17 +297,23 @@ export const DEFAULT_AUTO_PAINT_SETTINGS = {
 /**
  * Complete build settings from saved ones (local storage or a project, already validated by
  * `readStoredBuildSettings`) and print settings. Print settings win over print fields in `saved`;
- * every missing field takes its default. Settings saved with options the panel does not allow
- * together load as the panel allows them: Preserve separation turns height dithering off, and
- * Multi-head turns Per-region stacks off.
+ * every missing field takes its default, or its older one (`SAVED_BUILD_SETTING_FALLBACKS`) when
+ * anything was saved. Settings saved with options the panel does not allow together load as the
+ * panel allows them: Preserve separation turns height dithering off, either of them turns Keep
+ * shading off, and Multi-head turns Per-region stacks off.
  */
 export function createBuildSettings(
     saved?: Partial<BuildSettings> | null,
     print?: Partial<PrintSettings> | null
 ): BuildSettings {
-    const defaults = DEFAULT_BUILD_SETTINGS;
+    const defaults: Readonly<BuildSettings> = saved
+        ? { ...DEFAULT_BUILD_SETTINGS, ...SAVED_BUILD_SETTING_FALLBACKS }
+        : DEFAULT_BUILD_SETTINGS;
     const layerHeight = print?.layerHeight ?? saved?.layerHeight ?? defaults.layerHeight;
+    const enhancedColorMatch = saved?.enhancedColorMatch ?? defaults.enhancedColorMatch;
     const preserveSeparation = saved?.preserveSeparation ?? defaults.preserveSeparation;
+    const heightDithering =
+        !preserveSeparation && (saved?.heightDithering ?? defaults.heightDithering);
     const multiHeadMode = saved?.multiHeadMode ?? defaults.multiHeadMode;
     return {
         layerHeight,
@@ -296,15 +331,18 @@ export function createBuildSettings(
         filaments: saved?.filaments?.length ? saved.filaments : [],
         autoPaintMaxHeight: saved?.autoPaintMaxHeight,
         calibrationLayerHeight: saved?.calibrationLayerHeight ?? layerHeight,
-        enhancedColorMatch: saved?.enhancedColorMatch ?? defaults.enhancedColorMatch,
+        enhancedColorMatch,
+        keepShading:
+            enhancedColorMatch &&
+            !preserveSeparation &&
+            !heightDithering &&
+            (saved?.keepShading ?? defaults.keepShading),
         preserveSeparation,
         separationMaxDeltaE: normalizeSeparationMaxDeltaE(saved?.separationMaxDeltaE),
         failOnSeparationError: saved?.failOnSeparationError !== false,
         maxRepeatedSwaps: saved?.maxRepeatedSwaps ?? defaults.maxRepeatedSwaps,
         transitionOpacity: saved?.transitionOpacity ?? defaults.transitionOpacity,
-        heightDithering: preserveSeparation
-            ? false
-            : (saved?.heightDithering ?? defaults.heightDithering),
+        heightDithering,
         ditherLineWidth: saved?.ditherLineWidth ?? defaults.ditherLineWidth,
         omitAtRiskPixels: saved?.omitAtRiskPixels ?? defaults.omitAtRiskPixels,
         flatPaint: saved?.flatPaint ?? defaults.flatPaint,
@@ -314,6 +352,7 @@ export function createBuildSettings(
         optimizerAlgorithm: saved?.optimizerAlgorithm ?? defaults.optimizerAlgorithm,
         optimizerSeed: saved?.optimizerSeed,
         regionWeightingMode: saved?.regionWeightingMode ?? defaults.regionWeightingMode,
+        importantAreaStrength: saved?.importantAreaStrength ?? defaults.importantAreaStrength,
         multiHeadMode,
         multiHeadCount: saved?.multiHeadCount ?? defaults.multiHeadCount,
         multiHeadSearchDepth: saved?.multiHeadSearchDepth ?? defaults.multiHeadSearchDepth,
@@ -337,8 +376,8 @@ export function sameBuildSettings(a: BuildSettings, b: BuildSettings): boolean {
 
 /**
  * Applies a change the way the panel's controls do. Some options exclude others: turning off
- * enhanced color matching turns off Preserve separation and height dithering; Preserve separation
- * and height dithering exclude each other; Flat Paint and Multi-head exclude each other (the Flat
+ * enhanced color matching turns off Keep shading, Preserve separation and height dithering, which
+ * also exclude each other; Flat Paint and Multi-head exclude each other (the Flat
  * Paint geometry ignores nozzle assignments); Multi-head and Per-region stacks exclude each other
  * (stacks replace the shared sequence multi-head routes through).
  */
@@ -348,11 +387,24 @@ export function applyBuildSettingsChange(
 ): BuildSettings {
     const next = { ...state, ...changes };
     if (changes.enhancedColorMatch === false) {
+        next.keepShading = false;
         next.preserveSeparation = false;
         next.heightDithering = false;
     }
-    if (changes.preserveSeparation === true) next.heightDithering = false;
-    if (changes.heightDithering === true) next.preserveSeparation = false;
+    if (changes.keepShading === true && changes.enhancedColorMatch !== false) {
+        // It only works with enhanced matching, unlike the other two.
+        next.enhancedColorMatch = true;
+        next.preserveSeparation = false;
+        next.heightDithering = false;
+    }
+    if (changes.preserveSeparation === true) {
+        next.keepShading = false;
+        next.heightDithering = false;
+    }
+    if (changes.heightDithering === true) {
+        next.keepShading = false;
+        next.preserveSeparation = false;
+    }
     if (changes.flatPaint === true) next.multiHeadMode = false;
     if (changes.multiHeadMode === true) {
         next.flatPaint = false;
@@ -360,6 +412,26 @@ export function applyBuildSettingsChange(
     }
     if (changes.regionStacks === true) next.multiHeadMode = false;
     return BUILD_SETTING_KEYS.every((key) => Object.is(next[key], state[key])) ? state : next;
+}
+
+/** The Detail choice under Enhanced color matching, stored as three settings that exclude one another. */
+export const DETAIL_MODES = ['shading', 'closest', 'dithering', 'separation'] as const;
+export type DetailMode = (typeof DETAIL_MODES)[number];
+
+type DetailSettings = Pick<BuildSettings, 'keepShading' | 'preserveSeparation' | 'heightDithering'>;
+
+export function detailModeOf(settings: DetailSettings): DetailMode {
+    if (settings.preserveSeparation) return 'separation';
+    if (settings.heightDithering) return 'dithering';
+    return settings.keepShading ? 'shading' : 'closest';
+}
+
+export function detailModeSettings(mode: DetailMode): DetailSettings {
+    return {
+        keepShading: mode === 'shading',
+        preserveSeparation: mode === 'separation',
+        heightDithering: mode === 'dithering',
+    };
 }
 
 export type BuildSettingsAction =

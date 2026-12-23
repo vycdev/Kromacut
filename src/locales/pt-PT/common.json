@@ -66,7 +66,7 @@
     "slicerForget": "Esquecer",
     "experimental": "Experimental",
     "wasm": "Aceleração WebAssembly",
-    "wasmDescription": "Executa «Remover pontilhamento», a redução de cores (Aplicar em «Reduzir cores») e «Limpar cores» com núcleos WebAssembly mais rápidos. Os resultados são idênticos; se não for possível carregá-los, é usada a versão normal.",
+    "wasmDescription": "Acelera as edições de imagem e as transferências 3MF. Os resultados são idênticos; se não for possível carregá-la, é usada a versão normal.",
     "wasmEnable": "Ativar a aceleração WebAssembly experimental"
   },
   "yourData": {
@@ -77,6 +77,7 @@
     "confirmDescription": "O Kromacut recomeça depois como novo. Não é possível anular. Feche primeiro os outros separadores do Kromacut.",
     "image": "Imagem aberta e os seus passos de anular",
     "profiles": "Perfis de filamentos ({{number}})",
+    "library": "Biblioteca de filamentos ({{number}})",
     "printProfiles": "Perfis de impressão ({{number}})",
     "palettes": "Paletas personalizadas ({{number}})",
     "projectCopies": "Cópias de projetos no navegador ({{number}})",

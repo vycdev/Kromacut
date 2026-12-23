@@ -119,16 +119,25 @@ Plans filament stacks for an image or project, as the 3D panel's Apply does.
     - `--heads`, `--head-search` and `--head-color-mode` for multi-head.
     - `--max-filaments-per-layer` for per-region stacks.
 - **Optimizer:**
-    - `--enhanced-match` turns on the optimizer, and `--optimizer fast|balanced|thorough|deep|exact`
-      sets how hard it searches.
+    - Enhanced color matching, which runs the optimizer, is on by default. `--no-enhanced-match` turns
+      it off. `--optimizer fast|balanced|thorough|deep|exact` sets how hard it searches.
     - `--seed` sets the optimizer seed.
     - `--repeats` lets the optimizer add repeated filament occurrences.
     - `--max-height` caps the stack height.
     - `--transition-opacity` sets the target opacity for each color transition.
-- **Color separation:** `--preserve-separation`, `--separation-max-de` and
-  `--allow-separation-merge`.
-- **Printable detail:** `--line-width`, `--omit-at-risk-pixels`, `--height-dithering` and
-  `--weighting`.
+- **Important area:** `--important-area mask.png` matches the colors in part of the picture better,
+  and with `--keep-shading` also strengthens the shading there.
+  The mask has the size of the image, white where it matters and black or transparent elsewhere.
+  `--important-strength 10`–`90` sets how much it counts (50 by default). A project's own marks are
+  used without the flag. Without enhanced color matching, only the per-region and multi-head layouts
+  use it.
+- **Detail:** one of the four choices in the panel. A flag replaces the project's choice:
+    - `--keep-shading`, the default, keeps image colors that touch apart, and turns on enhanced color
+      matching. `--no-keep-shading` turns it off. With none of the three on, every color gets
+      its closest match.
+    - `--height-dithering`.
+    - `--preserve-separation`, with `--separation-max-de` and `--allow-separation-merge`.
+- **Printable detail:** `--line-width`, `--omit-at-risk-pixels` and `--weighting`.
 - **Print:** `--layer-height`, `--first-layer-height`, `--pixel-size` and `--smoothing`.
     - `--filament-swaps by-hand` is for a printer with one nozzle and no AMS or toolchanger: the 3MF
       has one filament and pauses at every swap in the print instructions. It changes nothing in
@@ -140,6 +149,8 @@ Plans filament stacks for an image or project, as the 3D panel's Apply does.
 
 Settings are applied in this order: the app defaults, then the project's saved settings, then the print
 profile's layer heights and line width, then flags.
+A project saved before `--keep-shading` existed builds without it, and one saved without enhanced
+matching builds without that too. `--enhanced-match` alone does not turn on `--keep-shading` for it.
 A project saved with a Filler filament prints hidden material in it, as the app does. A project
 saved with a Base layer filament plans the stack over that base and prints it as the first band of
 `stack`, as the app does. There are no flags for them; save a project in the app to use a Filler or
@@ -151,6 +162,8 @@ The result contains:
 - `colors`: target and predicted color, ΔE00, share and height for each image color.
 - `deltaE00`: average, median, p95 and the worst color.
 - `quality`, `optimizer`, `colorSeparation` and `printableDetail`.
+- `importantArea`: ΔE in the marked area and in the rest, before and after the marks, when an area is
+  used.
 - `swapPlan`, plus `multiHead.headSchedule` or `regionStacks` for those layouts.
 - `notices`: requested modes that fell back.
 - `instructions`: the print instructions text.
@@ -243,7 +256,8 @@ for p in projects/*.kproj; do kromacut export "$p" -o "out/$(basename "$p" .kpro
   stack colors darkest first, as the app does for a new image, with one-layer bands unless you pass
   `--order`/`--heights`.
 - **Instructions** are always in English.
-- The experimental WebAssembly kernels are not used. They give the same pixels as JavaScript.
+- The experimental WebAssembly kernels are not used. They give the same pixels as JavaScript, and
+  the same model in a 3MF, which the app may compress to a different file size.
 
 ## Desktop app (Tauri) idea
 

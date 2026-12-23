@@ -66,7 +66,7 @@
     "slicerForget": "Olvidar",
     "experimental": "Experimental",
     "wasm": "Aceleración WebAssembly",
-    "wasmDescription": "Ejecuta «Eliminar tramado», la reducción de colores (Aplicar en «Reducir colores») y «Limpiar colores» con núcleos WebAssembly más rápidos. Los resultados son idénticos; si no se pueden cargar, se usa la versión estándar.",
+    "wasmDescription": "Acelera las ediciones de imagen y las descargas 3MF. Los resultados son idénticos; si no se puede cargar, se usa la versión estándar.",
     "wasmEnable": "Activar la aceleración WebAssembly experimental"
   },
   "yourData": {
@@ -77,6 +77,7 @@
     "confirmDescription": "Kromacut volverá a empezar como nuevo. No se puede deshacer. Cierra antes las demás pestañas de Kromacut.",
     "image": "Imagen abierta y sus pasos de deshacer",
     "profiles": "Perfiles de filamentos ({{number}})",
+    "library": "Biblioteca de filamentos ({{number}})",
     "printProfiles": "Perfiles de impresión ({{number}})",
     "palettes": "Paletas personalizadas ({{number}})",
     "projectCopies": "Copias de proyectos en el navegador ({{number}})",

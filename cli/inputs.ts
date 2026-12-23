@@ -19,7 +19,9 @@ import {
     importCustomPalettes,
     parseCustomPaletteFile,
 } from '../src/lib/paletteManager.ts';
+import { normalizeHexColor } from '../src/lib/colorUtils.ts';
 import { normalizeSeparationMaxDeltaE } from '../src/lib/autoPaint.ts';
+import { SAVED_BUILD_SETTING_FALLBACKS } from '../src/lib/buildSettings.ts';
 import { SUPPLIER_PALETTE_PREFIX } from '../src/lib/reservedIds.ts';
 import {
     DEFAULT_HEADLESS_AUTO_PAINT,
@@ -27,6 +29,12 @@ import {
     type HeadlessAutoPaintSettings,
     type HeadlessPrintSettings,
 } from '../src/lib/headlessBuild.ts';
+import {
+    areaForSize,
+    areaFromMask,
+    IMPORTANT_AREA_STRENGTH,
+    type ImportantArea,
+} from '../src/lib/importantArea.ts';
 import { normalizeMaxFilamentsPerLayer } from '../src/lib/regionStacks.ts';
 import { scanImageSwatches } from '../src/lib/imageSwatches.ts';
 import {
@@ -60,6 +68,8 @@ export interface LoadedSource {
     image: RgbaImage;
     /** Present for `.kproj` inputs. */
     project?: ProjectState;
+    /** The important area marked in a `.kproj` input. */
+    importantArea?: ImportantArea;
 }
 
 export function isProjectPath(path: string): boolean {
@@ -69,7 +79,7 @@ export function isProjectPath(path: string): boolean {
 export async function loadProject(
     context: CommandContext,
     path: string
-): Promise<{ state: ProjectState; image: RgbaImage }> {
+): Promise<{ state: ProjectState; image: RgbaImage; importantArea?: ImportantArea }> {
     const bytes = await context.readBytes(path);
     let project;
     try {
@@ -86,14 +96,41 @@ export async function loadProject(
         );
     }
     const image = decodeImageBytes(new Uint8Array(await project.image.arrayBuffer()), path);
-    return { state: project.state, image };
+    return {
+        state: project.state,
+        image,
+        importantArea: areaForSize(project.area, image) ?? undefined,
+    };
+}
+
+/** An important area drawn as an image: every visible pixel that isn't dark is marked. */
+export async function loadImportantArea(
+    context: CommandContext,
+    path: string,
+    image: { width: number; height: number }
+): Promise<ImportantArea> {
+    const { data, width, height } = decodeImageBytes(await context.readBytes(path), path);
+    if (width !== image.width || height !== image.height) {
+        throw usage(
+            `--important-area: ${path} is ${width} × ${height} px, but the image is ${image.width} × ${image.height} px`
+        );
+    }
+    const mask = new Uint8Array(width * height);
+    for (let i = 0; i < mask.length; i++) {
+        const at = i * 4;
+        // JPEG leaves near-black noise around a white area.
+        if (data[at + 3] && Math.max(data[at], data[at + 1], data[at + 2]) >= 128) mask[i] = 1;
+    }
+    const area = areaFromMask(mask, width, height);
+    if (!area) throw usage(`--important-area: ${path} marks nothing; paint the area white`);
+    return area;
 }
 
 /** An image file (PNG/JPEG) or a `.kproj` project's current image. */
 export async function loadSource(context: CommandContext, path: string): Promise<LoadedSource> {
     if (isProjectPath(path)) {
-        const { state, image } = await loadProject(context, path);
-        return { kind: 'project', path, image, project: state };
+        const { state, image, importantArea } = await loadProject(context, path);
+        return { kind: 'project', path, image, project: state, importantArea };
     }
     const bytes = await context.readBytes(path);
     if (sniffImageFormat(bytes) === 'unknown' && bytes[0] === 0x50 && bytes[1] === 0x4b) {
@@ -192,25 +229,19 @@ export function selectFilaments(
 ): AutoPaintProfile['filaments'] {
     if (!selection?.length) return profile.filaments;
     const wanted = selection.map((item) => item.toLowerCase());
+    type ProfileFilament = AutoPaintProfile['filaments'][number];
+    const named = (filament: ProfileFilament, item: string) =>
+        filament.id.toLowerCase() === item || filament.name?.toLowerCase() === item;
+    const matches = (filament: ProfileFilament, item: string) =>
+        named(filament, item) ||
+        (normalizeHexColor(filament.color, filament.color.toLowerCase()) ===
+            normalizeHexColor(item, item) &&
+            // Without its `#`, a short code such as `fab` can also be a name, which goes first.
+            (item.length !== 3 || !profile.filaments.some((other) => named(other, item))));
     const chosen = profile.filaments.filter((filament) =>
-        wanted.some(
-            (item) =>
-                filament.id.toLowerCase() === item ||
-                filament.name?.toLowerCase() === item ||
-                filament.color.toLowerCase() === item ||
-                filament.color.toLowerCase() === `#${item}`
-        )
+        wanted.some((item) => matches(filament, item))
     );
-    const missing = wanted.filter(
-        (item) =>
-            !chosen.some(
-                (filament) =>
-                    filament.id.toLowerCase() === item ||
-                    filament.name?.toLowerCase() === item ||
-                    filament.color.toLowerCase() === item ||
-                    filament.color.toLowerCase() === `#${item}`
-            )
-    );
+    const missing = wanted.filter((item) => !chosen.some((filament) => matches(filament, item)));
     if (missing.length) {
         throw new CliError(
             'NOT_FOUND',
@@ -457,7 +488,14 @@ export const AUTO_PAINT_OPTIONS: OptionSpec[] = [
     {
         name: 'enhanced-match',
         type: 'boolean',
-        description: 'Enhanced color matching: optimize filament order for the image colors',
+        description:
+            'Enhanced color matching: optimize filament order for the image colors (default: on)',
+    },
+    {
+        name: 'keep-shading',
+        type: 'boolean',
+        description:
+            'Keep image colors that touch apart so shading stays visible; turns on --enhanced-match (default: on, except in projects saved without it)',
     },
     {
         name: 'repeats',
@@ -515,6 +553,21 @@ export const AUTO_PAINT_OPTIONS: OptionSpec[] = [
         value: '<uniform|center|edge>',
         choices: ['uniform', 'center', 'edge'],
         description: 'Region weighting of image colors',
+    },
+    {
+        name: 'important-area',
+        type: 'string',
+        value: '<image>',
+        description:
+            "Match the colors here better: an image of the same size, white where it matters (default: a project's marks)",
+    },
+    {
+        name: 'important-strength',
+        type: 'integer',
+        value: `<${IMPORTANT_AREA_STRENGTH.min}-${IMPORTANT_AREA_STRENGTH.max}>`,
+        min: IMPORTANT_AREA_STRENGTH.min,
+        max: IMPORTANT_AREA_STRENGTH.max,
+        description: `How much the important area counts, in percent (default: ${IMPORTANT_AREA_STRENGTH.default})`,
     },
     {
         name: 'heads',
@@ -615,10 +668,13 @@ export function resolveAutoPaintSettings(
     const working = project?.working3D ?? {};
     const base: HeadlessAutoPaintSettings = {
         ...DEFAULT_HEADLESS_AUTO_PAINT,
+        // As in the app, a project saved without these settings was built with them off.
+        ...(project ? SAVED_BUILD_SETTING_FALLBACKS : {}),
         ...Object.fromEntries(
             Object.entries({
                 maxHeight: working.autoPaintMaxHeight,
                 enhancedColorMatch: working.enhancedColorMatch,
+                keepShading: working.keepShading,
                 preserveSeparation: working.preserveSeparation,
                 separationMaxDeltaE: working.separationMaxDeltaE,
                 failOnSeparationError: working.failOnSeparationError,
@@ -632,6 +688,7 @@ export function resolveAutoPaintSettings(
                 optimizerAlgorithm: working.optimizerAlgorithm,
                 optimizerSeed: working.optimizerSeed,
                 regionWeightingMode: working.regionWeightingMode,
+                importantAreaStrength: working.importantAreaStrength,
                 multiHeadCount: working.multiHeadCount,
                 multiHeadSearchDepth: working.multiHeadSearchDepth,
                 multiHeadColorMode: working.multiHeadColorMode,
@@ -643,11 +700,30 @@ export function resolveAutoPaintSettings(
     const mode = (options.mode as AutoPaintMode | undefined) ?? projectMode(project);
     const flag = (name: string, fallback: boolean) =>
         typeof options[name] === 'boolean' ? (options[name] as boolean) : fallback;
-    const preserveSeparation = flag('preserve-separation', base.preserveSeparation);
+    // The panel's Detail picker: Keep shading, separation and dithering exclude each other. One
+    // asked for here replaces the one a project or the defaults chose.
+    const detailAsked = ['preserve-separation', 'height-dithering', 'keep-shading'].find(
+        (name) => options[name] === true
+    );
+    const detailFlag = (name: string, fallback: boolean) =>
+        detailAsked ? detailAsked === name : flag(name, fallback);
+    // As in the panel, choosing Keep shading turns on the matching it needs.
+    const enhancedColorMatch = flag(
+        'enhanced-match',
+        base.enhancedColorMatch || detailAsked === 'keep-shading'
+    );
+    const preserveSeparation = detailFlag('preserve-separation', base.preserveSeparation);
+    const heightDithering =
+        !preserveSeparation && detailFlag('height-dithering', base.heightDithering);
     const settings: HeadlessAutoPaintSettings = {
         ...base,
         maxHeight: numberOption(options, 'max-height') ?? base.maxHeight,
-        enhancedColorMatch: flag('enhanced-match', base.enhancedColorMatch),
+        enhancedColorMatch,
+        keepShading:
+            enhancedColorMatch &&
+            !preserveSeparation &&
+            !heightDithering &&
+            detailFlag('keep-shading', base.keepShading),
         preserveSeparation,
         separationMaxDeltaE: normalizeSeparationMaxDeltaE(
             numberOption(options, 'separation-max-de') ?? base.separationMaxDeltaE
@@ -664,10 +740,7 @@ export function resolveAutoPaintSettings(
             options['transition-opacity'] !== undefined
                 ? (Number(options['transition-opacity']) as AutoPaintTransitionOpacity)
                 : base.transitionOpacity,
-        // The panel turns dithering off while separation is preserved.
-        heightDithering: preserveSeparation
-            ? false
-            : flag('height-dithering', base.heightDithering),
+        heightDithering,
         ditherLineWidth:
             numberOption(options, 'line-width') ??
             fileProfile?.settings.lineWidth ??
@@ -686,6 +759,8 @@ export function resolveAutoPaintSettings(
         regionWeightingMode:
             (options.weighting as HeadlessAutoPaintSettings['regionWeightingMode']) ??
             base.regionWeightingMode,
+        importantAreaStrength:
+            numberOption(options, 'important-strength') ?? base.importantAreaStrength,
         multiHeadMode: mode === 'multi-head',
         multiHeadCount: numberOption(options, 'heads') ?? base.multiHeadCount,
         multiHeadSearchDepth:

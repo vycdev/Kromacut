@@ -27,8 +27,8 @@ Una riga di filamento descrive una bobina reale, non un colore desiderato dell�
 
 | Controllo | Cosa fa | Conseguenza importante |
 | --- | --- | --- |
-| Campione colore / Hex | Imposta il colore opaco nominale del filamento | Modificarlo disattiva una calibrazione a cuneo misurata per il vecchio colore. Cambia anche la compatibilità con i dati di aspetto salvati. |
-| Nome | Assegna alla bobina un’etichetta leggibile | Cambiare l’etichetta non ne modifica le proprietà ottiche. Salva la modifica prima di registrare prove o matrici. |
+| Campione colore / Hex | Imposta il colore opaco nominale del filamento ([libreria filamenti](auto-paint#filament-library)) | Modificarlo disattiva una calibrazione a cuneo misurata per il vecchio colore. Cambia anche la compatibilità con i dati di aspetto salvati. |
+| Nome | Assegna alla bobina un’etichetta leggibile ([libreria filamenti](auto-paint#filament-library)) | Cambiare l’etichetta non ne modifica le proprietà ottiche. |
 | Campo HD | Inserisce la distanza di copertura con luce frontale in mm, da 0,01 a 2 | Un HD maggiore richiede generalmente più spessore per nascondere il substrato. Confermare un valore manuale cancella la calibrazione a cuneo. |
 | Chip di stato | Mostra Stima (icona della bacchetta magica sui telefoni con schermo stretto) oppure l’etichetta di qualità di una calibrazione misurata. Fai clic per aprire il menu HD della riga | Passaci sopra per esaminare i valori HD dei canali. L’etichetta non garantisce che un’opera finita corrisponda alla sua origine. |
 | Calibra questo filamento… | Nel menu del chip di stato, apre la calibrazione con questo filamento già selezionato | Stesso flusso di **Calibra**, partendo da questa bobina. |

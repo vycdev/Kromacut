@@ -187,6 +187,7 @@ for (const mode of ['relief', 'flat-paint', 'per-region', 'multi-head'] as const
             pixelSizeMm: print.pixelSize,
             lineWidthMm: autoPaint.ditherLineWidth,
             omitAtRiskPixels: autoPaint.omitAtRiskPixels,
+            measureShading: autoPaint.keepShading,
         });
         const imageSwatches = weightAutoPaintImageSwatches(
             printableSwatchesFromSimulation(simulation, filtered),
@@ -210,8 +211,9 @@ for (const mode of ['relief', 'flat-paint', 'per-region', 'multi-head'] as const
                 seed: autoPaint.optimizerSeed,
             },
             baseFilamentId: null,
+            shadingBorders: simulation.shadingBorders,
         };
-        const result = generateAutoPaintLayers(request, fitAutoPaintAppearanceModel(request));
+        const { result } = generateAutoPaintLayers(request, fitAutoPaintAppearanceModel(request));
         const sliceData = autoPaintToSliceHeights(
             result,
             print.layerHeight,

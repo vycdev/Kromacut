@@ -90,6 +90,12 @@ Klicke zum Übernehmen auf den Haken oder drücke **Strg+Enter** (**Command+Ente
 
 Jeder verändernde Pinselstrich, jede Füllung und jede Textplatzierung ist ein Schritt im Bildverlauf. Ein ein Pixel breiter Strich bei 0,1 mm/Pixel ist nur 0,1 mm breit, unabhängig davon, wie groß er beim Hineinzoomen wirkt. Prüfe schmale Schrift im Slicer.
 
+## Den wichtigen Bereich markieren
+
+Wähle die Marker-Schaltfläche nach den Werkzeugen für Zuschnitt und Umrandung oder drücke **M** und ziehe über das, was am besten passen soll, etwa ein Gesicht oder eine Beschriftung. Die [Autofärbung](auto-paint#important-area) achtet dann stärker auf die Farben dort. **Radieren** entfernt Markierungen, **Löschen** entfernt alle. Die Größe reicht von 1 bis 256 Bildpixeln, Standard ist 32.
+
+Markierungen liegen über dem Bild und ändern seine Pixel nie. Sie sind nur zu sehen, solange das Werkzeug offen ist. Jede Markierung ist ein Schritt zum Rückgängigmachen. Markierungen folgen Zuschnitt, Umrandung, Größenänderung, Drehen und Spiegeln und werden im Projekt gespeichert.
+
 ## Eine Umrandung hinzufügen
 
 **Umrandung** neben **Zuschneiden** in der Vorschau-Werkzeugleiste zeichnet eine einfarbige Umrandung entlang der Kante der Form: überall dort, wo ein farbiges Pixel auf ein vollständig transparentes trifft. Sie folgt unregelmäßigen Umrissen und den Umrissen von Löchern. Alles außerhalb des Bildes gilt als transparent, daher bekommt ein Bild ohne Transparenz einen Rahmen.
@@ -138,9 +144,9 @@ Es gibt keine automatische Motivauswahl oder KI-Hintergrundentfernung. Klicke be
 
 ## Projekte speichern und öffnen
 
-Der Projektname steht oben im Fenster, auf Smartphones über den Bedienelementen. Klicke darauf, um das Projekt zu speichern, zu öffnen oder umzubenennen. Ein blauer Punkt markiert Bildänderungen, die noch in keiner Projektdatei sind. **Projekt speichern** bündelt Bild, Anpassungen, Quantisierung, ausgewählte Paletten, Druckeinstellungen und Arbeitsfilamente in einer `.kproj`-Datei. Bestätige **Projekt öffnen**, um die Sitzung zu ersetzen. Eine fehlende eigene Palette wird als Kopie hinzugefügt. Gespeicherte Druckvorgaben bleiben erhalten.
+Der Projektname steht oben im Fenster, auf Smartphones über den Bedienelementen. Klicke darauf, um das Projekt zu speichern, zu öffnen oder umzubenennen. Ein blauer Punkt markiert Bildänderungen, die noch in keiner Projektdatei sind. **Projekt speichern** bündelt Bild, Anpassungen, Quantisierung, ausgewählte Paletten, Druckeinstellungen und Arbeitsfilamente in einer `.kproj`-Datei. Bestätige **Projekt öffnen**, um die Sitzung zu ersetzen. Eine fehlende eigene Palette wird als Kopie hinzugefügt. Gespeicherte Druckvorgaben bleiben erhalten. Ergebnisse, die du zum [Vergleichen](auto-paint#compare-results) behältst, werden ebenfalls gespeichert; ältere Kromacut-Versionen öffnen das Projekt ohne sie.
 
-**Neues Projekt** im selben Menü beginnt neu, ohne Bild und Rückgängig-Schritte; Filamente und Druckeinstellungen bleiben erhalten. Der blaue Punkt markiert auch geänderte Filamente und Druckeinstellungen. Vor einem neuen Projekt fragt Kromacut nach ungespeicherten Änderungen.
+**Neues Projekt** im selben Menü beginnt neu, ohne Bild und Rückgängig-Schritte; Filamente und Druckeinstellungen bleiben erhalten. Der blaue Punkt markiert auch geänderte Filamente, Druckeinstellungen und behaltene Ergebnisse. Vor einem neuen Projekt fragt Kromacut nach ungespeicherten Änderungen.
 
 Wähle in den **Einstellungen** einen **Projektordner**, damit **Projekt speichern** jedes Projekt dort als eigene Datei ablegt. Ein neues Projekt erhält seinen Projektnamen als Dateinamen, mit einer Nummer, wenn der Name vergeben ist. Benennst du ein Projekt um, wird seine Datei beim nächsten Speichern umbenannt. Hat ein anderes Programm die Datei geändert, fragt Kromacut, ob sie ersetzt oder eine Kopie gespeichert werden soll. **Speichern unter…** speichert weiterhin an jedem Ort. Das funktioniert in der Desktop-App und in Chrome, Edge und anderen Chromium-Browsern, die den Zugriff auf den Ordner erneut erfragen können. Firefox und Safari laden die Datei herunter. Wenn du den Ordner änderst oder vergessen lässt, werden keine Projekte verschoben oder gelöscht.
 

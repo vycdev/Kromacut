@@ -90,6 +90,12 @@ Fai clic sulla spunta o **Ctrl+Invio** (**Command+Invio** su macOS) per applicar
 
 Ogni tratto modificato, riempimento o testo è un passo nello storico. Un tratto di un pixel a 0,1 mm/pixel è largo solo 0,1 mm, anche se ingrandito sembra enorme. Controlla lettere strette nello slicer.
 
+## Segnare l’area importante
+
+Scegli il pulsante evidenziatore dopo gli strumenti di ritaglio e contorno, oppure premi **M**, e trascina su ciò che deve corrispondere meglio, come un volto o una scritta. La [pittura automatica](auto-paint#important-area) cura allora di più i colori in quel punto. **Cancella** toglie i segni e **Rimuovi** li toglie tutti. La dimensione va da 1 a 256 pixel dell’immagine, 32 come impostazione predefinita.
+
+I segni stanno sopra l’immagine e non ne cambiano mai i pixel. Si vedono solo mentre lo strumento è aperto. Ogni segno è un passaggio annullabile. I segni seguono ritagli, contorni, ridimensionamenti, rotazioni e capovolgimenti e vengono salvati nel progetto.
+
 ## Aggiungere un contorno
 
 **Contorno**, accanto a **Ritaglia** nella barra degli strumenti dell’anteprima, disegna un contorno di un solo colore lungo il bordo della forma: ovunque un pixel colorato tocchi un pixel completamente trasparente. Segue sagome irregolari e le sagome dei buchi. Tutto ciò che sta fuori dall’immagine conta come trasparente, quindi un’immagine senza trasparenza riceve una cornice.
@@ -138,9 +144,9 @@ Non c’è selezione automatica del soggetto o rimozione AI. Per sfondo uniforme
 
 ## Salvare e aprire progetti
 
-Il nome del progetto è in alto nella finestra o, sui telefoni, sopra i controlli. Fai clic per salvare, aprire o rinominare il progetto. Un punto blu segnala modifiche all’immagine non ancora presenti in un file di progetto. **Salva progetto** raccoglie immagine, regolazioni, quantizzazione, tavolozze selezionate, impostazioni di stampa e filamenti di lavoro in un file `.kproj`. Conferma **Apri progetto** per sostituire la sessione. Una tavolozza personalizzata mancante viene copiata. Le impostazioni di stampa salvate restano disponibili.
+Il nome del progetto è in alto nella finestra o, sui telefoni, sopra i controlli. Fai clic per salvare, aprire o rinominare il progetto. Un punto blu segnala modifiche all’immagine non ancora presenti in un file di progetto. **Salva progetto** raccoglie immagine, regolazioni, quantizzazione, tavolozze selezionate, impostazioni di stampa e filamenti di lavoro in un file `.kproj`. Conferma **Apri progetto** per sostituire la sessione. Una tavolozza personalizzata mancante viene copiata. Le impostazioni di stampa salvate restano disponibili. Vengono salvati anche i risultati che conservi per il [confronto](auto-paint#compare-results); le versioni precedenti di Kromacut aprono il progetto senza di essi.
 
-**Nuovo progetto**, nello stesso menu, ricomincia senza immagine né passaggi di annullamento; filamenti e impostazioni di stampa restano. Il punto blu segnala anche filamenti e impostazioni di stampa modificati. Kromacut chiede delle modifiche non salvate prima di iniziare un nuovo progetto.
+**Nuovo progetto**, nello stesso menu, ricomincia senza immagine né passaggi di annullamento; filamenti e impostazioni di stampa restano. Il punto blu segnala anche filamenti, impostazioni di stampa e risultati conservati modificati. Kromacut chiede delle modifiche non salvate prima di iniziare un nuovo progetto.
 
 Scegli una **Cartella dei progetti** nelle **Impostazioni** perché **Salva progetto** metta lì ogni progetto, un file ciascuno. Un nuovo progetto usa il proprio nome come nome del file, con un numero se è già occupato. Rinominare un progetto rinomina il suo file al salvataggio successivo. Se un altro programma ha modificato il file, Kromacut chiede se sostituirlo o salvare una copia. **Salva con nome…** salva comunque dove vuoi. Funziona nell’app desktop e in Chrome, Edge e altri browser Chromium, che possono chiedere di nuovo l’accesso alla cartella. Firefox e Safari scaricano il file. Cambiare o dimenticare la cartella non sposta né elimina mai i progetti.
 

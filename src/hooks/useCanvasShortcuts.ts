@@ -9,7 +9,8 @@ export const TOOL_KEYS: Record<TouchUpTool | 'crop', string> = {
     fill: 'G',
     text: 'T',
     picker: 'I',
-    measure: 'M',
+    measure: 'R',
+    mark: 'M',
     crop: 'C',
 };
 

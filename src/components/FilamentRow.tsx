@@ -1,9 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import React, { useEffect, useRef, useState } from 'react';
-import { Input, NumberInput } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { Trash2, Wand2, ArrowRightLeft, ChevronDown, FlaskConical } from 'lucide-react';
-import { HexColorPickerBody } from '@/components/ui/localized-color-picker';
+import { NumberInput } from '@/components/ui/input';
+import { Trash2, Wand2, ArrowRightLeft, ChevronDown, FlaskConical, Replace } from 'lucide-react';
 import {
     MenuItem,
     MenuSeparator,
@@ -14,8 +12,7 @@ import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/compon
 import { cn } from '@/lib/utils';
 import type { Filament } from '../types';
 import { estimateHidingDistanceFromColor } from '../lib/colorUtils';
-import { colorEditUpdateForFilament } from '../lib/filamentUpdates';
-import { suggestedFilamentName } from '../lib/filamentNames';
+import { filamentDisplayName } from '../lib/filamentNames';
 import { translateMessage } from '../lib/runtimeMessages';
 import {
     activeFrontlitCalibration,
@@ -23,18 +20,9 @@ import {
     computeProfileConfidence,
     confidenceLabelMessage,
     getConfidenceColor,
-    FRONTLIT_TD_SCALE,
-    MIN_HIDING_DISTANCE,
 } from '../lib/calibration';
-
-const HD_MIN = MIN_HIDING_DISTANCE;
-const HD_MAX = 2;
-
-/**
- * The HD as the field shows it, rounded to the field's 0.01 step. A measured or downloaded HD keeps
- * its full precision until someone types a different value.
- */
-const hdText = (hd: number) => String(Math.round(hd * 100) / 100);
+import { clampHd, HD_MAX, HD_MIN, hdText } from '../lib/hdField';
+import { ConvertFromTd } from './ConvertFromTd';
 
 interface FilamentRowProps {
     filament: Filament;
@@ -43,6 +31,10 @@ interface FilamentRowProps {
     onEditingChange: (id: string, editing: boolean) => void;
     /** Opens the calibration dialog with this filament selected. */
     onCalibrate: (id: string) => void;
+    /** Opens the filament library, which owns the name and color, at this filament. */
+    onOpenLibrary: (filament: Filament) => void;
+    /** Compares the plan with an owned filament in this one's place. */
+    onReplace: (filament: Filament) => void;
 }
 
 const FilamentRow = React.memo(function FilamentRow({
@@ -51,15 +43,13 @@ const FilamentRow = React.memo(function FilamentRow({
     onRemove,
     onEditingChange,
     onCalibrate,
+    onOpenLibrary,
+    onReplace,
 }: FilamentRowProps) {
     const { t } = useTranslation('printing');
     // Local state for the input value to allow free typing
     const [localTd, setLocalTd] = useState<string>(hdText(filament.td));
-    // Local state for color to allow smooth dragging without frequent parent updates
-    const [localColor, setLocalColor] = useState<string>(filament.color);
-    // The suggested name follows the swatch without becoming a saved name.
-    const shownName = filament.name || suggestedFilamentName(localColor);
-    const [nameDraft, setNameDraft] = useState<string | null>(null);
+    const name = filamentDisplayName(filament);
 
     // Calculate confidence for this filament. A calibration only counts while
     // the swatch still matches the color it was measured for; editing the color
@@ -81,9 +71,7 @@ const FilamentRow = React.memo(function FilamentRow({
     const channelText = `R ${channels[0].toFixed(2)} / G ${channels[1].toFixed(2)} / B ${channels[2].toFixed(2)} mm`;
 
     // "Convert from TD" popover state (conventional backlit/lithophane value).
-    const [convertDraft, setConvertDraft] = useState('');
     const [convertOpen, setConvertOpen] = useState(false);
-    const [colorOpen, setColorOpen] = useState(false);
     // HD actions menu opened from the status chip.
     const [menuOpen, setMenuOpen] = useState(false);
     const chipRef = useRef<HTMLButtonElement>(null);
@@ -96,11 +84,9 @@ const FilamentRow = React.memo(function FilamentRow({
     const [inputFocused, setInputFocused] = useState(false);
     // The status menu counts too: Remove lives there, so removing a row mid-edit ends the
     // edit by unmounting it rather than by a blur when the menu opens.
-    const editing =
-        inputFocused || colorOpen || convertOpen || menuOpen || localColor !== filament.color;
+    const editing = inputFocused || convertOpen || menuOpen;
 
-    // OS opens do not blur the active input. Hold them until drafts are committed,
-    // including color changes still waiting for the debounced parent update.
+    // OS opens do not blur the active input. Hold them until drafts are committed.
     useEffect(() => {
         onEditingChange(filament.id, editing);
     }, [filament.id, editing, onEditingChange]);
@@ -118,38 +104,6 @@ const FilamentRow = React.memo(function FilamentRow({
         setLocalTd(hdText(filament.td));
     }, [filament.td]);
 
-    // Sync local color state if prop changes externally
-    useEffect(() => {
-        setLocalColor(filament.color);
-    }, [filament.color]);
-
-    // Debounced update for color
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            if (localColor !== filament.color) {
-                onUpdate(filament.id, colorEditUpdateForFilament(filament, localColor));
-            }
-        }, 200);
-        return () => clearTimeout(timer);
-    }, [localColor, filament, onUpdate]);
-
-    const handleNameBlur = () => {
-        if (nameDraft === null) return;
-        const trimmed = nameDraft.trim();
-        setNameDraft(null);
-        if (trimmed === shownName) return;
-        onUpdate(filament.id, { name: trimmed || undefined });
-    };
-
-    const handleNameKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-        if (e.key === 'Enter') {
-            // A queued import may focus its confirmation as this edit commits.
-            // Do not let the same Enter also activate that dialog's button.
-            e.preventDefault();
-            (e.target as HTMLInputElement).blur();
-        }
-    };
-
     const handleBlur = () => {
         let val = parseFloat(localTd);
         const shown = hdText(filament.td);
@@ -162,21 +116,14 @@ const FilamentRow = React.memo(function FilamentRow({
             setLocalTd(shown);
             return;
         }
-        val = Math.min(HD_MAX, Math.max(HD_MIN, val));
+        val = clampHd(val);
         onUpdate(filament.id, { td: val, calibration: undefined });
         setLocalTd(val.toString());
     };
 
-    const handleConvertFromTd = () => {
-        const val = parseFloat(convertDraft);
-        if (isNaN(val) || val <= 0) return;
-        const hd = Math.min(
-            HD_MAX,
-            Math.max(HD_MIN, Math.round(val * FRONTLIT_TD_SCALE * 100) / 100)
-        );
+    const handleConvertFromTd = (hd: number) => {
         setLocalTd(hd.toString());
         onUpdate(filament.id, { td: hd, calibration: undefined });
-        setConvertDraft('');
         setConvertOpen(false);
     };
 
@@ -216,50 +163,24 @@ const FilamentRow = React.memo(function FilamentRow({
                 );
             }}
         >
-            {/* Swatch and name share one group so the name keeps a usable width;
-                in a narrow sidebar the HD controls wrap below instead of
-                squeezing it. */}
-            <div className="flex min-w-[6rem] flex-1 items-center gap-1.5 @max-[21rem]:min-w-19 @max-[21rem]:gap-1">
-                {/* Color Picker Popover */}
-                <Popover
-                    open={colorOpen}
-                    onOpenChange={(open) => {
-                        if (open) onEditingChange(filament.id, true);
-                        setColorOpen(open);
-                    }}
-                >
-                    <PopoverTrigger asChild>
-                        <button
-                            type="button"
-                            className="w-7 h-7 rounded-full border-2 border-border shadow-sm flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-transform hover:scale-105 cursor-pointer"
-                            style={{ backgroundColor: localColor }}
-                            title={t('filamentRow.changeFilamentColor')}
-                        />
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-3" align="start">
-                        <HexColorPickerBody
-                            title={t('filamentRow.pickColor')}
-                            color={localColor}
-                            onPickerChange={setLocalColor}
-                            onHexChange={setLocalColor}
-                            hexLabel={t('filamentRow.hex')}
-                        />
-                    </PopoverContent>
-                </Popover>
-
-                {/* Name Input */}
-                <Input
-                    type="text"
-                    value={nameDraft ?? shownName}
-                    onChange={(e) => setNameDraft(e.target.value)}
-                    onBlur={handleNameBlur}
-                    onKeyDown={handleNameKeyDown}
-                    placeholder={t('filamentRow.name')}
-                    aria-label={t('filamentRow.name')}
-                    title={localColor}
-                    className="h-8 text-sm flex-1 min-w-0 text-ellipsis @max-[21rem]:px-1.5"
+            {/* Swatch and name belong to the library, so they open it. They share one button so the
+                name keeps a usable width; in a narrow sidebar the HD controls wrap below instead
+                of squeezing it. */}
+            <button
+                type="button"
+                data-testid="filament-name"
+                aria-label={t('filamentRow.editInLibrary', { name })}
+                title={filament.color}
+                onClick={() => onOpenLibrary(filament)}
+                className="flex h-8 min-w-[6rem] flex-1 cursor-pointer items-center gap-2 rounded-md pr-1.5 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring @max-[21rem]:min-w-19 @max-[21rem]:gap-1.5"
+            >
+                <span
+                    aria-hidden
+                    className="h-7 w-7 shrink-0 rounded-full border-2 border-border shadow-sm"
+                    style={{ backgroundColor: filament.color }}
                 />
-            </div>
+                <span className="min-w-0 flex-1 truncate text-sm">{name}</span>
+            </button>
 
             <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5 @max-[21rem]:gap-1">
                 {/* Hiding Distance Input */}
@@ -278,7 +199,7 @@ const FilamentRow = React.memo(function FilamentRow({
                         step={0.01}
                         data-testid="filament-hd-input"
                         aria-label={t('filamentRow.hdInputLabel', {
-                            name: filament.name?.trim() || shownName,
+                            name,
                         })}
                         value={localTd}
                         onChange={(e) => setLocalTd(e.target.value)}
@@ -403,6 +324,14 @@ const FilamentRow = React.memo(function FilamentRow({
                                 >
                                     <div ref={menuListRef} className="flex flex-col">
                                         <MenuItem
+                                            icon={<Replace />}
+                                            onSelect={() =>
+                                                runAfterMenuClose(() => onReplace(filament))
+                                            }
+                                        >
+                                            {t('replaceFilament.menu')}
+                                        </MenuItem>
+                                        <MenuItem
                                             icon={<FlaskConical />}
                                             onSelect={() =>
                                                 runAfterMenuClose(() => onCalibrate(filament.id))
@@ -413,8 +342,9 @@ const FilamentRow = React.memo(function FilamentRow({
                                         <MenuItem
                                             icon={<Wand2 />}
                                             onSelect={() => {
-                                                const estimated =
-                                                    estimateHidingDistanceFromColor(localColor);
+                                                const estimated = estimateHidingDistanceFromColor(
+                                                    filament.color
+                                                );
                                                 setLocalTd(hdText(estimated));
                                                 onUpdate(filament.id, {
                                                     td: estimated,
@@ -470,37 +400,7 @@ const FilamentRow = React.memo(function FilamentRow({
                             if (!convertInteractedOutsideRef.current) chipRef.current?.focus();
                         }}
                     >
-                        <div className="space-y-2">
-                            <h4 className="text-sm font-medium">
-                                {t('filamentRow.convertFromTD')}
-                            </h4>
-                            <p className="text-[11px] text-muted-foreground">
-                                {t(
-                                    'filamentRow.enterAConventionalTransmissionDistanceSpoolSheetOrLithophane'
-                                )}
-                            </p>
-                            <div className="flex gap-2">
-                                <NumberInput
-                                    min={0.1}
-                                    max={20}
-                                    step={0.1}
-                                    value={convertDraft}
-                                    onChange={(e) => setConvertDraft(e.target.value)}
-                                    onKeyDown={(e) => {
-                                        if (e.key === 'Enter') {
-                                            e.preventDefault();
-                                            handleConvertFromTd();
-                                        }
-                                    }}
-                                    placeholder={t('filamentRow.eG40')}
-                                    aria-label={t('filamentRow.convertFromTD')}
-                                    className="h-8 text-sm"
-                                />
-                                <Button size="sm" className="h-8" onClick={handleConvertFromTd}>
-                                    {t('filamentRow.convert')}
-                                </Button>
-                            </div>
-                        </div>
+                        <ConvertFromTd onConvert={handleConvertFromTd} />
                     </PopoverContent>
                 </Popover>
             </div>

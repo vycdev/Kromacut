@@ -67,7 +67,7 @@ Numa primeira utilização:
 2. Defina a cor de cada um com a maior exatidão possível.
 3. Defina a **HD**. Clique no chip de estado do filamento: **Estimar HD a partir da cor** serve para experimentar e **Converter de TD…** converte uma TD convencional (≈10 vezes a HD); distâncias calibradas costumam dar melhores resultados.
 4. Deixe inicialmente **Altura máxima** em **Auto**.
-5. Ative **Correspondência de cor melhorada** se o primeiro resultado falhar cores importantes ou quiser procurar uma ordem melhor de filamentos.
+5. Deixe **Correspondência de cores melhorada** ativada com **Detalhe** em **Manter sombreado**. Experimente **Cores mais próximas** se as cores exatas importarem mais do que o sombreado, ou **Separação de cores** para logótipos e letras.
 
 Após o cálculo, verifique zonas de transição e detalhes de confiança antes de exportar. Baixa confiança costuma indicar falta de uma cor útil, necessidade de calibrar HD ou uma altura máxima demasiado restritiva.
 

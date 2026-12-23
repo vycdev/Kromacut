@@ -5,6 +5,7 @@ import type {
     TargetSampleContext,
 } from '../types/appearance';
 import { formatHexRgb } from './colorSpace.ts';
+import { expandShortHex } from './colorUtils.ts';
 import { fingerprintJson } from './fingerprint.ts';
 import type { PaletteProofCandidateRole, PaletteProofSpec } from '../types/paletteProof.ts';
 import { printableFirstLayerHeight } from './colorSliceHeight.ts';
@@ -1268,8 +1269,9 @@ function sanitizeStackMatrixFilament(value: unknown): StackMatrixFilamentV1 | nu
     const id = boundedString(value.id, 128);
     const color = boundedString(value.color, 16);
     const name = boundedString(value.name, 256);
-    return id && color && /^#[0-9a-f]{6}$/i.test(color) && name
-        ? { id, color: color.toLowerCase(), name }
+    // Boards made before short colors were expanded can still hold `#rgb`.
+    return id && color && /^#(?:[0-9a-f]{3}){1,2}$/i.test(color) && name
+        ? { id, color: expandShortHex(color).toLowerCase(), name }
         : null;
 }
 

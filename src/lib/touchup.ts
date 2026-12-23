@@ -12,6 +12,8 @@ export const BRUSH_SIZE = { min: 1, max: 64 } as const;
 export const TEXT_SIZE = { min: 6, max: 128 } as const;
 /** How far a color may be from the clicked one for Fill to take it, in CIE76 units. */
 export const FILL_TOLERANCE = { min: 0, max: 50 } as const;
+/** The important-area brush: larger, as it covers areas rather than single pixels. */
+export const MARK_SIZE = { min: 1, max: 256, default: 32 } as const;
 
 /** A canvas-free view of RGBA pixel data (structurally matches ImageData). */
 export interface PixelSurface {

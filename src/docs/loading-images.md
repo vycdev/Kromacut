@@ -90,6 +90,12 @@ Click the check button or press **Ctrl+Enter** (**Command+Enter** on macOS) to a
 
 Each changed stroke, fill, or text placement is one image-history step. A 1-pixel stroke at 0.1 mm/pixel is only 0.1 mm wide, however large it looks when zoomed in. Inspect narrow lettering in the slicer.
 
+## Mark the important area
+
+Choose the marker button after the crop and border tools, or press **M**, and drag over what should match best, such as a face or lettering. [Auto-paint](auto-paint#important-area) then works harder on the colors there. **Erase** removes marks and **Clear** removes them all. The size goes from 1 to 256 image pixels, default 32.
+
+Marks lie over the picture and never change its pixels. They show only while the tool is open. Each mark is one undo step. Marks follow crops, borders, resizing, rotating and flipping, and are saved in the project.
+
 ## Add a border
 
 **Border**, next to **Crop** in the preview toolbar, draws a one-color border along the edge of the shape: wherever a colored pixel meets a fully transparent one. It follows irregular outlines and the outlines of holes. Everything beyond the image counts as transparent, so an image without transparency gets a frame.
@@ -139,9 +145,9 @@ There is no automatic subject-selection or AI background-removal control. For a 
 
 ## Save and open projects
 
-The project's name is at the top of the window, or above the controls on phones. Click it to save, open or rename the project. A blue dot marks image edits that are not in a project file yet. Use **Save project** to pack the current image, adjustments, quantization settings, checked palettes, print settings, and working filaments into a `.kproj` file. Choose **Open project** and confirm to replace the current workspace. If a required custom palette is missing, the app adds a copy to your library. Built-in palettes are referenced by ID, and existing palettes and saved print defaults keep their values.
+The project's name is at the top of the window, or above the controls on phones. Click it to save, open or rename the project. A blue dot marks image edits that are not in a project file yet. Use **Save project** to pack the current image, adjustments, quantization settings, checked palettes, print settings, and working filaments into a `.kproj` file. Choose **Open project** and confirm to replace the current workspace. If a required custom palette is missing, the app adds a copy to your library. Built-in palettes are referenced by ID, and existing palettes and saved print defaults keep their values. Results you keep to [compare](auto-paint#compare-results) are saved too; earlier Kromacut versions open the project without them.
 
-**New project** in the same menu starts over without an image or undo steps; your filaments and print settings stay. The blue dot also marks changed filaments and print settings. Kromacut asks about unsaved changes before a new project starts.
+**New project** in the same menu starts over without an image or undo steps; your filaments and print settings stay. The blue dot also marks changed filaments, print settings and kept results. Kromacut asks about unsaved changes before a new project starts.
 
 Choose a **Projects folder** in **Settings** to have **Save project** put every project there, one file each. A new project uses its name as the file name, with a number when the name is taken. Renaming a project renames its file at the next save. If another program changed the file, Kromacut asks whether to replace it or save a copy. **Save as…** still saves anywhere. This works in the desktop app and in Chrome, Edge and other Chromium browsers, which may ask for access to the folder again. Firefox and Safari download the file. Changing or forgetting the folder never moves or deletes projects.
 

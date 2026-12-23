@@ -67,7 +67,7 @@ Pentru prima utilizare de colorare automată:
 2. Setează cât mai precis culoarea fiecărui filament.
 3. Setează **HD** pentru fiecare filament. Dă clic pe cipul de stare al filamentului: **Estimează HD din culoare** este potrivită pentru experimente, iar **Convertește din TD…** convertește o valoare TD convențională (≈10× HD); distanțele de acoperire calibrate dau de obicei cele mai bune rezultate.
 4. Lasă inițial **Înălțime maximă** pe **Auto**.
-5. Activează **Potrivire îmbunătățită a culorilor** dacă primul rezultat ratează culori importante sau dacă vrei ca optimizatorul să caute o ordine mai bună a filamentelor.
+5. Lasă **Potrivire îmbunătățită a culorilor** activată, cu **Detalii** pe **Păstrează umbrele**. Încearcă **Cele mai apropiate culori** dacă exactitatea culorilor contează mai mult decât umbrele sau **Separarea culorilor** pentru logouri și litere.
 
 După ce colorarea automată calculează o stivă, verifică zonele de tranziție și detaliile de încredere înainte de export. Încrederea redusă înseamnă de obicei că setului de filamente îi lipsește o culoare utilă, distanțele de acoperire necesită calibrare sau înălțimea maximă este prea restrictivă.
 

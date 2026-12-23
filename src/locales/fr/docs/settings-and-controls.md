@@ -54,13 +54,13 @@ La plupart des sections latérales peuvent être repliées par leur titre. Le re
 
 En 2D, **Ctrl+Z** (**Cmd+Z** sous macOS) annule une modification de l’image et **Ctrl+Maj+Z** (**Cmd+Maj+Z**) la rétablit. Sous Windows et Linux, **Ctrl+Y** la rétablit aussi. Ces raccourcis sont ignorés dans les champs modifiables, les boîtes de dialogue, les fenêtres contextuelles, les menus et les listes ouvertes, pendant le recadrage ou le traitement, ainsi qu’en 3D. Consultez [Raccourcis de l’historique 2D](image-adjustments#2d-history-shortcuts).
 
-Des touches seules fonctionnent aussi en 2D : **B** pour Pinceau, **E** pour Gomme, **G** pour Remplissage, **T** pour Texte, **I** pour prélever une couleur, **M** pour mesurer, **C** pour Recadrer, **[** et **]** pour la taille de l’outil, **+** et **-** pour zoomer, **1** pour 100 % et **0** pour ajuster l’image à la vue. Appuyez sur **?**, ou sur le bouton point d’interrogation de l’en-tête, pour la liste de tous les raccourcis. Maintenez **Espace** et faites glisser pour déplacer l’image lorsqu’un outil est actif.
+Des touches seules fonctionnent aussi en 2D : **B** pour Pinceau, **E** pour Gomme, **G** pour Remplissage, **T** pour Texte, **I** pour prélever une couleur, **R** pour mesurer, **C** pour Recadrer, **M** pour marquer la zone importante, **[** et **]** pour la taille de l’outil, **+** et **-** pour zoomer, **1** pour 100 % et **0** pour ajuster l’image à la vue. Appuyez sur **?**, ou sur le bouton point d’interrogation de l’en-tête, pour la liste de tous les raccourcis. Maintenez **Espace** et faites glisser pour déplacer l’image lorsqu’un outil est actif.
 
 En 3D, **Espace** lit les couches, **←** et **→** avancent d’une couche, **F** ajuste le modèle à la vue, et **1**, **2**, **3** et **4** le montrent incliné, de dessus, de face et de dessous.
 
 ## Accélération WebAssembly expérimentale
 
-L’option **Accélération WebAssembly** des paramètres exécute le **Détramage**, ainsi que la réduction des couleurs derrière **Appliquer** dans **Réduire les couleurs**, avec des versions WebAssembly plus rapides des mêmes étapes. Elle exécute aussi **Nettoyer les bords** et **Fusionner les petites couleurs** sur les images d’environ 512 × 512 pixels et plus. C’est la réduction des couleurs qui gagne le plus sur les grandes photos. L’option est activée par défaut. Le résultat est identique pixel par pixel : vous pouvez donc l’activer ou la désactiver à tout moment. Si la version WebAssembly ne peut pas être chargée ou exécutée, la version standard prend le relais et l’étape se termine quand même. Les autres outils ne sont pas encore concernés.
+L’option **Accélération WebAssembly** des paramètres exécute le **Détramage**, ainsi que la réduction des couleurs derrière **Appliquer** dans **Réduire les couleurs**, avec des versions WebAssembly plus rapides des mêmes étapes. Elle exécute aussi **Nettoyer les bords** et **Fusionner les petites couleurs** sur les images d’environ 512 × 512 pixels et plus. **Télécharger le 3MF** écrit et compresse aussi le modèle plus vite, et le fichier contient le même modèle. C’est la réduction des couleurs qui gagne le plus sur les grandes photos. L’option est activée par défaut. Le résultat est identique pixel par pixel : vous pouvez donc l’activer ou la désactiver à tout moment. Si la version WebAssembly ne peut pas être chargée ou exécutée, la version standard prend le relais et l’étape se termine quand même. Les autres outils ne sont pas encore concernés.
 
 ## Paramètres d’impression enregistrés
 
@@ -70,9 +70,9 @@ Utilisez le bouton de réinitialisation de **Paramètres d’impression 3D** pou
 
 Les paramètres mémorisés sont locaux au navigateur/site actuel ou à l’application de bureau. Ils ne constituent ni une sauvegarde de l’illustration ni un projet complet enregistré, et les navigateurs distincts ou l’application de bureau ne les partagent pas nécessairement. Exportez les palettes et profils importants avant d’effacer les données. Charger un profil restaure ses filaments et ses observations, pas une image ni un maillage déjà généré.
 
-Les profils de filament, avec leurs données de calibration et d’apparence, sont conservés dans le stockage IndexedDB du navigateur, bien plus grand que les quelques mégaoctets du stockage ordinaire du site. Les profils enregistrés par les versions précédentes y sont déplacés automatiquement, sans modification, à la première ouverture de cette version. Si IndexedDB n’est pas disponible, comme dans certaines fenêtres privées, les profils restent dans le stockage ordinaire du site, où de très grands jeux de calibration peuvent ne pas s’enregistrer. La copie de récupération de l’image de travail est aussi conservée dans IndexedDB ; voir [Annuler, télécharger et vider](loading-images#undo-download-and-clear).
+Les profils de filament, avec leurs données de calibration et d’apparence, sont conservés dans le stockage IndexedDB du navigateur, bien plus grand que les quelques mégaoctets du stockage ordinaire du site. Les profils enregistrés par les versions précédentes y sont déplacés automatiquement, sans modification, à la première ouverture de cette version. Si IndexedDB n’est pas disponible, comme dans certaines fenêtres privées, les profils restent dans le stockage ordinaire du site, où de très grands jeux de calibration peuvent ne pas s’enregistrer. La copie de récupération de l’image de travail est aussi conservée dans IndexedDB ; voir [Annuler, télécharger et vider](loading-images#undo-download-and-clear). La [bibliothèque de filaments](auto-paint#filament-library) est enregistrée avec eux.
 
-**Vos données**, dans les paramètres, indique environ combien Kromacut enregistre dans ce navigateur ou l’application de bureau. **Supprimer…** efface tout : l’image ouverte et ses étapes d’annulation, les profils de filaments avec leur étalonnage, les palettes personnalisées, les profils d’impression, les copies de projets gardées par le navigateur, les filaments actuels et tous les paramètres. Vous pouvez d’abord enregistrer le projet, tous les profils et les palettes dans des fichiers, puis les importer plus tard. Fermez les autres onglets Kromacut avant de supprimer, car un onglet ouvert peut réenregistrer son travail. Les fichiers enregistrés ou exportés sont conservés, tout comme le choix du slicer et les fichiers de diagnostic de l’application de bureau.
+**Vos données**, dans les paramètres, indique environ combien Kromacut enregistre dans ce navigateur ou l’application de bureau. **Supprimer…** efface tout : l’image ouverte et ses étapes d’annulation, la bibliothèque de filaments, les profils de filaments avec leur étalonnage, les palettes personnalisées, les profils d’impression, les copies de projets gardées par le navigateur, les filaments actuels et tous les paramètres. Vous pouvez d’abord enregistrer le projet, la bibliothèque, tous les profils et les palettes dans des fichiers, puis les importer plus tard. Fermez les autres onglets Kromacut avant de supprimer, car un onglet ouvert peut réenregistrer son travail. Les fichiers enregistrés ou exportés sont conservés, tout comme le choix du slicer et les fichiers de diagnostic de l’application de bureau.
 
 ## État de peinture automatique enregistré
 
@@ -81,10 +81,10 @@ Les paramètres de peinture automatique sont conservés entre sessions, notammen
 - Les filaments.
 - Le mode de peinture.
 - La hauteur maximale et la hauteur de couche de l’éprouvette d’étalonnage.
-- La correspondance des couleurs améliorée.
-- La préservation de la séparation des couleurs, sa limite ΔE de correspondance unique et l’exigence éventuelle d’une correspondance unique pour chaque couleur.
+- La correspondance des couleurs améliorée et son choix de **Détails**.
+- La limite ΔE de correspondance unique de la séparation des couleurs et l’exigence éventuelle d’une correspondance unique pour chaque couleur.
 - La limite totale de répétitions, partagée entre les apparitions supplémentaires de filaments dans l’empilement.
-- Le détail des transitions et le tramage de hauteur.
+- Le détail des transitions.
 - La largeur de ligne, modifiée dans **Paramètres d’impression 3D**, pour les avertissements de largeur, le nettoyage des points isolés et le tramage de hauteur, ainsi que la préférence **Omettre les points de couleur isolés**. Cette préférence de nettoyage ne supprime pas tous les avertissements de largeur et ne contrôle pas le tramage de hauteur.
 - La peinture à plat et sa préférence face vers le haut sans couche transparente.
 - Le mode multi-têtes, le nombre de têtes, la profondeur de recherche et le regroupement des couleurs.
@@ -92,6 +92,7 @@ Les paramètres de peinture automatique sont conservés entre sessions, notammen
 - La couche de base et le filament caché. Un filament de base supprimé revient à Aucune, et un filament caché supprimé revient à Auto.
 - L’algorithme d’optimisation et sa graine.
 - La priorité régionale.
+- Intensité de la zone importante. Les marques elles-mêmes appartiennent à l’image et à son projet.
 
 Les profils sont distincts de cet état mémorisé. Utilisez-les pour disposer de jeux de filaments nommés que vous pouvez charger, importer ou exporter.
 
@@ -105,7 +106,7 @@ Utilisez des palettes personnalisées pour faire correspondre l’image réduite
 
 ## Fichiers de profils de filaments
 
-Les profils de filaments de peinture automatique sont des jeux nommés que vous pouvez enregistrer, charger, importer et exporter. Ils utilisent `.kfil` et conservent les couleurs, noms, distances de masquage, données d’étalonnage, épreuves de palette et évaluations enregistrées, ainsi que des plans de matrice d’empilements et couleurs mesurées de taille limitée lorsqu’ils sont disponibles. Les anciens profils `.kapp` restent importables. Les profils d’anciennes versions stockaient les valeurs non étalonnées sur l’échelle TD conventionnelle ; elles sont converties automatiquement (×0,1) au chargement ou à l’import.
+Les profils de filaments de peinture automatique sont des jeux nommés que vous pouvez enregistrer, charger, importer et exporter. Ils utilisent `.kfil` et conservent les couleurs, noms, distances de masquage, données d’étalonnage, épreuves de palette et évaluations enregistrées, ainsi que des plans de matrice d’empilements et couleurs mesurées de taille limitée lorsqu’ils sont disponibles. Les anciens profils `.kapp` restent importables. Les profils d’anciennes versions stockaient les valeurs non étalonnées sur l’échelle TD conventionnelle ; elles sont converties automatiquement (×0,1) au chargement ou à l’import. Chaque fichier contient des copies complètes de ses filaments et fonctionne donc sans votre bibliothèque de filaments.
 
 Ouvrez le menu **⋯** à côté du profil et choisissez **Depuis un fichier…** pour importer un fichier, ou **Profils de la communauté…** pour [télécharger un profil partagé](community-profiles). Un ancien fichier de même identifiant sans données d’apparence est importé comme copie distincte renommée au lieu d’effacer les observations d’étalonnage plus récentes ; en cas d’échec de stockage, la liste existante reste inchangée et un message d’erreur apparaît. Utilisez **Exporter en fichier .kfil** dans le même menu pour exporter le jeu de filaments actuel. Les fichiers exportés utilisent `.kfil` par défaut. Si le profil chargé contient des modifications de filaments non enregistrées, l’export crée un nouveau profil « modifications non enregistrées », sans les observations d’apparence liées aux anciennes identités de filaments.
 

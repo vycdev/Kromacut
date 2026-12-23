@@ -140,7 +140,7 @@ Set **Line width** in **3D print settings**, then use **Preview** in Auto-paint 
 
 ## Enhanced color matching
 
-Search material orders with repeats, distinct-color requirements, or spatial height dithering. These trade color coverage, thickness, swaps, and computation. See [Enhanced color matching](auto-paint#enhanced-color-matching).
+Search material orders with repeats, and choose under **Detail** how shading is handled: **Keep shading**, **Closest colors**, **Dithering**, or **Color separation**. See [Enhanced color matching](auto-paint#enhanced-color-matching).
 
 ## Flat Paint
 
@@ -148,7 +148,7 @@ Make a multi-material slab instead of stepped relief, either face-down with a cl
 
 ## Optimizer settings
 
-**Algorithm**, **Region priority**, **Transition detail**, and **Seed** tune matching, not printer speed. See [Optimizer settings](auto-paint#optimizer-settings).
+**Algorithm**, **Region priority**, **Important area**, **Transition detail**, and **Seed** tune matching, not printer speed. See [Optimizer settings](auto-paint#optimizer-settings).
 
 ## Transition zones and confidence
 

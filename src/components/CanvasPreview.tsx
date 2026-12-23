@@ -21,6 +21,7 @@ import CanvasMiniMap, { type CanvasMiniMapHandle } from './CanvasMiniMap';
 import {
     brushOutlinePath,
     brushSpans,
+    clipBrushSpans,
     floodFill,
     hardenAlphaToColor,
     parseHexColor,
@@ -29,6 +30,7 @@ import {
     strokeLinePoints,
     wrapTextLines,
 } from '../lib/touchup';
+import { areaFromMask, eachRowSpan, maskFromArea, type ImportantArea } from '../lib/importantArea';
 import type {
     CanvasToolPreview,
     ColorReplacementPreview,
@@ -110,6 +112,12 @@ interface Props {
     touchUpFillTolerance?: number;
     touchUpTextSize?: number;
     touchUpTextStyle?: TextStyle;
+    /** The marked part of the image, shown over it while the mark tool is open. */
+    importantArea?: ImportantArea | null;
+    /** The mark tool removes marks instead of adding them. */
+    markErase?: boolean;
+    /** Receives the new area after each mark stroke; returns its history URL, or nothing to refuse it. */
+    onImportantAreaCommit?: (area: ImportantArea | null) => string | void;
     /**
      * Receives the edited full-resolution PNG after each committed edit and
      * returns the object URL it was published under, so the preview can keep
@@ -251,6 +259,44 @@ interface TextDraft {
     text: string;
 }
 
+/** The mark tool's live copy of the important area. */
+interface MarkLayer {
+    /** The area it was made from or last committed as. */
+    area: ImportantArea | null;
+    /** The marked pixels, at image size. */
+    canvas: HTMLCanvasElement;
+    /** One byte per pixel, made at the first stroke. */
+    mask: Uint8Array | null;
+}
+
+interface MarkStroke {
+    pointerId: number;
+    lastPoint: { x: number; y: number };
+    spans: ReturnType<typeof brushSpans>;
+    erase: boolean;
+    changed: boolean;
+}
+
+/** The marked area: the app's blue, see-through, with a white edge of the same width at any zoom. */
+const MARK_COLOR = '#3b82f6';
+const MARK_OPACITY = 0.42;
+const MARK_EDGE = 1.5;
+
+function createMarkLayer(
+    area: ImportantArea | null,
+    { width, height }: { width: number; height: number }
+): MarkLayer {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (ctx && area) {
+        ctx.fillStyle = MARK_COLOR;
+        eachRowSpan(area, (y, x0, x1) => ctx.fillRect(x0, y, x1 - x0, 1));
+    }
+    return { area, canvas, mask: null };
+}
+
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 const CROP_CORNERS = ['nw', 'ne', 'sw', 'se'] as const;
@@ -281,6 +327,9 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             touchUpFillTolerance,
             touchUpTextSize,
             touchUpTextStyle = DEFAULT_TEXT_STYLE,
+            importantArea = null,
+            markErase = false,
+            onImportantAreaCommit,
             onTouchUpCommit,
             onTouchUpPickColor,
             onTouchUpExit,
@@ -351,6 +400,14 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         } = useImageEditRenderer(imageSrc);
         const mountedRef = useRef(true);
         const activeTouchStrokeRef = useRef<ActiveTouchStroke | null>(null);
+        const markLayerRef = useRef<MarkLayer | null>(null);
+        const markStrokeRef = useRef<MarkStroke | null>(null);
+        const pendingMarksRef = useRef(0);
+        const markEdgeRef = useRef<HTMLCanvasElement | null>(null);
+        const onImportantAreaCommitRef = useRef(onImportantAreaCommit);
+        onImportantAreaCommitRef.current = onImportantAreaCommit;
+        const imageCanvasRef = useRef(imageCanvas);
+        imageCanvasRef.current = imageCanvas;
         // Object URLs of our own pending commits. When one of them arrives back
         // as imageSrc, the live canvases already hold exactly those pixels and
         // are kept as-is — drawing never blocks on the round trip.
@@ -549,6 +606,46 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 drawOriginal();
                 ctx.restore();
             }
+            const marks = markLayerRef.current?.canvas;
+            if (marks && marks.width === iw && marks.height === ih && !compare) {
+                const edge = (markEdgeRef.current ??= document.createElement('canvas'));
+                // The marks grown by the edge's width, less the marks themselves.
+                edge.width = canvas.width;
+                edge.height = canvas.height;
+                const ectx = edge.getContext('2d');
+                if (ectx) {
+                    const width = MARK_EDGE * dpr;
+                    const drawMarks = (x: number, y: number) => {
+                        ectx.setTransform(
+                            dpr * totalScale,
+                            0,
+                            0,
+                            dpr * totalScale,
+                            dpr * originX + x,
+                            dpr * originY + y
+                        );
+                        ectx.drawImage(marks, 0, 0);
+                    };
+                    ectx.imageSmoothingEnabled = false;
+                    for (let step = 0; step < 8; step++) {
+                        const angle = (step * Math.PI) / 4;
+                        drawMarks(Math.cos(angle) * width, Math.sin(angle) * width);
+                    }
+                    ectx.globalCompositeOperation = 'destination-out';
+                    drawMarks(0, 0);
+                    ectx.globalCompositeOperation = 'source-in';
+                    ectx.setTransform(1, 0, 0, 1, 0, 0);
+                    ectx.fillStyle = '#fff';
+                    ectx.fillRect(0, 0, edge.width, edge.height);
+                    ctx.globalAlpha = MARK_OPACITY;
+                    ctx.drawImage(marks, 0, 0, iw, ih);
+                    ctx.globalAlpha = 1;
+                    ctx.save();
+                    ctx.setTransform(1, 0, 0, 1, 0, 0);
+                    ctx.drawImage(edge, 0, 0);
+                    ctx.restore();
+                }
+            }
             if (pixelGrid && totalScale >= PIXEL_GRID_SCALE && !compare) {
                 // One device pixel wide, on the visible pixel edges.
                 const scale = dpr * totalScale;
@@ -648,6 +745,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 selfCommitSrcsRef.current.clear();
                 externalImageGenerationRef.current += 1;
                 activeTouchStrokeRef.current = null;
+                markStrokeRef.current = null;
+                markLayerRef.current = null;
                 // A text draft's coordinates belong to the replaced image.
                 if (textDraftRef.current) setTextDraft(null);
             }
@@ -919,7 +1018,9 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             imageLoaded && (!!touchUpTool || !!swatchPick || !!isCropMode)
         );
         const showBrushOutline =
-            touchUpActive && !panKey && (touchUpTool === 'brush' || touchUpTool === 'eraser');
+            touchUpActive &&
+            !panKey &&
+            (touchUpTool === 'brush' || touchUpTool === 'eraser' || touchUpTool === 'mark');
         const brushOutlineRef = useRef<HTMLDivElement | null>(null);
         const lineGuideRef = useRef<HTMLDivElement | null>(null);
         /** Where the last stroke ended, and the image size it belongs to. Shift+click starts here. */
@@ -928,6 +1029,30 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         useEffect(() => {
             if (touchUpTool !== 'brush' && touchUpTool !== 'eraser') strokeEndRef.current = null;
         }, [touchUpTool]);
+
+        // The marks show only while their tool is open. A stroke on its way to history is already
+        // in the live layer, so the layer is made anew only for an area from elsewhere, like Undo.
+        const marking = touchUpTool === 'mark';
+        const [markReset, setMarkReset] = useState(0);
+        useEffect(() => {
+            if (!marking || !imageCanvas) {
+                if (!marking) {
+                    markLayerRef.current = null;
+                    markStrokeRef.current = null;
+                    markEdgeRef.current = null;
+                }
+                requestDraw();
+                return;
+            }
+            const layer = markLayerRef.current;
+            const fits =
+                layer?.canvas.width === imageCanvas.width &&
+                layer.canvas.height === imageCanvas.height;
+            if (fits && (layer.area === importantArea || pendingMarksRef.current > 0)) return;
+            if (layer && markStrokeRef.current) return;
+            markLayerRef.current = createMarkLayer(importantArea, imageCanvas);
+            requestDraw();
+        }, [marking, importantArea, imageCanvas, imageSrc, markReset, requestDraw]);
         const onTouchUpExitRef = useRef(onTouchUpExit);
         onTouchUpExitRef.current = onTouchUpExit;
 
@@ -968,7 +1093,12 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         const rollbackUnsavedTouchUpsRef = useRef<() => void>(() => {});
         useLayoutEffect(() => {
             if (!touchUpDisabled) return;
-            if (!activeTouchStrokeRef.current && pendingTouchUpCommitsRef.current === 0) return;
+            if (
+                !activeTouchStrokeRef.current &&
+                !markStrokeRef.current &&
+                pendingTouchUpCommitsRef.current === 0
+            )
+                return;
             rollbackUnsavedTouchUpsRef.current();
         }, [touchUpDisabled]);
 
@@ -1401,6 +1531,11 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         const rollbackUnsavedTouchUps = () => {
             externalImageGenerationRef.current += 1;
             activeTouchStrokeRef.current = null;
+            if (markLayerRef.current) {
+                markStrokeRef.current = null;
+                markLayerRef.current = null;
+                setMarkReset((count) => count + 1);
+            }
             const img = touchUpSnapshotRef.current?.canvas ?? committedCanvasRef.current;
             const liveOriginal = originalCanvasRef.current;
             const octx = liveOriginal?.getContext('2d');
@@ -1478,6 +1613,81 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     }
                 }
             });
+        };
+
+        // === Important area ===
+
+        /**
+         * Commits an area as a history step. Its image has the pixels of the one before it, so it
+         * waits for touch-ups still on their way to history.
+         */
+        const queueMarkCommit = (area: ImportantArea | null) => {
+            const generation = externalImageGenerationRef.current;
+            const current = () =>
+                mountedRef.current && externalImageGenerationRef.current === generation;
+            if (markLayerRef.current) markLayerRef.current.area = area;
+            pendingTouchUpCommitsRef.current += 1;
+            pendingMarksRef.current += 1;
+            touchUpCommitChainRef.current = touchUpCommitChainRef.current.then(async () => {
+                let url: string | void = undefined;
+                try {
+                    while (
+                        current() &&
+                        (selfCommitSrcsRef.current.size > 0 ||
+                            !imageCanvasRef.current ||
+                            committedCanvasRef.current !== imageCanvasRef.current)
+                    ) {
+                        await nextAnimationFrame();
+                    }
+                    if (!current()) return;
+                    url = onImportantAreaCommitRef.current?.(area);
+                    if (typeof url === 'string') selfCommitSrcsRef.current.add(url);
+                } finally {
+                    pendingTouchUpCommitsRef.current -= 1;
+                    pendingMarksRef.current -= 1;
+                    // Refused, or the image changed meanwhile: show the area history has.
+                    if (url === undefined && mountedRef.current) {
+                        markLayerRef.current = null;
+                        setMarkReset((count) => count + 1);
+                    }
+                }
+            });
+        };
+
+        const stampMarks = (stroke: MarkStroke, points: ReadonlyArray<readonly number[]>) => {
+            const layer = markLayerRef.current;
+            const ctx = layer?.canvas.getContext('2d');
+            if (!layer || !ctx) return;
+            const { width, height } = layer.canvas;
+            const mask = (layer.mask ??= layer.area
+                ? maskFromArea(layer.area)
+                : new Uint8Array(width * height));
+            const value = stroke.erase ? 0 : 1;
+            ctx.fillStyle = MARK_COLOR;
+            for (const [x, y] of points) {
+                for (const span of clipBrushSpans(stroke.spans, x, y, width, height)) {
+                    const start = span.y * width + span.x0;
+                    const end = span.y * width + span.x1 + 1;
+                    if (!stroke.changed)
+                        stroke.changed = mask.subarray(start, end).includes(1 - value);
+                    mask.fill(value, start, end);
+                    const length = span.x1 - span.x0 + 1;
+                    if (stroke.erase) ctx.clearRect(span.x0, span.y, length, 1);
+                    else ctx.fillRect(span.x0, span.y, length, 1);
+                }
+            }
+            requestDraw();
+        };
+
+        const finishMarkStroke = (e: React.PointerEvent<HTMLDivElement>) => {
+            const stroke = markStrokeRef.current;
+            if (!stroke || stroke.pointerId !== e.pointerId) return;
+            markStrokeRef.current = null;
+            if (e.currentTarget.hasPointerCapture(e.pointerId))
+                e.currentTarget.releasePointerCapture(e.pointerId);
+            const layer = markLayerRef.current;
+            if (stroke.changed && layer?.mask)
+                queueMarkCommit(areaFromMask(layer.mask, layer.canvas.width, layer.canvas.height));
         };
 
         // Rasterizes the draft box: canvas-measured word wrap at the draft
@@ -1678,6 +1888,22 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
 
             e.preventDefault();
 
+            if (tool === 'mark') {
+                // A second finger waits for the first one's stroke to end.
+                if (!markLayerRef.current || markStrokeRef.current) return;
+                const stroke: MarkStroke = {
+                    pointerId: e.pointerId,
+                    lastPoint: { x: pt.x, y: pt.y },
+                    spans: brushSpans(touchUpBrushSize ?? 1),
+                    erase: markErase,
+                    changed: false,
+                };
+                markStrokeRef.current = stroke;
+                stampMarks(stroke, [[pt.x, pt.y]]);
+                e.currentTarget.setPointerCapture(e.pointerId);
+                return;
+            }
+
             if (tool === 'brush' || tool === 'eraser') {
                 const rgb = tool === 'eraser' ? null : parseHexColor(touchUpColor ?? '#000000');
                 if (tool === 'brush' && !rgb) return;
@@ -1745,6 +1971,16 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             const { pointerType, clientX, clientY } = e;
             hoverPointRef.current = pointerType === 'touch' ? null : { clientX, clientY };
             if (measurePointerRef.current === e.pointerId) return measureTo(e);
+            const marks = markStrokeRef.current;
+            if (marks && marks.pointerId === e.pointerId) {
+                e.preventDefault();
+                const pt = clientToImagePixel(e.clientX, e.clientY);
+                if (!pt) return;
+                const { x, y } = marks.lastPoint;
+                stampMarks(marks, strokeLinePoints(x, y, pt.x, pt.y));
+                marks.lastPoint = { x: pt.x, y: pt.y };
+                return;
+            }
             const stroke = activeTouchStrokeRef.current;
             if (!stroke || stroke.pointerId !== e.pointerId) return;
             e.preventDefault();
@@ -1763,6 +1999,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
 
         const finishTouchUpStroke = (e: React.PointerEvent<HTMLDivElement>) => {
             if (measurePointerRef.current === e.pointerId) measurePointerRef.current = null;
+            finishMarkStroke(e);
             const stroke = activeTouchStrokeRef.current;
             if (!stroke || stroke.pointerId !== e.pointerId) return;
 
@@ -2005,6 +2242,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 releaseTouchUpSnapshot();
                 externalImageGenerationRef.current += 1;
                 activeTouchStrokeRef.current = null;
+                markStrokeRef.current = null;
                 originalCanvasRef.current = null;
                 if (drawRafRef.current !== null) {
                     cancelAnimationFrame(drawRafRef.current);
@@ -2172,8 +2410,16 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             },
             // A stroke still being drawn has already changed the live pixels.
             hasPendingTouchUps: () =>
-                pendingTouchUpCommitsRef.current > 0 || !!activeTouchStrokeRef.current,
+                pendingTouchUpCommitsRef.current > 0 ||
+                !!activeTouchStrokeRef.current ||
+                !!markStrokeRef.current,
             settleTouchUps: () => touchUpCommitChainRef.current,
+            clearImportantArea: () => {
+                markStrokeRef.current = null;
+                markLayerRef.current = imageCanvas && createMarkLayer(null, imageCanvas);
+                requestDraw();
+                queueMarkCommit(null);
+            },
             readImageData: (): ImageData | null => {
                 if (!hasCurrentImagePixels()) return null;
                 const source = originalCanvasRef.current ?? committedCanvasRef.current;

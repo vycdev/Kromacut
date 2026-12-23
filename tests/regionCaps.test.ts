@@ -249,6 +249,21 @@ test('tracing pauses partway through one long outline', () => {
     assert.ok(extra >= 0.8 * (perimeter / pauseWork), `${extra} extra pauses, ${perimeter} steps`);
 });
 
+test('the unsmoothed STL stays closed along a zigzag of corner contacts', () => {
+    const height = 40;
+    const heightUnits = new Int32Array(3 * height);
+    for (let y = 0; y < height; y++) {
+        heightUnits[y * 3 + (y === height - 1 ? 1 : y % 2 ? 2 : 0)] = 8000 * (1 + (y % 3));
+    }
+    repairHeightfieldCornerContacts(heightUnits, 3, height);
+    const built = buildHeightfieldTriangles(heightUnits, 3, height, 0.1);
+    assert.ok(built, 'every face triangulates');
+    const positions = built.triangles.toFloat32Array();
+    const indices = Array.from({ length: positions.length / 3 }, (_, i) => i);
+    const report = inspectMeshIntegrity({ positions, indices }, { edgeEpsilon: 1e-5 });
+    assert.equal(report.isValid, true, JSON.stringify(report));
+});
+
 test('heightfield faces mesh a stacked photo with the same solid and fewer triangles', () => {
     const pixelSize = 0.1;
     const masks = [180, 168, 156, 144].map((threshold) =>

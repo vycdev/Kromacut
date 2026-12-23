@@ -504,7 +504,7 @@ test('@smoke single-key shortcuts pick tools, and stay quiet while typing and in
         ['e', 'eraser'],
         ['g', 'fill'],
         ['i', 'picker'],
-        ['m', 'measure'],
+        ['r', 'measure'],
         ['b', 'brush'],
     ]) {
         await page.keyboard.press(key);
@@ -736,7 +736,7 @@ test('@smoke the 2D image downloads as PNG and copies to the clipboard', async (
 
 test('@smoke Measure reads a distance at the print size, from edge to edge', async ({ page }) => {
     await uploadRectsPng(page, 'measure.png', 60, 40, [[0, 0, 60, 40, '#c03020']]);
-    await page.keyboard.press('m');
+    await page.keyboard.press('r');
     const { scale, left, top } = await fittedImage(page, 60, 40);
     const box = (await page.getByTestId('canvas-preview').boundingBox())!;
     const at = (x: number, y: number) =>

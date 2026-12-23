@@ -17,6 +17,7 @@ import {
     type MeshWorkerResponse,
 } from './meshWorkerProtocol.ts';
 import type { RgbaRowSource } from './png.ts';
+import type { ZipEntryWasm } from './zipEntryWasm.ts';
 
 /** PNG passes read sequentially, so there is at most one outstanding request on this port. */
 function remoteImage({ width, height, port }: MeshImagePort): RgbaRowSource {
@@ -44,7 +45,27 @@ export interface MeshBuildHostOptions {
     /** Shortest time between progress messages. */
     progressIntervalMs?: number;
     now?: () => number;
+    /** Loads the WebAssembly kernels, or null when this build has none. */
+    loadWasm?: () => Promise<ZipEntryWasm | null>;
+    /** Stops `loadWasm` from handing out kernels that failed while running. */
+    retireWasm?: (reason: string) => void;
+    /** Models with fewer triangles than this are written in JavaScript. */
+    wasmMinTriangles?: number;
+    /** How long an export waits for kernels that are still loading. */
+    wasmWaitMs?: number;
 }
+
+/**
+ * Loading the WebAssembly module takes longer than it saves on a smaller model: about 10 ms, once,
+ * while JavaScript needs about 1 ms per 1,000 triangles and the kernel half of that.
+ */
+const WASM_MIN_TRIANGLES = 50_000;
+
+/**
+ * The kernels start loading when a build finishes, so they are nearly always there by the time it
+ * is downloaded. On a stalled connection the export starts in JavaScript instead of waiting.
+ */
+const WASM_WAIT_MS = 100;
 
 /**
  * A part with buffers of its own to transfer. Meshers may share index arrays between parts,
@@ -90,7 +111,29 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
      * What each slab build keeps for its 3MF export solids, until the page releases it. The page
      * goes back to an older model when the build replacing it is canceled.
      */
-    const retained = new Map<number, ExportModel['buildExportMeshes']>();
+    const retained = new Map<
+        number,
+        {
+            buildExportMeshes: ExportModel['buildExportMeshes'];
+            /** In the preview parts, about as many as the export solids will have. */
+            triangles: number;
+        }
+    >();
+
+    const largeEnoughForWasm = (triangles: number) =>
+        triangles >= (options.wasmMinTriangles ?? WASM_MIN_TRIANGLES);
+
+    /** The kernels, null when this build has none, or undefined while they are still loading. */
+    async function promptWasm(loadWasm: () => Promise<ZipEntryWasm | null>) {
+        let giveUp = () => {};
+        const late = new Promise<undefined>((resolve) => (giveUp = () => resolve(undefined)));
+        const timer = setTimeout(giveUp, options.wasmWaitMs ?? WASM_WAIT_MS);
+        try {
+            return await Promise.race([loadWasm(), late]);
+        } finally {
+            clearTimeout(timer);
+        }
+    }
 
     const throttled = <T>(send: (value: T) => void) => {
         let last = -Infinity;
@@ -117,6 +160,7 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
         const isCurrent = () => currentBuild === id;
         let step: ModelBuildStep | undefined;
         let progress: number | undefined;
+        let triangles = 0;
         const report = throttled<true>(() => post({ type: 'progress', id, progress, step }));
         try {
             const result = await buildModelParts(
@@ -141,6 +185,7 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
                     },
                     onPart: (part) => {
                         report.flush();
+                        triangles += part.indices.length / 3;
                         const message = transferablePart(part);
                         post({ type: 'part', id, part: message.part }, message.transfer);
                     },
@@ -152,7 +197,7 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
             }
             report.flush();
             if (result.buildExportMeshes) {
-                retained.set(id, result.buildExportMeshes);
+                retained.set(id, { buildExportMeshes: result.buildExportMeshes, triangles });
             }
             post({
                 type: 'built',
@@ -164,6 +209,10 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
                     exportsSolids: !!result.buildExportMeshes,
                 },
             });
+            if (request.wasm && largeEnoughForWasm(triangles)) {
+                // An export reports a failure; until then nothing needs the kernels.
+                options.loadWasm?.().catch(() => {});
+            }
         } catch (error) {
             post({ type: 'error', id, ...workerErrorFields(error) });
         } finally {
@@ -183,6 +232,7 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
             const meshes: ExportMesh[] = request.parts.map(exportMeshFromPart);
             let blob: Blob;
             let stlStats: CompactStlStats | undefined;
+            let fallbackReason: string | undefined;
             if (request.format === 'stl') {
                 blob = await exportModelToStlBlob({ meshes }, (value) => progress.push(value), {
                     onStats: (stats) => (stlStats = stats),
@@ -195,14 +245,34 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
                             ? remoteImage(sourceImage)
                             : (sourceImage ?? undefined),
                 };
-                const buildExportMeshes = retained.get(request.buildId);
-                if (buildExportMeshes) {
-                    model.buildExportMeshes = buildExportMeshes;
+                const slabBuild = retained.get(request.buildId);
+                if (slabBuild) {
+                    model.buildExportMeshes = slabBuild.buildExportMeshes;
                 } else if (meshes.length === 0) {
                     throw new Error('The model to export is no longer available');
                 }
+                let wasm: ZipEntryWasm | null = null;
+                const triangles =
+                    slabBuild?.triangles ??
+                    request.parts.reduce((sum, part) => sum + part.indices.length / 3, 0);
+                if (request.wasm && largeEnoughForWasm(triangles) && options.loadWasm) {
+                    try {
+                        const loaded = await promptWasm(options.loadWasm);
+                        if (loaded === null) {
+                            fallbackReason = 'this build has no WebAssembly kernels';
+                        }
+                        wasm = loaded ?? null;
+                    } catch (error) {
+                        fallbackReason = error instanceof Error ? error.message : String(error);
+                    }
+                }
                 blob = await exportModelTo3MFBlob(model, {
                     ...request.options,
+                    wasm,
+                    onWasmFailure: (reason) => {
+                        fallbackReason = reason;
+                        options.retireWasm?.(reason);
+                    },
                     ...(sourceImage === null ? { sourceImage: null } : {}),
                     onProgress: (value) => progress.push(value),
                     onZipProgress: (value) => zip.push(value),
@@ -210,7 +280,13 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
             }
             progress.flush();
             zip.flush();
-            post({ type: 'exported', id, blob, ...(stlStats ? { stlStats } : {}) });
+            post({
+                type: 'exported',
+                id,
+                blob,
+                ...(stlStats ? { stlStats } : {}),
+                ...(fallbackReason ? { fallbackReason } : {}),
+            });
         } catch (error) {
             post({ type: 'error', id, ...workerErrorFields(error) });
         } finally {

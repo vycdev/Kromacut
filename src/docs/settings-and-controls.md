@@ -54,13 +54,13 @@ Most sidebar sections can be collapsed by their headings. Collapsing hides contr
 
 In 2D, **Ctrl+Z** (**Cmd+Z** on macOS) undoes and **Ctrl+Shift+Z** (**Cmd+Shift+Z**) redoes an image edit. On Windows and Linux, **Ctrl+Y** also redoes. The shortcuts are ignored in editable fields, dialogs, popovers, menus and open lists, while cropping, during processing, and in 3D. See [2D history shortcuts](image-adjustments#2d-history-shortcuts).
 
-Single keys work in 2D too: **B** for Brush, **E** for Eraser, **G** for Fill, **T** for Text, **I** to pick a color, **M** to measure, **C** for Crop, **[** and **]** for the tool size, **+** and **-** to zoom, **1** for 100%, and **0** to fit the image. Press **?**, or the question mark button in the header, for a list of all shortcuts. Hold **Space** and drag to move the image while a tool is active.
+Single keys work in 2D too: **B** for Brush, **E** for Eraser, **G** for Fill, **T** for Text, **I** to pick a color, **R** to measure, **C** for Crop, **M** to mark the important area, **[** and **]** for the tool size, **+** and **-** to zoom, **1** for 100%, and **0** to fit the image. Press **?**, or the question mark button in the header, for a list of all shortcuts. Hold **Space** and drag to move the image while a tool is active.
 
 In 3D, **Space** plays the layers, **←** and **→** move one layer, **F** fits the model, and **1**, **2**, **3** and **4** show it tilted, from the top, from the front and from below.
 
 ## Experimental WebAssembly acceleration
 
-The **WebAssembly acceleration** switch in Settings runs **Dedither**, and the color reduction behind **Apply** in **Reduce colors**, with faster WebAssembly versions of the same steps. It also runs **Clean edges** and **Merge small colors** on images of about 512 × 512 pixels and up. Color reduction gains the most on large photos. The switch is on by default. The result is identical pixel for pixel, so you can switch it on or off at any time. If the WebAssembly version cannot load or run, the standard version takes over and the step still finishes. Other tools are not affected yet.
+The **WebAssembly acceleration** switch in Settings runs **Dedither**, and the color reduction behind **Apply** in **Reduce colors**, with faster WebAssembly versions of the same steps. It also runs **Clean edges** and **Merge small colors** on images of about 512 × 512 pixels and up. **Download 3MF** writes and compresses the model faster too, and the file holds the same model. Color reduction gains the most on large photos. The switch is on by default. The result is identical pixel for pixel, so you can switch it on or off at any time. If the WebAssembly version cannot load or run, the standard version takes over and the step still finishes. Other tools are not affected yet.
 
 ## Saved print settings
 
@@ -70,9 +70,9 @@ Use the reset button in **3D print settings** if you want to return to the secti
 
 Remembered settings are local to the current browser/site or desktop app. They are not a backup of the artwork or a complete saved project, and separate browsers or the desktop app need not share them. Export important palettes and filament profiles before clearing app/browser data. Loading a profile restores its filaments and evidence, not an image or a ready-built mesh.
 
-Filament profiles, with their calibration and appearance evidence, are kept in the browser's larger IndexedDB storage rather than the few megabytes of ordinary site storage. Profiles saved by earlier versions move there automatically the first time this version opens, unchanged. If IndexedDB is unavailable, as in some private windows, profiles stay in ordinary site storage, where very large calibration sets can fail to save. The recovery copy of the working image is kept in IndexedDB too; see [Undo, download, and clear](loading-images#undo-download-and-clear).
+Filament profiles, with their calibration and appearance evidence, are kept in the browser's larger IndexedDB storage rather than the few megabytes of ordinary site storage. Profiles saved by earlier versions move there automatically the first time this version opens, unchanged. If IndexedDB is unavailable, as in some private windows, profiles stay in ordinary site storage, where very large calibration sets can fail to save. The recovery copy of the working image is kept in IndexedDB too; see [Undo, download, and clear](loading-images#undo-download-and-clear). The [filament library](auto-paint#filament-library) is stored with them.
 
-**Your data** in Settings shows about how much Kromacut stores in this browser or desktop app. **Delete…** removes all of it: the open image with its undo steps, filament profiles with their calibration, custom palettes, print profiles, the browser's copies of saved projects, the current filaments, and every setting. You can save the project, both kinds of profiles, and palettes to files first, and import them again later. Close other Kromacut tabs before you delete, because an open tab can save its work again. Files you saved or exported stay, and so do the desktop app's slicer choice and diagnostics files.
+**Your data** in Settings shows about how much Kromacut stores in this browser or desktop app. **Delete…** removes all of it: the open image with its undo steps, the filament library, filament profiles with their calibration, custom palettes, print profiles, the browser's copies of saved projects, the current filaments, and every setting. You can save the project, the library, both kinds of profiles, and palettes to files first, and import them again later. Close other Kromacut tabs before you delete, because an open tab can save its work again. Files you saved or exported stay, and so do the desktop app's slicer choice and diagnostics files.
 
 ## Saved Auto-paint state
 
@@ -81,10 +81,10 @@ Auto-paint settings are preserved across sessions, including:
 - Filaments.
 - Paint mode.
 - Max height and the calibration wedge's layer height.
-- Enhanced color matching.
-- Preserve color separation, its unique-match ΔE limit, and whether every color requires a unique match.
+- Enhanced color matching and its **Detail** choice.
+- The unique-match ΔE limit for color separation, and whether every color requires a unique match.
 - Total repeat limit (shared extra filament appearances across the stack).
-- Transition detail and height dithering.
+- Transition detail.
 - Line width (edited in **3D print settings**) for width warnings, isolated-speck cleanup, and height dithering, plus the saved **Omit isolated color specks** preference. The cleanup preference does not remove every width warning or control height dithering.
 - Flat Paint and its face-up, no-clear-layer preference.
 - Multi-head mode, head count, search depth, and color grouping.
@@ -92,6 +92,7 @@ Auto-paint settings are preserved across sessions, including:
 - Base layer and Filler. A deleted base filament falls back to None, and a deleted filler to Auto.
 - Optimizer algorithm and seed.
 - Region priority.
+- Important area strength. The marks themselves belong to the image and its project.
 
 Profiles are separate from this remembered state. Use profiles when you want named filament sets that can be loaded, imported, or exported.
 
@@ -105,7 +106,7 @@ Use custom palettes when you want the reduced image to match a known filament se
 
 ## Filament profile files
 
-Auto-paint filament profiles are named sets of filaments that can be saved, loaded, imported, and exported. They use `.kfil` and store filament colors, names, hiding distance values, calibration data, saved Palette Proof records and judgments, and bounded Stack Matrix plans and measured colors when available. Older `.kapp` profile files can still be imported. Profiles saved by older versions stored uncalibrated values on the conventional TD scale; they are converted automatically (×0.1) when loaded or imported.
+Auto-paint filament profiles are named sets of filaments that can be saved, loaded, imported, and exported. They use `.kfil` and store filament colors, names, hiding distance values, calibration data, saved Palette Proof records and judgments, and bounded Stack Matrix plans and measured colors when available. Older `.kapp` profile files can still be imported. Profiles saved by older versions stored uncalibrated values on the conventional TD scale; they are converted automatically (×0.1) when loaded or imported. Each file holds complete copies of its filaments, so it works without your filament library.
 
 Open the **⋯** menu beside the Auto-paint profile and choose **From file…** to import a file, or **Community profiles…** to [download a shared profile](community-profiles). An older same-ID file without appearance data is imported as a separate renamed copy instead of erasing newer calibration evidence, and a storage failure leaves the existing profile list unchanged with an error message. Use **Export as .kfil file** in the same menu to export the current filament set. Exported files default to `.kfil`. When the loaded profile has unsaved filament edits, the export is a new “unsaved edits” profile without appearance evidence tied to the old filament identities.
 

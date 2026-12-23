@@ -142,7 +142,7 @@ Setează **Lățimea liniei** în **Setări de imprimare 3D**, apoi folosește *
 
 ## Potrivire îmbunătățită a culorilor
 
-Caută ordini de material cu repetări, cerințe de culori distincte sau dithering spațial de înălțime. Acestea implică compromisuri între acoperirea culorilor, grosime, schimbări și calcul. Consultă [Potrivire îmbunătățită a culorilor](auto-paint#enhanced-color-matching).
+Caută ordini ale materialelor cu repetări și alege la **Detalii** cum sunt tratate umbrele: **Păstrează umbrele**, **Cele mai apropiate culori**, **Dithering** sau **Separarea culorilor**. Consultă [Potrivire îmbunătățită a culorilor](auto-paint#enhanced-color-matching).
 
 ## Colorare plană
 
@@ -150,7 +150,7 @@ Creează o placă multimaterial în locul reliefului în trepte, fie cu fața î
 
 ## Setările optimizatorului
 
-**Algoritm**, **Prioritatea regiunii**, **Detalierea tranzițiilor** și **Sămânța aleatorie** reglează potrivirea, nu viteza imprimantei. Consultă [Setările optimizatorului](auto-paint#optimizer-settings).
+**Algoritm**, **Prioritatea regiunii**, **Zonă importantă**, **Detalierea tranzițiilor** și **Sămânța aleatorie** reglează potrivirea, nu viteza imprimantei. Consultă [Setările optimizatorului](auto-paint#optimizer-settings).
 
 ## Zonele de tranziție și încrederea
 

@@ -67,7 +67,7 @@ Para una primera prueba de pintura automática:
 2. Define cada color de filamento con la mayor precisión posible.
 3. Define su **HD**. Haz clic en el chip de estado del filamento: **Estimar HD a partir del color** sirve para experimentar, y **Convertir desde TD…** convierte un valor TD convencional (≈10 veces la HD); las distancias calibradas suelen dar los mejores resultados.
 4. Deja **Altura máxima** en **Auto** al principio.
-5. Activa **Correspondencia de color mejorada** si el primer resultado no reproduce colores importantes o quieres que el optimizador busque un orden mejor.
+5. Deja **Correspondencia de colores mejorada** activada con **Detalle** en **Conservar sombreado**. Prueba **Colores más cercanos** si los colores exactos importan más que el sombreado, o **Separación de colores** para logotipos y letras.
 
 Tras calcular el apilamiento, revisa las zonas de transición y los detalles de confianza antes de exportar. Una confianza baja suele indicar que falta un color útil en el conjunto de filamentos, que las distancias necesitan calibración o que la altura máxima es demasiado restrictiva.
 

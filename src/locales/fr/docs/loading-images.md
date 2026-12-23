@@ -90,6 +90,12 @@ Cliquez sur la coche ou appuyez sur **Ctrl+Entrée** (**Commande+Entrée** sur m
 
 Chaque trait modifié, remplissage ou placement de texte constitue une étape de l’historique. Un trait d’un pixel à 0,1 mm/pixel ne mesure que 0,1 mm de large, même s’il paraît grand à fort zoom. Examinez les lettres fines dans le logiciel de découpe.
 
+## Marquer la zone importante
+
+Choisissez le bouton marqueur, après les outils de recadrage et de bordure, ou appuyez sur **M**, puis faites glisser sur ce qui doit être le plus fidèle, comme un visage ou un texte. La [peinture automatique](auto-paint#important-area) soigne alors davantage les couleurs de cette zone. **Effacer** retire des marques et **Supprimer** les retire toutes. La taille va de 1 à 256 pixels d’image, 32 par défaut.
+
+Les marques sont posées sur l’image et ne changent jamais ses pixels. Elles ne sont visibles que lorsque l’outil est ouvert. Chaque marque est une étape annulable. Les marques suivent le recadrage, les bordures, le redimensionnement, la rotation et le retournement, et sont enregistrées dans le projet.
+
 ## Ajouter une bordure
 
 **Bordure**, à côté de **Recadrer** dans la barre d’outils de l’aperçu, trace une bordure d’une seule couleur le long du bord de la forme : partout où un pixel coloré touche un pixel entièrement transparent. Elle suit les contours irréguliers et les contours des trous. Tout ce qui est hors de l’image compte comme transparent : une image sans transparence reçoit donc un cadre.
@@ -138,9 +144,9 @@ Il n’existe pas de sélection automatique du sujet ni de suppression d’arri�
 
 ## Enregistrer et ouvrir des projets
 
-Le nom du projet se trouve en haut de la fenêtre ou, sur téléphone, au-dessus des commandes. Cliquez dessus pour enregistrer, ouvrir ou renommer le projet. Un point bleu signale des modifications de l’image qui ne sont encore dans aucun fichier de projet. **Enregistrer le projet** regroupe l’image, les réglages, la quantification, les palettes cochées, les paramètres d’impression et les filaments de travail dans un fichier `.kproj`. Confirmez **Ouvrir un projet** pour remplacer la session. Une palette personnalisée manquante est copiée dans la bibliothèque. Les paramètres d’impression par défaut sont conservés.
+Le nom du projet se trouve en haut de la fenêtre ou, sur téléphone, au-dessus des commandes. Cliquez dessus pour enregistrer, ouvrir ou renommer le projet. Un point bleu signale des modifications de l’image qui ne sont encore dans aucun fichier de projet. **Enregistrer le projet** regroupe l’image, les réglages, la quantification, les palettes cochées, les paramètres d’impression et les filaments de travail dans un fichier `.kproj`. Confirmez **Ouvrir un projet** pour remplacer la session. Une palette personnalisée manquante est copiée dans la bibliothèque. Les paramètres d’impression par défaut sont conservés. Les résultats que vous conservez pour les [comparer](auto-paint#compare-results) sont aussi enregistrés ; les versions antérieures de Kromacut ouvrent le projet sans eux.
 
-**Nouveau projet**, dans le même menu, repart de zéro sans image ni étapes d’annulation ; vos filaments et vos paramètres d’impression sont conservés. Le point bleu signale aussi les filaments et paramètres d’impression modifiés. Kromacut vous interroge sur les modifications non enregistrées avant de démarrer un nouveau projet.
+**Nouveau projet**, dans le même menu, repart de zéro sans image ni étapes d’annulation ; vos filaments et vos paramètres d’impression sont conservés. Le point bleu signale aussi les filaments, paramètres d’impression et résultats conservés modifiés. Kromacut vous interroge sur les modifications non enregistrées avant de démarrer un nouveau projet.
 
 Choisissez un **Dossier des projets** dans les **Paramètres** pour que **Enregistrer le projet** y place chaque projet, un fichier chacun. Un nouveau projet prend son nom de projet comme nom de fichier, avec un numéro si le nom est pris. Renommer un projet renomme son fichier à l’enregistrement suivant. Si un autre programme a modifié le fichier, Kromacut demande s’il faut le remplacer ou enregistrer une copie. **Enregistrer sous…** enregistre toujours où vous voulez. Cela fonctionne dans l’application de bureau et dans Chrome, Edge et les autres navigateurs Chromium, qui peuvent redemander l’accès au dossier. Firefox et Safari téléchargent le fichier. Changer ou oublier le dossier ne déplace ni ne supprime aucun projet.
 

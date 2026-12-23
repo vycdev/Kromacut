@@ -90,6 +90,12 @@ Clique na confirmação ou prima **Ctrl+Enter** (**Command+Enter** no macOS) par
 
 Cada traço alterado, preenchimento ou colocação de texto é um passo do histórico. Um traço de um píxel a 0,1 mm/píxel tem apenas 0,1 mm de largura, por grande que pareça ampliado. Examine letras estreitas no laminador.
 
+## Marcar a zona importante
+
+Escolha o botão do marcador, depois das ferramentas de recorte e borda, ou prima **M**, e arraste sobre o que deve corresponder melhor, como um rosto ou um texto. A [pintura automática](auto-paint#important-area) esforça-se então mais nas cores dessa zona. **Apagar** remove marcas e **Limpar** remove-as todas. O tamanho vai de 1 a 256 píxeis da imagem, 32 por predefinição.
+
+As marcas ficam sobre a imagem e nunca alteram os seus píxeis. Só se veem enquanto a ferramenta está aberta. Cada marca é um passo que pode ser anulado. As marcas acompanham recortes, bordas, redimensionamentos, rotações e inversões e são guardadas no projeto.
+
 ## Adicionar uma borda
 
 **Borda**, ao lado de **Recortar** na barra de ferramentas da pré-visualização, desenha uma borda de uma só cor ao longo da orla da forma: onde quer que um píxel com cor toque num píxel totalmente transparente. Segue contornos irregulares e os contornos de buracos. Tudo o que fica fora da imagem conta como transparente, por isso uma imagem sem transparência recebe uma moldura.
@@ -138,9 +144,9 @@ Não há seleção automática do motivo nem remoção por IA. Para um fundo uni
 
 ## Guardar e abrir projetos
 
-O nome do projeto está no topo da janela ou, em telemóveis, acima dos controlos. Clique nele para guardar, abrir ou mudar o nome do projeto. Um ponto azul assinala alterações à imagem que ainda não estão num ficheiro de projeto. **Guardar projeto** inclui a imagem, os ajustes, a quantização, as paletas marcadas, as definições de impressão e os filamentos de trabalho num ficheiro `.kproj`. Confirme **Abrir projeto** para substituir a sessão. Uma paleta personalizada em falta é copiada. As predefinições de impressão são preservadas.
+O nome do projeto está no topo da janela ou, em telemóveis, acima dos controlos. Clique nele para guardar, abrir ou mudar o nome do projeto. Um ponto azul assinala alterações à imagem que ainda não estão num ficheiro de projeto. **Guardar projeto** inclui a imagem, os ajustes, a quantização, as paletas marcadas, as definições de impressão e os filamentos de trabalho num ficheiro `.kproj`. Confirme **Abrir projeto** para substituir a sessão. Uma paleta personalizada em falta é copiada. As predefinições de impressão são preservadas. Os resultados que mantém para [comparar](auto-paint#compare-results) também são incluídos; as versões anteriores do Kromacut abrem o projeto sem eles.
 
-**Novo projeto**, no mesmo menu, recomeça sem imagem nem passos de anulação; os filamentos e as definições de impressão mantêm-se. O ponto azul também assinala filamentos e definições de impressão alterados. O Kromacut pergunta pelas alterações por guardar antes de iniciar um novo projeto.
+**Novo projeto**, no mesmo menu, recomeça sem imagem nem passos de anulação; os filamentos e as definições de impressão mantêm-se. O ponto azul também assinala filamentos, definições de impressão e resultados mantidos alterados. O Kromacut pergunta pelas alterações por guardar antes de iniciar um novo projeto.
 
 Escolhe uma **Pasta de projetos** nas **Definições** para que **Guardar projeto** coloque lá cada projeto, um ficheiro cada. Um projeto novo usa o seu nome como nome do ficheiro, com um número se já estiver ocupado. Mudar o nome de um projeto muda o nome do ficheiro na gravação seguinte. Se outro programa tiver alterado o ficheiro, o Kromacut pergunta se queres substituí-lo ou guardar uma cópia. **Guardar como…** continua a guardar em qualquer local. Funciona na aplicação de ambiente de trabalho e no Chrome, no Edge e noutros navegadores Chromium, que podem voltar a pedir acesso à pasta. O Firefox e o Safari transferem o ficheiro. Mudar ou esquecer a pasta nunca move nem elimina projetos.
 

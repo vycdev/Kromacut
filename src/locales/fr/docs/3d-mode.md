@@ -142,7 +142,7 @@ Définissez **Largeur de ligne** dans **Paramètres d’impression 3D**, puis ut
 
 ## Correspondance des couleurs améliorée
 
-Recherchez des ordres de matériaux avec répétitions, exigences de couleurs distinctes ou tramage spatial de hauteur. Ils offrent des compromis entre couverture des couleurs, épaisseur, changements et calcul. Consultez [Correspondance des couleurs améliorée](auto-paint#enhanced-color-matching).
+Recherchez des ordres de matériaux avec répétitions et choisissez dans **Détails** le traitement des ombrages : **Garder les ombrages**, **Couleurs les plus proches**, **Tramage** ou **Séparation des couleurs**. Consultez [Correspondance des couleurs améliorée](auto-paint#enhanced-color-matching).
 
 ## Peinture à plat
 
@@ -150,7 +150,7 @@ Créez une plaque multimatériau plutôt qu’un relief en paliers, soit face ve
 
 ## Paramètres d’optimisation
 
-**Algorithme**, **Priorité régionale**, **Détail des transitions** et **Graine** règlent la correspondance, pas la vitesse de l’imprimante. Consultez [Paramètres d’optimisation](auto-paint#optimizer-settings).
+**Algorithme**, **Priorité régionale**, **Zone importante**, **Détail des transitions** et **Graine** règlent la correspondance, pas la vitesse de l’imprimante. Consultez [Paramètres d’optimisation](auto-paint#optimizer-settings).
 
 ## Zones de transition et confiance
 

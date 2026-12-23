@@ -142,7 +142,7 @@ Stelle **Linienbreite** unter **3D-Druckeinstellungen** ein und nutze anschließ
 
 ## Verbesserte Farbabstimmung
 
-Suche Materialreihenfolgen mit Wiederholungen, Anforderungen an eigenständige Farben oder räumlichem Höhen-Dithering. Dabei stehen Farbabdeckung, Dicke, Wechsel und Rechenaufwand im Wettbewerb. Siehe [Verbesserte Farbabstimmung](auto-paint#enhanced-color-matching).
+Suche Materialreihenfolgen mit Wiederholungen und wähle unter **Details**, wie Schattierungen behandelt werden: **Schattierung erhalten**, **Ähnlichste Farben**, **Dithering** oder **Farbtrennung**. Siehe [Verbesserte Farbabstimmung](auto-paint#enhanced-color-matching).
 
 ## Flachdruck
 
@@ -150,7 +150,7 @@ Erzeuge eine Mehrmaterialplatte statt eines Stufenreliefs, entweder mit Bildseit
 
 ## Optimierungseinstellungen
 
-**Algorithmus**, **Bereichspriorität**, **Übergangsdetail** und **Startwert** steuern die Farbabstimmung, nicht die Druckgeschwindigkeit. Siehe [Optimierungseinstellungen](auto-paint#optimizer-settings).
+**Algorithmus**, **Bereichspriorität**, **Wichtiger Bereich**, **Übergangsdetail** und **Startwert** steuern die Farbabstimmung, nicht die Druckgeschwindigkeit. Siehe [Optimierungseinstellungen](auto-paint#optimizer-settings).
 
 ## Übergangszonen und Zuverlässigkeit
 

@@ -20,6 +20,7 @@ import {
     transactionDone,
 } from './kromacutDb.ts';
 import { deduplicateName } from './nameUtils.ts';
+import { FILAMENT_LIBRARY_ID } from './reservedIds.ts';
 import { STORAGE_KEYS } from './storageKeys.ts';
 
 export const PROFILES_STORAGE_KEY = STORAGE_KEYS.autoPaintProfiles;
@@ -277,10 +278,20 @@ export function keepProfilesAddedElsewhere(
     const stored = parseList(current);
     const mine = parseList(ours);
     if (!stored || !mine) return ours;
-    const before = parseList(base) ?? [];
+    const merged = mergeListEdits(mine, stored, parseList(base) ?? []);
+    return merged ? JSON.stringify(merged) : ours;
+}
+
+/** The merged list, or null when `mine` can be stored as it is. */
+function mergeListEdits(
+    mine: RawProfile[],
+    stored: RawProfile[],
+    before: RawProfile[],
+    normalize = normalizeProfile
+): RawProfile[] | null {
     // Stored lists can be in an older form than the loaded ones this tab saves,
     // so profiles are compared in the form loading gives them.
-    const key = (profile: RawProfile) => JSON.stringify(normalizeProfile(profile));
+    const key = (profile: RawProfile) => JSON.stringify(normalize(profile));
     // Identical text needs no sanitizing, which keeps the usual case cheap.
     const same = (a: RawProfile, b: RawProfile) =>
         JSON.stringify(a) === JSON.stringify(b) || key(a) === key(b);
@@ -302,7 +313,14 @@ export function keepProfilesAddedElsewhere(
         const original = id === undefined ? undefined : baseById.get(id);
         const untouched = original !== undefined && same(original, profile);
         if (!untouched) {
-            merged.push(profile);
+            // A library edit reaches many profiles, so a record both tabs changed keeps both edits.
+            const other = id === undefined ? undefined : storedById.get(id);
+            // Two tabs can both start the library, each with its own filaments.
+            const before =
+                original ?? (id === FILAMENT_LIBRARY_ID ? { ...other, filaments: [] } : undefined);
+            const both = other && before && mergeRecordEdits(profile, other, before, normalize);
+            if (both) changed = true;
+            merged.push(both ?? profile);
             continue;
         }
         const other = storedById.get(id!);
@@ -324,8 +342,62 @@ export function keepProfilesAddedElsewhere(
     const added = stored.filter(
         (profile) => typeof profile?.id === 'string' && !known.has(profile.id)
     );
-    if (!changed && added.length === 0) return ours;
-    return JSON.stringify([...merged, ...added]);
+    if (!changed && added.length === 0) return null;
+    return [...merged, ...added];
+}
+
+type Fields = Record<string, unknown>;
+
+/**
+ * `mine` with what another tab changed in the same profile, library or filament. For a field both
+ * changed, this tab's value wins. Null when the other tab changed nothing.
+ */
+function mergeRecordEdits(
+    mine: RawProfile,
+    stored: RawProfile,
+    before: RawProfile,
+    normalize: (record: unknown) => unknown
+): RawProfile | null {
+    // One form for all three, so only real edits differ.
+    const ours = (normalize(mine) ?? mine) as Fields;
+    const theirs = normalize(stored) as Fields | null;
+    const base = normalize(before) as Fields | null;
+    if (!theirs || !base || JSON.stringify(theirs) === JSON.stringify(base)) return null;
+    const merged = { ...theirs };
+    const changed = (key: string) => JSON.stringify(ours[key]) !== JSON.stringify(base[key]);
+    // A hiding distance and the calibration it came from only make sense together.
+    const measured = changed('td') || changed('calibration');
+    for (const key of new Set([...Object.keys(theirs), ...Object.keys(ours)])) {
+        const together = measured && (key === 'td' || key === 'calibration');
+        if (!changed(key) && !together) continue;
+        if (key in ours) merged[key] = ours[key];
+        else delete merged[key];
+    }
+    if (Array.isArray(ours.filaments)) {
+        merged.filaments =
+            mergeListEdits(
+                ours.filaments,
+                filamentsOf(theirs),
+                filamentsOf(base),
+                (filament) => filament
+            ) ?? ours.filaments;
+    }
+    return merged;
+}
+
+const filamentsOf = (record: RawProfile): RawProfile[] => {
+    const { filaments } = record as { filaments?: unknown };
+    return Array.isArray(filaments) ? filaments : [];
+};
+
+/** Both libraries' filaments; the library saved last wins for one that is in both. */
+function joinLibraries(a: RawProfile, b: RawProfile): RawProfile {
+    const [first, second] = updatedAt(b) > updatedAt(a) ? [b, a] : [a, b];
+    const ids = new Set(filamentsOf(first).map((filament) => filament?.id));
+    const added = filamentsOf(second).filter((filament) => !ids.has(filament?.id));
+    return added.length === 0
+        ? first
+        : ({ ...first, filaments: [...filamentsOf(first), ...added] } as RawProfile);
 }
 
 let normalizeProfile: (profile: unknown) => unknown = (profile) => profile;
@@ -461,6 +533,8 @@ export function mergeStoredProfileLists(
             const other = profile ? indexedById.get(profile.id) : undefined;
             if (!other) {
                 merged.push(profile);
+            } else if (profile.id === FILAMENT_LIBRARY_ID) {
+                merged[merged.indexOf(other)] = joinLibraries(other, profile);
             } else if (JSON.stringify(other) !== JSON.stringify(profile)) {
                 // The copy's id comes from its content, so a repeated or concurrent
                 // migration of the same list adds it only once. A different profile
@@ -494,6 +568,9 @@ export function mergeStoredProfileLists(
         const localIds = new Set(local.map((profile) => profile?.id));
         merged = local.map((profile) => {
             const other = profile ? indexedById.get(profile.id) : undefined;
+            if (other && profile.id === FILAMENT_LIBRARY_ID) {
+                return joinLibraries(profile, other);
+            }
             return other && updatedAt(other) > updatedAt(profile) ? other : profile;
         });
         for (const profile of indexed) {

@@ -349,6 +349,12 @@
         "similarColors": "Cores semelhantes",
         "clickTheImageAndStartTyping": "Clique na imagem e comece a escrever",
         "clickTheImageToPickAColor": "Clique na imagem para recolher uma cor",
+        "markImportantArea": "Marcar zona importante",
+        "markHint": "Arraste sobre o que deve corresponder melhor",
+        "markPaint": "Pintar",
+        "markErase": "Apagar",
+        "clearMarks": "Limpar todas as marcas",
+        "clearMarksShort": "Limpar",
         "dragOverTheImageToMeasure": "Arraste sobre a imagem para medir",
         "3dPreviewView": "Modo de pré-visualização 3D",
         "reliefHeight": "Altura",
@@ -736,6 +742,7 @@
             "eraser_other": "{{count}} passagens da borracha",
             "fill": "Área preenchida",
             "text": "Texto adicionado",
+            "mark": "Zona importante alterada",
             "touchUp": "Píxeis retocados",
             "edit": "Imagem editada"
         },
@@ -763,6 +770,7 @@
             "eraser": "Passagem da borracha",
             "fill": "Preenchimento",
             "text": "Texto",
+            "mark": "Zona importante",
             "touchUp": "Retoque"
         }
     },

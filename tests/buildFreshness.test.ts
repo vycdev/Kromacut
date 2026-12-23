@@ -31,6 +31,13 @@ test('settings covered by the Auto-paint result, and Auto-paint ones in Manual, 
     assert.equal(sameBuildRequest(manual, { ...manual, pixelSize: 0.3 }), false);
 });
 
+test('the important area counts where colors are routed by it', () => {
+    const built = createBuildSettings({ paintMode: 'autopaint', regionStacks: true });
+    assert.equal(sameBuildRequest(built, { ...built, importantAreaStrength: 80 }), false);
+    const shared = { ...built, regionStacks: false };
+    assert.ok(sameBuildRequest(shared, { ...shared, importantAreaStrength: 80 }));
+});
+
 test('number lists compare by value and length', () => {
     assert.ok(sameNumbers([1, 2], [1, 2]));
     assert.equal(sameNumbers([1, 2], [2, 1]), false);

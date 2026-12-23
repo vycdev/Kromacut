@@ -8,6 +8,7 @@ import {
     FlipHorizontal2,
     FlipVertical2,
     FolderOpen,
+    Highlighter,
     History,
     Image as ImageIcon,
     Merge,
@@ -59,6 +60,7 @@ const ICONS: Record<HistoryStepKind, LucideIcon> = {
     eraser: Eraser,
     fill: PaintBucket,
     text: Type,
+    mark: Highlighter,
     touchUp: Pencil,
     edit: Pencil,
 };

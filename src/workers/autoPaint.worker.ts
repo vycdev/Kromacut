@@ -10,13 +10,18 @@ import type { AutoPaintImageSwatch, AutoPaintResult } from '../lib/autoPaint';
 import type { AutoPaintRepeatLimit, Filament } from '../types';
 import type { OptimizerOptions } from '../lib/optimizer';
 import { type AppearanceProfileV1 } from '../lib/appearanceProfile';
-import { fitAutoPaintAppearanceModel, generateAutoPaintLayers } from '../lib/autoPaintInputs';
+import {
+    fitAutoPaintAppearanceModel,
+    generateAutoPaintLayers,
+    type ImportantAreaTargets,
+} from '../lib/autoPaintInputs';
 import {
     buildAutoPaintDiagnosticRunResult,
     type AutoPaintDiagnosticRunResultV1,
     type AutoPaintDiagnosticTimingV1,
 } from '../lib/autoPaintDiagnostics';
 import type { OptimizerDiagnosticEvent } from '../lib/optimizer';
+import type { ShadingBorders } from '../lib/shadingBorders';
 import { workerErrorFields } from '../lib/messageError.ts';
 import type { MessageCode } from '../types';
 
@@ -26,6 +31,10 @@ export interface AutoPaintWorkerRequest {
     id: number;
     filaments: Filament[];
     imageSwatches: AutoPaintImageSwatch[];
+    /** Set when part of the image is marked as important. */
+    importantArea?: ImportantAreaTargets;
+    /** The plan without the marks, when an earlier request already made it. */
+    plainResult?: AutoPaintResult;
     layerHeight: number;
     firstLayerHeight: number;
     maxHeight?: number;
@@ -34,6 +43,8 @@ export interface AutoPaintWorkerRequest {
     optimizerOptions?: Partial<WorkerOptimizerOptions>;
     /** Fixed base layer filament under the stack (#95); null or missing is none. */
     baseFilamentId?: string | null;
+    /** Where the image's colors touch; given only to keep shading. */
+    shadingBorders?: ShadingBorders;
     /** JSON transport avoids recursively cloning a large evidence graph on the UI thread. */
     appearanceJson?: string;
     /** Legacy/direct-worker input retained for compatibility with focused tests. */
@@ -45,6 +56,8 @@ export interface AutoPaintWorkerRequest {
 interface AutoPaintWorkerResult {
     id: number;
     result?: AutoPaintResult;
+    /** The plan without the important area's marks, for the next request to reuse. */
+    plainResult?: AutoPaintResult;
     /** Shares the result object in the same structured clone to avoid a second large message. */
     diagnosticResult?: AutoPaintDiagnosticRunResultV1;
     error?: string;
@@ -134,7 +147,7 @@ self.onmessage = (e: MessageEvent<AutoPaintWorkerRequest>) => {
         }
         const optimizerEvents: OptimizerDiagnosticEvent[] = [];
         const generationStartedAt = performance.now();
-        const result = generateAutoPaintLayers(
+        const { result, plainResult } = generateAutoPaintLayers(
             {
                 ...req,
                 appearance,
@@ -163,13 +176,23 @@ self.onmessage = (e: MessageEvent<AutoPaintWorkerRequest>) => {
                 traceAssemblyMs: 0,
                 totalWorkerMs: 0,
             };
-            diagnosticResult = buildAutoPaintDiagnosticRunResult(result, optimizerEvents, timing);
+            diagnosticResult = buildAutoPaintDiagnosticRunResult(
+                result,
+                optimizerEvents,
+                timing,
+                req.shadingBorders !== undefined
+            );
             timing.traceAssemblyMs = performance.now() - traceStartedAt;
             timing.totalWorkerMs = performance.now() - workerStartedAt;
         }
 
         reportProgress(1, 1, result.optimizerMetadata?.score ?? Infinity);
-        const response: AutoPaintWorkerResult = { id: req.id, result, diagnosticResult };
+        const response: AutoPaintWorkerResult = {
+            id: req.id,
+            result,
+            plainResult: req.plainResult ? undefined : plainResult,
+            diagnosticResult,
+        };
         self.postMessage(response);
     } catch (err) {
         const response: AutoPaintWorkerResult = {

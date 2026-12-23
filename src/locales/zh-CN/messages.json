@@ -315,5 +315,10 @@
     },
     "errors": {
         "outOfMemory": "内存不足。请关闭其他标签页，或使用更小的图像或更少的颜色。"
+    },
+    "library": {
+        "saveFailed": "无法保存耗材库。请释放浏览器存储空间后重试。",
+        "noFilaments": "此文件中没有耗材。",
+        "added_other": "已添加 {{count}} 种耗材。"
     }
 }

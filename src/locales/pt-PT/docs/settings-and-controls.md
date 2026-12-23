@@ -54,13 +54,13 @@ A maioria das secções laterais pode recolher-se pelo título. Recolher esconde
 
 Em 2D, **Ctrl+Z** (**Cmd+Z** no macOS) anula e **Ctrl+Shift+Z** (**Cmd+Shift+Z**) refaz uma edição da imagem. No Windows e no Linux, **Ctrl+Y** também refaz. Os atalhos são ignorados em campos editáveis, caixas de diálogo, painéis emergentes, menus e listas abertas, durante o recorte ou o processamento e em 3D. Consulte [Atalhos do histórico 2D](image-adjustments#2d-history-shortcuts).
 
-Em 2D também funcionam teclas simples: **B** para Pincel, **E** para Borracha, **G** para Preenchimento, **T** para Texto, **I** para recolher uma cor, **M** para medir, **C** para Recortar, **[** e **]** para o tamanho da ferramenta, **+** e **-** para o zoom, **1** para 100% e **0** para ajustar a imagem. Prima **?**, ou o botão com o ponto de interrogação no cabeçalho, para a lista de todos os atalhos. Mantenha **Espaço** premido e arraste para mover a imagem com uma ferramenta ativa.
+Em 2D também funcionam teclas simples: **B** para Pincel, **E** para Borracha, **G** para Preenchimento, **T** para Texto, **I** para recolher uma cor, **R** para medir, **C** para Recortar, **M** para marcar a zona importante, **[** e **]** para o tamanho da ferramenta, **+** e **-** para o zoom, **1** para 100% e **0** para ajustar a imagem. Prima **?**, ou o botão com o ponto de interrogação no cabeçalho, para a lista de todos os atalhos. Mantenha **Espaço** premido e arraste para mover a imagem com uma ferramenta ativa.
 
 Em 3D, **Espaço** reproduz as camadas, **←** e **→** avançam uma camada, **F** ajusta o modelo à vista, e **1**, **2**, **3** e **4** mostram-no inclinado, de cima, de frente e de baixo.
 
 ## Aceleração WebAssembly experimental
 
-O interruptor **Aceleração WebAssembly** nas Definições executa **Remover pontilhamento** e a redução de cores de **Aplicar** em **Reduzir cores** com versões WebAssembly mais rápidas dos mesmos passos. Também executa **Limpar contornos** e **Juntar cores pequenas** em imagens a partir de cerca de 512 × 512 píxeis. A redução de cores é a que mais ganha em fotografias grandes. Está ligado por predefinição. O resultado é idêntico píxel a píxel, por isso pode ligá-lo ou desligá-lo a qualquer momento. Se a versão WebAssembly não carregar ou não funcionar, a versão normal assume e o passo termina na mesma. As outras ferramentas ainda não são afetadas.
+O interruptor **Aceleração WebAssembly** nas Definições executa **Remover pontilhamento** e a redução de cores de **Aplicar** em **Reduzir cores** com versões WebAssembly mais rápidas dos mesmos passos. Também executa **Limpar contornos** e **Juntar cores pequenas** em imagens a partir de cerca de 512 × 512 píxeis. **Transferir 3MF** também escreve e comprime o modelo mais depressa, e o ficheiro contém o mesmo modelo. A redução de cores é a que mais ganha em fotografias grandes. Está ligado por predefinição. O resultado é idêntico píxel a píxel, por isso pode ligá-lo ou desligá-lo a qualquer momento. Se a versão WebAssembly não carregar ou não funcionar, a versão normal assume e o passo termina na mesma. As outras ferramentas ainda não são afetadas.
 
 ## Definições de impressão guardadas
 
@@ -70,9 +70,9 @@ Use Repor em **Definições de impressão 3D** para voltar aos valores predefini
 
 As definições são locais ao navegador/site ou aplicação atual. Não são cópia da imagem nem projeto completo; outros navegadores e a aplicação não têm de as partilhar. Exporte paletas e perfis importantes antes de limpar dados. Carregar um perfil restaura filamentos e evidências, não imagem nem malha pronta.
 
-Os perfis de filamento, com os dados de calibração e de aparência, são guardados no armazenamento IndexedDB do navegador, muito maior do que os poucos megabytes do armazenamento normal do site. Os perfis guardados por versões anteriores passam para lá automaticamente, sem alterações, na primeira abertura desta versão. Se o IndexedDB não estiver disponível, como em algumas janelas privadas, os perfis ficam no armazenamento normal do site, onde conjuntos de calibração muito grandes podem não ser guardados. A cópia de recuperação da imagem de trabalho também fica no IndexedDB; consulte [Anular, transferir e limpar](loading-images#undo-download-and-clear).
+Os perfis de filamento, com os dados de calibração e de aparência, são guardados no armazenamento IndexedDB do navegador, muito maior do que os poucos megabytes do armazenamento normal do site. Os perfis guardados por versões anteriores passam para lá automaticamente, sem alterações, na primeira abertura desta versão. Se o IndexedDB não estiver disponível, como em algumas janelas privadas, os perfis ficam no armazenamento normal do site, onde conjuntos de calibração muito grandes podem não ser guardados. A cópia de recuperação da imagem de trabalho também fica no IndexedDB; consulte [Anular, transferir e limpar](loading-images#undo-download-and-clear). A [biblioteca de filamentos](auto-paint#filament-library) é guardada com eles.
 
-**Os seus dados**, nas definições, mostra aproximadamente quanto o Kromacut guarda neste navegador ou na aplicação de computador. **Eliminar…** remove tudo: a imagem aberta com os passos de anular, os perfis de filamentos com a calibração, as paletas personalizadas, os perfis de impressão, as cópias de projetos do navegador, os filamentos atuais e todas as definições. Antes, pode guardar o projeto, todos os perfis e as paletas em ficheiros e importá-los mais tarde. Feche os outros separadores do Kromacut antes de eliminar, porque um separador aberto pode voltar a guardar o seu trabalho. Os ficheiros guardados ou exportados mantêm-se, tal como a escolha do slicer e os ficheiros de diagnóstico da aplicação de computador.
+**Os seus dados**, nas definições, mostra aproximadamente quanto o Kromacut guarda neste navegador ou na aplicação de computador. **Eliminar…** remove tudo: a imagem aberta com os passos de anular, a biblioteca de filamentos, os perfis de filamentos com a calibração, as paletas personalizadas, os perfis de impressão, as cópias de projetos do navegador, os filamentos atuais e todas as definições. Antes, pode guardar o projeto, a biblioteca, todos os perfis e as paletas em ficheiros e importá-los mais tarde. Feche os outros separadores do Kromacut antes de eliminar, porque um separador aberto pode voltar a guardar o seu trabalho. Os ficheiros guardados ou exportados mantêm-se, tal como a escolha do slicer e os ficheiros de diagnóstico da aplicação de computador.
 
 ## Estado guardado de pintura automática
 
@@ -81,10 +81,10 @@ As definições preservadas entre sessões incluem:
 - Filamentos.
 - Modo de pintura.
 - Altura máxima e altura de camada da cunha.
-- Correspondência de cor melhorada.
-- Separação de cores, limite ΔE único e exigência de correspondência para todas.
+- Correspondência de cores melhorada e a sua opção de **Detalhe**.
+- O limite ΔE único da separação de cores e a exigência de correspondência para todas.
 - Limite total de repetições, partilhado entre aparições extra no empilhamento.
-- Detalhe de transição e pontilhamento de altura.
+- Detalhe de transição.
 - Largura de linha, editada em **Definições de impressão 3D**, para avisos, limpeza de pontos e pontilhamento, mais a preferência **Omitir pontos isolados de cor**. A limpeza não remove todos os avisos nem controla o pontilhamento de altura.
 - Pintura plana e preferência de face para cima sem transparente.
 - Modo multicabeças, número de cabeças, profundidade da pesquisa e agrupamento de cores.
@@ -92,6 +92,7 @@ As definições preservadas entre sessões incluem:
 - Camada de base e filamento oculto. Se o filamento da base for eliminado, a escolha volta a Nenhuma, e se o filamento oculto for eliminado, volta a Auto.
 - Algoritmo e semente do otimizador.
 - Prioridade regional.
+- Intensidade da zona importante. As marcas pertencem à imagem e ao seu projeto.
 
 Os perfis são separados deste estado. Use-os para conjuntos nomeados que possa carregar, importar ou exportar.
 
@@ -105,7 +106,7 @@ Use paletas personalizadas para corresponder a filamentos conhecidos ou a uma co
 
 ## Ficheiros de perfis de filamentos
 
-Os perfis são conjuntos nomeados que pode guardar, carregar, importar e exportar. Usam `.kfil` e guardam cores, nomes, HD, calibração, provas e avaliações, e planos limitados de matrizes e cores medidas quando disponíveis. Antigos `.kapp` continuam importáveis. Perfis antigos guardavam valores não calibrados na escala TD convencional; são convertidos automaticamente (×0,1) ao carregar/importar.
+Os perfis são conjuntos nomeados que pode guardar, carregar, importar e exportar. Usam `.kfil` e guardam cores, nomes, HD, calibração, provas e avaliações, e planos limitados de matrizes e cores medidas quando disponíveis. Antigos `.kapp` continuam importáveis. Perfis antigos guardavam valores não calibrados na escala TD convencional; são convertidos automaticamente (×0,1) ao carregar/importar. Cada ficheiro contém cópias completas dos seus filamentos, por isso funciona sem a sua biblioteca de filamentos.
 
 Abra o menu **⋯** ao lado do perfil e escolha **De um ficheiro…** para importar um ficheiro, ou **Perfis da comunidade…** para [transferir um perfil partilhado](community-profiles). Um ficheiro antigo com o mesmo ID sem aparência entra como cópia renomeada em vez de apagar evidências novas; uma falha de armazenamento mantém a lista e mostra erro. Use **Exportar como ficheiro .kfil** no mesmo menu para exportar o conjunto atual. A extensão predefinida é `.kfil`. Com edições por guardar, a exportação cria um perfil de «edições por guardar» sem evidências ligadas às identidades antigas.
 

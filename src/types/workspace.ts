@@ -48,6 +48,8 @@ export interface CanvasPreviewHandle {
     hasPendingTouchUps?: () => boolean;
     /** Resolves once the touch-up saves queued so far have landed or been dropped. */
     settleTouchUps?: () => Promise<void>;
+    /** Removes every mark of the important area as one undo step. */
+    clearImportantArea?: () => void;
     hasValidCropSelection: () => boolean;
     onCropSelectionChange?: (hasValid: boolean) => void;
     /**

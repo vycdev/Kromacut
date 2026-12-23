@@ -67,7 +67,7 @@ Für den ersten Durchlauf der Autofärbung:
 2. Stelle jede Filamentfarbe möglichst genau ein.
 3. Gib die **HD** jedes Filaments an. Klicke auf den Status-Chip des Filaments: **HD aus Farbe schätzen** reicht zum Experimentieren, und **Aus TD umrechnen…** rechnet einen herkömmlichen TD-Wert um (ungefähr das Zehnfache der HD). Kalibrierte Deckdistanzen liefern meist die besten Ergebnisse.
 4. Lass **Maximale Höhe** zunächst auf **Auto**.
-5. Aktiviere **Verbesserte Farbabstimmung**, wenn wichtige Farben im ersten Ergebnis fehlen oder die Optimierung eine bessere Filamentreihenfolge suchen soll.
+5. Lass **Verbesserte Farbabstimmung** eingeschaltet und **Details** auf **Schattierung erhalten**. Probiere **Ähnlichste Farben**, wenn exakte Farben wichtiger sind als Schattierung, oder **Farbtrennung** für Logos und Schrift.
 
 Prüfe nach der Berechnung des Stapels die Übergangszonen und Angaben zur Ergebniszuverlässigkeit, bevor du exportierst. Eine niedrige Zuverlässigkeit bedeutet meist, dass im Filamentset eine hilfreiche Farbe fehlt, Deckdistanzen kalibriert werden müssen oder die maximale Höhe zu stark begrenzt ist.
 

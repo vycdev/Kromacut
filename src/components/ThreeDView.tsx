@@ -25,6 +25,7 @@ import {
     KROMACUT_SOURCE_IMAGE,
 } from '../lib/export3mf';
 import { exportObjectToStlBlob } from '../lib/exportStl';
+import { getWasmEnabled } from '../lib/experimentalFeatures';
 import type { RgbaRowSource } from '../lib/png';
 import {
     buildModelMeshes,
@@ -155,6 +156,8 @@ interface ThreeDViewProps {
     onBuildStarted?: () => void;
     /** Reports a build stopped by the user, and whether the model before it is back on screen. */
     onBuildCanceled?: (modelKept: boolean) => void;
+    /** The build ended in an error, which the preview shows. */
+    onBuildFailed?: () => void;
     /** Reports whether mesh generation is running, so the parent can block export meanwhile. */
     onBuildingChange?: (building: boolean) => void;
     /** Reports how far the build is, in whole percent, for the browser tab's title. */
@@ -165,8 +168,11 @@ interface ThreeDViewProps {
     topLeftAccessory?: ReactNode;
     /** Shown in the top-right corner while there is a model. */
     topRightAccessory?: ReactNode;
-    /** Reports whether a finished model is on screen, so the parent can offer its download. */
-    onModelReadyChange?: (ready: boolean) => void;
+    /**
+     * Reports whether a finished model is on screen, so the parent can offer its download, and
+     * its height as the size label shows it.
+     */
+    onModelReadyChange?: (ready: boolean, heightMm: number) => void;
     /** Filler filament for hidden Auto-paint material (#275). */
     filler?: FillerModel;
     /** Reports what the built filler does, or null when the build has none. */
@@ -396,6 +402,7 @@ function workerModelExporter(
                         options,
                         onProgress: options.onProgress,
                         onZipProgress: options.onZipProgress,
+                        wasm: getWasmEnabled(),
                         sourceImage:
                             options.sourceImage === null ? null : canvasSourceImage(canvas),
                     }),
@@ -492,6 +499,7 @@ export default function ThreeDView({
     previewColorMode = 'simulated',
     onBuildStarted,
     onBuildCanceled,
+    onBuildFailed,
     onBuildingChange,
     onBuildPercent,
     active = true,
@@ -833,8 +841,8 @@ export default function ThreeDView({
     };
     const modelReady = !!modelDimensions && maxModelHeight > 0 && !isBuilding && !buildError;
     useLayoutEffect(() => {
-        onModelReadyChange?.(modelReady);
-    }, [onModelReadyChange, modelReady]);
+        onModelReadyChange?.(modelReady, modelDimensions?.depth ?? 0);
+    }, [onModelReadyChange, modelReady, modelDimensions?.depth]);
 
     // Update mesh visibility based on preview height slider
     useEffect(() => {
@@ -1075,6 +1083,7 @@ export default function ThreeDView({
             if (previewFailure === 'unavailable' && rebuildSignal !== lastRebuildRef.current) {
                 lastRebuildRef.current = rebuildSignal;
                 onBuildStarted?.();
+                onBuildFailed?.();
             }
             return;
         }
@@ -1215,15 +1224,21 @@ export default function ThreeDView({
                     // shown as it arrives.
                     const parts: ModelMeshPart[] = [];
                     try {
-                        const workerBuild = await meshWorker.build(image, bbox, settings, {
-                            onStep: pushBuildOverlayStep,
-                            onProgress: pushProgress,
-                            onPart: (part) => {
-                                if (!isCurrent()) return;
-                                parts.push(part);
-                                modelGroup.add(modelPartMesh(part));
+                        const workerBuild = await meshWorker.build(
+                            image,
+                            bbox,
+                            settings,
+                            {
+                                onStep: pushBuildOverlayStep,
+                                onProgress: pushProgress,
+                                onPart: (part) => {
+                                    if (!isCurrent()) return;
+                                    parts.push(part);
+                                    modelGroup.add(modelPartMesh(part));
+                                },
                             },
-                        });
+                            getWasmEnabled()
+                        );
                         if (!workerBuild) return;
                         if (!isCurrent()) {
                             meshWorker.release(workerBuild.buildId);
@@ -1424,6 +1439,7 @@ export default function ThreeDView({
                 });
                 requestRender();
                 finishCurrentBuild();
+                onBuildFailed?.();
             });
         }, 120);
     }, [
@@ -1463,6 +1479,7 @@ export default function ThreeDView({
         clearWireframeOverlay,
         rebuildWireframeOverlay,
         onBuildStarted,
+        onBuildFailed,
         sceneReady,
         previewFailure,
         meshWorker,
