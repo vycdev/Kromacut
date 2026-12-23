@@ -751,6 +751,7 @@
         "differentSettings": "不同的设置",
         "setting": "设置",
         "sameSettings": "设置相同。更改一项并重新构建即可比较。",
+        "otherMarks": "设置相同，但重要区域已更改。",
         "sameFilaments": "没有其他",
         "on": "开启",
         "otherImage": "由图像的另一个版本生成。",

@@ -797,6 +797,7 @@
     "differentSettings": "Réglages différents",
     "setting": "Réglage",
     "sameSettings": "Mêmes réglages. Modifiez-en un et générez à nouveau pour comparer.",
+    "otherMarks": "Mêmes réglages, mais la zone importante a changé.",
     "sameFilaments": "Aucun autre",
     "on": "Activé",
     "otherImage": "Créé à partir d’une autre version de l’image.",

@@ -710,6 +710,7 @@
         "differentSettings": "Different settings",
         "setting": "Setting",
         "sameSettings": "Same settings. Change one and build again to compare.",
+        "otherMarks": "Same settings, but the important area changed.",
         "sameFilaments": "No others",
         "on": "On",
         "otherImage": "Made from another version of the image.",

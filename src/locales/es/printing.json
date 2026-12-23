@@ -797,6 +797,7 @@
     "differentSettings": "Ajustes diferentes",
     "setting": "Ajuste",
     "sameSettings": "Mismos ajustes. Cambia uno y genera el modelo de nuevo para comparar.",
+    "otherMarks": "Mismos ajustes, pero cambió la zona importante.",
     "sameFilaments": "Ninguno más",
     "on": "Activado",
     "otherImage": "Hecho con otra versión de la imagen.",

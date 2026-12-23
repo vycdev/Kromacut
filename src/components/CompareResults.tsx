@@ -210,10 +210,13 @@ function DifferentSettings({
     kept,
     keptTitle,
     current,
+    otherMarks,
 }: {
     kept: BuildSettings;
     keptTitle: string;
     current: BuildSettings;
+    /** With the same settings, the important area made the plans differ. */
+    otherMarks: boolean;
 }) {
     const { t, i18n } = useTranslation('printing');
     const differing = differentBuildSettings(kept, current);
@@ -324,7 +327,11 @@ function DifferentSettings({
     };
 
     if (!keys.length) {
-        return <p className="text-sm text-muted-foreground">{t('compare.sameSettings')}</p>;
+        return (
+            <p className="text-sm text-muted-foreground">
+                {otherMarks ? t('compare.otherMarks') : t('compare.sameSettings')}
+            </p>
+        );
     }
     return (
         <div className="overflow-hidden rounded-lg border border-border bg-card text-sm">
@@ -600,6 +607,11 @@ export default function CompareResults({
                         kept={inEffect(selected.settings, selected.marked)}
                         keptTitle={keptTitle(selected)}
                         current={inEffect(now.settings, now.marked)}
+                        otherMarks={
+                            !!selected.marked &&
+                            !!now.marked &&
+                            selected.planFingerprint !== now.planFingerprint
+                        }
                     />
                 </section>
             )}

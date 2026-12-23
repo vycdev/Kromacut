@@ -751,6 +751,7 @@
         "differentSettings": "異なる設定",
         "setting": "設定",
         "sameSettings": "設定は同じです。どれかを変えて作成し直すと比較できます。",
+        "otherMarks": "設定は同じですが、重要な部分が変わっています。",
         "sameFilaments": "ほかになし",
         "on": "オン",
         "otherImage": "画像の別のバージョンから作成されました。",

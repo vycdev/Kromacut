@@ -286,6 +286,7 @@ export function useKeptResults(params: Params) {
         () => (builtState ? builtPlanFingerprint(builtState) : ''),
         [builtState]
     );
+    const marked = !!builtState?.autoPaintResult?.importantArea;
     /** The kept result the model on screen is. */
     const currentKept = useMemo(
         () =>
@@ -295,10 +296,11 @@ export function useKeptResults(params: Params) {
                           settings: builtSettings,
                           planFingerprint,
                           imageChecksum,
+                          ...(marked && { marked }),
                       })
                   )
                 : undefined,
-        [kept, ready, builtSettings, planFingerprint, imageChecksum]
+        [kept, ready, builtSettings, planFingerprint, imageChecksum, marked]
     );
     const selected =
         kept.find((result) => result.id === selectedId) ??
