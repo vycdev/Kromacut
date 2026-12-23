@@ -39,49 +39,67 @@ export const growableFloat64 = () => new Growable((length) => new Float64Array(l
 
 const PAGE_BITS = 4;
 const PAGE_SIZE = 1 << PAGE_BITS;
+const GROUP_BITS = 6;
+const GROUP_SIZE = 1 << GROUP_BITS;
+
+/** Empties a buffer down to its first `kept` values, all 0. Frees a large one. */
+function clearToZeros(buffer: Growable<Int32Array>, kept: number) {
+    const { data, length } = buffer;
+    buffer.clear();
+    if (buffer.data === data) data.fill(0, 0, length);
+    buffer.length = kept;
+}
 
 /**
  * Integers by index, all 0 at first. Only short pages with something written to them take memory,
- * so a few values scattered over a large image stay cheap.
+ * so a few values scattered over a large image stay cheap. Pages are found through groups, whose
+ * places take little memory for the same reason.
  */
 export class PagedInt32 {
-    /** Each page's place in `data`, in pages. Place 0 stays all zeros, for pages never written. */
-    private readonly pages: Int32Array;
+    /** Each group's place in `pages`, in groups. Place 0 is for groups with nothing written. */
+    private readonly groups: Int32Array;
+    /** Each page's place in `data`, in pages. Place 0 is for pages with nothing written. */
+    private readonly pages = growableInt32();
     private readonly data = growableInt32();
-    /** Which pages have a place. */
+    /** Which groups have a place. */
     private readonly used = growableInt32();
 
     constructor(length: number) {
-        this.pages = new Int32Array(Math.ceil(length / PAGE_SIZE));
+        this.groups = new Int32Array(Math.ceil(length / (PAGE_SIZE * GROUP_SIZE)));
+        this.pages.length = GROUP_SIZE;
         this.data.length = PAGE_SIZE;
     }
 
     get(index: number) {
-        return this.data.data[
-            (this.pages[index >> PAGE_BITS] << PAGE_BITS) | (index & (PAGE_SIZE - 1))
-        ];
+        const group = this.groups[index >> (PAGE_BITS + GROUP_BITS)];
+        const page =
+            this.pages.data[(group << GROUP_BITS) | ((index >> PAGE_BITS) & (GROUP_SIZE - 1))];
+        return this.data.data[(page << PAGE_BITS) | (index & (PAGE_SIZE - 1))];
     }
 
     set(index: number, value: number) {
-        let page = this.pages[index >> PAGE_BITS];
-        if (page === 0) {
-            page = this.data.length >> PAGE_BITS;
-            this.pages[index >> PAGE_BITS] = page;
-            this.used.push(index >> PAGE_BITS);
+        const groupIndex = index >> (PAGE_BITS + GROUP_BITS);
+        if (this.groups[groupIndex] === 0) {
+            this.groups[groupIndex] = this.pages.length >> GROUP_BITS;
+            this.used.push(groupIndex);
+            this.pages.reserve(GROUP_SIZE);
+            this.pages.length += GROUP_SIZE;
+        }
+        const place =
+            (this.groups[groupIndex] << GROUP_BITS) | ((index >> PAGE_BITS) & (GROUP_SIZE - 1));
+        if (this.pages.data[place] === 0) {
+            this.pages.data[place] = this.data.length >> PAGE_BITS;
             this.data.reserve(PAGE_SIZE);
             this.data.length += PAGE_SIZE;
         }
-        this.data.data[(page << PAGE_BITS) | (index & (PAGE_SIZE - 1))] = value;
+        this.data.data[(this.pages.data[place] << PAGE_BITS) | (index & (PAGE_SIZE - 1))] = value;
     }
 
-    /** Sets everything back to 0, at the cost of the pages written, and frees a large buffer. */
+    /** Sets everything back to 0, at the cost of what was written. */
     clear() {
-        for (let i = 0; i < this.used.length; i++) this.pages[this.used.data[i]] = 0;
+        for (let i = 0; i < this.used.length; i++) this.groups[this.used.data[i]] = 0;
         this.used.clear();
-        const { data } = this.data;
-        const { length } = this.data;
-        this.data.clear();
-        if (this.data.data === data) data.fill(0, 0, length);
-        this.data.length = PAGE_SIZE;
+        clearToZeros(this.pages, GROUP_SIZE);
+        clearToZeros(this.data, PAGE_SIZE);
     }
 }

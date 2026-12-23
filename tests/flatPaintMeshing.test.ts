@@ -419,7 +419,6 @@ test('a listed-cells Flat Paint mask builds the same mesh as a whole-image scan 
 });
 
 test('Flat Paint masks stay exact when meshed at once or after a stopped mask (#191)', async () => {
-    // Irregular, so a stopped mask has cells left to cap that another one must not see.
     const labels = Uint16Array.from({ length: 144 }, (_, i) => 1 + ((i * i * 7 + (i >> 3)) % 3));
     const meshMask = await createFlatPaintMesher(labels, 12, 12, 0.1, 'medium', noYield);
     const masks = masksFor(labels);

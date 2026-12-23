@@ -95,6 +95,8 @@ function createCapper(
             let h = 1;
             while (y + h < height) {
                 const row = cell + h * width;
+                // Leaves rows of `open` that nothing was added to untouched, and so off memory.
+                if (outline.contacts && !outline.contacts[row]) break;
                 let dx = 0;
                 while (dx < w && open[row + dx] === 1) dx++;
                 if (dx < w) break;
@@ -470,28 +472,38 @@ export async function createFlatPaintSolidMesher(
         // then where they end (facing up).
         const capStarts = new Int32Array(levels.length * 2 + 1);
         let activePixelCount = 0;
-        // Both passes stop after a bounded number of cells and caps, and return where.
+        /** Where each run of covered cells starts and ends, in runs short enough for one step. */
+        const covered = growableInt32();
         const cellCount = width * height;
+        // Both passes stop after a bounded number of cells and caps, and return where.
         const countCaps = (cell: number) => {
             for (let work = 0; cell < cellCount && work < YIELD_CHECK_EVERY; cell++, work++) {
                 if (profiles[cell] < 0) continue;
                 const cellRuns = runs[profiles[cell]];
+                if (cellRuns.length === 0) continue;
                 work += cellRuns.length;
-                if (cellRuns.length > 0) activePixelCount++;
                 for (let i = 0; i < cellRuns.length; i++)
                     capStarts[cellRuns[i] * 2 + (i & 1) + 1]++;
+                activePixelCount++;
+                if (cell % 256 > 0 && covered.data[covered.length - 1] === cell) {
+                    covered.data[covered.length - 1] = cell + 1;
+                } else {
+                    covered.push(cell);
+                    covered.push(cell + 1);
+                }
             }
             return cell;
         };
-        const listCaps = (cell: number) => {
-            for (let work = 0; cell < cellCount && work < YIELD_CHECK_EVERY; cell++, work++) {
-                if (profiles[cell] < 0) continue;
-                const cellRuns = runs[profiles[cell]];
-                work += cellRuns.length;
-                for (let i = 0; i < cellRuns.length; i++)
-                    capCells[capFill[cellRuns[i] * 2 + (i & 1)]++] = cell;
+        const listCaps = (run: number) => {
+            for (let work = 0; run < covered.length && work < YIELD_CHECK_EVERY; run += 2) {
+                for (let cell = covered.data[run]; cell < covered.data[run + 1]; cell++) {
+                    const cellRuns = runs[profiles[cell]];
+                    work += cellRuns.length;
+                    for (let i = 0; i < cellRuns.length; i++)
+                        capCells[capFill[cellRuns[i] * 2 + (i & 1)]++] = cell;
+                }
             }
-            return cell;
+            return run;
         };
         for (let cell = 0; cell < cellCount; ) {
             cell = countCaps(cell);
@@ -500,8 +512,8 @@ export async function createFlatPaintSolidMesher(
         for (let i = 0; i < levels.length * 2; i++) capStarts[i + 1] += capStarts[i];
         const capCells = new Int32Array(capStarts[levels.length * 2]);
         const capFill = capStarts.slice();
-        for (let cell = 0; cell < cellCount; ) {
-            cell = listCaps(cell);
+        for (let run = 0; run < covered.length; ) {
+            run = listCaps(run);
             await yieldMesh();
         }
 
