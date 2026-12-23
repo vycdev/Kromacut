@@ -516,6 +516,14 @@ export function useProfileManager({
         profiles,
         activeProfileId,
         appearance: isDirty ? undefined : activeProfile?.appearance,
+        /** The appearance evidence a working list uses: the profile's, for its own filaments. */
+        appearanceFor: useCallback(
+            (working: Filament[]) =>
+                activeProfile && profileFilamentsEqual(activeProfile.filaments, working)
+                    ? activeProfile.appearance
+                    : undefined,
+            [activeProfile]
+        ),
         isDirty,
         showSaveNewPopover,
         setShowSaveNewPopover,

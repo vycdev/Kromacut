@@ -117,14 +117,16 @@ function recolor(filament: Filament, color: string): Partial<Filament> {
 }
 
 /**
- * An entry's new name, brand, color, starting hiding distance or slicer settings. If the change would make it the
- * same filament as another entry, its name gets a number, as `displayName` shows it.
+ * An entry's new name, brand, color, starting hiding distance or slicer settings. If the change
+ * would make it the same filament as another entry, or one of `unlisted` that has none, its name
+ * gets a number, as `displayName` shows it.
  */
 export function editLibraryFilament(
     library: readonly LibraryFilament[],
     id: string,
     changes: Partial<Omit<LibraryFilament, 'id'>>,
-    displayName: (filament: FilamentIdentity) => string
+    displayName: (filament: FilamentIdentity) => string,
+    unlisted: readonly FilamentIdentity[] = []
 ): LibraryFilament[] {
     return library.map((entry) => {
         if (entry.id !== id) return entry;
@@ -133,8 +135,11 @@ export function editLibraryFilament(
             ...(changes.color ? recolor(entry, changes.color) : {}),
             ...changes,
         });
-        const others = library.filter((other) => other.id !== id);
-        if (!findLibraryFilament(others, edited)) return edited;
+        const others = [
+            ...library.filter((other) => other.id !== id),
+            ...unlisted.filter((other) => !sameFilament(other, entry)),
+        ];
+        if (!others.some((other) => sameFilament(other, edited))) return edited;
         return {
             ...edited,
             name: deduplicateName(displayName(edited), others.map(displayName)),

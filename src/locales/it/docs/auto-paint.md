@@ -28,6 +28,7 @@ Durante la ricerca dei filamenti, **Annulla pittura automatica** interrompe il p
 | **Nome** | Assegna alla bobina un’etichetta utile. | La identifica. Un nome vuoto ripristina l’etichetta automatica basata sul colore. |
 | **HD** | Distanza di copertura con luce frontale, da 0,01 a 2 mm. | Una HD più corta nasconde prima i colori sottostanti. Una HD più lunga richiede più spessore e trasmette più luce a parità di spessore. |
 | **Chip di stato** | Esamina **Stima** (icona della bacchetta magica sui telefoni con schermo stretto) o il livello di affidabilità calibrato; passa sopra per i valori dei canali RGB. Fai clic per aprire il menu HD della riga. | Descrive i dati HD di questa riga, non la precisione dell’intera immagine. |
+| **Usa uno dei miei…** | Nel menu del chip di stato, confronta il piano con un filamento che possiedi. | Sostituisce il filamento solo quando accetti. Vedi [Usa uno dei tuoi filamenti](#use-one-of-your-own-filaments). |
 | **Calibra questo filamento…** | Nel menu del chip di stato, apri **Calibra** con questo filamento già selezionato. | Registra dati fisici solo per questa bobina. |
 | **Stima HD dal colore** | Nel menu del chip di stato, stima la HD dal colore del campione. | È un’ipotesi iniziale, non una misura. |
 | **Converti da TD…** | Nel menu del chip di stato, inserisci una distanza di trasmissione convenzionale per litofanie/retroilluminazione e premi **Converti**. | Converte approssimativamente TD × 0,1, arrotonda a 0,01 mm e limita all’intervallo HD. Non convertire nuovamente un valore già espresso in HD. |
@@ -40,7 +41,7 @@ Il comportamento misurato dei canali influenza sia il colore previsto sia lo spe
 
 ## Libreria filamenti
 
-La libreria elenca ogni filamento una sola volta, per tutti i tuoi profili. Aprila con **Aggiungi filamento**, dal nome di un filamento o con **Libreria filamenti…** nel menu **⋯**. I filamenti dei profili salvati, importati e scaricati vengono aggiunti automaticamente. Stesso nome, stessa marca e stesso colore indicano lo stesso filamento.
+La libreria elenca ogni filamento una sola volta, per tutti i tuoi profili. Aprila con **Aggiungi filamento**, dal nome di un filamento o con **Libreria filamenti…** nel menu **⋯**. I filamenti dei profili salvati, importati e scaricati vengono aggiunti automaticamente. Quelli di un progetto aperto restano fuori finché non fai clic sul loro nome o non li salvi in un profilo. Stesso nome, stessa marca e stesso colore indicano lo stesso filamento.
 
 - **Seleziona** un filamento per usarlo nel profilo attuale.
 - **Nome, marca e colore** appartengono al filamento. Una modifica vale per ogni profilo salvato che lo usa. Un nuovo colore disattiva le misure fatte per quello precedente.
@@ -56,6 +57,17 @@ Un filamento può avere impostazioni facoltative dello slicer, scritte nel 3MF p
 - **Imposta qui** scrive solo i valori inseriti. Una temperatura del primo strato vuota segue gli altri strati e **Piatto** vale per ogni tipo di piatto.
 
 Se lo slicer non ha il profilo indicato, usa i suoi valori generici. Su una stampante multi-testina ogni testina riceve le impostazioni del filamento con cui inizia. Con **Cambi filamento** su **A mano**, tutta la stampa usa le impostazioni del primo filamento. Bambu Studio legge le impostazioni del filamento solo insieme a un [profilo di stampa](3d-mode#print-profiles) che indica la tua stampante, oppure con i cambi **A mano**. Le stampe di calibrazione non contengono queste impostazioni. Controlla sempre le temperature nello slicer prima di stampare. I filamenti che condividono colore e slot devono avere le stesse impostazioni, altrimenti non ne viene scritta nessuna.
+
+## Usa uno dei tuoi filamenti
+
+Per stampare con un filamento che possiedi al posto di uno della lista, apri il menu del suo chip di stato e scegli **Usa uno dei miei…**. Dopo l’apertura di un progetto, una nota sopra la lista conta i suoi filamenti che non sono nella tua libreria. **Usa il mio…** parte dal primo.
+
+- I filamenti più simili della tua libreria sono in cima, per colore e distanza di copertura. **Simile** significa un colore simile e al massimo il doppio o la metà della HD. Una nota avvisa quando nessuno è simile. **In uso** indica un filamento già nella lista; se lo scegli, resta un filamento in meno.
+- La pittura automatica pianifica nuovi strati per il filamento scelto. **Ora** e **Con …** mostrano l’immagine stampata da ciascun piano, prevista come il modello 3D, con la differenza media di colore dall’immagine (ΔE, più basso è meglio), l’altezza e i cambi.
+- Un filamento non calibrato è segnalato come meno certo. [Calibralo](calibration-workflows) prima di fidarti dell’immagine.
+- Nulla cambia finché non premi **Usa …**. Il filamento prende allora il posto del precedente, anche come strato di base o riempitivo. Un profilo salvato resta com’è finché non lo salvi. **Annulla azione** ripristina il vecchio filamento e il suo piano, finché non modifichi di nuovo la lista.
+
+Funziona solo con la pittura automatica, perché la modalità Manuale stampa i colori dell’immagine e non ha una lista di filamenti. Per un’immagine con moltissimi colori, premi **Avvia pittura automatica** per avviare la pianificazione.
 
 ## Profili filamenti
 

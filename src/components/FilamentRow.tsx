@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import React, { useEffect, useRef, useState } from 'react';
 import { NumberInput } from '@/components/ui/input';
-import { Trash2, Wand2, ArrowRightLeft, ChevronDown, FlaskConical } from 'lucide-react';
+import { Trash2, Wand2, ArrowRightLeft, ChevronDown, FlaskConical, Replace } from 'lucide-react';
 import {
     MenuItem,
     MenuSeparator,
@@ -33,6 +33,8 @@ interface FilamentRowProps {
     onCalibrate: (id: string) => void;
     /** Opens the filament library, which owns the name and color, at this filament. */
     onOpenLibrary: (filament: Filament) => void;
+    /** Compares the plan with an owned filament in this one's place. */
+    onReplace: (filament: Filament) => void;
 }
 
 const FilamentRow = React.memo(function FilamentRow({
@@ -42,6 +44,7 @@ const FilamentRow = React.memo(function FilamentRow({
     onEditingChange,
     onCalibrate,
     onOpenLibrary,
+    onReplace,
 }: FilamentRowProps) {
     const { t } = useTranslation('printing');
     // Local state for the input value to allow free typing
@@ -320,6 +323,14 @@ const FilamentRow = React.memo(function FilamentRow({
                                     }
                                 >
                                     <div ref={menuListRef} className="flex flex-col">
+                                        <MenuItem
+                                            icon={<Replace />}
+                                            onSelect={() =>
+                                                runAfterMenuClose(() => onReplace(filament))
+                                            }
+                                        >
+                                            {t('replaceFilament.menu')}
+                                        </MenuItem>
                                         <MenuItem
                                             icon={<FlaskConical />}
                                             onSelect={() =>
