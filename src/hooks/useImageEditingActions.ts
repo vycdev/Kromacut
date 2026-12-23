@@ -96,6 +96,7 @@ export function useImageEditingActions({
     // Cancel Crop ends the crop session, so a crop still encoding cannot land afterwards.
     const cropSession = useRef(0);
     const waitingForStrokes = useRef<Promise<unknown> | null>(null);
+    const editRead = useRef<Promise<void> | null>(null);
     const beginEdit = () => {
         if (operation.current.busy || workspaceLock?.current) return null;
         const current = beginGuardedEdit();
@@ -171,6 +172,11 @@ export function useImageEditingActions({
             return begin();
         });
         waitingForStrokes.current = waiting;
+        // The edit reads the image in the next frame.
+        const read = waiting.then(afterNextPaint).then(() => {
+            if (editRead.current === read) editRead.current = null;
+        });
+        editRead.current = read;
         try {
             return await waiting;
         } finally {
@@ -178,10 +184,10 @@ export function useImageEditingActions({
         }
     };
     /**
-     * Null unless an edit is waiting for strokes; otherwise resolves once it has read the image.
-     * Leaving 2D sooner would drop the stroke and the edit.
+     * Null unless an edit waits for strokes or has yet to read the image they left; otherwise
+     * resolves once it has. Leaving 2D sooner would drop the stroke and the edit.
      */
-    const waitingEditRead = () => waitingForStrokes.current?.then(afterNextPaint) ?? null;
+    const waitingEditRead = () => editRead.current;
     const beginSettledProcessingEdit = () => beginSettled(beginProcessingEdit);
     const commit = (blob: Blob, op?: HistoryOp) => {
         const url = createHistoryImageUrl(blob);
