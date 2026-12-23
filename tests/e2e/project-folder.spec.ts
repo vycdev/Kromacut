@@ -184,15 +184,9 @@ test('@smoke the desktop app saves into its folder through native commands', asy
                 return `/home/me/Prints/.kromacut-save-1-${clock}.tmp`;
             }
         );
-        desktop.handle('plugin:fs|open', () => 7);
-        desktop.handle('plugin:fs|write', (data: Uint8Array | { data: Uint8Array }) => {
-            const bytes = data instanceof Uint8Array ? data : data.data;
+        desktop.handle('plugin:fs|write_file', (bytes: Uint8Array) => {
             writing!.bytes.push(...bytes);
-            const size = new Uint8Array(8);
-            new DataView(size.buffer).setBigUint64(0, BigInt(bytes.length));
-            return size.buffer;
         });
-        desktop.handle('plugin:resources|close', () => null);
         desktop.handle('finish_safe_file_save', () => {
             files.set(writing!.name, { modified: ++clock, bytes: writing!.bytes });
             writing = null;

@@ -83,8 +83,7 @@ async function mockDesktop(page: Page, initial: DesktopOpenedFile[], entryPath =
             };
             desktop.handle('take_opened_file', () => host.fileOpenTest.pending.shift() ?? null);
             desktop.handle('plugin:dialog|save', () => 'C:\\mock\\proof.3mf');
-            desktop.handle('plugin:fs|open', () => 91);
-            desktop.handle('plugin:fs|write', async ({ data }: { data: Uint8Array }) => {
+            desktop.handle('plugin:fs|write_file', async () => {
                 const state = host.fileOpenTest;
                 if (state.holdNextWrite) {
                     state.holdNextWrite = false;
@@ -95,9 +94,7 @@ async function mockDesktop(page: Page, initial: DesktopOpenedFile[], entryPath =
                         };
                     });
                 }
-                return data.byteLength;
             });
-            desktop.handle('plugin:resources|close', () => undefined);
             desktop.handle('plugin:dialog|message', () => 'Ok');
         },
         initial

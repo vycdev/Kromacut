@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
     fitsImageCanvasLimits,
     IOS_MAX_IMAGE_PIXELS,
+    isDamagedImage,
     isImageFile,
     MAX_IMAGE_PIXELS,
     MAX_IMAGE_SIDE,
@@ -294,4 +295,33 @@ test('validateImageFile refuses non-images without opening a URL', async () => {
         assert.deepEqual(await validateImageFile(text), { ok: false, reason: 'notImage' });
         assert.deepEqual(urls.created, []);
     });
+});
+
+test('isDamagedImage only reports bytes that can never be read again', async () => {
+    const png = new Uint8Array(
+        readFileSync(new URL('./assets/opaque-display-p3-8.png', import.meta.url))
+    );
+    const damaged = (bytes: Uint8Array, edited = true) =>
+        isDamagedImage(new Blob([new Uint8Array(bytes)], { type: 'image/png' }), edited);
+    assert.equal(await damaged(png), false);
+    const flipped = png.slice();
+    flipped[Buffer.from(png).indexOf('IDAT') + 8] ^= 0xff;
+    assert.equal(await damaged(flipped), true);
+    assert.equal(await damaged(png.subarray(0, png.length - 40)), true);
+    assert.equal(await damaged(new Uint8Array([1, 2, 3])), true);
+    assert.equal(await damaged(new Uint8Array()), true);
+    // An import can be another format than its name says, which only the browser can check.
+    assert.equal(await damaged(new Uint8Array([1, 2, 3]), false), false);
+    assert.equal(await damaged(flipped, false), true);
+
+    const failing = (name: string) =>
+        isDamagedImage(
+            {
+                type: 'image/png',
+                arrayBuffer: () => Promise.reject(new DOMException('', name)),
+            } as unknown as Blob,
+            true
+        );
+    assert.equal(await failing('NotFoundError'), true);
+    assert.equal(await failing('NotReadableError'), false);
 });
