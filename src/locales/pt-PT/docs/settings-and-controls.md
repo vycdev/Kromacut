@@ -54,7 +54,7 @@ Em 2D também funcionam teclas simples: **B** para Pincel, **E** para Borracha, 
 
 ## Aceleração WebAssembly experimental
 
-O interruptor **Aceleração WebAssembly** nas Definições executa **Remover pontilhamento** e a redução de cores de **Aplicar** em **Reduzir cores** com versões WebAssembly mais rápidas dos mesmos passos. Também executa **Limpar contornos** e **Juntar cores pequenas** em imagens a partir de cerca de 512 × 512 píxeis. A redução de cores é a que mais ganha em fotografias grandes. Está ligado por predefinição. O resultado é idêntico píxel a píxel, por isso pode ligá-lo ou desligá-lo a qualquer momento. Se a versão WebAssembly não carregar ou não funcionar, a versão normal assume e o passo termina na mesma. As outras ferramentas ainda não são afetadas.
+O interruptor **Aceleração WebAssembly** nas Definições executa **Remover pontilhamento** e a redução de cores de **Aplicar** em **Reduzir cores** com versões WebAssembly mais rápidas dos mesmos passos. Também executa **Limpar contornos** e **Juntar cores pequenas** em imagens a partir de cerca de 512 × 512 píxeis. **Transferir 3MF** também escreve e comprime o modelo mais depressa, e o ficheiro contém o mesmo modelo. A redução de cores é a que mais ganha em fotografias grandes. Está ligado por predefinição. O resultado é idêntico píxel a píxel, por isso pode ligá-lo ou desligá-lo a qualquer momento. Se a versão WebAssembly não carregar ou não funcionar, a versão normal assume e o passo termina na mesma. As outras ferramentas ainda não são afetadas.
 
 ## Definições de impressão guardadas
 
@@ -64,7 +64,7 @@ Use Repor em **Definições de impressão 3D** para voltar aos valores predefini
 
 As definições são locais ao navegador/site ou aplicação atual. Não são cópia da imagem nem projeto completo; outros navegadores e a aplicação não têm de as partilhar. Exporte paletas e perfis importantes antes de limpar dados. Carregar um perfil restaura filamentos e evidências, não imagem nem malha pronta.
 
-Os perfis de filamento, com os dados de calibração e de aparência, são guardados no armazenamento IndexedDB do navegador, muito maior do que os poucos megabytes do armazenamento normal do site. Os perfis guardados por versões anteriores passam para lá automaticamente, sem alterações, na primeira abertura desta versão. Se o IndexedDB não estiver disponível, como em algumas janelas privadas, os perfis ficam no armazenamento normal do site, onde conjuntos de calibração muito grandes podem não ser guardados. A cópia de recuperação da imagem de trabalho também fica no IndexedDB; consulte [Anular, transferir e limpar](loading-images#undo-download-and-clear).
+Os perfis de filamento, com os dados de calibração e de aparência, são guardados no armazenamento IndexedDB do navegador, muito maior do que os poucos megabytes do armazenamento normal do site. Os perfis guardados por versões anteriores passam para lá automaticamente, sem alterações, na primeira abertura desta versão. Se o IndexedDB não estiver disponível, como em algumas janelas privadas, os perfis ficam no armazenamento normal do site, onde conjuntos de calibração muito grandes podem não ser guardados. A cópia de recuperação da imagem de trabalho também fica no IndexedDB; consulte [Anular, transferir e limpar](loading-images#undo-download-and-clear). A [biblioteca de filamentos](auto-paint#filament-library) é guardada com eles.
 
 ## Estado guardado de pintura automática
 
@@ -98,7 +98,7 @@ Use paletas personalizadas para corresponder a filamentos conhecidos ou a uma co
 
 ## Ficheiros de perfis de filamentos
 
-Os perfis são conjuntos nomeados que pode guardar, carregar, importar e exportar. Usam `.kfil` e guardam cores, nomes, HD, calibração, provas e avaliações, e planos limitados de matrizes e cores medidas quando disponíveis. Antigos `.kapp` continuam importáveis. Perfis antigos guardavam valores não calibrados na escala TD convencional; são convertidos automaticamente (×0,1) ao carregar/importar.
+Os perfis são conjuntos nomeados que pode guardar, carregar, importar e exportar. Usam `.kfil` e guardam cores, nomes, HD, calibração, provas e avaliações, e planos limitados de matrizes e cores medidas quando disponíveis. Antigos `.kapp` continuam importáveis. Perfis antigos guardavam valores não calibrados na escala TD convencional; são convertidos automaticamente (×0,1) ao carregar/importar. Cada ficheiro contém cópias completas dos seus filamentos, por isso funciona sem a sua biblioteca de filamentos.
 
 Abra o menu **⋯** ao lado do perfil e escolha **De um ficheiro…** para importar um ficheiro, ou **Perfis da comunidade…** para [transferir um perfil partilhado](community-profiles). Um ficheiro antigo com o mesmo ID sem aparência entra como cópia renomeada em vez de apagar evidências novas; uma falha de armazenamento mantém a lista e mostra erro. Use **Exportar como ficheiro .kfil** no mesmo menu para exportar o conjunto atual. A extensão predefinida é `.kfil`. Com edições por guardar, a exportação cria um perfil de «edições por guardar» sem evidências ligadas às identidades antigas.
 

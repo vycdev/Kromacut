@@ -54,7 +54,7 @@ Single keys work in 2D too: **B** for Brush, **E** for Eraser, **G** for Fill, *
 
 ## Experimental WebAssembly acceleration
 
-The **WebAssembly acceleration** switch in Settings runs **Dedither**, and the color reduction behind **Apply** in **Reduce colors**, with faster WebAssembly versions of the same steps. It also runs **Clean edges** and **Merge small colors** on images of about 512 × 512 pixels and up. Color reduction gains the most on large photos. The switch is on by default. The result is identical pixel for pixel, so you can switch it on or off at any time. If the WebAssembly version cannot load or run, the standard version takes over and the step still finishes. Other tools are not affected yet.
+The **WebAssembly acceleration** switch in Settings runs **Dedither**, and the color reduction behind **Apply** in **Reduce colors**, with faster WebAssembly versions of the same steps. It also runs **Clean edges** and **Merge small colors** on images of about 512 × 512 pixels and up. **Download 3MF** writes and compresses the model faster too, and the file holds the same model. Color reduction gains the most on large photos. The switch is on by default. The result is identical pixel for pixel, so you can switch it on or off at any time. If the WebAssembly version cannot load or run, the standard version takes over and the step still finishes. Other tools are not affected yet.
 
 ## Saved print settings
 
@@ -64,7 +64,7 @@ Use the reset button in **3D print settings** if you want to return to the secti
 
 Remembered settings are local to the current browser/site or desktop app. They are not a backup of the artwork or a complete saved project, and separate browsers or the desktop app need not share them. Export important palettes and filament profiles before clearing app/browser data. Loading a profile restores its filaments and evidence, not an image or a ready-built mesh.
 
-Filament profiles, with their calibration and appearance evidence, are kept in the browser's larger IndexedDB storage rather than the few megabytes of ordinary site storage. Profiles saved by earlier versions move there automatically the first time this version opens, unchanged. If IndexedDB is unavailable, as in some private windows, profiles stay in ordinary site storage, where very large calibration sets can fail to save. The recovery copy of the working image is kept in IndexedDB too; see [Undo, download, and clear](loading-images#undo-download-and-clear).
+Filament profiles, with their calibration and appearance evidence, are kept in the browser's larger IndexedDB storage rather than the few megabytes of ordinary site storage. Profiles saved by earlier versions move there automatically the first time this version opens, unchanged. If IndexedDB is unavailable, as in some private windows, profiles stay in ordinary site storage, where very large calibration sets can fail to save. The recovery copy of the working image is kept in IndexedDB too; see [Undo, download, and clear](loading-images#undo-download-and-clear). The [filament library](auto-paint#filament-library) is stored with them.
 
 ## Saved Auto-paint state
 
@@ -98,7 +98,7 @@ Use custom palettes when you want the reduced image to match a known filament se
 
 ## Filament profile files
 
-Auto-paint filament profiles are named sets of filaments that can be saved, loaded, imported, and exported. They use `.kfil` and store filament colors, names, hiding distance values, calibration data, saved Palette Proof records and judgments, and bounded Stack Matrix plans and measured colors when available. Older `.kapp` profile files can still be imported. Profiles saved by older versions stored uncalibrated values on the conventional TD scale; they are converted automatically (×0.1) when loaded or imported.
+Auto-paint filament profiles are named sets of filaments that can be saved, loaded, imported, and exported. They use `.kfil` and store filament colors, names, hiding distance values, calibration data, saved Palette Proof records and judgments, and bounded Stack Matrix plans and measured colors when available. Older `.kapp` profile files can still be imported. Profiles saved by older versions stored uncalibrated values on the conventional TD scale; they are converted automatically (×0.1) when loaded or imported. Each file holds complete copies of its filaments, so it works without your filament library.
 
 Open the **⋯** menu beside the Auto-paint profile and choose **From file…** to import a file, or **Community profiles…** to [download a shared profile](community-profiles). An older same-ID file without appearance data is imported as a separate renamed copy instead of erasing newer calibration evidence, and a storage failure leaves the existing profile list unchanged with an error message. Use **Export as .kfil file** in the same menu to export the current filament set. Exported files default to `.kfil`. When the loaded profile has unsaved filament edits, the export is a new “unsaved edits” profile without appearance evidence tied to the old filament identities.
 

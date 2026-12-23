@@ -54,7 +54,7 @@ In 2D funzionano anche i tasti singoli: **B** per Pennello, **E** per Gomma, **G
 
 ## Accelerazione WebAssembly sperimentale
 
-L’interruttore **Accelerazione WebAssembly** nelle Impostazioni esegue la **Rimozione dithering** e la riduzione dei colori di **Applica** in **Riduci i colori** con versioni WebAssembly più veloci degli stessi passaggi. Esegue anche **Ripulisci i bordi** e **Unisci i colori piccoli** sulle immagini da circa 512 × 512 pixel in su. La riduzione dei colori guadagna di più sulle foto grandi. È acceso per impostazione predefinita. Il risultato è identico pixel per pixel, quindi puoi attivarlo o disattivarlo in qualsiasi momento. Se la versione WebAssembly non si carica o non funziona, subentra la versione standard e il passaggio termina comunque. Gli altri strumenti non cambiano ancora.
+L’interruttore **Accelerazione WebAssembly** nelle Impostazioni esegue la **Rimozione dithering** e la riduzione dei colori di **Applica** in **Riduci i colori** con versioni WebAssembly più veloci degli stessi passaggi. Esegue anche **Ripulisci i bordi** e **Unisci i colori piccoli** sulle immagini da circa 512 × 512 pixel in su. Anche **Scarica 3MF** scrive e comprime il modello più in fretta, e il file contiene lo stesso modello. La riduzione dei colori guadagna di più sulle foto grandi. È acceso per impostazione predefinita. Il risultato è identico pixel per pixel, quindi puoi attivarlo o disattivarlo in qualsiasi momento. Se la versione WebAssembly non si carica o non funziona, subentra la versione standard e il passaggio termina comunque. Gli altri strumenti non cambiano ancora.
 
 ## Impostazioni di stampa salvate
 
@@ -64,7 +64,7 @@ Usa ripristino nelle **Impostazioni stampa 3D** per i valori predefiniti, inclus
 
 Le impostazioni sono locali al browser/sito o all’app. Non sono backup dell’immagine o progetto completo e ambienti diversi non necessariamente le condividono. Esporta tavolozze e profili importanti prima di cancellare dati. Un profilo ripristina filamenti ed evidenze, non immagine o mesh pronta.
 
-I profili filamento, con i dati di calibrazione e di aspetto, sono conservati nello spazio IndexedDB del browser, molto più ampio dei pochi megabyte dello spazio ordinario del sito. I profili salvati da versioni precedenti vi vengono spostati automaticamente, senza modifiche, alla prima apertura di questa versione. Se IndexedDB non è disponibile, come in alcune finestre private, i profili restano nello spazio ordinario del sito, dove set di calibrazione molto grandi potrebbero non essere salvati. Anche la copia di recupero dell’immagine di lavoro è in IndexedDB; vedi [Annullare, scaricare e svuotare](loading-images#undo-download-and-clear).
+I profili filamento, con i dati di calibrazione e di aspetto, sono conservati nello spazio IndexedDB del browser, molto più ampio dei pochi megabyte dello spazio ordinario del sito. I profili salvati da versioni precedenti vi vengono spostati automaticamente, senza modifiche, alla prima apertura di questa versione. Se IndexedDB non è disponibile, come in alcune finestre private, i profili restano nello spazio ordinario del sito, dove set di calibrazione molto grandi potrebbero non essere salvati. Anche la copia di recupero dell’immagine di lavoro è in IndexedDB; vedi [Annullare, scaricare e svuotare](loading-images#undo-download-and-clear). La [libreria filamenti](auto-paint#filament-library) viene salvata insieme a loro.
 
 ## Stato salvato della pittura automatica
 
@@ -98,7 +98,7 @@ Usale per adattare l’immagine a filamenti noti o a un insieme fisso.
 
 ## File di profili filamenti
 
-I profili della pittura automatica sono insiemi nominati salvabili, caricabili, importabili ed esportabili. Usano `.kfil` e conservano colori, nomi, HD, calibrazione, prove di tavolozza e giudizi, nonché piani limitati della matrice di pile e misure se disponibili. I vecchi `.kapp` restano importabili. I profili antichi salvavano valori non calibrati in scala TD: vengono convertiti automaticamente (×0,1) al caricamento/importazione.
+I profili della pittura automatica sono insiemi nominati salvabili, caricabili, importabili ed esportabili. Usano `.kfil` e conservano colori, nomi, HD, calibrazione, prove di tavolozza e giudizi, nonché piani limitati della matrice di pile e misure se disponibili. I vecchi `.kapp` restano importabili. I profili antichi salvavano valori non calibrati in scala TD: vengono convertiti automaticamente (×0,1) al caricamento/importazione. Ogni file contiene copie complete dei suoi filamenti, quindi funziona anche senza la tua libreria filamenti.
 
 Apri il menu **⋯** accanto al profilo e scegli **Da file…** per importare un file, oppure **Profili della community…** per [scaricare un profilo condiviso](community-profiles). Un vecchio file con stesso ID senza aspetto viene importato come copia rinominata, senza cancellare evidenze più recenti; un errore di memoria mantiene la lista e mostra un messaggio. **Esporta come file .kfil**, nello stesso menu, esporta l’insieme corrente in `.kfil` predefinito. Se ci sono modifiche non salvate, crea un nuovo profilo «modifiche non salvate» senza evidenze legate alle vecchie identità.
 

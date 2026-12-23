@@ -29,6 +29,7 @@ testWithStorage(
                 manager = useProfileManager({
                     filaments: profile.filaments,
                     setFilaments: () => {},
+                    followLibrary: () => {},
                     showSaveNewPopover: false,
                     setShowSaveNewPopover: () => {},
                     showRenamePopover: false,

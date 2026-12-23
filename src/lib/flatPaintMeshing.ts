@@ -1,8 +1,7 @@
-import { Vector2 } from 'three';
 import type { MessageCode, SmoothMeshingStrength } from '../types/index.ts';
 import {
     createBoundaryVertexMapperAsync,
-    triangulateBoundaryPreservingVertices,
+    createCapTriangulator,
     meshStepLabel,
     type MeshData,
     type MeshProgress,
@@ -184,6 +183,26 @@ async function createTessellation(
     };
 }
 
+/** Triangulates cap outlines at one pixel size, remembering the ones it has seen. */
+function capTriangulator(pixelSize: number) {
+    const triangulate = createCapTriangulator(
+        Math.max(Number.EPSILON, 1e-8 * pixelSize * pixelSize)
+    );
+    let xs = new Float32Array(256);
+    let ys = new Float32Array(256);
+    return (polygon: readonly Point[]) => {
+        if (polygon.length > xs.length) {
+            xs = new Float32Array(polygon.length);
+            ys = new Float32Array(polygon.length);
+        }
+        for (let i = 0; i < polygon.length; i++) {
+            xs[i] = polygon[i].x * pixelSize;
+            ys[i] = polygon[i].y * pixelSize;
+        }
+        return triangulate(xs, ys, polygon.length);
+    };
+}
+
 /**
  * One XY tessellation for every class and the carrier. The same class footprint
  * is reused at every Z level, so color interfaces and the carrier meet exactly.
@@ -201,6 +220,7 @@ export async function createFlatPaintMesher(
     const { stride, vertex, diamondPoint, directions, cellPolygon, diamondOwners, specialCells } =
         await createTessellation(layerCounts, width, height, strength, options);
     const mesher = strength === 'none' ? 'greedy' : 'smooth';
+    const triangulateCap = capTriangulator(pixelSize);
 
     let sharedVisited: Uint8Array | undefined;
     let sharedVisitedBusy = false;
@@ -259,17 +279,7 @@ export async function createFlatPaintMesher(
             return index;
         };
         const emitPolygon = (polygon: Point[]) => {
-            const points = polygon.map(
-                (p) => new Vector2(Math.fround(p.x * pixelSize), Math.fround(p.y * pixelSize))
-            );
-            const rounded = points.map(
-                (p) => new Vector2(Math.round(p.x * 100_000), Math.round(p.y * 100_000))
-            );
-            const faces = triangulateBoundaryPreservingVertices(
-                points,
-                rounded,
-                Math.max(Number.EPSILON, 1e-8 * pixelSize * pixelSize)
-            );
+            const faces = triangulateCap(polygon);
             if (!faces) return false;
             const top = polygon.map((p) => getVertex(p, true));
             const bottom = polygon.map((p) => getVertex(p, false));
@@ -637,31 +647,55 @@ async function splitPinchedVertices(
     onProgress?: (fraction: number) => void
 ): Promise<{ positions: Float32Array; indices: number[] }> {
     const next = (h: number) => (h % 3 === 2 ? h - 2 : h + 1);
-    // Each edge's half-edges, linked newest first; edges in first-seen order.
-    const edgeIds = new IntIndexMap(corners / 2);
-    const edgeHeads = growable((length) => new Int32Array(length));
-    const edgeLink = new Int32Array(corners);
-    for (let h = 0; h < corners; h++) {
-        const u = indices[h];
-        const v = indices[next(h)];
-        const key = u < v ? u * vertexCount + v : v * vertexCount + u;
-        const id = edgeIds.get(key);
-        if (id === -1) {
-            edgeIds.set(key, edgeHeads.length);
-            edgeHeads.push(h);
-            edgeLink[h] = -1;
-        } else {
-            edgeLink[h] = edgeHeads.data[id];
-            edgeHeads.data[id] = h;
+    // Each edge's half-edges, linked newest first; edges in first-seen order. Half-edges are
+    // grouped by their lower vertex, so the last one to each upper vertex is a plain lookup.
+    const edgeLink = new Int32Array(corners).fill(-1);
+    // Half-edge h runs from corner h to corner next(h); its mate runs back. Until its mate is known,
+    // the first half-edge of an edge holds the edge's newest one, which never comes before it.
+    const mate = new Int32Array(corners).fill(-1);
+    {
+        const lower = (h: number) => Math.min(indices[h], indices[next(h)]);
+        const starts = new Int32Array(vertexCount + 1);
+        for (let h = 0; h < corners; h++) {
+            starts[lower(h) + 1]++;
+            if (h % YIELD_CHECK_EVERY === 0) {
+                onProgress?.((0.08 * h) / corners);
+                await maybeYield();
+            }
         }
-        if (h % YIELD_CHECK_EVERY === 0) {
-            onProgress?.((0.35 * h) / corners);
-            await maybeYield();
+        for (let u = 0; u < vertexCount; u++) {
+            starts[u + 1] += starts[u];
+            if (u % YIELD_CHECK_EVERY === 0) await maybeYield();
+        }
+        const grouped = new Int32Array(corners);
+        const filled = starts.slice(0, vertexCount);
+        for (let h = 0; h < corners; h++) {
+            grouped[filled[lower(h)]++] = h;
+            if (h % YIELD_CHECK_EVERY === 0) {
+                onProgress?.(0.08 + (0.1 * h) / corners);
+                await maybeYield();
+            }
+        }
+        // For the current lower vertex: each upper vertex's first and last half-edge so far.
+        const firstTo = new Int32Array(vertexCount).fill(-1);
+        const lastTo = new Int32Array(vertexCount);
+        for (let u = 0; u < vertexCount; u++) {
+            for (let i = starts[u]; i < starts[u + 1]; i++) {
+                const h = grouped[i];
+                const v = indices[h] + indices[next(h)] - u;
+                // Groups ascend, so an earlier vertex's half-edges never look like this one's.
+                if (firstTo[v] === -1 || lower(firstTo[v]) !== u) firstTo[v] = h;
+                else edgeLink[h] = lastTo[v];
+                lastTo[v] = h;
+                mate[firstTo[v]] = h;
+            }
+            if (u % YIELD_CHECK_EVERY === 0) {
+                onProgress?.(0.18 + (0.17 * u) / vertexCount);
+                await maybeYield();
+            }
         }
     }
 
-    // Half-edge h runs from corner h to corner next(h); its mate runs back.
-    const mate = new Int32Array(corners).fill(-1);
     const pinches: number[][] = [];
     const radialOrder = (edges: number[]) => {
         const a = Math.min(indices[edges[0]], indices[next(edges[0])]);
@@ -711,13 +745,14 @@ async function splitPinchedVertices(
         }
         return order;
     };
-    const edgeCount = edgeHeads.length;
-    for (let id = 0; id < edgeCount; id++) {
-        const first = edgeHeads.data[id];
-        if ((id + 1) % YIELD_CHECK_EVERY === 0) {
-            onProgress?.(0.35 + (0.25 * (id + 1)) / edgeCount);
+    for (let corner = 0; corner < corners; corner++) {
+        if ((corner + 1) % YIELD_CHECK_EVERY === 0) {
+            onProgress?.(0.35 + (0.25 * (corner + 1)) / corners);
             await maybeYield();
         }
+        // Later half-edges of an edge point back to an earlier corner by now, or nowhere yet.
+        const first = mate[corner];
+        if (first < corner) continue;
         const edges: number[] = [];
         for (let h = first; h !== -1; h = edgeLink[h]) edges.push(h);
         if (edges.length === 2 && indices[edges[0]] === indices[next(edges[1])]) {
@@ -849,6 +884,7 @@ export async function createFlatPaintSolidMesher(
         diamondOwners,
         specialCells,
     } = await createTessellation(layerCounts, width, height, strength, options);
+    const triangulateCap = capTriangulator(pixelSize);
     const gridPoints = new Map<number, Point>();
     const gridPoint = (x: number, y: number) => {
         const id = y * stride + x;
@@ -957,17 +993,7 @@ export async function createFlatPaintSolidMesher(
                 }
             }
             const emitCap = (polygon: Point[], level: number, up: boolean) => {
-                const points = polygon.map(
-                    (p) => new Vector2(Math.fround(p.x * pixelSize), Math.fround(p.y * pixelSize))
-                );
-                const rounded = points.map(
-                    (p) => new Vector2(Math.round(p.x * 100_000), Math.round(p.y * 100_000))
-                );
-                const faces = triangulateBoundaryPreservingVertices(
-                    points,
-                    rounded,
-                    Math.max(Number.EPSILON, 1e-8 * pixelSize * pixelSize)
-                );
+                const faces = triangulateCap(polygon);
                 if (!faces) return false;
                 const ids = polygon.map((p) => getVertex(p, level));
                 for (const [a, b, c] of faces) {

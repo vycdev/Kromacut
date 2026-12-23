@@ -6,6 +6,7 @@ pub mod dedither;
 pub mod edge_clean;
 pub mod kmeans;
 pub mod median_cut;
+pub mod zip_entry;
 
 use wasm_bindgen::prelude::*;
 
@@ -412,5 +413,89 @@ impl EdgeClean {
     #[wasm_bindgen(getter, js_name = colorsAfter)]
     pub fn colors_after(&self) -> u32 {
         self.run.used.iter().filter(|&&used| used).count() as u32
+    }
+}
+
+/// One compressed ZIP entry of a 3MF export: JavaScript writes text bytes, vertex coordinates or
+/// triangle indices at `inputPtr()` (in `memory.buffer`) and calls the matching method, which
+/// returns how many compressed bytes are at `outputPtr()`. After each call, `crc` and `written`
+/// describe the entry's text, and the output so far ends on a byte boundary.
+#[wasm_bindgen]
+pub struct ZipEntry {
+    entry: zip_entry::ZipEntry,
+    /// Of 64-bit values, so every kind of input is aligned.
+    input: Vec<f64>,
+}
+
+#[wasm_bindgen]
+impl ZipEntry {
+    /// Takes up to `max_bytes` of input per call.
+    #[wasm_bindgen(constructor)]
+    pub fn new(max_bytes: u32) -> ZipEntry {
+        ZipEntry {
+            entry: zip_entry::ZipEntry::new(),
+            input: vec![0.0; max_bytes.div_ceil(8) as usize],
+        }
+    }
+
+    /// Byte offset of the input in WebAssembly memory. Valid until memory grows.
+    #[wasm_bindgen(js_name = inputPtr)]
+    pub fn input_ptr(&mut self) -> *mut f64 {
+        self.input.as_mut_ptr()
+    }
+
+    /// Byte offset of the last call's compressed bytes. Valid until the next call.
+    #[wasm_bindgen(js_name = outputPtr)]
+    pub fn output_ptr(&self) -> *const u8 {
+        self.entry.output.as_ptr()
+    }
+
+    /// The CRC-32 of the entry's text so far.
+    #[wasm_bindgen(getter)]
+    pub fn crc(&self) -> u32 {
+        self.entry.crc
+    }
+
+    /// The bytes of text the last call wrote.
+    #[wasm_bindgen(getter)]
+    pub fn written(&self) -> u32 {
+        self.entry.written as u32
+    }
+
+    /// Compresses the first `length` input bytes.
+    pub fn write(&mut self, length: u32) -> u32 {
+        // SAFETY: the slice covers exactly the Vec's initialized f64 values, which are valid to read
+        // as bytes. A `length` past it panics below.
+        let bytes = unsafe {
+            std::slice::from_raw_parts(self.input.as_ptr().cast::<u8>(), self.input.len() * 8)
+        };
+        self.entry.write(&bytes[..length as usize]);
+        self.entry.output.len() as u32
+    }
+
+    /// Writes a vertex row per three 64-bit coordinates; -1, with nothing written, if JavaScript
+    /// must write them.
+    pub fn vertices(&mut self, count: u32) -> i32 {
+        if self.entry.vertices(&self.input[..count as usize * 3]) {
+            self.entry.output.len() as i32
+        } else {
+            -1
+        }
+    }
+
+    /// Writes a triangle row per three 32-bit indices.
+    pub fn triangles(&mut self, count: u32) -> u32 {
+        // SAFETY: as in `write`, with half the size and a weaker alignment than f64.
+        let indices = unsafe {
+            std::slice::from_raw_parts(self.input.as_ptr().cast::<u32>(), self.input.len() * 2)
+        };
+        self.entry.triangles(&indices[..count as usize * 3]);
+        self.entry.output.len() as u32
+    }
+
+    /// Ends the entry.
+    pub fn finish(&mut self) -> u32 {
+        self.entry.finish();
+        self.entry.output.len() as u32
     }
 }

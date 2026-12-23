@@ -23,7 +23,7 @@ Durante la ricerca dei filamenti, **Annulla pittura automatica** interrompe il p
 
 | Controllo | Cosa inserire o fare | Effetto |
 | ---------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| **Aggiungi filamento** | Crea una nuova riga grigio neutro. | Aggiunge un materiale disponibile, non uno slot fisico della stampante. |
+| **Aggiungi filamento** | Apri la [libreria filamenti](#filament-library) e seleziona un filamento, oppure creane uno nuovo. | Aggiunge un materiale disponibile, non uno slot fisico della stampante. |
 | **Campione colore / Esadecimale** | Scegli il colore opaco del filamento o inserisci il codice esadecimale. | Modifica le miscele e il colore del materiale esportato. Inserisci il colore reale della bobina, non un colore finale desiderato. |
 | **Nome** | Assegna alla bobina un’etichetta utile. | La identifica. Un nome vuoto ripristina l’etichetta automatica basata sul colore. |
 | **HD** | Distanza di copertura con luce frontale, da 0,01 a 2 mm. | Una HD più corta nasconde prima i colori sottostanti. Una HD più lunga richiede più spessore e trasmette più luce a parità di spessore. |
@@ -34,9 +34,19 @@ Durante la ricerca dei filamenti, **Annulla pittura automatica** interrompe il p
 | **Rimuovi filamento** | Nel menu del chip di stato, rimuovi la riga. | Quel filamento non è più disponibile. I profili salvati restano invariati fino al salvataggio. |
 | **Calibra** | Apri Distanza di copertura, Prova di tavolozza o Matrice di pile. | Registra dati fisici seguendo i [Flussi di calibrazione](calibration-workflows). |
 
-Confermare un valore HD, convertire TD o usare **Stima HD dal colore** cancella la calibrazione HD memorizzata per quella riga. Cambiare il colore di un filamento calibrato rende inattiva la calibrazione e usa una stima ricavata dal colore. Tornare al colore misurato può riattivare la calibrazione conservata, purché nel frattempo non sia stata cancellata o sostituita. Cambiare il nome non costituisce una misura.
+Confermare un valore HD, convertire TD o usare **Stima HD dal colore** cancella la calibrazione HD memorizzata per quella riga. Cambiare il colore di un filamento calibrato rende inattiva la calibrazione e usa una stima ricavata dal colore. Tornare al colore misurato può riattivare la calibrazione conservata, purché nel frattempo non sia stata cancellata o sostituita. Cambiare il nome non costituisce una misura. Nome, marca e colore si modificano nella [libreria filamenti](#filament-library); fai clic sul nome del filamento.
 
 Il comportamento misurato dei canali influenza sia il colore previsto sia lo spessore delle transizioni. Se cambiano materiale o processo, non dare per verificata la vecchia anteprima.
+
+## Libreria filamenti
+
+La libreria elenca ogni filamento una sola volta, per tutti i tuoi profili. Aprila con **Aggiungi filamento**, dal nome di un filamento o con **Libreria filamenti…** nel menu **⋯**. I filamenti dei profili salvati, importati e scaricati vengono aggiunti automaticamente. Stesso nome, stessa marca e stesso colore indicano lo stesso filamento.
+
+- **Seleziona** un filamento per usarlo nel profilo attuale.
+- **Nome, marca e colore** appartengono al filamento. Una modifica vale per ogni profilo salvato che lo usa. Un nuovo colore disattiva le misure fatte per quello precedente.
+- L’**HD iniziale** viene copiata quando aggiungi il filamento a un profilo. Poi HD e calibrazione appartengono al profilo: calibrare in uno non cambia mai un altro.
+- **Importa…** aggiunge i filamenti di un profilo o di un elenco di bobine HueForge senza creare un profilo. **Esporta** salva l’intera libreria come file `.kfil`.
+- **Elimina** è disponibile quando nessun profilo usa più il filamento.
 
 ## Profili filamenti
 

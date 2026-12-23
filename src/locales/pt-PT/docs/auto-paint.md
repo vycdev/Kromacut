@@ -23,7 +23,7 @@ Durante a pesquisa de filamentos, **Cancelar pintura automática** termina o pro
 
 | Controlo | O que introduzir ou fazer | Efeito |
 | ---------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| **Adicionar filamento** | Cria uma linha cinzenta neutra. | Adiciona material disponível, não uma posição física na impressora. |
+| **Adicionar filamento** | Abra a [biblioteca de filamentos](#filament-library) e assinale um filamento, ou crie um novo. | Adiciona material disponível, não uma posição física na impressora. |
 | **Amostra / Hex** | Escolha cor opaca ou hexadecimal. | Altera misturas e cor exportada. Introduza a cor real da bobina, não a desejada no resultado. |
 | **Nome** | Dê um nome útil. | Identifica a bobina. Vazio regressa a nome automático pela cor. |
 | **HD** | Distância frontal de ocultação, 0,01–2 mm. | HD menor oculta mais depressa. Maior precisa de espessura e transmite mais à mesma espessura. |
@@ -34,9 +34,19 @@ Durante a pesquisa de filamentos, **Cancelar pintura automática** termina o pro
 | **Remover filamento** | No menu do chip de estado, remova a linha. | O filamento deixa de estar disponível. Perfis só mudam quando guardados. |
 | **Calibrar** | Abre HD, Prova de paleta ou Matriz. | Registe evidências físicas com [Fluxos de calibração](calibration-workflows). |
 
-Confirmar HD, converter TD ou usar **Estimar HD a partir da cor** apaga a calibração HD dessa linha. Mudar a cor calibrada desativa a calibração e usa uma estimativa pela cor. Regressar à cor medida pode reativar a calibração preservada, se não tiver sido apagada ou substituída. Mudar o nome não é medir.
+Confirmar HD, converter TD ou usar **Estimar HD a partir da cor** apaga a calibração HD dessa linha. Mudar a cor calibrada desativa a calibração e usa uma estimativa pela cor. Regressar à cor medida pode reativar a calibração preservada, se não tiver sido apagada ou substituída. Mudar o nome não é medir. O nome, a marca e a cor editam-se na [biblioteca de filamentos](#filament-library); clique no nome do filamento.
 
 O comportamento medido dos canais afeta cor e espessura de transição. Se mudar material ou processo, não assuma que a vista antiga continua validada.
+
+## Biblioteca de filamentos
+
+A biblioteca mostra cada filamento uma só vez, para todos os seus perfis. Abra-a com **Adicionar filamento**, a partir do nome de um filamento ou com **Biblioteca de filamentos…** no menu **⋯**. Os filamentos de perfis guardados, importados e transferidos são adicionados automaticamente. O mesmo nome, marca e cor contam como o mesmo filamento.
+
+- **Assinale** um filamento para o usar no perfil atual.
+- **O nome, a marca e a cor** pertencem ao filamento. Uma alteração aplica-se a todos os perfis guardados que o usam. Uma nova cor desativa as medições feitas para a cor anterior.
+- A **HD inicial** é copiada quando adiciona o filamento a um perfil. Depois, a HD e a calibração pertencem ao perfil: calibrar num perfil nunca altera outro.
+- **Importar…** adiciona filamentos de um perfil ou de uma lista de bobinas do HueForge sem criar um perfil. **Exportar** guarda toda a biblioteca como ficheiro `.kfil`.
+- **Eliminar** fica disponível quando nenhum perfil usa o filamento.
 
 ## Perfis de filamentos
 
