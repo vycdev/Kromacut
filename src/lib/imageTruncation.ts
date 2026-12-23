@@ -14,15 +14,6 @@ export function isTruncatedImageData(bytes: Uint8Array): boolean {
     return false;
 }
 
-/** Whether the data starts as a PNG, JPEG or WebP does. */
-export function hasKnownSignature(bytes: Uint8Array): boolean {
-    return (
-        startsWith(bytes, PNG_SIGNATURE) ||
-        startsWith(bytes, JPEG_SIGNATURE) ||
-        (startsWith(bytes, RIFF) && startsWith(bytes, WEBP, 8))
-    );
-}
-
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const JPEG_SIGNATURE = [0xff, 0xd8, 0xff];
 const RIFF = [0x52, 0x49, 0x46, 0x46];

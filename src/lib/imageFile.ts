@@ -1,6 +1,6 @@
 import { decodeImage } from './decodeImage.ts';
-import { hasKnownSignature, isTruncatedImageData } from './imageTruncation.ts';
-import { findPngDamage } from './pngIntegrity.ts';
+import { isTruncatedImageData } from './imageTruncation.ts';
+import { findPngDamage, hasPngSignature } from './pngIntegrity.ts';
 
 /**
  * Whether a chosen or dropped file should be treated as an image. Some platforms
@@ -170,12 +170,6 @@ export async function validateImageFile(
     return { ok: false, reason: 'undecodable' };
 }
 
-const CHECKED_TYPES: Record<string, true> = {
-    'image/png': true,
-    'image/jpeg': true,
-    'image/webp': true,
-};
-
 /** Whether reading an image failed because its data no longer exists; other failures can pass. */
 export function isImageGone(error: unknown): boolean {
     return error instanceof DOMException && error.name === 'NotFoundError';
@@ -184,9 +178,9 @@ export function isImageGone(error: unknown): boolean {
 /**
  * Whether a stored image's own bytes are damaged or gone, so it can never be read again. A decode
  * can also fail for a passing reason, such as low memory; the bytes are then intact and this is
- * false.
+ * false. An `edited` image is always a PNG; an import can hold another format than its type says.
  */
-export async function isDamagedImage(image: Blob): Promise<boolean> {
+export async function isDamagedImage(image: Blob, edited: boolean): Promise<boolean> {
     let bytes: Uint8Array;
     try {
         bytes = new Uint8Array(await image.arrayBuffer());
@@ -194,7 +188,7 @@ export async function isDamagedImage(image: Blob): Promise<boolean> {
         return isImageGone(error);
     }
     if (!bytes.length || isTruncatedImageData(bytes)) return true;
-    if (CHECKED_TYPES[image.type] && !hasKnownSignature(bytes)) return true;
+    if (edited && !hasPngSignature(bytes)) return true;
     const damage = await findPngDamage(bytes).catch(() => null);
     // Inflating can run out of memory too, so image data that ends early proves nothing.
     return damage !== null && damage !== 'incompleteImageData';

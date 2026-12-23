@@ -453,8 +453,10 @@ export function useProjectHistory({
                     return await describe(src, previous);
                 } catch (error) {
                     for (const url of [src, previous]) {
-                        const image = url && (importedFileFor(url) ?? historyImageBlob(url));
-                        if (image && (await isDamagedImage(image))) {
+                        if (!url) continue;
+                        const file = importedFileFor(url);
+                        const image = file ?? historyImageBlob(url);
+                        if (image && (await isDamagedImage(image, !file))) {
                             console.warn('An undo step could not be saved', error);
                             return null;
                         }
