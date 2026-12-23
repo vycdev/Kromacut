@@ -7,6 +7,8 @@ const CELL_SIZES = [
     [100, 4000],
     [1000, 40000],
 ] as const;
+/** Grid spacing in mm on the user's bed, which is at most 1000 mm wide. */
+const BED_CELL = 10;
 /** Empty cells left around the model on every side. */
 const MARGIN_CELLS = 3;
 export const PRINT_BED_NAME = 'KromacutPrintBed';
@@ -44,16 +46,14 @@ export function printerBedLines(model: THREE.Box3, bed: PrinterBed) {
     const size = model.getSize(new THREE.Vector3());
     const center = model.getCenter(new THREE.Vector3());
     const { width, depth } = placeOnBed(size.x, size.y, bed);
-    const longest = Math.max(width, depth);
-    const cell = printBedCellSize(longest);
-    const z = model.min.z - Math.max(longest, size.x, size.y) * 0.0005;
+    const z = model.min.z - Math.max(width, depth, size.x, size.y) * 0.0005;
     const [left, right] = [center.x - width / 2, center.x + width / 2];
     const [front, back] = [center.y - depth / 2, center.y + depth / 2];
     const across = (y: number) => [left, y, z, right, y, z];
     const along = (x: number) => [x, front, z, x, back, z];
     const grid: number[] = [];
-    for (let x = left + cell; x < right; x += cell) grid.push(...along(x));
-    for (let y = front + cell; y < back; y += cell) grid.push(...across(y));
+    for (let x = left + BED_CELL; x < right; x += BED_CELL) grid.push(...along(x));
+    for (let y = front + BED_CELL; y < back; y += BED_CELL) grid.push(...across(y));
     return { grid, edge: [...along(left), ...along(right), ...across(front), ...across(back)] };
 }
 

@@ -62,12 +62,14 @@ test('a print fits a bed as it lies or turned by 90 degrees', () => {
 test('the bed is read from the corners a slicer saves', () => {
     const u1 = ['0.5x1', '270.5x1', '270.5x271', '0.5x271'];
     assert.deepEqual(bedFromPrintableArea(u1), { width: 270, depth: 270 });
-    // A delta's round bed is as wide as its circle.
+    // The square around a delta's round bed would hold prints that do not fit.
     const round = Array.from({ length: 72 }, (_, i) => {
         const angle = (i * Math.PI) / 36;
         return `${130 * Math.cos(angle)}x${130 * Math.sin(angle)}`;
     });
-    assert.deepEqual(bedFromPrintableArea(round), { width: 260, depth: 260 });
+    assert.equal(bedFromPrintableArea(round), undefined);
+    const cutCorner = ['0x0', '220x0', '220x210', '210x220', '0x220'];
+    assert.deepEqual(bedFromPrintableArea(cutCorner), { width: 220, depth: 220 });
     for (const area of [
         undefined,
         '',

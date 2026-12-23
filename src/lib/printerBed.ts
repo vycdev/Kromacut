@@ -14,7 +14,10 @@ export function readPrinterBed(value: unknown): PrinterBed | undefined {
     return isSide(width) && isSide(depth) ? { width, depth } : undefined;
 }
 
-/** The bed in a slicer's `printable_area`, a list of corners such as `256x0`. */
+/**
+ * The bed in a slicer's `printable_area`, a list of corners such as `256x0`. A round bed gives
+ * none: the square around it would hold prints that the bed does not.
+ */
 export function bedFromPrintableArea(value: unknown): PrinterBed | undefined {
     if (!Array.isArray(value)) return undefined;
     const corners = value.map((corner) => String(corner).split('x').map(Number));
@@ -23,7 +26,14 @@ export function bedFromPrintableArea(value: unknown): PrinterBed | undefined {
         const along = corners.map((corner) => corner[axis]);
         return Math.round((Math.max(...along) - Math.min(...along)) * 10) / 10;
     };
-    return readPrinterBed({ width: side(0), depth: side(1) });
+    const [width, depth] = [side(0), side(1)];
+    const doubleArea = corners.reduce((sum, [x, y], index) => {
+        const [nextX, nextY] = corners[(index + 1) % corners.length];
+        return sum + x * nextY - nextX * y;
+    }, 0);
+    // A circle fills 79% of its square; cut or rounded corners leave far more.
+    if (!(Math.abs(doubleArea) / 2 >= 0.9 * width * depth)) return undefined;
+    return readPrinterBed({ width, depth });
 }
 
 const fits = (width: number, depth: number, bed: PrinterBed) =>

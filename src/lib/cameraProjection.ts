@@ -41,6 +41,26 @@ export function matchOrthographicToPerspective(
     ortho.updateProjectionMatrix();
 }
 
+/**
+ * Runs `render` with an orthographic camera that also shows what is beside or behind it, such as
+ * the front of a print bed much larger than the print. Zooming out never moves that camera back.
+ */
+export function withWholeDepth(camera: THREE.Camera, render: () => void): void {
+    if (!(camera instanceof THREE.OrthographicCamera)) {
+        render();
+        return;
+    }
+    const { near } = camera;
+    camera.near = -camera.far;
+    camera.updateProjectionMatrix();
+    try {
+        render();
+    } finally {
+        camera.near = near;
+        camera.updateProjectionMatrix();
+    }
+}
+
 /** Creates an orthographic camera that frames `target` like the perspective camera does. */
 export function orthographicFromPerspective(
     perspective: THREE.PerspectiveCamera,

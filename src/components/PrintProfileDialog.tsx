@@ -146,15 +146,19 @@ export function PrintProfileDialog({
         setSettings((current) => ({ ...current, ...changes }));
     const formatNumber = (value: number) => formatTrimmed(value, 3, i18n.resolvedLanguage);
 
-    const numberError = (key: NumberField): string | undefined => {
-        const text = numbers[key].trim();
-        if (!text) return undefined;
-        const [min, max] = PRINT_PROFILE_BOUNDS[key];
+    const rangeError = (
+        text: string,
+        [min, max]: readonly [number, number]
+    ): string | undefined => {
+        if (!text.trim()) return undefined;
         const value = Number(text);
         if (!(value >= min)) return t('runtime.minimumValue', { minimum: formatNumber(min) });
         if (value > max) return t('runtime.maximumValue', { maximum: formatNumber(max) });
         return undefined;
     };
+    const numberError = (key: NumberField) => rangeError(numbers[key], PRINT_PROFILE_BOUNDS[key]);
+    const bedProblem = (side: keyof PrinterBed) => rangeError(bed[side], BED_SIDE);
+    const bedError = bedProblem('width') ?? bedProblem('depth');
 
     const readProject = async (file: File) => {
         setReading(true);
@@ -176,17 +180,6 @@ export function PrintProfileDialog({
             setReading(false);
         }
     };
-
-    const bedProblem = (side: keyof PrinterBed): string | undefined => {
-        const text = bed[side].trim();
-        if (!text) return undefined;
-        const [min, max] = BED_SIDE;
-        const value = Number(text);
-        if (!(value >= min)) return t('runtime.minimumValue', { minimum: formatNumber(min) });
-        if (value > max) return t('runtime.maximumValue', { maximum: formatNumber(max) });
-        return undefined;
-    };
-    const bedError = bedProblem('width') ?? bedProblem('depth');
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -447,6 +440,7 @@ export function PrintProfileDialog({
                                                     ? t('printProfile.bedWidth')
                                                     : t('printProfile.bedDepth');
                                             const problem = bedProblem(side);
+                                            const other = bed[side === 'width' ? 'depth' : 'width'];
                                             return (
                                                 <Fragment key={side}>
                                                     {side === 'depth' && <span aria-hidden>×</span>}
@@ -460,9 +454,7 @@ export function PrintProfileDialog({
                                                         max={BED_SIDE[1]}
                                                         step={1}
                                                         placeholder={
-                                                            bed[
-                                                                side === 'width' ? 'depth' : 'width'
-                                                            ]
+                                                            other && formatNumber(Number(other))
                                                         }
                                                         aria-invalid={problem ? true : undefined}
                                                         aria-describedby={

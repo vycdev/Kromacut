@@ -7,6 +7,7 @@ import {
     framePerspectiveCamera,
     keepCameraOutsideBounds,
     matchOrthographicToPerspective,
+    withWholeDepth,
     orthographicFromPerspective,
     PREVIEW_CAMERA_UP,
     refitCameraToAspect,
@@ -38,7 +39,9 @@ function renderScene(
 ) {
     // The model, and its wireframe while that shows.
     const groups = scene.children.filter((child) => child instanceof THREE.Group);
-    renderStretched(groups, reliefScale, () => renderer.render(scene, camera));
+    withWholeDepth(camera, () =>
+        renderStretched(groups, reliefScale, () => renderer.render(scene, camera))
+    );
 }
 
 /** Where a point of the window is in the 3D pane. */
