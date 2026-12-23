@@ -89,7 +89,7 @@ test('a library edit renames and recolors a profile filament but keeps its HD', 
         estimateHidingDistanceFromColor('#0000ff')
     );
     assert.equal(applyLibraryEdit(others, red, { ...red, name: 'Ruby' }), others);
-    // The same color stays as the profile writes it, which its calibration needs.
+    // The same color stays as the profile writes it.
     const gray = {
         ...{ id: 'g', name: 'Gray', color: '#EEEEEE', td: 0.31 },
         calibration: { ...calibration, filamentColor: '#EEEEEE' },

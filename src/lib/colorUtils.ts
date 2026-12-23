@@ -5,14 +5,19 @@
 import { FRONTLIT_TD_SCALE } from './calibration.ts';
 import { formatHexRgb, parseHexRgb, srgbLuma } from './colorSpace.ts';
 
+/** `#rgb` as `#rrggbb`, with or without the '#'. Any other text is returned as written. */
+export function expandShortHex(hex: string): string {
+    return hex.replace(/^(#?)([0-9a-f])([0-9a-f])([0-9a-f])$/i, '$1$2$2$3$3$4$4');
+}
+
 /**
  * Normalize a hex color to canonical `#RRGGBB` uppercase form.
- * Accepts values with or without the leading '#'; anything that is not a
- * 6-digit hex color returns the fallback unchanged.
+ * Accepts `#RGB` and `#RRGGBB`, with or without the leading '#'; anything else
+ * returns the fallback unchanged.
  */
 export function normalizeHexColor(hex: string | undefined, fallback: string): string {
     if (!hex) return fallback;
-    const value = hex.startsWith('#') ? hex : `#${hex}`;
+    const value = expandShortHex(hex.startsWith('#') ? hex : `#${hex}`);
     return /^#[0-9a-f]{6}$/i.test(value) ? value.toUpperCase() : fallback;
 }
 
