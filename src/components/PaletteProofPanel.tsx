@@ -64,6 +64,8 @@ import type { FinalPrintableStackSnapshot } from '../types/appearance';
 import type { Filament, RuntimeMessage } from '../types';
 
 interface PaletteProofPanelProps {
+    /** The dialog title; it shares the first row with the size and the download. */
+    title: React.ReactNode;
     snapshot?: FinalPrintableStackSnapshot;
     imageCanvas?: HTMLCanvasElement | null;
     profile?: AutoPaintProfile;
@@ -212,6 +214,7 @@ function ProofCountSelect({
 }
 
 export default function PaletteProofPanel({
+    title,
     snapshot,
     imageCanvas,
     profile,
@@ -655,6 +658,7 @@ export default function PaletteProofPanel({
                 data-screen="target-selection"
                 className="min-w-0 max-w-full space-y-3"
             >
+                {title}
                 <div className="flex items-start gap-2">
                     <Button
                         type="button"
@@ -766,17 +770,23 @@ export default function PaletteProofPanel({
 
     if (currentProofState.error) {
         return (
-            <div className="text-xs text-destructive">
-                {translateMessage(currentProofState.error)}
-            </div>
+            <>
+                {title}
+                <div className="text-xs text-destructive">
+                    {translateMessage(currentProofState.error)}
+                </div>
+            </>
         );
     }
 
     if (!selectedSpec) {
         return (
-            <div className="rounded-md border border-border/60 bg-muted/20 p-4 text-sm text-muted-foreground">
-                {t('proof.generateAnAutoPaintResultToCreateA')}
-            </div>
+            <>
+                {title}
+                <div className="rounded-md border border-border/60 bg-muted/20 p-4 text-sm text-muted-foreground">
+                    {t('proof.generateAnAutoPaintResultToCreateA')}
+                </div>
+            </>
         );
     }
 
@@ -920,25 +930,24 @@ export default function PaletteProofPanel({
             data-proof-id={selectedSpec.id}
             className="min-w-0 max-w-full space-y-3"
         >
-            <div className="flex flex-wrap items-start gap-2 max-[480px]:items-center">
-                <div className="min-w-0 flex-1">
-                    <p className="text-xs text-muted-foreground tabular-nums">
-                        {t('proof.boardSummary', {
-                            width: selectedSpec.layout.widthMm,
-                            height: selectedSpec.layout.heightMm,
-                            targets: t('proof.targetCount', {
-                                count: selectedSpec.layout.columnCount,
-                            }),
-                            candidates: t('proof.candidateCount', {
-                                count: selectedSpec.layout.rowCount,
-                            }),
-                        })}
-                    </p>
-                </div>
+            <div className="flex flex-wrap items-center gap-2">
+                {title}
+                <p className="min-w-0 flex-1 text-xs text-muted-foreground tabular-nums max-sm:order-last max-sm:basis-full sm:ml-1">
+                    {t('proof.boardSummary', {
+                        width: selectedSpec.layout.widthMm,
+                        height: selectedSpec.layout.heightMm,
+                        targets: t('proof.targetCount', {
+                            count: selectedSpec.layout.columnCount,
+                        }),
+                        candidates: t('proof.candidateCount', {
+                            count: selectedSpec.layout.rowCount,
+                        }),
+                    })}
+                </p>
                 <Button
                     size="sm"
                     variant="outline"
-                    className="ml-auto h-8 shrink-0 px-2.5 text-xs max-[480px]:ml-0 max-[480px]:w-8 max-[480px]:px-0"
+                    className="ml-auto h-8 shrink-0 px-2.5 text-xs max-[480px]:w-8 max-[480px]:px-0"
                     disabled={!selectedSpec.comparisonEnabled || !selectedSnapshot || isExporting}
                     onClick={handleDownload}
                     data-testid="download-palette-proof"
@@ -1055,27 +1064,74 @@ export default function PaletteProofPanel({
                 </Select>
             )}
 
-            {canEditCurrentProof && targetCountOptions.length > 0 && (
-                <div className="grid grid-cols-2 gap-2" data-testid="palette-proof-size-controls">
-                    <ProofCountSelect
-                        label={t('proof.targets')}
-                        ariaLabel={t('proof.paletteProofTargetCount')}
-                        value={targetCount}
-                        options={targetCountOptions}
-                        onValueChange={handleTargetCountChange}
-                        disabled={proofGeneration.mode === 'continue'}
-                    />
-                    <ProofCountSelect
-                        label={t('proof.candidates')}
-                        ariaLabel={t('proof.paletteProofCandidateCount')}
-                        value={candidateCount}
-                        options={candidateCountOptions}
-                        onValueChange={(value) => {
-                            setSelectedProofId('');
-                            setRequestedCandidateCount(Number(value));
-                        }}
-                        disabled={candidateCountOptions.length <= 1}
-                    />
+            {canEditCurrentProof && (
+                <div className="flex gap-2 max-sm:flex-col sm:items-end">
+                    {targetCountOptions.length > 0 && (
+                        <div
+                            className="grid shrink-0 grid-cols-2 gap-2 sm:w-64"
+                            data-testid="palette-proof-size-controls"
+                        >
+                            <ProofCountSelect
+                                label={t('proof.targets')}
+                                ariaLabel={t('proof.paletteProofTargetCount')}
+                                value={targetCount}
+                                options={targetCountOptions}
+                                onValueChange={handleTargetCountChange}
+                                disabled={proofGeneration.mode === 'continue'}
+                            />
+                            <ProofCountSelect
+                                label={t('proof.candidates')}
+                                ariaLabel={t('proof.paletteProofCandidateCount')}
+                                value={candidateCount}
+                                options={candidateCountOptions}
+                                onValueChange={(value) => {
+                                    setSelectedProofId('');
+                                    setRequestedCandidateCount(Number(value));
+                                }}
+                                disabled={candidateCountOptions.length <= 1}
+                            />
+                        </div>
+                    )}
+                    {proofGeneration.mode !== 'continue' && (
+                        <div
+                            className="min-w-0 flex-1 space-y-1 text-xs"
+                            data-testid="palette-proof-target-summary"
+                        >
+                            <p className="font-medium text-muted-foreground">
+                                {t('proof.targetSelection')}
+                            </p>
+                            <div className="flex gap-2 max-sm:flex-col">
+                                <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border border-border/70 bg-muted/20 px-2.5 max-sm:flex-none">
+                                    <ImageIcon className="h-4 w-4 shrink-0 text-primary" />
+                                    <p className="min-w-0 truncate">
+                                        {targetColorMode === 'fitted'
+                                            ? t('proof.fittedAchievable')
+                                            : t('proof.originalImage')}
+                                        {' · '}
+                                        {prioritizedTargetIds.length > 0
+                                            ? t('proof.chosenSmart', {
+                                                  value1: prioritizedTargetIds.length,
+                                                  value2: Math.max(
+                                                      0,
+                                                      targetCount - prioritizedTargetIds.length
+                                                  ),
+                                              })
+                                            : t('proof.smartTargets', { value1: targetCount })}
+                                    </p>
+                                </div>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-8 shrink-0 px-2.5 text-xs"
+                                    disabled={!imageCanvas}
+                                    onClick={() => setIsSelectingTargets(true)}
+                                >
+                                    {t('proof.chooseFromImage')}
+                                </Button>
+                            </div>
+                        </div>
+                    )}
                 </div>
             )}
 
@@ -1110,45 +1166,6 @@ export default function PaletteProofPanel({
                               ? t('proof.thisRoundKeepsThePreviousBestNearbyChallengers')
                               : t('proof.thisRoundKeepsThePreviousBestAndTests')}
                     </p>
-                </div>
-            )}
-
-            {canEditCurrentProof && proofGeneration.mode !== 'continue' && (
-                <div
-                    className="flex items-center gap-2 rounded-md border border-border/70 bg-muted/20 p-2 max-sm:flex-wrap max-sm:p-2.5"
-                    data-testid="palette-proof-target-summary"
-                >
-                    <ImageIcon className="h-4 w-4 shrink-0 text-primary" />
-                    <div className="min-w-0 flex-1">
-                        <p className="text-xs font-medium text-foreground">
-                            {t('proof.targetSelection')}
-                        </p>
-                        <p className="text-xs text-muted-foreground sm:truncate">
-                            {targetColorMode === 'fitted'
-                                ? t('proof.fittedAchievable')
-                                : t('proof.originalImage')}
-                            {' · '}
-                            {prioritizedTargetIds.length > 0
-                                ? t('proof.chosenSmart', {
-                                      value1: prioritizedTargetIds.length,
-                                      value2: Math.max(
-                                          0,
-                                          targetCount - prioritizedTargetIds.length
-                                      ),
-                                  })
-                                : t('proof.smartTargets', { value1: targetCount })}
-                        </p>
-                    </div>
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="h-7 shrink-0 px-2 text-xs max-sm:h-8 max-sm:w-full"
-                        disabled={!imageCanvas}
-                        onClick={() => setIsSelectingTargets(true)}
-                    >
-                        {t('proof.chooseFromImage')}
-                    </Button>
                 </div>
             )}
 

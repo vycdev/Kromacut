@@ -13,7 +13,7 @@ This guide walks through a typical project from image loading to export.
 
 When no image is loaded, the 2D preview shows a drop zone. Drag an image onto it or click **Choose image**. To explore first, click **Try a sample** to load the Kromacut logo. Later, the **Choose file** button in the preview toolbar starts a new project with another image. If the current image or its undo history has unsaved changes, Kromacut first asks whether to **Save project…**, **Don't save**, or **Cancel**.
 
-After loading, use the mouse wheel to zoom and drag the preview to pan. If the image has transparency, a checker pattern shows behind it. The checkerboard button turns the pattern on or off.
+After loading, use the mouse wheel to zoom and drag the preview to pan. If the image has transparency, a checker pattern shows behind it. The background button changes it to white, black or plain.
 
 ## Adjust the image
 

@@ -58,7 +58,7 @@ Beginne mit der gewünschten Aufgabe. Jede Anleitung erklärt die Steuerelemente
 Der Arbeitsbereich besteht aus drei Hauptbereichen:
 
 - Die Kopfzeile enthält das Kromacut-Logo, den Projektnamen mit Menü und die Schaltflächen **Anleitungen** und **Einstellungen**. Die Einstellungen enthalten Darstellung, Sprache, Community-Links, die Slicer-Auswahl und experimentelle Optionen. Siehe [Steuerelemente der Kopfzeile](settings-and-controls#header-controls).
-- Links befinden sich die Steuerelemente des aktuellen Modus.
+- Links befinden sich die Steuerelemente des aktuellen Modus. Die Symbole oben springen zur jeweiligen Karte.
     - In **2D** sind das Bildanpassungen, Skalieren, Rasterglättung, Farbquantisierung mit eigenen Paletten, Bildfarben, Farbschwellen und die Düsengrößen-Vorschau.
     - In **3D** sind das Druckeinstellungen, manuelle Steuerung, Steuerung der Autofärbung und Druckanweisungen.
 - Die Hauptvorschau zeigt die 2D-Bildfläche oder das 3D-Modell.

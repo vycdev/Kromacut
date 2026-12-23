@@ -23,11 +23,15 @@ O Kromacut começa sem imagem e as ferramentas de imagem aparecem depois de carr
 | ------------------- | ----------------------------------------------------------------------------------------- |
 | Roda do rato | Amplia em torno do ponteiro. Só altera a vista, não a resolução nem o tamanho de impressão. Os botões no canto também alteram o zoom, e **Ajustar a imagem à vista** volta a mostrar a imagem inteira. Em ecrãs táteis, aproxime ou afaste dois dedos. |
 | Arrastar com botão esquerdo | Desloca quando não há ferramenta de retoque ativa. |
-| Arrastar com botão central | Desloca mesmo com uma ferramenta ativa. |
-| Alternar xadrez | Mostra um padrão atrás dos píxeis transparentes. O padrão não faz parte da imagem nem da impressão. Fica ativo por si nas imagens com partes transparentes. |
-| Indicador de tamanho | Mostra as dimensões em píxeis e o tamanho de impressão da área visível com o **Tamanho do píxel** atual. |
-| Original | Mantenha premido para ver a imagem que abriu em vez das suas edições. Aparece após a primeira edição e não altera nada. |
+| Arrastar com botão central ou com **Espaço** premido | Desloca mesmo com uma ferramenta ativa. |
+| Fundo | Define o que aparece atrás da imagem: xadrez, branco, preto ou liso. Não faz parte da imagem nem da impressão. As imagens com partes transparentes recebem o xadrez por si. |
+| Histograma | Mostra como se distribuem o vermelho, o verde e o azul da imagem, do escuro à esquerda ao claro à direita, com uma linha branca para o brilho. Acompanha os ajustes e ignora os píxeis transparentes. |
+| Indicador de tamanho | Mostra as dimensões em píxeis e o tamanho de impressão da área visível com o **Tamanho do píxel** atual. Ao apontar para a imagem com o rato, também se veem a cor e a posição desse píxel. |
+| Original | Clique para mostrar um divisor que pode arrastar: à esquerda a imagem que abriu, à direita as suas edições. Clique de novo ou prima Escape para o fechar. Mantenha premido para ver a imagem que abriu em vez das suas edições. Aparece após a primeira edição e não altera nada. |
 | Percentagem de zoom | Abre um menu com 50% a 400%, **Ajustar** e **Grelha de píxeis**, que traça linhas entre os píxeis a partir de 800% de zoom. |
+| Vista geral | Com o zoom aumentado, mostra a imagem inteira com uma moldura à volta da parte visível. Arraste a moldura ou prima as teclas de seta para deslocar a vista. |
+| Ecrã inteiro | Oculta as definições para a tela ocupar toda a janela. Prima de novo o botão ou Escape para as repor. |
+| Mais ferramentas | Em ecrãs estreitos, reúne as ferramentas que não cabem na barra. |
 
 A vista mantém os bordos nítidos dos píxeis em vez de os suavizar. Amplie para encontrar píxeis isolados e detalhes estreitos.
 
@@ -39,13 +43,17 @@ _As dimensões esquemáticas ilustram a relação, não um tamanho recomendado._
 
 ### Recortar
 
-Clique em **Recortar**, escolha uma forma (**Livre**, **1:1**, **4:3**, **16:9** ou **3:4**) e arraste a seleção ou as pegas dos cantos e bordos. O tamanho junto à seleção é o que vai obter. Depois escolha **Aplicar recorte**. **Cancelar** ou **Escape** deixa a imagem intacta. O recorte conserva o retângulo selecionado à resolução dos píxeis da imagem.
+Clique em **Recortar**, escolha uma forma (**Livre**, **1:1**, **4:3**, **16:9** ou **3:4**) e arraste a seleção ou as pegas dos cantos e bordos. O tamanho junto à seleção é o que vai obter. Escreva aí uma largura ou altura para um tamanho exato em píxeis e use as teclas de seta para mover a seleção um píxel, ou dez com **Shift**. Depois escolha **Aplicar recorte**. **Cancelar** ou **Escape** deixa a imagem intacta. O recorte conserva o retângulo selecionado à resolução dos píxeis da imagem. **Aparar** aparece quando a imagem tem margens transparentes. Ajusta a seleção aos píxeis visíveis.
 
 Recorte margens indesejadas antes de reduzir cores para não competirem com o motivo pela paleta. O recorte é retangular; use transparência para fundos irregulares.
 
+**Rodar ou inverter**, junto a **Recortar**, roda a imagem um quarto de volta para a esquerda ou para a direita, ou espelha-a. Nenhum píxel é misturado e cada rotação é um passo de anular. O menu fica aberto, por isso clique duas vezes para meia volta.
+
 ### Redimensionar imagem
 
-A **Escala** vai de **1% a 100%** e começa em **100%**, que não altera nada. Também pode escrever uma **Largura** ou **Altura** em píxeis; o outro lado acompanha. A linha acima de **Aplicar** mostra o tamanho antes e depois. Clique em **Aplicar** para reduzir. A seta volta a 100%; não restaura a imagem.
+A **Escala** vai de **1% a 100%** e começa em **100%**, que não altera nada. Os botões ao lado passam diretamente para **25%**, **50%** ou **75%**. Também pode escrever uma **Largura** ou **Altura** em píxeis; o outro lado acompanha. As linhas acima de **Aplicar** mostram o tamanho antes e depois, e o tamanho da impressão com o **Tamanho do píxel** atual. Clique em **Aplicar** para reduzir. A seta volta a 100%; não restaura a imagem.
+
+**Bico** escolhe o tamanho em que um píxel é tão largo como uma linha impressa, a **Largura de linha** nas [definições de impressão 3D](3d-mode#effective-line-width). O bico não consegue imprimir píxeis mais finos, por isso perde-se pouco detalhe visível e o modelo fica mais leve. A impressão encolhe com os píxeis: depois de **Aplicar**, defina **Tamanho do píxel** em 3D para o valor indicado para manter o tamanho.
 
 Escolha como os píxeis são combinados. **Suave**, a predefinição, mistura píxeis vizinhos. Adequa-se a fotografias, mas pode introduzir cores misturadas nos contornos e transparência parcial, por isso redimensione antes de quantizar ou reduza novamente as cores depois. **Nítido** dá a cada novo píxel a cor exata mais frequente na área que cobre, pelo que nunca acrescenta uma cor. Use-o em imagens com as cores já reduzidas; as fotografias ficam mais serrilhadas. O Kromacut memoriza a escolha neste dispositivo, e ambos funcionam da mesma forma em qualquer navegador. Aplicações repetidas reduzem a imagem já reduzida: duas a 50% deixam 25% da largura e altura originais. Use Anular para recuperar detalhe em vez de tentar ampliar aqui.
 
@@ -63,12 +71,16 @@ Reduzir dimensões em píxeis diminui processamento e geometria. Alterar apenas 
 
 | Ferramenta ou campo | Funcionamento | Efeito na impressão |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Pincel | Arraste para pintar píxeis opacos. Diâmetro de 1 a 64 píxeis, predefinição 4. Escreva o tamanho ou prima **[** e **]** para o alterar. | Repara contornos, liga zonas ou engrossa detalhes. O cursor mostra a área. |
+| Pincel | Arraste para pintar píxeis opacos. Diâmetro de 1 a 64 píxeis, predefinição 4. Escreva o tamanho ou prima **[** e **]** para o alterar. Mantenha **Shift** premido e clique para traçar uma linha reta a partir do fim do último traço, também com a Borracha. | Repara contornos, liga zonas ou engrossa detalhes. O cursor mostra a área. |
 | Borracha | Usa o mesmo tamanho, mas escreve píxeis totalmente transparentes. | Remove material, podendo criar buracos ou separar peças. |
-| Preencher | Substitui a região clicada com RGB e alfa exatos. Ligações por bordos, não diagonais. | Recolore uma região ligada, não todas as ocorrências. Não existe tolerância fotográfica de cor. |
+| Preencher | Substitui a região clicada com RGB e alfa exatos. **Cores semelhantes** inclui também as próximas: 0 só a cor exata, 50 o intervalo mais largo. Ligações por bordos, não diagonais. | Recolore uma região ligada, não todas as ocorrências. Aumente **Cores semelhantes** em fotos e sombreados. |
 | Escolher cor da imagem | Recolhe um píxel de origem não transparente e muda para Pincel. | Reutiliza a cor subjacente, não o efeito de um ajuste por aplicar. |
-| Cor da ferramenta | Escolha nas Cores da imagem, use o conta-gotas ou introduza seis dígitos hexadecimais. Fechar confirma. | Define a cor opaca de Pincel, Preencher ou Texto. |
+| Medir | Arraste sobre a imagem para ler uma distância em milímetros com o **Tamanho do píxel** atual, e em píxeis. Mantenha Shift para uma linha reta ou diagonal. | Nenhum; apenas mede. |
+| Cor da ferramenta | Escolha nas Cores da imagem, use o conta-gotas ou introduza seis dígitos hexadecimais. Fechar confirma. As cores mais usadas da imagem estão ao lado, para escolha rápida. | Define a cor opaca de Pincel, Preencher ou Texto. |
 | Tamanho do texto | Fonte de 6 a 128 píxeis, predefinição 24. | Texto maior deixa detalhes maiores à mesma escala física; não é um valor em milímetros. |
+| Tipo de letra | Sans, Serif, Mono ou Oxanium, com ou sem negrito. Sans é o tipo de letra padrão do dispositivo. | Os traços a negrito imprimem-se melhor. O texto colocado são píxeis, por isso, ao anular e em projetos guardados, fica igual em qualquer dispositivo. |
+
+Cada seletor de cor mostra também, em **Recentes**, as últimas oito cores que usou.
 
 ### Colocar texto
 
@@ -82,7 +94,7 @@ Cada traço alterado, preenchimento ou colocação de texto é um passo do hist�
 
 Escolha o botão do marcador, depois das ferramentas de recorte e borda, ou prima **M**, e arraste sobre o que deve corresponder melhor, como um rosto ou um texto. A [pintura automática](auto-paint#important-area) esforça-se então mais nas cores dessa zona. **Apagar** remove marcas e **Limpar** remove-as todas. O tamanho vai de 1 a 256 píxeis da imagem, 32 por predefinição.
 
-As marcas ficam sobre a imagem e nunca alteram os seus píxeis. Só se veem enquanto a ferramenta está aberta. Cada marca é um passo que pode ser anulado. As marcas acompanham recortes, bordas e redimensionamentos e são guardadas no projeto.
+As marcas ficam sobre a imagem e nunca alteram os seus píxeis. Só se veem enquanto a ferramenta está aberta. Cada marca é um passo que pode ser anulado. As marcas acompanham recortes, bordas, redimensionamentos, rotações e inversões e são guardadas no projeto.
 
 ## Adicionar uma borda
 
@@ -126,9 +138,9 @@ Não há seleção automática do motivo nem remoção por IA. Para um fundo uni
 
 **Anular** e **Refazer** percorrem alterações confirmadas: recorte, redimensionamento, incorporação de ajustes, quantização, limpeza, edições de amostras e retoques. Não são histórico de todas as definições ou movimentos de controlos. Uma nova edição elimina o caminho de refazer, e uma nova imagem começa um novo histórico. O Kromacut também guarda neste dispositivo uma cópia de recuperação da imagem de trabalho e de até aos seus últimos 30 passos de Anular e 30 de Refazer, que voltam após uma falha ou um recarregamento. Imagens muito grandes guardam menos passos, e as janelas privadas só guardam a imagem atual. A cópia não é uma cópia de segurança e perde-se quando os dados da aplicação ou do navegador são apagados; transfira a imagem se a quiser manter. O botão **Histórico** da barra de ferramentas 2D lista cada passo pelo nome; escolha um para recuar ou avançar até ele.
 
-**Transferir imagem** guarda a imagem de trabalho subjacente como PNG à resolução dos píxeis. Exclui zoom, xadrez, pegas de recorte e rascunhos de texto. Confirme o texto e **Aplique os ajustes** primeiro para os incluir. No ambiente de trabalho abre uma janela de gravação; no navegador segue as definições de transferência.
+**Transferir imagem** guarda a imagem de trabalho subjacente como PNG à resolução dos píxeis. Exclui zoom, xadrez, pegas de recorte e rascunhos de texto. Confirme o texto e **Aplique os ajustes** primeiro para os incluir. No ambiente de trabalho abre uma janela de gravação; no navegador segue as definições de transferência. **Copiar imagem**, no mesmo menu, coloca a mesma imagem na área de transferência para a colar noutra aplicação.
 
-**Remover imagem** limpa a área, não as definições, e volta a mostrar a zona para largar. Não conte com reversibilidade: não acrescenta a imagem removida como novo passo de Anular. Transfira uma cópia antes se a quiser preservar. Remover a imagem também apaga a cópia de recuperação, pelo que ela não volta a aparecer quando abrir o Kromacut novamente.
+**Remover imagem** limpa a área, não as definições, e volta a mostrar a zona para largar. Um aviso oferece depois **Anular**, que traz a imagem de volta com os seus passos de anulação. Quando fecha o aviso ou carrega outra imagem, a removida perde-se. Transfira uma cópia antes se a quiser preservar. Remover a imagem também apaga a cópia de recuperação, pelo que ela não volta a aparecer quando abrir o Kromacut novamente.
 
 ## Guardar e abrir projetos
 

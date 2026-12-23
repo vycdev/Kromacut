@@ -40,7 +40,7 @@ Săgețile de resetare ale câmpurilor readuc intensitatea la 4 sau trecerile la
 ## Aplică și inspectează
 
 1. Folosește întâi **Aplică** pentru toate ajustările active. Eliminarea ditheringului citește vederea ajustată, iar integrarea lor prealabilă evită să lași ajustări live active peste rezultatul curățat.
-2. Începe cu o trecere. Intensitatea implicită este 4; încearcă valori mai mici dacă detaliile fine sunt importante.
+2. Începe cu o trecere. Intensitatea implicită este 4; încearcă valori mai mici dacă detaliile fine sunt importante. Cele două miniaturi de sub glisoare arată o bucată mărită din imagine, înainte și după, și urmează glisoarele.
 3. Apasă **Aplică**, apoi inspectează contururile, literele și marginile transparente la zoom mare.
 4. Anulează înainte de a compara altă setare pe aceeași imagine inițială.
 

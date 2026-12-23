@@ -13,8 +13,9 @@ import { canvasToPngBlob } from './canvasTools';
 import { openModelInSlicer, type SlicerApp } from '../lib/desktopSlicer';
 import type * as THREE from 'three';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
+import type { PictureOptions } from '../lib/pictureOptions';
 import { recordHistoryOp } from '../lib/historySteps';
-import { mergeColor, parseRgbaHex, swatchRgba, type Rgba } from '../lib/colorMerge';
+import { mergeColors, parseRgbaHex, swatchRgba, type Rgba } from '../lib/colorMerge';
 import { delay, nextAnimationFrame } from '../lib/yield';
 
 interface UseAppHandlersParams {
@@ -26,7 +27,7 @@ interface UseAppHandlersParams {
     endExclusiveEdit: () => void;
     canvasPreviewRef: RefObject<CanvasPreviewHandle | null>;
     /** The 3D view as it is on screen; null when it cannot be drawn. */
-    capturePicture: () => HTMLCanvasElement | null;
+    capturePicture: (options: PictureOptions) => HTMLCanvasElement | null;
     imageSrc?: string | null;
     invalidate: () => void;
     setImage: (url: string, push?: boolean) => void;
@@ -208,24 +209,43 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         }
     }, [canvasPreviewRef]);
 
-    const onSavePicture = useCallback(async () => {
+    /** Puts the image on the clipboard; true once it is there. */
+    const onCopyImage = useCallback(async () => {
+        const image = canvasPreviewRef.current?.exportImageBlob();
+        if (!image) return false;
         try {
-            const picture = capturePicture();
-            const blob = picture && (await canvasToPngBlob(picture));
-            if (!blob) {
-                alert(translate('messages:files.modelNotReady'));
-                return;
-            }
-            await saveBlobToFile(blob, {
-                defaultFileName: exportFileName('png', 'kromacut-3d'),
-                extension: 'png',
-                filterName: messageCode('messages:files.png'),
-            });
+            // Safari only allows the write during the click, so the picture follows as a promise.
+            const png = image.then((blob) => blob ?? Promise.reject(new Error('No image')));
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+            return true;
         } catch (err) {
-            console.warn('3D picture could not be saved', err);
-            alertFailure('messages:files.imageFailed', err);
+            console.warn('Image copy failed', err);
+            alert(translate('messages:files.copyFailed'));
+            return false;
         }
-    }, [capturePicture]);
+    }, [canvasPreviewRef]);
+
+    const onSavePicture = useCallback(
+        async (options: PictureOptions) => {
+            try {
+                const picture = capturePicture(options);
+                const blob = picture && (await canvasToPngBlob(picture));
+                if (!blob) {
+                    alert(translate('messages:files.modelNotReady'));
+                    return;
+                }
+                await saveBlobToFile(blob, {
+                    defaultFileName: exportFileName('png', 'kromacut-3d'),
+                    extension: 'png',
+                    filterName: messageCode('messages:files.png'),
+                });
+            } catch (err) {
+                console.warn('3D picture could not be saved', err);
+                alertFailure('messages:files.imageFailed', err);
+            }
+        },
+        [capturePicture]
+    );
 
     const runModelExport = useCallback(
         async (destination: ThreeMFDestination | 'stl') => {
@@ -372,8 +392,8 @@ export function useAppHandlers(params: UseAppHandlersParams) {
      * Move every pixel of one swatch color to another, as exact RGBA, as one Undo step. Only that
      * color's pixels change; nothing is requantized, and other pixels keep their alpha.
      */
-    const remapSwatchColor = useCallback(
-        (from: Rgba, to: Rgba): boolean => {
+    const remapSwatchColors = useCallback(
+        (from: readonly Rgba[], to: Rgba): boolean => {
             const preview = canvasPreviewRef.current;
             // One remap at a time, and never while a touch-up is still being saved: taking the
             // lock then would refuse that stroke's own Undo step. The caller keeps its popover
@@ -398,7 +418,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
             onSwatchRemapBusyChange?.(true);
             void (async () => {
                 try {
-                    if (mergeColor(data.data, from, to).length === 0) return;
+                    if (mergeColors(data.data, from, to).length === 0) return;
                     const c = document.createElement('canvas');
                     c.width = data.width;
                     c.height = data.height;
@@ -408,7 +428,13 @@ export function useAppHandlers(params: UseAppHandlersParams) {
                     const outBlob = await canvasToPngBlob(c);
                     if (!outBlob || !current()) return;
                     const url = createHistoryImageUrl(outBlob);
-                    recordHistoryOp(url, imageSrc, { type: 'remapColor', from, to });
+                    recordHistoryOp(
+                        url,
+                        imageSrc,
+                        from.length === 1
+                            ? { type: 'remapColor', from: from[0], to }
+                            : { type: 'mergeColors', from: [...from], to }
+                    );
                     invalidate();
                     setImage(url, true);
                 } catch (err) {
@@ -492,22 +518,26 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         ]
     );
 
-    /** Merge one image color into another color already in the image. */
+    /** Merge image colors into another color already in the image. */
     const onSwatchMerge = useCallback(
-        (from: SwatchEntry, to: SwatchEntry) =>
-            remapSwatchColor(swatchRgba(from.hex, from.a), swatchRgba(to.hex, to.a)),
-        [remapSwatchColor]
+        (from: readonly SwatchEntry[], to: SwatchEntry) =>
+            remapSwatchColors(
+                from.map((s) => swatchRgba(s.hex, s.a)),
+                swatchRgba(to.hex, to.a)
+            ),
+        [remapSwatchColors]
     );
 
     /** Recolor: replace one image color with any RGBA color ("#rrggbb" or "#rrggbbaa"). */
     const onSwatchApply = useCallback(
         (original: SwatchEntry, newHex: string) =>
-            remapSwatchColor(swatchRgba(original.hex, original.a), parseRgbaHex(newHex)),
-        [remapSwatchColor]
+            remapSwatchColors([swatchRgba(original.hex, original.a)], parseRgbaHex(newHex)),
+        [remapSwatchColors]
     );
 
     return {
         onExportImage,
+        onCopyImage,
         onSavePicture,
         onExportStl,
         onExport3MF,

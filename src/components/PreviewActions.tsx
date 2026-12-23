@@ -4,22 +4,31 @@ import { HexColorPickerBody } from '@/components/ui/localized-color-picker';
 import { Button } from '@/components/ui/button';
 import { InfoTip } from '@/components/ui/info-tip';
 import { NumberInput } from '@/components/ui/input';
-import { SEGMENT_GROUP, segmentClass } from '@/components/ui/segmented';
 import { Slider } from '@/components/ui/slider';
+import { MenuSeparator } from '@/components/ui/menu-item';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { SEGMENT_GROUP, segmentClass } from '@/components/ui/segmented';
 import { cn } from '@/lib/utils';
 import { TOOL_KEYS } from '../hooks/useCanvasShortcuts';
 import { ariaCommandKey, ariaRedoKeys } from '../lib/shortcutKeys';
-import { BRUSH_SIZE, MARK_SIZE, TEXT_SIZE } from '../lib/touchup';
+import { BRUSH_SIZE, FILL_TOLERANCE, MARK_SIZE, TEXT_SIZE } from '../lib/touchup';
+import type { TextStyle } from '../lib/textFonts';
+import { RELIEF_SCALES, type ReliefScale } from '../lib/reliefScale';
 import type { CropShape } from '../lib/cropBox';
+import type { CanvasBackground } from '../lib/canvasBackground';
 import type { HistoryRow } from '../lib/historyTimeline';
+import type { ImageTurn } from '../lib/turnImage';
+import type { PictureOptions } from '../lib/pictureOptions';
 import { CropToolOptions } from './CropToolOptions';
+import { TurnImageMenu } from './TurnImageMenu';
 import { HistoryMenu } from './HistoryMenu';
+import { TextStyleOptions } from './TextStyleOptions';
+import { ToolColorChips } from './ToolColorChips';
+import { PictureMenu } from './PictureMenu';
 import type { PreviewColorMode, PreviewRenderMode, ShapeEdgeTool, TouchUpTool } from '@/types';
 import {
     ChevronDown,
-    ChevronLeft,
-    ChevronRight,
+    Ellipsis,
     RotateCcw,
     RotateCw,
     Crop,
@@ -35,8 +44,9 @@ import {
     FileBox,
     FileType,
     Box,
-    Camera,
+    ChartArea,
     Check,
+    Copy,
     createLucideIcon,
     Eye,
     Blend,
@@ -46,6 +56,7 @@ import {
     PaintBucket,
     Palette,
     Pipette,
+    Ruler,
     SquareRoundCorner,
     SquareSquare,
     Type,
@@ -75,13 +86,22 @@ interface PreviewActionsProps {
     onCancelCrop: () => void;
     cropShape?: CropShape;
     onCropShapeChange?: (shape: CropShape) => void;
-    showCheckerboard?: boolean;
-    onToggleCheckerboard: () => void;
+    /** Rotates or mirrors the 2D image. */
+    onTurnImage?: (turn: ImageTurn) => void;
+    /** Fits the crop box to the visible pixels; absent without transparent edges. */
+    onTrimCrop?: () => void;
+    canvasBackground?: CanvasBackground;
+    onCanvasBackgroundChange: (background: CanvasBackground) => void;
+    /** The histogram shows over the 2D canvas. */
+    showHistogram?: boolean;
+    onToggleHistogram?: () => void;
     onPickFile: () => void;
     /** Image imports are refused while quantize or dedither is running. */
     pickFileDisabled?: boolean;
     onClear: () => void;
     onExportImage: () => Promise<void>;
+    /** Resolves to true once the image is on the clipboard. */
+    onCopyImage: () => Promise<boolean>;
     onExportStl: () => Promise<void>;
     onExport3MF: () => Promise<void>;
     /** Desktop only: export a 3MF and open it in the chosen slicer, asking first if none is saved. */
@@ -93,9 +113,10 @@ interface PreviewActionsProps {
     /** Receives the download menu button, so the slicer chooser can return focus to it. */
     downloadMenuButtonRef?: React.Ref<HTMLButtonElement>;
     /** The 2D Choose file button, which takes focus after Try a sample. */
-    pickFileButtonRef?: React.Ref<HTMLButtonElement>;
+    /** Focuses Choose file, or the menu it is in. */
+    pickFileButtonRef?: React.Ref<Pick<HTMLButtonElement, 'focus'>>;
     /** Saves the 3D view as a PNG, without the controls. */
-    onSavePicture?: () => Promise<void>;
+    onSavePicture?: (options: PictureOptions) => Promise<void>;
     /** There is no finished model to take a picture of. */
     pictureDisabled?: boolean;
     /** Results cover the model, so its view buttons are left out. */
@@ -112,6 +133,9 @@ interface PreviewActionsProps {
     onToggleCamera?: () => void;
     previewRenderMode?: PreviewRenderMode;
     onPreviewRenderModeChange?: (mode: PreviewRenderMode) => void;
+    /** How many times as tall the 3D preview shows the print. */
+    reliefScale?: ReliefScale;
+    onReliefScaleChange?: (scale: ReliefScale) => void;
     /** The currently built model is an auto-paint result (has physical filament colors to show) */
     autoPaintEnabled?: boolean;
     previewColorMode?: PreviewColorMode;
@@ -123,8 +147,12 @@ interface PreviewActionsProps {
     onTouchUpColorChange?: (hex: string) => void;
     touchUpBrushSize?: number;
     onTouchUpBrushSizeChange?: (size: number) => void;
+    touchUpFillTolerance?: number;
+    onTouchUpFillToleranceChange?: (tolerance: number) => void;
     touchUpTextSize?: number;
     onTouchUpTextSizeChange?: (size: number) => void;
+    touchUpTextStyle?: TextStyle;
+    onTouchUpTextStyleChange?: (style: TextStyle) => void;
     /** The mark tool's size, and whether it adds or removes marks. */
     markSize?: number;
     onMarkSizeChange?: (size: number) => void;
@@ -135,6 +163,8 @@ interface PreviewActionsProps {
     onClearMarks?: () => void;
     /** Current image palette for palette-aware color selection */
     paletteColors?: string[];
+    /** The image's opaque colors, most used first. */
+    mostUsedColors?: string[];
     /** 2D shape-edge tool shown after crop; one at a time, like the touch-up tools. */
     shapeEdgeTool?: ShapeEdgeTool | null;
     onShapeEdgeToolChange?: (tool: ShapeEdgeTool | null) => void;
@@ -148,7 +178,7 @@ const TOOL_BTN =
     'h-8 w-8 shrink-0 bg-transparent text-foreground shadow-none hover:bg-muted hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed';
 const TOOL_BTN_ACTIVE = `${TOOL_BTN} bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground`;
 const TOOL_BTN_DESTRUCTIVE = `${TOOL_BTN} text-destructive hover:bg-destructive/10 hover:text-destructive`;
-/** The checker pattern shows; not blue, as it is a view setting rather than a tool. */
+/** The histogram shows; not blue, as it is a view setting, not a tool. */
 const TOOL_BTN_ON = `${TOOL_BTN} bg-muted`;
 /** Tool buttons that open a view menu name the current choice where the pane has room. */
 const TOOL_MENU_BTN = `${TOOL_BTN} w-auto gap-1.5 px-2 text-[13px]`;
@@ -162,9 +192,26 @@ const PerspectiveGrid = createLucideIcon('perspective-grid', [
 
 const MENU_ITEM_CLS = 'justify-start gap-2 h-9 px-2 font-normal';
 
+/** A one-color background, or a struck-through square for none. */
+const ColorIcon = ({ color }: { color?: string }) => (
+    <svg viewBox="0 0 16 16" className="h-4 w-4" aria-hidden>
+        <rect
+            x=".7"
+            y=".7"
+            width="14.6"
+            height="14.6"
+            rx="2.5"
+            fill={color ?? 'none'}
+            stroke="currentColor"
+            strokeWidth="1.4"
+        />
+        {!color && <path d="M2 14 14 2" stroke="currentColor" strokeWidth="1.4" />}
+    </svg>
+);
+
 /** The pattern behind transparent pixels, drawn like it looks. */
 const CheckerIcon = () => (
-    <svg viewBox="0 0 16 16" aria-hidden>
+    <svg viewBox="0 0 16 16" className="h-4 w-4" aria-hidden>
         <rect
             x=".7"
             y=".7"
@@ -182,125 +229,153 @@ const CheckerIcon = () => (
     </svg>
 );
 
+type ToolbarGroup = Array<[key: string, node: React.ReactNode]>;
+
+/** A toolbar button as a menu row: its accessible name becomes the words beside its icon. */
+const MORE_ROWS_CLS =
+    '[&_button]:h-9 [&_button]:w-full [&_button]:justify-start [&_button]:gap-2 [&_button]:px-2 [&_button]:text-sm [&_button]:font-normal [&_button]:after:content-[attr(aria-label)]';
+
+/** The tools in one bar. Those that don't fit are in the More menu at its end. */
 function PreviewToolbar({
     fullWidth,
     aboveCanvas,
-    children,
-}: React.PropsWithChildren<{ fullWidth: boolean; aboveCanvas: boolean }>) {
+    groups,
+    moreRef,
+}: {
+    fullWidth: boolean;
+    aboveCanvas: boolean;
+    groups: ToolbarGroup[];
+    moreRef: React.Ref<HTMLButtonElement>;
+}) {
     const { t } = useTranslation('workspace');
     const barRef = React.useRef<HTMLDivElement>(null);
-    const scrollRef = React.useRef<HTMLDivElement>(null);
-    const toolsRef = React.useRef<HTMLDivElement>(null);
-    const [left, setLeft] = React.useState(false);
-    const [right, setRight] = React.useState(false);
+    const [open, setOpen] = React.useState(false);
+    // How many tools the bar has room for; null while all of them are laid out to be measured.
+    const [room, setRoom] = React.useState<number | null>(null);
+    const tools = groups.flatMap((group, groupIndex) =>
+        group.flatMap(([key, node]) =>
+            React.Children.toArray(node).map((tool, index) => ({
+                key: `${key}-${index}`,
+                group: groupIndex,
+                tool,
+            }))
+        )
+    );
+    const shownKeys = tools.map(({ key }) => key).join();
 
-    // The left arrow changes the viewport offset even when the bar stays the same size.
     React.useLayoutEffect(() => {
+        // The bar shrinks to its tools, so the room for more is its container's.
+        const container = barRef.current!.parentElement!.parentElement!;
+        let width = container.clientWidth;
+        const observer = new ResizeObserver(() => {
+            if (container.clientWidth === width) return;
+            width = container.clientWidth;
+            setRoom(null);
+        });
+        observer.observe(container);
+        return () => observer.disconnect();
+    }, []);
+    React.useLayoutEffect(() => setRoom(null), [shownKeys]);
+    React.useLayoutEffect(() => {
+        if (room !== null) return;
         const bar = barRef.current!;
-        const viewport = scrollRef.current!;
-        const tools = toolsRef.current!;
-        const update = () => {
-            // Compare against the whole bar so the arrows can't keep themselves visible.
-            const overflow = tools.offsetWidth > bar.clientWidth;
-            const atStart = viewport.scrollLeft <= 1;
-            const showLeft = overflow && !atStart;
-            // Hide the end arrow once the remaining tools fit in the space it frees.
-            const available = bar.clientWidth - viewport.offsetLeft;
-            const showRight =
-                overflow && (atStart || viewport.scrollLeft + available < tools.offsetWidth - 1);
-            // Hand keyboard focus to the revealed edge before removing its arrow.
-            if (!showLeft && viewport.previousElementSibling?.matches(':focus-visible')) {
-                tools
-                    .querySelector<HTMLButtonElement>('button:enabled')
-                    ?.focus({ preventScroll: true });
-            } else if (!showRight && viewport.nextElementSibling?.matches(':focus-visible')) {
-                const buttons = tools.querySelectorAll<HTMLButtonElement>('button:enabled');
-                buttons[buttons.length - 1]?.focus({ preventScroll: true });
-            }
-            setLeft(showLeft);
-            setRight(showRight);
+        const buttons = [...bar.querySelectorAll<HTMLElement>('[data-tool]')];
+        const more = bar.querySelector<HTMLElement>('[data-more]')!;
+        const limit = bar.clientWidth - parseFloat(getComputedStyle(bar).paddingRight);
+        const right = (element: HTMLElement) => element.offsetLeft + element.offsetWidth;
+        const fits = (reserved: number) => {
+            const first = buttons.findIndex((button) => right(button) > limit - reserved);
+            return first < 0 ? buttons.length : first;
         };
-        const observer = new ResizeObserver(update);
-        observer.observe(bar);
-        observer.observe(tools);
-        viewport.addEventListener('scroll', update, { passive: true });
-        update();
-        return () => {
-            viewport.removeEventListener('scroll', update);
-            observer.disconnect();
-        };
-    }, [left]);
+        const all = fits(0);
+        const next = all === buttons.length ? all : fits(more.offsetWidth + 2);
+        // Focus follows a tool into the menu.
+        if (buttons.slice(next).some((tool) => tool.contains(document.activeElement))) more.focus();
+        setRoom(next);
+    }, [room, shownKeys]);
 
-    const arrow = (direction: -1 | 1) => {
-        const Icon = direction === -1 ? ChevronLeft : ChevronRight;
-        const label =
-            direction === -1
-                ? t('previewActions.scrollToolsLeft')
-                : t('previewActions.scrollToolsRight');
-        return (
-            <Button
-                variant="ghost"
-                size="icon"
-                className="mx-1 h-8 w-8 shrink-0 border bg-card shadow-sm"
-                aria-label={label}
-                title={label}
-                onClick={() => {
-                    const viewport = scrollRef.current!;
-                    viewport.scrollBy({
-                        left: direction * Math.max(40, viewport.clientWidth - 80),
-                    });
-                }}
-            >
-                <Icon />
-            </Button>
-        );
-    };
-
+    const separator = (
+        <span
+            aria-hidden
+            className={cn('mx-1 h-5 w-px shrink-0 bg-border', !fullWidth && '@max-[26rem]:mx-0.5')}
+        />
+    );
+    const shown = tools.slice(0, room ?? undefined);
+    const hidden = room === null ? tools : tools.slice(room);
+    const active = hidden.some(
+        ({ tool }) =>
+            React.isValidElement<{ className?: string }>(tool) &&
+            tool.props.className === TOOL_BTN_ACTIVE
+    );
     return (
         <div
             ref={barRef}
+            data-testid="preview-toolbar"
             className={cn(
-                'relative flex min-w-0 max-w-full items-center rounded-lg border border-border bg-card/95 shadow-md backdrop-blur-sm',
-                fullWidth &&
-                    'max-sm:w-full max-sm:rounded-none max-sm:border-x-0 max-sm:border-t-0 max-sm:shadow-none',
-                aboveCanvas && 'max-sm:absolute max-sm:top-0 max-sm:z-40'
+                'relative flex min-w-0 max-w-full items-center gap-0.5 overflow-hidden rounded-lg border border-border bg-card/95 p-1 shadow-md backdrop-blur-sm',
+                fullWidth
+                    ? 'max-sm:w-full max-sm:rounded-none max-sm:border-x-0 max-sm:border-t-0 max-sm:px-3 max-sm:py-2 max-sm:shadow-none'
+                    : // In the 3D header row, so every tool fits beside the view switch.
+                      '@max-[26rem]:gap-px max-[350px]:[&_button]:w-7 max-[350px]:[&_button]:px-1.5',
+                aboveCanvas && 'max-sm:absolute max-sm:top-0 max-sm:z-40',
+                // As wide as the canvas allows, with More at its end.
+                hidden.length > 0 && 'w-screen'
             )}
         >
-            {left && arrow(-1)}
-            <div
-                ref={scrollRef}
-                data-testid="preview-toolbar"
-                className="min-w-0 flex-auto overflow-x-auto motion-safe:scroll-smooth"
-                onFocus={({ currentTarget, target }) => {
-                    // The initial focus can arrive before the overflow arrows are in place.
-                    requestAnimationFrame(() => {
-                        if (!target.matches(':focus-visible') || !currentTarget.contains(target))
-                            return;
-                        const viewport = currentTarget.getBoundingClientRect();
-                        const tool = target.getBoundingClientRect();
-                        if (tool.left < viewport.left + 2 || tool.right > viewport.right - 2) {
-                            currentTarget.scrollBy({
-                                left: tool.left - viewport.left - (viewport.width - tool.width) / 2,
-                                behavior: 'instant',
-                            });
-                        }
-                    });
-                }}
-            >
-                <div
-                    ref={toolsRef}
-                    className={cn(
-                        'flex w-max items-center gap-0.5 p-1',
-                        fullWidth
-                            ? 'max-sm:px-3 max-sm:py-2'
-                            : // In the 3D header row, so every tool fits beside the view switch.
-                              '@max-[26rem]:gap-px max-[350px]:[&_button]:w-7 max-[350px]:[&_button]:px-1.5'
-                    )}
-                >
-                    {children}
-                </div>
-            </div>
-            {right && arrow(1)}
+            {shown.map(({ key, group, tool }, index) => (
+                <React.Fragment key={key}>
+                    {index > 0 && group !== shown[index - 1].group && separator}
+                    <span data-tool className="flex shrink-0 gap-[inherit]">
+                        {tool}
+                    </span>
+                </React.Fragment>
+            ))}
+            {hidden.length > 0 && (
+                <Popover open={open} onOpenChange={setOpen}>
+                    <PopoverTrigger asChild>
+                        <Button
+                            ref={moreRef}
+                            data-more
+                            size="icon"
+                            title={t('previewActions.moreTools')}
+                            aria-label={t('previewActions.moreTools')}
+                            data-testid="more-tools"
+                            className={cn(
+                                active ? TOOL_BTN_ACTIVE : TOOL_BTN,
+                                'ml-auto',
+                                room === null && 'opacity-0'
+                            )}
+                        >
+                            <Ellipsis className="w-4 h-4" />
+                        </Button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                        align="end"
+                        collisionPadding={8}
+                        className={cn(
+                            'flex max-h-[var(--radix-popover-content-available-height)] w-auto min-w-48 flex-col gap-0.5 overflow-y-auto p-1',
+                            MORE_ROWS_CLS
+                        )}
+                        onClick={(event) => {
+                            const button = (event.target as Element).closest('button');
+                            if (button && !button.hasAttribute('aria-haspopup')) setOpen(false);
+                        }}
+                    >
+                        {hidden.map(({ key, group, tool }, index) => (
+                            <React.Fragment key={key}>
+                                {index > 0 && group !== hidden[index - 1].group && (
+                                    <MenuSeparator />
+                                )}
+                                {/* The tip would only repeat the words. */}
+                                {React.isValidElement<{ title?: string }>(tool) &&
+                                tool.type === Button
+                                    ? React.cloneElement(tool, { title: undefined })
+                                    : tool}
+                            </React.Fragment>
+                        ))}
+                    </PopoverContent>
+                </Popover>
+            )}
         </div>
     );
 }
@@ -341,7 +416,7 @@ interface ViewMenuOption<T extends string> {
     icon: React.ReactNode;
 }
 
-/** A toolbar button that names the current 3D view choice and opens the list of choices. */
+/** A toolbar button that shows the current view choice and opens the list of choices. */
 function ViewMenu<T extends string>({
     options,
     value,
@@ -351,6 +426,7 @@ function ViewMenu<T extends string>({
     ariaLabel,
     testId,
     wordsClass,
+    footer,
 }: {
     options: ReadonlyArray<ViewMenuOption<T>>;
     value: T;
@@ -361,6 +437,8 @@ function ViewMenu<T extends string>({
     testId: string;
     /** Hides the words on panes too narrow for them. */
     wordsClass: string;
+    /** More settings of the view, below the choices. */
+    footer?: React.ReactNode;
 }) {
     const [open, setOpen] = React.useState(false);
     const current = options.find((option) => option.value === value) ?? options[0];
@@ -415,8 +493,131 @@ function ViewMenu<T extends string>({
                         );
                     })}
                 </div>
+                {footer}
             </PopoverContent>
         </Popover>
+    );
+}
+
+/** Older browsers can only download. */
+const canCopyImages = () =>
+    typeof ClipboardItem !== 'undefined' && typeof navigator.clipboard?.write === 'function';
+
+/** Downloads the 2D image, or puts it on the clipboard. */
+function DownloadImageMenu({
+    disabled,
+    onDownload,
+    onCopy,
+}: {
+    disabled: boolean;
+    onDownload: () => Promise<void>;
+    onCopy: () => Promise<boolean>;
+}) {
+    const { t } = useTranslation('workspace');
+    const [open, setOpen] = React.useState(false);
+    const [copied, setCopied] = React.useState(false);
+    React.useEffect(() => {
+        if (!copied) return;
+        const timer = window.setTimeout(() => setCopied(false), 2000);
+        return () => window.clearTimeout(timer);
+    }, [copied]);
+    const canCopy = canCopyImages();
+    const trigger = (
+        <Button
+            size="icon"
+            title={copied ? t('previewActions.imageCopied') : t('previewActions.downloadImage')}
+            aria-label={t('previewActions.downloadImage')}
+            disabled={disabled}
+            onClick={canCopy ? undefined : () => void onDownload()}
+            className={TOOL_BTN}
+        >
+            {copied ? <Check className="w-4 h-4" /> : <Download className="w-4 h-4" />}
+        </Button>
+    );
+    if (!canCopy) return trigger;
+    const items = [
+        {
+            id: 'download-png',
+            icon: <Download className="w-4 h-4 text-muted-foreground" />,
+            label: t('previewActions.downloadPng'),
+            run: () => void onDownload(),
+        },
+        {
+            id: 'copy-image',
+            icon: <Copy className="w-4 h-4 text-muted-foreground" />,
+            label: t('previewActions.copyImage'),
+            run: () => void onCopy().then(setCopied),
+        },
+    ];
+    return (
+        <>
+            <Popover open={open} onOpenChange={setOpen}>
+                <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+                <PopoverContent align="end" className="w-auto min-w-48 p-1 flex flex-col gap-1">
+                    {items.map((item) => (
+                        <Button
+                            key={item.id}
+                            variant="ghost"
+                            onClick={() => {
+                                setOpen(false);
+                                item.run();
+                            }}
+                            data-testid={item.id}
+                            className={MENU_ITEM_CLS}
+                        >
+                            {item.icon}
+                            <span>{item.label}</span>
+                        </Button>
+                    ))}
+                </PopoverContent>
+            </Popover>
+            <span role="status" className="sr-only">
+                {copied && t('previewActions.imageCopied')}
+            </span>
+        </>
+    );
+}
+
+/** Shows the print taller than it is, to see a low relief. */
+function ReliefScaleControl({
+    value,
+    onChange,
+}: {
+    value: ReliefScale;
+    onChange: (value: ReliefScale) => void;
+}) {
+    const { t } = useTranslation('workspace');
+    const labelId = React.useId();
+    return (
+        <div className="mt-1.5 flex items-center gap-1 border-t border-border pt-1.5 pl-2">
+            <span id={labelId} className="text-sm">
+                {t('previewActions.reliefHeight')}
+            </span>
+            <InfoTip label={t('previewActions.reliefHeightTip')} guide="3d-mode#preview-controls">
+                {t('previewActions.reliefHeightTip')}
+            </InfoTip>
+            <div
+                role="group"
+                aria-labelledby={labelId}
+                className={cn(SEGMENT_GROUP, 'ml-auto flex h-9 gap-0.5')}
+            >
+                {RELIEF_SCALES.map((scale) => (
+                    <button
+                        key={scale}
+                        type="button"
+                        aria-pressed={value === scale}
+                        onClick={() => onChange(scale)}
+                        data-testid={`relief-scale-${scale}`}
+                        className={segmentClass(
+                            value === scale,
+                            'cursor-pointer px-2.5 text-xs tabular-nums focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring'
+                        )}
+                    >
+                        {`${scale}×`}
+                    </button>
+                ))}
+            </div>
+        </div>
     );
 }
 
@@ -425,12 +626,15 @@ function PixelSizeSlider({
     min,
     max,
     ariaLabel,
+    unit = PIXEL_UNIT,
     onChange,
 }: {
     value: number;
     min: number;
     max: number;
     ariaLabel: string;
+    /** Empty for a plain number. */
+    unit?: string;
     onChange: (value: number) => void;
 }) {
     return (
@@ -442,7 +646,7 @@ function PixelSizeSlider({
                 step={1}
                 onValueChange={([v]) => onChange(v)}
                 aria-label={ariaLabel}
-                className="w-28 min-w-8 cursor-pointer"
+                className="w-28 min-w-10 grow cursor-pointer"
             />
             <div className="relative shrink-0">
                 <NumberInput
@@ -459,15 +663,18 @@ function PixelSizeSlider({
                         const typed = Math.round(Number(event.target.value));
                         if (typed >= 1 && typed < min) onChange(min);
                     }}
-                    aria-label={`${ariaLabel} (${PIXEL_UNIT})`}
-                    className="h-8 w-16 pl-2 pr-7 text-sm tabular-nums"
+                    aria-label={unit ? `${ariaLabel} (${unit})` : ariaLabel}
+                    className={cn(
+                        'h-8 pl-2 text-sm tabular-nums',
+                        unit ? 'w-16 pr-7' : 'w-12 pr-2'
+                    )}
                     data-testid="touchup-size"
                 />
                 <span
                     aria-hidden
                     className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground"
                 >
-                    {PIXEL_UNIT}
+                    {unit}
                 </span>
             </div>
         </>
@@ -495,12 +702,17 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     onCancelCrop,
     cropShape = 'free',
     onCropShapeChange,
-    showCheckerboard = false,
-    onToggleCheckerboard,
+    onTurnImage,
+    onTrimCrop,
+    canvasBackground = 'plain',
+    onCanvasBackgroundChange,
+    showHistogram = false,
+    onToggleHistogram,
     onPickFile,
     pickFileDisabled = false,
     onClear,
     onExportImage,
+    onCopyImage,
     onExportStl,
     onExport3MF,
     onOpenInSlicer,
@@ -519,6 +731,8 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     onToggleCamera,
     previewRenderMode = 'shaded',
     onPreviewRenderModeChange,
+    reliefScale = 1,
+    onReliefScaleChange,
     autoPaintEnabled = false,
     previewColorMode = 'simulated',
     onPreviewColorModeChange,
@@ -528,8 +742,12 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     onTouchUpColorChange,
     touchUpBrushSize = 4,
     onTouchUpBrushSizeChange,
+    touchUpFillTolerance = 0,
+    onTouchUpFillToleranceChange,
     touchUpTextSize = 24,
     onTouchUpTextSizeChange,
+    touchUpTextStyle,
+    onTouchUpTextStyleChange,
     markSize = MARK_SIZE.default,
     onMarkSizeChange,
     markErase = false,
@@ -537,6 +755,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     hasMarks = false,
     onClearMarks,
     paletteColors = [],
+    mostUsedColors = [],
     shapeEdgeTool = null,
     onShapeEdgeToolChange,
     shapeEdgeOptions,
@@ -578,11 +797,24 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
             icon: <Layers className="w-4 h-4" />,
         },
     ];
+    const backgroundOptions: Array<ViewMenuOption<CanvasBackground>> = [
+        {
+            value: 'checkerboard',
+            label: t('previewActions.checkerboard'),
+            icon: <CheckerIcon />,
+        },
+        { value: 'white', label: t('previewActions.white'), icon: <ColorIcon color="#fff" /> },
+        { value: 'black', label: t('previewActions.black'), icon: <ColorIcon color="#000" /> },
+        { value: 'plain', label: t('previewActions.plain'), icon: <ColorIcon /> },
+    ];
     const labelOf = <T extends string>(options: Array<ViewMenuOption<T>>, value: T) =>
         options.find((option) => option.value === value)?.label ?? '';
     const previewModeLabel = labelOf(previewModeOptions, previewRenderMode);
     const previewColorsTitle = t('previewActions.previewColorsTitle', {
         colors: labelOf(previewColorOptions, previewColorMode),
+    });
+    const backgroundTitle = t('previewActions.backgroundTitle', {
+        background: labelOf(backgroundOptions, canvasBackground),
     });
     // The header row is a container beside the sidebar; the floating toolbar has only the window.
     const viewWordsClass = placement === 'inline' ? '@max-[50rem]:hidden' : 'max-lg:hidden';
@@ -623,6 +855,12 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
             icon: <Pipette className="w-4 h-4" />,
             shortcut: TOOL_KEYS.picker,
         },
+        {
+            value: 'measure',
+            label: t('previewActions.measure'),
+            icon: <Ruler className="w-4 h-4" />,
+            shortcut: TOOL_KEYS.measure,
+        },
     ];
     const showImageTools = mode !== '2d' || hasImage;
     // Undo and Redo stay while there is history to step through.
@@ -657,6 +895,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
         fill: t('previewActions.clickAColorRegionToFillIt'),
         text: t('previewActions.clickTheImageAndStartTyping'),
         picker: t('previewActions.clickTheImageToPickAColor'),
+        measure: t('previewActions.dragOverTheImageToMeasure'),
         mark: t('previewActions.markHint'),
     };
 
@@ -666,9 +905,30 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
             ? ['@min-[42rem]:inline', '@min-[42rem]:hidden']
             : ['@min-[28rem]:inline', '@min-[28rem]:hidden'];
 
+    const touchUpGuide =
+        touchUpTool === 'text'
+            ? 'loading-images#place-text'
+            : touchUpTool === 'mark'
+              ? 'loading-images#mark-the-important-area'
+              : 'loading-images#touch-up-pixels';
+
+    const uploadButtonRef = React.useRef<HTMLButtonElement>(null);
+    const moreButtonRef = React.useRef<HTMLButtonElement>(null);
+    React.useImperativeHandle(
+        pickFileButtonRef,
+        () => ({
+            // Once the toolbar has settled which tools fit.
+            focus: (options) =>
+                queueMicrotask(() =>
+                    (uploadButtonRef.current ?? moreButtonRef.current)?.focus(options)
+                ),
+        }),
+        []
+    );
+
     // The buttons sit in one bar, split into groups by thin separators.
     const extras2d = mode === '2d' && hasImage;
-    const allToolbarGroups: Array<Array<[string, React.ReactNode]>> = [
+    const allToolbarGroups: ToolbarGroup[] = [
         [
             [
                 'render-mode',
@@ -684,6 +944,14 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                         })}
                         testId="preview-render-mode"
                         wordsClass={viewWordsClass}
+                        footer={
+                            onReliefScaleChange && (
+                                <ReliefScaleControl
+                                    value={reliefScale}
+                                    onChange={onReliefScaleChange}
+                                />
+                            )
+                        }
                     />
                 ),
             ],
@@ -782,7 +1050,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                 'touch-up',
                 showTouchUpTools &&
                     renderToolButtons(
-                        touchUpToolOptions,
+                        touchUpToolOptions.filter(({ value }) => value !== 'measure'),
                         touchUpTool,
                         'touchup-tool',
                         !imageAvailable,
@@ -809,6 +1077,17 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                 ),
             ],
             [
+                'turn',
+                mode === '2d' && hasImage && !isCropMode && onTurnImage && (
+                    <TurnImageMenu
+                        disabled={!imageAvailable}
+                        onTurn={onTurnImage}
+                        className={TOOL_BTN}
+                        itemClassName={MENU_ITEM_CLS}
+                    />
+                ),
+            ],
+            [
                 'shape-edge',
                 showShapeEdgeTools &&
                     renderToolButtons(
@@ -817,6 +1096,18 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                         'shape-edge-tool',
                         !imageAvailable,
                         onShapeEdgeToolChange
+                    ),
+            ],
+            // Behind the tools that edit, so Crop stays in the bar on phones.
+            [
+                'measure',
+                showTouchUpTools &&
+                    renderToolButtons(
+                        touchUpToolOptions.filter(({ value }) => value === 'measure'),
+                        touchUpTool,
+                        'touchup-tool',
+                        !imageAvailable,
+                        onTouchUpToolChange
                     ),
             ],
         ],
@@ -844,33 +1135,22 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
             [
                 'picture',
                 showModelViews && onSavePicture && (
-                    <Button
-                        size="icon"
-                        title={t('previewActions.savePicture')}
-                        aria-label={t('previewActions.savePicture')}
+                    <PictureMenu
+                        onSave={onSavePicture}
                         disabled={pictureDisabled}
-                        onClick={() => void onSavePicture()}
-                        data-testid="save-3d-picture"
                         className={TOOL_BTN}
-                    >
-                        <Camera className="w-4 h-4" />
-                    </Button>
+                    />
                 ),
             ],
             [
                 'download',
                 mode === '2d' ? (
                     hasImage && (
-                        <Button
-                            size="icon"
-                            title={t('previewActions.downloadImage')}
-                            aria-label={t('previewActions.downloadImage')}
+                        <DownloadImageMenu
                             disabled={!imageAvailable}
-                            onClick={onExportImage}
-                            className={TOOL_BTN}
-                        >
-                            <Download className="w-4 h-4" />
-                        </Button>
+                            onDownload={onExportImage}
+                            onCopy={onCopyImage}
+                        />
                     )
                 ) : (
                     <Popover>
@@ -909,12 +1189,14 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                                     testId: 'download-stl',
                                     icon: <FileBox className="w-4 h-4 text-muted-foreground" />,
                                     label: t('previewActions.downloadStl'),
+                                    hint: t('previewActions.downloadStlHint'),
                                 },
                                 {
                                     onClick: onExport3MF,
                                     testId: 'download-3mf',
                                     icon: <FileType className="w-4 h-4 text-muted-foreground" />,
                                     label: t('previewActions.download3mf'),
+                                    hint: t('previewActions.download3mfHint'),
                                 },
                                 onOpenInSlicer && {
                                     onClick: onOpenInSlicer,
@@ -951,10 +1233,17 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                                         data-testid={item.testId}
                                         title={item.title}
                                         disabled={exportingSTL || modelExportDisabled}
-                                        className={MENU_ITEM_CLS}
+                                        className={cn(MENU_ITEM_CLS, item.hint && 'h-auto py-2')}
                                     >
                                         {item.icon}
-                                        <span>{item.label}</span>
+                                        <span className="text-left">
+                                            {item.label}
+                                            {item.hint && (
+                                                <span className="block text-xs text-muted-foreground">
+                                                    {item.hint}
+                                                </span>
+                                            )}
+                                        </span>
                                     </Button>
                                 ))}
                         </PopoverContent>
@@ -962,17 +1251,32 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                 ),
             ],
             [
-                'checkerboard',
+                'background',
                 extras2d && (
+                    <ViewMenu
+                        options={backgroundOptions}
+                        value={canvasBackground}
+                        onChange={onCanvasBackgroundChange}
+                        label={t('previewActions.background')}
+                        title={backgroundTitle}
+                        ariaLabel={backgroundTitle}
+                        testId="canvas-background"
+                        wordsClass="hidden"
+                    />
+                ),
+            ],
+            [
+                'histogram',
+                extras2d && onToggleHistogram && (
                     <Button
                         size="icon"
-                        title={t('previewActions.toggleCheckerboard')}
-                        aria-label={t('previewActions.toggleCheckerboard')}
-                        aria-pressed={showCheckerboard}
-                        onClick={onToggleCheckerboard}
-                        className={showCheckerboard ? TOOL_BTN_ON : TOOL_BTN}
+                        title={t('previewActions.histogram')}
+                        aria-label={t('previewActions.histogram')}
+                        aria-pressed={showHistogram}
+                        onClick={onToggleHistogram}
+                        className={showHistogram ? TOOL_BTN_ON : TOOL_BTN}
                     >
-                        <CheckerIcon />
+                        <ChartArea className="w-4 h-4" />
                     </Button>
                 ),
             ],
@@ -982,7 +1286,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                 'upload',
                 extras2d && (
                     <Button
-                        ref={pickFileButtonRef}
+                        ref={uploadButtonRef}
                         size="icon"
                         title={t('previewActions.chooseFile')}
                         aria-label={t('previewActions.chooseFile')}
@@ -1024,6 +1328,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
             <CropToolOptions
                 shape={cropShape}
                 onShapeChange={(shape) => onCropShapeChange?.(shape)}
+                onTrim={onTrimCrop}
                 canApply={hasValidCropSelection}
                 onCancel={onCancelCrop}
                 onApply={() => void onSaveCrop()}
@@ -1047,180 +1352,220 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                 <PreviewToolbar
                     fullWidth={placement === 'overlay' && mode === '2d'}
                     aboveCanvas={!!toolPanel}
-                >
-                    {toolbarGroups.map((group, index) => (
-                        <React.Fragment key={group[0][0]}>
-                            {index > 0 && (
-                                <span
-                                    aria-hidden
-                                    className={cn(
-                                        'mx-1 h-5 w-px shrink-0 bg-border',
-                                        placement === 'inline' && '@max-[26rem]:mx-0.5'
-                                    )}
-                                />
-                            )}
-                            {group.map(([key, node]) => (
-                                <React.Fragment key={key}>{node}</React.Fragment>
-                            ))}
-                        </React.Fragment>
-                    ))}
-                </PreviewToolbar>
+                    groups={toolbarGroups}
+                    moreRef={moreButtonRef}
+                />
             )}
             {toolPanel && <div className="w-full flex justify-end">{toolPanel}</div>}
             {showTouchUpTools && touchUpTool && imageAvailable && (
                 <div className="@container flex w-full min-w-0 justify-end max-sm:px-2">
                     <div
-                        className="flex min-w-0 items-center gap-2 p-2 rounded-md border border-border/40 bg-card shadow-md"
+                        className={cn(
+                            'flex min-w-0 items-center gap-2 p-2 rounded-md border border-border/40 bg-card shadow-md',
+                            // The colors and the settings each keep to one row where both do not
+                            // fit side by side, and the settings of Text never do.
+                            touchUpColorRelevant &&
+                                touchUpTool !== 'picker' &&
+                                'flex-col items-stretch max-sm:w-full',
+                            (touchUpTool === 'brush' || touchUpTool === 'fill') &&
+                                '@min-[34rem]:flex-row @min-[34rem]:flex-wrap @min-[34rem]:items-center @min-[34rem]:gap-x-3'
+                        )}
                         data-testid="touchup-options"
                     >
-                        {touchUpColorRelevant && onTouchUpColorChange && (
-                            <Popover
-                                open={colorPopoverOpen}
-                                onOpenChange={(open) => {
-                                    setColorPopoverOpen(open);
-                                    if (open) {
-                                        setDraftColor(touchUpColor);
-                                    } else if (draftColor !== touchUpColor) {
-                                        onTouchUpColorChange(draftColor);
-                                    }
-                                }}
-                            >
-                                <PopoverTrigger asChild>
-                                    <button
-                                        type="button"
-                                        title={t('previewActions.changeToolColor')}
-                                        aria-label={t('previewActions.changeToolColor')}
-                                        data-testid="touchup-color-chip"
-                                        className="w-8 h-8 rounded-full border-2 border-border shadow-sm flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-transform hover:scale-105 cursor-pointer"
-                                        style={{ backgroundColor: shownTouchUpColor }}
-                                    />
-                                </PopoverTrigger>
-                                <PopoverContent
-                                    className="w-auto p-3"
-                                    align="end"
-                                    onEscapeKeyDown={(e) => e.stopPropagation()}
-                                >
-                                    <HexColorPickerBody
-                                        title={t('previewActions.pickColor')}
-                                        color={draftColor}
-                                        onPickerChange={setDraftColor}
-                                        onHexChange={setDraftColor}
-                                        hexLabel={t('previewActions.hex')}
-                                        paletteColors={paletteColors}
-                                        paletteLabel={t('previewActions.imageColors')}
-                                        paletteChipLabel={(hex) =>
-                                            t('previewActions.useColor', { color: hex })
+                        <div className="flex min-w-0 items-center gap-2">
+                            {touchUpColorRelevant && onTouchUpColorChange && (
+                                <Popover
+                                    open={colorPopoverOpen}
+                                    onOpenChange={(open) => {
+                                        setColorPopoverOpen(open);
+                                        if (open) {
+                                            setDraftColor(touchUpColor);
+                                        } else if (draftColor !== touchUpColor) {
+                                            onTouchUpColorChange(draftColor);
                                         }
-                                    />
-                                </PopoverContent>
-                            </Popover>
-                        )}
-                        {touchUpTool === 'eraser' && (
-                            <div
-                                title={t('previewActions.theEraserPaintsTransparentPixels')}
-                                aria-label={t('previewActions.eraserColorTransparent')}
-                                className="w-8 h-8 rounded-full border-2 border-border shadow-sm flex-shrink-0"
-                                style={{
-                                    background:
-                                        'repeating-conic-gradient(rgba(255,255,255,0.35) 0% 25%, rgba(90,90,90,0.35) 0% 50%) 50% / 10px 10px',
-                                }}
-                            />
-                        )}
-                        {(touchUpTool === 'brush' || touchUpTool === 'eraser') &&
-                            onTouchUpBrushSizeChange && (
-                                <PixelSizeSlider
-                                    value={touchUpBrushSize}
-                                    min={BRUSH_SIZE.min}
-                                    max={BRUSH_SIZE.max}
-                                    ariaLabel={t('previewActions.brushSize')}
-                                    onChange={onTouchUpBrushSizeChange}
+                                    }}
+                                >
+                                    <PopoverTrigger asChild>
+                                        <button
+                                            type="button"
+                                            title={t('previewActions.changeToolColor')}
+                                            aria-label={t('previewActions.changeToolColor')}
+                                            data-testid="touchup-color-chip"
+                                            className="w-8 h-8 rounded-full border-2 border-border shadow-sm flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-transform hover:scale-105 cursor-pointer"
+                                            style={{ backgroundColor: shownTouchUpColor }}
+                                        />
+                                    </PopoverTrigger>
+                                    <PopoverContent
+                                        className="w-auto p-3"
+                                        align="end"
+                                        onEscapeKeyDown={(e) => e.stopPropagation()}
+                                    >
+                                        <HexColorPickerBody
+                                            title={t('previewActions.pickColor')}
+                                            color={draftColor}
+                                            onPickerChange={setDraftColor}
+                                            onHexChange={setDraftColor}
+                                            hexLabel={t('previewActions.hex')}
+                                            paletteColors={paletteColors}
+                                            paletteLabel={t('previewActions.imageColors')}
+                                            paletteChipLabel={(hex) =>
+                                                t('previewActions.useColor', { color: hex })
+                                            }
+                                        />
+                                    </PopoverContent>
+                                </Popover>
+                            )}
+                            {touchUpColorRelevant && onTouchUpColorChange && (
+                                <ToolColorChips
+                                    colors={mostUsedColors}
+                                    value={touchUpColor}
+                                    onChange={onTouchUpColorChange}
                                 />
                             )}
-                        {touchUpTool === 'text' && onTouchUpTextSizeChange && (
-                            <PixelSizeSlider
-                                value={touchUpTextSize}
-                                min={TEXT_SIZE.min}
-                                max={TEXT_SIZE.max}
-                                ariaLabel={t('previewActions.textSize')}
-                                onChange={onTouchUpTextSizeChange}
-                            />
-                        )}
-                        {touchUpTool === 'mark' && (
-                            <>
+                            {touchUpTool === 'eraser' && (
                                 <div
-                                    role="group"
-                                    aria-label={t('previewActions.markImportantArea')}
-                                    className={cn('flex h-8 shrink-0 gap-0.5', SEGMENT_GROUP)}
-                                >
-                                    {[
-                                        {
-                                            erase: false,
-                                            label: t('previewActions.markPaint'),
-                                            Icon: Highlighter,
-                                        },
-                                        {
-                                            erase: true,
-                                            label: t('previewActions.markErase'),
-                                            Icon: Eraser,
-                                        },
-                                    ].map(({ erase, label, Icon }) => (
-                                        <button
-                                            key={label}
-                                            type="button"
-                                            aria-pressed={markErase === erase}
-                                            aria-label={label}
-                                            title={label}
-                                            data-testid={erase ? 'mark-erase' : 'mark-paint'}
-                                            onClick={() => onMarkEraseChange?.(erase)}
-                                            className={segmentClass(
-                                                markErase === erase,
-                                                'flex h-6 items-center gap-1.5 px-2 text-xs'
-                                            )}
-                                        >
-                                            <Icon className="h-3.5 w-3.5" aria-hidden />
-                                            <span className="hidden @min-[28rem]:inline">
-                                                {label}
-                                            </span>
-                                        </button>
-                                    ))}
-                                </div>
-                                {onMarkSizeChange && (
+                                    title={t('previewActions.theEraserPaintsTransparentPixels')}
+                                    aria-label={t('previewActions.eraserColorTransparent')}
+                                    className="w-8 h-8 rounded-full border-2 border-border shadow-sm flex-shrink-0"
+                                    style={{
+                                        background:
+                                            'repeating-conic-gradient(rgba(255,255,255,0.35) 0% 25%, rgba(90,90,90,0.35) 0% 50%) 50% / 10px 10px',
+                                    }}
+                                />
+                            )}
+                        </div>
+                        <div className="flex min-w-0 grow items-center gap-2">
+                            {(touchUpTool === 'brush' || touchUpTool === 'eraser') &&
+                                onTouchUpBrushSizeChange && (
                                     <PixelSizeSlider
-                                        value={markSize}
-                                        min={MARK_SIZE.min}
-                                        max={MARK_SIZE.max}
+                                        value={touchUpBrushSize}
+                                        min={BRUSH_SIZE.min}
+                                        max={BRUSH_SIZE.max}
                                         ariaLabel={t('previewActions.brushSize')}
-                                        onChange={onMarkSizeChange}
+                                        onChange={onTouchUpBrushSizeChange}
                                     />
                                 )}
-                            </>
-                        )}
-                        <span
-                            className={cn('hidden text-xs text-muted-foreground', hintClasses[0])}
-                        >
-                            {touchUpHints[touchUpTool]}
-                        </span>
-                        <span className={cn('flex', hintClasses[1])}>
-                            <InfoTip key={touchUpTool} label={touchUpHints[touchUpTool]}>
-                                {touchUpHints[touchUpTool]}
-                            </InfoTip>
-                        </span>
-                        {touchUpTool === 'mark' && (
-                            <Button
-                                variant="outline"
-                                className="h-8 shrink-0 px-2 text-xs"
-                                title={t('previewActions.clearMarks')}
-                                aria-label={t('previewActions.clearMarks')}
-                                disabled={!hasMarks}
-                                onClick={onClearMarks}
-                                data-testid="mark-clear"
+                            {touchUpTool === 'fill' && onTouchUpFillToleranceChange && (
+                                <>
+                                    <span className="text-xs text-muted-foreground" aria-hidden>
+                                        {t('previewActions.similarColors')}
+                                    </span>
+                                    <PixelSizeSlider
+                                        value={touchUpFillTolerance}
+                                        min={FILL_TOLERANCE.min}
+                                        max={FILL_TOLERANCE.max}
+                                        unit=""
+                                        ariaLabel={t('previewActions.similarColors')}
+                                        onChange={onTouchUpFillToleranceChange}
+                                    />
+                                </>
+                            )}
+                            {touchUpTool === 'text' && onTouchUpTextSizeChange && (
+                                <PixelSizeSlider
+                                    value={touchUpTextSize}
+                                    min={TEXT_SIZE.min}
+                                    max={TEXT_SIZE.max}
+                                    ariaLabel={t('previewActions.textSize')}
+                                    onChange={onTouchUpTextSizeChange}
+                                />
+                            )}
+                            {touchUpTool === 'text' &&
+                                touchUpTextStyle &&
+                                onTouchUpTextStyleChange && (
+                                    <TextStyleOptions
+                                        value={touchUpTextStyle}
+                                        onChange={onTouchUpTextStyleChange}
+                                    />
+                                )}
+                            {touchUpTool === 'mark' && (
+                                <>
+                                    <div
+                                        role="group"
+                                        aria-label={t('previewActions.markImportantArea')}
+                                        className={cn('flex h-8 shrink-0 gap-0.5', SEGMENT_GROUP)}
+                                    >
+                                        {[
+                                            {
+                                                erase: false,
+                                                label: t('previewActions.markPaint'),
+                                                Icon: Highlighter,
+                                            },
+                                            {
+                                                erase: true,
+                                                label: t('previewActions.markErase'),
+                                                Icon: Eraser,
+                                            },
+                                        ].map(({ erase, label, Icon }) => (
+                                            <button
+                                                key={label}
+                                                type="button"
+                                                aria-pressed={markErase === erase}
+                                                aria-label={label}
+                                                title={label}
+                                                data-testid={erase ? 'mark-erase' : 'mark-paint'}
+                                                onClick={() => onMarkEraseChange?.(erase)}
+                                                className={segmentClass(
+                                                    markErase === erase,
+                                                    'flex h-6 items-center gap-1.5 px-2 text-xs'
+                                                )}
+                                            >
+                                                <Icon className="h-3.5 w-3.5" aria-hidden />
+                                                <span className="hidden @min-[28rem]:inline">
+                                                    {label}
+                                                </span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                    {onMarkSizeChange && (
+                                        <PixelSizeSlider
+                                            value={markSize}
+                                            min={MARK_SIZE.min}
+                                            max={MARK_SIZE.max}
+                                            ariaLabel={t('previewActions.brushSize')}
+                                            onChange={onMarkSizeChange}
+                                        />
+                                    )}
+                                </>
+                            )}
+                            <span
+                                className={cn(
+                                    'hidden text-xs text-muted-foreground',
+                                    !touchUpColorRelevant && hintClasses[0]
+                                )}
                             >
-                                <Trash2 className="h-4 w-4 @min-[28rem]:hidden" aria-hidden />
-                                <span className="hidden @min-[28rem]:inline">
-                                    {t('previewActions.clearMarksShort')}
-                                </span>
-                            </Button>
-                        )}
+                                {touchUpHints[touchUpTool]}
+                            </span>
+                            <span
+                                className={cn(
+                                    'flex',
+                                    !touchUpColorRelevant && hintClasses[1]
+                                )}
+                            >
+                                <InfoTip
+                                    key={touchUpTool}
+                                    label={touchUpHints[touchUpTool]}
+                                    guide={touchUpGuide}
+                                >
+                                    {touchUpHints[touchUpTool]}
+                                </InfoTip>
+                            </span>
+                            {touchUpTool === 'mark' && (
+                                <Button
+                                    variant="outline"
+                                    className="h-8 shrink-0 px-2 text-xs"
+                                    title={t('previewActions.clearMarks')}
+                                    aria-label={t('previewActions.clearMarks')}
+                                    disabled={!hasMarks}
+                                    onClick={onClearMarks}
+                                    data-testid="mark-clear"
+                                >
+                                    <Trash2 className="h-4 w-4 @min-[28rem]:hidden" aria-hidden />
+                                    <span className="hidden @min-[28rem]:inline">
+                                        {t('previewActions.clearMarksShort')}
+                                    </span>
+                                </Button>
+                            )}
+                        </div>
                     </div>
                 </div>
             )}

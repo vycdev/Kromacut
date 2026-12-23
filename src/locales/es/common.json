@@ -14,6 +14,7 @@
     "hue": "Matiz",
     "color": "Color",
     "alpha": "Opacidad",
+    "recent": "Recientes",
     "saturationBrightness": "Saturación {{saturation}} %, brillo {{brightness}} %"
   },
   "language": {
@@ -26,6 +27,7 @@
     "backToApp": "Volver a la aplicación",
     "home": "Inicio de Kromacut",
     "backHome": "Volver al inicio de Kromacut",
+    "learnMore": "Más información",
     "guides": "Guías",
     "loading": "Cargando Kromacut"
   },
@@ -33,6 +35,9 @@
     "title": "Ajustes",
     "open": "Abrir ajustes",
     "close": "Cerrar ajustes",
+    "general": "General",
+    "advanced": "Avanzado",
+    "about": "Acerca de",
     "theme": "Tema",
     "system": "Sistema",
     "dark": "Oscuro",
@@ -63,6 +68,24 @@
     "wasm": "Aceleración WebAssembly",
     "wasmDescription": "Acelera las ediciones de imagen y las descargas 3MF. Los resultados son idénticos; si no se puede cargar, se usa la versión estándar.",
     "wasmEnable": "Activar la aceleración WebAssembly experimental"
+  },
+  "yourData": {
+    "title": "Tus datos",
+    "size": "{{size}} en este dispositivo",
+    "delete": "Eliminar…",
+    "confirmTitle": "¿Eliminar todos los datos de Kromacut?",
+    "confirmDescription": "Kromacut volverá a empezar como nuevo. No se puede deshacer. Cierra antes las demás pestañas de Kromacut.",
+    "image": "Imagen abierta y sus pasos de deshacer",
+    "profiles": "Perfiles de filamentos ({{number}})",
+    "library": "Biblioteca de filamentos ({{number}})",
+    "printProfiles": "Perfiles de impresión ({{number}})",
+    "palettes": "Paletas personalizadas ({{number}})",
+    "projectCopies": "Copias de proyectos en el navegador ({{number}})",
+    "settings": "Todos los ajustes y los filamentos actuales",
+    "save": "Guardar…",
+    "filesStay": "Los archivos guardados o exportados se conservan.",
+    "confirm": "Eliminar todo",
+    "deleteFailed": "No se pudieron eliminar los datos. Cierra las demás pestañas de Kromacut e inténtalo de nuevo."
   },
   "diagnostics": {
     "title": "Diagnóstico",
@@ -110,6 +133,7 @@
     "imageTooLargeNoImage": "«{{name}}» mide {{width}}×{{height}} píxeles y es demasiado grande para abrirla. Redúcela a {{maxSize}} píxeles o menos y vuelve a intentarlo.",
     "dismissImageImportError": "Cerrar error de imagen",
     "preparingControls": "Preparando los controles 3D…",
+    "tabReady": "Listo",
     "performanceWarning": "Aviso de rendimiento",
     "slowBuild": "La creación del modelo 3D puede ser lenta por estos motivos:",
     "continue": "¿Quieres continuar?",

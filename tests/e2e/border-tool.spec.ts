@@ -101,6 +101,8 @@ test('@smoke phone edge controls leave the canvas clear and keep edits across ro
     await page.setViewportSize(phone);
     const preview = page.getByTestId('canvas-preview');
     const canvas = (await preview.boundingBox())!;
+    const more = page.getByTestId('more-tools');
+    await more.click();
     await borderButton(page).click();
     await expect(options(page)).toBeInViewport({ ratio: 1 });
     expect((await options(page).boundingBox())!.y).toBeGreaterThanOrEqual(canvas.y + canvas.height);
@@ -112,6 +114,7 @@ test('@smoke phone edge controls leave the canvas clear and keep edits across ro
     );
     await page.setViewportSize(phone);
     await expect(options(page)).toBeInViewport({ ratio: 1 });
+    await more.click();
     await page.getByTestId('shape-edge-tool-round-edges').click();
     const round = page.getByTestId('round-edges-options');
     await expect(round).toBeInViewport({ ratio: 1 });

@@ -18,7 +18,20 @@ import {
     type LanguagePreference,
 } from '../lib/languagePreferences';
 
-export default function LanguageSetting({ compact = false }: { compact?: boolean }) {
+/** Keeps two switches on one page alike; storage events only reach other tabs. */
+const PREFERENCE_EVENT = 'kromacut:language-preference';
+
+interface LanguageSettingProps {
+    compact?: boolean;
+    /** Only the icon, for a row of icon buttons. The name shows as a tip. */
+    iconOnly?: boolean;
+}
+
+export default function LanguageSetting({
+    compact: compactRow = false,
+    iconOnly = false,
+}: LanguageSettingProps) {
+    const compact = compactRow || iconOnly;
     const { t } = useTranslation('common');
     const languageId = useId();
     const fromLocation = (): LanguagePreference => {
@@ -38,11 +51,15 @@ export default function LanguageSetting({ compact = false }: { compact?: boolean
             }
         };
         const onLocation = () => setPreference(fromLocation());
+        const onPreference = (event: Event) =>
+            setPreference((event as CustomEvent<LanguagePreference>).detail);
+        window.addEventListener(PREFERENCE_EVENT, onPreference);
         window.addEventListener('storage', onStorage);
         window.addEventListener('popstate', onLocation);
         return () => {
             window.removeEventListener('storage', onStorage);
             window.removeEventListener('popstate', onLocation);
+            window.removeEventListener(PREFERENCE_EVENT, onPreference);
         };
     }, []);
 
@@ -52,7 +69,7 @@ export default function LanguageSetting({ compact = false }: { compact?: boolean
         setFailed(false);
         try {
             await changeAppLanguage(next);
-            setPreference(next);
+            window.dispatchEvent(new CustomEvent(PREFERENCE_EVENT, { detail: next }));
         } catch {
             setFailed(true);
         } finally {
@@ -86,17 +103,26 @@ export default function LanguageSetting({ compact = false }: { compact?: boolean
                 {/* Keep the trigger focusable so closing the menu can restore keyboard focus. */}
                 <SelectTrigger
                     id={languageId}
-                    data-testid="app-language"
+                    data-testid={iconOnly ? 'header-language' : 'app-language'}
+                    title={iconOnly ? t('language.title') : undefined}
                     aria-disabled={pending}
                     aria-busy={pending}
                     className={
-                        compact
-                            ? 'inline-flex h-11 min-h-11 w-auto max-w-full gap-2 border-0 px-1 text-sm font-normal text-muted-foreground shadow-none transition-colors hover:text-foreground focus:ring-2 motion-reduce:transition-none aria-disabled:cursor-wait aria-disabled:opacity-50'
-                            : 'aria-disabled:cursor-wait aria-disabled:opacity-50'
+                        iconOnly
+                            ? 'h-11 w-10 justify-center rounded-md border-0 p-0 text-muted-foreground shadow-none transition-colors hover:bg-muted/70 hover:text-foreground focus:ring-0 focus-visible:ring-2 focus-visible:ring-ring aria-disabled:cursor-wait aria-disabled:opacity-50 [&>svg:last-child]:hidden'
+                            : compact
+                              ? 'inline-flex h-11 min-h-11 w-auto max-w-full gap-2 border-0 px-1 text-sm font-normal text-muted-foreground shadow-none transition-colors hover:text-foreground focus:ring-2 motion-reduce:transition-none aria-disabled:cursor-wait aria-disabled:opacity-50'
+                              : 'aria-disabled:cursor-wait aria-disabled:opacity-50'
                     }
                 >
                     {compact && <Languages aria-hidden="true" className="h-4 w-4 shrink-0" />}
-                    <SelectValue />
+                    {iconOnly ? (
+                        <span className="sr-only">
+                            <SelectValue />
+                        </span>
+                    ) : (
+                        <SelectValue />
+                    )}
                 </SelectTrigger>
                 <SelectContent
                     align={compact ? 'end' : 'start'}
@@ -120,7 +146,14 @@ export default function LanguageSetting({ compact = false }: { compact?: boolean
                 </p>
             )}
             {failed && (
-                <p role="alert" className="text-xs text-destructive">
+                <p
+                    role="alert"
+                    className={
+                        iconOnly
+                            ? 'absolute right-0 top-full z-10 w-56 rounded-md border border-border bg-popover p-2 text-xs text-destructive shadow-md'
+                            : 'text-xs text-destructive'
+                    }
+                >
                     {t('language.failed')}
                 </p>
             )}

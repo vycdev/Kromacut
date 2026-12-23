@@ -29,6 +29,7 @@ import {
     type TouchUpTool,
 } from './types';
 import { messageCode, type MessageTranslator } from './lib/messageCode.ts';
+import type { PictureOptions } from './lib/pictureOptions';
 import { failureText } from './lib/failureMessage.ts';
 import ThreeDView, { type ThreeDViewHandle } from './components/ThreeDView';
 import ImageStartScreen from './components/ImageStartScreen';
@@ -47,11 +48,13 @@ import { useRoundEdgesTool } from './hooks/useRoundEdgesTool';
 import { sampleCanvasPixels, useEscapeKey } from './hooks/canvasTools';
 import { autoLight } from './lib/autoLight';
 import { AdjustmentsPanel } from './components/AdjustmentsPanel';
+import { CanvasHistogram, type CanvasHistogramHandle } from './components/CanvasHistogram';
+import { SidebarCardNav } from './components/SidebarCardNav';
 import { DeditherPanel } from './components/DeditherPanel';
 import { ToolsCard } from './components/ToolsCard';
 import { NozzlePreviewPanel } from './components/NozzlePreviewPanel';
 import { ImageResizePanel } from './components/ImageResizePanel';
-import { ADJUSTMENT_DEFAULTS } from './lib/applyAdjustments';
+import { ADJUSTMENT_DEFAULTS, isAllDefault } from './lib/applyAdjustments';
 import { SLIDER_DEFS } from './lib/sliderDefs';
 import ProjectMenu, { type ProjectMenuHandle } from './components/ProjectMenu';
 import DropOverlay from './components/DropOverlay';
@@ -92,11 +95,25 @@ import {
     useImageEditingActions,
 } from './hooks/useImageEditingActions';
 import { useImageHistoryShortcuts } from './hooks/useImageHistoryShortcuts';
-import { useCanvasShortcuts } from './hooks/useCanvasShortcuts';
+import { useCanvasShortcuts, ZOOM_STEP } from './hooks/useCanvasShortcuts';
 import { historyStepName, historyTimeline, type HistoryStepName } from './lib/historyTimeline';
+import {
+    loadPhonePreviewHeight,
+    phonePreviewCss,
+    savePhonePreviewHeight,
+} from './lib/phonePreviewHeight';
 import { pixelGridPreference } from './lib/pixelGridPreference';
+import {
+    automaticBackground,
+    loadCanvasBackground,
+    saveCanvasBackground,
+    type CanvasBackground,
+} from './lib/canvasBackground';
+import { histogramPreference } from './lib/histogramPreference';
 import { BRUSH_SIZE, MARK_SIZE, TEXT_SIZE } from './lib/touchup';
+import { DEFAULT_TEXT_STYLE } from './lib/textFonts';
 import type { CropShape } from './lib/cropBox';
+import type { ImageTurn } from './lib/turnImage';
 import { useImageCanvas } from './hooks/useImageCanvas';
 import { useImageSessionRecovery } from './hooks/useImageSessionRecovery';
 import { useImageImport, type ImageImportError } from './hooks/useImageImport';
@@ -104,6 +121,7 @@ import { useQuantize } from './hooks/useQuantize';
 import { visiblePaletteGap, type AppliedPaletteGap } from './lib/paletteMapping';
 import { selectedPaletteColors } from './lib/paletteSelection';
 import { Header } from './components/Header';
+import { ActionSearch } from './components/ActionSearch';
 import { ModeTabs } from './components/ModeTabs';
 import { PreviewActions } from './components/PreviewActions';
 import { useImagePaste, usePreventFileNavigation, useWindowFileDrop } from './hooks/useDropzone';
@@ -126,6 +144,8 @@ import {
     scheduleAfterTwoAnimationFrames,
     type CancelDeferredWork,
 } from './lib/threeDWorkLifecycle';
+import PhonePreviewHandle from './components/PhonePreviewHandle';
+import { RemovedImageNote } from './components/RemovedImageNote';
 import { ResizableSplitter } from './components/ResizableSplitter';
 import { ControlsPanel } from './components/ControlsPanel';
 import { usePaletteManager } from './hooks/usePaletteManager';
@@ -133,6 +153,7 @@ import { useFilamentMatch } from './hooks/useFilamentMatch';
 import { useDesktopFileOpen } from './hooks/useDesktopFileOpen';
 import { useSlicerChoice } from './hooks/useSlicerChoice';
 import { useExportFocus } from './hooks/useExportFocus';
+import { useTabTitle } from './hooks/useTabTitle';
 import { DesktopFileDialog } from './components/DesktopFileDialog';
 import { SlicerChooserDialog } from './components/SlicerChooserDialog';
 import { UpdateChecker } from './components/UpdateChecker';
@@ -140,6 +161,7 @@ import { StarPrompt } from './components/StarPrompt';
 import { AppNotificationCard } from './components/AppNotificationCard';
 import { DownloadNote, type DownloadNoteContent } from './components/DownloadNote';
 import { downloadSteps } from './lib/downloadSteps';
+import type { FilamentVolume } from './lib/filamentUse';
 import { cn } from './lib/utils';
 import { useNotificationPreference } from './hooks/useAppNotifications';
 import { claimStarPrompt } from './lib/starPrompt';
@@ -152,8 +174,10 @@ import {
     savePreviewColorMode,
     savePreviewRenderMode,
 } from './lib/previewPrefs';
+import type { ReliefScale } from './lib/reliefScale';
 import { buildDocsPath, parseDocsLocation } from './lib/docs/navigation';
 import { applyAppSeo } from './lib/seo';
+import { takeHandedOverFile } from './lib/landingFile';
 import { PROJECTS_HASH, appPath, isDocsRoute, markLaunched } from './lib/routes';
 import { isTauri } from '@tauri-apps/api/core';
 import { loadFilamentLibrary, prewarmAutoPaintProfiles } from './lib/profileManager';
@@ -169,7 +193,7 @@ import {
 } from './components/ui/alert-dialog';
 import { Button } from './components/ui/button';
 import { Loader, X } from 'lucide-react';
-import { delay } from './lib/yield';
+import { afterNextPaint, delay } from './lib/yield';
 import { BuildSettingsContext, useBuildSettingsStore } from './hooks/useBuildSettings';
 import { useLibraryEditsWithoutControls } from './hooks/useFilamentLibrary';
 import { createBuildSettings } from './lib/buildSettings';
@@ -194,6 +218,8 @@ function App(): React.ReactElement | null {
     const { t } = useTranslation('common');
     const toolPath = appPath(isTauri());
     const [starPromptOpen, setStarPromptOpen] = useState(false);
+    // After an export the GitHub star question waits for the download note to close.
+    const [starPromptDue, setStarPromptDue] = useState(false);
     const notifications = useNotificationPreference();
 
     const [finalColors, setFinalColors] = useState<number>(16);
@@ -291,6 +317,10 @@ function App(): React.ReactElement | null {
         replaceHistoryEntries,
         removeHistoryEntries,
         clearCurrent,
+        canRestoreRemoved,
+        restoreRemoved,
+        forgetRemoved,
+        removedEntries,
         editCount,
         undo: undoImage,
         redo: redoImage,
@@ -305,7 +335,7 @@ function App(): React.ReactElement | null {
         prepareImageCanvas,
         adoptImportedFile,
         importedFileFor,
-    } = useImageCanvas(imageSrc, past, future);
+    } = useImageCanvas(imageSrc, past, future, removedEntries);
     // Marked parts of the image travel with its history, so Undo brings the last marks back.
     const historyArea = useMemo(
         () => (imageSrc ? importantAreaAt([...past, imageSrc]) : null),
@@ -329,6 +359,7 @@ function App(): React.ReactElement | null {
         imageSrc,
         past,
         future,
+        removed: removedEntries,
         starterSrc: sampleImage,
         initialSrc: null,
         restore: restoreImageHistory,
@@ -356,6 +387,7 @@ function App(): React.ReactElement | null {
     );
     // adjustments managed locally inside AdjustmentsPanel now
     const inputRef = useRef<HTMLInputElement | null>(null);
+    const sidebarRef = useRef<HTMLDivElement | null>(null);
     const canvasPreviewRef = useRef<CanvasPreviewHandle | null>(null);
     const renderThreshold: CanvasPreviewHandle['renderThresholdImage'] = useCallback(
         (source, bands, output, signal) => {
@@ -368,27 +400,36 @@ function App(): React.ReactElement | null {
     const downloadMenuButtonRef = useRef<HTMLButtonElement | null>(null);
     // Buttons that load or remove the image disappear with the start screen or the image
     // tools, so focus moves on: to Choose image after Remove, to Choose file after a sample.
-    const pickFileButtonRef = useRef<HTMLButtonElement | null>(null);
+    const pickFileButtonRef = useRef<Pick<HTMLButtonElement, 'focus'> | null>(null);
     const focusToolsAfterLoadRef = useRef(false);
     // The start screen takes focus on first load and after Remove image.
     const [focusStartScreen, setFocusStartScreen] = useState(true);
     const exportOverlayRef = useRef<HTMLDivElement | null>(null);
-    // The checker pattern shows by itself when the image has transparent parts. Turning it on or
-    // off holds until another image starts.
-    const [checkerboardChoice, setCheckerboardChoice] = useState<boolean | null>(null);
+    // The checker pattern shows by itself when the image has transparent parts, until another
+    // background is chosen. Choosing what the image would get anyway follows the image again.
+    const [backgroundChoice, setBackgroundChoice] = useState(loadCanvasBackground);
     const [hasTransparency, setHasTransparency] = useState(false);
     useEffect(() => {
         // Between edits the colors are counted again; the last answer holds until then.
         if (swatchesLoading || swatches.length === 0) return;
         setHasTransparency(swatches.some((swatch) => swatch.a < 255));
     }, [swatches, swatchesLoading]);
-    const showCheckerboard = checkerboardChoice ?? hasTransparency;
-    const resetCheckerboard = () => {
-        setCheckerboardChoice(null);
-        setHasTransparency(false);
+    const canvasBackground = backgroundChoice ?? automaticBackground(hasTransparency);
+    const chooseBackground = (background: CanvasBackground) => {
+        const choice = background === automaticBackground(hasTransparency) ? null : background;
+        setBackgroundChoice(choice);
+        saveCanvasBackground(choice);
     };
     const [pixelGrid, setPixelGrid] = useState(pixelGridPreference.get);
     useEffect(() => pixelGridPreference.subscribe(setPixelGrid), []);
+    const [showHistogram, setShowHistogram] = useState(histogramPreference.get);
+    useEffect(() => histogramPreference.subscribe(setShowHistogram), []);
+    const histogramRef = useRef<CanvasHistogramHandle | null>(null);
+    // Straight to the histogram: a slider step must not render the whole app.
+    const followSliders = useCallback(
+        (vals: Record<string, number>) => histogramRef.current?.follow(vals),
+        []
+    );
     const [isCropMode, setIsCropMode] = useState(false);
     const [cropShape, setCropShape] = useState<CropShape>('free');
     const [hasValidCropSelection, setHasValidCropSelection] = useState(false);
@@ -396,7 +437,9 @@ function App(): React.ReactElement | null {
     const [touchUpTool, setTouchUpTool] = useState<TouchUpTool | null>(null);
     const [touchUpColor, setTouchUpColor] = useState('#000000');
     const [touchUpBrushSize, setTouchUpBrushSize] = useState(4);
+    const [touchUpFillTolerance, setTouchUpFillTolerance] = useState(0);
     const [touchUpTextSize, setTouchUpTextSize] = useState(24);
+    const [touchUpTextStyle, setTouchUpTextStyle] = useState(DEFAULT_TEXT_STYLE);
     const [markSize, setMarkSize] = useState<number>(MARK_SIZE.default);
     const [markErase, setMarkErase] = useState(false);
     const samplesMarkedRef = useRef(0);
@@ -453,6 +496,9 @@ function App(): React.ReactElement | null {
     const showStartScreen = awaitingImage && mode === '2d';
     // The 3D model fills the workspace, with the settings hidden.
     const [modelFullScreen, setModelFullScreen] = useState(false);
+    // So does the 2D image, until it is removed.
+    const [canvasFullScreen, setCanvasFullScreen] = useState(false);
+    if (canvasFullScreen && awaitingImage) setCanvasFullScreen(false);
     const threeDViewRef = useRef<ThreeDViewHandle | null>(null);
     const [hasMountedThreeDControls, setHasMountedThreeDControls] = useState(false);
     const [, startThreeDControlsTransition] = useTransition();
@@ -461,6 +507,7 @@ function App(): React.ReactElement | null {
         (nextMode: '2d' | '3d') => {
             setMode(nextMode);
             setModelFullScreen(false);
+            setCanvasFullScreen(false);
             if (nextMode === '3d') setShapeEdgeTool(null);
             if (nextMode !== '3d') {
                 cancelThreeDMountRef.current?.();
@@ -549,6 +596,11 @@ function App(): React.ReactElement | null {
     // Right pane in 3D: the model or the Auto-paint Results report (#122).
     // The header is full on phones, so the project title sits above the controls there.
     const phone = useMediaQuery('(max-width: 639.98px)');
+    const [phonePreviewHeight, setPhonePreviewHeight] = useState(loadPhonePreviewHeight);
+    const changePhonePreviewHeight = (percent: number | null) => {
+        setPhonePreviewHeight(percent);
+        savePhonePreviewHeight(percent);
+    };
     // On phones Results take the whole screen, so they open only when asked for.
     const [previewView, setPreviewView] = useState<PreviewPaneView>(phone ? 'model' : 'results');
     const [autoPaintPaneStatus, setAutoPaintPaneStatus] = useState<AutoPaintPaneStatus>({
@@ -561,6 +613,8 @@ function App(): React.ReactElement | null {
     const [rebuildRequest, setRebuildRequest] = useState(0);
     const [previewRenderMode, setPreviewRenderMode] =
         useState<PreviewRenderMode>(loadPreviewRenderMode);
+    // Not remembered: a new visit shows the print as it is.
+    const [reliefScale, setReliefScale] = useState<ReliefScale>(1);
     const [previewColorMode, setPreviewColorMode] =
         useState<PreviewColorMode>(loadPreviewColorMode);
     const [exportingSTL, setExportingSTL] = useState(false);
@@ -585,6 +639,7 @@ function App(): React.ReactElement | null {
         resetBuild,
         threeDBuildSignal,
         builtThreeDState,
+        builtModelShown,
         builtFlatPaint,
         buildWarning,
         isBuildStarting,
@@ -592,6 +647,8 @@ function App(): React.ReactElement | null {
         confirmBuild,
         cancelBuild,
         markBuildStarted,
+        markModelShown,
+        restoreShownState,
     } = useBuildWarning({ imageSrc, imageCanvas });
     // The current settings over the last build request, whose manual color heights restore the
     // 3D controls when they remount.
@@ -610,41 +667,48 @@ function App(): React.ReactElement | null {
         if (!imageSrc) return;
         if (focusToolsAfterLoadRef.current) {
             focusToolsAfterLoadRef.current = false;
-            // Without scrolling: on phones the toolbar row stays at its start (Undo).
             pickFileButtonRef.current?.focus({ preventScroll: true });
         }
     }, [imageSrc]);
     const requestRebuild = useCallback(() => setRebuildRequest((n) => n + 1), []);
     const showResults = useCallback(() => setPreviewView('results'), []);
+    const showLayer = useCallback((layer: number) => {
+        setPreviewView('model');
+        threeDViewRef.current?.showToLayer(layer);
+    }, []);
     const [isThreeDBuilding, setIsThreeDBuilding] = useState(false);
     // Multi-head and per-region stacks are analyzed before the model itself builds.
     const [buildAnalyzing, setBuildAnalyzing] = useState(false);
+    /** Shows the build's progress over Compare, which covers the 3D view. */
+    const [buildOverlayHost, setBuildOverlayHost] = useState<HTMLDivElement | null>(null);
     const [modelReady, setModelReady] = useState(false);
     const [modelHeightMm, setModelHeightMm] = useState(0);
-    const handleModelReadyChange = useCallback((ready: boolean, heightMm: number) => {
-        setModelReady(ready);
-        setModelHeightMm(heightMm);
-    }, []);
+    const handleModelReadyChange = useCallback(
+        (ready: boolean, heightMm: number) => {
+            setModelReady(ready);
+            setModelHeightMm(heightMm);
+            if (ready) markModelShown();
+        },
+        [markModelShown]
+    );
     // While building, the preview actions are inert: the build overlays cover only the preview,
     // and never block keyboard or screen-reader access on their own.
     const threeDBuildBusy = isBuildStarting || isThreeDBuilding;
     const builtModelState = builtThreeDState ?? threeDState;
     const builtModelAutoPaint = builtModelState.paintMode === 'autopaint';
     const builtModelValid = !builtModelAutoPaint || builtModelState.autoPaintResult !== undefined;
+    const finishedModel = modelReady && builtModelValid && !threeDBuildBusy;
     // The same mapping the command line uses (src/lib/headlessBuild.ts), so the preview, the
     // exports and `kromacut export` cannot drift apart.
     const builtModelSettings = useMemo(
         () => modelBuildSettingsFromState(builtModelState),
         [builtModelState]
     );
-    const builtFilaments = useMemo(
-        () => builtThreeDState && followLibrary(builtThreeDState.filaments, loadFilamentLibrary()),
-        [builtThreeDState]
-    );
     const builtMultiHeadPlan = builtModelSettings.multiHeadPlan;
     const builtRegionStackPlan = builtModelSettings.regionStackPlan;
     // What the built model's filler does, reported by the preview when it builds.
     const [builtFillerSummary, setBuiltFillerSummary] = useState<FillerSummary | null>(null);
+    const [builtFilamentVolumes, setBuiltFilamentVolumes] = useState<FilamentVolume[] | null>(null);
     const keptResults = useKeptResults({
         imageSrc,
         imageCanvas,
@@ -695,11 +759,17 @@ function App(): React.ReactElement | null {
     const compareShown = previewSwitchShown && previewView === 'compare' && !!selectedKept;
     /** Something other than the model fills the pane. */
     const reportShown = resultsShown || compareShown;
+    const handleBuildCanceled = (modelKept: boolean) => {
+        restoreShownState(modelKept);
+        // Compare's Rebuild button is gone while it builds, so the focus goes to its tab.
+        if (compareShown) document.getElementById(PREVIEW_TAB_IDS.compare)?.focus();
+    };
     // Results and Compare have no full screen; leaving the model for them brings the settings back.
     if (reportShown && modelFullScreen) setModelFullScreen(false);
-    // Only the preview shows: the model in full screen, or a report on a phone. Phones keep the
-    // project title under it.
-    const previewOnly = mode === '3d' && (modelFullScreen || (phone && reportShown));
+    // Only the preview shows: the image or model in full screen, or a report on a phone. Phones
+    // keep the project title under it.
+    const previewOnly =
+        mode === '3d' ? modelFullScreen || (phone && reportShown) : canvasFullScreen;
     const applyKeptResult = (result: KeptResult) => {
         keptResults.apply(result);
         setPreviewView('model');
@@ -709,16 +779,22 @@ function App(): React.ReactElement | null {
     useEffect(() => setDownloadNote(null), [builtThreeDState]);
     const handleModelExported = useCallback(
         (downloaded3mf: string | null) => {
-            if (claimStarPrompt()) setStarPromptOpen(true);
+            setStarPromptDue(true);
             if (downloaded3mf === null) return;
             setDownloadNote({
                 // The desktop save dialog gives a full path.
                 fileName: downloaded3mf.split(/[\\/]/).pop() || downloaded3mf,
                 steps: downloadSteps(builtModelState, builtFillerSummary),
+                filaments: builtModelAutoPaint ? builtModelState.filaments : undefined,
             });
         },
-        [builtModelState, builtFillerSummary]
+        [builtModelState, builtModelAutoPaint, builtFillerSummary]
     );
+    useEffect(() => {
+        if (!starPromptDue || downloadNote !== null) return;
+        setStarPromptDue(false);
+        if (claimStarPrompt()) setStarPromptOpen(true);
+    }, [starPromptDue, downloadNote]);
     const [instructionsRequest, setInstructionsRequest] = useState(0);
     const showInstructions = useCallback(() => {
         setDownloadNote(null);
@@ -730,6 +806,7 @@ function App(): React.ReactElement | null {
     // A rebuild, or a build that fails, must not keep the last build's numbers.
     const handleBuildStarted = useCallback(() => {
         setBuiltFillerSummary(null);
+        setBuiltFilamentVolumes(null);
         setModelReady(false);
         markBuildStarted();
     }, [markBuildStarted]);
@@ -806,6 +883,8 @@ function App(): React.ReactElement | null {
     // A swatch merge or recolor being saved holds the image-edit lock; controls that would start
     // another image edit wait for it, like during processing.
     const [swatchRemapping, setSwatchRemapping] = useState(false);
+    // An opened project's print settings, for taking back Remove image.
+    const removedPrintSettingsRef = useRef(projectPrintSettings);
     const imageActions = useImageEditingActions({
         imageSrc,
         workspaceLock,
@@ -819,7 +898,7 @@ function App(): React.ReactElement | null {
         setImage,
         startImage: (url) => {
             replaceWorkspaceImage(url);
-            resetCheckerboard();
+            setHasTransparency(false);
             // A notice about the previous project's undo steps no longer applies.
             projectHistory.dismissNotice();
             keptResults.replaceAll([]);
@@ -831,7 +910,13 @@ function App(): React.ReactElement | null {
             projectHistory.forgetRedoFromCurrent();
             clearCurrent();
             // Without steps back to it the image is gone, and what was kept of it too.
-            if (!past.length && !future.length) keptResults.replaceAll([]);
+            if (!past.length && !future.length) keptResults.setAside();
+            removedPrintSettingsRef.current = projectPrintSettings;
+        },
+        restoreRemoved: () => {
+            restoreRemoved();
+            keptResults.putBack();
+            setProjectPrintSettings(removedPrintSettingsRef.current);
         },
         resetTouchUp: () => {
             setTouchUpTool(null);
@@ -862,6 +947,14 @@ function App(): React.ReactElement | null {
     };
     // Escape leaves crop like it closes the Border and Round edges tools.
     useEscapeKey(isCropMode, imageActions.cancelCrop);
+    // An open tool closes first.
+    useEscapeKey(
+        canvasFullScreen && !docsOpen && !isCropMode && !touchUpTool && !shapeEdgeTool,
+        () => {
+            // So does the divider over the original.
+            if (!canvasPreviewRef.current?.closeCompareDivider()) setCanvasFullScreen(false);
+        }
+    );
     const { handleFiles, applyQuantize } = imageActions;
     // A new image, the sample or New project starts a new project. With unsaved changes, it waits
     // until the user saves or discards them.
@@ -983,6 +1076,10 @@ function App(): React.ReactElement | null {
         width: imageDimensions.opaqueWidth * buildSettings.pixelSize,
         height: imageDimensions.opaqueHeight * buildSettings.pixelSize,
     };
+    const hasEmptyEdges =
+        !!imageDimensions &&
+        (imageDimensions.opaqueWidth < imageDimensions.width ||
+            imageDimensions.opaqueHeight < imageDimensions.height);
     // Apply renders in the background; image edits wait until it lands.
     const imageEditBusy = processingActive || swatchRemapping || imageActions.bakingAdjustments;
     // A fully transparent image has nothing to build; say so instead of a silent empty model.
@@ -1084,8 +1181,8 @@ function App(): React.ReactElement | null {
             }
             recordImportantArea(src, area);
             replaceWorkspaceImage(src, steps.past, steps.future);
+            setHasTransparency(false);
             keptResults.replaceAll(kept);
-            resetCheckerboard();
             steps.commit();
             unsavedProject.markReplaced(
                 src,
@@ -1095,6 +1192,12 @@ function App(): React.ReactElement | null {
                 kept
             );
         },
+    });
+    const reportBuildPercent = useTabTitle({
+        active: !docsOpen,
+        name: project.name,
+        building: threeDBuildBusy,
+        modelReady,
     });
     useEffect(() => {
         settledRef.current = {
@@ -1192,6 +1295,20 @@ function App(): React.ReactElement | null {
         beginEdit: imageActions.beginEdit,
     });
 
+    // Every stroke counts the colors again; the last picks stay until that is done.
+    const [toolColors, setToolColors] = useState<string[]>([]);
+    if (!swatchesLoading && toolColors !== borderTool.chipColors)
+        setToolColors(borderTool.chipColors);
+
+    const turnImage = async (turn: ImageTurn) => {
+        // Leaving Text places what was typed, so it turns with the image.
+        if (touchUpTool === 'text') {
+            setTouchUpTool(null);
+            await afterNextPaint();
+        }
+        canvasPreviewRef.current?.forgetLastStroke();
+        imageActions.turnImage(turn);
+    };
     const enterCrop = () => {
         if (!imageSrc || !imageActions.beginEdit()) return;
         setTouchUpTool(null);
@@ -1207,6 +1324,8 @@ function App(): React.ReactElement | null {
             else if (tool !== touchUpTool) handleTouchUpToolChange(tool);
         },
         onFit: () => canvasPreviewRef.current?.fitView(),
+        onZoomStep: (step) => canvasPreviewRef.current?.zoomBy(ZOOM_STEP ** step),
+        onActualSize: () => canvasPreviewRef.current?.zoomTo(1),
         onSizeStep: (step) => {
             const clampTo =
                 ({ min, max }: { min: number; max: number }) =>
@@ -1337,7 +1456,8 @@ function App(): React.ReactElement | null {
         busy: swatchRemapping || swatchesLoading,
         previewPaused: !!(touchUpTool || shapeEdgeTool),
     });
-    const swatchInspectorBusy = swatchInspector.pickActive || !!swatchInspector.selected;
+    const swatchInspectorBusy =
+        swatchInspector.pickActive || !!swatchInspector.selected || !!swatchInspector.group;
     const resetSwatchInspector = swatchInspector.reset;
     // Touch-up tools and Image colors picking both take left clicks on the canvas: one at a time.
     // So do the shape-edge tools, which also show their own preview on the canvas.
@@ -1413,9 +1533,18 @@ function App(): React.ReactElement | null {
     });
     useImagePaste({ enabled: filesEnabled, onFile: openImageFile });
     usePreventFileNavigation();
-    const capturePicture = useCallback(() => threeDViewRef.current?.capturePicture() ?? null, []);
+    // A file from the landing page opens like a dropped one, once the workspace can take it.
+    useEffect(() => {
+        const file = filesEnabled && takeHandedOverFile();
+        if (file) void openDroppedFile(file);
+    });
+    const capturePicture = useCallback(
+        (options: PictureOptions) => threeDViewRef.current?.capturePicture(options) ?? null,
+        []
+    );
     const {
         onExportImage,
+        onCopyImage,
         onSavePicture,
         onExportStl,
         onExport3MF,
@@ -1443,7 +1572,12 @@ function App(): React.ReactElement | null {
                 ...export3mfOptionsFromState(
                     builtModelState,
                     effectiveFilamentSwaps(buildSettings),
-                    builtFilaments?.(loadFilamentLibrary())
+                    builtThreeDState
+                        ? followLibrary(
+                              builtThreeDState.filaments,
+                              keptResults.builtLibrary
+                          )(loadFilamentLibrary())
+                        : undefined
                 ),
                 printProfile:
                     buildSettings.printProfile &&
@@ -1504,10 +1638,22 @@ function App(): React.ReactElement | null {
             onEnterCrop={enterCrop}
             cropShape={cropShape}
             onCropShapeChange={setCropShape}
-            showCheckerboard={showCheckerboard}
+            onTurnImage={(turn) => void turnImage(turn)}
+            onTrimCrop={
+                hasEmptyEdges
+                    ? () => {
+                          // A fixed shape could cut into the visible pixels.
+                          setCropShape('free');
+                          canvasPreviewRef.current?.trimCropSelection();
+                      }
+                    : undefined
+            }
+            canvasBackground={canvasBackground}
             onSaveCrop={imageActions.saveCrop}
             onCancelCrop={imageActions.cancelCrop}
-            onToggleCheckerboard={() => setCheckerboardChoice(!showCheckerboard)}
+            onCanvasBackgroundChange={chooseBackground}
+            showHistogram={showHistogram}
+            onToggleHistogram={() => histogramPreference.save(!showHistogram)}
             onPickFile={() => inputRef.current?.click()}
             pickFileDisabled={imageEditBusy}
             onClear={() => {
@@ -1515,6 +1661,7 @@ function App(): React.ReactElement | null {
                 imageActions.clearImage();
             }}
             onExportImage={onExportImage}
+            onCopyImage={onCopyImage}
             onExportStl={onExportStl}
             onExport3MF={onExport3MF}
             onOpenInSlicer={isTauri() ? slicerChoice.onOpenInSlicer : undefined}
@@ -1538,6 +1685,8 @@ function App(): React.ReactElement | null {
                 setPreviewRenderMode(next);
                 savePreviewRenderMode(next);
             }}
+            reliefScale={reliefScale}
+            onReliefScaleChange={setReliefScale}
             autoPaintEnabled={builtThreeDState !== null && builtModelAutoPaint}
             previewColorMode={previewColorMode}
             onPreviewColorModeChange={(next) => {
@@ -1550,8 +1699,12 @@ function App(): React.ReactElement | null {
             onTouchUpColorChange={setTouchUpColor}
             touchUpBrushSize={touchUpBrushSize}
             onTouchUpBrushSizeChange={setTouchUpBrushSize}
+            touchUpFillTolerance={touchUpFillTolerance}
+            onTouchUpFillToleranceChange={setTouchUpFillTolerance}
             touchUpTextSize={touchUpTextSize}
             onTouchUpTextSizeChange={setTouchUpTextSize}
+            touchUpTextStyle={touchUpTextStyle}
+            onTouchUpTextStyleChange={setTouchUpTextStyle}
             markSize={markSize}
             onMarkSizeChange={setMarkSize}
             markErase={markErase}
@@ -1559,6 +1712,7 @@ function App(): React.ReactElement | null {
             hasMarks={!!importantArea}
             onClearMarks={() => canvasPreviewRef.current?.clearImportantArea?.()}
             paletteColors={touchUpPaletteColors}
+            mostUsedColors={toolColors}
             shapeEdgeTool={shapeEdgeTool}
             onShapeEdgeToolChange={handleShapeEdgeToolChange}
             shapeEdgeOptions={
@@ -1621,10 +1775,33 @@ function App(): React.ReactElement | null {
             <div className="box-border text-inherit font-sans flex flex-col flex-1 min-w-0 max-w-full min-h-0 h-screen w-full">
                 <Header
                     modeTabs={modeTabs}
+                    saveProject={
+                        imageCanvas && !projectBlocked
+                            ? () => saveProject({ elsewhere: true })
+                            : undefined
+                    }
                     project={phone ? undefined : projectMenu}
                     notifications={notifications}
                     docsOpen={workspaceCovered}
                     onBackToApp={backToApp}
+                    actionSearch={
+                        <ActionSearch
+                            has={{
+                                image: !!imageSrc,
+                                model: finishedModel,
+                                view: mode === '2d' || finishedModel,
+                                autoPaintModel: finishedModel && builtModelAutoPaint,
+                                // Known only once the 3D controls are there.
+                                results: mode === '2d' || autoPaintPaneStatus.available,
+                                edit: originalImage !== null || !isAllDefault(adjustments),
+                            }}
+                            onShowWorkspace={(next = mode) => {
+                                backToApp();
+                                // The same mode keeps its full screen.
+                                if (next !== mode) handleModeChange(next);
+                            }}
+                        />
+                    }
                     onOpenDocs={openDocs}
                     projectFolder={projectFolder}
                     slicer={
@@ -1677,19 +1854,39 @@ function App(): React.ReactElement | null {
                         minSize={20}
                         maxSize={50}
                         // On phones the start card needs the room the hidden controls would keep.
-                        className={showStartScreen ? 'max-sm:[&>:first-child]:min-h-0' : ''}
+                        className={
+                            showStartScreen
+                                ? 'max-sm:[&>:first-child]:min-h-0'
+                                : phonePreviewHeight !== null
+                                  ? 'max-sm:[&>:first-child]:min-h-40'
+                                  : ''
+                        }
                         secondOnly={previewOnly}
                     >
                         <aside className="h-full w-full bg-sidebar border-r border-border flex flex-col min-h-0">
-                            <div className="hidden border-b border-border p-4 pr-[25px] sm:block">
-                                {modeTabs}
-                            </div>
                             {phone && projectMenu}
+                            <div
+                                className={cn(
+                                    'space-y-2 border-b border-border px-4 py-1 sm:p-4 sm:pr-[25px] sm:pb-2',
+                                    showStartScreen || previewOnly ? 'max-sm:hidden' : ''
+                                )}
+                            >
+                                <div className="max-sm:hidden">{modeTabs}</div>
+                                <SidebarCardNav
+                                    scrollerRef={sidebarRef}
+                                    mode={mode}
+                                    paintMode={buildSettings.paintMode}
+                                    disabled={showStartScreen}
+                                />
+                            </div>
                             {/* Anchor absolute screen-reader labels inside the scroller so they
                                 cannot extend the document below the workspace. */}
+                            {/* No scroll anchoring while over the image colors: their readout comes and
+                                goes below them, and anchoring moved them from under the pointer. */}
                             <div
-                                className={`relative flex-1 overflow-auto p-4 ${previewOnly ? 'hidden' : ''}`}
+                                className={`relative flex-1 overflow-auto p-4 has-[[data-swatch-anchor]:hover]:[overflow-anchor:none] ${previewOnly ? 'hidden' : ''}`}
                                 data-testid="workspace-sidebar"
+                                ref={sidebarRef}
                             >
                                 {/* Always mounted, so 3D's Choose image can open it too. */}
                                 <input
@@ -1745,6 +1942,7 @@ function App(): React.ReactElement | null {
                                                             canvasPreviewRef.current?.redraw()
                                                         );
                                                     }}
+                                                    onLive={followSliders}
                                                     onBake={imageActions.bakeAdjustments}
                                                     getAutoLight={() => {
                                                         const pixels =
@@ -1763,6 +1961,7 @@ function App(): React.ReactElement | null {
                                                 <DeditherPanel
                                                     beginEdit={imageActions.beginProcessingEdit}
                                                     canvasRef={canvasPreviewRef}
+                                                    image={imageCanvas}
                                                     onApplyResult={commitImageUrl}
                                                     adjustments={adjustments}
                                                     onWorkingChange={
@@ -1784,7 +1983,10 @@ function App(): React.ReactElement | null {
                                                 }}
                                                 algorithm={algorithm}
                                                 setAlgorithm={setAlgorithm}
-                                                onApply={() => applyQuantize(canvasPreviewRef)}
+                                                onApply={(chosen) =>
+                                                    applyQuantize(canvasPreviewRef, chosen)
+                                                }
+                                                compareImage={imageCanvas}
                                                 disabled={imageToolDisabled}
                                                 applying={isQuantizing}
                                                 checkedPaletteColors={checkedPaletteColors}
@@ -1898,7 +2100,12 @@ function App(): React.ReactElement | null {
                                             importantArea={importantArea}
                                             onMarkImportantArea={openMarkTool}
                                             builtState={builtThreeDState}
+                                            builtModelShown={builtModelShown}
                                             builtFillerSummary={builtFillerSummary}
+                                            // A changed image outdates the model they measure.
+                                            builtFilamentVolumes={
+                                                builtThreeDState && builtFilamentVolumes
+                                            }
                                             onChange={handleThreeDStateChange}
                                             persisted={threeDState}
                                             desktopProfileFile={
@@ -1926,12 +2133,11 @@ function App(): React.ReactElement | null {
                                                     ? undefined
                                                     : () => inputRef.current?.click()
                                             }
-                                            modelReady={
-                                                modelReady && builtModelValid && !threeDBuildBusy
-                                            }
+                                            modelReady={finishedModel}
                                             onDownload3mf={onExport3MF}
                                             exporting={exportingSTL}
                                             instructionsRequest={instructionsRequest}
+                                            onShowLayer={showLayer}
                                             onAnalyzingChange={setBuildAnalyzing}
                                             forgetColorHeights={newProjects}
                                         />
@@ -1952,9 +2158,14 @@ function App(): React.ReactElement | null {
                                     !previewOnly && 'max-sm:flex-none',
                                     showStartScreen
                                         ? 'max-sm:[&>[data-testid=canvas-preview]]:hidden'
-                                        : !previewOnly && 'max-sm:h-[45dvh]',
+                                        : !previewOnly && 'max-sm:h-[var(--phone-preview)]',
                                     mode === '2d' && !awaitingImage && 'max-sm:pt-[49px]'
                                 )}
+                                style={
+                                    {
+                                        '--phone-preview': phonePreviewCss(phonePreviewHeight),
+                                    } as React.CSSProperties
+                                }
                             >
                                 {mode === '3d' && !hasMountedThreeDControls && (
                                     <ProgressOverlay
@@ -1971,14 +2182,17 @@ function App(): React.ReactElement | null {
                                             imageSrc={imageSrc}
                                             imageCanvas={imageCanvas}
                                             isCropMode={isCropMode}
-                                            showCheckerboard={showCheckerboard}
+                                            background={canvasBackground}
                                             adjustments={adjustments}
                                             onCropSelectionChange={setHasValidCropSelection}
                                             cropShape={cropShape}
                                             original={originalImage}
                                             printSizeMm={printSizeMm}
+                                            pixelSizeMm={buildSettings.pixelSize}
                                             pixelGrid={pixelGrid}
                                             onPixelGridChange={pixelGridPreference.save}
+                                            fullScreen={canvasFullScreen}
+                                            onFullScreenChange={setCanvasFullScreen}
                                             touchUpTool={touchUpTool}
                                             touchUpDisabled={processingActive || swatchRemapping}
                                             touchUpPaused={imageActions.bakingAdjustments}
@@ -1986,7 +2200,9 @@ function App(): React.ReactElement | null {
                                             touchUpBrushSize={
                                                 touchUpTool === 'mark' ? markSize : touchUpBrushSize
                                             }
+                                            touchUpFillTolerance={touchUpFillTolerance}
                                             touchUpTextSize={touchUpTextSize}
+                                            touchUpTextStyle={touchUpTextStyle}
                                             importantArea={importantArea}
                                             markErase={markErase}
                                             onImportantAreaCommit={commitImportantArea}
@@ -2002,8 +2218,12 @@ function App(): React.ReactElement | null {
                                                     ? null
                                                     : swatchInspector.canvasView
                                             }
+                                            // Image colors, which a pick opens, is hidden in full screen.
                                             swatchPick={
-                                                borderTool.canvasPick ?? swatchInspector.canvasPick
+                                                borderTool.canvasPick ??
+                                                (canvasFullScreen
+                                                    ? null
+                                                    : swatchInspector.canvasPick)
                                             }
                                             colorPreview={filamentMatch.canvasPreview}
                                             toolPreview={
@@ -2011,6 +2231,21 @@ function App(): React.ReactElement | null {
                                                 roundEdgesTool.canvasPreview
                                             }
                                             captionPlacement={shapeEdgeTool ? 'bottom' : 'top'}
+                                            histogram={
+                                                showHistogram &&
+                                                imageCanvas && (
+                                                    <CanvasHistogram
+                                                        ref={histogramRef}
+                                                        image={imageCanvas}
+                                                        adjustments={adjustments}
+                                                        toolOptionsOpen={
+                                                            isCropMode ||
+                                                            !!touchUpTool ||
+                                                            !!shapeEdgeTool
+                                                        }
+                                                    />
+                                                )
+                                            }
                                         />
                                         {/* Hidden while a stored session is restored, so it never flashes. */}
                                         {showStartScreen && (
@@ -2096,11 +2331,6 @@ function App(): React.ReactElement | null {
                                             <ProgressOverlay
                                                 title={t('workspace:history.rebuildingTitle')}
                                                 stepLabel={t('workspace:history.rebuildingStep')}
-                                                stepIndex={Math.min(
-                                                    projectHistory.replayProgress.done + 1,
-                                                    projectHistory.replayProgress.total
-                                                )}
-                                                stepCount={projectHistory.replayProgress.total}
                                                 progress={
                                                     projectHistory.replayProgress.done /
                                                     projectHistory.replayProgress.total
@@ -2116,9 +2346,6 @@ function App(): React.ReactElement | null {
                                                     processingLabel ??
                                                     PROCESSING_LABEL
                                                 }
-                                                stepIndex={processingStep.stepIndex}
-                                                stepCount={processingStep.stepCount}
-                                                stepProgress={processingStep.stepProgress}
                                                 progress={processingProgress}
                                                 indeterminate={processingIndeterminate}
                                             />
@@ -2180,6 +2407,11 @@ function App(): React.ReactElement | null {
                                                         builtModelValid ? imageCanvas : null
                                                     }
                                                     rebuildSignal={threeDBuildSignal}
+                                                    filaments={
+                                                        builtModelAutoPaint
+                                                            ? builtModelState.filaments
+                                                            : undefined
+                                                    }
                                                     autoPaintFilamentOrder={
                                                         builtModelState.autoPaintResult
                                                             ?.filamentOrder
@@ -2191,10 +2423,17 @@ function App(): React.ReactElement | null {
                                                     // Flat Paint only once a build ran it.
                                                     flatPaint={builtFlatPaint}
                                                     previewRenderMode={previewRenderMode}
+                                                    reliefScale={reliefScale}
+                                                    onReliefScaleReset={() => setReliefScale(1)}
                                                     previewColorMode={previewColorMode}
                                                     onBuildStarted={handleBuildStarted}
                                                     onBuildFailed={handleBuildFailed}
                                                     onBuildingChange={setIsThreeDBuilding}
+                                                    onBuildCanceled={handleBuildCanceled}
+                                                    buildOverlayHost={
+                                                        compareShown ? buildOverlayHost : null
+                                                    }
+                                                    onBuildPercent={reportBuildPercent}
                                                     onModelReadyChange={handleModelReadyChange}
                                                     topRightAccessory={
                                                         imageCanvas ? (
@@ -2205,6 +2444,7 @@ function App(): React.ReactElement | null {
                                                         ) : undefined
                                                     }
                                                     onFillerSummary={setBuiltFillerSummary}
+                                                    onFilamentVolumes={setBuiltFilamentVolumes}
                                                     active={mode === '3d' && !reportShown}
                                                     topLeftAccessory={modelChips}
                                                 />
@@ -2269,6 +2509,7 @@ function App(): React.ReactElement | null {
                                                     />
                                                 </div>
                                             )}
+                                            <div ref={setBuildOverlayHost} className="contents" />
                                             {isBuildStarting && (
                                                 <ProgressOverlay
                                                     title={BUILD_START_PROGRESS.title}
@@ -2282,9 +2523,6 @@ function App(): React.ReactElement | null {
                                                     focusRef={exportOverlayRef}
                                                     title={exportStep.title}
                                                     stepLabel={exportStep.stepLabel}
-                                                    stepIndex={exportStep.stepIndex}
-                                                    stepCount={exportStep.stepCount}
-                                                    stepProgress={exportStep.stepProgress}
                                                     progress={exportProgress}
                                                     indeterminate={exportProgress <= 0}
                                                 />
@@ -2293,6 +2531,12 @@ function App(): React.ReactElement | null {
                                     </div>
                                 )}
                             </div>
+                            {phone && !showStartScreen && !previewOnly && (
+                                <PhonePreviewHandle
+                                    value={phonePreviewHeight}
+                                    onChange={changePhonePreviewHeight}
+                                />
+                            )}
                             {!previewSwitchShown && previewActions}
                         </main>
                     </ResizableSplitter>
@@ -2343,15 +2587,27 @@ function App(): React.ReactElement | null {
                     className={cn(
                         'pointer-events-none fixed inset-x-0 bottom-0 z-50 flex max-h-dvh flex-col items-end gap-3 overflow-y-auto overscroll-contain p-4 sm:left-auto [&>*]:shrink-0',
                         // Clear of the 3D pane's Layer preview and fit button.
-                        downloadNoteShown && 'sm:pb-28'
+                        (downloadNoteShown ||
+                            (starPromptOpen && mode === '3d' && !workspaceCovered)) &&
+                            'sm:pb-28'
                     )}
                 >
                     {notifications.enabled && !workspaceCovered && <AppNotificationCard />}
-                    {starPromptOpen && <StarPrompt onClose={() => setStarPromptOpen(false)} />}
+                    {starPromptOpen && downloadNote === null && (
+                        <StarPrompt onClose={() => setStarPromptOpen(false)} />
+                    )}
                     <DownloadNote
                         note={downloadNoteShown ? downloadNote : null}
                         onClose={() => setDownloadNote(null)}
                         onShowInstructions={showInstructions}
+                    />
+                    <RemovedImageNote
+                        shown={canRestoreRemoved && !docsOpen}
+                        onUndo={() => {
+                            // The note goes with its button, so focus moves on to the image tools.
+                            if (imageActions.restoreImage()) focusToolsAfterLoadRef.current = true;
+                        }}
+                        onClose={forgetRemoved}
                     />
                     {/* Update checker for Tauri desktop app */}
                     <UpdateChecker />

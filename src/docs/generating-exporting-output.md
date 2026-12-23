@@ -27,7 +27,7 @@ If Kromacut shows a **Performance warning**, the build may be slow because of im
 
 Click **Build 3D model** whenever you want the preview and export geometry to reflect current 3D settings.
 
-While building, Kromacut shows progress such as reading image color layers, mapping image colors, or building color layers. Export controls become useful again once the overlay disappears and the updated model is ready to inspect.
+While building, Kromacut shows progress such as reading image color layers, mapping image colors, or building color layers. Export controls become useful again once the overlay disappears and the updated model is ready to inspect. **Cancel** on the progress card stops the build and brings the previous model back, unless it was too large to keep in memory. The browser tab shows the percentage too, and says **Ready** if you were in another window when the build finished.
 
 Auto-paint calculating a new stack is not the same as building a new mesh. Export uses the last built model, and Print instructions stays tied to that build. After editing the image, changing a profile, saving calibration, or changing print settings, wait for the current calculation and build again before exporting. A previous preview can remain visible while new settings are being computed or rejected; its presence does not prove that the new settings succeeded.
 
@@ -60,10 +60,11 @@ The **Print instructions** panel gives you:
 
 - Recommended wall loops, infill, layer height, and first-layer height.
 - **Start with color**.
-- **Color swap plan** with layer numbers and approximate heights. After a build, tick each swap off as you print; the ticks clear when the plan changes.
+- **Color swap plan** with layer numbers and approximate heights. After a build, tick each swap off as you print; the ticks clear when the plan changes. Click a swap to see the model up to that layer.
 - A **Copy** button for the full plain-text plan.
 - A **Base layer** box naming the base filament, when Auto-paint uses a [base layer](auto-paint#base-layer).
 - A **Filler** box naming the filler filament, when Auto-paint uses a [filler](auto-paint#filler-for-hidden-material). In Flat Paint and Per-region stacks its 3MF object is named Filler, or it shares an object with a visible filament of the same kind. With the shared swap sequence there is no box: the swap plan includes the filler.
+- A **Filament estimate** after a build: grams and meters per filament at 100% infill, for 1.75 mm PLA. Purging, filament changes and supports are not included.
 
 Use the copied plan beside your slicer preview. The layer numbers depend on **Layer height** and **First layer**, so keep those values consistent. After a 3MF download, a short note lists the first steps, and **See instructions** opens this panel.
 

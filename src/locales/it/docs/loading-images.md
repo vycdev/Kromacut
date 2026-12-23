@@ -23,11 +23,15 @@ Kromacut parte senza immagine e gli strumenti per l’immagine compaiono dopo av
 | ------------------- | ----------------------------------------------------------------------------------------- |
 | Rotella | Ingrandisce attorno al puntatore. Cambia solo la vista, non risoluzione o dimensioni di stampa. Anche i pulsanti nell’angolo cambiano lo zoom, e **Adatta l’immagine alla vista** mostra di nuovo l’immagine intera. Sugli schermi touch, pizzica per ingrandire. |
 | Trascinamento sinistro | Sposta senza strumento di ritocco attivo. |
-| Trascinamento centrale | Sposta anche con strumento attivo. |
-| Scacchiera | Mostra un motivo dietro la trasparenza. Non appartiene all’immagine né alla stampa. Si attiva da sola per le immagini con parti trasparenti. |
-| Indicatore dimensioni | Mostra le dimensioni in pixel e la dimensione di stampa dell’area visibile con la **Dimensione pixel** attuale. |
-| Originale | Tieni premuto per vedere l’immagine aperta al posto delle modifiche. Compare dopo la prima modifica e non cambia nulla. |
+| Trascinamento centrale, o con **Spazio** premuto | Sposta anche con uno strumento attivo. |
+| Sfondo | Sceglie cosa si vede dietro l’immagine: scacchiera, bianco, nero o neutro. Non appartiene all’immagine né alla stampa. Le immagini con parti trasparenti ricevono la scacchiera da sole. |
+| Istogramma | Mostra come si distribuiscono il rosso, il verde e il blu dell’immagine, dallo scuro a sinistra al chiaro a destra, con una linea bianca per la luminosità. Segue le regolazioni e ignora i pixel trasparenti. |
+| Indicatore dimensioni | Mostra le dimensioni in pixel e la dimensione di stampa dell’area visibile con la **Dimensione pixel** attuale. Puntando l’immagine con il mouse si vedono anche il colore e la posizione di quel pixel. |
+| Originale | Fai clic per un divisore da trascinare: a sinistra l’immagine aperta, a destra le tue modifiche. Fai di nuovo clic o premi Esc per chiuderlo. Tieni premuto per vedere l’immagine aperta al posto delle modifiche. Compare dopo la prima modifica e non cambia nulla. |
 | Percentuale di zoom | Apre un menu con valori da 50% a 400%, **Adatta** e **Griglia dei pixel**, che traccia linee tra i pixel dall’800% di zoom. |
+| Panoramica | Quando lo zoom è aumentato, mostra l’immagine intera con una cornice attorno alla parte visibile. Trascina la cornice o premi i tasti freccia per spostare la vista. |
+| Schermo intero | Nasconde le impostazioni e lascia tutta la finestra all’area di lavoro. Premi di nuovo il pulsante o Esc per riportarle. |
+| Altri strumenti | Sugli schermi stretti contiene gli strumenti che non entrano nella barra. |
 
 L’anteprima mantiene i bordi netti dei pixel, senza sfumarli. Ingrandisci per trovare pixel isolati e dettagli stretti.
 
@@ -39,13 +43,17 @@ _Dimensioni schematiche per illustrare la relazione, non consigli di dimensione.
 
 ### Ritagliare
 
-Fai clic su **Ritaglia**, scegli una forma (**Libero**, **1:1**, **4:3**, **16:9** o **3:4**) e trascina la selezione o le maniglie di angoli e bordi. La dimensione accanto alla selezione è quella che otterrai. Poi scegli **Applica ritaglio**. **Annulla** o **Esc** lascia tutto invariato. Il ritaglio mantiene il rettangolo selezionato alla risoluzione dell’immagine.
+Fai clic su **Ritaglia**, scegli una forma (**Libero**, **1:1**, **4:3**, **16:9** o **3:4**) e trascina la selezione o le maniglie di angoli e bordi. La dimensione accanto alla selezione è quella che otterrai. Digita lì una larghezza o un’altezza per una dimensione esatta in pixel e usa i tasti freccia per spostare la selezione di un pixel, o di dieci con **Maiusc**. Poi scegli **Applica ritaglio**. **Annulla** o **Esc** lascia tutto invariato. Il ritaglio mantiene il rettangolo selezionato alla risoluzione dell’immagine. **Rifila** compare quando l’immagine ha bordi trasparenti. Adatta la selezione ai pixel visibili.
 
 Elimina margini inutili prima di ridurre colori, affinché non competano col soggetto. Il ritaglio è rettangolare; usa trasparenza per uno sfondo irregolare.
 
+**Ruota o capovolgi**, accanto a **Ritaglia**, ruota l’immagine di un quarto di giro a sinistra o a destra, oppure la specchia. Nessun pixel viene mescolato e ogni rotazione è un passaggio di annullamento. Il menu resta aperto: fai clic due volte per mezzo giro.
+
 ### Ridimensionare l’immagine
 
-**Scala** va da **1% a 100%** e parte da **100%**, che non cambia nulla. Puoi anche digitare **Larghezza** o **Altezza** in pixel: l’altro lato si adegua. La riga sopra **Applica** mostra le dimensioni prima e dopo. **Applica** riduce. La freccia torna a 100%, non ripristina l’immagine.
+**Scala** va da **1% a 100%** e parte da **100%**, che non cambia nulla. I pulsanti accanto passano subito a **25%**, **50%** o **75%**. Puoi anche digitare **Larghezza** o **Altezza** in pixel: l’altro lato si adegua. Le righe sopra **Applica** mostrano le dimensioni prima e dopo e quanto sarà grande la stampa con la **Dimensione pixel** attuale. **Applica** riduce. La freccia torna a 100%, non ripristina l’immagine.
+
+**Ugello** sceglie la dimensione in cui un pixel è largo quanto una linea stampata, la **Larghezza linea** nelle [impostazioni di stampa 3D](3d-mode#effective-line-width). L’ugello non può stampare pixel più fini, quindi si perde poco dettaglio visibile e il modello è più leggero. La stampa si riduce con i pixel: dopo **Applica**, imposta **Dimensione pixel** in 3D sul valore indicato per mantenerne le dimensioni.
 
 Scegli come combinare i pixel. **Morbido**, il predefinito, fonde i pixel vicini. È adatto alle foto, ma può introdurre colori misti sui bordi e trasparenza parziale: ridimensiona prima della quantizzazione o riduci di nuovo dopo. **Nitido** dà a ogni nuovo pixel il colore esatto più frequente nell’area che copre, quindi non aggiunge mai colori. Usalo su immagini con colori già ridotti; le foto risultano più seghettate. Kromacut ricorda la scelta su questo dispositivo, ed entrambi funzionano allo stesso modo in ogni browser. Due applicazioni al 50% lasciano il 25% di larghezza e altezza originali perché ogni volta si lavora sul risultato precedente. Usa Annulla per recuperare dettagli, invece di tentare un ingrandimento qui.
 
@@ -63,12 +71,16 @@ Ridurre pixel diminuisce elaborazione e geometria. Cambiare solo Dimensione pixe
 
 | Strumento o campo | Funzionamento | Effetto sulla stampa |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Pennello | Trascina per pixel opachi. Diametro 1–64 pixel, predefinito 4. Digita la dimensione, oppure premi **[** e **]** per cambiarla. | Ripara contorni, unisce regioni o ispessisce dettagli. Il cursore mostra l’impronta. |
+| Pennello | Trascina per pixel opachi. Diametro 1–64 pixel, predefinito 4. Digita la dimensione, oppure premi **[** e **]** per cambiarla. Tieni premuto **Maiusc** e fai clic per tracciare una linea retta dalla fine dell’ultimo tratto, anche con Gomma. | Ripara contorni, unisce regioni o ispessisce dettagli. Il cursore mostra l’impronta. |
 | Gomma | Stessa dimensione, ma scrive trasparenza completa. | Toglie materiale, potenzialmente creando fori o pezzi separati. |
-| Riempimento | Sostituisce la regione cliccata con RGB e alfa esatti. Connessioni per bordi, non diagonali. | Ricolora una regione, non tutte le occorrenze. Nessuna tolleranza fotografica. |
+| Riempimento | Sostituisce la regione cliccata con RGB e alfa esatti. **Colori simili** prende anche quelli vicini: 0 solo il colore esatto, 50 l’intervallo più ampio. Connessioni per bordi, non diagonali. | Ricolora una regione, non tutte le occorrenze. Aumenta **Colori simili** per foto e sfumature. |
 | Preleva colore dall’immagine | Campiona un pixel sorgente non trasparente e passa al Pennello. | Riusa il colore sottostante, non una regolazione non incorporata. |
-| Colore strumento | Scegli dai Colori dell’immagine, usa contagocce o sei cifre esadecimali. Chiudere conferma. | Imposta il colore opaco di Pennello, Riempimento o Testo. |
+| Misura | Trascina sull’immagine per leggere una distanza in millimetri con la **Dimensione pixel** attuale, e in pixel. Tieni premuto Maiusc per una linea retta o diagonale. | Nessuno; misura soltanto. |
+| Colore strumento | Scegli dai Colori dell’immagine, usa contagocce o sei cifre esadecimali. Chiudere conferma. I colori più usati dell’immagine sono accanto, per sceglierli con un clic. | Imposta il colore opaco di Pennello, Riempimento o Testo. |
 | Dimensione testo | Font da 6 a 128 pixel, predefinito 24. | Testo maggiore lascia dettagli maggiori alla stessa scala; non è in millimetri. |
+| Carattere | Sans, Serif, Mono o Oxanium, con o senza grassetto. Sans è il carattere standard del dispositivo. | I tratti in grassetto si stampano meglio. Il testo inserito è fatto di pixel, quindi con Annulla e nei progetti salvati resta uguale su ogni dispositivo. |
+
+Ogni selettore di colore mostra anche, in **Recenti**, gli ultimi otto colori usati.
 
 ### Posizionare testo
 
@@ -82,7 +94,7 @@ Ogni tratto modificato, riempimento o testo è un passo nello storico. Un tratto
 
 Scegli il pulsante evidenziatore dopo gli strumenti di ritaglio e contorno, oppure premi **M**, e trascina su ciò che deve corrispondere meglio, come un volto o una scritta. La [pittura automatica](auto-paint#important-area) cura allora di più i colori in quel punto. **Cancella** toglie i segni e **Rimuovi** li toglie tutti. La dimensione va da 1 a 256 pixel dell’immagine, 32 come impostazione predefinita.
 
-I segni stanno sopra l’immagine e non ne cambiano mai i pixel. Si vedono solo mentre lo strumento è aperto. Ogni segno è un passaggio annullabile. I segni seguono ritagli, contorni e ridimensionamenti e vengono salvati nel progetto.
+I segni stanno sopra l’immagine e non ne cambiano mai i pixel. Si vedono solo mentre lo strumento è aperto. Ogni segno è un passaggio annullabile. I segni seguono ritagli, contorni, ridimensionamenti, rotazioni e capovolgimenti e vengono salvati nel progetto.
 
 ## Aggiungere un contorno
 
@@ -126,9 +138,9 @@ Non c’è selezione automatica del soggetto o rimozione AI. Per sfondo uniforme
 
 **Annulla** e **Ripeti** percorrono modifiche confermate: ritaglio, ridimensionamento, regolazioni incorporate, quantizzazione, pulizia, campioni e ritocchi. Non registrano ogni impostazione o movimento. Una nuova modifica cancella il percorso di ripetizione, e una nuova immagine avvia una cronologia nuova. Kromacut conserva anche su questo dispositivo una copia di recupero dell’immagine di lavoro e fino ai suoi ultimi 30 passi di Annulla e 30 di Ripeti, che tornano dopo un arresto anomalo o un ricaricamento. Le immagini molto grandi conservano meno passi, e le finestre private solo l’immagine attuale. La copia non è un backup e si perde se cancelli i dati dell’app o del browser; scarica l’immagine per conservarla. Il pulsante **Cronologia** nella barra degli strumenti 2D elenca ogni passaggio per nome; scegline uno per tornare indietro o avanti fino a lì.
 
-**Scarica immagine** salva la sorgente di lavoro come PNG alla risoluzione dei pixel. Esclude zoom, scacchiera, maniglie e bozze di testo. Conferma testo e **Applica regolazioni** prima. Desktop apre una finestra di salvataggio; browser segue le sue impostazioni.
+**Scarica immagine** salva la sorgente di lavoro come PNG alla risoluzione dei pixel. Esclude zoom, scacchiera, maniglie e bozze di testo. Conferma testo e **Applica regolazioni** prima. Desktop apre una finestra di salvataggio; browser segue le sue impostazioni. **Copia immagine**, nello stesso menu, mette la stessa immagine negli appunti per incollarla in un’altra app.
 
-**Rimuovi immagine** svuota l’area, non le impostazioni, e mostra di nuovo l’area di rilascio. Non considerarla reversibile: non aggiunge l’immagine rimossa come nuovo passo Annulla. Scarica prima una copia se serve conservarla. Rimuovere l’immagine elimina anche la copia di recupero, quindi non ricompare alla successiva apertura di Kromacut.
+**Rimuovi immagine** svuota l’area, non le impostazioni, e mostra di nuovo l’area di rilascio. Un avviso offre poi **Annulla azione**, che riporta l’immagine con i suoi passi di annullamento. Quando chiudi l’avviso o carichi un’altra immagine, quella rimossa è persa. Scarica prima una copia se serve conservarla. Rimuovere l’immagine elimina anche la copia di recupero, quindi non ricompare alla successiva apertura di Kromacut.
 
 ## Salvare e aprire progetti
 

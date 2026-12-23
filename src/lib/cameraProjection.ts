@@ -91,18 +91,20 @@ export function syncPerspectiveFromOrthographic(
 export const PREVIEW_CAMERA_UP = new THREE.Vector3(0, 0, 1);
 
 /** Views the preview can jump to. The first view of a model is `tilted`. */
-export type CameraView = 'tilted' | 'top' | 'front';
+export type CameraView = 'tilted' | 'top' | 'front' | 'bottom';
 
 /**
  * Direction from the model toward the camera of each view. The print lies on the bed (the XY
  * plane), so all of them look from its front edge and the picture reads upright. `top` leans by a
  * hair, because straight down has no up direction, and `front` stays a little above the bed, where
- * the steps between the layers of a thin print still show.
+ * the steps between the layers of a thin print still show. `bottom` is the print turned over like a
+ * page, so the mirrored picture of a face-down print reads upright too.
  */
 const VIEW_DIRECTIONS: Record<CameraView, THREE.Vector3> = {
     tilted: new THREE.Vector3(0, -0.55, 1).normalize(),
     top: new THREE.Vector3(0, -0.0001, 1).normalize(),
     front: new THREE.Vector3(0, -1, 0.3).normalize(),
+    bottom: new THREE.Vector3(0, 0.0001, -1).normalize(),
 };
 
 /**
@@ -188,10 +190,44 @@ export function currentCameraView(
 ): CameraView | null {
     // Every view is level with the front edge. Seen from above, only this tells a turned print.
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
-    if (Math.hypot(right.y, right.z) > 0.002 || right.x < 0) return null;
+    if (Math.hypot(right.y, right.z) > 0.002) return null;
     const direction = directionFromTarget(camera, target);
     const views = Object.keys(VIEW_DIRECTIONS) as CameraView[];
-    return views.find((view) => direction.angleTo(VIEW_DIRECTIONS[view]) < 0.002) ?? null;
+    return (
+        views.find(
+            (view) =>
+                direction.angleTo(VIEW_DIRECTIONS[view]) < 0.002 &&
+                // Turned over, the print's right side is on the left.
+                right.x > 0 === (view !== 'bottom')
+        ) ?? null
+    );
+}
+
+/**
+ * Centers `point` and shows `scale` times as much around it, from the same direction. Call the
+ * result with 0 to 1 for the way there; it keeps `target`, the orbit center, in step.
+ */
+export function createCameraApproach(
+    camera: THREE.PerspectiveCamera | THREE.OrthographicCamera,
+    target: THREE.Vector3,
+    point: THREE.Vector3,
+    scale: number
+): (progress: number) => void {
+    const from = target.clone();
+    const offset = camera.position.clone().sub(target);
+    const zoom = camera.zoom;
+    return (progress) => {
+        const size = scale ** progress;
+        target.lerpVectors(from, point, progress);
+        camera.position.copy(target);
+        if (camera instanceof THREE.OrthographicCamera) {
+            camera.position.add(offset);
+            camera.zoom = zoom / size;
+            camera.updateProjectionMatrix();
+        } else {
+            camera.position.addScaledVector(offset, size);
+        }
+    };
 }
 
 /**

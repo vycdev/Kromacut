@@ -69,7 +69,7 @@ Alegerea unui profil setează și **Înălțimea stratului**, **Primul strat** �
 
 ## Modul Manual
 
-**Înălțimile secțiunilor de culoare** listează **Culorile imaginii** netransparente. Fiecare rând are un mâner de tragere, o mostră de culoare, un glisor de grosime și o valoare în milimetri. Valoarea reprezintă grosimea secvenței de culoare, nu înălțimea sa superioară absolută. O secvență poate acoperi mai multe straturi de slicer.
+**Înălțimile secțiunilor de culoare** listează **Culorile imaginii** netransparente. Fiecare rând are un mâner de tragere, o mostră de culoare, un glisor de grosime și grosimea în straturi și milimetri. Valoarea reprezintă grosimea secvenței de culoare, nu înălțimea sa superioară absolută. O secvență poate acoperi mai multe straturi de slicer.
 
 ![Trei secvențe manuale formează înălțimi cumulative; mărirea unei secvențe inferioare ridică fiecare suprafață ulterioară.](11_manual_layers.svg)
 
@@ -79,13 +79,13 @@ De exemplu, setează negrul la **0,20 mm**, roșul la **0,16 mm** și albul la *
 
 ### Reordonează culorile
 
-Trage rândurile de sus în jos în ordinea imprimării. Rândul de sus începe pe placă. Rândurile ulterioare se imprimă peste cele anterioare doar unde imaginea are nevoie de ele, formând relief în trepte. Mutarea unei culori îi schimbă materialul de dedesubt, înălțimea suprafeței și secvența de schimbări. Un rând mutat primul este ridicat la minimul primului strat, dacă este necesar.
+Trage rândurile de sus în jos în ordinea imprimării. Rândul de sus începe pe placă. Rândurile ulterioare se imprimă peste cele anterioare doar unde imaginea are nevoie de ele, formând relief în trepte. Mutarea unei culori îi schimbă materialul de dedesubt, înălțimea suprafeței și secvența de schimbări. Un rând mutat primul este ridicat la minimul primului strat, dacă este necesar. Butonul de sortare pune toate culorile de la închis la deschis, de la deschis la închis sau după utilizare și păstrează numărul de straturi al fiecăreia.
 
 Previzualizarea și exportul Manual folosesc culorile imaginii, nu modelul HD al colorării automate. Un strat subțire de roșu peste negru se poate imprima mai întunecat decât mostra, chiar dacă previzualizarea manuală pare roșie. Alege materialele și grosimile în consecință.
 
 ### Ajustează și resetează grosimile
 
-Trage un glisor și eliberează-l pentru confirmare. Secvențele ulterioare avansează în pași de **Înălțimea stratului**. Prima începe de la minim și adaugă pași normali. Mărirea unei secvențe inferioare ridică toate suprafețele ulterioare și mută schimbările lor, nu doar regiunile unde culoarea inferioară rămâne vizibilă.
+Trage un glisor și eliberează-l pentru confirmare. Sau apasă pe înălțime și scrie-o: se aliniază la straturi întregi. Secvențele ulterioare avansează în pași de **Înălțimea stratului**. Prima începe de la minim și adaugă pași normali. Mărirea unei secvențe inferioare ridică toate suprafețele ulterioare și mută schimbările lor, nu doar regiunile unde culoarea inferioară rămâne vizibilă. **Straturi per culoare**, sus, dă fiecărei culori același număr de straturi.
 
 Resetarea **Înălțimilor secțiunilor de culoare** sortează de la întunecat la luminos după luminanță și atribuie grosimi minime. Diferă de resetarea **Setărilor de imprimare 3D**, care schimbă și parametrii fizici, dar păstrează ordinea.
 
@@ -118,7 +118,7 @@ Geometria netezită funcționează și cu [Colorare plană](flat-paint). Ambele 
 
 Colorarea automată primește culori reale de filament și **Distanța de acoperire (HD)**, prezice amestecuri și mapează culorile imaginii la înălțimi imprimabile. Citește [Comenzi pentru colorarea automată](auto-paint) pentru toate comenzile de filament, potrivire, detaliu și încredere.
 
-Cardul își grupează setările în **Filamente**, **Dimensiune**, **Potrivirea culorilor**, **Metodă de imprimare** și **Optimizare**. **Strat de bază** și **Material ascuns** apar împreună deasupra secțiunii **Optimizare**. Treci cu mouse-ul peste ⓘ de lângă o setare sau atinge-l pentru o scurtă explicație.
+Cardul își grupează setările în **Filamente**, **Dimensiune**, **Potrivirea culorilor**, **Metodă de imprimare** și **Optimizare**. **Strat de bază** și **Material ascuns** apar împreună deasupra secțiunii **Optimizare**. Treci cu mouse-ul peste ⓘ de lângă o setare sau atinge-l pentru o scurtă explicație. **Află mai multe** deschide de acolo secțiunea corespunzătoare din ghid.
 
 ## Calibrarea distanței de acoperire a filamentului
 
@@ -166,9 +166,9 @@ Fotografiază o placă de rețete salvată, verifică alinierea și salvează cu
 
 ## Comenzi de previzualizare
 
-Trage cu butonul principal al mouse-ului pentru orbitare, folosește rotița pentru zoom și trage cu butonul secundar pentru deplasare. Mișcarea camerei nu schimbă niciodată dimensiunile fizice. Grila de sub model are pătrate de 10 mm la imprimări de până la 400 mm. Lângă model se află o versiune mică a imaginii 2D; închide-o cu **✕** și readu-o din același colț.
+Trage cu butonul principal al mouse-ului pentru orbitare, folosește rotița pentru zoom și trage cu butonul secundar pentru deplasare. Mișcarea camerei nu schimbă niciodată dimensiunile fizice. Grila de sub model are pătrate de 10 mm la imprimări de până la 400 mm. Lângă model se află o versiune mică a imaginii 2D; închide-o cu **✕** și readu-o din același colț. Ține mouse-ul pe imprimare pentru a vedea stratul, înălțimea și filamentul din acel punct.
 
-**Înclinat**, **De sus** și **Din față** trec direct la o vedere. Tragerea în lateral rotește imprimarea pe patul ei. **Încadrează modelul** încadrează ultima vedere aleasă. Lățimea și adâncimea sunt scrise de-a lungul marginilor imprimării. **Ecran complet** ascunde setările; apasă Escape ca să revină. Dă clic pe imaginea mică pentru a vedea imaginea 2D mare peste model.
+**Înclinat**, **De sus**, **Din față** și **De jos** trec direct la o vedere. **De jos** arată imaginea unei imprimări cu colorare plană și fața în jos. Tragerea în lateral rotește imprimarea pe patul ei. **Încadrează modelul** încadrează ultima vedere aleasă. Lățimea și adâncimea sunt scrise de-a lungul marginilor imprimării. **Ecran complet** ascunde setările; apasă Escape ca să revină. Dă clic pe imaginea mică pentru a vedea imaginea 2D mare peste model. Dă dublu clic pe un punct al modelului pentru a-l centra și a te apropia; dă dublu clic lângă model pentru a-l încadra din nou.
 
 Camera rămâne imediat în afara modelului în ambele proiecții. Zoomul ortografic este limitat astfel încât camera să rămână în exterior și la trecerea în perspectivă.
 
@@ -178,17 +178,18 @@ Camera rămâne imediat în afara modelului în ambele proiecții. Zoomul ortogr
 | **Umbrire** | Inspectează relieful și forma iluminate. | Doar previzualizare; iluminarea schimbă culoarea aparentă. |
 | **Transparent** | Vezi straturile suprapuse. | Doar previzualizare; nu face filamentul transparent. |
 | **Schelet** | Inspectează muchiile elementelor colorate pe straturi. | Doar previzualizare; nu sunt trasee de extrudare. |
+| **Înălțime** | Vezi mai clar un relief jos, în meniul de vedere. | Doar previzualizare. Exporturile păstrează înălțimea reală. |
 | **Culori de previzualizare** | Alege între **Culori amestecate**, simulate de colorarea automată, și **Culorile filamentelor** reale. | Doar previzualizare. Exporturile păstrează atribuirile reale de material. |
 | **Comutator cameră** | Adâncime în perspectivă sau aliniere ortografică fără scurtare perspectivă. | Doar previzualizare. Unghiul de vizualizare și zoomul se păstrează între moduri. |
 | **Anulează / Refă** | Parcurge istoricul comun al editării imaginii. | Nu este un istoric de anulare pentru câmpuri 3D sau editări de filament. Regenerează după schimbarea imaginii. |
-| **Salvează o imagine** | Descarcă vederea 3D ca PNG, fără controale. | Niciunul. |
+| **Salvează o imagine** | Descarcă modelul așa cum îl vezi, ca PNG cu fundal transparent, decupat la mărimea lui. Poți păstra fundalul, adăuga patul și dimensiunile sau dubla rezoluția. | Niciunul. |
 | **Descarcă** | Exportă STL sau 3MF generat. | Folosește ultimul model generat, nu setări laterale neaplicate. |
 
 Modul de vizualizare și alegerile simulate/fizice sunt memorate. **Culori de previzualizare** apare doar pentru un model de colorare automată generat.
 
 ## Previzualizarea straturilor
 
-Trage mânerele inferior și superior ale barei de jos pentru a izola un interval de înălțime. Pozițiile se aliniază la grila straturilor. Treci cursorul peste segmentele de material pentru informații despre început sau schimbare. **Redă straturile** construiește imprimarea strat cu strat, iar bara arată stratul curent și filamentul lui. Numerele de sub bară sunt straturile la care se schimbă filamentul. Săgețile de lângă redare mută cu un strat.
+Trage mânerele inferior și superior ale barei de jos pentru a izola un interval de înălțime. Pozițiile se aliniază la grila straturilor. Treci cursorul peste segmentele de material pentru informații despre început sau schimbare. **Redă straturile** construiește imprimarea strat cu strat, iar bara arată stratul curent și filamentul lui. Numerele de sub bară sunt straturile la care se schimbă filamentul. Săgețile de lângă redare mută cu un strat. Numărul de lângă ele este viteza de redare: 1×, 2× sau 4×. **Arată un singur strat**, la capătul barei, ascunde toate celelalte straturi; redarea, săgețile și mânerele le parcurg apoi pe rând.
 
 Selectează un mâner și folosește săgețile pentru a avansa câte un strat imprimat. Shift+săgeată sau Page Up/Down mută zece straturi; Home/End duce la limita intervalului. Mânerele nu se pot intersecta.
 

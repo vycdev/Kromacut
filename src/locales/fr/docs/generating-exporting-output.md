@@ -27,7 +27,7 @@ Si Kromacut affiche un **Avertissement de performances**, la génération peut �
 
 Cliquez sur **Générer le modèle 3D** chaque fois que vous souhaitez que l’aperçu et la géométrie exportée reflètent les paramètres 3D actuels.
 
-Pendant la génération, Kromacut affiche la progression : lecture des couches de couleur, association des couleurs de l’image ou construction des couches. Les commandes d’export redeviennent utilisables lorsque la surimpression disparaît et que le modèle actualisé est prêt à être examiné.
+Pendant la génération, Kromacut affiche la progression : lecture des couches de couleur, association des couleurs de l’image ou construction des couches. Les commandes d’export redeviennent utilisables lorsque la surimpression disparaît et que le modèle actualisé est prêt à être examiné. **Annuler**, sur la carte de progression, arrête la génération et ramène le modèle précédent, sauf s’il était trop volumineux pour rester en mémoire. L’onglet du navigateur indique aussi le pourcentage, puis **Prêt** si vous étiez dans une autre fenêtre à la fin de la génération.
 
 Le calcul d’un nouvel empilement en peinture automatique n’est pas la génération d’un nouveau maillage. L’export utilise le dernier modèle généré, et les instructions d’impression restent liées à cette génération. Après avoir modifié l’image, changé de profil, enregistré un étalonnage ou modifié les paramètres d’impression, attendez la fin du calcul puis régénérez avant d’exporter. Un ancien aperçu peut rester visible pendant que les nouveaux réglages sont calculés ou rejetés ; sa présence ne prouve pas que les nouveaux réglages ont abouti.
 
@@ -60,10 +60,11 @@ Le panneau **Instructions d’impression** fournit :
 
 - Les nombres de parois, le remplissage, la hauteur de couche et celle de première couche recommandés.
 - **Commencer avec la couleur**.
-- Le **Plan de changements de couleur**, avec numéros de couche et hauteurs approximatives. Après une génération, cochez chaque changement pendant l’impression ; les coches s’effacent quand le plan change.
+- Le **Plan de changements de couleur**, avec numéros de couche et hauteurs approximatives. Après une génération, cochez chaque changement pendant l’impression ; les coches s’effacent quand le plan change. Cliquez sur un changement pour voir le modèle jusqu’à cette couche.
 - Un bouton **Copier** pour le plan complet en texte brut.
 - Un encadré **Couche de base** qui nomme le filament de la base, lorsque la peinture automatique utilise une [couche de base](auto-paint#base-layer).
 - Un encadré **Filament caché** qui nomme le filament caché, lorsque la peinture automatique utilise un [filament caché](auto-paint#filler-for-hidden-material). En peinture à plat et avec les empilements par région, son objet 3MF est nommé Filler, ou il partage un objet avec un filament visible du même type. Avec la séquence de changements commune, il n’y a pas d’encadré : le plan de changements inclut le filament caché.
+- Une **Estimation du filament** après la génération : grammes et mètres par filament à 100 % de remplissage, pour du PLA de 1,75 mm. La purge, les changements de filament et les supports ne sont pas compris.
 
 Consultez le plan copié à côté de l’aperçu du logiciel de découpe. Les numéros de couche dépendent de **Hauteur de couche** et de **Première couche** : gardez ces valeurs cohérentes. Après le téléchargement d’un 3MF, une courte note liste les premières étapes et **Voir les instructions** ouvre ce panneau.
 

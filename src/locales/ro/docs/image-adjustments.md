@@ -9,7 +9,7 @@ description: Fiecare glisor de ton și culoare, efectul asupra culorilor țintă
 
 Ajustările schimbă imaginea țintă înainte de reducerea culorilor. Nu calibrează filamentul, nu schimbă distanța de acoperire și nu garantează că o culoare afișată poate fi imprimată fizic.
 
-Mișcă un glisor pentru a previzualiza efectul; previzualizarea se actualizează când închei interacțiunea. Toate pornesc de la zero. Săgețile individuale resetează un singur glisor; resetarea panoului le readuce pe toate la valorile inițiale și dezactivează stilul. Apasă pe o valoare ca să o tastezi; Enter confirmă, iar Escape anulează. **Auto** setează expunerea și contrastul după imagine, astfel încât tonurile să se întindă mai mult între negru și alb; celelalte glisoare rămân neschimbate. Dacă imaginea folosește deja toată gama, ambele devin zero.
+Mișcă un glisor pentru a previzualiza efectul; previzualizarea se actualizează când închei interacțiunea. Toate pornesc de la zero. Săgeata de lângă un glisor sau un dublu clic pe numele lui îl resetează; resetarea panoului le readuce pe toate la valorile inițiale și dezactivează stilul. Apasă pe o valoare ca să o tastezi; Enter confirmă, iar Escape anulează. **Auto** setează expunerea și contrastul după imagine, astfel încât tonurile să se întindă mai mult între negru și alb; celelalte glisoare rămân neschimbate. Dacă imaginea folosește deja toată gama, ambele devin zero.
 
 ## Stiluri
 

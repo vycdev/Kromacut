@@ -69,7 +69,7 @@ Choisir un profil règle aussi **Hauteur de couche**, **Première couche** et **
 
 ## Mode Manuel
 
-**Épaisseurs des couleurs** répertorie les **Couleurs de l’image** non transparentes. Chaque ligne comporte une poignée de déplacement, un échantillon, un curseur d’épaisseur et une valeur en millimètres. Cette valeur est l’épaisseur de la séquence de couleur, pas la hauteur absolue de son sommet. Une séquence peut couvrir plusieurs couches du logiciel de découpe.
+**Épaisseurs des couleurs** répertorie les **Couleurs de l’image** non transparentes. Chaque ligne comporte une poignée de déplacement, un échantillon, un curseur d’épaisseur et l’épaisseur en couches et en millimètres. Cette valeur est l’épaisseur de la séquence de couleur, pas la hauteur absolue de son sommet. Une séquence peut couvrir plusieurs couches du logiciel de découpe.
 
 ![Trois séquences manuelles créent des hauteurs cumulées ; augmenter une séquence inférieure relève toutes les surfaces suivantes.](11_manual_layers.svg)
 
@@ -79,13 +79,13 @@ Par exemple, réglez le noir à **0,20 mm**, le rouge à **0,16 mm** et le blanc
 
 ### Réordonner les couleurs
 
-Faites glisser les lignes de haut en bas dans l’ordre d’impression. La première démarre sur le plateau. Les suivantes s’impriment sur les précédentes uniquement là où l’image les exige, formant un relief en paliers. Déplacer une couleur change son matériau de support, sa hauteur de surface et la séquence de changements. Une ligne déplacée en première position est relevée au minimum de première couche si nécessaire.
+Faites glisser les lignes de haut en bas dans l’ordre d’impression. La première démarre sur le plateau. Les suivantes s’impriment sur les précédentes uniquement là où l’image les exige, formant un relief en paliers. Déplacer une couleur change son matériau de support, sa hauteur de surface et la séquence de changements. Une ligne déplacée en première position est relevée au minimum de première couche si nécessaire. Le bouton de tri range toutes les couleurs du sombre au clair, du clair au sombre ou par fréquence, et conserve le nombre de couches de chacune.
 
 L’aperçu et l’export manuels utilisent les couleurs de l’image, pas le modèle HD de peinture automatique. Une fine couche rouge sur du noir peut s’imprimer plus sombre que son échantillon même si l’aperçu manuel paraît rouge. Choisissez les matériaux et épaisseurs en conséquence.
 
 ### Régler et réinitialiser les épaisseurs
 
-Déplacez un curseur puis relâchez-le pour valider. Les séquences suivantes avancent par pas de **Hauteur de couche**. La première part de son minimum et ajoute des pas normaux. Augmenter une séquence inférieure relève toutes les surfaces suivantes et déplace leurs changements, pas seulement les zones où la couleur inférieure reste visible.
+Déplacez un curseur puis relâchez-le pour valider. Ou cliquez sur la hauteur et saisissez-la : elle s’aligne sur des couches entières. Les séquences suivantes avancent par pas de **Hauteur de couche**. La première part de son minimum et ajoute des pas normaux. Augmenter une séquence inférieure relève toutes les surfaces suivantes et déplace leurs changements, pas seulement les zones où la couleur inférieure reste visible. **Couches par couleur**, en haut, donne le même nombre de couches à toutes les couleurs.
 
 La réinitialisation des **Épaisseurs des couleurs** trie du sombre au clair selon la luminance et attribue les épaisseurs minimales. Elle diffère de celle des **Paramètres d’impression 3D**, qui modifie aussi les paramètres physiques mais conserve l’ordre.
 
@@ -118,7 +118,7 @@ Le maillage lissé fonctionne aussi avec la [Peinture à plat](flat-paint). Les 
 
 La peinture automatique accepte les couleurs réelles de filament et leur **Distance de masquage (HD)**, prédit les mélanges et associe les couleurs de l’image à des hauteurs imprimables. Consultez [Commandes de peinture automatique](auto-paint) pour toutes les commandes de filaments, correspondance, détail et confiance.
 
-La carte regroupe ses réglages sous **Filaments**, **Taille**, **Correspondance des couleurs**, **Méthode d’impression** et **Optimiseur**. **Couche de base** et **Matière cachée** sont regroupées au-dessus de **Optimiseur**. Survolez ou touchez le ⓘ à côté d’un réglage pour afficher une courte explication.
+La carte regroupe ses réglages sous **Filaments**, **Taille**, **Correspondance des couleurs**, **Méthode d’impression** et **Optimiseur**. **Couche de base** et **Matière cachée** sont regroupées au-dessus de **Optimiseur**. Survolez ou touchez le ⓘ à côté d’un réglage pour afficher une courte explication. **En savoir plus** y ouvre la section correspondante du guide.
 
 ## Étalonner la distance de masquage des filaments
 
@@ -166,9 +166,9 @@ Photographiez une planche de recettes enregistrée, vérifiez l’alignement et 
 
 ## Commandes d’aperçu
 
-Faites glisser avec le bouton principal pour tourner autour du modèle, utilisez la molette pour zoomer et le bouton secondaire pour déplacer la vue. Les mouvements de caméra ne modifient jamais les dimensions physiques. La grille sous le modèle a des carreaux de 10 mm pour les impressions jusqu’à 400 mm. Une petite image de votre image 2D se trouve à côté du modèle ; fermez-la avec sa **✕** et réaffichez-la depuis le même coin.
+Faites glisser avec le bouton principal pour tourner autour du modèle, utilisez la molette pour zoomer et le bouton secondaire pour déplacer la vue. Les mouvements de caméra ne modifient jamais les dimensions physiques. La grille sous le modèle a des carreaux de 10 mm pour les impressions jusqu’à 400 mm. Une petite image de votre image 2D se trouve à côté du modèle ; fermez-la avec sa **✕** et réaffichez-la depuis le même coin. Laissez la souris sur l’impression pour voir la couche, la hauteur et le filament à cet endroit.
 
-**Inclinée**, **Dessus** et **Avant** passent directement à une vue. Faire glisser latéralement fait tourner l’impression sur son plateau. **Ajuster le modèle à la vue** ajuste la dernière vue choisie. La largeur et la profondeur sont indiquées le long des bords de l’impression. **Plein écran** masque les réglages ; appuyez sur Échap pour les retrouver. Cliquez sur la petite image pour voir l’image 2D en grand sur le modèle.
+**Inclinée**, **Dessus**, **Avant** et **Dessous** passent directement à une vue. **Dessous** montre le motif d’une impression de peinture à plat face vers le bas. Faire glisser latéralement fait tourner l’impression sur son plateau. **Ajuster le modèle à la vue** ajuste la dernière vue choisie. La largeur et la profondeur sont indiquées le long des bords de l’impression. **Plein écran** masque les réglages ; appuyez sur Échap pour les retrouver. Cliquez sur la petite image pour voir l’image 2D en grand sur le modèle. Double-cliquez sur un point du modèle pour le centrer et vous en approcher ; double-cliquez à côté du modèle pour l’ajuster de nouveau.
 
 La caméra reste juste à l’extérieur du modèle dans les deux projections. Le zoom orthographique est limité afin que la caméra reste aussi à l’extérieur lors du passage en perspective.
 
@@ -178,17 +178,18 @@ La caméra reste juste à l’extérieur du modèle dans les deux projections. L
 | **Ombré** | Examiner le relief éclairé et la forme. | Aperçu uniquement ; l’éclairage change la couleur apparente. |
 | **Transparent** | Voir les couches superposées. | Aperçu uniquement ; ne rend pas le filament transparent. |
 | **Fil de fer** | Examiner les arêtes colorées par couche. | Aperçu uniquement ; ce ne sont pas des trajectoires d’extrusion. |
+| **Hauteur** | Mieux voir un relief bas, dans le menu de vue. | Aperçu seulement. Les exports gardent la hauteur réelle. |
 | **Couleurs de l’aperçu** | Choisir entre les **Couleurs mélangées** simulées de la peinture automatique et les **Couleurs des filaments** réelles. | Aperçu uniquement. Les exports conservent les affectations réelles de matériaux. |
 | **Basculer la caméra** | Alterner profondeur en perspective et alignement orthographique sans raccourcissement. | Aperçu uniquement. L’angle de vue et le zoom sont conservés d’un mode à l’autre. |
 | **Annuler / Rétablir** | Parcourir l’historique partagé de retouche d’image. | Pas un historique des champs 3D ou des filaments. Régénérez après une modification de l’image. |
-| **Enregistrer une image** | Télécharger la vue 3D en PNG, sans les commandes. | Aucun. |
+| **Enregistrer une image** | Télécharger le modèle tel que vous le voyez en PNG à fond transparent, recadré à sa taille. Vous pouvez garder le fond, ajouter le plateau et les dimensions ou doubler la résolution. | Aucun. |
 | **Télécharger** | Exporter le STL ou 3MF généré. | Utilise le dernier modèle généré, pas les paramètres latéraux non appliqués. |
 
 Le mode de vue et le choix simulé/physique sont mémorisés. **Couleurs de l’aperçu** apparaît uniquement pour un modèle de peinture automatique déjà généré.
 
 ## Aperçu des couches
 
-Déplacez les poignées inférieure et supérieure de la barre du bas pour isoler une plage de hauteurs. Les positions s’alignent sur la grille de couches. Survolez les segments de matériau pour les informations de départ ou de changement. **Lire les couches** empile l’impression couche par couche, et la barre indique la couche actuelle et son filament. Les nombres sous la barre sont les couches où le filament change. Les flèches à côté de la lecture avancent ou reculent d’une couche.
+Déplacez les poignées inférieure et supérieure de la barre du bas pour isoler une plage de hauteurs. Les positions s’alignent sur la grille de couches. Survolez les segments de matériau pour les informations de départ ou de changement. **Lire les couches** empile l’impression couche par couche, et la barre indique la couche actuelle et son filament. Les nombres sous la barre sont les couches où le filament change. Les flèches à côté de la lecture avancent ou reculent d’une couche. Le nombre à côté est la vitesse de lecture : 1×, 2× ou 4×. **Afficher une seule couche**, au bout de la barre, masque toutes les autres ; la lecture, les flèches et les poignées les parcourent alors.
 
 Placez le focus sur une poignée et utilisez les flèches pour avancer d’une couche imprimée. Maj+flèche ou Page précédente/suivante déplace de dix couches ; Début/Fin rejoint une limite. Les poignées ne peuvent pas se croiser.
 

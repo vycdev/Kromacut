@@ -765,6 +765,16 @@ test('@smoke Undo after Remove image rebuilds an opened project step', async ({ 
     await expect(page.getByText('Project opened. Rebuild 3D when needed.')).toBeVisible();
     await expect(size('10×8')).toBeVisible();
 
+    // Undo in the note brings the image back with its redo step.
+    await page.getByRole('button', { name: 'Remove image', exact: true }).click();
+    await page
+        .getByTestId('removed-image-note')
+        .getByRole('button', { name: 'Undo Remove image', exact: true })
+        .click();
+    await expect(size('10×8')).toBeVisible();
+    await expect(page.getByTestId('project-unsaved')).toHaveCount(0);
+    await expect(redoButton(page)).toBeEnabled();
+
     // The undo step rebuilds from the saved first image. The redo step was made from the
     // removed image, so it goes with it rather than replaying onto another one.
     await page.getByRole('button', { name: 'Remove image', exact: true }).click();

@@ -5,11 +5,13 @@
  * the palette that then flow into color slicing and the 3D model.
  */
 
-import { formatHexRgb, parseHexRgb } from './colorSpace.ts';
+import { deltaE76Squared, formatHexRgb, parseHexRgb, srgbChannelsToLab } from './colorSpace.ts';
 
 /** Tool sizes in image pixels. */
 export const BRUSH_SIZE = { min: 1, max: 64 } as const;
 export const TEXT_SIZE = { min: 6, max: 128 } as const;
+/** How far a color may be from the clicked one for Fill to take it, in CIE76 units. */
+export const FILL_TOLERANCE = { min: 0, max: 50 } as const;
 /** The important-area brush: larger, as it covers areas rather than single pixels. */
 export const MARK_SIZE = { min: 1, max: 256, default: 32 } as const;
 
@@ -69,6 +71,16 @@ export function brushSpans(size: number): BrushSpan[] {
     }
 
     return spans;
+}
+
+/** SVG path around a brush footprint, one unit per image pixel, with its box at 0,0. */
+export function brushOutlinePath(size: number): string {
+    const spans = brushSpans(size);
+    const [left, top] = [Math.min(...spans.map((span) => span.dx0)), spans[0].dy];
+    // Down the right side of every row, then back up the left side.
+    const right = spans.map((span) => `H${span.dx1 + 1 - left}V${span.dy + 1 - top}`);
+    const back = spans.map((span) => `H${span.dx0 - left}V${span.dy - top}`).reverse();
+    return `M${spans[0].dx0 - left} 0${right.join('')}${back.join('')}Z`;
 }
 
 /** Positions a brush footprint and clips every span to the image bounds. */
@@ -132,16 +144,39 @@ export function stampSpansIntoSurface(
 }
 
 /**
- * Scanline flood fill, 4-connected, matching the seed pixel's exact RGBA.
- * A fill alpha of 0 writes the canonical transparent pixel (0,0,0,0). Returns
- * false without touching pixels when the seed is out of bounds or already has
- * the fill color.
+ * Which pixels Fill takes at a tolerance: colors close enough to the seed's, with an alpha close
+ * enough too. Fully transparent pixels only ever match each other. Each color is compared once.
+ */
+function similarTo(data: Uint8ClampedArray, seed: number, tolerance: number) {
+    const lab = srgbChannelsToLab(data[seed], data[seed + 1], data[seed + 2]);
+    const alpha = data[seed + 3];
+    const alphaRange = (tolerance / 100) * 255;
+    const limit = tolerance * tolerance;
+    /** Per RGB color: 0 not compared yet, 1 similar, 2 not. */
+    const known = new Uint8Array(1 << 24);
+    return (idx: number) => {
+        const a = data[idx + 3];
+        if (a === 0 || alpha === 0) return a === alpha;
+        if (Math.abs(a - alpha) > alphaRange) return false;
+        const [r, g, b] = [data[idx], data[idx + 1], data[idx + 2]];
+        const key = (r << 16) | (g << 8) | b;
+        known[key] ||= deltaE76Squared(srgbChannelsToLab(r, g, b), lab) <= limit ? 1 : 2;
+        return known[key] === 1;
+    };
+}
+
+/**
+ * Scanline flood fill, 4-connected, matching the seed pixel's exact RGBA, or with a `tolerance`
+ * also colors similar to it. A fill alpha of 0 writes the canonical transparent pixel (0,0,0,0).
+ * Returns false without touching pixels when the seed is out of bounds or everything it matches
+ * already has the fill color.
  */
 export function floodFill(
     surface: PixelSurface,
     x: number,
     y: number,
-    fill: [number, number, number, number]
+    fill: [number, number, number, number],
+    tolerance = 0
 ): boolean {
     const { data, width, height } = surface;
     if (x < 0 || y < 0 || x >= width || y >= height) return false;
@@ -152,10 +187,21 @@ export function floodFill(
     const sb = data[seedIdx + 2];
     const sa = data[seedIdx + 3];
     const [fr, fg, fb, fa] = fill[3] === 0 ? [0, 0, 0, 0] : fill;
-    if (sr === fr && sg === fg && sb === fb && sa === fa) return false;
+    const isFill = (idx: number) =>
+        data[idx] === fr && data[idx + 1] === fg && data[idx + 2] === fb && data[idx + 3] === fa;
+    if (tolerance <= 0 && isFill(seedIdx)) return false;
 
+    // The fill color can itself be similar to the seed, so filled pixels are remembered.
+    const filled = tolerance > 0 ? new Uint8Array(width * height) : null;
+    const similar = filled && similarTo(data, seedIdx, tolerance);
     const matches = (idx: number) =>
-        data[idx] === sr && data[idx + 1] === sg && data[idx + 2] === sb && data[idx + 3] === sa;
+        filled && similar
+            ? filled[idx >> 2] === 0 && similar(idx)
+            : data[idx] === sr &&
+              data[idx + 1] === sg &&
+              data[idx + 2] === sb &&
+              data[idx + 3] === sa;
+    let changed = false;
 
     const stack: number[] = [x, y];
     while (stack.length > 0) {
@@ -172,6 +218,8 @@ export function floodFill(
         let spanAbove = false;
         let spanBelow = false;
         while (sx < width && matches(idx)) {
+            if (filled) filled[idx >> 2] = 1;
+            changed ||= !isFill(idx);
             data[idx] = fr;
             data[idx + 1] = fg;
             data[idx + 2] = fb;
@@ -201,7 +249,7 @@ export function floodFill(
         }
     }
 
-    return true;
+    return changed;
 }
 
 /** Alpha cutoff above which a rendered text pixel is kept as fully opaque. */

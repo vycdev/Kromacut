@@ -14,6 +14,7 @@
         "hue": "বর্ণ",
         "color": "রং",
         "alpha": "অস্বচ্ছতা",
+        "recent": "সাম্প্রতিক",
         "saturationBrightness": "সম্পৃক্ততা {{saturation}}%, উজ্জ্বলতা {{brightness}}%"
     },
     "language": {
@@ -26,6 +27,7 @@
         "backToApp": "অ্যাপে ফিরুন",
         "home": "Kromacut মূল পাতা",
         "backHome": "Kromacut-এর মূল পাতায় ফিরুন",
+        "learnMore": "আরও জানুন",
         "guides": "নির্দেশিকা",
         "loading": "Kromacut লোড হচ্ছে"
     },
@@ -33,6 +35,9 @@
         "title": "সেটিংস",
         "open": "সেটিংস খুলুন",
         "close": "সেটিংস বন্ধ করুন",
+        "general": "সাধারণ",
+        "advanced": "উন্নত",
+        "about": "পরিচিতি",
         "theme": "থিম",
         "system": "সিস্টেম",
         "dark": "গাঢ়",
@@ -63,6 +68,24 @@
         "wasm": "WebAssembly ত্বরণ",
         "wasmDescription": "ছবি সম্পাদনা এবং 3MF ডাউনলোড দ্রুত করে। ফল হুবহু একই; লোড না হলে সাধারণ সংস্করণ চলে।",
         "wasmEnable": "পরীক্ষামূলক WebAssembly ত্বরণ চালু করুন"
+    },
+    "yourData": {
+        "title": "আপনার ডেটা",
+        "size": "এই ডিভাইসে {{size}}",
+        "delete": "মুছুন…",
+        "confirmTitle": "Kromacut-এর সব ডেটা মুছবেন?",
+        "confirmDescription": "এরপর Kromacut নতুনের মতো শুরু হবে। এটি আর ফেরানো যাবে না। আগে অন্য Kromacut ট্যাবগুলো বন্ধ করুন।",
+        "image": "খোলা ছবি ও এর পূর্বাবস্থার ধাপগুলো",
+        "profiles": "ফিলামেন্ট প্রোফাইল ({{number}})",
+        "library": "ফিলামেন্ট লাইব্রেরি ({{number}})",
+        "printProfiles": "প্রিন্ট প্রোফাইল ({{number}})",
+        "palettes": "কাস্টম প্যালেট ({{number}})",
+        "projectCopies": "ব্রাউজারে সংরক্ষিত প্রকল্পের অনুলিপি ({{number}})",
+        "settings": "সব সেটিংস ও বর্তমান ফিলামেন্ট",
+        "save": "সংরক্ষণ…",
+        "filesStay": "আপনার সংরক্ষণ বা এক্সপোর্ট করা ফাইল থেকে যাবে।",
+        "confirm": "সব মুছুন",
+        "deleteFailed": "ডেটা মোছা যায়নি। অন্য Kromacut ট্যাবগুলো বন্ধ করে আবার চেষ্টা করুন।"
     },
     "diagnostics": {
         "title": "সমস্যা নির্ণয়",
@@ -110,6 +133,7 @@
         "imageTooLargeNoImage": "“{{name}}” {{width}}×{{height}} পিক্সেল, যা খোলার জন্য খুব বড়। এটিকে {{maxSize}} পিক্সেল বা তার চেয়ে ছোট করে আবার চেষ্টা করুন।",
         "dismissImageImportError": "ছবির ত্রুটি বন্ধ করুন",
         "preparingControls": "3D নিয়ন্ত্রণ প্রস্তুত হচ্ছে…",
+        "tabReady": "প্রস্তুত",
         "performanceWarning": "কর্মক্ষমতা সতর্কতা",
         "slowBuild": "নিচের কারণে 3D মডেল তৈরি ধীর হতে পারে:",
         "continue": "আপনি কি চালিয়ে যেতে চান?",

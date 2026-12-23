@@ -197,6 +197,7 @@ export function ProfileActions({
                                     <MenuItem
                                         icon={item(Library)}
                                         onSelect={() => runAfterClose(onOpenLibrary)}
+                                        testId="open-filament-library"
                                     >
                                         {t('filamentLibrary.open')}
                                     </MenuItem>

@@ -364,7 +364,10 @@ export function PrintProfileDialog({
                             title={
                                 <>
                                     {t('printProfile.slicerPresets')}
-                                    <InfoTip label={t('printProfile.aboutPresets')}>
+                                    <InfoTip
+                                        label={t('printProfile.aboutPresets')}
+                                        guide="3d-mode#print-profiles"
+                                    >
                                         {t('printProfile.presetsHelp')}
                                     </InfoTip>
                                 </>

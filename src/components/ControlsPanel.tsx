@@ -16,6 +16,7 @@ import {
 import type { PaletteManagerState } from '../hooks/usePaletteManager';
 import { PaletteManager } from './PaletteManager';
 import { PalettePicker } from './PalettePicker';
+import { AlgorithmCompareDialog } from './AlgorithmCompareDialog';
 import { isNotablePaletteGap, type PaletteGap } from '../lib/paletteMapping';
 
 interface Props {
@@ -23,7 +24,10 @@ interface Props {
     onFinalColorsChange: (n: number) => void;
     algorithm: string;
     setAlgorithm: (a: string) => void;
-    onApply: () => Promise<void> | void;
+    /** Applies with the chosen algorithm, or with `algorithm`. */
+    onApply: (chosenAlgorithm?: string) => Promise<void> | void;
+    /** The image Apply reads, for comparing the algorithms on it. */
+    compareImage: HTMLCanvasElement | null;
     disabled: boolean;
     /** The enabled colors of the checked palettes, combined; [] is Auto. */
     checkedPaletteColors: string[];
@@ -56,6 +60,7 @@ export const ControlsPanel: React.FC<Props> = ({
     algorithm,
     setAlgorithm,
     onApply,
+    compareImage,
     disabled,
     checkedPaletteColors,
     applying = false,
@@ -190,26 +195,47 @@ export const ControlsPanel: React.FC<Props> = ({
                         <Label htmlFor="algorithm" className="font-medium">
                             {t('controlsPanel.algorithm')}
                         </Label>
-                        <Select value={algorithm} onValueChange={setAlgorithm}>
-                            <SelectTrigger id="algorithm">
-                                <SelectValue placeholder={t('controlsPanel.selectAlgorithm')} />
-                            </SelectTrigger>
-                            <SelectContent className="w-[var(--radix-select-trigger-width)]">
-                                {ALGORITHM_OPTIONS.map(([value, key]) => (
-                                    <SelectItem
-                                        key={value}
-                                        value={value}
-                                        description={t(`controlsPanel.algorithmHint.${key}`)}
-                                    >
-                                        {t(`controlsPanel.${key}`)}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                        <div className="flex gap-2">
+                            <Select value={algorithm} onValueChange={setAlgorithm}>
+                                <SelectTrigger id="algorithm" className="min-w-0 flex-1">
+                                    <SelectValue placeholder={t('controlsPanel.selectAlgorithm')} />
+                                </SelectTrigger>
+                                <SelectContent className="w-[var(--radix-select-trigger-width)]">
+                                    {ALGORITHM_OPTIONS.map(([value, key]) => (
+                                        <SelectItem
+                                            key={value}
+                                            value={value}
+                                            description={t(`controlsPanel.algorithmHint.${key}`)}
+                                        >
+                                            {t(`controlsPanel.${key}`)}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <AlgorithmCompareDialog
+                                image={compareImage}
+                                options={ALGORITHM_OPTIONS.map(([value, key]) => ({
+                                    value,
+                                    label: t(`controlsPanel.${key}`),
+                                }))}
+                                algorithm={algorithm}
+                                settings={{
+                                    finalColors,
+                                    selectedPaletteIds: paletteManager.selectedPaletteIds,
+                                    customPalettes: paletteManager.customPalettes,
+                                    keepDetail,
+                                }}
+                                disabled={disabled || applying || missingPalettes}
+                                onUse={(chosen) => {
+                                    setAlgorithm(chosen);
+                                    void onApply(chosen);
+                                }}
+                            />
+                        </div>
                     </div>
                 </div>
                 <Button
-                    onClick={onApply}
+                    onClick={() => void onApply()}
                     data-testid="quantize-apply"
                     disabled={disabled || applying || missingPalettes}
                     className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold disabled:bg-primary/50 disabled:cursor-not-allowed transition-all duration-200 shadow-md hover:shadow-lg active:scale-95 gap-1.5"

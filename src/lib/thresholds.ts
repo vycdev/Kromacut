@@ -57,6 +57,15 @@ export function applyThresholdLookup(data: Uint8ClampedArray, lookup: Uint8Clamp
     }
 }
 
+/** How many visible pixels have each brightness, 0-255, measured as the bands measure it. */
+export function brightnessHistogram(data: Uint8ClampedArray) {
+    const counts = new Uint32Array(256);
+    for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3]) counts[Math.round(srgbLuma(data[i], data[i + 1], data[i + 2]))]++;
+    }
+    return counts;
+}
+
 export function thresholdPixels(source: Uint8ClampedArray, thresholds: number[], colors: string[]) {
     const lookup = createThresholdLookup(thresholds, colors);
     const out = new Uint8ClampedArray(source);

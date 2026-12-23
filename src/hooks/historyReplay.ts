@@ -4,13 +4,14 @@
  * workers for dedither, cleanup and shape edges, and the shared functions for the rest.
  */
 import { isAllDefault } from '../lib/applyAdjustments';
-import { mergeColor } from '../lib/colorMerge';
+import { mergeColor, mergeColors } from '../lib/colorMerge';
 import { decodeImage } from '../lib/decodeImage';
 import { cropPixels, pastePixels, type StepDescriptor } from '../lib/historySteps';
 import { createImageEditingClient } from '../lib/imageEditingClient';
 import { createQuantizeRunner } from '../lib/quantizeClient';
 import { getWasmEnabled } from '../lib/experimentalFeatures';
 import { resampleImage } from '../lib/resample';
+import { turnPixels } from '../lib/turnImage';
 import { runPixelJob, type PixelJob } from '../lib/workerClient';
 import { yieldToEventLoop } from '../lib/yield';
 import { canvasToPngBlob, pixelsToCanvas, readCanvasPixels } from './canvasTools';
@@ -175,6 +176,13 @@ export async function replayHistoryStep(
             );
             return encode(region.data, region.width, region.height);
         }
+        case 'rotateLeft':
+        case 'rotateRight':
+        case 'flipHorizontal':
+        case 'flipVertical': {
+            const turned = turnPixels({ data: readCanvasPixels(previous), width, height }, op.type);
+            return encode(turned.data, turned.width, turned.height);
+        }
         case 'adjust':
             return render(session, previous, { adjustments: op.adjustments });
         case 'threshold': {
@@ -212,6 +220,11 @@ export async function replayHistoryStep(
         case 'remapColor': {
             const data = readCanvasPixels(previous);
             mergeColor(data, op.from, op.to);
+            return encode(data, width, height);
+        }
+        case 'mergeColors': {
+            const data = readCanvasPixels(previous);
+            mergeColors(data, op.from, op.to);
             return encode(data, width, height);
         }
         case 'replaceColors':

@@ -18,6 +18,8 @@ Diese Seite sammelt Funktionen, die die gesamte App betreffen oder leicht übers
 | Anleitungen | Öffnet diese Anleitungen. **Zurück zur App** führt zu deiner Arbeit zurück. |
 | Einstellungen | Öffnet den Einstellungsdialog mit Sprache, Darstellung, Ressourcen und Update-Funktionen. |
 
+Auf größeren Bildschirmen zeigen die Einstellungen ihre Bereiche links: **Allgemein**, **Erweitert**, **Über** und in der Desktop-App **Updates**. Auf Smartphones steht alles auf einer Seite.
+
 Die Darstellungsauswahl bietet **System**, **Dunkel** und **Hell**. **System** folgt dem Farbschema des Betriebssystems oder Browsers und aktualisiert sich, wenn diese Vorgabe geändert wird. Die Auswahl wird für spätere Sitzungen gespeichert.
 
 Die Auswahl **Sprache** ändert Oberfläche, Dokumentation, Diagramme und öffentliche Seiten. Wähle **Systemsprache**, um einer unterstützten Browser- oder Betriebssystemsprache zu folgen, oder wähle Englisch, Französisch, Deutsch, Italienisch, Rumänisch, Spanisch, Japanisch, vereinfachtes Chinesisch, Hindi, europäisches Portugiesisch, Ukrainisch oder Bengalisch. Die Auswahl wird lokal gespeichert und verändert weder Motiv, Filamentprofile, Druckeinstellungen noch erzeugte Geometrie. Übersetzungen und Schriften sind in der Desktop-App enthalten; kein Online-Übersetzungsdienst erhält deine Arbeit.
@@ -36,11 +38,13 @@ Mitteilungen können formatierten Text, Links und Bilder enthalten. Beim Laden e
 
 ## Arbeitsbereichsmodi
 
-Mit **2D-Bild** und **3D-Modell** wechselst du zwischen Bildvorbereitung und Modellerzeugung. Auf Smartphones heißen sie kurz **2D** und **3D**.
+Mit **2D-Bild** und **3D-Modell** wechselst du zwischen Bildvorbereitung und Modellerzeugung. Auf Smartphones heißen sie kurz **2D** und **3D**. Ziehe auf Smartphones am Griff unter dem Bild, um es höher oder niedriger zu machen. Doppeltippen stellt die ursprüngliche Höhe wieder her.
 
 Die vertikale Trennlinie zwischen Steuerbereich und Vorschau lässt sich ziehen. Verbreitere den linken Bereich für detaillierte Einstellungen oder die Vorschau zum Untersuchen von Bild oder Modell.
 
 Dokumentationsseiten verwenden teilbare `/docs/...`-Links. Ein solcher Link öffnet direkt die passende Anleitung.
+
+Drücke **Strg+K** (**Cmd+K** unter macOS) oder die Lupe in der Kopfzeile, um jedes Werkzeug, jede Ansicht, Karte, Einstellung oder Anleitung nach Namen zu suchen. Mit den Pfeiltasten wählst du einen Treffer, **Enter** öffnet ihn. Eine Einstellung wird nur gezeigt, nie geändert. Ein Werkzeug oder eine Ansicht, die schon an ist, geht dabei wieder aus.
 
 Klappe auf kleineren Bildschirmen **Inhalt** auf, um eine Anleitung zu wählen, oder **Auf dieser Seite**, um zu einem Abschnitt zu springen. Beide schließen sich nach der Auswahl, damit mehr Platz zum Lesen bleibt. Abbildungen lassen sich durch Anklicken oder durch Fokussieren ihres Links und Drücken von Enter in voller Größe öffnen.
 
@@ -50,7 +54,9 @@ Die meisten Seitenleistenbereiche lassen sich über ihre Überschrift einklappen
 
 Im 2D-Modus macht **Strg+Z** (**Cmd+Z** unter macOS) eine Bildbearbeitung rückgängig, und **Strg+Umschalt+Z** (**Cmd+Umschalt+Z**) stellt sie wieder her. Unter Windows und Linux stellt auch **Strg+Y** sie wieder her. In bearbeitbaren Feldern, Dialogen, Popovers, Menüs und geöffneten Listen, beim Zuschneiden, während der Verarbeitung und im 3D-Modus werden die Kürzel ignoriert. Siehe [Tastenkürzel für den 2D-Verlauf](image-adjustments#2d-history-shortcuts).
 
-In 2D funktionieren auch einzelne Tasten: **B** für Pinsel, **E** für Radierer, **G** für Füllen, **T** für Text, **I** zum Aufnehmen einer Farbe, **C** für Zuschneiden, **M** zum Markieren des wichtigen Bereichs, **[** und **]** für die Werkzeuggröße und **0**, um das Bild einzupassen. Drücke **?** oder die Fragezeichen-Schaltfläche in der Kopfzeile für eine Liste aller Tastenkürzel.
+In 2D funktionieren auch einzelne Tasten: **B** für Pinsel, **E** für Radierer, **G** für Füllen, **T** für Text, **I** zum Aufnehmen einer Farbe, **R** zum Messen, **C** für Zuschneiden, **M** zum Markieren des wichtigen Bereichs, **[** und **]** für die Werkzeuggröße, **+** und **-** zum Zoomen, **1** für 100 % und **0**, um das Bild einzupassen. Drücke **?** oder die Fragezeichen-Schaltfläche in der Kopfzeile für eine Liste aller Tastenkürzel. Halte die **Leertaste** und ziehe, um das Bild bei aktivem Werkzeug zu verschieben.
+
+In 3D spielt die **Leertaste** die Schichten ab, **←** und **→** gehen eine Schicht weiter, **F** passt das Modell ein, und **1**, **2**, **3** und **4** zeigen es schräg, von oben, von vorne und von unten.
 
 ## Experimentelle WebAssembly-Beschleunigung
 
@@ -65,6 +71,8 @@ Verwende die Rücksetz-Schaltfläche unter **3D-Druckeinstellungen**, um zu den 
 Gespeicherte Einstellungen gehören lokal zum aktuellen Browser und zur Website beziehungsweise zur Desktop-App. Sie sind weder eine Sicherung des Motivs noch ein vollständig gespeichertes Projekt. Verschiedene Browser und die Desktop-App müssen sie nicht teilen. Exportiere wichtige Paletten und Filamentprofile, bevor du App- oder Browserdaten löschst. Das Laden eines Profils stellt dessen Filamente und Daten wieder her, kein Bild und kein fertig erstelltes Netz.
 
 Filamentprofile mit ihren Kalibrierungs- und Erscheinungsdaten liegen im größeren IndexedDB-Speicher des Browsers statt in den wenigen Megabyte des gewöhnlichen Website-Speichers. Profile aus früheren Versionen werden beim ersten Öffnen dieser Version automatisch und unverändert dorthin verschoben. Ist IndexedDB nicht verfügbar, etwa in manchen privaten Fenstern, bleiben Profile im gewöhnlichen Website-Speicher, wo sehr große Kalibrierungssätze möglicherweise nicht gespeichert werden können. Auch die Wiederherstellungskopie des Arbeitsbilds liegt in IndexedDB; siehe [Rückgängig, Herunterladen und Leeren](loading-images#undo-download-and-clear). Die [Filamentbibliothek](auto-paint#filament-library) wird zusammen mit den Profilen gespeichert.
+
+**Deine Daten** in den Einstellungen zeigt, wie viel Kromacut ungefähr in diesem Browser oder der Desktop-App speichert. **Löschen…** entfernt alles: das geöffnete Bild mit seinen Rückgängig-Schritten, die Filamentbibliothek, Filamentprofile samt Kalibrierung, eigene Paletten, Druckprofile, die Browserkopien gespeicherter Projekte, die aktuellen Filamente und alle Einstellungen. Vorher kannst du Projekt, Bibliothek, alle Profile und Paletten als Dateien speichern und später wieder importieren. Schließe vor dem Löschen andere Kromacut-Tabs, denn ein offener Tab kann seine Arbeit erneut speichern. Gespeicherte und exportierte Dateien bleiben erhalten, ebenso die Slicer-Auswahl und die Diagnosedateien der Desktop-App.
 
 ## Gespeicherter Zustand der Autofärbung
 

@@ -23,11 +23,15 @@ Kromacut startet ohne Bild; die Bildwerkzeuge erscheinen, sobald eines geladen i
 | ------------------- | ----------------------------------------------------------------------------------------- |
 | Mausrad | Zoomt um den Mauszeiger. Das verändert nur die Ansicht, nicht die Bildauflösung oder Druckgröße. Die Schaltflächen in der Ecke zoomen ebenfalls, und **Bild einpassen** zeigt wieder das ganze Bild. Auf Touchscreens zoomst du mit zwei Fingern. |
 | Ziehen mit linker Maustaste | Verschiebt den Ausschnitt, wenn kein Retuschierwerkzeug aktiv ist. |
-| Ziehen mit mittlerer Maustaste | Verschiebt den Ausschnitt auch bei aktivem Retuschierwerkzeug. |
-| Schachbrett umschalten | Zeigt ein Muster hinter transparenten Pixeln. Es gehört nicht zum Bild oder Druck. Bei Bildern mit transparenten Bereichen ist es von selbst eingeschaltet. |
-| Bildgrößenanzeige | Zeigt die Pixelabmessungen und die Druckgröße des sichtbaren Bereichs bei der aktuellen **Pixelgröße**. |
-| Original | Gedrückt halten, um statt deiner Bearbeitungen das geöffnete Bild zu sehen. Erscheint nach der ersten Bearbeitung und verändert nichts. |
+| Ziehen mit mittlerer Maustaste oder mit gehaltener **Leertaste** | Verschiebt den Ausschnitt auch bei aktivem Werkzeug. |
+| Hintergrund | Legt fest, was hinter dem Bild zu sehen ist: Schachbrett, Weiß, Schwarz oder Schlicht. Es gehört nicht zum Bild oder Druck. Bilder mit transparenten Bereichen bekommen das Schachbrett von selbst. |
+| Histogramm | Zeigt, wie sich Rot, Grün und Blau des Bildes verteilen, links dunkel und rechts hell, mit einer weißen Linie für die Helligkeit. Es folgt den Bildanpassungen und lässt transparente Pixel aus. |
+| Bildgrößenanzeige | Zeigt die Pixelabmessungen und die Druckgröße des sichtbaren Bereichs bei der aktuellen **Pixelgröße**. Zeigst du mit der Maus auf das Bild, siehst du auch Farbe und Position dieses Pixels. |
+| Original | Klicke für einen verschiebbaren Trenner: links das geöffnete Bild, rechts deine Bearbeitungen. Ein weiterer Klick oder Escape schließt ihn. Gedrückt halten, um statt deiner Bearbeitungen das geöffnete Bild zu sehen. Erscheint nach der ersten Bearbeitung und verändert nichts. |
 | Zoom-Prozentwert | Öffnet ein Menü mit 50 % bis 400 %, **Einpassen** und **Pixelraster**, das ab 800 % Zoom Linien zwischen den Pixeln zeichnet. |
+| Übersicht | Zeigt beim Hineinzoomen das ganze Bild mit einem Rahmen um den sichtbaren Ausschnitt. Ziehe den Rahmen oder drücke die Pfeiltasten, um den Ausschnitt zu verschieben. |
+| Vollbild | Blendet die Einstellungen aus, sodass die Bildfläche das ganze Fenster bekommt. Drücke die Schaltfläche erneut oder Escape, um sie wieder einzublenden. |
+| Weitere Werkzeuge | Enthält auf schmalen Bildschirmen die Werkzeuge, die nicht in die Werkzeugleiste passen. |
 
 Die Vorschau stellt Pixelkanten scharf dar, statt sie zu glätten. Vergrößere das Bild, um einzelne Pixel und schmale Details zu finden.
 
@@ -39,13 +43,17 @@ _Die schematischen Abmessungen zeigen den Zusammenhang, keine empfohlene Druckgr
 
 ### Zuschneiden
 
-Klicke auf **Zuschneiden**, wähle eine Form (**Frei**, **1:1**, **4:3**, **16:9** oder **3:4**) und ziehe die Auswahl oder ihre Eck- und Kantengriffe. Die Größe neben der Auswahl ist das Ergebnis. Wähle dann **Zuschneiden** in der Leiste. **Abbrechen** oder **Escape** lässt das Bild unverändert. Der Zuschnitt behält das ausgewählte Rechteck in Bildpixelauflösung.
+Klicke auf **Zuschneiden**, wähle eine Form (**Frei**, **1:1**, **4:3**, **16:9** oder **3:4**) und ziehe die Auswahl oder ihre Eck- und Kantengriffe. Die Größe neben der Auswahl ist das Ergebnis. Gib dort eine Breite oder Höhe für eine genaue Größe in Pixeln ein, und verschiebe die Auswahl mit den Pfeiltasten um ein Pixel, mit **Umschalt** um zehn. Wähle dann **Zuschneiden** in der Leiste. **Abbrechen** oder **Escape** lässt das Bild unverändert. Der Zuschnitt behält das ausgewählte Rechteck in Bildpixelauflösung. **Anpassen** erscheint, wenn das Bild transparente Ränder hat. Es passt die Auswahl an die sichtbaren Pixel an.
 
 Schneide unerwünschte Ränder vor der Farbreduktion weg, damit sie nicht mit dem Motiv um Palettenfarben konkurrieren. Der Zuschnitt ist rechteckig; verwende Transparenz für einen unregelmäßigen Hintergrund.
 
+**Drehen oder spiegeln** neben **Zuschneiden** dreht das Bild um eine Vierteldrehung nach links oder rechts oder spiegelt es. Dabei wird kein Pixel vermischt, und jede Drehung ist ein eigener Rückgängig-Schritt. Das Menü bleibt offen, für eine halbe Drehung klickst du also zweimal.
+
 ### Bild skalieren
 
-**Maßstab** reicht von **1 % bis 100 %** und beginnt bei **100 %**; dabei ändert sich nichts. Du kannst auch **Breite** oder **Höhe** in Pixeln eingeben, die andere Seite folgt. Die Zeile über **Anwenden** zeigt die Größe vorher und nachher. Klicke zum Verkleinern auf **Anwenden**. Der Rücksetz-Pfeil stellt wieder 100 % ein, nicht das Bild.
+**Maßstab** reicht von **1 % bis 100 %** und beginnt bei **100 %**; dabei ändert sich nichts. Die Tasten daneben springen auf **25 %**, **50 %** oder **75 %**. Du kannst auch **Breite** oder **Höhe** in Pixeln eingeben, die andere Seite folgt. Die Zeilen über **Anwenden** zeigen die Größe vorher und nachher und wie groß der Druck mit der aktuellen **Pixelgröße** wird. Klicke zum Verkleinern auf **Anwenden**. Der Rücksetz-Pfeil stellt wieder 100 % ein, nicht das Bild.
+
+**Düse** wählt die Größe, bei der ein Pixel so breit ist wie eine gedruckte Linie, die **Linienbreite** in den [3D-Druckeinstellungen](3d-mode#effective-line-width). Feinere Pixel kann die Düse nicht drucken, daher geht kaum sichtbares Detail verloren und das Modell wird leichter. Der Druck schrumpft mit den Pixeln: Stelle nach **Anwenden** die **Pixelgröße** in 3D auf den angezeigten Wert, damit er gleich groß bleibt.
 
 Wähle, wie Pixel zusammengefasst werden. **Weich**, die Standardeinstellung, mischt benachbarte Pixel. Das passt zu Fotos, kann aber gemischte Kantenfarben und Teiltransparenz erzeugen; skaliere daher vor der Quantisierung oder reduziere die Farben anschließend erneut. **Scharf** gibt jedem neuen Pixel die häufigste exakte Farbe in dem Bereich, den es abdeckt, und fügt daher nie eine Farbe hinzu. Verwende es für Bilder mit bereits reduzierten Farben; Fotos werden damit kantiger. Kromacut merkt sich die Wahl auf diesem Gerät, und beide Methoden funktionieren in jedem Browser gleich. Wiederholtes Anwenden skaliert das bereits skalierte Bild: Zweimal 50 % ergibt 25 % der ursprünglichen Breite und Höhe. Verwende Rückgängig, um Details wiederherzustellen, statt hier eine Vergrößerung zu versuchen.
 
@@ -63,12 +71,16 @@ Weniger Pixel verringern Verarbeitungs- und Geometrieaufwand. Eine Änderung der
 
 | Werkzeug oder Feld | Funktionsweise | Auswirkung auf den Druck |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Pinsel | Durch Ziehen undurchsichtige Pixel malen. Größe ist ein Durchmesser von 1 bis 64 Bildpixeln, Standard 4. Gib die Größe ein oder ändere sie mit **[** und **]**. | Repariert Konturen, verbindet Bereiche oder verbreitert Details. Der Cursor zeigt die Werkzeugfläche. |
+| Pinsel | Durch Ziehen undurchsichtige Pixel malen. Größe ist ein Durchmesser von 1 bis 64 Bildpixeln, Standard 4. Gib die Größe ein oder ändere sie mit **[** und **]**. Halte **Umschalt** gedrückt und klicke, um eine gerade Linie vom Ende des letzten Strichs zu ziehen, auch mit dem Radierer. | Repariert Konturen, verbindet Bereiche oder verbreitert Details. Der Cursor zeigt die Werkzeugfläche. |
 | Radierer | Verwendet dieselbe Größensteuerung, schreibt aber vollständig transparente Pixel. | Entfernt Material aus der Form und kann Löcher erzeugen oder Teile voneinander trennen. |
-| Füllen | Ersetzt den angeklickten Bereich mit exakt übereinstimmendem RGB und Alpha. Verbindungen zählen über Kanten, nicht diagonal. | Färbt einen zusammenhängenden Bereich um, nicht jedes Vorkommen der Farbe. Es gibt keine fotografische Farbtoleranz. |
+| Füllen | Ersetzt den angeklickten Bereich mit exakt übereinstimmendem RGB und Alpha. **Ähnliche Farben** nimmt auch nahe Farben dazu: 0 nur die exakte Farbe, 50 den größten Bereich. Verbindungen zählen über Kanten, nicht diagonal. | Färbt einen zusammenhängenden Bereich um, nicht jedes Vorkommen der Farbe. Erhöhe **Ähnliche Farben** für Fotos und Schattierungen. |
 | Farbe aus Bild aufnehmen | Nimmt einen nichttransparenten Quellpixel auf und wechselt zum Pinsel. | Verwendet eine Farbe des zugrunde liegenden Bildes, keinen noch nicht übernommenen Anpassungseffekt. |
-| Werkzeugfarbe | Aus Bildfarben wählen, Farbwähler verwenden oder einen sechsstelligen Hex-Wert eingeben. Das Schließen des Popovers übernimmt die Auswahl. | Legt die undurchsichtige Farbe für Pinsel, Füllen oder Text fest. |
+| Messen | Ziehe über das Bild, um einen Abstand in Millimetern bei der aktuellen **Pixelgröße** und in Bildpixeln abzulesen. Halte die Umschalttaste für eine gerade oder diagonale Linie. | Keine; es misst nur. |
+| Werkzeugfarbe | Aus Bildfarben wählen, Farbwähler verwenden oder einen sechsstelligen Hex-Wert eingeben. Das Schließen des Popovers übernimmt die Auswahl. Die häufigsten Bildfarben stehen daneben zur Schnellauswahl. | Legt die undurchsichtige Farbe für Pinsel, Füllen oder Text fest. |
 | Textgröße | Schriftgröße von 6 bis 128 Bildpixeln, Standard 24. | Größerer Text erzeugt bei gleichem physischem Maßstab größere Details; dies ist keine Millimeterangabe. |
+| Schriftart | Sans, Serif, Mono oder Oxanium, mit oder ohne Fett. Sans ist die Standardschrift deines Geräts. | Fette Striche werden zuverlässiger gedruckt. Platzierter Text besteht aus Pixeln und sieht deshalb nach Rückgängig und in gespeicherten Projekten auf jedem Gerät gleich aus. |
+
+Jede Farbauswahl zeigt unter **Zuletzt verwendet** auch die letzten acht Farben, die du benutzt hast.
 
 ### Text platzieren
 
@@ -82,7 +94,7 @@ Jeder verändernde Pinselstrich, jede Füllung und jede Textplatzierung ist ein 
 
 Wähle die Marker-Schaltfläche nach den Werkzeugen für Zuschnitt und Umrandung oder drücke **M** und ziehe über das, was am besten passen soll, etwa ein Gesicht oder eine Beschriftung. Die [Autofärbung](auto-paint#important-area) achtet dann stärker auf die Farben dort. **Radieren** entfernt Markierungen, **Löschen** entfernt alle. Die Größe reicht von 1 bis 256 Bildpixeln, Standard ist 32.
 
-Markierungen liegen über dem Bild und ändern seine Pixel nie. Sie sind nur zu sehen, solange das Werkzeug offen ist. Jede Markierung ist ein Schritt zum Rückgängigmachen. Markierungen folgen Zuschnitt, Umrandung und Größenänderung und werden im Projekt gespeichert.
+Markierungen liegen über dem Bild und ändern seine Pixel nie. Sie sind nur zu sehen, solange das Werkzeug offen ist. Jede Markierung ist ein Schritt zum Rückgängigmachen. Markierungen folgen Zuschnitt, Umrandung, Größenänderung, Drehen und Spiegeln und werden im Projekt gespeichert.
 
 ## Eine Umrandung hinzufügen
 
@@ -126,9 +138,9 @@ Es gibt keine automatische Motivauswahl oder KI-Hintergrundentfernung. Klicke be
 
 **Rückgängig** und **Wiederholen** durchlaufen übernommene Bildänderungen wie Zuschneiden, Skalieren, übernommene Anpassungen, Quantisierung, Rasterglättung, Farbfeldbearbeitungen und Retuschen. Sie sind kein Verlauf aller Einstellungen oder Reglerbewegungen. Eine neue Bildbearbeitung löscht den Wiederholen-Zweig, und ein neues Bild beginnt einen neuen Verlauf. Kromacut legt außerdem auf diesem Gerät eine Wiederherstellungskopie des Arbeitsbilds und bis zu seiner letzten 30 Rückgängig- und 30 Wiederholen-Schritte an, die nach einem Absturz oder Neuladen zurückkommen. Sehr große Bilder behalten weniger Schritte, und private Fenster behalten nur das aktuelle Bild. Die Kopie ist keine Sicherung und geht verloren, wenn App- oder Browserdaten gelöscht werden; lade das Bild herunter, wenn du es behalten willst. Die Schaltfläche **Verlauf** in der 2D-Werkzeugleiste listet jeden Schritt mit Namen auf; wähle einen aus, um dorthin zurück- oder vorzugehen.
 
-**Bild herunterladen** speichert das zugrunde liegende Arbeitsbild als PNG in Bildpixelauflösung. Zoom, Schachbrett, Zuschnittgriffe und Textentwürfe werden nicht gespeichert. Übernimm Text und **Bildanpassungen** zuerst, damit sie enthalten sind. Die Desktop-App verwendet einen Speicherdialog; im Browser richtet sich der Speicherort nach dessen Download-Einstellungen.
+**Bild herunterladen** speichert das zugrunde liegende Arbeitsbild als PNG in Bildpixelauflösung. Zoom, Schachbrett, Zuschnittgriffe und Textentwürfe werden nicht gespeichert. Übernimm Text und **Bildanpassungen** zuerst, damit sie enthalten sind. Die Desktop-App verwendet einen Speicherdialog; im Browser richtet sich der Speicherort nach dessen Download-Einstellungen. **Bild kopieren** im selben Menü legt dasselbe Bild in die Zwischenablage, damit du es in einer anderen App einfügen kannst.
 
-**Bild entfernen** leert den Arbeitsbereich, nicht die Einstellungen, und zeigt wieder den Ablagebereich. Verlasse dich nicht darauf, diese Aktion rückgängig machen zu können: Das entfernte Bild wird nicht als neuer Rückgängig-Schritt hinzugefügt. Lade vorher eine Kopie herunter, wenn du es erhalten möchtest. Das Entfernen des Bilds löscht auch die Wiederherstellungskopie, sodass es beim nächsten Öffnen von Kromacut nicht zurückkommt.
+**Bild entfernen** leert den Arbeitsbereich, nicht die Einstellungen, und zeigt wieder den Ablagebereich. Ein Hinweis bietet dann **Rückgängig** an und holt das Bild samt seinen Rückgängig-Schritten zurück. Sobald du den Hinweis schließt oder ein anderes Bild lädst, ist das entfernte Bild weg. Lade vorher eine Kopie herunter, wenn du es erhalten möchtest. Das Entfernen des Bilds löscht auch die Wiederherstellungskopie, sodass es beim nächsten Öffnen von Kromacut nicht zurückkommt.
 
 ## Projekte speichern und öffnen
 

@@ -5,6 +5,7 @@ import {
     findColorPixels,
     rgbaToHex,
     sameSwatchColor,
+    swatchDistance,
     swatchRgba,
     touchingColors,
     type Rgba,
@@ -16,7 +17,7 @@ import type { MergeSuggestion, SwatchEntry, SwatchInspector } from '../types/wor
 /** Defined in src/types so components never import types from hooks. */
 export type { MergeSuggestion, SwatchInspector };
 
-/** How many targets each suggestion row offers. */
+/** How many closest colors, and how many touching ones, are suggested. */
 const SUGGESTIONS = 4;
 
 const keyOfRgba = (c: Rgba) => `${rgbaToHex([c[0], c[1], c[2], 255])}-${c[3]}`;
@@ -69,6 +70,15 @@ export function useSwatchInspector({
     const setTargetColor = useCallback((target: Rgba | null) => {
         setSelection((sel) => (sel ? { ...sel, target } : sel));
     }, []);
+    // Several swatches to merge into one, bound to their image as the selection is.
+    const [groupState, setGroupState] = useState<{
+        image: HTMLCanvasElement | null;
+        keys: string[];
+        target?: string;
+    } | null>(null);
+    useEffect(() => {
+        if (groupState && groupState.image !== imageCanvas) setGroupState(null);
+    }, [groupState, imageCanvas]);
     const [highlightKey, setHighlightKey] = useState<string | null>(null);
     const enabledRef = useRef(enabled);
     enabledRef.current = enabled;
@@ -94,6 +104,7 @@ export function useSwatchInspector({
         setPickActiveState(false);
         setSelectedColor(null);
         setTargetColor(null);
+        setGroupState(null);
         setHighlightKey(null);
     }, [setSelectedColor, setTargetColor]);
     useEffect(() => {
@@ -115,11 +126,25 @@ export function useSwatchInspector({
             return null;
         }
         const pixels = findColorPixels(data, selectedColor);
+        const closest = closestColors(
+            selectedColor,
+            swatches.map((s) => swatchRgba(s.hex, s.a)),
+            SUGGESTIONS
+        ).map(({ color }) => color);
         return {
             count: pixels.length,
-            touching: touchingColors(data, width, height, pixels, selectedColor, SUGGESTIONS),
+            closest,
+            touching: touchingColors(
+                data,
+                width,
+                height,
+                pixels,
+                selectedColor,
+                SUGGESTIONS,
+                closest
+            ).map(({ color }) => color),
         };
-    }, [selectedColor, imageCanvas]);
+    }, [selectedColor, imageCanvas, swatches]);
     const selected =
         enabled && selectedColor && scan && scan.count > 0
             ? entryFor(selectedColor, scan.count)
@@ -130,6 +155,7 @@ export function useSwatchInspector({
     const select = useCallback(
         (swatch: SwatchEntry | null) => {
             if (swatch && !enabledRef.current) return;
+            if (swatch) setGroupState(null);
             setSelectedColor(swatch ? swatchRgba(swatch.hex, swatch.a) : null);
             setTargetColor(null);
         },
@@ -142,7 +168,35 @@ export function useSwatchInspector({
     );
     const setPickActive = useCallback((on: boolean) => {
         setPickActiveState(on && enabledRef.current);
+        if (on) setGroupState(null);
     }, []);
+    const setGroup = useCallback(
+        (keys: string[] | null, target?: string) => {
+            if (keys && !enabledRef.current) return;
+            setGroupState(
+                (now) => keys && { image: imageRef.current, keys, target: target ?? now?.target }
+            );
+            if (!keys) return;
+            // The canvas picks one color at a time, and so does the popover.
+            setPickActiveState(false);
+            setSelectedColor(null);
+        },
+        [setSelectedColor]
+    );
+    const group = useMemo(() => {
+        if (!enabled || !groupState || groupState.image !== imageCanvas) return null;
+        const chosen = groupState.keys
+            .map((key) => byKey.get(key))
+            .filter((s): s is SwatchEntry => !!s);
+        // The most used color stays unless another is chosen.
+        const kept =
+            chosen.find((s) => swatchKey(s) === groupState.target) ??
+            chosen.reduce<SwatchEntry | null>(
+                (top, s) => (s.a !== 0 && (!top || s.count > top.count) ? s : top),
+                null
+            );
+        return { swatches: chosen, target: chosen.length > 1 ? kept : null };
+    }, [enabled, groupState, imageCanvas, byKey]);
 
     const nontransparent = useMemo(() => {
         const transparent = swatches.find((s) => s.isTransparent || s.a === 0)?.count ?? 0;
@@ -153,16 +207,18 @@ export function useSwatchInspector({
     const selectedShare =
         selected && selected.a !== 0 && nontransparent > 0 ? selected.count / nontransparent : 0;
 
-    const { touching, closest } = useMemo(() => {
-        if (!selectedColor || !scan) return { touching: [], closest: [] };
-        const closestList: MergeSuggestion[] = closestColors(
-            selectedColor,
-            swatches.map((s) => swatchRgba(s.hex, s.a)),
-            SUGGESTIONS
-        ).map(({ color, deltaE }) => ({ swatch: entryFor(color), deltaE }));
-        const touchingList = scan.touching.map(({ color }) => ({ swatch: entryFor(color) }));
-        return { touching: touchingList, closest: closestList };
-    }, [selectedColor, scan, swatches, entryFor]);
+    const suggestions = useMemo<MergeSuggestion[]>(() => {
+        if (!selectedColor || !scan) return [];
+        const touches = (color: Rgba) => scan.touching.some((c) => sameSwatchColor(c, color));
+        const unique = new Map(
+            [...scan.closest, ...scan.touching].map((color) => [keyOfRgba(color), color])
+        );
+        return Array.from(unique.values(), (color) => ({
+            swatch: entryFor(color),
+            deltaE: swatchDistance(selectedColor, color),
+            touching: touches(color),
+        })).sort((x, y) => (x.deltaE === y.deltaE ? 0 : x.deltaE - y.deltaE));
+    }, [selectedColor, scan, entryFor]);
 
     const label = useCallback(
         (s: SwatchEntry) =>
@@ -175,7 +231,7 @@ export function useSwatchInspector({
         if (selected && target) {
             return {
                 kind: 'merge',
-                from: swatchRgba(selected.hex, selected.a),
+                from: [swatchRgba(selected.hex, selected.a)],
                 to: swatchRgba(target.hex, target.a),
                 caption: t('swatchesPanel.livePreviewCaption', {
                     from: label(selected),
@@ -183,9 +239,25 @@ export function useSwatchInspector({
                 }),
             };
         }
+        if (group?.target) {
+            const kept = group.target;
+            const from = group.swatches.filter((s) => s !== kept);
+            const names = from.slice(0, 3).map(label);
+            return {
+                kind: 'merge',
+                from: from.map((s) => swatchRgba(s.hex, s.a)),
+                to: swatchRgba(kept.hex, kept.a),
+                caption: t('swatchesPanel.livePreviewCaption', {
+                    from:
+                        names.join(', ') +
+                        (from.length > names.length ? ` +${from.length - names.length}` : ''),
+                    to: label(kept),
+                }),
+            };
+        }
         const dim = highlighted ?? selected;
         return dim ? { kind: 'dim', color: swatchRgba(dim.hex, dim.a) } : null;
-    }, [enabled, selected, target, highlighted, label, t]);
+    }, [enabled, selected, target, group, highlighted, label, t]);
 
     const canvasPick = useMemo<SwatchCanvasPick | null>(() => {
         if (!enabled || (!pickActive && !selected)) return null;
@@ -239,10 +311,11 @@ export function useSwatchInspector({
         selectedShare,
         select,
         setHighlightKey,
+        group,
+        setGroup,
         target,
         setTarget,
-        touching,
-        closest,
+        suggestions,
         canvasView,
         canvasPick,
         reset,

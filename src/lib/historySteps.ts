@@ -13,6 +13,8 @@ import { sha256 } from './sha256.ts';
 import { BORDER_WIDTH_MAX, BORDER_WIDTH_MIN } from './shapeBorder.ts';
 import { isStyleKey, readImageStyle, styleEntries } from './imageStyles.ts';
 import { SLIDER_DEFS } from './sliderDefs.ts';
+import { isTextFont, type TextFont } from './textFonts.ts';
+import { IMAGE_TURNS, type ImageTurn } from './turnImage.ts';
 import { areaAfterStep, type ImportantArea } from './importantArea.ts';
 import type { TouchUpTool } from '../types/index.ts';
 
@@ -42,6 +44,8 @@ export type HistoryOp =
       }
     | { type: 'resize'; width: number; height: number; mode: ResizeMode }
     | { type: 'crop'; x: number; y: number; width: number; height: number }
+    /** A quarter turn or a mirrored image. */
+    | { type: ImageTurn }
     /** Bake adjustments. */
     | { type: 'adjust'; adjustments: Record<string, number> }
     /** Brightness thresholds, on the image with the adjustments live at the time. */
@@ -62,6 +66,8 @@ export type HistoryOp =
       }
     /** Swatch merge or recolor: every pixel of one exact color becomes another. */
     | { type: 'remapColor'; from: Rgba; to: Rgba }
+    /** Several exact colors merged into one. */
+    | { type: 'mergeColors'; from: Rgba[]; to: Rgba }
     /** Filament color replacements, exact hex to hex. */
     | { type: 'replaceColors'; replacements: Record<string, string> }
     | { type: 'cleanEdges' }
@@ -89,6 +95,9 @@ export interface TextTouchUp {
     color: string;
     x: number;
     y: number;
+    /** Left out by versions that only had bold sans serif. */
+    font?: TextFont;
+    bold?: boolean;
 }
 
 /** A border's result: its size, and where the image before it (`from`) sits in it. */
@@ -102,7 +111,7 @@ export interface GrownCanvas {
 }
 
 /** The touch-up tools that change pixels. */
-export type TouchUpEditTool = Exclude<TouchUpTool, 'picker' | 'mark'>;
+export type TouchUpEditTool = Exclude<TouchUpTool, 'picker' | 'measure' | 'mark'>;
 
 /** A recorded step: an operation, or the changed pixels pasted at (x, y). */
 export type StepDescriptor =
@@ -289,6 +298,19 @@ export function readHistoryOp(value: unknown): HistoryOp | null {
                 to: to as unknown as Rgba,
             };
         }
+        case 'mergeColors': {
+            if (!Array.isArray(op.from) || op.from.length === 0 || op.from.length > 4096) {
+                return null;
+            }
+            const from = op.from.map((color) => bytes(color, 4));
+            const to = bytes(op.to, 4);
+            if (!to || from.includes(null)) return null;
+            return {
+                type: 'mergeColors',
+                from: from as unknown as Rgba[],
+                to: to as unknown as Rgba,
+            };
+        }
         case 'replaceColors': {
             const map = record(op.replacements);
             if (!map) return null;
@@ -343,8 +365,10 @@ export function readHistoryOp(value: unknown): HistoryOp | null {
                 return null;
             return { type: 'roundEdges', radius, fillInner, holes, protectThin };
         }
-        default:
-            return null;
+        default: {
+            const turn = IMAGE_TURNS.find((name) => name === op.type);
+            return turn ? { type: turn } : null;
+        }
     }
 }
 
@@ -355,7 +379,15 @@ export function readTextTouchUp(value: unknown): TextTouchUp | undefined {
     const x = num(text.x, -1e6, 1e6);
     const y = num(text.y, -1e6, 1e6);
     if (size === null || x === null || y === null) return undefined;
-    return { text: text.text.slice(0, 4096), size, color: text.color.slice(0, 32), x, y };
+    return {
+        text: text.text.slice(0, 4096),
+        size,
+        color: text.color.slice(0, 32),
+        x,
+        y,
+        ...(isTextFont(text.font) ? { font: text.font } : null),
+        ...(typeof text.bold === 'boolean' ? { bold: text.bold } : null),
+    };
 }
 
 // ---------------------------------------------------------------------------------------------

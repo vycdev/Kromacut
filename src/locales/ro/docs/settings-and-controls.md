@@ -18,6 +18,8 @@ Această pagină reunește comenzile care afectează întreaga aplicație sau su
 | Ghiduri | Deschide aceste ghiduri. **Înapoi la aplicație** te readuce la lucru. |
 | Setări | Deschide dialogul de setări, inclusiv comenzile pentru limbă, temă, resurse și actualizări. |
 
+Pe ecranele mai mari, setările își arată secțiunile în stânga: **General**, **Avansat**, **Despre** și, în aplicația desktop, **Actualizări**. Pe telefon, totul apare pe o singură pagină.
+
 Selectorul de temă oferă **Sistem**, **Întunecată** și **Luminoasă**. **Sistem** urmează preferința de schemă cromatică a sistemului de operare sau browserului și se actualizează când aceasta se schimbă. Alegerea temei se salvează pentru sesiunile viitoare.
 
 Selectorul **Limbă** schimbă interfața, documentația, diagramele și paginile publice. Alege **Limba sistemului** pentru a urma o limbă acceptată a browserului sau sistemului de operare ori selectează engleză, franceză, germană, italiană, română, spaniolă, japoneză, chineză simplificată, hindi, portugheză europeană, ucraineană sau bengaleză. Alegerea se salvează local și nu schimbă imaginea, profilurile de filamente, setările de imprimare sau geometria generată. Resursele de traducere și fonturile sunt incluse în aplicația desktop; niciun serviciu online de traducere nu primește lucrările tale.
@@ -36,11 +38,13 @@ Anunțurile pot include text formatat, linkuri și imagini. La încărcarea unei
 
 ## Modurile spațiului de lucru
 
-Folosește **Imagine 2D** și **Model 3D** pentru a comuta între pregătirea imaginii și generarea modelului. Pe telefoane apar prescurtat ca **2D** și **3D**.
+Folosește **Imagine 2D** și **Model 3D** pentru a comuta între pregătirea imaginii și generarea modelului. Pe telefoane apar prescurtat ca **2D** și **3D**. Pe telefoane, trage mânerul de sub imagine pentru a o face mai înaltă sau mai scundă. Atinge-l de două ori pentru a reveni la înălțimea inițială.
 
 Separatorul vertical dintre panoul de comenzi și previzualizare poate fi tras. Lărgește panoul din stânga când lucrezi cu setări detaliate sau previzualizarea când inspectezi imaginea ori modelul.
 
 Paginile documentației folosesc linkuri partajabile `/docs/...`. Deschiderea unui astfel de link te duce direct la ghidul corespunzător.
+
+Apasă **Ctrl+K** (**Cmd+K** pe macOS) sau lupa din antet pentru a căuta după nume orice instrument, vizualizare, card, setare sau ghid. Tastele săgeți aleg un rezultat, iar **Enter** îl deschide. O setare este doar arătată, niciodată modificată. Un instrument sau o vizualizare deja activă se dezactivează.
 
 Pe ecrane mici, extinde **Cuprins** pentru a alege un ghid sau **Pe această pagină** pentru a sări la o secțiune. Ambele se închid după selecție, lăsând spațiu de citit. Ilustrațiile pot fi deschise la dimensiune completă prin clic sau prin focalizarea linkului lor și apăsarea tastei Enter.
 
@@ -50,7 +54,9 @@ Majoritatea secțiunilor laterale pot fi restrânse apăsând titlul. Restrânge
 
 În 2D, **Ctrl+Z** (**Cmd+Z** pe macOS) anulează o editare a imaginii, iar **Ctrl+Shift+Z** (**Cmd+Shift+Z**) o reface. Pe Windows și Linux, o reface și **Ctrl+Y**. Comenzile rapide sunt ignorate în câmpurile editabile, în dialoguri, ferestre pop-up, meniuri și liste deschise, în timpul decupării sau al procesării și în 3D. Consultă [Comenzi rapide pentru istoricul 2D](image-adjustments#2d-history-shortcuts).
 
-În 2D funcționează și taste simple: **B** pentru Pensulă, **E** pentru Radieră, **G** pentru Umplere, **T** pentru Text, **I** pentru a prelua o culoare, **C** pentru Decupează, **M** pentru a marca zona importantă, **[** și **]** pentru dimensiunea instrumentului și **0** pentru a încadra imaginea. Apasă **?** sau butonul cu semnul întrebării din antet pentru lista tuturor comenzilor rapide.
+În 2D funcționează și taste simple: **B** pentru Pensulă, **E** pentru Radieră, **G** pentru Umplere, **T** pentru Text, **I** pentru a prelua o culoare, **R** pentru a măsura, **C** pentru Decupează, **M** pentru a marca zona importantă, **[** și **]** pentru dimensiunea instrumentului, **+** și **-** pentru zoom, **1** pentru 100% și **0** pentru a încadra imaginea. Apasă **?** sau butonul cu semnul întrebării din antet pentru lista tuturor comenzilor rapide. Ține apăsat **Spațiu** și trage pentru a muta imaginea când este activ un instrument.
+
+În 3D, **Spațiu** redă straturile, **←** și **→** mută cu un strat, **F** încadrează modelul, iar **1**, **2**, **3** și **4** îl arată înclinat, de sus, din față și de jos.
 
 ## Accelerare WebAssembly experimentală
 
@@ -65,6 +71,8 @@ Folosește butonul de resetare din **Setări de imprimare 3D** pentru a reveni l
 Setările memorate sunt locale browserului/site-ului sau aplicației desktop curente. Nu sunt o copie de siguranță a imaginii ori un proiect complet salvat, iar browserele separate și aplicația desktop nu trebuie să le partajeze. Exportă paletele și profilurile importante înainte de a șterge datele aplicației/browserului. Încărcarea unui profil restaurează filamentele și datele sale, nu o imagine sau o geometrie deja generată.
 
 Profilurile de filament, cu datele lor de calibrare și de aspect, sunt păstrate în spațiul IndexedDB al browserului, mult mai mare decât cei câțiva megaocteți ai spațiului obișnuit al site-ului. Profilurile salvate de versiunile anterioare sunt mutate acolo automat, nemodificate, la prima deschidere a acestei versiuni. Dacă IndexedDB nu este disponibil, ca în unele ferestre private, profilurile rămân în spațiul obișnuit al site-ului, unde seturile de calibrare foarte mari pot să nu se salveze. Copia de recuperare a imaginii de lucru este păstrată tot în IndexedDB; vezi [Anulare, descărcare și golire](loading-images#undo-download-and-clear). [Biblioteca de filamente](auto-paint#filament-library) este salvată împreună cu ele.
+
+**Datele tale**, în setări, arată aproximativ cât stochează Kromacut în acest browser sau în aplicația desktop. **Șterge…** elimină totul: imaginea deschisă cu pașii ei de anulare, biblioteca de filamente, profilurile de filamente cu calibrarea lor, paletele personalizate, profilurile de imprimare, copiile proiectelor din browser, filamentele curente și toate setările. Înainte poți salva proiectul, biblioteca, toate profilurile și paletele în fișiere și le poți importa mai târziu. Închide celelalte file Kromacut înainte de ștergere, deoarece o filă deschisă își poate salva din nou munca. Fișierele salvate sau exportate rămân, la fel și alegerea slicerului și fișierele de diagnosticare ale aplicației desktop.
 
 ## Starea salvată a colorării automate
 

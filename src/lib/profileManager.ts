@@ -218,7 +218,7 @@ export function isNewerBuildProfile(profile: AutoPaintProfile): boolean {
 }
 
 /** What saving writes for a profile: a newer build's record unchanged, or the profile itself. */
-function storedProfileRecord(profile: AutoPaintProfile): unknown {
+export function storedProfileRecord(profile: AutoPaintProfile): unknown {
     return newerProfileRecords.get(profile) ?? profile;
 }
 

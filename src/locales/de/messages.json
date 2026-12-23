@@ -67,6 +67,7 @@
     "project": "Kromacut-Projekt",
     "noImage": "Kein Bild zum Herunterladen verfügbar",
     "imageFailed": "Bildexport fehlgeschlagen. Versuche es erneut.",
+    "copyFailed": "Das Bild konnte nicht kopiert werden. Versuche es erneut.",
     "modelNotReady": "3D-Modell ist noch nicht bereit",
     "stlFailed": "STL-Export fehlgeschlagen. Versuche es erneut oder lade stattdessen 3MF herunter.",
     "threeMfFailed": "3MF-Export fehlgeschlagen. Versuche es erneut.",

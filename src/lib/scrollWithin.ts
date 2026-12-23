@@ -16,12 +16,17 @@ function nearestScrollContainer(element: Element): HTMLElement | null {
  *
  * Unlike `scrollIntoView`, this moves only that one container. `scrollIntoView` also scrolls
  * every other ancestor, `overflow: hidden` ones and the page included, whenever the container
- * alone cannot bring the target to the top, which shifts the whole app layout.
+ * alone cannot bring the target to the top, which shifts the whole app layout. `space` is kept free
+ * above a target that has no margin of its own.
  */
-export function scrollToTopWithin(target: Element, behavior: ScrollBehavior = 'auto'): void {
+export function scrollToTopWithin(
+    target: Element,
+    behavior: ScrollBehavior = 'auto',
+    space = 0
+): void {
     const container = nearestScrollContainer(target);
     if (!container) return;
-    const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+    const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || space;
     const padding = parseFloat(getComputedStyle(container).scrollPaddingTop) || 0;
     const offset =
         target.getBoundingClientRect().top -

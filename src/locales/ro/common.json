@@ -14,6 +14,7 @@
     "hue": "Nuanță",
     "color": "Culoare",
     "alpha": "Opacitate",
+    "recent": "Recente",
     "saturationBrightness": "Saturație {{saturation}}%, Luminozitate {{brightness}}%"
   },
   "language": {
@@ -26,6 +27,7 @@
     "backToApp": "Înapoi la aplicație",
     "home": "Pagina principală Kromacut",
     "backHome": "Înapoi la pagina principală Kromacut",
+    "learnMore": "Află mai multe",
     "guides": "Ghiduri",
     "loading": "Se încarcă Kromacut"
   },
@@ -33,6 +35,9 @@
     "title": "Setări",
     "open": "Deschide setările",
     "close": "Închide setările",
+    "general": "General",
+    "advanced": "Avansat",
+    "about": "Despre",
     "theme": "Temă",
     "system": "Sistem",
     "dark": "Întunecată",
@@ -63,6 +68,24 @@
     "wasm": "Accelerare WebAssembly",
     "wasmDescription": "Accelerează editările de imagine și descărcările 3MF. Rezultatele sunt identice; dacă nu se poate încărca, rulează versiunea standard.",
     "wasmEnable": "Activează accelerarea experimentală WebAssembly"
+  },
+  "yourData": {
+    "title": "Datele tale",
+    "size": "{{size}} pe acest dispozitiv",
+    "delete": "Șterge…",
+    "confirmTitle": "Ștergi toate datele Kromacut?",
+    "confirmDescription": "Kromacut repornește apoi ca nou. Acțiunea nu poate fi anulată. Închide mai întâi celelalte file Kromacut.",
+    "image": "Imaginea deschisă și pașii ei de anulare",
+    "profiles": "Profiluri de filamente ({{number}})",
+    "library": "Biblioteca de filamente ({{number}})",
+    "printProfiles": "Profiluri de imprimare ({{number}})",
+    "palettes": "Palete personalizate ({{number}})",
+    "projectCopies": "Copii ale proiectelor în browser ({{number}})",
+    "settings": "Toate setările și filamentele curente",
+    "save": "Salvează…",
+    "filesStay": "Fișierele salvate sau exportate rămân.",
+    "confirm": "Șterge tot",
+    "deleteFailed": "Datele nu au putut fi șterse. Închide celelalte file Kromacut și încearcă din nou."
   },
   "diagnostics": {
     "title": "Diagnosticare",
@@ -110,6 +133,7 @@
     "imageTooLargeNoImage": "„{{name}}” are {{width}}×{{height}} pixeli și este prea mare pentru a fi deschisă. Redimensioneaz-o la cel mult {{maxSize}} pixeli și încearcă din nou.",
     "dismissImageImportError": "Închide eroarea de imagine",
     "preparingControls": "Se pregătesc comenzile 3D…",
+    "tabReady": "Gata",
     "performanceWarning": "Avertisment privind performanța",
     "slowBuild": "Generarea modelului 3D poate fi lentă din următoarele motive:",
     "continue": "Vrei să continui?",

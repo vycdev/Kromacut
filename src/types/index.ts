@@ -121,7 +121,7 @@ export type PreviewColorMode = 'simulated' | 'physical';
  * undo/redo treats each stroke, fill, or text stamp as one edit. `mark` marks the important area
  * instead (#451): its strokes are history steps too, but never change pixels.
  */
-export type TouchUpTool = 'brush' | 'eraser' | 'fill' | 'text' | 'picker' | 'mark';
+export type TouchUpTool = 'brush' | 'eraser' | 'fill' | 'text' | 'picker' | 'measure' | 'mark';
 
 /**
  * 2D shape-edge tools in the preview toolbar: they work on the edge between the image's shape
@@ -146,7 +146,7 @@ export interface CanvasToolPreview {
  */
 export type SwatchCanvasView =
     | { kind: 'dim'; color: Rgba }
-    | { kind: 'merge'; from: Rgba; to: Rgba; caption: string };
+    | { kind: 'merge'; from: Rgba[]; to: Rgba; caption: string };
 
 /** While set, a left click on the 2D canvas reports the clicked pixel's color instead of panning. */
 export interface SwatchCanvasPick {

@@ -14,6 +14,7 @@
         "hue": "Hue",
         "color": "Color",
         "alpha": "Opacity",
+        "recent": "Recent",
         "saturationBrightness": "Saturation {{saturation}}%, Brightness {{brightness}}%"
     },
     "language": {
@@ -26,6 +27,7 @@
         "backToApp": "Back to app",
         "home": "Kromacut home",
         "backHome": "Back to Kromacut home",
+        "learnMore": "Learn more",
         "guides": "Guides",
         "loading": "Loading Kromacut"
     },
@@ -33,6 +35,9 @@
         "title": "Settings",
         "open": "Open settings",
         "close": "Close settings",
+        "general": "General",
+        "advanced": "Advanced",
+        "about": "About",
         "theme": "Theme",
         "system": "System",
         "dark": "Dark",
@@ -63,6 +68,24 @@
         "wasm": "WebAssembly acceleration",
         "wasmDescription": "Speeds up image edits and 3MF downloads. Results are identical; if it cannot load, the standard version runs.",
         "wasmEnable": "Enable experimental WebAssembly acceleration"
+    },
+    "yourData": {
+        "title": "Your data",
+        "size": "{{size}} on this device",
+        "delete": "Delete…",
+        "confirmTitle": "Delete all Kromacut data?",
+        "confirmDescription": "Kromacut then starts again as if new. This can't be undone. Close other Kromacut tabs first.",
+        "image": "Open image and its undo steps",
+        "profiles": "Filament profiles ({{number}})",
+        "library": "Filament library ({{number}})",
+        "printProfiles": "Print profiles ({{number}})",
+        "palettes": "Custom palettes ({{number}})",
+        "projectCopies": "Browser copies of saved projects ({{number}})",
+        "settings": "All settings and the current filaments",
+        "save": "Save…",
+        "filesStay": "Files you saved or exported stay.",
+        "confirm": "Delete all",
+        "deleteFailed": "Could not delete the data. Close other Kromacut tabs and try again."
     },
     "diagnostics": {
         "title": "Diagnostics",
@@ -110,6 +133,7 @@
         "imageTooLargeNoImage": "“{{name}}” is {{width}}×{{height}} pixels, which is too large to open. Resize it to {{maxSize}} pixels or smaller and try again.",
         "dismissImageImportError": "Dismiss image error",
         "preparingControls": "Preparing 3D controls…",
+        "tabReady": "Ready",
         "performanceWarning": "Performance warning",
         "slowBuild": "Building the 3D model may be slow due to:",
         "continue": "Do you want to continue?",

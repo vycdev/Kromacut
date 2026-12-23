@@ -27,7 +27,7 @@ Si aparece una **Advertencia de rendimiento**, la generación puede ser lenta po
 
 Haz clic en **Generar modelo 3D** cuando quieras que la vista y la geometría exportada reflejen los ajustes 3D actuales.
 
-Durante la generación, Kromacut muestra avances como lectura de capas de color, asignación de colores o construcción de capas. Los controles de exportación vuelven a ser útiles cuando desaparece la superposición y el modelo actualizado está listo.
+Durante la generación, Kromacut muestra avances como lectura de capas de color, asignación de colores o construcción de capas. Los controles de exportación vuelven a ser útiles cuando desaparece la superposición y el modelo actualizado está listo. **Cancelar**, en la tarjeta de progreso, detiene la generación y recupera el modelo anterior, salvo que fuera demasiado grande para mantenerlo en memoria. La pestaña del navegador también muestra el porcentaje y dice **Listo** si estabas en otra ventana cuando terminó.
 
 Calcular un nuevo apilamiento de pintura automática no equivale a generar una nueva malla. La exportación usa el último modelo generado y las instrucciones siguen vinculadas a él. Después de editar la imagen, cambiar de perfil, guardar una calibración o modificar ajustes de impresión, espera al cálculo actual y vuelve a generar antes de exportar. Una vista anterior puede permanecer visible mientras se calculan o rechazan nuevos ajustes; su presencia no demuestra que estos hayan funcionado.
 
@@ -60,10 +60,11 @@ El panel **Instrucciones de impresión** proporciona:
 
 - Perímetros, relleno, altura de capa y primera capa recomendados.
 - **Empezar con el color**.
-- **Plan de cambios de color** con números de capa y alturas aproximadas. Tras generar el modelo, marca cada cambio mientras imprimes; las marcas se borran cuando cambia el plan.
+- **Plan de cambios de color** con números de capa y alturas aproximadas. Tras generar el modelo, marca cada cambio mientras imprimes; las marcas se borran cuando cambia el plan. Haz clic en un cambio para ver el modelo hasta esa capa.
 - Un botón **Copiar** para el plan completo en texto sin formato.
 - Un recuadro **Capa base** que indica el filamento de la base, cuando la pintura automática usa una [capa base](auto-paint#base-layer).
 - Un recuadro **Filamento oculto** que indica el filamento oculto, cuando la pintura automática usa un [filamento oculto](auto-paint#filler-for-hidden-material). En pintura plana y con pilas por región su objeto 3MF se llama Filler, o comparte objeto con un filamento visible del mismo tipo. Con la secuencia de cambios compartida no hay recuadro: el plan de cambios incluye el filamento oculto.
+- Una **Estimación de filamento** tras crear el modelo: gramos y metros por filamento con un relleno del 100 %, para PLA de 1,75 mm. No incluye la purga, los cambios de filamento ni los soportes.
 
 Usa el plan copiado junto a la vista del laminador. Los números dependen de **Altura de capa** y **Primera capa**, así que mantén esos valores coherentes. Tras descargar un 3MF, una nota breve enumera los primeros pasos y **Ver instrucciones** abre este panel.
 

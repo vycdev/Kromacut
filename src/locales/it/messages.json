@@ -67,6 +67,7 @@
     "project": "Progetto Kromacut",
     "noImage": "Nessuna immagine disponibile da scaricare",
     "imageFailed": "Esportazione dell'immagine non riuscita. Riprova.",
+    "copyFailed": "Impossibile copiare l’immagine. Riprova.",
     "modelNotReady": "Il modello 3D non è ancora pronto",
     "stlFailed": "Esportazione STL non riuscita. Riprova o scarica invece il 3MF.",
     "threeMfFailed": "Esportazione 3MF non riuscita. Riprova.",

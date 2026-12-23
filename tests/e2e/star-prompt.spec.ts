@@ -75,6 +75,11 @@ test('@smoke Star on GitHub opens the repository in a new tab and closes the pro
     await openApp(page);
     await buildModel(page);
     await exportModel(page, '3mf');
+    // The question waits until the download note is closed.
+    const note = page.getByTestId('download-note');
+    await expect(note).toBeVisible();
+    await expect(prompt(page)).toHaveCount(0);
+    await note.getByRole('button', { name: 'Close' }).last().click();
     const popupEvent = page.waitForEvent('popup');
     await prompt(page).getByRole('link', { name: 'Star on GitHub' }).click();
     const popup = await popupEvent;

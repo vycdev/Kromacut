@@ -68,7 +68,7 @@ test('an area keeps its pixels as runs, across row ends too', () => {
     assert.equal(areaForSize(MARKS, { width: 4, height: 3 }), MARKS);
 });
 
-test('crops, borders and resizes move the area with the picture', () => {
+test('crops, borders, resizes and turns move the area with the picture', () => {
     assert.deepEqual(rows(moveArea(MARKS, 1, 0, 3, 2)), ['.##', '#..']);
     assert.deepEqual(rows(moveArea(MARKS, -1, -1, 6, 5)), [
         '......',
@@ -89,6 +89,28 @@ test('crops, borders and resizes move the area with the picture', () => {
         ['.##', '#..']
     );
     assert.equal(areaAfterStep(MARKS, op({ type: 'cleanEdges' })), MARKS);
+    assert.deepEqual(rows(areaAfterStep(MARKS, op({ type: 'rotateRight' }))), [
+        '.#.',
+        '.#.',
+        '..#',
+        '#.#',
+    ]);
+    assert.deepEqual(rows(areaAfterStep(MARKS, op({ type: 'rotateLeft' }))), [
+        '#.#',
+        '#..',
+        '.#.',
+        '.#.',
+    ]);
+    assert.deepEqual(rows(areaAfterStep(MARKS, op({ type: 'flipHorizontal' }))), [
+        '##..',
+        '..##',
+        '#...',
+    ]);
+    assert.deepEqual(rows(areaAfterStep(MARKS, op({ type: 'flipVertical' }))), [
+        '...#',
+        '##..',
+        '..##',
+    ]);
 });
 
 test('undo steps carry the area, and marking is a step of its own', () => {

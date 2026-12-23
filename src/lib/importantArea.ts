@@ -6,6 +6,7 @@
  * and to store in a project file. React-free and DOM-free: the command line reads areas too.
  */
 import type { GrownCanvas, StepDescriptor } from './historySteps.ts';
+import { IMAGE_TURNS, turnValues, type ImageTurn } from './turnImage.ts';
 
 /** An immutable set of marked pixels in an image of `width` × `height`. Never empty. */
 export interface ImportantArea {
@@ -116,7 +117,15 @@ export function resizeArea(
     return areaFromMask(mask, width, height);
 }
 
-/** The area after a 2D edit: a crop, border or resize moves it, any other edit keeps it. */
+/** The area on a rotated or flipped image. */
+export function turnArea(area: ImportantArea, turn: ImageTurn): ImportantArea | null {
+    const from = maskFromArea(area);
+    const to = new Uint8Array(from.length);
+    const { width, height } = turnValues(from, to, area.width, area.height, turn);
+    return areaFromMask(to, width, height);
+}
+
+/** The area after a 2D edit: a crop, border, resize or turn moves it, any other edit keeps it. */
 export function areaAfterStep(
     area: ImportantArea | null,
     step: StepDescriptor | GrownCanvas | undefined
@@ -127,6 +136,8 @@ export function areaAfterStep(
     const { op } = step;
     if (op.type === 'crop') return moveArea(area, op.x, op.y, op.width, op.height);
     if (op.type === 'resize') return resizeArea(area, op.width, op.height);
+    const turn = IMAGE_TURNS.find((name) => name === op.type);
+    if (turn) return turnArea(area, turn);
     return area;
 }
 

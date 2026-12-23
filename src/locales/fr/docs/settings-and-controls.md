@@ -18,6 +18,8 @@ Cette page rassemble les commandes qui affectent toute l’application ou passen
 | Guides | Ouvre ces guides. **Retour à l’application** vous ramène à votre travail. |
 | Paramètres | Ouvre la boîte des paramètres, avec les commandes de langue, thème, ressources et mises à jour. |
 
+Sur les grands écrans, les paramètres affichent leurs sections à gauche : **Général**, **Avancé**, **À propos** et, dans l’application de bureau, **Mises à jour**. Sur téléphone, tout figure sur une seule page.
+
 Le sélecteur de thème propose **Système**, **Sombre** et **Clair**. **Système** suit la préférence de couleurs du système d’exploitation ou du navigateur et se met à jour lorsqu’elle change. Le thème choisi est conservé pour les sessions suivantes.
 
 Le sélecteur **Langue** modifie l’interface, la documentation, les schémas et les pages publiques. Choisissez **Langue du système** pour suivre une langue prise en charge du navigateur ou du système d’exploitation, ou sélectionnez anglais, français, allemand, italien, roumain, espagnol, japonais, chinois simplifié, hindi, portugais européen, ukrainien ou bengali. Votre choix est enregistré localement et ne change ni vos illustrations, ni vos profils de filaments, ni vos réglages d’impression, ni la géométrie générée. Les traductions et polices sont incluses dans l’application de bureau ; aucun service de traduction en ligne ne reçoit votre travail.
@@ -36,11 +38,13 @@ Les annonces peuvent contenir du texte mis en forme, des liens et des images. Au
 
 ## Modes de l’espace de travail
 
-Utilisez **Image 2D** et **Modèle 3D** pour passer de la préparation d’image à la génération du modèle. Sur téléphone, ils sont abrégés en **2D** et **3D**.
+Utilisez **Image 2D** et **Modèle 3D** pour passer de la préparation d’image à la génération du modèle. Sur téléphone, ils sont abrégés en **2D** et **3D**. Sur téléphone, faites glisser la poignée sous l’image pour l’agrandir ou la réduire en hauteur. Touchez-la deux fois pour revenir à la hauteur de départ.
 
 La séparation verticale entre le panneau de commandes et l’aperçu peut être déplacée. Élargissez le panneau de gauche pour travailler sur des réglages détaillés, ou l’aperçu pour examiner l’image ou le modèle.
 
 Les pages de documentation utilisent des liens `/docs/...` partageables. Ouvrir un de ces liens vous amène directement au guide correspondant.
+
+Appuyez sur **Ctrl+K** (**Cmd+K** sur macOS), ou sur la loupe dans l’en-tête, pour chercher par son nom un outil, une vue, une carte, un réglage ou un guide. Les flèches choisissent un résultat et **Entrée** l’ouvre. Un réglage est montré, jamais modifié. Un outil ou une vue déjà actif se désactive.
 
 Sur les petits écrans, développez **Sommaire** pour choisir un guide ou **Sur cette page** pour atteindre une section. Les deux se referment après sélection pour laisser de la place à la lecture. Les illustrations s’ouvrent en taille réelle en cliquant dessus ou en ciblant leur lien puis en appuyant sur Entrée.
 
@@ -50,7 +54,9 @@ La plupart des sections latérales peuvent être repliées par leur titre. Le re
 
 En 2D, **Ctrl+Z** (**Cmd+Z** sous macOS) annule une modification de l’image et **Ctrl+Maj+Z** (**Cmd+Maj+Z**) la rétablit. Sous Windows et Linux, **Ctrl+Y** la rétablit aussi. Ces raccourcis sont ignorés dans les champs modifiables, les boîtes de dialogue, les fenêtres contextuelles, les menus et les listes ouvertes, pendant le recadrage ou le traitement, ainsi qu’en 3D. Consultez [Raccourcis de l’historique 2D](image-adjustments#2d-history-shortcuts).
 
-Des touches seules fonctionnent aussi en 2D : **B** pour Pinceau, **E** pour Gomme, **G** pour Remplissage, **T** pour Texte, **I** pour prélever une couleur, **C** pour Recadrer, **M** pour marquer la zone importante, **[** et **]** pour la taille de l’outil et **0** pour ajuster l’image à la vue. Appuyez sur **?**, ou sur le bouton point d’interrogation de l’en-tête, pour la liste de tous les raccourcis.
+Des touches seules fonctionnent aussi en 2D : **B** pour Pinceau, **E** pour Gomme, **G** pour Remplissage, **T** pour Texte, **I** pour prélever une couleur, **R** pour mesurer, **C** pour Recadrer, **M** pour marquer la zone importante, **[** et **]** pour la taille de l’outil, **+** et **-** pour zoomer, **1** pour 100 % et **0** pour ajuster l’image à la vue. Appuyez sur **?**, ou sur le bouton point d’interrogation de l’en-tête, pour la liste de tous les raccourcis. Maintenez **Espace** et faites glisser pour déplacer l’image lorsqu’un outil est actif.
+
+En 3D, **Espace** lit les couches, **←** et **→** avancent d’une couche, **F** ajuste le modèle à la vue, et **1**, **2**, **3** et **4** le montrent incliné, de dessus, de face et de dessous.
 
 ## Accélération WebAssembly expérimentale
 
@@ -65,6 +71,8 @@ Utilisez le bouton de réinitialisation de **Paramètres d’impression 3D** pou
 Les paramètres mémorisés sont locaux au navigateur/site actuel ou à l’application de bureau. Ils ne constituent ni une sauvegarde de l’illustration ni un projet complet enregistré, et les navigateurs distincts ou l’application de bureau ne les partagent pas nécessairement. Exportez les palettes et profils importants avant d’effacer les données. Charger un profil restaure ses filaments et ses observations, pas une image ni un maillage déjà généré.
 
 Les profils de filament, avec leurs données de calibration et d’apparence, sont conservés dans le stockage IndexedDB du navigateur, bien plus grand que les quelques mégaoctets du stockage ordinaire du site. Les profils enregistrés par les versions précédentes y sont déplacés automatiquement, sans modification, à la première ouverture de cette version. Si IndexedDB n’est pas disponible, comme dans certaines fenêtres privées, les profils restent dans le stockage ordinaire du site, où de très grands jeux de calibration peuvent ne pas s’enregistrer. La copie de récupération de l’image de travail est aussi conservée dans IndexedDB ; voir [Annuler, télécharger et vider](loading-images#undo-download-and-clear). La [bibliothèque de filaments](auto-paint#filament-library) est enregistrée avec eux.
+
+**Vos données**, dans les paramètres, indique environ combien Kromacut enregistre dans ce navigateur ou l’application de bureau. **Supprimer…** efface tout : l’image ouverte et ses étapes d’annulation, la bibliothèque de filaments, les profils de filaments avec leur étalonnage, les palettes personnalisées, les profils d’impression, les copies de projets gardées par le navigateur, les filaments actuels et tous les paramètres. Vous pouvez d’abord enregistrer le projet, la bibliothèque, tous les profils et les palettes dans des fichiers, puis les importer plus tard. Fermez les autres onglets Kromacut avant de supprimer, car un onglet ouvert peut réenregistrer son travail. Les fichiers enregistrés ou exportés sont conservés, tout comme le choix du slicer et les fichiers de diagnostic de l’application de bureau.
 
 ## État de peinture automatique enregistré
 

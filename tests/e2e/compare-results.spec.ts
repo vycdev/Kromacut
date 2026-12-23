@@ -5,6 +5,8 @@ import {
     build3DModel,
     buildHistoryCount,
     detailPicker,
+    downloadModelFile,
+    read3mfProjectSettings,
     setSwitchState,
     waitForBuildAfter,
 } from './helpers/model3d';
@@ -58,6 +60,20 @@ async function rebuildEnhanced(page: Page, enabled: boolean) {
     await expect(page.getByTestId('build-3d-model')).toHaveText('Build 3D model', TIMEOUT);
     return build3DModel(page, TIMEOUT);
 }
+
+/** The next build never answers, so it can be canceled at leisure. */
+const holdNextBuild = (page: Page) =>
+    page.evaluate(() => {
+        const send = Worker.prototype.postMessage;
+        Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
+            Worker.prototype.postMessage = send;
+            const message = args[0] as { type?: string; settings?: unknown } | null;
+            if (message?.type === 'build') return;
+            (send as (...args: unknown[]) => void).apply(this, args);
+            Worker.prototype.postMessage = held;
+        } as typeof send;
+        const held = Worker.prototype.postMessage;
+    });
 
 /** The stored picture's pixels, so two cards can be compared. */
 const cardPicture = (page: Page, side: 'kept' | 'now') =>
@@ -157,6 +173,87 @@ test('@smoke a kept result is compared with the next build, put back and undone'
     await expect(compareTab(page)).toHaveCount(0);
     await expect(page.getByTestId('preview-view-model')).toHaveAttribute('data-state', 'active');
     expect(errors).toEqual([]);
+});
+
+test('@smoke canceling the build of a kept result still leads back, and so does Undo for Remove image', async ({
+    page,
+}) => {
+    await openWithBuild(page);
+    await keepResult(page);
+    await rebuildEnhanced(page, false);
+    const size = await page.getByTestId('model-size').textContent();
+
+    await holdNextBuild(page);
+    await compareTab(page).click();
+    await page.getByTestId('compare-use').click();
+    await page.getByTestId('progress-cancel').click(TIMEOUT);
+    await expect(page.getByTestId('model-size')).toHaveText(size!);
+    await expect(page.getByTestId(ENHANCED)).toHaveAttribute('data-state', 'checked');
+    const builds = await buildHistoryCount(page);
+    await page.getByTestId('undo-restored-result').click();
+    await waitForBuildAfter(page, builds, TIMEOUT);
+    await expect(page.getByTestId(ENHANCED)).toHaveAttribute('data-state', 'unchecked');
+
+    // The kept result goes and comes back with its image.
+    await page.getByRole('button', { name: '2D image', exact: true }).click();
+    await page.getByRole('button', { name: 'Remove image', exact: true }).click();
+    await page.getByRole('button', { name: 'Undo Remove image', exact: true }).click();
+    await expect(canvasSize(page)).toBeVisible();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
+    await expect(compareTab(page)).toBeVisible(TIMEOUT);
+});
+
+test('@smoke library edits outlast a build canceled in Compare and a removed image', async ({
+    page,
+}) => {
+    await openWithBuild(page);
+    await keepResult(page);
+    const library = page.getByTestId('filament-library');
+    const rename = async (name: string) => {
+        await library.getByTestId('library-row').first().getByRole('button').click();
+        const field = library.getByTestId('library-details').getByLabel('Name', { exact: true });
+        await field.fill(name);
+        await field.press('Enter');
+    };
+    const done = library.getByRole('button', { name: 'Done', exact: true });
+    await page.getByRole('button', { name: 'Add filament', exact: true }).click();
+    await rename('Renamed');
+    await library.getByRole('button', { name: 'Slicer profile', exact: true }).click();
+    await library.getByLabel('Filament profile in your slicer', { exact: true }).fill('My PLA');
+    await done.click();
+
+    // Compare covers the model, but not the progress of the build started from it.
+    await setSwitchState(page, ENHANCED, false);
+    await compareTab(page).click();
+    const rebuild = page.getByTestId('compare-outdated').getByRole('button');
+    await expect(rebuild).toBeEnabled(TIMEOUT);
+    await holdNextBuild(page);
+    await rebuild.click();
+    await page.getByTestId('progress-cancel').click(TIMEOUT);
+    await expect(compareTab(page)).toHaveAttribute('data-state', 'active');
+    await expect(compareTab(page)).toBeFocused();
+    await expect(rebuild).toBeEnabled(TIMEOUT);
+
+    // The model it left still downloads with the edits made after its own build.
+    await setSwitchState(page, ENHANCED, true);
+    await expect(page.getByTestId('compare-outdated')).toHaveCount(0, TIMEOUT);
+    const settings = await read3mfProjectSettings((await downloadModelFile(page, '3mf')).bytes);
+    expect(settings.filament_settings_id).toContain('My PLA');
+
+    // So does a kept result whose image was away during the edit.
+    await page.getByRole('button', { name: '2D image', exact: true }).click();
+    await page.getByRole('button', { name: 'Remove image', exact: true }).click();
+    await page.keyboard.press('ControlOrMeta+k');
+    await page.getByTestId('action-search').fill('filament library');
+    await page.keyboard.press('Enter');
+    await rename('Twice');
+    await done.click();
+    await page.getByRole('button', { name: 'Undo Remove image', exact: true }).click();
+    await page.getByRole('button', { name: '3D model', exact: true }).click();
+    await compareTab(page).click(TIMEOUT);
+    await expect(
+        page.getByTestId('compare-cards-kept').getByTitle('Twice', { exact: true })
+    ).toBeVisible();
 });
 
 test('@smoke Compare says when the settings changed after the build', async ({ page }) => {

@@ -93,6 +93,7 @@ test('@smoke a style previews live, applies as one undo step and clicks off agai
     await expect.poll(() => columns(page)).toEqual(preview);
     const pending = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download image', exact: true }).click();
+    await page.getByRole('button', { name: 'Download PNG', exact: true }).click();
     const png = decodeImageBytes(await readFile((await (await pending).path())!));
     const downloaded = [5, 15, 25, 35].map((x) => {
         const at = (20 * png.width + x) * 4;

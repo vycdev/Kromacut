@@ -132,6 +132,11 @@ test('@smoke threshold handles move by dragging and with the arrow keys', async 
     expect(band.x + band.width).toBeCloseTo(moved.x + moved.width / 2, 0);
     // Dragged above 155, the same half now previews black.
     await expect.poll(async () => (await pixel(preview)).slice(0, 3)).toEqual([0, 0, 0]);
+
+    // A click in the brightness curve moves the nearest triangle there.
+    const curve = (await dialog.getByTestId('threshold-curve').boundingBox())!;
+    await page.mouse.click(curve.x + curve.width / 2, curve.y + curve.height / 2);
+    await expect(field).toHaveValue('128');
 });
 
 test('@smoke band colors keep their order, so inverted maps work, and added bands blend', async ({

@@ -51,12 +51,26 @@ export const STORAGE_KEYS = {
     twoColorStyle: 'kromacut.ui.twoColorStyle.v1',
     /** Whether the 2D view draws lines between pixels when zoomed in. */
     pixelGrid: 'kromacut.ui.pixelGrid.v1',
+    /** What shows behind the 2D image, once chosen (`canvasBackground.ts`). */
+    canvasBackground: 'kromacut.ui.canvasBackground.v1',
+    /** How tall the picture is on phones, once set by hand (`phonePreviewHeight.ts`). */
+    phonePreviewHeight: 'kromacut.ui.phonePreviewHeight.v1',
+    /** Whether the 2D view shows the image's histogram. */
+    histogram: 'kromacut.ui.histogram.v1',
     /** Order of the Colors list in Results. */
     resultsColorSort: 'kromacut.ui.resultsColorSort.v1',
     /** Order of the Projects page (`projectSort.ts`). */
     projectSort: 'kromacut.ui.projectSort.v1',
     /** Whether the 2D image shows beside the 3D model. */
     modelImage: 'kromacut.ui.modelImage.v1',
+    /** How fast Play layers runs. */
+    playSpeed: 'kromacut.ui.playSpeed.v1',
+    /** What a saved picture of the 3D view shows. */
+    pictureOptions: 'kromacut.ui.pictureOptions.v1',
+    /** The colors last used in any color picker (`recentColors.ts`). */
+    recentColors: 'kromacut.ui.recentColors.v1',
+    /** Set in this tab's sessionStorage while a deletion of all data finishes (`storedData.ts`). */
+    deleteStoredData: 'kromacut.deleteStoredData',
     theme: 'theme',
 } as const;
 

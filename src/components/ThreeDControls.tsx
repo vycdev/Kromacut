@@ -3,6 +3,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom';
 import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
 import ThreeDColorRow from './ThreeDColorRow';
+import { SliceSortMenu } from './SliceSortMenu';
+import { AllColorLayers } from './AllColorLayers';
 import { Sortable, SortableContent, SortableOverlay } from '@/components/ui/sortable';
 import { Button } from '@/components/ui/button';
 import { Check, ImagePlus, Download, Loader2, RotateCw } from 'lucide-react';
@@ -47,6 +49,8 @@ import type {
 } from '../types';
 import PrintSettingsCard from './PrintSettingsCard';
 import PrintInstructions from './PrintInstructions';
+import { FilamentUseBox } from './FilamentUseBox';
+import type { FilamentVolume } from '../lib/filamentUse';
 import AutoPaintTab from './AutoPaintTab';
 import AutoPaintResults, { type ResultOpenSections } from './AutoPaintResults';
 import { RESULTS_SEPARATION_ID } from '../lib/previewPane';
@@ -88,6 +92,8 @@ interface ThreeDControlsProps {
     builtState?: ThreeDControlsStateShape | null;
     /** What the built model's filler does, as the preview reported it. */
     builtFillerSummary?: FillerSummary | null;
+    /** How much of each filament the built model takes, as the preview reported it. */
+    builtFilamentVolumes?: FilamentVolume[] | null;
     onChange?: (state: ThreeDControlsStateShape) => void;
     /**
      * The last build request over the current settings. Its manual color heights and order
@@ -119,12 +125,16 @@ interface ThreeDControlsProps {
     onChooseImage?: () => void;
     /** A finished model is on screen. */
     modelReady?: boolean;
+    /** The model of `builtState` is finished, and not still building. */
+    builtModelShown?: boolean;
     /** Downloads the built model as 3MF. */
     onDownload3mf?: () => void;
     /** An export is already running. */
     exporting?: boolean;
     /** Changes when Print Instructions should open and scroll into view. */
     instructionsRequest?: number;
+    /** Shows the print up to a layer in the 3D view. */
+    onShowLayer?: (layer: number) => void;
     /** Whether a requested build is still being analyzed, before the model builds. */
     onAnalyzingChange?: (analyzing: boolean) => void;
     /** Each new value makes the next image start with default color heights and order. */
@@ -154,6 +164,7 @@ export default function ThreeDControls({
     onMarkImportantArea,
     builtState = null,
     builtFillerSummary = null,
+    builtFilamentVolumes = null,
     onChange,
     persisted,
     desktopProfileFile = null,
@@ -173,9 +184,11 @@ export default function ThreeDControls({
     onShowResults,
     onChooseImage,
     modelReady = false,
+    builtModelShown = false,
     onDownload3mf,
     exporting = false,
     instructionsRequest = 0,
+    onShowLayer,
     onAnalyzingChange,
     forgetColorHeights = 0,
 }: ThreeDControlsProps) {
@@ -294,6 +307,8 @@ export default function ThreeDControls({
         handleResetHeights,
         resetHeightsToValues,
         handleColorOrderChange,
+        sortColors,
+        setAllLayers,
         isResetState,
     } = useColorSlicing({
         swatches,
@@ -645,7 +660,13 @@ export default function ThreeDControls({
             builtState
                 ? JSON.stringify([
                       swapPlan,
-                      { ...builtState.requestedSettings, filaments: undefined },
+                      {
+                          ...builtState.requestedSettings,
+                          filaments: undefined,
+                          // These only change the downloaded file.
+                          printProfile: undefined,
+                          filamentSwaps: undefined,
+                      },
                       builtState.layerHeight,
                       builtState.pixelSize,
                       builtState.colorOrder,
@@ -1085,6 +1106,7 @@ export default function ThreeDControls({
 
     // The report remounts while Auto-paint recomputes; keep its open sections here.
     const [resultsOpenSections, setResultsOpenSections] = useState<ResultOpenSections>({
+        allColors: false,
         zones: false,
         details: false,
     });
@@ -1135,6 +1157,8 @@ export default function ThreeDControls({
                   autoPaintResult ? (
                       <AutoPaintResults
                           result={keptBuild?.autoPaintResult ?? autoPaintResult}
+                          imageCanvas={imageCanvas}
+                          printableImage={printableFeatureSimulation}
                           physicalLayerCount={
                               (keptBuild?.autoPaintSwatches ?? autoPaintSliceData?.virtualSwatches)
                                   ?.length
@@ -1206,7 +1230,10 @@ export default function ThreeDControls({
             )}
             {/* Apply button. It stays in view while the settings scroll, except on a short screen,
             where it would cover most of the room left for them. */}
-            <div className="sticky [@media(max-height:560px)]:static -top-4 z-20 -mx-4 -mt-4 px-4 pt-4 pb-2 bg-sidebar border-b border-border flex flex-col gap-2">
+            <div
+                data-sidebar-bar
+                className="sticky [@media(max-height:560px)]:static -top-4 z-20 -mx-4 -mt-4 px-4 pt-4 pb-2 bg-sidebar border-b border-border flex flex-col gap-2"
+            >
                 <div className="flex gap-2">
                     <Button
                         variant={downloadsModel ? 'outline' : 'default'}
@@ -1413,12 +1440,23 @@ export default function ThreeDControls({
                             </>
                         }
                     >
+                        {displayOrder.length > 1 && displayOrder.length <= 256 && (
+                            <AllColorLayers
+                                heights={colorSliceHeights}
+                                order={displayOrder}
+                                layerHeight={layerHeight}
+                                firstLayerHeight={slicerFirstLayerHeight}
+                                onChange={setAllLayers}
+                            >
+                                <SliceSortMenu onSort={sortColors} disabled={filtered.length < 2} />
+                            </AllColorLayers>
+                        )}
                         <Sortable
                             value={displayOrder.map(String)}
                             onValueChange={handleColorOrderChange}
                         >
                             <SortableContent asChild>
-                                <div>
+                                <div className="@container">
                                     {displayOrder.length > 256 ? (
                                         <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-md text-sm text-destructive-foreground">
                                             <p className="font-semibold mb-2">
@@ -1470,6 +1508,11 @@ export default function ThreeDControls({
             {instructionAvailable ? (
                 <PrintInstructions
                     swapPlan={swapPlan}
+                    filaments={
+                        instructionPaintMode === 'autopaint'
+                            ? instructionSettings.filaments
+                            : undefined
+                    }
                     multiHeadPlan={multiHeadPlan}
                     multiHeadMode={instructionMultiHeadMode}
                     layerHeight={instructionLayerHeight}
@@ -1486,10 +1529,24 @@ export default function ThreeDControls({
                     }
                     filler={instructionFiller}
                     baseLayer={instructionBaseLayer}
+                    filamentUse={
+                        builtFilamentVolumes?.length && !isInstructionOverLimit ? (
+                            <FilamentUseBox
+                                volumes={builtFilamentVolumes}
+                                filaments={
+                                    instructionPaintMode === 'autopaint'
+                                        ? instructionSettings.filaments
+                                        : undefined
+                                }
+                            />
+                        ) : null
+                    }
                     pausesInFile={instructionSettings.filamentSwaps === 'by-hand'}
                     strength={recommendedStrength(printProfile?.settings)}
                     builtPlanKey={builtPlanKey}
+                    builtModelShown={builtModelShown}
                     openRequest={instructionsRequest}
+                    onShowLayer={modelReady ? onShowLayer : undefined}
                 />
             ) : (
                 <CollapsibleCard

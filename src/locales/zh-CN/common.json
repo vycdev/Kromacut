@@ -14,6 +14,7 @@
         "hue": "色相",
         "color": "颜色",
         "alpha": "不透明度",
+        "recent": "最近使用",
         "saturationBrightness": "饱和度{{saturation}}%，明度{{brightness}}%"
     },
     "language": {
@@ -26,6 +27,7 @@
         "backToApp": "返回应用",
         "home": "Kromacut 首页",
         "backHome": "返回 Kromacut 首页",
+        "learnMore": "了解更多",
         "guides": "指南",
         "loading": "正在加载 Kromacut"
     },
@@ -33,6 +35,9 @@
         "title": "设置",
         "open": "打开设置",
         "close": "关闭设置",
+        "general": "通用",
+        "advanced": "高级",
+        "about": "关于",
         "theme": "主题",
         "system": "跟随系统",
         "dark": "深色",
@@ -63,6 +68,24 @@
         "wasm": "WebAssembly 加速",
         "wasmDescription": "加快图像编辑和 3MF 下载。结果完全相同；无法加载时改用标准版本。",
         "wasmEnable": "启用实验性 WebAssembly 加速"
+    },
+    "yourData": {
+        "title": "本地数据",
+        "size": "此设备上 {{size}}",
+        "delete": "删除…",
+        "confirmTitle": "删除 Kromacut 的所有数据？",
+        "confirmDescription": "之后 Kromacut 会像首次使用一样启动。此操作无法撤销。请先关闭其他 Kromacut 标签页。",
+        "image": "打开的图像及其撤销步骤",
+        "profiles": "耗材配置（{{number}}）",
+        "library": "耗材库（{{number}}）",
+        "printProfiles": "打印配置（{{number}}）",
+        "palettes": "自定义调色板（{{number}}）",
+        "projectCopies": "浏览器中的项目副本（{{number}}）",
+        "settings": "所有设置和当前耗材",
+        "save": "保存…",
+        "filesStay": "已保存或导出的文件会保留。",
+        "confirm": "全部删除",
+        "deleteFailed": "无法删除数据。请关闭其他 Kromacut 标签页后重试。"
     },
     "diagnostics": {
         "title": "诊断",
@@ -110,6 +133,7 @@
         "imageTooLargeNoImage": "“{{name}}”的尺寸为 {{width}}×{{height}} 像素，太大，无法打开。请将其缩小到 {{maxSize}} 像素或更小后重试。",
         "dismissImageImportError": "关闭图片错误",
         "preparingControls": "正在准备 3D 控件…",
+        "tabReady": "已完成",
         "performanceWarning": "性能警告",
         "slowBuild": "以下情况可能导致 3D 模型生成缓慢：",
         "continue": "是否继续？",

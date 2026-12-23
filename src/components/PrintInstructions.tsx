@@ -1,18 +1,27 @@
-import { useState, type ReactNode } from 'react';
-import { Check, Copy, Info } from 'lucide-react';
+import { useId, useState, type ReactNode } from 'react';
+import { Box, Check, Copy, Info } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
 import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
+import { NamedColor } from '@/components/NamedColor';
 import type { SwapEntry } from '../lib/swapPlan';
 import type { MultiHeadScheduleEvent } from '../lib/multiHeadSchedule';
-import type { InstructionBaseLayer, InstructionFiller, SmoothMeshingStrength } from '../types';
+import type {
+    Filament,
+    InstructionBaseLayer,
+    InstructionFiller,
+    SmoothMeshingStrength,
+} from '../types';
 import { fillerEmptyKey, fillerLoadKey, fillerSharePercent } from '../lib/fillerFilament';
 import { baseLayerInstructionKey } from '../lib/baseLayer';
+import { filamentNameForColor, suggestedFilamentName } from '../lib/filamentNames';
 import { formatTrimmed } from '../lib/numberFormat';
 import { recommendedStrength } from '../lib/printProfile';
 import { INSTRUCTION_HEIGHT_DECIMALS } from '../lib/swapPlan';
 
 interface PrintInstructionsProps {
     swapPlan: SwapEntry[];
+    /** The Auto-paint filaments, whose names the plan uses. Manual colors get a plain color name. */
+    filaments?: readonly Filament[];
     multiHeadPlan?: MultiHeadScheduleEvent[] | null;
     multiHeadMode?: boolean;
     layerHeight: number;
@@ -32,23 +41,35 @@ interface PrintInstructionsProps {
     filler?: InstructionFiller;
     /** Fixed base layer under the model (#95). */
     baseLayer?: InstructionBaseLayer;
+    /** The filament estimate, once a model is built. */
+    filamentUse?: ReactNode;
     /** The 3MF pauses at each swap of the plan (#450). */
     pausesInFile?: boolean;
     /** Wall loops and infill percentage: the print profile's, or the recommended ones. */
     strength?: { walls: number; infill: number };
     /** Identifies the built plan. Its swaps can be ticked off; another plan starts unticked. */
     builtPlanKey?: string;
+    /** That plan's model is finished, and not still building. */
+    builtModelShown?: boolean;
     /** Changes when something else asks to see the instructions: opens the card. */
     openRequest?: number;
+    /** Shows the built model up to a layer. */
+    onShowLayer?: (layer: number) => void;
 }
 
 const heightText = (height: number, language?: string) =>
     formatTrimmed(height, INSTRUCTION_HEIGHT_DECIMALS, language);
 
+/** A filament's own name, or a plain color name when it only has its hex code. */
+const shownName = (name: string, hex: string) => (name === hex ? suggestedFilamentName(hex) : name);
+
+const NO_TICKS: ReadonlySet<number> = new Set();
+
 const settingParts = { setting: <dt />, value: <dd className="shrink-0" /> };
 
 export default function PrintInstructions({
     swapPlan,
+    filaments,
     multiHeadPlan,
     multiHeadMode = false,
     layerHeight,
@@ -63,23 +84,34 @@ export default function PrintInstructions({
     smoothMeshingStrength = 'none',
     filler,
     baseLayer,
+    filamentUse,
     pausesInFile = false,
     strength = recommendedStrength(),
     builtPlanKey,
+    builtModelShown = false,
     openRequest,
+    onShowLayer,
 }: PrintInstructionsProps) {
     const { t, i18n } = useTranslation('printing');
+    const swapId = useId();
     const [ticks, setTicks] = useState<{ planKey?: string; done: ReadonlySet<number> }>({
         planKey: builtPlanKey,
-        done: new Set(),
+        done: NO_TICKS,
     });
-    if (ticks.planKey !== builtPlanKey) setTicks({ planKey: builtPlanKey, done: new Set() });
-    const toggleTick = (index: number) =>
-        setTicks(({ planKey, done }) => {
-            const next = new Set(done);
-            if (!next.delete(index)) next.add(index);
-            return { planKey, done: next };
-        });
+    // Another finished model starts over. Until then, canceling its build brings the ticks back.
+    if (builtModelShown && ticks.planKey !== builtPlanKey)
+        setTicks({ planKey: builtPlanKey, done: NO_TICKS });
+    const done = ticks.planKey === builtPlanKey ? ticks.done : NO_TICKS;
+    const toggleTick = (index: number) => {
+        const next = new Set(done);
+        if (!next.delete(index)) next.add(index);
+        setTicks({ planKey: builtPlanKey, done: next });
+    };
+    // Once one swap is ticked off, the first one left stands out.
+    const nextSwap =
+        done.size > 0
+            ? swapPlan.findIndex(({ type }, index) => type === 'swap' && !done.has(index))
+            : -1;
     const strengthKeys = {
         none: 'printSettingsCard.smoothingNone',
         minimal: 'printSettingsCard.smoothingMinimal',
@@ -278,8 +310,10 @@ export default function PrintInstructions({
                                                 style={{ background: sw.hex }}
                                                 title={sw.hex}
                                             />
-                                            <span className="font-mono text-sm font-semibold text-foreground">
-                                                {sw.hex}
+                                            <span className="min-w-0 text-sm">
+                                                <NamedColor hex={sw.hex}>
+                                                    {filamentNameForColor(sw.hex, filaments)}
+                                                </NamedColor>
                                             </span>
                                         </div>
                                     );
@@ -292,8 +326,20 @@ export default function PrintInstructions({
                         </div>
                         <div>
                             <div className="mb-2">
-                                <div className="font-semibold text-foreground">
-                                    {t('printInstructions.colorSwapPlan')}
+                                <div className="flex items-baseline justify-between gap-3">
+                                    <div className="font-semibold text-foreground">
+                                        {t('printInstructions.colorSwapPlan')}
+                                    </div>
+                                    <span
+                                        role="status"
+                                        className="shrink-0 text-xs tabular-nums text-muted-foreground"
+                                    >
+                                        {done.size > 0 &&
+                                            t('printInstructions.swapsDone', {
+                                                done: done.size,
+                                                total: swapPlan.length - 1,
+                                            })}
+                                    </span>
                                 </div>
                                 {pausesInFile && !tooManyColors && swapPlan.length > 1 && (
                                     <p
@@ -313,12 +359,16 @@ export default function PrintInstructions({
                                     {t('printInstructions.onlyOneColorConfiguredNoSwapsNeeded')}
                                 </div>
                             ) : (
-                                <ol className="divide-y divide-border">
+                                <ol className="divide-y divide-border [&>li:has([aria-current])]:bg-primary/10">
                                     {swapPlan.map((entry, idx) => {
                                         if (entry.type === 'start') return null;
                                         const step = (
                                             <SwapStep
                                                 entry={entry}
+                                                name={filamentNameForColor(
+                                                    entry.swatch.hex,
+                                                    filaments
+                                                )}
                                                 marker={
                                                     builtPlanKey === undefined ? (
                                                         <span className="shrink-0 font-semibold tabular-nums text-primary">
@@ -326,23 +376,36 @@ export default function PrintInstructions({
                                                         </span>
                                                     ) : (
                                                         <TickBox
-                                                            checked={ticks.done.has(idx)}
+                                                            checked={done.has(idx)}
+                                                            disabled={!builtModelShown}
                                                             onChange={() => toggleTick(idx)}
+                                                            next={idx === nextSwap}
                                                         />
                                                     )
                                                 }
                                             />
                                         );
                                         return (
-                                            <li key={idx}>
+                                            <li key={idx} className="relative">
                                                 {builtPlanKey === undefined ? (
                                                     <div className={SWAP_ROW}>{step}</div>
                                                 ) : (
-                                                    <label
-                                                        className={`${SWAP_ROW} cursor-pointer select-none`}
-                                                    >
-                                                        {step}
-                                                    </label>
+                                                    <>
+                                                        <label
+                                                            id={`${swapId}-${idx}`}
+                                                            className={`${SWAP_ROW} cursor-pointer select-none ${onShowLayer ? 'pr-9' : ''}`}
+                                                        >
+                                                            {step}
+                                                        </label>
+                                                        {onShowLayer && (
+                                                            <ShowSwapButton
+                                                                labelledBy={`${swapId}-${idx}`}
+                                                                onClick={() =>
+                                                                    onShowLayer(entry.layer)
+                                                                }
+                                                            />
+                                                        )}
+                                                    </>
                                                 )}
                                             </li>
                                         );
@@ -360,6 +423,8 @@ export default function PrintInstructions({
                 {/* The shared swap sequence shows the filler as its first swap step. */}
                 {filler && filler.sharedLayers === undefined && <FillerBox filler={filler} />}
 
+                {filamentUse}
+
                 <div className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground p-3 rounded-lg bg-accent/5 border border-border/50">
                     <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
                     <span>
@@ -376,14 +441,26 @@ export default function PrintInstructions({
 const SWAP_ROW =
     'group flex items-center gap-2.5 px-1 py-2 text-[13px] leading-[18px] text-muted-foreground';
 
-/** Ticks one swap off while printing. */
-function TickBox({ checked, onChange }: { checked: boolean; onChange: () => void }) {
+/** Ticks one swap off while printing. `next` marks the swap to do next. */
+function TickBox({
+    checked,
+    disabled,
+    onChange,
+    next,
+}: {
+    checked: boolean;
+    disabled: boolean;
+    onChange: () => void;
+    next: boolean;
+}) {
     return (
         <span className="relative size-[18px] shrink-0">
             <input
                 type="checkbox"
                 checked={checked}
+                disabled={disabled}
                 onChange={onChange}
+                aria-current={next ? 'step' : undefined}
                 className="peer size-full cursor-pointer appearance-none rounded border-[1.5px] border-muted-foreground/40 bg-background transition-colors checked:border-primary checked:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
             />
             <Check
@@ -395,12 +472,30 @@ function TickBox({ checked, onChange }: { checked: boolean; onChange: () => void
     );
 }
 
+/** Covers a swap's row beside its tick box, and shows the model up to that swap. */
+function ShowSwapButton({ labelledBy, onClick }: { labelledBy: string; onClick: () => void }) {
+    const { t } = useTranslation('printing');
+    return (
+        <button
+            type="button"
+            aria-labelledby={labelledBy}
+            title={t('printInstructions.showSwap')}
+            onClick={onClick}
+            className="absolute inset-y-0.5 right-0 left-8 flex cursor-pointer items-center justify-end rounded-md pr-2 text-muted-foreground transition-colors hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+            <Box className="size-4" aria-hidden />
+        </button>
+    );
+}
+
 /** One "Swap to … at layer …" line. It fades once its row is ticked off. */
 function SwapStep({
     entry,
+    name,
     marker,
 }: {
     entry: Extract<SwapEntry, { type: 'swap' }>;
+    name: string;
     marker: ReactNode;
 }) {
     const { i18n } = useTranslation('printing');
@@ -417,10 +512,8 @@ function SwapStep({
                     <Trans
                         ns="printing"
                         i18nKey="printInstructions.swapToColor"
-                        values={{ color: entry.swatch.hex }}
-                        components={{
-                            color: <span className="font-mono font-semibold text-foreground" />,
-                        }}
+                        values={{ color: name }}
+                        components={{ color: <NamedColor hex={entry.swatch.hex} /> }}
                     />
                 </span>{' '}
                 <span className="block">
@@ -527,7 +620,9 @@ function HeadSchedule({ events }: { events: MultiHeadScheduleEvent[] }) {
                                                     n.empty ? 'italic opacity-70' : undefined
                                                 }
                                             >
-                                                {n.empty ? t('multiHead.empty') : n.filamentName}
+                                                {n.empty
+                                                    ? t('multiHead.empty')
+                                                    : shownName(n.filamentName, n.filamentHex)}
                                             </span>
                                         </div>
                                     ))}
@@ -560,7 +655,7 @@ function BaseLayerBox({
                         ns="printing"
                         i18nKey={baseLayerInstructionKey(faceDown)}
                         values={{
-                            name: baseLayer.name,
+                            name: `${shownName(baseLayer.name, baseLayer.hex)} ${baseLayer.hex}`,
                             thickness: heightText(baseLayer.thickness, i18n.resolvedLanguage),
                         }}
                         components={{
@@ -598,7 +693,7 @@ function FillerBox({ filler }: { filler: InstructionFiller }) {
                         <Trans
                             ns="printing"
                             i18nKey={loadKey}
-                            values={{ name: filler.name }}
+                            values={{ name: `${shownName(filler.name, filler.hex)} ${filler.hex}` }}
                             components={{
                                 swatch: (
                                     <span

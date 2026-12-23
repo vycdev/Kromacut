@@ -100,7 +100,10 @@ export const FilamentMatchPanel: React.FC<Props> = ({
             <div className="flex items-start gap-2">
                 <div className="flex min-w-0 flex-1 items-center gap-1">
                     <span className="text-sm font-semibold">{t('filamentMatch.title')}</span>
-                    <InfoTip label={t('filamentMatch.title')}>
+                    <InfoTip
+                        label={t('filamentMatch.title')}
+                        guide="reducing-colors#closest-filaments"
+                    >
                         {t('filamentMatch.approximateNote')}
                     </InfoTip>
                 </div>

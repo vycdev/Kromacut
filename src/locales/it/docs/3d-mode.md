@@ -69,7 +69,7 @@ Scegliere un profilo imposta anche **Altezza dello strato**, **Primo strato** e 
 
 ## Modalità manuale
 
-**Altezze degli strati colore** elenca i **Colori dell’immagine** non trasparenti. Ogni riga contiene una maniglia di trascinamento, un campione colore, un cursore dello spessore e il valore in millimetri. Questo valore è lo spessore della sequenza di quel colore, non l’altezza assoluta della sua sommità. Una sequenza può occupare più strati dello slicer.
+**Altezze degli strati colore** elenca i **Colori dell’immagine** non trasparenti. Ogni riga contiene una maniglia di trascinamento, un campione colore, un cursore dello spessore e lo spessore in strati e millimetri. Questo valore è lo spessore della sequenza di quel colore, non l’altezza assoluta della sua sommità. Una sequenza può occupare più strati dello slicer.
 
 ![Tre sequenze manuali formano altezze cumulative; aumentare una sequenza inferiore alza ogni superficie successiva.](11_manual_layers.svg)
 
@@ -79,13 +79,13 @@ Per esempio, imposta il nero a **0,20 mm**, il rosso a **0,16 mm** e il bianco a
 
 ### Riordinare i colori
 
-Trascina le righe dall’alto verso il basso nell’ordine di stampa. La prima riga parte dal piatto. Le righe successive si stampano sopra le precedenti solo dove l’immagine lo richiede, formando un rilievo a gradini. Spostare un colore cambia il materiale sottostante, l’altezza della superficie e la sequenza dei cambi. Una riga spostata al primo posto viene alzata al minimo del primo strato quando necessario.
+Trascina le righe dall’alto verso il basso nell’ordine di stampa. La prima riga parte dal piatto. Le righe successive si stampano sopra le precedenti solo dove l’immagine lo richiede, formando un rilievo a gradini. Spostare un colore cambia il materiale sottostante, l’altezza della superficie e la sequenza dei cambi. Una riga spostata al primo posto viene alzata al minimo del primo strato quando necessario. Il pulsante di ordinamento dispone tutti i colori dal più scuro al più chiaro, dal più chiaro al più scuro o per uso, e mantiene il numero di strati di ciascuno.
 
 L’anteprima e l’esportazione manuali usano i colori dell’immagine, non il modello HD della pittura automatica. Uno strato sottile di rosso sul nero può risultare più scuro del campione anche se l’anteprima manuale appare rossa. Scegli materiali e spessori di conseguenza.
 
 ### Regolare e reimpostare gli spessori
 
-Trascina un cursore e rilascialo per confermare. Le sequenze successive avanzano per passi pari a **Altezza dello strato**. La prima parte dal proprio minimo e aggiunge passi regolari. Aumentare una sequenza inferiore alza tutte le superfici successive e sposta i loro cambi, non solo le regioni dove il colore inferiore resta visibile.
+Trascina un cursore e rilascialo per confermare. Oppure fai clic sull’altezza e digitala: si allinea a strati interi. Le sequenze successive avanzano per passi pari a **Altezza dello strato**. La prima parte dal proprio minimo e aggiunge passi regolari. Aumentare una sequenza inferiore alza tutte le superfici successive e sposta i loro cambi, non solo le regioni dove il colore inferiore resta visibile. **Strati per colore**, in alto, assegna a ogni colore lo stesso numero di strati.
 
 La reimpostazione di **Altezze degli strati colore** ordina dal più scuro al più chiaro per luminanza e assegna gli spessori minimi. È diversa dalla reimpostazione delle **Impostazioni di stampa 3D**, che modifica anche i parametri fisici di stampa ma conserva l’ordine.
 
@@ -118,7 +118,7 @@ Mesh levigata funziona anche con [Pittura piatta](flat-paint). Entrambi gli orie
 
 La pittura automatica accetta colori reali dei filamenti e **Distanza di copertura (HD)**, prevede le miscele e associa i colori dell’immagine ad altezze stampabili. Leggi [Controlli della pittura automatica](auto-paint) per tutti i controlli di filamenti, corrispondenza, dettagli e affidabilità.
 
-La scheda raggruppa le impostazioni in **Filamenti**, **Dimensioni**, **Corrispondenza colori**, **Metodo di stampa** e **Ottimizzatore**. **Strato di base** e **Materiale nascosto** si trovano insieme sopra **Ottimizzatore**. Passa il puntatore sull’ⓘ accanto a un’impostazione o toccalo per una breve spiegazione.
+La scheda raggruppa le impostazioni in **Filamenti**, **Dimensioni**, **Corrispondenza colori**, **Metodo di stampa** e **Ottimizzatore**. **Strato di base** e **Materiale nascosto** si trovano insieme sopra **Ottimizzatore**. Passa il puntatore sull’ⓘ accanto a un’impostazione o toccalo per una breve spiegazione. Al suo interno, **Scopri di più** apre la sezione corrispondente della guida.
 
 ## Calibrare la distanza di copertura del filamento
 
@@ -166,9 +166,9 @@ Fotografa una tavola di ricette salvata, verifica l’allineamento e salva i col
 
 ## Controlli dell’anteprima
 
-Trascina con il pulsante principale del mouse per orbitare, usa la rotellina per lo zoom e trascina con il pulsante secondario per spostare la vista. Muovere la camera non cambia mai le dimensioni fisiche. La griglia sotto il modello ha quadretti di 10 mm per stampe fino a 400 mm. Accanto al modello c’è una piccola copia dell’immagine 2D; chiudila con la **✕** e riaprila dallo stesso angolo.
+Trascina con il pulsante principale del mouse per orbitare, usa la rotellina per lo zoom e trascina con il pulsante secondario per spostare la vista. Muovere la camera non cambia mai le dimensioni fisiche. La griglia sotto il modello ha quadretti di 10 mm per stampe fino a 400 mm. Accanto al modello c’è una piccola copia dell’immagine 2D; chiudila con la **✕** e riaprila dallo stesso angolo. Tieni il mouse fermo sulla stampa per vedere strato, altezza e filamento in quel punto.
 
-**Inclinata**, **Dall'alto** e **Frontale** passano a una vista. Trascinando di lato, la stampa ruota sul suo piatto. **Adatta il modello alla vista** adatta l’ultima vista scelta. Larghezza e profondità sono scritte lungo i bordi della stampa. **Schermo intero** nasconde le impostazioni; premi Esc per farle tornare. Fai clic sulla piccola immagine per vedere l’immagine 2D in grande sopra il modello.
+**Inclinata**, **Dall'alto**, **Frontale** e **Dal basso** passano a una vista. **Dal basso** mostra il disegno di una stampa di pittura piatta con la faccia in giù. Trascinando di lato, la stampa ruota sul suo piatto. **Adatta il modello alla vista** adatta l’ultima vista scelta. Larghezza e profondità sono scritte lungo i bordi della stampa. **Schermo intero** nasconde le impostazioni; premi Esc per farle tornare. Fai clic sulla piccola immagine per vedere l’immagine 2D in grande sopra il modello. Fai doppio clic su un punto del modello per centrarlo e avvicinarti; fai doppio clic accanto al modello per adattarlo di nuovo.
 
 La fotocamera rimane appena fuori dal modello in entrambe le proiezioni. Lo zoom ortografico è limitato affinché la fotocamera rimanga fuori anche passando alla prospettiva.
 
@@ -178,17 +178,18 @@ La fotocamera rimane appena fuori dal modello in entrambe le proiezioni. Lo zoom
 | **Ombreggiato** | Esaminare rilievo e forma illuminati. | Solo anteprima; l’illuminazione cambia il colore apparente. |
 | **Trasparente** | Vedere gli strati sovrapposti. | Solo anteprima; non rende trasparente il filamento. |
 | **Reticolo** | Esaminare i bordi dei dettagli colorati per strato. | Solo anteprima; non sono percorsi di estrusione. |
+| **Altezza** | Vedere meglio un rilievo basso, nel menu della vista. | Solo anteprima. Le esportazioni mantengono l’altezza reale. |
 | **Colori anteprima** | Scegliere tra i **Colori fusi** simulati dalla pittura automatica e i **Colori dei filamenti** reali. | Solo anteprima. Le esportazioni mantengono le assegnazioni reali dei materiali. |
 | **Cambio camera** | Passare dalla profondità prospettica all’allineamento ortografico senza scorcio. | Solo anteprima. Angolo di vista e zoom vengono mantenuti tra le modalità. |
 | **Annulla / Ripeti** | Percorrere la cronologia condivisa delle modifiche all’immagine. | Non annulla i campi 3D o le modifiche ai filamenti. Rigenera dopo una modifica all’immagine. |
-| **Salva un’immagine** | Scaricare la vista 3D come PNG, senza i comandi. | Nessuno. |
+| **Salva un’immagine** | Scaricare il modello così come lo vedi in un PNG con sfondo trasparente, ritagliato alle sue dimensioni. Puoi tenere lo sfondo, aggiungere il piano e le misure o raddoppiare la risoluzione. | Nessuno. |
 | **Scarica** | Esportare lo STL o il 3MF generato. | Usa l’ultimo modello generato, non le impostazioni della barra laterale non applicate. |
 
 La modalità di visualizzazione e la scelta tra colori simulati e fisici vengono ricordate. **Colori anteprima** appare solo per un modello della pittura automatica già generato.
 
 ## Anteprima degli strati
 
-Trascina le maniglie inferiore e superiore della barra in basso per isolare un intervallo di altezze. Le posizioni si agganciano alla griglia degli strati. Passa sopra i segmenti dei materiali per informazioni sull’inizio o sui cambi. **Riproduci gli strati** impila la stampa uno strato alla volta, e la barra indica lo strato attuale e il suo filamento. I numeri sotto la barra sono gli strati in cui cambia il filamento. Le frecce accanto alla riproduzione spostano di uno strato.
+Trascina le maniglie inferiore e superiore della barra in basso per isolare un intervallo di altezze. Le posizioni si agganciano alla griglia degli strati. Passa sopra i segmenti dei materiali per informazioni sull’inizio o sui cambi. **Riproduci gli strati** impila la stampa uno strato alla volta, e la barra indica lo strato attuale e il suo filamento. I numeri sotto la barra sono gli strati in cui cambia il filamento. Le frecce accanto alla riproduzione spostano di uno strato. Il numero accanto è la velocità di riproduzione: 1×, 2× o 4×. **Mostra un solo strato**, alla fine della barra, nasconde tutti gli altri; la riproduzione, le frecce e le maniglie li scorrono uno a uno.
 
 Porta il focus su una maniglia e usa le frecce per spostarti di uno strato stampato alla volta. Maiusc+freccia o Pag Su/Giù sposta di dieci strati; Home/Fine raggiunge un limite dell’intervallo. Le maniglie non possono incrociarsi.
 

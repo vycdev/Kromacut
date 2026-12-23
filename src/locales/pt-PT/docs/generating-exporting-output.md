@@ -27,7 +27,7 @@ Se aparecer um **Aviso de desempenho**, a geração pode ser lenta por tamanho d
 
 Clique em **Gerar modelo 3D** sempre que quiser que a vista e a geometria exportada reflitam as definições atuais.
 
-Durante a geração aparecem etapas como leitura de camadas de cor, mapeamento de cores ou construção de camadas. A exportação volta a ser útil quando desaparece a sobreposição e o modelo atualizado está pronto.
+Durante a geração aparecem etapas como leitura de camadas de cor, mapeamento de cores ou construção de camadas. A exportação volta a ser útil quando desaparece a sobreposição e o modelo atualizado está pronto. **Cancelar**, no cartão de progresso, para a geração e recupera o modelo anterior, salvo se era demasiado grande para ficar em memória. O separador do navegador também mostra a percentagem e indica **Pronto** se estava noutra janela quando a geração terminou.
 
 Calcular um novo empilhamento não é gerar uma nova malha. A exportação usa o último modelo gerado, e as instruções continuam ligadas a ele. Depois de editar imagem, mudar perfil, guardar calibração ou alterar impressão, aguarde o cálculo e regenere antes de exportar. A vista anterior pode permanecer enquanto novas definições são calculadas ou rejeitadas; a presença não prova que resultaram.
 
@@ -60,10 +60,11 @@ O painel **Instruções de impressão** fornece:
 
 - Perímetros, enchimento, altura de camada e primeira camada recomendados.
 - **Começar com a cor**.
-- **Plano de trocas de cor** com camadas e alturas aproximadas. Depois da geração, assinale cada troca enquanto imprime; as marcas desaparecem quando o plano muda.
+- **Plano de trocas de cor** com camadas e alturas aproximadas. Depois da geração, assinale cada troca enquanto imprime; as marcas desaparecem quando o plano muda. Clique numa troca para ver o modelo até essa camada.
 - Um botão **Copiar** para o plano completo em texto simples.
 - Uma caixa **Camada de base** que indica o filamento da base, quando a pintura automática usa uma [camada de base](auto-paint#base-layer).
 - Uma caixa **Filamento oculto** que indica o filamento oculto, quando a pintura automática usa um [filamento oculto](auto-paint#filler-for-hidden-material). Na pintura plana e com pilhas por região, o objeto 3MF dele chama-se Filler, ou partilha um objeto com um filamento visível do mesmo tipo. Com a sequência de trocas partilhada não há caixa: o plano de trocas inclui o filamento oculto.
+- Uma **Estimativa de filamento** após a criação: gramas e metros por filamento com preenchimento de 100%, para PLA de 1,75 mm. A purga, as trocas de filamento e os suportes não estão incluídos.
 
 Use o plano junto da vista do laminador. Os números dependem de **Altura de camada** e **Primeira camada**; mantenha-os consistentes. Depois de transferir um 3MF, uma nota curta lista os primeiros passos e **Ver instruções** abre este painel.
 

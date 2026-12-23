@@ -107,13 +107,18 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
     const progressIntervalMs = options.progressIntervalMs ?? 33;
     const now = options.now ?? (() => performance.now());
     let currentBuild = 0;
-    /** What a slab build keeps for its 3MF export solids. */
-    let retained: {
-        buildId: number;
-        buildExportMeshes: ExportModel['buildExportMeshes'];
-        /** In the preview parts, about as many as the export solids will have. */
-        triangles: number;
-    } | null = null;
+    /**
+     * What each slab build keeps for its 3MF export solids, until the page releases it. The page
+     * goes back to an older model when the build replacing it is canceled.
+     */
+    const retained = new Map<
+        number,
+        {
+            buildExportMeshes: ExportModel['buildExportMeshes'];
+            /** In the preview parts, about as many as the export solids will have. */
+            triangles: number;
+        }
+    >();
 
     const largeEnoughForWasm = (triangles: number) =>
         triangles >= (options.wasmMinTriangles ?? WASM_MIN_TRIANGLES);
@@ -152,7 +157,6 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
     async function build(request: Extract<MeshWorkerRequest, { type: 'build' }>) {
         const { id } = request;
         currentBuild = id;
-        retained = null;
         const isCurrent = () => currentBuild === id;
         let step: ModelBuildStep | undefined;
         let progress: number | undefined;
@@ -193,7 +197,7 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
             }
             report.flush();
             if (result.buildExportMeshes) {
-                retained = { buildId: id, buildExportMeshes: result.buildExportMeshes, triangles };
+                retained.set(id, { buildExportMeshes: result.buildExportMeshes, triangles });
             }
             post({
                 type: 'built',
@@ -241,15 +245,16 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
                             ? remoteImage(sourceImage)
                             : (sourceImage ?? undefined),
                 };
-                if (retained?.buildId === request.buildId) {
-                    model.buildExportMeshes = retained.buildExportMeshes;
+                const slabBuild = retained.get(request.buildId);
+                if (slabBuild) {
+                    model.buildExportMeshes = slabBuild.buildExportMeshes;
                 } else if (meshes.length === 0) {
                     throw new Error('The model to export is no longer available');
                 }
                 let wasm: ZipEntryWasm | null = null;
-                const triangles = model.buildExportMeshes
-                    ? retained!.triangles
-                    : request.parts.reduce((sum, part) => sum + part.indices.length / 3, 0);
+                const triangles =
+                    slabBuild?.triangles ??
+                    request.parts.reduce((sum, part) => sum + part.indices.length / 3, 0);
                 if (request.wasm && largeEnoughForWasm(triangles) && options.loadWasm) {
                     try {
                         const loaded = await promptWasm(options.loadWasm);
@@ -296,11 +301,13 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
                     return build(request);
                 case 'cancel':
                     if (currentBuild === request.id) currentBuild = 0;
+                    // It may have finished just before, unseen by the page.
+                    retained.delete(request.id);
                     return Promise.resolve();
                 case 'export':
                     return exportModel(request);
                 case 'release':
-                    if (retained?.buildId === request.buildId) retained = null;
+                    retained.delete(request.buildId);
                     return Promise.resolve();
             }
         },

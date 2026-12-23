@@ -69,7 +69,7 @@ Al elegir un perfil también se ajustan **Altura de capa**, **Primera capa** y *
 
 ## Modo Manual
 
-**Grosores de color** enumera los **Colores de la imagen** no transparentes. Cada fila tiene un control de arrastre, muestra, deslizador de grosor y valor en milímetros. El valor es el grosor de la secuencia de color, no su altura superior absoluta. Una secuencia puede abarcar varias capas del laminador.
+**Grosores de color** enumera los **Colores de la imagen** no transparentes. Cada fila tiene un control de arrastre, muestra, deslizador de grosor y el grosor en capas y milímetros. El valor es el grosor de la secuencia de color, no su altura superior absoluta. Una secuencia puede abarcar varias capas del laminador.
 
 ![Tres secuencias manuales forman alturas acumuladas; aumentar una inferior eleva todas las superficies posteriores.](11_manual_layers.svg)
 
@@ -79,13 +79,13 @@ Por ejemplo, define negro **0,20 mm**, rojo **0,16 mm** y blanco **0,08 mm**, co
 
 ### Reordenar colores
 
-Arrastra filas de arriba abajo en orden de impresión. La primera empieza en la placa. Las posteriores se imprimen sobre las anteriores solo donde la imagen las necesita, formando relieve. Mover un color cambia su respaldo, altura superficial y secuencia de cambios. Una fila movida al principio sube al mínimo de primera capa cuando hace falta.
+Arrastra filas de arriba abajo en orden de impresión. La primera empieza en la placa. Las posteriores se imprimen sobre las anteriores solo donde la imagen las necesita, formando relieve. Mover un color cambia su respaldo, altura superficial y secuencia de cambios. Una fila movida al principio sube al mínimo de primera capa cuando hace falta. El botón de ordenar coloca todos los colores de oscuro a claro, de claro a oscuro o por uso, y conserva el número de capas de cada uno.
 
 La vista y exportación manuales usan colores de imagen, no el modelo HD. Una capa roja fina sobre negro puede imprimirse más oscura que la muestra aunque la vista manual parezca roja. Elige materiales y grosores en consecuencia.
 
 ### Ajustar y restablecer grosores
 
-Arrastra y suelta un deslizador para confirmar. Las secuencias posteriores avanzan por **Altura de capa**. La primera empieza en su mínimo y añade pasos normales. Aumentar una inferior eleva todas las superficies siguientes y mueve sus cambios, no solo las regiones donde sigue visible ese color.
+Arrastra y suelta un deslizador para confirmar. O haz clic en la altura y escríbela: se ajusta a capas enteras. Las secuencias posteriores avanzan por **Altura de capa**. La primera empieza en su mínimo y añade pasos normales. Aumentar una inferior eleva todas las superficies siguientes y mueve sus cambios, no solo las regiones donde sigue visible ese color. **Capas por color**, arriba, da a todos los colores el mismo número de capas.
 
 Restablecer **Grosores de color** ordena de oscuro a claro por luminancia y asigna mínimos. Es distinto de restablecer **Ajustes de impresión 3D**, que también cambia parámetros físicos pero conserva el orden.
 
@@ -118,7 +118,7 @@ Malla suavizada también funciona con [Pintura plana](flat-paint). Ambas orienta
 
 Acepta colores reales y **Distancia de ocultación (HD)**, predice mezclas y asigna colores a alturas imprimibles. Lee [Controles de pintura automática](auto-paint) para todos los controles de filamento, correspondencia, detalle y confianza.
 
-La tarjeta agrupa sus ajustes en **Filamentos**, **Tamaño**, **Correspondencia de colores**, **Método de impresión** y **Optimizador**. **Capa base** y **Material oculto** aparecen juntos encima de **Optimizador**. Pasa el cursor por encima del ⓘ junto a un ajuste o tócalo para ver una breve explicación.
+La tarjeta agrupa sus ajustes en **Filamentos**, **Tamaño**, **Correspondencia de colores**, **Método de impresión** y **Optimizador**. **Capa base** y **Material oculto** aparecen juntos encima de **Optimizador**. Pasa el cursor por encima del ⓘ junto a un ajuste o tócalo para ver una breve explicación. En ella, **Más información** abre la sección correspondiente de la guía.
 
 ## Calibrar la distancia de ocultación del filamento
 
@@ -166,9 +166,9 @@ Fotografía una placa guardada de recetas, verifica su alineación y guarda colo
 
 ## Controles de vista previa
 
-Arrastra con el botón principal para orbitar, usa la rueda para ampliar y el secundario para desplazar. La cámara nunca cambia dimensiones físicas. La cuadrícula bajo el modelo tiene cuadros de 10 mm en impresiones de hasta 400 mm. Junto al modelo hay una imagen pequeña de tu imagen 2D; ciérrala con la **✕** y recupérala en la misma esquina.
+Arrastra con el botón principal para orbitar, usa la rueda para ampliar y el secundario para desplazar. La cámara nunca cambia dimensiones físicas. La cuadrícula bajo el modelo tiene cuadros de 10 mm en impresiones de hasta 400 mm. Junto al modelo hay una imagen pequeña de tu imagen 2D; ciérrala con la **✕** y recupérala en la misma esquina. Deja el ratón sobre la impresión para ver la capa, la altura y el filamento en ese punto.
 
-**Inclinada**, **Superior** y **Frontal** saltan a una vista. Al arrastrar hacia los lados, la impresión gira sobre su cama. **Ajustar el modelo a la vista** ajusta la última vista elegida. El ancho y la profundidad aparecen junto a los bordes de la impresión. **Pantalla completa** oculta los ajustes; pulsa Escape para recuperarlos. Haz clic en la imagen pequeña para ver la imagen 2D en grande sobre el modelo.
+**Inclinada**, **Superior**, **Frontal** e **Inferior** saltan a una vista. **Inferior** muestra el motivo de una impresión de pintura plana boca abajo. Al arrastrar hacia los lados, la impresión gira sobre su cama. **Ajustar el modelo a la vista** ajusta la última vista elegida. El ancho y la profundidad aparecen junto a los bordes de la impresión. **Pantalla completa** oculta los ajustes; pulsa Escape para recuperarlos. Haz clic en la imagen pequeña para ver la imagen 2D en grande sobre el modelo. Haz doble clic en un punto del modelo para centrarlo y acercarte; haz doble clic junto al modelo para volver a ajustarlo.
 
 La cámara permanece justo fuera del modelo en ambas proyecciones. El zoom ortográfico está limitado para que la cámara también permanezca fuera al cambiar a Perspectiva.
 
@@ -178,17 +178,18 @@ La cámara permanece justo fuera del modelo en ambas proyecciones. El zoom ortog
 | **Sombreado** | Inspeccionar relieve iluminado y forma. | Solo vista; la luz cambia la apariencia del color. |
 | **Transparente** | Ver capas superpuestas. | Solo vista; no vuelve transparente el filamento. |
 | **Alámbrico** | Examinar aristas coloreadas por capa. | Solo vista; no son trayectorias de extrusión. |
+| **Altura** | Ver mejor un relieve bajo, en el menú de vista. | Solo vista previa. Las exportaciones conservan la altura real. |
 | **Colores de vista previa** | Elegir entre los **Colores mezclados** simulados y los **Colores de filamento** físicos. | Solo vista. Las exportaciones conservan asignaciones reales. |
 | **Cambiar cámara** | Perspectiva con profundidad u ortográfica sin acortamiento. | Solo vista. El ángulo de vista y la ampliación se conservan al cambiar de modo. |
 | **Deshacer / Rehacer** | Recorrer historial compartido de imagen. | No deshace campos 3D ni filamentos. Regenera tras cambiar la imagen. |
-| **Guardar una imagen** | Descargar la vista 3D como PNG, sin los controles. | Ninguno. |
+| **Guardar una imagen** | Descargar el modelo tal como lo ves en un PNG con fondo transparente, recortado a su tamaño. Puedes conservar el fondo, añadir la cama y las medidas o duplicar la resolución. | Ninguno. |
 | **Descargar** | Exportar STL o 3MF generado. | Usa el último modelo, no ajustes laterales sin aplicar. |
 
 Se recuerdan el modo de vista y la elección simulada/física. **Colores de vista previa** solo aparece para un modelo generado de pintura automática.
 
 ## Vista previa de capas
 
-Arrastra los controles inferior y superior de la barra inferior para aislar un intervalo de altura. Se ajustan a la cuadrícula de capas. Pasa el puntero por segmentos de material para información de inicio o cambio. **Reproducir capas** apila la impresión capa a capa, y la barra indica la capa actual y su filamento. Los números bajo la barra son las capas donde cambia el filamento. Las flechas junto a la reproducción avanzan o retroceden una capa.
+Arrastra los controles inferior y superior de la barra inferior para aislar un intervalo de altura. Se ajustan a la cuadrícula de capas. Pasa el puntero por segmentos de material para información de inicio o cambio. **Reproducir capas** apila la impresión capa a capa, y la barra indica la capa actual y su filamento. Los números bajo la barra son las capas donde cambia el filamento. Las flechas junto a la reproducción avanzan o retroceden una capa. El número junto a ellas es la velocidad de reproducción: 1×, 2× o 4×. **Mostrar una sola capa**, al final de la barra, oculta todas las demás; la reproducción, las flechas y los controles las recorren entonces.
 
 Enfoca un control y usa las flechas para moverlo una capa impresa cada vez. Mayús+flecha o Re Pág/Av Pág mueve diez capas; Inicio/Fin lleva a un límite del intervalo. Los controles no pueden cruzarse.
 
