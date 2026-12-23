@@ -8,6 +8,7 @@ import { constants } from 'node:fs';
 import {
     access,
     chmod,
+    chown,
     lstat,
     mkdir,
     readFile,
@@ -108,37 +109,40 @@ export function createContext(options: {
     return context;
 }
 
+/** The output streams' own paths: also those of a file they are redirected to. */
+const STREAM_PATH = /^\/(dev\/(std(out|err)$|fd\/)|proc\/)/;
+
 /**
  * Write a file as the app does: into a temporary file beside it that then takes its place, so a
  * full disk or an interruption leaves an existing file as it was.
  */
 async function replaceFile(path: string, bytes: Uint8Array | string): Promise<void> {
     const existing = await stat(path).catch(() => null);
-    // Devices and pipes have nothing to replace, nor does /dev/stdout redirected to a file. A
-    // link without a target creates that target.
+    // Links are followed.
+    const target = existing ? await realpath(path) : path;
+    // Devices, pipes and streams have nothing to replace. A link without a target creates it.
     const inPlace = existing
-        ? !existing.isFile() || /^\/(dev|proc)\//.test(path)
+        ? !existing.isFile() || STREAM_PATH.test(path) || STREAM_PATH.test(target)
         : await lstat(path).then(
               () => true,
               () => false
           );
     if (inPlace) return writeFile(path, bytes);
-    // Follow a link, and refuse a read-only file as writing into it would.
-    const target = existing ? await realpath(path) : path;
+    // Refuse a read-only file, as writing into it would.
     if (existing) await access(target, constants.W_OK);
     const temporary = join(dirname(target), `.${process.pid}-${randomUUID()}.kromacut-tmp`);
     try {
-        await writeFile(temporary, bytes, {
-            flag: 'wx',
-            mode: existing ? existing.mode & 0o777 : 0o666,
-        });
-        // The umask can take permissions away from a new file.
-        if (existing) await chmod(temporary, existing.mode);
+        // Private until it has the old file's owner, group and permissions.
+        await writeFile(temporary, bytes, { flag: 'wx', mode: existing ? 0o600 : 0o666 });
+        if (existing) {
+            await chown(temporary, existing.uid, existing.gid);
+            await chmod(temporary, existing.mode);
+        }
         await rename(temporary, target);
     } catch (error) {
         await rm(temporary, { force: true });
-        // A folder that takes no new files can still hold a writable one, and a mounted file can
-        // be written but not replaced.
+        // Some files can be written but not replaced: in a folder that takes no new files, with
+        // another owner, or mounted on their own.
         const code = (error as NodeJS.ErrnoException).code ?? '';
         if (existing && ['EACCES', 'EPERM', 'EBUSY'].includes(code)) {
             return writeFile(target, bytes);

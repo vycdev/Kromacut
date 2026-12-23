@@ -180,6 +180,12 @@ test('the Print Instructions card names the filament of each swap', async () => 
                     ...sharedColor,
                     layerHeight: 0.1,
                     slicerFirstLayerHeight: 0.2,
+                    // Names that read like tags or entities.
+                    filaments: sharedColor.filaments.map((f) =>
+                        f.id === 'a' ? { ...f, name: 'White <1> & "2" &lt;' } : f
+                    ),
+                    baseLayer: { filamentId: 'a', hex: '#ffffff', name: 'W <1>', thickness: 0.2 },
+                    filler: { filamentId: 'k', hex: '#111111', name: 'B <0>x</0>' },
                     copied: false,
                     onCopy: () => {},
                 })
@@ -189,5 +195,7 @@ test('the Print Instructions card names the filament of each swap', async () => 
     const text = markup.replace(/<[^>]+>/g, '');
     assert.match(text, /Silk white #ffffff/);
     assert.match(text, /Swap to Black #111111/);
-    assert.match(text, /Swap to Matte white #ffffff/);
+    assert.match(text, /Swap to White &lt;1&gt; &amp; &quot;2&quot; &amp;lt; #ffffff/);
+    assert.match(text, /W &lt;1&gt; #ffffff prints the/);
+    assert.match(text, /B &lt;0&gt;x&lt;\/0&gt; #111111/);
 });

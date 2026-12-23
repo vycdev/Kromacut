@@ -16,6 +16,7 @@ import { baseLayerInstructionKey } from '../lib/baseLayer';
 import { suggestedFilamentName } from '../lib/filamentNames';
 import { formatTrimmed } from '../lib/numberFormat';
 import { recommendedStrength } from '../lib/printProfile';
+import { escapeXmlAttribute } from '../lib/xml';
 import { INSTRUCTION_HEIGHT_DECIMALS, swapFilamentName } from '../lib/swapPlan';
 
 interface PrintInstructionsProps {
@@ -509,7 +510,8 @@ function SwapStep({
                     <Trans
                         ns="printing"
                         i18nKey="printInstructions.swapToColor"
-                        values={{ color: name }}
+                        values={{ color: escapeXmlAttribute(name) }}
+                        shouldUnescape
                         components={{ color: <NamedColor hex={entry.swatch.hex} /> }}
                     />
                 </span>{' '}
@@ -651,8 +653,11 @@ function BaseLayerBox({
                     <Trans
                         ns="printing"
                         i18nKey={baseLayerInstructionKey(faceDown)}
+                        shouldUnescape
                         values={{
-                            name: `${shownName(baseLayer.name, baseLayer.hex)} ${baseLayer.hex}`,
+                            name: escapeXmlAttribute(
+                                `${shownName(baseLayer.name, baseLayer.hex)} ${baseLayer.hex}`
+                            ),
                             thickness: heightText(baseLayer.thickness, i18n.resolvedLanguage),
                         }}
                         components={{
@@ -690,7 +695,12 @@ function FillerBox({ filler }: { filler: InstructionFiller }) {
                         <Trans
                             ns="printing"
                             i18nKey={loadKey}
-                            values={{ name: `${shownName(filler.name, filler.hex)} ${filler.hex}` }}
+                            values={{
+                                name: escapeXmlAttribute(
+                                    `${shownName(filler.name, filler.hex)} ${filler.hex}`
+                                ),
+                            }}
+                            shouldUnescape
                             components={{
                                 swatch: (
                                     <span
