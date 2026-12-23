@@ -24,6 +24,7 @@ import {
 } from '../src/lib/modelBuild.ts';
 import { KROMACUT_BUILD_EXPORT_MESHES, KROMACUT_SOURCE_IMAGE } from '../src/lib/export3mf.ts';
 import { describePrintProfile } from '../src/lib/printProfile.ts';
+import { expandShortHex } from '../src/lib/colorUtils.ts';
 import { summarizeAutoPaintResult } from '../src/lib/autoPaintResultSummary.ts';
 import { printLayerStartingAt, printableFirstLayerHeight } from '../src/lib/colorSliceHeight.ts';
 import type { Swatch, ThreeDControlsStateShape } from '../src/types/index.ts';
@@ -356,7 +357,7 @@ export async function buildModel(
     return { root, result, stlUnavailable };
 }
 
-const hex = (value: string) => value.slice(0, 7).toUpperCase();
+const hex = (value: string) => expandShortHex(value.slice(0, 7)).toUpperCase();
 
 /** Machine-readable description of a build: stack, swaps, colors and Auto-paint quality. */
 export function describeBuild(build: PreparedBuild) {

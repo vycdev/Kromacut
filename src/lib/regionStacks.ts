@@ -26,7 +26,7 @@ import {
     resolveEffectiveTransitionOptics,
     type EffectiveTransitionOptics,
 } from './effectiveOptics.ts';
-import { normalizeHexColor } from './colorUtils.ts';
+import { expandShortHex, normalizeHexColor } from './colorUtils.ts';
 import {
     buildStackLayout,
     type FlatPaintLayout,
@@ -491,13 +491,15 @@ export function planRegionStacks(options: RegionStackPlanOptions): RegionStackPl
                     if (filament.id === substrate) continue;
                     const runOptics = transition(filament.id, substrate);
                     if (!runOptics) continue;
+                    // Measured colors are matched by six-digit layers.
+                    const filamentColor = expandShortHex(filament.color);
                     for (let count = 1; node.layerCount + count <= maxLayers; count++) {
                         const child: StackNode = {
                             runs: [
                                 ...node.runs,
                                 {
                                     filamentId: filament.id,
-                                    filamentColor: filament.color,
+                                    filamentColor,
                                     layerCount: count,
                                 },
                             ],
