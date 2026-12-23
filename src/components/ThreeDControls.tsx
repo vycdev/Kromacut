@@ -726,6 +726,7 @@ export default function ThreeDControls({
                 dithered ? printableFeatureSimulation : undefined,
                 dithered ? pixelSize : undefined,
                 dithered ? ditherLineWidth : undefined,
+                dithered ? importantArea : undefined,
             ];
             const cached = multiHeadAnalysisCache.take(analysisKey, resolvedFillerId);
             if (cached) {
@@ -750,6 +751,7 @@ export default function ThreeDControls({
                                       pixels: printableFeatureSimulation,
                                       pixelSize,
                                       ditherLineWidth,
+                                      importantArea,
                                   }
                                 : undefined,
                     });
@@ -875,6 +877,7 @@ export default function ThreeDControls({
         colorOrder,
         filtered,
         autoPaintImageSwatches,
+        importantArea,
         importantAreaTargets,
         autoPaintResult,
         plainAutoPaintResult,

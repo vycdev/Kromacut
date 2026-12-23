@@ -5,7 +5,7 @@
  */
 
 import type { AutoPaintResult } from './autoPaint.ts';
-import type { Filament, MultiHeadDitherContext, MultiHeadRangeAssignment } from '../types';
+import type { Filament, LayerPixels, MultiHeadDitherContext, MultiHeadRangeAssignment } from '../types';
 import type { AppearanceEffectiveOpticsModelV1, AppearanceRankModelV1 } from '../types/appearance';
 import {
     hexToRgb,
@@ -814,8 +814,8 @@ export interface ColorFirstResult {
     colorPrintTopLayers?: Map<string, number>;
     /** Actual per-color lowest printed tops when dither pixels were supplied. -1 means absent. */
     colorPrintBottomLayers?: Map<string, number>;
-    /** How many of each color's dithered pixels print up to each layer. */
-    colorPrintLayerPixels?: Map<string, number[]>;
+    /** With an important area, the layers each color's dithered pixels print up to. */
+    colorPrintLayerPixels?: Map<string, LayerPixels>;
     /**
      * Unique filament IDs required by final printable color paths in each window.
      * These slots index nozzleAssignments; windows[w].filamentIds retains the

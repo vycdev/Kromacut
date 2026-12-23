@@ -329,6 +329,7 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
                               pixels: simulation,
                               pixelSize: print.pixelSize,
                               ditherLineWidth: autoPaint.ditherLineWidth,
+                              importantArea: request.importantArea,
                           }
                         : undefined
                 );

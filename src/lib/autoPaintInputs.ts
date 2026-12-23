@@ -141,18 +141,18 @@ export function importantAreaImageSwatches(
 /** Average color error inside the marked area and in the rest, from each color's own error. */
 export function importantAreaError(
     colors: ImportantAreaTargets['colors'],
-    deltaEOf: (hex: string) => number | undefined
+    deltaEOf: (hex: string, part: 'marked' | 'rest') => number | undefined
 ): ImportantAreaMatch['after'] {
     const sums = { marked: 0, rest: 0 };
     const weights = { marked: 0, rest: 0 };
     for (const { hex, count, marked } of colors) {
-        const deltaE = deltaEOf(hex.slice(0, 7).toLowerCase());
-        if (deltaE === undefined) continue;
-        const rest = Math.max(0, count - marked);
-        sums.marked += deltaE * marked;
-        weights.marked += marked;
-        sums.rest += deltaE * rest;
-        weights.rest += rest;
+        const pixels = { marked, rest: Math.max(0, count - marked) };
+        for (const part of ['marked', 'rest'] as const) {
+            const deltaE = deltaEOf(hex.slice(0, 7).toLowerCase(), part);
+            if (deltaE === undefined) continue;
+            sums[part] += deltaE * pixels[part];
+            weights[part] += pixels[part];
+        }
     }
     return {
         marked: weights.marked > 0 ? sums.marked / weights.marked : null,

@@ -15,7 +15,7 @@ const rgbOf = (hex: string): Rgb => {
     return [r, g, b];
 };
 
-/** What a routed color prints as, by how many of its pixels end at each layer, averaged as light. */
+/** What pixels of one color print as, by how many end at each layer, averaged as light. */
 function averagePrinted(layerColors: string[], pixels: number[]): Rgb {
     const sum = [0, 0, 0];
     let total = 0;
@@ -48,9 +48,9 @@ function areaErrorOf(
     const heads = byHex(plan?.perColorLayerColors);
     const dithered = byHex(build.colorPrintLayerPixels);
     const shared = stackColorError(build.autoPaintResult);
-    return importantAreaError(colors, (hex) => {
+    return importantAreaError(colors, (hex, part) => {
         const layerColors = heads.get(hex);
-        const pixels = dithered.get(hex);
+        const pixels = dithered.get(hex)?.[part];
         if (layerColors && pixels?.some(Boolean))
             return deltaE2000(rgbOf(hex), averagePrinted(layerColors, pixels));
         const printed = layerColors?.[tops.get(hex) ?? -1];
@@ -73,14 +73,13 @@ export function importantAreaBuild(
 ): ThreeDControlsStateShape {
     const after = areaErrorOf(marked, colors);
     const before = usual && areaErrorOf(usual, colors);
+    // Dithered layers are only counted in a routed build, so it can't be compared with a shared one.
+    const comparable = !marked.colorPrintLayerPixels === !usual?.colorPrintLayerPixels;
     const closer =
         after &&
+        comparable &&
         (!before ||
-            // Dithered layers are only counted in a routed build, so it can't be compared with a
-            // shared stack.
-            (!marked.colorPrintLayerPixels === !usual?.colorPrintLayerPixels &&
-                (after.marked ?? Infinity) <
-                    (before.marked ?? Infinity) - IMPORTANT_AREA_MIN_GAIN));
+            (after.marked ?? Infinity) < (before.marked ?? Infinity) - IMPORTANT_AREA_MIN_GAIN);
     const build = closer || !usual ? marked : usual;
     const printed = build === marked ? after : before;
     return {

@@ -1,5 +1,6 @@
 import type { FinalPrintableStackSnapshot, TargetSampleContext } from './appearance';
 import type { PrintProfile } from './printProfile';
+import type { ImportantArea } from '../lib/importantArea';
 
 export type {
     PrintProfile,
@@ -275,6 +276,14 @@ export interface MultiHeadDitherContext {
     pixels: Pick<PrintableFeaturePixelSnapshot, 'width' | 'height' | 'data'>;
     pixelSize: number;
     ditherLineWidth: number;
+    /** The marked part of `pixels`, to count its printed layers apart. */
+    importantArea?: ImportantArea | null;
+}
+
+/** How many pixels of a color print up to each layer, in the important area and in the rest. */
+export interface LayerPixels {
+    marked: number[];
+    rest: number[];
 }
 
 /** Realized nozzle state for a non-windowed layer range (pre-window, gap, or post-window). */
@@ -526,8 +535,8 @@ export interface ThreeDControlsStateShape {
     colorPrintTopLayers?: Map<string, number>;
     /** Lowest layer any dithered pixel of each color prints up to; -1 means absent. */
     colorPrintBottomLayers?: Map<string, number>;
-    /** How many of each color's dithered pixels print up to each layer. */
-    colorPrintLayerPixels?: Map<string, number[]>;
+    /** With an important area, the layers each color's dithered pixels print up to. */
+    colorPrintLayerPixels?: Map<string, LayerPixels>;
     /**
      * Unique filament IDs required by final printable color paths per window.
      * Slots here are independent of the original window's filament/LUT indices.

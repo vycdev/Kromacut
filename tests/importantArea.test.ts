@@ -344,15 +344,15 @@ test('a dithered Multi-head build is judged by the layers its pixels really prin
     const mode = {
         multiHeadMode: true,
         multiHeadCount: 3,
-        regionWeightingMode: 'center' as const,
-        maxHeight: 0.8,
+        maxHeight: 0.56,
         keepShading: false,
         heightDithering: true,
     };
-    const marks = [face[1], face[2]];
-    const mask = faceMask.map((_, i) =>
-        marks.some((color) => color.every((value, c) => image.data[i * 4 + c] === value)) ? 1 : 0
-    );
+    // Only a part of its color, which dithers differently from the rest.
+    const mask = faceMask.map((_, i) => {
+        const [x, y] = [i % WIDTH, Math.floor(i / WIDTH)];
+        return x >= 9 && x < 12 && y >= 13 && y < 16 ? 1 : 0;
+    });
     const marked = plan(mode, areaFromMask(mask, WIDTH, HEIGHT));
     const printed = async ({ simulation, state }: typeof marked) => {
         const picture = await renderBuiltPicture(simulation, modelBuildSettingsFromState(state));
