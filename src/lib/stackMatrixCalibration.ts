@@ -58,8 +58,12 @@ const MAX_RECORDED_NAME_LENGTH = 256;
 const MIN_TRUSTED_ALIGNMENT_CONFIDENCE = 0.55;
 /** How closely the four markers must match the plan (1 is exact) to confirm where they are. */
 const MIN_MARKER_MATCH = 0.9;
-/** How much better than any quarter turn the whole board must match to confirm which way is up. */
+/** The same for the whole board, whose recipes depend on hiding distances that are still guesses. */
+const MIN_BOARD_MATCH = 0.8;
+/** How much better the board must match as found than after any quarter turn. */
 const MIN_UPRIGHT_MARGIN = 0.1;
+/** Cells compared per tried placement; more would only make a large board slower to check. */
+const MAX_CONFIRMING_CELLS = 256;
 const MAX_MATRIX_FILAMENTS = 8;
 const MIN_HD_GAMUT_POOL_SIZE = 8_192;
 const HD_GAMUT_POOL_MULTIPLIER = 8;
@@ -629,6 +633,14 @@ export function stackMatrixMarkerColor(
     return canonicalColor(hexToRgb(visibleFilament?.color ?? '#808080'));
 }
 
+/** Where the markers sit on the unit square between them, clockwise from the top left. */
+const MARKER_CENTERS = [
+    [0, 0],
+    [1, 0],
+    [1, 1],
+    [0, 1],
+];
+
 function sampleMarkers(
     pixels: Uint8ClampedArray,
     width: number,
@@ -639,13 +651,7 @@ function sampleMarkers(
     const project = createProjectiveMapper(corners);
     const pitchU = 1 / (grid.columns + 1);
     const pitchV = 1 / (grid.rows + 1);
-    const centers = [
-        [0, 0],
-        [1, 0],
-        [1, 1],
-        [0, 1],
-    ];
-    return centers.map(([u, v]) =>
+    return MARKER_CENTERS.map(([u, v]) =>
         sampleProjectedCell(pixels, width, height, project, u, v, pitchU, pitchV)
     );
 }
@@ -673,8 +679,9 @@ function colorMatch(measured: readonly Rgb[], expected: readonly CanonicalSrgbCo
 
 /**
  * True when the photo itself shows that `corners` are the markers in the right order. The outline
- * alone cannot tell: a square board looks the same from every side, and a marker that blends into
- * the table pulls its corner inward. Filaments can share colors, so the cells decide the turn.
+ * alone cannot tell: a square board looks the same from every side, and a border that blends into
+ * the table pulls a corner inward. So the board has to match its plan where it was found, and no
+ * other placement may match better.
  */
 function boardConfirmsCorners(
     pixels: Uint8ClampedArray,
@@ -683,21 +690,55 @@ function boardConfirmsCorners(
     corners: readonly MatrixPhotoPoint[],
     record: StackMatrixCalibrationV1
 ): boolean {
+    const stride = Math.ceil(record.samples.length / MAX_CONFIRMING_CELLS);
+    const samples = record.samples.filter((_, index) => index % stride === 0);
     const markers = record.cornerStacks.map(
         (_, index) => stackMatrixMarkerColor(record, index).rgb
     );
-    const board = [...markers, ...record.samples.map((sample) => sample.predictedColor.rgb)];
-    const readings = [0, 1, 2, 3].map((turns) => {
-        const turned = corners.map((_, index) => corners[(index + turns) % corners.length]);
-        return [
-            ...sampleMarkers(pixels, width, height, turned, record.grid),
-            ...sampleStackMatrixPhoto(pixels, width, height, turned, record, false),
-        ];
-    });
-    const [upright, ...others] = readings.map((reading) => colorMatch(reading, board));
-    return (
-        colorMatch(readings[0].slice(0, markers.length), markers) >= MIN_MARKER_MATCH &&
-        upright >= Math.max(...others) + MIN_UPRIGHT_MARGIN
+    const board = [...markers, ...samples.map((sample) => sample.predictedColor.rgb)];
+    const match = (placement: readonly MatrixPhotoPoint[], expected = board) => {
+        try {
+            const measured = [
+                ...sampleMarkers(pixels, width, height, placement, record.grid),
+                ...sampleStackMatrixPhoto(
+                    pixels,
+                    width,
+                    height,
+                    placement,
+                    { ...record, samples },
+                    false
+                ),
+            ];
+            return colorMatch(measured.slice(0, expected.length), expected);
+        } catch {
+            return -1; // Part of this placement lies outside the photo or cannot be read.
+        }
+    };
+
+    const found = match(corners);
+    if (found < MIN_BOARD_MATCH || match(corners, markers) < MIN_MARKER_MATCH) return false;
+    const turned = (placement: readonly MatrixPhotoPoint[], turns: number) =>
+        placement.map((_, index) => placement[(index + turns) % placement.length]);
+    if ([1, 2, 3].some((turns) => found < match(turned(corners, turns)) + MIN_UPRIGHT_MARGIN)) {
+        return false;
+    }
+    const mirrored = [...corners].reverse();
+    if ([0, 1, 2, 3].some((turns) => found < match(turned(mirrored, turns)))) return false;
+    // One corner moved by a cell in each direction.
+    const project = createProjectiveMapper(corners);
+    const steps = [-1, 0, 1];
+    return MARKER_CENTERS.every(([u, v], corner) =>
+        steps.every((right) =>
+            steps.every((down) => {
+                if (right === 0 && down === 0) return true;
+                const moved = [...corners];
+                moved[corner] = project(
+                    u + right / (record.grid.columns + 1),
+                    v + down / (record.grid.rows + 1)
+                );
+                return found >= match(moved);
+            })
+        )
     );
 }
 
@@ -720,13 +761,10 @@ export function detectStackMatrixAlignment(
         estimate.confidence >= MIN_TRUSTED_ALIGNMENT_CONFIDENCE &&
         !estimate.clipped;
     if (!trusted) return { ...estimate, needsReview: true };
-    let confirmed = false;
-    try {
-        confirmed = boardConfirmsCorners(pixels, width, height, estimate.corners, record);
-    } catch {
-        // A cell without readable pixels cannot confirm anything.
-    }
-    return { ...estimate, needsReview: !confirmed };
+    return {
+        ...estimate,
+        needsReview: !boardConfirmsCorners(pixels, width, height, estimate.corners, record),
+    };
 }
 
 export function sampleStackMatrixPhoto(

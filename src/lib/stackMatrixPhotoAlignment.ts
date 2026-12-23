@@ -417,6 +417,7 @@ export function estimateStackMatrixMarkerCenters(
         );
         mask[index] = distance >= threshold ? 1 : 0;
     }
+    const boardPixels = mask;
     // Join thin cell boundaries and small specular gaps before component selection.
     for (let pass = 0; pass < 2; pass++) {
         const expanded = mask.slice();
@@ -478,23 +479,26 @@ export function estimateStackMatrixMarkerCenters(
             minY = Math.min(minY, y);
             maxX = Math.max(maxX, x);
             maxY = Math.max(maxY, y);
-            const sum = x + y;
-            const difference = x - y;
-            if (sum < minSum) {
-                minSum = sum;
-                topLeft = { x, y };
-            }
-            if (difference > maxDifference) {
-                maxDifference = difference;
-                topRight = { x, y };
-            }
-            if (sum > maxSum) {
-                maxSum = sum;
-                bottomRight = { x, y };
-            }
-            if (difference < minDifference) {
-                minDifference = difference;
-                bottomLeft = { x, y };
+            // Joining grew the outline, so only the original pixels may place a corner.
+            if (boardPixels[index]) {
+                const sum = x + y;
+                const difference = x - y;
+                if (sum < minSum) {
+                    minSum = sum;
+                    topLeft = { x, y };
+                }
+                if (difference > maxDifference) {
+                    maxDifference = difference;
+                    topRight = { x, y };
+                }
+                if (sum > maxSum) {
+                    maxSum = sum;
+                    bottomRight = { x, y };
+                }
+                if (difference < minDifference) {
+                    minDifference = difference;
+                    bottomLeft = { x, y };
+                }
             }
             const neighbors = [index - 1, index + 1, index - sampleWidth, index + sampleWidth];
             for (const neighbor of neighbors) {
@@ -544,9 +548,10 @@ export function estimateStackMatrixMarkerCenters(
     }
 
     if (!best) return fallbackEstimate(width, height, rows, columns, 0);
-    const outerCorners = best.corners.map((point) => ({
-        x: (point.x + 0.5) / scale,
-        y: (point.y + 0.5) / scale,
+    // Each corner is the outer edge of its pixel, clockwise from the top left.
+    const outerCorners = best.corners.map((point, index) => ({
+        x: (point.x + (index === 1 || index === 2 ? 1 : 0)) / scale,
+        y: (point.y + (index >= 2 ? 1 : 0)) / scale,
     }));
     const areaConfidence = Math.min(1, best.area / (mask.length * 0.22));
     const confidence = Math.max(
