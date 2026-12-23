@@ -1,0 +1,307 @@
+import { expect, test, type Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { decodeProject } from '../../src/lib/projectFile';
+import { STORAGE_KEYS, storedImageSession, storedJson } from './helpers/appStorage';
+import { fakeFolderPicker, folderFile, folderFiles } from './helpers/projectFolder';
+import { makeRectsPngFile } from './helpers/testImages';
+import {
+    canvasSize,
+    chooseProjectAction,
+    initAppStorage,
+    nudgeAdjustment,
+    openAutoPaintTab,
+    openProjectArchive,
+    resizeToHalf,
+} from './helpers/workspace';
+
+const image = (page: Page, width: number, height: number) =>
+    makeRectsPngFile(page, 'fixture.png', width, height, [
+        [0, 0, width, height, '#8848B1'],
+        [0, 0, 5, 5, '#112233'],
+    ]);
+
+async function loadImage(page: Page, width: number, height: number) {
+    await page.getByTestId('image-file-input').setInputFiles(await image(page, width, height));
+    await expect(canvasSize(page, `${width} × ${height} px`)).toBeVisible();
+}
+
+const unsavedDot = (page: Page) => page.getByTestId('project-unsaved');
+const unsavedDialog = (page: Page) => page.getByTestId('unsaved-project-dialog');
+
+/** Waits until the recovery copy lists this many undo steps. */
+const recoveryCopy = (page: Page, steps: number) =>
+    expect.poll(async () => (await storedImageSession(page))?.record?.past.length).toBe(steps);
+
+/** Changes the recovery copy while the app is closed. */
+async function changeRecoveryCopy(page: Page, change: 'drop-steps' | 'damage-last-step') {
+    await page.goto('/docs');
+    await page.evaluate(async (change) => {
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+            const request = indexedDB.open('kromacut');
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+        });
+        const transaction = db.transaction(['imageSession', 'imageBlobs'], 'readwrite');
+        const sessions = transaction.objectStore('imageSession');
+        const request = sessions.get('current');
+        request.onsuccess = () => {
+            const record = request.result as { past: string[] };
+            if (change === 'drop-steps') sessions.put({ ...record, past: [] }, 'current');
+            else {
+                transaction
+                    .objectStore('imageBlobs')
+                    .put(
+                        {
+                            kind: 'edit',
+                            bytes: new Uint8Array([1, 2, 3]).buffer,
+                            type: 'image/png',
+                        },
+                        record.past.at(-1)
+                    );
+            }
+        };
+        await new Promise((resolve) => (transaction.oncomplete = resolve));
+        db.close();
+    }, change);
+    await page.goto('/app');
+}
+
+test('@smoke an edited image that came back without its undo steps is still unsaved', async ({
+    page,
+}) => {
+    await page.goto('/app');
+    await loadImage(page, 24, 16);
+    await resizeToHalf(page);
+    await recoveryCopy(page, 1);
+    await changeRecoveryCopy(page, 'drop-steps');
+    await expect(canvasSize(page, '12 × 8 px')).toBeVisible();
+    await expect(unsavedDot(page)).toBeVisible();
+    await page.getByTestId('image-file-input').setInputFiles(await image(page, 9, 9));
+    await expect(unsavedDialog(page)).toBeVisible();
+});
+
+test('@smoke an opened project comes back after a reload with its name and settings', async ({
+    page,
+}) => {
+    await page.goto('/app');
+    await openProjectArchive(
+        page,
+        'tuned.kproj',
+        {
+            name: 'Tuned',
+            adjustments: { exposure: 0.5 },
+            quantize: { algorithm: 'wu', finalColors: 9 },
+            print: { pixelSize: 0.3, layerHeight: 0.16 },
+            working3D: {
+                paintMode: 'autopaint',
+                filaments: [{ id: 'w', color: '#abcdef', td: 0.4, name: 'Mine' }],
+            },
+        },
+        (await image(page, 24, 16)).buffer
+    );
+    await expect(canvasSize(page, '24 × 16 px')).toBeVisible();
+    const title = page.getByTestId('project-menu');
+    await expect(title).toContainText('Tuned');
+    const storedProject = async () =>
+        (await storedImageSession(page))?.record?.project as
+            | { unsaved: boolean; state: { print?: { pixelSize: number } } }
+            | undefined;
+    await expect.poll(async () => (await storedProject())?.state.print?.pixelSize).toBe(0.3);
+    await page.reload();
+
+    // Nothing changed since it was opened.
+    await expect(canvasSize(page, '24 × 16 px')).toBeVisible();
+    await expect(title).toContainText('Tuned');
+    await expect(unsavedDot(page)).toHaveCount(0);
+    await expect(page.locator('#final-colors')).toHaveValue('9');
+
+    await openAutoPaintTab(page);
+    const pixelSize = page.getByTestId('print-pixel-size');
+    await expect(pixelSize).toHaveValue('0.3');
+    await expect(unsavedDot(page)).toHaveCount(0);
+    await pixelSize.fill('0.45');
+    await pixelSize.press('Enter');
+    await expect(unsavedDot(page)).toBeVisible();
+    await expect.poll(async () => (await storedProject())?.state.print?.pixelSize).toBe(0.45);
+    await expect.poll(async () => (await storedProject())?.unsaved).toBe(true);
+    await page.reload();
+
+    await expect(canvasSize(page, '24 × 16 px')).toBeVisible();
+    await expect(title).toContainText('Tuned');
+    await expect(unsavedDot(page)).toBeVisible();
+    await openAutoPaintTab(page);
+    await expect(pixelSize).toHaveValue('0.45');
+    await expect(page.getByTestId('autopaint-empty-state')).toHaveCount(0);
+
+    const download = page.waitForEvent('download');
+    await chooseProjectAction(page, 'Save project');
+    const saved = await decodeProject(new Blob([await readFile((await (await download).path())!)]));
+    expect(saved.state).toMatchObject({
+        name: 'Tuned',
+        adjustments: { exposure: 0.5 },
+        quantize: { algorithm: 'wu', finalColors: 9 },
+        print: { pixelSize: 0.45, layerHeight: 0.16 },
+        working3D: { filaments: [{ color: '#abcdef', td: 0.4, name: 'Mine' }] },
+    });
+
+    // The project's settings never became the saved defaults.
+    const defaults = await storedJson<{ pixelSize: number }>(page, STORAGE_KEYS.printSettings);
+    expect(defaults?.pixelSize ?? 0.1).toBe(0.1);
+});
+
+test('@smoke a damaged undo step does not stop a project from being saved', async ({ page }) => {
+    await page.goto('/app');
+    await loadImage(page, 24, 16);
+    await resizeToHalf(page);
+    await expect(canvasSize(page, '12 × 8 px')).toBeVisible();
+    await resizeToHalf(page);
+    await expect(canvasSize(page, '6 × 4 px')).toBeVisible();
+    await recoveryCopy(page, 2);
+    await changeRecoveryCopy(page, 'damage-last-step');
+    await expect(canvasSize(page, '6 × 4 px')).toBeVisible();
+    const download = page.waitForEvent('download');
+    await chooseProjectAction(page, 'Save project');
+    const saved = await decodeProject(new Blob([await readFile((await (await download).path())!)]));
+    expect(saved.history?.past ?? []).toEqual([]);
+    const header = new DataView(await saved.image.arrayBuffer());
+    expect([header.getUint32(16), header.getUint32(20)]).toEqual([6, 4]);
+});
+
+test('@smoke moved adjustments are unsaved until they are saved or put back', async ({ page }) => {
+    await page.goto('/app');
+    await loadImage(page, 24, 16);
+    await expect(unsavedDot(page)).toHaveCount(0);
+    await nudgeAdjustment(page);
+    await expect(unsavedDot(page)).toBeVisible();
+    await chooseProjectAction(page, 'New project');
+    await unsavedDialog(page).getByRole('button', { name: 'Cancel', exact: true }).click();
+
+    const download = page.waitForEvent('download');
+    await chooseProjectAction(page, 'Save project');
+    await download;
+    await expect(unsavedDot(page)).toHaveCount(0);
+
+    // A new project starts with the sliders at their defaults, which is nothing to save.
+    await chooseProjectAction(page, 'New project');
+    await expect(page.getByTestId('image-start-screen')).toBeVisible();
+    await loadImage(page, 9, 9);
+    await expect(unsavedDot(page)).toHaveCount(0);
+});
+
+test('@smoke an edit made while a save waits for folder access is saved whole', async ({
+    page,
+}) => {
+    await fakeFolderPicker(page);
+    await initAppStorage(page, {
+        onceKey: 'project-lost-work-test',
+        storage: { 'kromacut.language.v1': 'en' },
+    });
+    // The browser asks for access again, and the answer waits for `allowFolder`.
+    await page.addInitScript(() => {
+        const state = window as unknown as {
+            gate?: Promise<void>;
+            asked?: boolean;
+            FileSystemHandle: { prototype: Record<string, unknown> };
+        };
+        Object.assign(state.FileSystemHandle.prototype, {
+            queryPermission: async () => (state.gate ? 'prompt' : 'granted'),
+            requestPermission: async () => {
+                state.asked = true;
+                await state.gate;
+                return 'granted';
+            },
+        });
+    });
+    await page.goto('/app');
+    await page.getByRole('button', { name: 'Open settings' }).click();
+    await page.getByTestId('settings-project-folder-choose').click();
+    await expect(page.getByTestId('settings-project-folder-current')).toHaveText('My projects');
+    await page.getByRole('button', { name: 'Close settings' }).click();
+    await loadImage(page, 24, 16);
+    await page.evaluate(() => {
+        Object.assign(window, {
+            gate: new Promise((resolve) => Object.assign(window, { allowFolder: resolve })),
+        });
+    });
+    await chooseProjectAction(page, 'Save project');
+    await page.waitForFunction(() => (window as unknown as { asked?: boolean }).asked);
+    await resizeToHalf(page);
+    await expect(canvasSize(page, '12 × 8 px')).toBeVisible();
+    await page.evaluate(() => (window as unknown as { allowFolder(): void }).allowFolder());
+    await expect(page.getByRole('region', { name: 'Project' }).getByRole('status')).toHaveText(
+        'Saved to My projects.'
+    );
+    expect(await folderFiles(page)).toEqual(['Untitled.kproj']);
+    const saved = await decodeProject(new Blob([await folderFile(page, 'Untitled.kproj')]));
+    const header = new DataView(await saved.image.arrayBuffer());
+    expect([header.getUint32(16), header.getUint32(20)]).toEqual([12, 8]);
+    expect(saved.history?.current).toMatchObject({
+        kind: 'op',
+        op: { type: 'resize', width: 12, height: 8 },
+    });
+    await expect(unsavedDot(page)).toHaveCount(0);
+});
+
+test('@smoke an image too large for a project fails before a file is picked', async ({ page }) => {
+    await fakeFolderPicker(page);
+    await initAppStorage(page, {
+        onceKey: 'project-lost-work-test',
+        storage: { 'kromacut.language.v1': 'en' },
+    });
+    // Picking an existing file empties it, so the dialog must not open for a save that will fail.
+    await page.addInitScript(() => {
+        Object.assign(window, {
+            picked: 0,
+            showSaveFilePicker: async () => {
+                (window as unknown as { picked: number }).picked++;
+                throw new DOMException('closed', 'AbortError');
+            },
+        });
+    });
+    await page.goto('/app');
+    await page.getByRole('button', { name: 'Open settings' }).click();
+    await page.getByTestId('settings-project-folder-choose').click();
+    await expect(page.getByTestId('settings-project-folder-current')).toHaveText('My projects');
+    await page.getByRole('button', { name: 'Close settings' }).click();
+    await loadImage(page, 5000, 3500);
+    await page.getByTestId('project-menu').click();
+    await page.getByTestId('project-save-as').click();
+    await expect(page.getByRole('region', { name: 'Project' })).toContainText(
+        'Projects hold images up to 16.7 megapixels'
+    );
+    expect(await page.evaluate(() => (window as unknown as { picked: number }).picked)).toBe(0);
+});
+
+test('@smoke clearing the workspace in one tab keeps the recovery copy of another', async ({
+    page,
+    context,
+}) => {
+    await page.goto('/app');
+    await loadImage(page, 24, 16);
+    await resizeToHalf(page);
+    await recoveryCopy(page, 1);
+    const other = await context.newPage();
+    await other.goto('/app');
+    await expect(canvasSize(other, '12 × 8 px')).toBeVisible();
+    const cleared = async () => {
+        await chooseProjectAction(other, 'New project');
+        await unsavedDialog(other).getByRole('button', { name: "Don't save", exact: true }).click();
+        await expect(other.getByTestId('image-start-screen')).toBeVisible();
+    };
+    const before = (await storedImageSession(page))!.record!.current;
+    await cleared();
+    // The first tab stores its work again, under new ids.
+    await expect
+        .poll(async () => (await storedImageSession(page))?.record?.current ?? before)
+        .not.toBe(before);
+    await recoveryCopy(page, 1);
+    await page.reload();
+    await expect(canvasSize(page, '12 × 8 px')).toBeVisible();
+
+    // A tab that only brought the image back does not undo clearing it in another.
+    await other.reload();
+    await expect(canvasSize(other, '12 × 8 px')).toBeVisible();
+    await cleared();
+    await page.waitForTimeout(1000);
+    expect((await storedImageSession(page))?.record).toBeNull();
+});

@@ -39,12 +39,25 @@ export interface StoredImageEntry {
     area?: ImportantArea;
 }
 
+/** What an image session keeps of the project around the image; other storage has the rest. */
+export interface RecoveredProject {
+    name: string;
+    /** The project had changes that no project file has. */
+    unsaved: boolean;
+    /** It came from a project file, so its settings are not the saved defaults. */
+    opened: boolean;
+    /** Its `ProjectState`; only the adjustments unless `opened`. */
+    state: unknown;
+}
+
 export interface StoredImageSession {
     version: typeof IMAGE_SESSION_VERSION;
     current: string;
     past: string[];
     future: string[];
     savedAt: number;
+    /** Missing in sessions of earlier versions, which ignore it. */
+    project?: RecoveredProject;
 }
 
 export interface RecoveredImageEntry {
@@ -57,6 +70,7 @@ export interface RecoveredImageSession {
     current: RecoveredImageEntry;
     past: RecoveredImageEntry[];
     future: RecoveredImageEntry[];
+    project?: RecoveredProject;
     /** The stored record as read, so a later discard can check it is unchanged. */
     record?: unknown;
 }
@@ -88,6 +102,13 @@ function isIdList(value: unknown): value is string[] {
     return Array.isArray(value) && value.every((id) => typeof id === 'string' && id.length > 0);
 }
 
+function parseRecoveredProject(value: unknown): RecoveredProject | undefined {
+    if (!value || typeof value !== 'object') return undefined;
+    const { name, unsaved, opened, state } = value as Record<string, unknown>;
+    if (typeof name !== 'string' || typeof unsaved !== 'boolean') return undefined;
+    return { name, unsaved, opened: opened === true, state };
+}
+
 export function parseImageSessionRecord(value: unknown): StoredImageSession | null {
     if (!value || typeof value !== 'object') return null;
     const record = value as Record<string, unknown>;
@@ -100,12 +121,14 @@ export function parseImageSessionRecord(value: unknown): StoredImageSession | nu
     ) {
         return null;
     }
+    const project = parseRecoveredProject(record.project);
     return {
         version: IMAGE_SESSION_VERSION,
         current: record.current,
         past: record.past,
         future: record.future,
         savedAt: typeof record.savedAt === 'number' ? record.savedAt : 0,
+        ...(project ? { project } : {}),
     };
 }
 
@@ -217,7 +240,12 @@ export function resolveImageSession(
     if (!current || current.entry === null) return null;
     const list = (ids: string[]) =>
         ids.map(resolve).filter((entry): entry is RecoveredImageEntry => entry !== null);
-    return { current, past: list(record.past), future: list(record.future) };
+    return {
+        current,
+        past: list(record.past),
+        future: list(record.future),
+        ...(record.project ? { project: record.project } : {}),
+    };
 }
 
 async function readStoredSession(): Promise<RecoveredImageSession | null> {
@@ -345,7 +373,8 @@ export class SupersededImageSaveError extends Error {
 
 export async function writeImageSession(
     snapshot: ImageHistorySnapshot,
-    stillCurrent: () => boolean = () => true
+    stillCurrent: () => boolean = () => true,
+    project?: RecoveredProject
 ): Promise<void> {
     const db = await openKromacutDb();
     if (!db) throw new Error('IndexedDB is unavailable');
@@ -382,6 +411,7 @@ export async function writeImageSession(
             version: IMAGE_SESSION_VERSION,
             ...snapshot,
             savedAt: Date.now(),
+            ...(project ? { project } : {}),
         };
         transaction.objectStore(IMAGE_SESSION_STORE).put(record, SESSION_KEY);
     };

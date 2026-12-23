@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import {
     createHistoryImageUrl,
     historyImageBlob,
@@ -33,6 +33,7 @@ import {
     writeImageSession,
     type ImageHistorySnapshot,
     type RecoveredImageEntry,
+    type RecoveredProject,
 } from '../lib/imageSession';
 import type { useImageCanvas } from './useImageCanvas';
 import type { useImageHistory } from './useImageHistory';
@@ -40,6 +41,27 @@ import { delay } from '../lib/yield';
 
 // Coalesce bursts such as touch-up strokes into one write.
 const SAVE_DELAY_MS = 400;
+
+/** All tabs share one stored session; a tab that clears it says so here. */
+const CLEARED_CHANNEL = 'kromacut.imageSession.cleared';
+
+/** A recovered image and how it was stored, for the project around it. */
+export interface RecoveredWorkspace {
+    /** Missing in sessions of earlier versions. */
+    project?: RecoveredProject;
+    imageSrc: string;
+    past: number;
+    future: number;
+    /** The image is an edited one, not a file as it was imported. */
+    edited: boolean;
+}
+
+/** The project around the image, stored and brought back with it. */
+export interface RecoverableProject {
+    capture: () => RecoveredProject;
+    /** Runs in the same update that brings the image back. */
+    restore: (recovered: RecoveredWorkspace) => void;
+}
 
 interface Params {
     imageSrc: string | null;
@@ -59,6 +81,8 @@ interface Params {
     importPending: () => boolean;
     /** True once a picked file has been committed to history (before it renders). */
     importCommitted: () => boolean;
+    /** Read when a save or the recovery runs. */
+    project: RefObject<RecoverableProject | null>;
 }
 
 // A picked file is usually checked within a frame or two.
@@ -87,6 +111,7 @@ export function useImageSessionRecovery({
     importedFileFor,
     importPending,
     importCommitted,
+    project,
 }: Params) {
     const latestRef = useRef({ imageSrc, past, future });
     const removedRef = useRef(removed);
@@ -114,7 +139,10 @@ export function useImageSessionRecovery({
             past: readonly string[];
             future: readonly string[];
         } | null,
+        /** The project last stored or brought back, as JSON. */
+        project: null as string | null,
     });
+    const channelRef = useRef<BroadcastChannel | null>(null);
 
     /** Recovered snapshot ids that history still uses, beyond those a save lists. */
     const recoveredInUse = useCallback(() => {
@@ -174,18 +202,21 @@ export function useImageSessionRecovery({
             if (!stillCurrent()) throw new SupersededImageSaveError();
             const idOf = (src: string) =>
                 src === starterSrc ? STARTER_IMAGE_ID : kept.get(src)!.id;
+            const captured = project.current?.capture();
             await writeImageSession(
                 {
                     current: idOf(keptPlan.current),
                     past: keptPlan.past.map(idOf),
                     future: keptPlan.future.map(idOf),
                 },
-                stillCurrent
+                stillCurrent,
+                captured
             );
+            saver.project = JSON.stringify(captured);
             // The write deleted every snapshot it did not list.
             saver.stored = kept;
         },
-        [importedFileFor, starterSrc]
+        [importedFileFor, project, starterSrc]
     );
 
     const save = useCallback(async () => {
@@ -220,6 +251,7 @@ export function useImageSessionRecovery({
                         // Cleared, or back to the starter: nothing to bring back.
                         saver.stored = new Map();
                         await clearImageSession();
+                        channelRef.current?.postMessage(null);
                         continue;
                     }
                     await storeSnapshot(plan);
@@ -289,6 +321,38 @@ export function useImageSessionRecovery({
         }
         saver.timer = window.setTimeout(() => void save(), SAVE_DELAY_MS);
     }, [save, starterSrc]);
+
+    /** Call when what `project` captures may have changed. */
+    const projectChanged = useCallback(() => {
+        const saver = saverRef.current;
+        const { imageSrc } = latestRef.current;
+        if (!saver.ready || !imageSrc || imageSrc === starterSrc) return;
+        const captured = JSON.stringify(project.current?.capture());
+        // Bringing the project back changes it too, which is nothing new to store.
+        if (saver.restoredState) saver.project ??= captured;
+        if (saver.project === captured) return;
+        saver.restoredState = null;
+        if (saver.timer === null) saver.timer = window.setTimeout(() => void save(), SAVE_DELAY_MS);
+    }, [project, save, starterSrc]);
+
+    // Another tab's Remove image or new project cleared the session they share. The work in this
+    // tab must still survive a crash, unless this tab only brought back what the other one removed.
+    useEffect(() => {
+        if (typeof BroadcastChannel === 'undefined') return;
+        const channel = new BroadcastChannel(CLEARED_CHANNEL);
+        channelRef.current = channel;
+        channel.onmessage = () => {
+            const saver = saverRef.current;
+            const { imageSrc } = latestRef.current;
+            if (!saver.ready || saver.restoredState || !imageSrc || imageSrc === starterSrc) return;
+            saver.stored = new Map();
+            scheduleSave();
+        };
+        return () => {
+            channelRef.current = null;
+            channel.close();
+        };
+    }, [scheduleSave, starterSrc]);
 
     useEffect(() => {
         removedRef.current = removed;
@@ -404,6 +468,17 @@ export function useImageSessionRecovery({
                 if (entry.kind === 'import') adoptImportedFile(urls[index], entry.blob);
             });
             prepareImageCanvas(currentUrl, canvas);
+            try {
+                project.current?.restore({
+                    project: session.project,
+                    imageSrc: currentUrl,
+                    past: pastUrls.length,
+                    future: futureUrls.length,
+                    edited: current.kind === 'edit',
+                });
+            } catch (error) {
+                console.warn('The project around the image could not be restored', error);
+            }
             saverRef.current.stored = stored;
             finish();
         })();
@@ -414,5 +489,5 @@ export function useImageSessionRecovery({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    return { recovering };
+    return { recovering, projectChanged };
 }
