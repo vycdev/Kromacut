@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises';
 import type { Group, Mesh } from 'three';
 import JSZip from 'jszip';
 import { decodeProject } from '../../src/lib/projectFile';
+import { FILAMENT_LIBRARY_ID } from '../../src/lib/reservedIds';
+import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 import { dropFile, makeRectsPngFile } from './helpers/testImages';
 import {
     canvasSize,
@@ -16,6 +18,7 @@ import {
     resizeToHalf,
 } from './helpers/workspace';
 import { build3DModel } from './helpers/model3d';
+import { storedAutoPaint } from './helpers/appStorage';
 import { downloadedPalette, routeCommunityCatalog } from './helpers/community';
 import { chooseManualPaint } from './helpers/paintMode';
 
@@ -932,7 +935,7 @@ test('@smoke projects and filament profiles open when dropped anywhere, in 2D an
         ),
     });
     await expect(page.getByText(/1 imported/)).toBeVisible();
-    await expect(page.getByRole('textbox', { name: /name/i }).first()).toHaveValue('Coal');
+    await expect(page.getByTestId('filament-name')).toHaveText('Coal');
 
     const archive = new JSZip();
     archive.file(
@@ -959,4 +962,75 @@ test('@smoke projects and filament profiles open when dropped anywhere, in 2D an
     await dropFile(page, page.getByRole('banner'), project);
     await expect(dialog).toBeVisible();
     await expect(page.getByRole('button', { name: 'Cancel crop', exact: true })).toHaveCount(0);
+});
+
+test('@smoke an opened project keeps its filaments after library edits', async ({ page }) => {
+    const filaments = [{ id: 'red', name: 'Red', color: '#ff0000', td: 0.42 }];
+    const library = { id: FILAMENT_LIBRARY_ID, name: 'Filament library', version: 3, filaments };
+    await initAppStorage(page, {
+        onceKey: 'project-library-test',
+        storage: {
+            [STORAGE_KEYS.language]: 'en',
+            [STORAGE_KEYS.autoPaint]: { schemaVersion: 2, filaments },
+            [STORAGE_KEYS.autoPaintProfiles]: [{ ...library, createdAt: 1, updatedAt: 1 }],
+        },
+    });
+    await page.goto('/app');
+    await openAutoPaintTab(page);
+    const name = page.getByTestId('filament-name');
+    await name.click();
+    const field = page.getByTestId('library-details').getByLabel('Name', { exact: true });
+    await field.fill('Black');
+    await field.press('Enter');
+    await page.keyboard.press('Escape');
+    await expect(name).toHaveText('Black');
+
+    const openRedProject = async () => {
+        await openProjectArchive(
+            page,
+            'red.kproj',
+            { name: 'Red', working3D: { paintMode: 'autopaint', filaments } },
+            (await image(page, 12, 9)).buffer
+        );
+        await expect(page.getByText('Project opened. Rebuild 3D when needed.')).toBeVisible();
+        await openAutoPaintTab(page);
+        await expect(name).toHaveText('Red');
+    };
+    await openRedProject();
+
+    // The settings saved for the next start follow an edit made while a project is open.
+    await name.click();
+    await page.getByTestId('library-row').filter({ hasText: 'Black' }).getByRole('button').click();
+    await field.fill('Coal');
+    await field.press('Enter');
+    await expect
+        .poll(async () => (await storedAutoPaint(page)).filaments)
+        .toMatchObject([{ name: 'Coal', td: 0.42 }]);
+
+    // Filaments that only the saved settings have are in the library too, so none is taken for a
+    // new one.
+    await page.evaluate(
+        ([key, value]) => localStorage.setItem(key, value),
+        [
+            STORAGE_KEYS.autoPaint,
+            JSON.stringify({
+                schemaVersion: 2,
+                filaments: [
+                    { id: 'gray', color: '#808080', td: 0.37 },
+                    { id: 'copy', name: 'Gray (2) (copy)', color: '#808080', td: 0.37 },
+                ],
+            }),
+        ]
+    );
+    await page.keyboard.press('Escape');
+    await openRedProject();
+    await name.click();
+    await page.getByRole('button', { name: 'New filament', exact: true }).click();
+    await expect(field).toHaveValue('Gray (2)');
+    await page.getByRole('button', { name: 'Duplicate', exact: true }).click();
+    await expect(field).toHaveValue('Gray (2) (copy) (2)');
+    // Nor can they be deleted, which would let a new one take their place.
+    const savedOnly = page.getByTestId('library-row').filter({ hasText: /^Gray$/ });
+    await savedOnly.getByRole('button', { name: 'Gray', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Delete', exact: true })).toBeDisabled();
 });

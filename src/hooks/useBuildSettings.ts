@@ -19,7 +19,6 @@ import {
     loadPrintSettingsFromStorage,
     savePrintSettingsToStorage,
 } from '../lib/printSettingsStorage';
-import { estimateHidingDistanceFromColor } from '../lib/colorUtils';
 
 type Setters = {
     [K in keyof BuildSettings as `set${Capitalize<K>}`]: (value: BuildSettings[K]) => void;
@@ -31,7 +30,8 @@ export interface BuildSettingsActions extends Setters {
     change: (changes: Partial<BuildSettings>) => void;
     /** The last profile's filaments, when 3D first opens without a saved working list. */
     loadStartupFilaments: (filaments: Filament[]) => void;
-    addFilament: () => void;
+    /** The working filaments after a library edit another tab made and saved. */
+    followLibrary: (filaments: Filament[]) => void;
     addFilamentWithProps: (props: Omit<Filament, 'id'>) => void;
     updateFilament: (id: string, updates: Partial<Omit<Filament, 'id'>>) => void;
     /** Removing the filler or base filament sets it back to Auto or None. */
@@ -52,6 +52,8 @@ export interface BuildSettingsStore {
     hasWorkingStateRef: { current: boolean };
     /** What `loadStartupFilaments` loaded: like saved settings, not a change the user made. */
     startupFilaments: Filament[] | null;
+    /** Off while a project is open, whose settings leave the saved ones alone. */
+    persistAutoPaint: boolean;
 }
 
 export interface UseBuildSettingsStoreOptions {
@@ -94,6 +96,8 @@ export function useBuildSettingsStore({
     // it back on in the same session brings it back; otherwise it starts with Keep shading.
     const detailBeforeOffRef = useRef<DetailMode>('shading');
 
+    const followedRef = useRef<Filament[] | null>(null);
+
     const actions = useMemo<BuildSettingsActions>(() => {
         const change = (changes: Partial<BuildSettings>) => dispatch({ type: 'change', changes });
         const setters = Object.fromEntries(
@@ -122,16 +126,9 @@ export function useBuildSettingsStore({
                 setStartupFilaments(filaments);
                 dispatch({ type: 'setFilaments', filaments });
             },
-            addFilament: () => {
-                const color = '#808080';
-                dispatch({
-                    type: 'addFilament',
-                    filament: {
-                        id: newFilamentId(),
-                        color,
-                        td: estimateHidingDistanceFromColor(color),
-                    },
-                });
+            followLibrary: (filaments) => {
+                followedRef.current = filaments;
+                dispatch({ type: 'setFilaments', filaments });
             },
             addFilamentWithProps: (props) =>
                 dispatch({ type: 'addFilament', filament: { id: newFilamentId(), ...props } }),
@@ -157,6 +154,16 @@ export function useBuildSettingsStore({
         if (previous && sameAutoPaintPersisted(previous, settings)) return;
         const saved = pickAutoPaintPersisted(settings);
         lastSavedAutoPaintRef.current = saved;
+        // The tab that edited the library saved the edit. This tab's settings can be older than
+        // the stored ones, so following along must not replace them.
+        const { filaments } = settings;
+        if (
+            previous &&
+            filaments === followedRef.current &&
+            sameAutoPaintPersisted({ ...previous, filaments }, settings)
+        ) {
+            return;
+        }
         saveAutoPaintPersisted(saved);
     }, [persistAutoPaint, settings]);
 
@@ -189,8 +196,8 @@ export function useBuildSettingsStore({
     ]);
 
     return useMemo(
-        () => ({ settings, actions, hasWorkingStateRef, startupFilaments }),
-        [settings, actions, startupFilaments]
+        () => ({ settings, actions, hasWorkingStateRef, startupFilaments, persistAutoPaint }),
+        [settings, actions, startupFilaments, persistAutoPaint]
     );
 }
 

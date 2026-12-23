@@ -23,7 +23,7 @@ Pendant la recherche de filaments, **Annuler la peinture automatique** arrête l
 
 | Commande | Saisie ou action | Effet |
 | ---------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| **Ajouter un filament** | Crée une nouvelle ligne gris neutre. | Ajoute un matériau disponible, pas un emplacement physique d’imprimante. |
+| **Ajouter un filament** | Ouvrez la [bibliothèque de filaments](#filament-library) et cochez un filament, ou créez-en un. | Ajoute un matériau disponible, pas un emplacement physique d’imprimante. |
 | **Échantillon / Hex** | Choisissez la couleur opaque du filament ou saisissez son code hexadécimal. | Change les mélanges et la couleur du matériau exporté. Saisissez la couleur réelle de la bobine, pas une couleur de résultat souhaitée. |
 | **Nom** | Donnez une étiquette utile à la bobine. | L’identifie. Un nom vide revient à une étiquette automatique fondée sur la couleur. |
 | **HD** | Distance de masquage en éclairage frontal, de 0,01 à 2 mm. | Une HD plus courte masque plus vite les couleurs inférieures. Une HD plus longue exige plus d’épaisseur et transmet davantage à épaisseur égale. |
@@ -34,9 +34,28 @@ Pendant la recherche de filaments, **Annuler la peinture automatique** arrête l
 | **Retirer le filament** | Dans le menu de la pastille d’état, retire la ligne. | Le filament n’est plus disponible. Les profils enregistrés ne changent pas tant qu’ils ne sont pas sauvegardés. |
 | **Étalonner** | Ouvre Distance de masquage, Épreuve de palette ou Matrice d’empilements. | Enregistrez des observations physiques avec les [Méthodes d’étalonnage](calibration-workflows). |
 
-Valider une valeur HD, convertir une TD ou utiliser **Estimer la HD à partir de la couleur** efface l’étalonnage HD enregistré de cette ligne. Changer la couleur d’un filament étalonné rend son étalonnage inactif et utilise une estimation dérivée de la couleur. Revenir à la couleur mesurée peut réactiver l’étalonnage conservé, sauf s’il a été effacé ou remplacé entre-temps. Changer un nom n’est pas une mesure.
+Valider une valeur HD, convertir une TD ou utiliser **Estimer la HD à partir de la couleur** efface l’étalonnage HD enregistré de cette ligne. Changer la couleur d’un filament étalonné rend son étalonnage inactif et utilise une estimation dérivée de la couleur. Revenir à la couleur mesurée peut réactiver l’étalonnage conservé, sauf s’il a été effacé ou remplacé entre-temps. Changer un nom n’est pas une mesure. Le nom, la marque et la couleur se modifient dans la [bibliothèque de filaments](#filament-library) ; cliquez sur le nom du filament.
 
 Le comportement mesuré des canaux affecte à la fois la couleur prédite et l’épaisseur de transition. Si le matériau ou le procédé change, ne supposez pas que l’ancien aperçu reste validé.
+
+## Bibliothèque de filaments
+
+La bibliothèque liste chaque filament une seule fois, pour tous vos profils. Ouvrez-la avec **Ajouter un filament**, depuis le nom d’un filament ou avec **Bibliothèque de filaments…** dans le menu **⋯**. Les filaments des profils enregistrés, importés et téléchargés y sont ajoutés automatiquement. Un même nom, une même marque et une même couleur désignent le même filament.
+
+- **Cochez** un filament pour l’utiliser dans le profil actuel.
+- **Le nom, la marque et la couleur** appartiennent au filament. Une modification s’applique à tous les profils enregistrés qui l’utilisent. Une nouvelle couleur désactive les mesures faites pour l’ancienne.
+- La **HD de départ** est copiée quand vous ajoutez le filament à un profil. Ensuite, la HD et l’étalonnage appartiennent au profil : étalonner dans un profil n’en change jamais un autre.
+- **Importer…** ajoute les filaments d’un profil ou d’une liste de bobines HueForge sans créer de profil. **Exporter** enregistre toute la bibliothèque dans un fichier `.kfil`.
+- **Supprimer** est disponible quand plus aucun profil n’utilise le filament.
+
+### Réglages du trancheur
+
+Un filament peut porter des réglages de trancheur facultatifs, écrits dans le 3MF pour ce filament. Avec **Par défaut**, rien n’est écrit.
+
+- **Profil du trancheur** nomme un profil de filament que votre trancheur possède déjà. Le 3MF s’ouvre avec ce profil et tous ses réglages : c’est le plus proche de votre configuration habituelle. Saisissez le nom exactement comme le trancheur l’affiche.
+- **Définir ici** n’écrit que les valeurs saisies. Une température de première couche vide suit les autres couches, et **Plateau** s’applique à tous les types de plateau.
+
+Si le trancheur n’a pas le profil indiqué, il utilise ses valeurs génériques. Sur une imprimante multi-têtes, chaque tête reçoit les réglages du filament avec lequel elle commence. Avec **Changements de filament** sur **À la main**, toute l’impression utilise les réglages du premier filament. Bambu Studio ne lit les réglages de filament qu’avec un [profil d’impression](3d-mode#print-profiles) qui nomme votre imprimante, ou avec des changements **À la main**. Les impressions d’étalonnage ne portent pas ces réglages. Vérifiez toujours les températures dans le trancheur avant d’imprimer. Les filaments qui partagent une couleur et un emplacement doivent avoir les mêmes réglages, sinon aucun n’est écrit.
 
 ## Profils de filaments
 

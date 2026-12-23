@@ -23,7 +23,7 @@ Durante la búsqueda de filamentos, **Cancelar pintura automática** detiene el 
 
 | Control | Qué introducir o hacer | Efecto |
 | ---------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| **Añadir filamento** | Crea una fila nueva gris neutro. | Añade un material disponible, no una ranura física de impresora. |
+| **Añadir filamento** | Abre la [biblioteca de filamentos](#filament-library) y marca un filamento, o crea uno nuevo. | Añade un material disponible, no una ranura física de impresora. |
 | **Muestra / Hex** | Elige el color opaco o escribe hexadecimal. | Cambia mezclas y color exportado. Introduce el color real de la bobina, no el resultado deseado. |
 | **Nombre** | Da una etiqueta útil a la bobina. | La identifica. Vacío recupera una etiqueta automática basada en el color. |
 | **HD** | Distancia de ocultación frontal, de 0,01 a 2 mm. | Una HD menor oculta antes los colores inferiores. Una mayor requiere grosor y transmite más a igual espesor. |
@@ -34,9 +34,28 @@ Durante la búsqueda de filamentos, **Cancelar pintura automática** detiene el 
 | **Quitar filamento** | En el menú del chip de estado, quita la fila. | El filamento deja de estar disponible. Los perfiles no cambian hasta guardarlos. |
 | **Calibrar** | Abre Distancia de ocultación, Prueba de paleta o Matriz de apilamientos. | Registra evidencia física con [Flujos de calibración](calibration-workflows). |
 
-Confirmar una HD, convertir TD o usar **Estimar HD a partir del color** borra la calibración HD de esa fila. Cambiar el color de un filamento calibrado desactiva su calibración y usa una estimación derivada del color. Volver al color medido puede reactivar la calibración conservada si no se borró o sustituyó entretanto. Cambiar un nombre no es medir.
+Confirmar una HD, convertir TD o usar **Estimar HD a partir del color** borra la calibración HD de esa fila. Cambiar el color de un filamento calibrado desactiva su calibración y usa una estimación derivada del color. Volver al color medido puede reactivar la calibración conservada si no se borró o sustituyó entretanto. Cambiar un nombre no es medir. El nombre, la marca y el color se editan en la [biblioteca de filamentos](#filament-library); haz clic en el nombre del filamento.
 
 El comportamiento medido por canal afecta tanto al color previsto como al grosor de transición. Si cambia material o proceso, no supongas que la vista anterior sigue verificada.
+
+## Biblioteca de filamentos
+
+La biblioteca muestra cada filamento una sola vez, para todos tus perfiles. Ábrela con **Añadir filamento**, desde el nombre de un filamento o con **Biblioteca de filamentos…** en el menú **⋯**. Los filamentos de perfiles guardados, importados y descargados se añaden automáticamente. Los que tienen el mismo nombre, marca y color cuentan como el mismo filamento.
+
+- **Marca** un filamento para usarlo en el perfil actual.
+- **El nombre, la marca y el color** pertenecen al filamento. Un cambio se aplica a todos los perfiles guardados que lo usan. Un color nuevo desactiva las mediciones hechas con el color anterior.
+- La **HD inicial** se copia al añadir el filamento a un perfil. Después, la HD y la calibración pertenecen al perfil: calibrar en uno nunca cambia otro.
+- **Importar…** añade filamentos de un perfil o de una lista de bobinas de HueForge sin crear un perfil. **Exportar** guarda toda la biblioteca como archivo `.kfil`.
+- **Eliminar** está disponible cuando ningún perfil usa el filamento.
+
+### Ajustes del laminador
+
+Un filamento puede llevar ajustes opcionales del laminador, que se escriben en el 3MF para ese filamento. Con **Por defecto** no se escribe nada.
+
+- **Perfil del laminador** nombra un perfil de filamento que tu laminador ya tiene. El 3MF se abre con ese perfil y todos sus ajustes, así que es lo más parecido a tu configuración habitual. Escribe el nombre exactamente como aparece en el laminador.
+- **Definir aquí** escribe solo los valores que introduces. Una temperatura vacía de primera capa sigue a las demás capas, y **Cama** se aplica a todos los tipos de placa.
+
+Si el laminador no tiene el perfil indicado, usa sus valores genéricos. En una impresora multicabezal, cada cabezal recibe los ajustes del filamento con el que empieza. Con **Cambios de filamento** en **A mano**, toda la impresión usa los ajustes del primer filamento. Bambu Studio solo lee los ajustes de filamento junto con un [perfil de impresión](3d-mode#print-profiles) que nombre tu impresora, o con cambios **A mano**. Las impresiones de calibración no llevan estos ajustes. Comprueba siempre las temperaturas en el laminador antes de imprimir. Los filamentos que comparten color y ranura necesitan los mismos ajustes; si no, no se escribe ninguno.
 
 ## Perfiles de filamentos
 

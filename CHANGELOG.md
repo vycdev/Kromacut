@@ -6,6 +6,8 @@ All notable changes to Kromacut are documented in this file.
 
 ### Added
 
+- **Filament library.** All your filaments in one place, shared by every Auto-paint profile. **Add filament** or a filament's name opens it. Tick the ones a profile uses, and edit a name, brand or color once for every profile that has it. Each profile keeps its own HD and calibration. Existing profiles fill the library by themselves, and it can import and export filaments, including HueForge spool lists.
+- **Slicer settings per filament.** A filament in the library can name a filament profile from your slicer, or carry its own material, temperatures, flow, pressure advance, retraction and fan limits. The 3MF then opens with them in OrcaSlicer and Snapmaker Orca, and in Bambu Studio together with a print profile or filament swaps by hand. Every setting is optional, and a 3MF without any is unchanged.
 - **Projects page.** **Projects** in the project menu and on the start screen shows all your projects with their picture, name and last change. Search and sort them, open one, or rename, duplicate and delete it. The desktop app moves deleted projects to the trash and shows files in their folder. Projects come from the projects folder; without one, the page shows copies of the last projects you saved. Saved projects now carry a small picture; earlier versions still open them.
 - **Projects folder.** Choose a folder in **Settings** and **Save project** puts every project there, one file each, in the desktop app and in Chrome, Edge and other Chromium browsers. Taken names get a number, renaming a project renames its file, and Kromacut asks before it replaces a file another program changed. A missing or read-only folder says so and offers **Save as…** or another folder. Firefox and Safari download projects as before.
 - **Print profiles.** Save your slicer settings once and get them in every 3MF. A profile can name your slicer's own printer and process presets, read from any 3MF your slicer saved, so Bambu Studio, OrcaSlicer and Snapmaker Orca open Kromacut files with your usual settings instead of factory defaults. It can also set the nozzle, layer heights, line width, wall loops, infill, brim and prime tower. Every setting is optional. Choose a profile in **3D print settings**, share it as a `.kprint` file, or pass it to the command line with `--print-profile`. Projects keep their profile. Without one, exports are unchanged.
@@ -57,6 +59,7 @@ All notable changes to Kromacut are documented in this file.
 
 ### Fixed
 
+- Short color codes such as `#000` in imported filament profiles keep their color in multi-head 3MF files instead of turning white.
 - On phones in Manual mode, the 3D toolbar no longer covers the model size. **On this page** in Results marks the section you see at the end of the report, and resizing the 3D pane keeps the whole model in view.
 
 ## v4.5.0 - 2026-12-19

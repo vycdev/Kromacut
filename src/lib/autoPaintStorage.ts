@@ -3,7 +3,7 @@
  * The key and the stored shape are a user-data boundary: earlier releases' records must keep
  * loading, and the filament tds of records saved before schema v2 are migrated exactly once.
  */
-import type { ThreeDControlsStateShape } from '../types/index.ts';
+import type { Filament, ThreeDControlsStateShape } from '../types/index.ts';
 import { normalizeSeparationMaxDeltaE } from './autoPaint.ts';
 import {
     DEFAULT_AUTO_PAINT_SETTINGS,
@@ -118,4 +118,12 @@ export function saveAutoPaintPersisted(value: AutoPaintPersisted): void {
     } catch {
         // Storage can be full or unavailable (private mode); the settings stay in memory.
     }
+}
+
+/** Changes the saved working filaments, also while an open project keeps its settings unsaved. */
+export function updateStoredFilaments(update: (filaments: Filament[]) => Filament[]): void {
+    const saved = loadAutoPaintPersisted();
+    if (!saved) return;
+    const filaments = update(saved.filaments);
+    if (filaments !== saved.filaments) saveAutoPaintPersisted({ ...saved, filaments });
 }

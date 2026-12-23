@@ -314,5 +314,11 @@
   },
   "errors": {
     "outOfMemory": "Nicht genug Arbeitsspeicher. Schließe andere Tabs oder nutze ein kleineres Bild oder weniger Farben."
+  },
+  "library": {
+    "saveFailed": "Die Filamentbibliothek konnte nicht gespeichert werden. Gib Browserspeicher frei und versuche es erneut.",
+    "noFilaments": "Keine Filamente in dieser Datei gefunden.",
+    "added_one": "{{count}} Filament hinzugefügt.",
+    "added_other": "{{count}} Filamente hinzugefügt."
   }
 }

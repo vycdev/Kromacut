@@ -27,8 +27,8 @@ Eine Filamentzeile beschreibt eine echte Spule, keine gewünschte Bildfarbe.
 
 | Steuerelement | Funktion | Wichtige Folge |
 | -------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Farbfeld / Hex | Legt die nominelle deckende Filamentfarbe fest | Eine Änderung deaktiviert eine für die alte Farbe gemessene Keilkalibrierung. Sie verändert auch die Kompatibilität mit gespeicherten Erscheinungsdaten. |
-| Name | Gibt der Spule eine lesbare Bezeichnung | Eine Bezeichnungsänderung verändert die Optik nicht. Speichere sie vor dem Erfassen von Proben oder Matrizen. |
+| Farbfeld / Hex | Legt die nominelle deckende Filamentfarbe fest ([Filamentbibliothek](auto-paint#filament-library)) | Eine Änderung deaktiviert eine für die alte Farbe gemessene Keilkalibrierung. Sie verändert auch die Kompatibilität mit gespeicherten Erscheinungsdaten. |
+| Name | Gibt der Spule eine lesbare Bezeichnung ([Filamentbibliothek](auto-paint#filament-library)) | Eine Bezeichnungsänderung verändert die Optik nicht. |
 | HD-Feld | Gibt die Deckdistanz unter Auflicht in mm von 0,01 bis 2 an | Größere HD benötigt im Allgemeinen mehr Dicke zum Verdecken des Untergrunds. Ein übernommener manueller Wert löscht die Keilkalibrierung. |
 | Status-Chip | Zeigt Schätzung (auf schmalen Smartphones als Zauberstab) oder die Qualitätsbezeichnung einer gemessenen Kalibrierung. Ein Klick öffnet das HD-Menü der Zeile | Mit dem Mauszeiger die Kanal-HD-Werte prüfen. Die Bezeichnung garantiert nicht, dass ein fertiger Druck der Quelle entspricht. |
 | Dieses Filament kalibrieren… | Öffnet im Menü des Status-Chips die Kalibrierung mit diesem Filament bereits ausgewählt | Derselbe Ablauf wie **Kalibrieren**, beginnend mit dieser Spule. |

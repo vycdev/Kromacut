@@ -341,18 +341,14 @@ test('Flat Paint layout groups parts by physical filament for export', () => {
     const groups = new Set(layout.parts.map((part) => part.exportGroup));
     assert.deepEqual(
         Array.from(groups).sort(),
-        [
-            FLAT_PAINT_CARRIER_GROUP,
-            'flat-paint:filament:#000000',
-            'flat-paint:filament:#FFFFFF',
-        ].sort()
+        [FLAT_PAINT_CARRIER_GROUP, 'flat-paint:color:#000000', 'flat-paint:color:#FFFFFF'].sort()
     );
 
     for (const part of layout.parts) {
         if (part.kind === 'carrier') continue;
         assert.equal(
             part.exportGroup,
-            `flat-paint:filament:${part.filamentHex}`,
+            `flat-paint:color:${part.filamentHex}`,
             'non-carrier parts should group by their physical filament'
         );
     }
@@ -415,7 +411,9 @@ async function buildFixturePartMeshes(
         const mesh = tagPartExportUserData(
             new THREE.Mesh(
                 geometry,
-                new THREE.MeshBasicMaterial({ color: Number.parseInt(part.previewHex.slice(1), 16) })
+                new THREE.MeshBasicMaterial({
+                    color: Number.parseInt(part.previewHex.slice(1), 16),
+                })
             ),
             part
         );

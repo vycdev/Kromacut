@@ -56,6 +56,8 @@ import {
     type CalibrationSurface,
 } from './FilamentCalibrationDialog';
 import { CommunityLibraryDialog } from './CommunityLibraryDialog';
+import { FilamentLibraryDialog } from './FilamentLibraryDialog';
+import { findLibraryFilament } from '../lib/filamentLibrary';
 import { ProfileActions } from './ProfileActionsMenu';
 import { communityProfileFromFile } from '../lib/communityCatalog';
 import { getExactBaseOrderCount } from '../lib/optimizer';
@@ -607,7 +609,6 @@ export default function AutoPaintTab({
         multiHeadColorMode,
     } = settings;
     const {
-        addFilament,
         removeFilament,
         updateFilament,
         setAutoPaintMaxHeight,
@@ -642,6 +643,7 @@ export default function AutoPaintTab({
         importFeedback,
         handleLoadProfile,
         importCommunityProfile,
+        library,
     } = profileManager;
     const { t, i18n } = useTranslation('printing');
     const about = (setting: string) => t('autoPaintTab.aboutSetting', { setting });
@@ -729,6 +731,28 @@ export default function AutoPaintTab({
         [filaments.length]
     );
     const exactBaseOrderIsLarge = exactBaseOrderCount >= 1_000_000 || filaments.length >= 9;
+    const [libraryOpen, setLibraryOpen] = React.useState(false);
+    const [libraryFilamentId, setLibraryFilamentId] = React.useState<string | null>(null);
+    const openLibrary = React.useCallback(
+        (filament?: Filament) => {
+            setLibraryFilamentId(
+                (filament && findLibraryFilament(library.library, filament)?.id) ?? null
+            );
+            setLibraryOpen(true);
+        },
+        [library.library]
+    );
+    // With nothing to choose from yet, adding starts with a new filament.
+    const [libraryStartsNew, setLibraryStartsNew] = React.useState(false);
+    const handleAddFilament = () => {
+        setLibraryStartsNew(library.library.length === 0);
+        openLibrary();
+    };
+    // Files opened from the desktop wait until the library is closed.
+    React.useEffect(
+        () => onFilamentEditingChange('library', libraryOpen),
+        [libraryOpen, onFilamentEditingChange]
+    );
     const profileTriggerRef = React.useRef<HTMLButtonElement>(null);
     const handleCommunityDownload = React.useCallback(
         (entry: { meta: { kind: 'measured' | 'estimated' } }, text: string) =>
@@ -817,6 +841,7 @@ export default function AutoPaintTab({
                             profileManager={profileManager}
                             canExport={filaments.length > 0}
                             onOpenCommunity={() => setCommunityOpen(true)}
+                            onOpenLibrary={() => openLibrary()}
                         />
                     </div>
 
@@ -860,6 +885,7 @@ export default function AutoPaintTab({
                                     onRemove={removeFilament}
                                     onEditingChange={onFilamentEditingChange}
                                     onCalibrate={onCalibrateFilament}
+                                    onOpenLibrary={openLibrary}
                                 />
                             ))}
                         </div>
@@ -874,7 +900,7 @@ export default function AutoPaintTab({
                         <Button
                             variant="outline"
                             size="sm"
-                            onClick={addFilament}
+                            onClick={handleAddFilament}
                             className="w-full text-xs gap-1.5 h-8 border-dashed border-border hover:border-primary/50 hover:bg-primary/5 text-muted-foreground hover:text-primary cursor-pointer"
                         >
                             <Plus className="w-3.5 h-3.5" />
@@ -1491,6 +1517,20 @@ export default function AutoPaintTab({
                 open={communityOpen}
                 onOpenChange={setCommunityOpen}
                 onDownload={handleCommunityDownload}
+            />
+
+            <FilamentLibraryDialog
+                open={libraryOpen}
+                onOpenChange={(open) => {
+                    setLibraryOpen(open);
+                    if (!open) setLibraryStartsNew(false);
+                }}
+                library={library}
+                filaments={filaments}
+                profileName={activeProfile?.name}
+                selectedId={libraryFilamentId}
+                onSelect={setLibraryFilamentId}
+                createOnOpen={libraryStartsNew}
             />
 
             <FilamentCalibrationDialog
