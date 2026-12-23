@@ -1079,7 +1079,7 @@ function App(): React.ReactElement | null {
         (imageDimensions.opaqueWidth < imageDimensions.width ||
             imageDimensions.opaqueHeight < imageDimensions.height);
     // Apply renders in the background; image edits wait until it lands.
-    const imageEditBusy = processingActive || swatchRemapping || imageActions.bakingAdjustments;
+    const imageEditBusy = processingActive || swatchRemapping || imageActions.editsPaused;
     // A fully transparent image has nothing to build; say so instead of a silent empty model.
     const noVisiblePixels =
         !!imageSrc &&
@@ -1425,7 +1425,7 @@ function App(): React.ReactElement | null {
         mode === '2d' &&
         !workspaceCovered &&
         !processingActive &&
-        !imageActions.bakingAdjustments &&
+        !imageActions.editsPaused &&
         !isCropMode &&
         !!imageSrc;
     const swatchInspector = useSwatchInspector({
@@ -1929,7 +1929,7 @@ function App(): React.ReactElement | null {
                                                         )
                                                             return;
                                                         if (
-                                                            imageActions.isBakingAdjustments() ||
+                                                            imageActions.areEditsPaused() ||
                                                             !imageActions.beginEdit()
                                                         )
                                                             return;
@@ -2195,7 +2195,7 @@ function App(): React.ReactElement | null {
                                             onFullScreenChange={setCanvasFullScreen}
                                             touchUpTool={touchUpTool}
                                             touchUpDisabled={processingActive || swatchRemapping}
-                                            touchUpPaused={imageActions.bakingAdjustments}
+                                            touchUpPaused={imageActions.editsPaused}
                                             touchUpColor={touchUpColor}
                                             touchUpBrushSize={
                                                 touchUpTool === 'mark' ? markSize : touchUpBrushSize

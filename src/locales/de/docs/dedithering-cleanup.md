@@ -39,10 +39,11 @@ Die einzelnen Rücksetz-Pfeile stellen Stärke 4 beziehungsweise 1 Durchlauf wie
 
 ## Anwenden und prüfen
 
-1. Die Rasterglättung liest das angepasste Bild, übernimmt dann aktive Anpassungen und setzt deren Regler zurück, so wie **Anwenden** in den Bildanpassungen.
-2. Beginne mit einem Durchlauf. Die Stärke ist standardmäßig 4; probiere niedrigere Werte, wenn feine Details wichtig sind. Die zwei Bilder unter den Reglern zeigen einen vergrößerten Ausschnitt deines Bildes, vorher und nachher, und folgen den Reglern.
-3. Klicke auf **Anwenden** und prüfe anschließend Konturen, Schrift und transparente Kanten bei hoher Vergrößerung.
-4. Mache die Änderung rückgängig, bevor du eine andere Einstellung am gleichen Ausgangsbild vergleichst.
+Die Rasterglättung liest das angepasste Bild, übernimmt dann aktive Anpassungen und setzt deren Regler zurück, so wie **Anwenden** in den Bildanpassungen.
+
+1. Beginne mit einem Durchlauf. Die Stärke ist standardmäßig 4; probiere niedrigere Werte, wenn feine Details wichtig sind. Die zwei Bilder unter den Reglern zeigen einen vergrößerten Ausschnitt deines Bildes, vorher und nachher, und folgen den Reglern.
+2. Klicke auf **Anwenden** und prüfe anschließend Konturen, Schrift und transparente Kanten bei hoher Vergrößerung.
+3. Mache die Änderung rückgängig, bevor du eine andere Einstellung am gleichen Ausgangsbild vergleichst.
 
 Wiederholtes Klicken auf Anwenden bereinigt das bereits bereinigte Bild weiter. Es sind keine unabhängigen Vergleiche mit dem Original.
 

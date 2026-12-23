@@ -39,10 +39,11 @@ As setas individuais repõem intensidade 4 ou passagens 1. A reposição do pain
 
 ## Aplicar e examinar
 
-1. Remover pontilhamento lê a imagem ajustada e depois incorpora os ajustes em direto e repõe os respetivos controlos, tal como **Aplicar** nos Ajustes.
-2. Comece com uma passagem. A intensidade predefinida é 4; experimente menos quando o detalhe fino importa. As duas miniaturas por baixo dos controlos mostram um pedaço ampliado da sua imagem, antes e depois, e acompanham os controlos.
-3. Clique em **Aplicar** e examine contornos, letras e bordos transparentes com grande ampliação.
-4. Anule antes de comparar outra definição na mesma imagem inicial.
+Remover pontilhamento lê a imagem ajustada e depois incorpora os ajustes em direto e repõe os respetivos controlos, tal como **Aplicar** nos Ajustes.
+
+1. Comece com uma passagem. A intensidade predefinida é 4; experimente menos quando o detalhe fino importa. As duas miniaturas por baixo dos controlos mostram um pedaço ampliado da sua imagem, antes e depois, e acompanham os controlos.
+2. Clique em **Aplicar** e examine contornos, letras e bordos transparentes com grande ampliação.
+3. Anule antes de comparar outra definição na mesma imagem inicial.
 
 Cliques repetidos em Aplicar continuam a limpar a imagem já limpa. Não são comparações independentes com a original.
 

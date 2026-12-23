@@ -56,15 +56,20 @@ async function waitForEncoding(page: Page) {
 async function releaseEncoding(page: Page) {
     await page.evaluate(() => (window as unknown as HeldEncoding).releaseEncoding?.());
 }
+/** Drags across the image at `height`, a share of the canvas. */
+async function drawStroke(page: Page, height: number) {
+    const box = (await previewCanvas(page).boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * height);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * height, { steps: 8 });
+    await page.mouse.up();
+}
 /** Draws a brush stroke across the image and holds the encode that saves it. */
 async function strokeStillSaving(page: Page) {
-    await page.getByTestId('touchup-tool-brush').click();
-    const box = (await previewCanvas(page).boundingBox())!;
+    const brush = page.getByTestId('touchup-tool-brush');
+    if ((await brush.getAttribute('aria-pressed')) !== 'true') await brush.click();
     await holdNextEncoding(page);
-    await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.5);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.5, { steps: 8 });
-    await page.mouse.up();
+    await drawStroke(page, 0.5);
     await waitForEncoding(page);
 }
 /** The undo history of the project file Save project downloads. */
@@ -516,14 +521,25 @@ for (const operation of ['quantize', 'dedither']) {
     }) => {
         const pixels = () => previewPixels(page);
         const before = await pixels();
+        await page.getByTestId('touchup-tool-brush').click();
+        // An earlier step, so there is something to undo during the wait.
+        await drawStroke(page, 0.2);
+        await expect(undoButton(page)).toBeEnabled();
+        const first = await pixels();
         await strokeStillSaving(page);
-        await expect.poll(pixels).not.toBe(before);
+        await expect.poll(pixels).not.toBe(first);
         const stroked = await pixels();
 
         await failProcessingEncodes(page, true);
         await page.getByTestId(`${operation}-apply`).click();
-        // Nothing reads the image until the stroke is in history.
-        await page.waitForTimeout(200);
+        // Until the stroke is in history nothing reads the image, and nothing else changes it.
+        await expect(undoButton(page)).toBeDisabled();
+        await expect(page.getByRole('button', { name: 'Remove image' })).toBeDisabled();
+        await page.keyboard.press('Control+z');
+        // A dab, because a drag moves the view while the brush is paused.
+        const box = (await previewCanvas(page).boundingBox())!;
+        await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.8);
+        expect(await pixels()).toBe(stroked);
         expect(await processingInputs(page)).toEqual([]);
         await releaseEncoding(page);
         await expect.poll(() => processingInputs(page)).toEqual([false]);
@@ -532,6 +548,8 @@ for (const operation of ['quantize', 'dedither']) {
 
         // Processing produced nothing, and the stroke it read is an Undo step of its own.
         await expect.poll(pixels).toBe(stroked);
+        await undoButton(page).click();
+        await expect.poll(pixels).toBe(first);
         await undoButton(page).click();
         await expect.poll(pixels).toBe(before);
         await expect(undoButton(page)).toBeDisabled();

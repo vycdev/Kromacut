@@ -39,10 +39,11 @@ Las flechas de restablecimiento de cada campo recuperan intensidad 4 o pasadas 1
 
 ## Aplicar e inspeccionar
 
-1. Eliminar tramado lee la imagen ajustada, y después incorpora los ajustes en directo y restablece sus deslizadores, como hace **Aplicar** en Ajustes.
-2. Empieza con una pasada. La intensidad predeterminada es 4; prueba valores menores si importan los detalles finos. Las dos miniaturas bajo los deslizadores muestran un trozo ampliado de tu imagen, antes y después, y siguen los ajustes.
-3. Haz clic en **Aplicar** y examina contornos, letras y bordes transparentes con mucho aumento.
-4. Deshaz antes de comparar otro ajuste con la misma imagen inicial.
+Eliminar tramado lee la imagen ajustada, y después incorpora los ajustes activos y restablece sus deslizadores, como hace **Aplicar** en Ajustes.
+
+1. Empieza con una pasada. La intensidad predeterminada es 4; prueba valores menores si importan los detalles finos. Las dos miniaturas bajo los deslizadores muestran un trozo ampliado de tu imagen, antes y después, y siguen los ajustes.
+2. Haz clic en **Aplicar** y examina contornos, letras y bordes transparentes con mucho aumento.
+3. Deshaz antes de comparar otro ajuste con la misma imagen inicial.
 
 Pulsar Aplicar repetidamente sigue limpiando la imagen ya limpiada. No son comparaciones independientes con el original.
 
