@@ -607,6 +607,7 @@ function App(): React.ReactElement | null {
         autoPaintActive: false,
         available: false,
         modelOutdated: false,
+        outdatedBy: [],
         canRebuild: false,
     });
     const [resultsHost, setResultsHost] = useState<HTMLDivElement | null>(null);
@@ -1748,6 +1749,7 @@ function App(): React.ReactElement | null {
             <div className="flex flex-wrap items-center gap-2">
                 {modelOutdated && (
                     <ModelOutdatedChip
+                        changes={autoPaintPaneStatus.outdatedBy}
                         canRebuild={autoPaintPaneStatus.canRebuild}
                         onRebuild={requestRebuild}
                     />

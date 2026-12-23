@@ -672,6 +672,7 @@
     "outdatedTabHint": "Modelul 3D a fost generat înainte de cel mai recent rezultat de colorare automată.",
     "outdatedChip": "Învechit · generat înainte de ultima colorare automată",
     "outdatedShort": "Învechit",
+    "outdatedChanges": "Modificat de la generare: {{changes}}",
     "rebuild": "Regenerează",
     "onThisPage": "Pe această pagină",
     "eyebrow": "Rezultat de colorare automată",
