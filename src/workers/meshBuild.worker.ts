@@ -4,6 +4,7 @@
  */
 import { createMeshBuildHost } from '../lib/meshBuildHost';
 import type { MeshWorkerRequest, MeshWorkerResponse } from '../lib/meshWorkerProtocol';
+import { loadWasmKernels, retireWasmKernels } from '../lib/wasmKernels';
 
 // Yield through a message to ourselves: unlike nested timers it is never clamped, and a
 // newer build or a cancel queued meanwhile runs first.
@@ -19,7 +20,7 @@ const yieldToEvents = () =>
 const host = createMeshBuildHost(
     (message: MeshWorkerResponse, transfer?: Transferable[]) =>
         self.postMessage(message, { transfer: transfer ?? [] }),
-    { yieldToEvents }
+    { yieldToEvents, loadWasm: loadWasmKernels, retireWasm: retireWasmKernels }
 );
 
 self.onmessage = (event: MessageEvent<MeshWorkerRequest>) => {

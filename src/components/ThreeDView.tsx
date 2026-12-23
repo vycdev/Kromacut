@@ -24,6 +24,7 @@ import {
     KROMACUT_SOURCE_IMAGE,
 } from '../lib/export3mf';
 import { exportObjectToStlBlob } from '../lib/exportStl';
+import { getWasmEnabled } from '../lib/experimentalFeatures';
 import type { RgbaRowSource } from '../lib/png';
 import {
     buildModelMeshes,
@@ -373,6 +374,7 @@ function workerModelExporter(
                         options,
                         onProgress: options.onProgress,
                         onZipProgress: options.onZipProgress,
+                        wasm: getWasmEnabled(),
                         sourceImage:
                             options.sourceImage === null ? null : canvasSourceImage(canvas),
                     }),
@@ -1039,15 +1041,21 @@ export default function ThreeDView({
                     // shown as it arrives.
                     const parts: ModelMeshPart[] = [];
                     try {
-                        const workerBuild = await meshWorker.build(image, bbox, settings, {
-                            onStep: pushBuildOverlayStep,
-                            onProgress: pushProgress,
-                            onPart: (part) => {
-                                if (!isCurrent()) return;
-                                parts.push(part);
-                                modelGroup.add(modelPartMesh(part));
+                        const workerBuild = await meshWorker.build(
+                            image,
+                            bbox,
+                            settings,
+                            {
+                                onStep: pushBuildOverlayStep,
+                                onProgress: pushProgress,
+                                onPart: (part) => {
+                                    if (!isCurrent()) return;
+                                    parts.push(part);
+                                    modelGroup.add(modelPartMesh(part));
+                                },
                             },
-                        });
+                            getWasmEnabled()
+                        );
                         if (!workerBuild || !isCurrent()) return;
                         built = workerBuild;
                         modelGroup.userData[KROMACUT_MODEL_EXPORTER] = workerModelExporter(

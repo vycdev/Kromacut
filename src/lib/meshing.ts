@@ -318,6 +318,9 @@ function triangulateBoundaryByEarClipping(
     return faces;
 }
 
+type Face = [number, number, number];
+type SharedFaces = readonly Readonly<Face>[];
+
 /**
  * Earcut may omit collinear boundary vertices. Restore those vertices so cap
  * edges still pair exactly with wall edges, then validate both mesh and slicer precision.
@@ -326,18 +329,159 @@ export function triangulateBoundaryPreservingVertices(
     points: Vector2[],
     roundedPoints: Vector2[],
     areaEpsilon: number
-) {
+): Face[] | null {
+    const faces = triangulateRounded(roundedPoints, points.length);
+    const usable =
+        faces !== null &&
+        !faces.some(([a, b, c]) => triangleArea2(points[a], points[b], points[c]) <= areaEpsilon);
+    return usable
+        ? faces
+        : (triangulateBoundaryByEarClipping(points, roundedPoints, areaEpsilon) ??
+              triangulateBoundaryByEarClipping(points, roundedPoints, areaEpsilon, true));
+}
+
+/**
+ * {@link triangulateBoundaryPreservingVertices} for a mesher that makes the same outline over and
+ * over: on other layers, and all over the grid. The usual triangulation works in whole coordinate
+ * units, and exactly, so an outline gets the same faces wherever it sits, and those are kept.
+ * The check of the mesh's own Float32 points depends on the place and runs every time, as does
+ * the slower fallback. Outlines are `count` points in `xs` and `ys`, in Float32 mesh units; the
+ * returned faces are shared, so they must not be changed.
+ */
+export function createCapTriangulator(areaEpsilon: number) {
+    // Kept outlines back to back: a point count, then each point's offset from the first. The limit
+    // keeps them and their faces near 40 MB, whatever the image; later new outlines are not kept.
+    const MAX_KEPT_VALUES = 1 << 20;
+    let kept = new Float64Array(1 << 12);
+    let keptLength = 0;
+    const keptFaces: (SharedFaces | null)[] = [];
+    const keptStarts: number[] = [];
+    // Open addressing: an outline's number plus one, or 0.
+    let slots = new Int32Array(1 << 10);
+
+    const matches = (outline: number, offsets: Float64Array, length: number) => {
+        const start = keptStarts[outline];
+        if (kept[start] !== length) return false;
+        for (let i = 0; i < length; i++) if (kept[start + 1 + i] !== offsets[i]) return false;
+        return true;
+    };
+    const hash = (values: Float64Array, start: number, length: number) => {
+        let h = length;
+        for (let i = 0; i < length; i++)
+            h = Math.imul(h ^ values[start + i], 0x9e3779b1) ^ (h >>> 15);
+        return (h ^ (h >>> 16)) >>> 0;
+    };
+    const keep = (offsets: Float64Array, length: number, faces: SharedFaces | null) => {
+        if (keptLength + length + 1 > MAX_KEPT_VALUES) return;
+        if (keptLength + length + 1 > kept.length) {
+            const grown = new Float64Array(Math.max(kept.length * 2, keptLength + length + 1));
+            grown.set(kept);
+            kept = grown;
+        }
+        if ((keptStarts.length + 1) * 2 > slots.length) {
+            slots = new Int32Array(slots.length * 2);
+            for (let outline = 0; outline < keptStarts.length; outline++) {
+                const start = keptStarts[outline];
+                let slot = hash(kept, start + 1, kept[start]) & (slots.length - 1);
+                while (slots[slot] !== 0) slot = (slot + 1) & (slots.length - 1);
+                slots[slot] = outline + 1;
+            }
+        }
+        let slot = hash(offsets, 0, length) & (slots.length - 1);
+        while (slots[slot] !== 0) slot = (slot + 1) & (slots.length - 1);
+        slots[slot] = keptStarts.length + 1;
+        keptStarts.push(keptLength);
+        keptFaces.push(faces);
+        kept[keptLength] = length;
+        kept.set(offsets.subarray(0, length), keptLength + 1);
+        keptLength += length + 1;
+    };
+
+    let offsets = new Float64Array(64);
+    return (xs: Float32Array, ys: Float32Array, count: number): SharedFaces | null => {
+        if (offsets.length < 2 * count) offsets = new Float64Array(4 * count);
+        const rounded = (value: number) => Math.round(value * THREE_MF_COORD_SCALE);
+        const x0 = rounded(xs[0]);
+        const y0 = rounded(ys[0]);
+        let previousX = rounded(xs[count - 1]);
+        let widths = 0;
+        let farthestX = 0;
+        let farthestY = 0;
+        let lowest = y0;
+        let highest = y0;
+        for (let i = 0; i < count; i++) {
+            const x = rounded(xs[i]);
+            const y = rounded(ys[i]);
+            offsets[2 * i] = x - x0;
+            offsets[2 * i + 1] = y - y0;
+            widths += Math.abs(x - previousX);
+            farthestX = Math.max(farthestX, Math.abs(x));
+            farthestY = Math.max(farthestY, Math.abs(y));
+            lowest = Math.min(lowest, y);
+            highest = Math.max(highest, y);
+            previousX = x;
+        }
+        const length = 2 * count;
+        // Two of Earcut's steps depend on the place, and only by rounding, for very long or very
+        // large outlines. It finds the direction from x differences times sums of two y values,
+        // and checks whether a point is inside by comparing x with (x + a fraction of the height).
+        const exact =
+            2 * widths * farthestY <= Number.MAX_SAFE_INTEGER &&
+            6 * farthestX * (highest - lowest) <= Number.MAX_SAFE_INTEGER;
+        const place = () => {
+            const points: Vector2[] = [];
+            const roundedPoints: Vector2[] = [];
+            for (let i = 0; i < count; i++) {
+                points.push(new Vector2(xs[i], ys[i]));
+                roundedPoints.push(new Vector2(rounded(xs[i]), rounded(ys[i])));
+            }
+            return { points, roundedPoints };
+        };
+        // Earcut drops a repeated last point from its input, so leave such outlines to it.
+        if (!exact || (offsets[length - 2] === 0 && offsets[length - 1] === 0)) {
+            const { points, roundedPoints } = place();
+            return triangulateBoundaryPreservingVertices(points, roundedPoints, areaEpsilon);
+        }
+        let faces: SharedFaces | null | undefined;
+        for (
+            let slot = hash(offsets, 0, length) & (slots.length - 1);
+            slots[slot] !== 0;
+            slot = (slot + 1) & (slots.length - 1)
+        ) {
+            if (!matches(slots[slot] - 1, offsets, length)) continue;
+            faces = keptFaces[slots[slot] - 1];
+            break;
+        }
+        if (faces === undefined) {
+            faces = triangulateRounded(place().roundedPoints, count);
+            keep(offsets, length, faces);
+        }
+        if (faces) {
+            let usable = true;
+            for (const [a, b, c] of faces) {
+                const area2 = (xs[b] - xs[a]) * (ys[c] - ys[a]) - (ys[b] - ys[a]) * (xs[c] - xs[a]);
+                if (area2 <= areaEpsilon) usable = false;
+            }
+            if (usable) return faces;
+        }
+        const { points, roundedPoints } = place();
+        return (
+            triangulateBoundaryByEarClipping(points, roundedPoints, areaEpsilon) ??
+            triangulateBoundaryByEarClipping(points, roundedPoints, areaEpsilon, true)
+        );
+    };
+}
+
+/** Earcut's faces with every boundary vertex restored, or null if they are not a sound cap. */
+function triangulateRounded(roundedPoints: Vector2[], count: number): Face[] | null {
     const fastFaces = ShapeUtils.triangulateShape(roundedPoints, []).map(
-        ([a, b, c]) => [a, b, c] as [number, number, number]
+        ([a, b, c]) => [a, b, c] as Face
     );
-    const boundaryEdgeKeys = new Set<string>();
-    const edgeKey = (a: number, b: number) => (a < b ? `${a}|${b}` : `${b}|${a}`);
-    for (let index = 0; index < points.length; index++) {
-        boundaryEdgeKeys.add(edgeKey(index, (index + 1) % points.length));
+    const boundaryEdgeKeys = new Set<number>();
+    const edgeKey = (a: number, b: number) => (a < b ? a * count + b : b * count + a);
+    for (let index = 0; index < count; index++) {
+        boundaryEdgeKeys.add(edgeKey(index, (index + 1) % count));
     }
-    const triangulateFallback = () =>
-        triangulateBoundaryByEarClipping(points, roundedPoints, areaEpsilon) ??
-        triangulateBoundaryByEarClipping(points, roundedPoints, areaEpsilon, true);
 
     const findBoundaryChain = (start: number, end: number) => {
         const a = roundedPoints[start];
@@ -352,8 +496,8 @@ export function triangulateBoundaryPreservingVertices(
         const collect = (step: 1 | -1) => {
             const chain = [start];
             let cursor = start;
-            for (let guard = 0; guard < points.length; guard++) {
-                cursor = (cursor + step + points.length) % points.length;
+            for (let guard = 0; guard < count; guard++) {
+                cursor = (cursor + step + count) % count;
                 chain.push(cursor);
                 if (cursor === end) break;
             }
@@ -379,7 +523,7 @@ export function triangulateBoundaryPreservingVertices(
         return collect(1) ?? collect(-1);
     };
 
-    const edgeUses = new Map<string, { count: number; start: number; end: number }>();
+    const edgeUses = new Map<number, { count: number; start: number; end: number }>();
     for (const face of fastFaces) {
         for (let offset = 0; offset < 3; offset++) {
             const start = face[offset];
@@ -420,25 +564,22 @@ export function triangulateBoundaryPreservingVertices(
             }
         }
         if (targetFaceIndex < 0) {
-            return triangulateFallback();
+            return null;
         }
 
         const targetFace = faces[targetFaceIndex];
         const opposite = targetFace[(targetEdgeOffset + 2) % 3];
-        const replacements: Array<[number, number, number]> = [];
+        const replacements: Face[] = [];
         for (let index = 0; index + 1 < directedChain.length; index++) {
             replacements.push([directedChain[index], directedChain[index + 1], opposite]);
         }
         faces.splice(targetFaceIndex, 1, ...replacements);
     }
 
-    const finalEdgeCounts = new Map<string, number>();
+    const finalEdgeCounts = new Map<number, number>();
     for (const [a, b, c] of faces) {
-        if (
-            triangleArea2(points[a], points[b], points[c]) <= areaEpsilon ||
-            triangleArea2(roundedPoints[a], roundedPoints[b], roundedPoints[c]) <= Number.EPSILON
-        ) {
-            return triangulateFallback();
+        if (triangleArea2(roundedPoints[a], roundedPoints[b], roundedPoints[c]) <= Number.EPSILON) {
+            return null;
         }
         for (const [start, end] of [
             [a, b],
@@ -451,12 +592,12 @@ export function triangulateBoundaryPreservingVertices(
     }
     for (const [key, count] of finalEdgeCounts) {
         if (count !== (boundaryEdgeKeys.has(key) ? 1 : 2)) {
-            return triangulateFallback();
+            return null;
         }
     }
     for (const key of boundaryEdgeKeys) {
         if (finalEdgeCounts.get(key) !== 1) {
-            return triangulateFallback();
+            return null;
         }
     }
 
