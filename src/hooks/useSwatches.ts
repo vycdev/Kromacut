@@ -12,6 +12,7 @@ export function useSwatches(imageCanvas: HTMLCanvasElement | null, imageLoading:
     const [loading, setLoading] = useState(false);
     const [imageDimensions, setImageDimensions] = useState<ImageDimensions | null>(null);
     const runRef = useRef(0);
+    const [recounts, setRecounts] = useState(0);
     const SWATCH_CAP = 2 ** 14; // matches previous constant
 
     const invalidate = () => {
@@ -19,7 +20,12 @@ export function useSwatches(imageCanvas: HTMLCanvasElement | null, imageLoading:
         setLoading(false);
     };
 
-    const immediateOverride = (colors: SwatchEntry[]) => {
+    /** Lists these colors until the image changes; null counts the image's own again. */
+    const immediateOverride = (colors: SwatchEntry[] | null) => {
+        if (!colors) {
+            setRecounts((count) => count + 1);
+            return;
+        }
         runRef.current++; // cancel any inflight computation
         setSwatches(colors);
         setLoading(false);
@@ -92,7 +98,7 @@ export function useSwatches(imageCanvas: HTMLCanvasElement | null, imageLoading:
         return () => {
             cancelled = true;
         };
-    }, [imageCanvas, imageLoading, SWATCH_CAP]);
+    }, [imageCanvas, imageLoading, recounts, SWATCH_CAP]);
 
     return {
         swatches,

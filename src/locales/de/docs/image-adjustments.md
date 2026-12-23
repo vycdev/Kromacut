@@ -73,8 +73,7 @@ Die Unterscheidung ist wichtig:
 - **Farbquantisierung, Bild skalieren, Bild herunterladen und 3D-Erzeugung verwenden das zugrunde liegende Arbeitsbild**, nicht die noch nicht übernommenen Vorschauanpassungen.
 - **Bildfarben** beschreibt die zugrunde liegenden Pixel; die Farbfelder folgen daher nicht den laufenden Anpassungen.
 - Retuschierwerkzeuge bearbeiten das zugrunde liegende Bild; aktive Anpassungen wirken anschließend erneut darauf.
-- Die Rasterglättung liest das angepasste Bild. Übernimm die Anpassungen vorher, damit sie nicht zusätzlich auf das verarbeitete Ergebnis wirken.
-- **Schwellen anwenden** und **Schmale Bereiche verschmelzen** lesen ebenfalls das angepasste Bild, übernehmen dann die Anpassungen und setzen die Regler zurück, so wie **Anwenden**.
+- **Raster glätten**, **Schwellen anwenden** und **Schmale Bereiche verschmelzen** lesen das angepasste Bild, übernehmen dann die Anpassungen und setzen die Regler zurück, so wie **Anwenden**.
 
 Der verlässliche Ablauf lautet **Anpassungen vorprüfen → Anpassungen anwenden → quantisieren → prüfen/bereinigen → 3D erstellen**. Schneide das Bild nach Möglichkeit vorher zu und skaliere es vorher.
 

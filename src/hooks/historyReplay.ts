@@ -5,7 +5,6 @@
  */
 import { isAllDefault } from '../lib/applyAdjustments';
 import { mergeColor, mergeColors } from '../lib/colorMerge';
-import { decodeImage } from '../lib/decodeImage';
 import { cropPixels, pastePixels, type StepDescriptor } from '../lib/historySteps';
 import { createImageEditingClient } from '../lib/imageEditingClient';
 import { createQuantizeRunner } from '../lib/quantizeClient';
@@ -14,7 +13,7 @@ import { resampleImage } from '../lib/resample';
 import { turnPixels } from '../lib/turnImage';
 import { runPixelJob, type PixelJob } from '../lib/workerClient';
 import { yieldToEventLoop } from '../lib/yield';
-import { canvasToPngBlob, pixelsToCanvas, readCanvasPixels } from './canvasTools';
+import { canvasToPngBlob, decodeBlobPixels, pixelsToCanvas, readCanvasPixels } from './canvasTools';
 import { colorCleanupJob } from './useColorCleanupWorker';
 import { deditherJob } from './useDeditherWorker';
 import { quantizeRunnerDeps } from './useQuantize';
@@ -42,29 +41,6 @@ export function createReplaySession(signal: AbortSignal): ReplaySession & { disp
     return session;
 }
 
-/** Pixels of an encoded image as an <img> decodes them, as the edits read them. */
-async function blobImageData(blob: Blob): Promise<ImageData> {
-    const url = URL.createObjectURL(blob);
-    try {
-        const image = await decodeImage(url);
-        if (!image) throw new Error('Cannot decode history image');
-        const canvas = document.createElement('canvas');
-        canvas.width = image.naturalWidth;
-        canvas.height = image.naturalHeight;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) throw new Error('Canvas 2D context unavailable');
-        try {
-            ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-            return ctx.getImageData(0, 0, canvas.width, canvas.height);
-        } finally {
-            // Replays run back to back; release each full-size canvas at once.
-            canvas.width = canvas.height = 1;
-        }
-    } finally {
-        URL.revokeObjectURL(url);
-    }
-}
-
 /** The image as quantize and resize read it: drawn unsmoothed, encoded and decoded again. */
 async function exportedImageData(source: HTMLCanvasElement): Promise<ImageData> {
     const copy = document.createElement('canvas');
@@ -78,7 +54,7 @@ async function exportedImageData(source: HTMLCanvasElement): Promise<ImageData> 
     const blob = await canvasToPngBlob(copy);
     copy.width = copy.height = 1;
     if (!blob) throw new Error('Cannot encode history image');
-    return blobImageData(blob);
+    return decodeBlobPixels(blob);
 }
 
 async function encode(data: Uint8ClampedArray, width: number, height: number): Promise<Blob> {
@@ -139,7 +115,7 @@ export async function replayHistoryStep(
 ): Promise<Blob> {
     const { width, height } = previous;
     if (step.kind === 'patch') {
-        const patch = await blobImageData(step.image);
+        const patch = await decodeBlobPixels(step.image);
         const target = { data: readCanvasPixels(previous), width, height };
         pastePixels(target, patch, step.x, step.y);
         return encode(target.data, width, height);
@@ -197,7 +173,7 @@ export async function replayHistoryStep(
             }
         }
         case 'dedither': {
-            const data = await blobImageData(
+            const data = await decodeBlobPixels(
                 await render(session, previous, { adjustments: op.adjustments })
             );
             const pixels = await runJob(

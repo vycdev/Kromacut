@@ -73,8 +73,7 @@ La distinction est importante :
 - **La quantification, Redimensionner l’image, Télécharger l’image et la génération 3D utilisent l’image de travail sous-jacente**, pas les réglages d’aperçu non appliqués.
 - **Couleurs de l’image** décrit les pixels sous-jacents : ses échantillons ne suivent donc pas les réglages en direct.
 - Les outils de retouche modifient l’image sous-jacente ; les réglages actifs se réappliquent par-dessus.
-- Le détramage lit l’image ajustée. Appliquez d’abord les réglages pour éviter qu’ils restent actifs sur son résultat traité.
-- **Appliquer les seuils** et **Fusionner les zones étroites** lisent aussi l’image ajustée, puis intègrent les réglages et réinitialisent les curseurs, comme le fait **Appliquer**.
+- **Détramage**, **Appliquer les seuils** et **Fusionner les zones étroites** lisent l’image ajustée, puis intègrent les réglages et réinitialisent les curseurs, comme le fait **Appliquer**.
 
 La séquence fiable est **prévisualiser les réglages → appliquer les réglages → quantifier → examiner/nettoyer → générer la 3D**. Si possible, recadrez et redimensionnez avant ces étapes.
 

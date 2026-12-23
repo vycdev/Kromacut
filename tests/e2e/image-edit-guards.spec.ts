@@ -11,6 +11,7 @@ import {
     resizeToHalf,
     scaleToHalf,
     imageToolsApply,
+    swatchTitles,
 } from './helpers/workspace';
 
 interface HeldEncoding {
@@ -54,6 +55,24 @@ async function waitForEncoding(page: Page) {
 }
 async function releaseEncoding(page: Page) {
     await page.evaluate(() => (window as unknown as HeldEncoding).releaseEncoding?.());
+}
+/** Draws a brush stroke across the image and holds the encode that saves it. */
+async function strokeStillSaving(page: Page) {
+    await page.getByTestId('touchup-tool-brush').click();
+    const box = (await previewCanvas(page).boundingBox())!;
+    await holdNextEncoding(page);
+    await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.5);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.5, { steps: 8 });
+    await page.mouse.up();
+    await waitForEncoding(page);
+}
+/** The undo history of the project file Save project downloads. */
+async function savedHistory(page: Page) {
+    const download = page.waitForEvent('download');
+    await chooseProjectAction(page, 'Save project');
+    const bytes = await readFile((await (await download).path())!);
+    return (await decodeProject(new Blob([new Uint8Array(bytes)]))).history!;
 }
 async function blur(page: Page) {
     await page.evaluate(() => (document.activeElement as HTMLElement)?.blur());
@@ -492,37 +511,44 @@ async function failProcessingEncodes(page: Page, fail: boolean) {
 }
 
 for (const operation of ['quantize', 'dedither']) {
-    test(`@smoke a brush stroke still saving when ${operation} starts is rolled back`, async ({
+    test(`@smoke ${operation} waits for a brush stroke that is still being saved`, async ({
         page,
     }) => {
-        const preview = previewCanvas(page);
         const pixels = () => previewPixels(page);
         const before = await pixels();
-        await page.getByTestId('touchup-tool-brush').click();
-        const box = (await preview.boundingBox())!;
-        await holdNextEncoding(page);
-        await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.5);
-        await page.mouse.down();
-        await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.5, { steps: 8 });
-        await page.mouse.up();
-        // The stroke is drawn but its history entry is still encoding.
-        await waitForEncoding(page);
+        await strokeStillSaving(page);
         await expect.poll(pixels).not.toBe(before);
+        const stroked = await pixels();
 
         await failProcessingEncodes(page, true);
         await page.getByTestId(`${operation}-apply`).click();
-        await expect(page.getByTestId(`${operation}-apply`)).toBeEnabled();
+        // Nothing reads the image until the stroke is in history.
+        await page.waitForTimeout(200);
+        expect(await processingInputs(page)).toEqual([]);
         await releaseEncoding(page);
+        await expect.poll(() => processingInputs(page)).toEqual([false]);
+        await expect(page.getByTestId(`${operation}-apply`)).toBeEnabled();
         await failProcessingEncodes(page, false);
-        // The stroke was dropped before processing read the canvas.
-        expect(await processingInputs(page)).toEqual([true]);
 
-        // Processing produced nothing and refused the stroke: canvas and history agree.
+        // Processing produced nothing, and the stroke it read is an Undo step of its own.
+        await expect.poll(pixels).toBe(stroked);
+        await undoButton(page).click();
         await expect.poll(pixels).toBe(before);
-        await page.getByTestId('touchup-tool-brush').click();
-        // Neither the stroke nor the processing added a step to the fresh history.
-        await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
-        await expect.poll(pixels).toBe(before);
+        await expect(undoButton(page)).toBeDisabled();
+    });
+
+    test(`@smoke ${operation} after a stroke still being saved is saved as its own step`, async ({
+        page,
+    }) => {
+        await strokeStillSaving(page);
+        await page.getByTestId(`${operation}-apply`).click();
+        await releaseEncoding(page);
+        await expect(page.getByTestId(`${operation}-apply`)).toBeEnabled();
+        await expect(undoButton(page)).toBeEnabled();
+
+        const history = await savedHistory(page);
+        expect(history.past.map((step) => step.kind)).toEqual(['image', 'patch']);
+        expect(history.current).toMatchObject({ kind: 'op', op: { type: operation } });
     });
 
     test(`@smoke a brush stroke in progress stops when ${operation} starts`, async ({ page }) => {
@@ -541,9 +567,9 @@ for (const operation of ['quantize', 'dedither']) {
         await page
             .getByTestId(`${operation}-apply`)
             .evaluate((button: HTMLButtonElement) => button.click());
+        await expect.poll(() => processingInputs(page)).toEqual([true]);
         await expect(page.getByTestId(`${operation}-apply`)).toBeEnabled();
         await failProcessingEncodes(page, false);
-        expect(await processingInputs(page)).toEqual([true]);
         await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.7, { steps: 8 });
         await page.mouse.up();
 
@@ -640,24 +666,61 @@ test('@smoke a slider value React has not rendered yet still commits on blur', a
 test('@smoke a resize clicked while a stroke is still saving is saved as a resize step', async ({
     page,
 }) => {
-    await page.getByTestId('touchup-tool-brush').click();
-    const box = (await previewCanvas(page).boundingBox())!;
-    await holdNextEncoding(page);
-    await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.5);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.5, { steps: 8 });
-    await page.mouse.up();
-    await waitForEncoding(page);
+    await strokeStillSaving(page);
 
     // Resize waits for the stroke to land, then records its step from the stroke's image.
     await resizeToHalf(page);
     await releaseEncoding(page);
     await expect(currentSize(page)).toContainText('32 × 32');
 
-    const download = page.waitForEvent('download');
-    await chooseProjectAction(page, 'Save project');
-    const bytes = await readFile((await (await download).path())!);
-    const history = (await decodeProject(new Blob([new Uint8Array(bytes)]))).history!;
+    const history = await savedHistory(page);
     expect(history.past.map((step) => step.kind)).toEqual(['image', 'patch']);
     expect(history.current).toMatchObject({ kind: 'op', op: { type: 'resize' } });
 });
+
+// Quantize also encodes the image it reads; Dedither reads it through the image worker.
+for (const [operation, inputEncodes] of [
+    ['quantize', 1],
+    ['dedither', 0],
+] as const) {
+    test(`@smoke ${operation} says so when its result cannot be encoded and changes nothing`, async ({
+        page,
+    }) => {
+        const shades = Array.from({ length: 8 }, (_, i) => `#${`${i * 2}0`.repeat(3)}`.slice(0, 7));
+        const file = await makeRectsPngFile(
+            page,
+            'shades.png',
+            32,
+            32,
+            shades.map((color, i) => [i * 4, 0, 4, 32, color] as const)
+        );
+        await page.getByTestId('image-file-input').setInputFiles(file);
+        await expect(currentSize(page)).toContainText('32 × 32');
+        await expect.poll(() => swatchTitles(page)).toHaveLength(8);
+        const swatches = await swatchTitles(page);
+        const before = await previewPixels(page);
+        await page.locator('#final-colors').fill('2');
+        await page.locator('#final-colors').press('Tab');
+        const alerts: string[] = [];
+        page.on('dialog', (dialog) => {
+            alerts.push(dialog.message());
+            void dialog.accept();
+        });
+
+        // The browser gives no PNG when it runs out of memory.
+        await page.evaluate((inputEncodes) => {
+            let left = inputEncodes;
+            const toBlob = HTMLCanvasElement.prototype.toBlob;
+            HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
+                if (left-- > 0) toBlob.call(this, callback, type, quality);
+                else queueMicrotask(() => callback(null));
+            };
+        }, inputEncodes);
+        await page.getByTestId(`${operation}-apply`).click();
+        await expect.poll(() => alerts).toEqual([expect.stringMatching(/failed\. Try again/)]);
+        await expect(page.getByTestId(`${operation}-apply`)).toBeEnabled();
+        await expect.poll(() => swatchTitles(page)).toEqual(swatches);
+        expect(await previewPixels(page)).toBe(before);
+        await expect(undoButton(page)).toBeDisabled();
+    });
+}

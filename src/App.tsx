@@ -71,10 +71,8 @@ import {
     importantAreaAt,
     isPendingStep,
     pendingStep,
-    recordHistoryOp,
     recordImportantArea,
     recordMarkStep,
-    type HistoryOp,
 } from './lib/historySteps';
 import { createHistoryImageUrl, historyImageBlob } from './lib/historyImageBlobs';
 import { areaForSize, type ImportantArea } from './lib/importantArea';
@@ -88,7 +86,6 @@ import { useHasProjects } from './hooks/useHasProjects';
 import { savePrintSettingsToStorage, type PrintSettings } from './lib/printSettingsStorage';
 import { useSwatches } from './hooks/useSwatches';
 import { useSwatchInspector } from './hooks/useSwatchInspector';
-import type { SwatchEntry } from './types/workspace';
 import { useImageHistory } from './hooks/useImageHistory';
 import {
     settleTouchUpsBeforeCapture,
@@ -473,7 +470,7 @@ function App(): React.ReactElement | null {
             invalidate();
             setImage(u, push);
         },
-        onImmediateSwatches: (colors: SwatchEntry[]) => immediateOverride(colors),
+        onImmediateSwatches: immediateOverride,
         onProgress: (value) => {
             setProcessingProgress(clampProgress(value));
         },
@@ -1244,8 +1241,7 @@ function App(): React.ReactElement | null {
             setProcessingStep((step) => ({ ...step, stepProgress: clamped }));
         },
     };
-    const commitImageUrl = (url: string, op?: HistoryOp) => {
-        if (op) recordHistoryOp(url, imageSrc, op);
+    const commitImageUrl = (url: string) => {
         invalidate();
         setImage(url, true);
     };
@@ -1961,10 +1957,12 @@ function App(): React.ReactElement | null {
                                                     onApply={resizeImage}
                                                 />
                                                 <DeditherPanel
-                                                    beginEdit={imageActions.beginProcessingEdit}
+                                                    beginEdit={
+                                                        imageActions.beginSettledProcessingEdit
+                                                    }
                                                     canvasRef={canvasPreviewRef}
                                                     image={imageCanvas}
-                                                    onApplyResult={commitImageUrl}
+                                                    onApplyResult={imageActions.commitBaked}
                                                     adjustments={adjustments}
                                                     onWorkingChange={
                                                         imageActions.onDeditherWorkingChange
