@@ -128,8 +128,10 @@ slow for every change (its large-image cases allow 90 minutes each), so it is ex
 e2e test must be tagged `@smoke` or matched by an area config, and a new area config must be added
 to `scripts/run-e2e-suites.mjs`. `npm run test:e2e:firefox` compares image imports in Chromium,
 Firefox and WebKit, and on Windows `npm run test:e2e:webview2` runs the same cases in a built
-desktop app's WebView2. Both are listed as on-demand suites there, so CI does not run them; run them
-when changing image import or decode code.
+desktop app's WebView2, and checks there that every WebAssembly kernel runs and gives JavaScript's
+result (`KROMACUT_E2E_LARGE_IMAGE=1` adds an 11-megapixel photo). Both are listed as on-demand
+suites there, so CI does not run them; run them when changing image import or decode code, and the
+WebView2 one also when changing the kernels or how they load.
 
 ## Changelog Guidance
 
