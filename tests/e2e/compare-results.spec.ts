@@ -102,6 +102,15 @@ test('@smoke a kept result is compared with the next build, put back and undone'
             await expect(card).toContainText(label);
     }
 
+    // The library owns the slicer settings, so an edit there must not stop a later Use.
+    await page.getByRole('button', { name: 'Add filament', exact: true }).click();
+    const library = page.getByTestId('filament-library');
+    await library.getByTestId('library-row').first().getByRole('button').click();
+    await library.getByRole('button', { name: 'Slicer profile', exact: true }).click();
+    await library.getByLabel('Filament profile in your slicer', { exact: true }).fill('My PLA');
+    await library.getByRole('button', { name: 'Done', exact: true }).click();
+    await expect(rows).toHaveCount(1);
+
     // Use puts every setting back and builds.
     const beforeUse = await buildHistoryCount(page);
     await page.getByTestId('compare-use').click();
