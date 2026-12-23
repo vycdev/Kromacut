@@ -197,7 +197,7 @@ function DifferentSettings({
 }) {
     const { t, i18n } = useTranslation('printing');
     const keys = differentBuildSettings(kept, current);
-    const millimeters = (value: number) => `${formatTrimmed(value, 3, i18n.language)} mm`;
+    const millimeters = (value: number) => `${formatTrimmed(value, 4, i18n.language)} mm`;
 
     const filamentValue = (own: Filament[], other: Filament[]) => {
         const missingFrom = (list: Filament[], from: Filament[]) =>
@@ -225,7 +225,7 @@ function DifferentSettings({
                                     ? otherBrand
                                         ? filament.brand
                                         : t('autoPaintTab.calibration')
-                                    : `HD ${formatTrimmed(filament.td, 3, i18n.language)}`}
+                                    : `HD ${formatTrimmed(filament.td, 4, i18n.language)}`}
                             </span>
                         </li>
                     );
@@ -250,7 +250,7 @@ function DifferentSettings({
             case 'ditherLineWidth':
                 return millimeters(settings[key]);
             case 'pixelSize':
-                return `${formatTrimmed(settings.pixelSize, 3, i18n.language)} mm/px`;
+                return `${formatTrimmed(settings.pixelSize, 4, i18n.language)} mm/px`;
             case 'autoPaintMaxHeight':
                 return settings.autoPaintMaxHeight === undefined
                     ? t('autoPaintTab.auto')

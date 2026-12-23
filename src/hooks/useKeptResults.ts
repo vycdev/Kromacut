@@ -26,6 +26,7 @@ import {
     loadFilamentLibrary,
     subscribeToFilamentLibrary,
 } from '../lib/profileManager';
+import { effectiveFilamentSwaps } from '../lib/swapPauses';
 import { canvasToPngBlob, pixelsToCanvas, readCanvasPixels } from './canvasTools';
 
 /** A finished Auto-paint build, as it is compared with the kept ones. */
@@ -397,10 +398,14 @@ export function useKeptResults(params: Params) {
         restore.result.imageChecksum === imageChecksum &&
         restore.result.planFingerprint !== planFingerprint;
 
-    const now =
-        current?.buildId === buildId && current.result !== 'failed'
-            ? followLibraryEditsInResult(current.result, builtLibrary, library)
-            : null;
+    const captured =
+        current?.buildId === buildId && current.result !== 'failed' ? current.result : null;
+    const now = useMemo(
+        () => captured && followLibraryEditsInResult(captured, builtLibrary, library),
+        [captured, builtLibrary, library]
+    );
+    // A download goes by the panel's modes, also while the model is outdated.
+    const downloaded = { ...settings, filamentSwaps: effectiveFilamentSwaps(settings) };
     const currentResult: CurrentResult = !ready
         ? { status: 'none' }
         : current?.buildId !== buildId
@@ -410,7 +415,7 @@ export function useKeptResults(params: Params) {
             : now
               ? {
                     status: 'ready',
-                    result: { ...now, settings: downloadSettings(now.settings, settings) },
+                    result: { ...now, settings: downloadSettings(now.settings, downloaded) },
                 }
               : { status: 'pending' };
 
