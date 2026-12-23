@@ -67,7 +67,7 @@ Verifică separat rândul **Model de aspect**. Un scor general ridicat nu garant
 
 ## Un comutator l-a dezactivat pe altul
 
-**Colorare plană** și **Mod cu mai multe capete** se dezactivează reciproc, la fel ca **Mod cu mai multe capete** și **Stive pe regiune**. Dezactivarea opțiunii **Potrivire îmbunătățită a culorilor** ascunde și **Detalii**; la reactivare, alegerea ta revine. **Geometrie netezită** și **Colorare plană** pot fi folosite împreună; reconstruiește după schimbarea oricărei setări. Consultă [Colorare plană](flat-paint) și [Colorare automată](auto-paint).
+**Colorare plană** și **Mod cu mai multe capete** se dezactivează reciproc, la fel ca **Mod cu mai multe capete** și **Stive pe regiune**. Dezactivarea opțiunii **Potrivire îmbunătățită a culorilor** ascunde și **Detalii**; dacă o reactivezi înainte de reîncărcare, alegerea ta revine. **Geometrie netezită** și **Colorare plană** pot fi folosite împreună; reconstruiește după schimbarea oricărei setări. Consultă [Colorare plană](flat-paint) și [Colorare automată](auto-paint).
 
 ## Separarea culorilor nu găsește un rezultat
 

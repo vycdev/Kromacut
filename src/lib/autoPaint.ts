@@ -1106,19 +1106,23 @@ export function generateAutoLayers(
                             baseFilament
                         ),
                         order.length - 1
-                    )
+                    ),
+                baseFilament !== undefined
             );
-            sortedFilaments = refined.order;
-            optimizerResult = {
-                order: refined.order,
-                score: refined.score,
-                iterations: optimizerResult.iterations + refined.candidates,
-                converged: optimizerResult.converged,
-                cacheHit: optimizerResult.cacheHit,
-                resolvedAlgorithm: optimizerResult.resolvedAlgorithm,
-                extraRepeatCount: countExtraFilamentOccurrences(refined.order),
-                optimality: 'best-found',
-            };
+            // A low height limit can leave dark-first unprintable; the optimizer's order then stays.
+            if (refined.score < Infinity) {
+                sortedFilaments = refined.order;
+                optimizerResult = {
+                    order: refined.order,
+                    score: refined.score,
+                    iterations: optimizerResult.iterations + refined.candidates,
+                    converged: optimizerResult.converged,
+                    cacheHit: optimizerResult.cacheHit,
+                    resolvedAlgorithm: optimizerResult.resolvedAlgorithm,
+                    extraRepeatCount: countExtraFilamentOccurrences(refined.order),
+                    optimality: 'best-found',
+                };
+            }
         }
     } else {
         // Standard: sort by luminance (dark to light)

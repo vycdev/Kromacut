@@ -94,7 +94,6 @@ export function expectValidBinaryStl(bytes: Buffer): number {
     return triangles;
 }
 
-/** Toggles a Radix switch (`data-state="checked"|"unchecked"`) to `enabled`. */
 export type DetailChoice = 'Keep shading' | 'Closest colors' | 'Dithering' | 'Color separation';
 
 /** The Detail list under Enhanced color matching. */
@@ -107,6 +106,7 @@ export async function chooseDetail(page: Page, choice: DetailChoice) {
     await page.getByRole('option', { name: choice, exact: true }).click();
 }
 
+/** Toggles a Radix switch (`data-state="checked"|"unchecked"`) to `enabled`. */
 export async function setSwitchState(page: Page, testId: string, enabled: boolean): Promise<void> {
     const control = page.getByTestId(testId);
     await expect(control).toBeEnabled();

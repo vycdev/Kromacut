@@ -64,7 +64,7 @@ Consultă [Profiluri și palete ale comunității](community-profiles) pentru se
 
 ## Potrivirea standard
 
-Cu **Potrivire îmbunătățită a culorilor dezactivată**, Kromacut sortează filamentele de la întunecat la luminos după luminanță și calculează tranzițiile. Nu urmează ordinea adăugării rândurilor. Maparea imaginii la înălțime folosește tot luminanța: normalizează luminozitatea între cei mai întunecați și cei mai luminoși pixeli netransparenți, plasează acel interval între suprafața fundației și vârful stivei, apoi aliniază la straturi imprimabile. Cu un **Strat de bază**, cei mai întunecați pixeli ajung pe cea mai întunecată suprafață prezisă, nu pe baza neacoperită, care poate fi mai deschisă. Două nuanțe diferite cu aceeași luminozitate pot deci primi aceeași înălțime, indiferent de nuanță. Repetările, separarea, ditheringul de înălțime și comenzile optimizatorului sunt inactive.
+Cu **Potrivire îmbunătățită a culorilor dezactivată**, Kromacut sortează filamentele de la întunecat la luminos după luminanță și calculează tranzițiile. Nu urmează ordinea adăugării rândurilor. Maparea imaginii la înălțime folosește tot luminanța: normalizează luminozitatea între cei mai întunecați și cei mai luminoși pixeli netransparenți, plasează acel interval între suprafața fundației și vârful stivei, apoi aliniază la straturi imprimabile. Cu un **Strat de bază**, cei mai întunecați pixeli ajung pe cea mai întunecată suprafață prezisă, nu pe baza neacoperită, care poate fi mai deschisă. Două nuanțe diferite cu aceeași luminozitate pot deci primi aceeași înălțime, indiferent de nuanță. Repetările, **Detalii** și comenzile optimizatorului sunt inactive.
 
 Folosește această variantă simplă de referință pentru relief bazat pe luminozitate. Potrivirea îmbunătățită ține cont de culoarea imaginii când alege atât secvența materialelor, cât și atribuirile de culori imprimabile, deci este modul potrivit când contează distincțiile de nuanță.
 
@@ -115,7 +115,7 @@ Potrivirea îmbunătățită caută secvențe de materiale pentru paleta 2D cure
 
 Optimizatorul nu reduce din nou paleta pregătită pe ascuns. Mai multe culori sursă necesită mai multă muncă. Pregătește imaginea în [Reducerea culorilor](reducing-colors), apoi evaluează aspectul realizabil în 3D.
 
-Dezactivarea potrivirii îmbunătățite dezactivează și separarea, și ditheringul de înălțime. Calculele noi le anulează pe cele vechi; progresul este aproximativ. Un calcul eșuat nu poate reveni la o stivă manuală fără legătură. Un model mai vechi poate rămâne vizibil până când generezi un rezultat nou valid.
+Dezactivarea potrivirii îmbunătățite dezactivează și **Detalii**. Calculele noi le anulează pe cele vechi; progresul este aproximativ. Un calcul eșuat nu poate reveni la o stivă manuală fără legătură. Un model mai vechi poate rămâne vizibil până când generezi un rezultat nou valid.
 
 ### Limita totală de repetări
 
@@ -138,7 +138,7 @@ Mai multe repetări permit o căutare mai largă și, posibil, mai multe schimb�
 | **Dithering** | La fel ca **Cele mai apropiate culori**, plus blocuri mici la înălțimi vecine. Vezi [Dithering de înălțime](#height-dithering). |
 | **Separarea culorilor** | Dă fiecărei culori a imaginii o culoare imprimabilă proprie, într-o limită de eroare. Potrivită pentru logouri și litere. |
 
-Filamentele și numărul de straturi limitează în continuare câte nuanțe se pot tipări. Cu două filamente, **Păstrează umbrele** tipărește întotdeauna întâi pe cel mai închis. Când o culoare exactă contează mai mult decât umbrele, compară cu **Cele mai apropiate culori**.
+Filamentele și numărul de straturi limitează în continuare câte nuanțe se pot tipări. Cu două filamente, **Păstrează umbrele** tipărește de obicei întâi pe cel mai închis. Când o culoare exactă contează mai mult decât umbrele, compară cu **Cele mai apropiate culori**.
 
 ### Păstrează separarea culorilor
 
@@ -185,7 +185,7 @@ _Ponderi și alegeri schematice, nu culori măsurate sau numere exacte de stratu
 
 Detalierea tranzițiilor afectează tranzițiile materialelor superioare, nu cerința fundației opace. Nu mărește rezoluția imaginii și nu îngustează lățimea liniei. Culorile de tranziție suplimentare pot să nu ajute imaginea curentă.
 
-Pentru aceeași sămânță, nivelurile euristice mai înalte păstrează cel mai bun rezultat al nivelului inferior. Rămâne tot o optimizare a predicțiilor. Ordinea de bază exactă verifică 109.600 de ordine nevide cu opt filamente și 986.409 cu nouă. Repetările folosesc o rafinare separată, nu o demonstrație exhaustivă pentru fiecare stivă repetată.
+Pentru aceeași sămânță, nivelurile euristice mai înalte păstrează cel mai bun rezultat al nivelului inferior, cu excepția opțiunii **Păstrează umbrele**. Rămâne tot o optimizare a predicțiilor. Ordinea de bază exactă verifică 109.600 de ordine nevide cu opt filamente și 986.409 cu nouă. Repetările folosesc o rafinare separată, nu o demonstrație exhaustivă pentru fiecare stivă repetată.
 
 ## Vizualizarea rezultatelor
 

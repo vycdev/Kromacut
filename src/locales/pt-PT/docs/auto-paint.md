@@ -64,7 +64,7 @@ Consulte [Perfis e paletas da comunidade](community-profiles) para saber o que s
 
 ## Correspondência normal
 
-Com **Correspondência de cor melhorada desligada**, os filamentos ordenam-se do escuro ao claro por luminância e calculam-se transições, não pela ordem de adição. O mapeamento de alturas usa também luminância: normaliza brilho entre píxeis não transparentes mais escuro e mais claro, coloca esse intervalo entre fundação e topo e ajusta a camadas imprimíveis. Com uma **Camada de base**, os píxeis mais escuros vão para a superfície prevista mais escura e não para a base descoberta, que pode ser mais clara. Matizes diferentes com igual brilho podem receber a mesma altura independentemente da cor. Repetições, separação, pontilhamento e otimizador ficam inativos.
+Com **Correspondência de cor melhorada desligada**, os filamentos ordenam-se do escuro ao claro por luminância e calculam-se transições, não pela ordem de adição. O mapeamento de alturas usa também luminância: normaliza brilho entre píxeis não transparentes mais escuro e mais claro, coloca esse intervalo entre fundação e topo e ajusta a camadas imprimíveis. Com uma **Camada de base**, os píxeis mais escuros vão para a superfície prevista mais escura e não para a base descoberta, que pode ser mais clara. Matizes diferentes com igual brilho podem receber a mesma altura independentemente da cor. Repetições, **Detalhe** e otimizador ficam inativos.
 
 Use esta base simples para relevo guiado por brilho. A correspondência melhorada considera cor na sequência e atribuição de alturas, sendo adequada quando importam diferenças de matiz.
 
@@ -115,7 +115,7 @@ Procura sequências para a paleta 2D atual. Pode omitir filamentos sem cobertura
 
 O otimizador não volta a reduzir secretamente a paleta. Mais cores exigem mais trabalho. Prepare em [Redução de cores](reducing-colors) e avalie a aparência possível em 3D.
 
-Desligar a melhoria desliga separação e pontilhamento. Novos cálculos cancelam anteriores; progresso é aproximado. Um cálculo falhado não recorre a empilhamento manual sem relação. O modelo antigo pode permanecer até gerar um novo válido.
+Desligar a melhoria desliga também **Detalhe**. Novos cálculos cancelam anteriores; progresso é aproximado. Um cálculo falhado não recorre a empilhamento manual sem relação. O modelo antigo pode permanecer até gerar um novo válido.
 
 ### Limite total de repetições
 
@@ -138,7 +138,7 @@ Mais repetições permitem pesquisa mais ampla e possíveis trocas adicionais na
 | **Pontilhamento** | Como **Cores mais próximas**, mais pequenos blocos a alturas vizinhas. Consulte [Pontilhamento de altura](#height-dithering). |
 | **Separação de cores** | Dá a cada cor da imagem uma cor imprimível própria, dentro de um limite de erro. Adequada a logótipos e letras. |
 
-Os filamentos e o número de camadas continuam a limitar quantos tons se podem imprimir. Com dois filamentos, **Manter sombreado** imprime sempre primeiro o mais escuro. Quando uma cor exata importa mais do que o sombreado, compare com **Cores mais próximas**.
+Os filamentos e o número de camadas continuam a limitar quantos tons se podem imprimir. Com dois filamentos, **Manter sombreado** imprime normalmente primeiro o mais escuro. Quando uma cor exata importa mais do que o sombreado, compare com **Cores mais próximas**.
 
 ### Preservar separação de cores
 
@@ -185,7 +185,7 @@ _Pesos e escolhas esquemáticos, não cores medidas nem contagens exatas. Zonas 
 
 O detalhe afeta transições superiores, não a fundação opaca. Não aumenta resolução nem estreita extrusão. Cores adicionais podem não ajudar esta imagem.
 
-Com a mesma semente, níveis heurísticos superiores conservam o melhor inferior. Continua a ser otimização de previsões. A ordem exata verifica 109 600 ordens não vazias com oito filamentos e 986 409 com nove. Repetições usam refinamento separado, não prova exaustiva de todos os empilhamentos repetidos.
+Com a mesma semente, níveis heurísticos superiores conservam o melhor inferior, exceto com **Manter sombreado**. Continua a ser otimização de previsões. A ordem exata verifica 109 600 ordens não vazias com oito filamentos e 986 409 com nove. Repetições usam refinamento separado, não prova exaustiva de todos os empilhamentos repetidos.
 
 ## Vista de resultados
 

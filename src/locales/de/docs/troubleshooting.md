@@ -67,7 +67,7 @@ Prüfe die Zeile **Erscheinungsmodell** gesondert. Ein hoher Gesamtwert garantie
 
 ## Ein Schalter hat einen anderen ausgeschaltet
 
-**Flachdruck** und **Mehrkopfmodus** schalten sich gegenseitig aus, ebenso **Mehrkopfmodus** und **Stapel pro Region**. Das Ausschalten von **Verbesserte Farbabstimmung** blendet auch **Details** aus; beim Wiedereinschalten ist deine Auswahl wieder da. **Glatte Vernetzung** und **Flachdruck** lassen sich gemeinsam verwenden; baue nach Änderungen neu. Siehe [Flachdruck](flat-paint) und [Autofärbung](auto-paint).
+**Flachdruck** und **Mehrkopfmodus** schalten sich gegenseitig aus, ebenso **Mehrkopfmodus** und **Stapel pro Region**. Das Ausschalten von **Verbesserte Farbabstimmung** blendet auch **Details** aus; schaltest du sie vor dem Neuladen wieder ein, ist deine Auswahl wieder da. **Glatte Vernetzung** und **Flachdruck** lassen sich gemeinsam verwenden; baue nach Änderungen neu. Siehe [Flachdruck](flat-paint) und [Autofärbung](auto-paint).
 
 ## Die Farbtrennung findet kein Ergebnis
 

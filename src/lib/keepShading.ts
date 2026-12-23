@@ -285,13 +285,16 @@ export function createShadingMatcher(
 
 /**
  * Improve a filament order for color and shading together. From each starting order, move, remove
- * or insert one filament at a time while that helps; the best stack found wins.
+ * or insert one filament at a time while that helps; the best stack found wins. Its score is
+ * `Infinity` when no order tried can print.
  */
 export function refineOrderForShading<T extends { id: string }>(
     starts: readonly (readonly T[])[],
     filaments: readonly T[],
     maxExtraRepeats: number,
-    score: (order: readonly T[]) => number
+    score: (order: readonly T[]) => number,
+    /** A Base layer lies under the order, so either of two filaments may be left out. */
+    onBase = false
 ): { order: T[]; score: number; candidates: number } {
     const scores = new Map<string, number>();
     const evaluate = (order: readonly T[]) => {
@@ -328,17 +331,18 @@ export function refineOrderForShading<T extends { id: string }>(
                 if (value < next.score - TIE) next = { order, score: value };
             };
             const { order } = current;
-            if (canReorder) {
-                order.forEach((filament, from) => {
-                    const rest = order.filter((_, index) => index !== from);
-                    consider(rest);
-                    for (let to = 0; to < order.length; to++) {
-                        if (to !== from) consider(insert(rest, to, filament));
-                    }
-                });
-            }
+            order.forEach((filament, from) => {
+                const rest = order.filter((_, index) => index !== from);
+                if (canReorder || onBase) consider(rest);
+                if (!canReorder) return;
+                for (let to = 0; to < order.length; to++) {
+                    if (to !== from) consider(insert(rest, to, filament));
+                }
+            });
             for (const filament of filaments) {
-                for (let at = 0; at <= order.length; at++) consider(insert(order, at, filament));
+                for (let at = canReorder ? 0 : 1; at <= order.length; at++) {
+                    consider(insert(order, at, filament));
+                }
             }
             if (next === current) break;
             current = next;

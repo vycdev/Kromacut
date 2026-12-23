@@ -108,10 +108,10 @@ export function useBuildSettingsStore({
             setEnhancedColorMatch: (enhancedColorMatch) => {
                 if (enhancedColorMatch === settingsRef.current.enhancedColorMatch) return;
                 if (enhancedColorMatch) {
-                    change({
-                        enhancedColorMatch,
-                        ...detailModeSettings(detailBeforeOffRef.current),
-                    });
+                    // A project can have dithering or separation on without enhanced matching.
+                    const current = detailModeOf(settingsRef.current);
+                    const detail = current === 'closest' ? detailBeforeOffRef.current : current;
+                    change({ enhancedColorMatch, ...detailModeSettings(detail) });
                     return;
                 }
                 detailBeforeOffRef.current = detailModeOf(settingsRef.current);

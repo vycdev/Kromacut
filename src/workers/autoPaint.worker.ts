@@ -166,7 +166,12 @@ self.onmessage = (e: MessageEvent<AutoPaintWorkerRequest>) => {
                 traceAssemblyMs: 0,
                 totalWorkerMs: 0,
             };
-            diagnosticResult = buildAutoPaintDiagnosticRunResult(result, optimizerEvents, timing);
+            diagnosticResult = buildAutoPaintDiagnosticRunResult(
+                result,
+                optimizerEvents,
+                timing,
+                req.shadingBorders !== undefined
+            );
             timing.traceAssemblyMs = performance.now() - traceStartedAt;
             timing.totalWorkerMs = performance.now() - workerStartedAt;
         }

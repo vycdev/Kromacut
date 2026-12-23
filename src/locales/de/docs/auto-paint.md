@@ -64,7 +64,7 @@ Unter [Community-Profile und -Paletten](community-profiles) erfährst du, was di
 
 ## Normale Farbabstimmung
 
-Ist **Verbesserte Farbabstimmung ausgeschaltet**, sortiert Kromacut die Filamente nach Helligkeit von dunkel nach hell und berechnet ihre Übergänge. Die Reihenfolge des Hinzufügens wird nicht übernommen. Auch die Zuordnung von Bild zu Höhe verwendet die Helligkeit: Sie normiert diese zwischen dem dunkelsten und hellsten nichttransparenten Bildpixel, legt diesen Bereich zwischen Grundlagenoberfläche und Stapeloberseite und rastet dann auf druckbare Schichten ein. Mit einer **Basisschicht** landen die dunkelsten Pixel auf der dunkelsten vorhergesagten Oberfläche statt auf der nackten Basis, die heller sein kann. Zwei unterschiedliche Farbtöne gleicher Helligkeit können daher unabhängig von ihrem Farbton dieselbe Höhe erhalten. Wiederholungen, Farbtrennung, Höhen-Dithering und Optimierungseinstellungen sind inaktiv.
+Ist **Verbesserte Farbabstimmung ausgeschaltet**, sortiert Kromacut die Filamente nach Helligkeit von dunkel nach hell und berechnet ihre Übergänge. Die Reihenfolge des Hinzufügens wird nicht übernommen. Auch die Zuordnung von Bild zu Höhe verwendet die Helligkeit: Sie normiert diese zwischen dem dunkelsten und hellsten nichttransparenten Bildpixel, legt diesen Bereich zwischen Grundlagenoberfläche und Stapeloberseite und rastet dann auf druckbare Schichten ein. Mit einer **Basisschicht** landen die dunkelsten Pixel auf der dunkelsten vorhergesagten Oberfläche statt auf der nackten Basis, die heller sein kann. Zwei unterschiedliche Farbtöne gleicher Helligkeit können daher unabhängig von ihrem Farbton dieselbe Höhe erhalten. Wiederholungen, **Details** und Optimierungseinstellungen sind inaktiv.
 
 Nutze diese einfachere Ausgangsmethode für helligkeitsgeführte Reliefs. Die verbesserte Abstimmung berücksichtigt die Bildfarbe sowohl bei der Materialreihenfolge als auch bei der Zuordnung druckbarer Farben und ist deshalb geeignet, wenn Farbtonunterschiede wichtig sind.
 
@@ -115,7 +115,7 @@ Die verbesserte Abstimmung sucht Materialfolgen für die aktuelle 2D-Palette. Fi
 
 Die Optimierung reduziert die vorbereitete Palette nicht heimlich erneut. Mehr Quellfarben benötigen mehr Arbeit. Bereite das Bild unter [Farben reduzieren](reducing-colors) vor und beurteile sein erreichbares Aussehen anschließend in 3D.
 
-Das Ausschalten der verbesserten Abstimmung deaktiviert auch Farbtrennung und Höhen-Dithering. Neue Berechnungen brechen ältere ab; Fortschrittsangaben sind Näherungen. Eine fehlgeschlagene Berechnung kann nicht auf einen unzusammenhängenden manuellen Stapel zurückfallen. Ein älteres erstelltes Modell kann sichtbar bleiben, bis ein gültiges neues Ergebnis erstellt wird.
+Das Ausschalten der verbesserten Abstimmung schaltet auch **Details** aus. Neue Berechnungen brechen ältere ab; Fortschrittsangaben sind Näherungen. Eine fehlgeschlagene Berechnung kann nicht auf einen unzusammenhängenden manuellen Stapel zurückfallen. Ein älteres erstelltes Modell kann sichtbar bleiben, bis ein gültiges neues Ergebnis erstellt wird.
 
 ### Gesamtlimit für Wiederholungen
 
@@ -138,7 +138,7 @@ Mehr Wiederholungen erlauben eine breitere Suche und möglicherweise mehr Materi
 | **Dithering** | Wie **Ähnlichste Farben**, dazu kleine Blöcke in benachbarten Höhen. Siehe [Höhen-Dithering](#height-dithering). |
 | **Farbtrennung** | Gibt jeder Bildfarbe eine eigene druckbare Farbe innerhalb einer Fehlergrenze. Geeignet für Logos und Schrift. |
 
-Deine Filamente und die Anzahl der Schichten begrenzen weiterhin, wie viele Töne druckbar sind. Bei zwei Filamenten druckt **Schattierung erhalten** immer das dunklere zuerst. Wenn eine exakte Farbe wichtiger ist als die Schattierung, vergleiche mit **Ähnlichste Farben**.
+Deine Filamente und die Anzahl der Schichten begrenzen weiterhin, wie viele Töne druckbar sind. Bei zwei Filamenten druckt **Schattierung erhalten** in der Regel das dunklere zuerst. Wenn eine exakte Farbe wichtiger ist als die Schattierung, vergleiche mit **Ähnlichste Farben**.
 
 ### Farbtrennung erhalten
 
@@ -185,7 +185,7 @@ _Schematische Gewichte und Optionen, keine gemessenen Farben oder exakten Schich
 
 Übergangsdetail beeinflusst obere Materialübergänge, nicht die erforderliche deckende Grundlage. Es erhöht weder die Bildauflösung noch verringert es die Linienbreite. Zusätzliche Übergangsfarben müssen dem aktuellen Bild nicht helfen.
 
-Bei gleichem Startwert behalten höhere heuristische Stufen das beste Ergebnis der niedrigeren Stufe bei. Es bleibt dennoch eine Optimierung von Vorhersagen. Exakte Grundreihenfolge prüft bei acht Filamenten 109.600 nichtleere Reihenfolgen, bei neun 986.409. Wiederholungen verwenden eine separate Verfeinerung, keinen vollständigen Beweis über jeden wiederholten Stapel.
+Bei gleichem Startwert behalten höhere heuristische Stufen das beste Ergebnis der niedrigeren Stufe bei, außer mit **Schattierung erhalten**. Es bleibt dennoch eine Optimierung von Vorhersagen. Exakte Grundreihenfolge prüft bei acht Filamenten 109.600 nichtleere Reihenfolgen, bei neun 986.409. Wiederholungen verwenden eine separate Verfeinerung, keinen vollständigen Beweis über jeden wiederholten Stapel.
 
 ## Ergebnisansicht
 

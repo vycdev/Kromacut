@@ -115,9 +115,8 @@ test('@smoke swaps of a Manual model are unticked when a rebuild changes only a 
     await expect(swaps.first()).not.toBeChecked();
 });
 
-test('@smoke options that apply while Enhanced color matching is off stay visible', async ({
-    page,
-}) => {
+/** Opens saved settings that dither without Enhanced color matching. */
+async function openDitheringAlone(page: Page) {
     await initAppStorage(page, {
         onceKey: 'hidden-options-test',
         storage: {
@@ -133,11 +132,25 @@ test('@smoke options that apply while Enhanced color matching is off stay visibl
     await page.goto('/app');
     await uploadStripesPng(page, 'dithered.png', 32, 16, ['#000000', '#ffffff']);
     await openAutoPaintTab(page);
-    const detail = detailPicker(page);
     await expect(page.getByTestId('autopaint-enhanced-color-match')).not.toBeChecked();
-    await expect(detail).toHaveText('Dithering');
+    await expect(detailPicker(page)).toHaveText('Dithering');
+}
+
+test('@smoke options that apply while Enhanced color matching is off stay visible', async ({
+    page,
+}) => {
+    await openDitheringAlone(page);
     await chooseDetail(page, 'Closest colors');
-    await expect(detail).toHaveCount(0);
+    await expect(detailPicker(page)).toHaveCount(0);
+});
+
+test('@smoke turning Enhanced color matching on keeps the Detail choice a project has', async ({
+    page,
+}) => {
+    await openDitheringAlone(page);
+    await page.getByTestId('autopaint-enhanced-color-match').click();
+    await expect(page.getByTestId('autopaint-enhanced-color-match')).toBeChecked();
+    await expect(detailPicker(page)).toHaveText('Dithering');
 });
 
 test('@smoke a cancelled desktop save shows no next steps', async ({ page }) => {

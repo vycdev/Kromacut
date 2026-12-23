@@ -67,7 +67,7 @@ Verifica separatamente **Modello di aspetto**. Un punteggio alto non garantisce 
 
 ## Un interruttore ne ha spento un altro
 
-**Pittura piatta** e **Modalità multi-testa** si disattivano a vicenda, come **Modalità multi-testa** e **Pile per regione**. Disattivare **Corrispondenza colori avanzata** nasconde anche **Dettaglio**; riattivandola ritrovi la tua scelta. **Mesh levigata** e **Pittura piatta** possono essere usati insieme; ricrea il modello dopo ogni modifica. Vedi [Pittura piatta](flat-paint) e [Pittura automatica](auto-paint).
+**Pittura piatta** e **Modalità multi-testa** si disattivano a vicenda, come **Modalità multi-testa** e **Pile per regione**. Disattivare **Corrispondenza colori avanzata** nasconde anche **Dettaglio**; riattivandola prima di ricaricare ritrovi la tua scelta. **Mesh levigata** e **Pittura piatta** possono essere usati insieme; ricrea il modello dopo ogni modifica. Vedi [Pittura piatta](flat-paint) e [Pittura automatica](auto-paint).
 
 ## La separazione colori non trova risultati
 

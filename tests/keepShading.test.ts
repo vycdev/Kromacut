@@ -143,7 +143,7 @@ test('Keep shading leaves colors near their closest match', () => {
     }
 });
 
-test('two filaments always print the darker one below', () => {
+test('two filaments print the darker one below', () => {
     for (const filaments of [
         [BLACK, WHITE],
         [WHITE, BLACK],
@@ -153,6 +153,22 @@ test('two filaments always print the darker one below', () => {
         assert.notEqual(layers[0].filamentId, 'white');
         assert.equal(layers.at(-1)!.filamentId, 'white');
     }
+});
+
+test('two filaments keep a printable order when the darker one cannot go below', () => {
+    const slowBlack = { ...BLACK, td: 0.6 };
+    const clearWhite = { ...WHITE, td: 0.1 };
+    const pixels = image(2, 1, (x) => (x === 0 ? [224, 224, 224] : [85, 85, 85]));
+    const { layers } = plan(pixels, [slowBlack, clearWhite], { maxHeight: 0.6 });
+    assert.equal(layers[0].filamentId, 'white');
+});
+
+test('two filaments over a Base layer add no band the image does not need', () => {
+    const disc = image(24, 24, (x, y) =>
+        Math.hypot(x - 12, y - 12) < 8 ? [193, 46, 31] : [244, 244, 244]
+    );
+    const { filamentOrder } = plan(disc, [WHITE, RED], { baseFilamentId: 'white' });
+    assert.deepEqual(filamentOrder, ['white', 'red']);
 });
 
 test('the same image and settings give the same build', () => {
@@ -193,7 +209,13 @@ test('the command line picks one Detail option, and a project keeps its own', ()
     assert.deepEqual(detail({}, { enhancedColorMatch: true }), ['enhanced']);
     const separated = { enhancedColorMatch: true, preserveSeparation: true };
     assert.deepEqual(detail({}, separated), ['enhanced', 'separation']);
+    // A flag replaces the project's choice, and Keep shading brings the matching it needs.
     assert.deepEqual(detail({ 'keep-shading': true }, separated), ['enhanced', 'shading']);
+    assert.deepEqual(detail({ 'height-dithering': true }, separated), ['enhanced', 'dithering']);
+    assert.deepEqual(detail({ 'keep-shading': true }, { heightDithering: true }), [
+        'enhanced',
+        'shading',
+    ]);
     assert.deepEqual(detail({}, { enhancedColorMatch: true, keepShading: true }), [
         'enhanced',
         'shading',

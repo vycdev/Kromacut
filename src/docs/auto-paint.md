@@ -64,7 +64,7 @@ See [Community profiles and palettes](community-profiles) for what the details m
 
 ## Standard matching
 
-With **Enhanced color matching off**, Kromacut sorts filaments dark to light by luminance and calculates their transitions. It does not follow the row-addition order. The image-to-height mapping also uses luminance: it normalizes brightness between the darkest and lightest nontransparent image pixels, places that range between the foundation surface and the stack's top, then snaps to printable layers. With a **Base layer**, the darkest pixels go to the darkest predicted surface rather than to the bare base, which can be lighter. Two different hues with equal brightness can therefore receive the same height, regardless of their hue. Repeats, separation, height dithering, and optimizer controls are inactive.
+With **Enhanced color matching off**, Kromacut sorts filaments dark to light by luminance and calculates their transitions. It does not follow the row-addition order. The image-to-height mapping also uses luminance: it normalizes brightness between the darkest and lightest nontransparent image pixels, places that range between the foundation surface and the stack's top, then snaps to printable layers. With a **Base layer**, the darkest pixels go to the darkest predicted surface rather than to the bare base, which can be lighter. Two different hues with equal brightness can therefore receive the same height, regardless of their hue. Repeats, **Detail**, and optimizer controls are inactive.
 
 Use this simpler baseline for brightness-led relief. Enhanced matching considers image color when choosing both the material sequence and printable color assignments, so it is the appropriate mode when hue distinctions matter.
 
@@ -115,7 +115,7 @@ Enhanced matching searches material sequences for the current 2D palette. It can
 
 The optimizer does not secretly reduce the prepared palette again. More source colors require more work. Prepare the image in [Reducing colors](reducing-colors), then judge its achievable appearance in 3D.
 
-Turning enhanced matching off also disables separation and height dithering. New calculations cancel older ones; progress is approximate. A failed calculation cannot fall back to an unrelated manual stack. An older built model may remain visible until you build a valid new result.
+Turning enhanced matching off also turns off **Detail**. New calculations cancel older ones; progress is approximate. A failed calculation cannot fall back to an unrelated manual stack. An older built model may remain visible until you build a valid new result.
 
 ### Total repeat limit
 
@@ -138,7 +138,7 @@ More repeats allow a wider search and potentially more print-time material chang
 | **Dithering** | Like **Closest colors**, plus small blocks at neighboring heights. See [Height dithering](#height-dithering). |
 | **Color separation** | Gives every image color a printable color of its own, within an error limit. Suits logos and lettering. |
 
-Your filaments and the number of layers still limit how many shades can print. With two filaments, **Keep shading** always prints the darker one first. When one exact color matters more than shading, compare it with **Closest colors**.
+Your filaments and the number of layers still limit how many shades can print. With two filaments, **Keep shading** usually prints the darker one first. When one exact color matters more than shading, compare it with **Closest colors**.
 
 ### Preserve color separation
 
@@ -185,7 +185,7 @@ _Schematic weights and choices, not measured colors or exact layer counts. Dimme
 
 Transition detail affects upper material transitions, not the opaque-foundation requirement. It does not increase image resolution or narrow line width. Added transition colors may not help the current image.
 
-For the same seed, higher heuristic tiers retain the best result from the lower tier. This is still optimization of predictions. Exact base order checks 109,600 nonempty orders at eight filaments and 986,409 at nine. Repeats use separate refinement, not exhaustive proof of every repeated stack.
+For the same seed, higher heuristic tiers retain the best result from the lower tier, except with **Keep shading**. This is still optimization of predictions. Exact base order checks 109,600 nonempty orders at eight filaments and 986,409 at nine. Repeats use separate refinement, not exhaustive proof of every repeated stack.
 
 ## Results view
 

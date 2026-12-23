@@ -465,7 +465,7 @@ export const AUTO_PAINT_OPTIONS: OptionSpec[] = [
         name: 'keep-shading',
         type: 'boolean',
         description:
-            'With --enhanced-match, keep image colors that touch apart so shading stays visible (default: on)',
+            'Keep image colors that touch apart so shading stays visible; turns on --enhanced-match (default: on, except in projects saved without it)',
     },
     {
         name: 'repeats',
@@ -654,16 +654,21 @@ export function resolveAutoPaintSettings(
     const mode = (options.mode as AutoPaintMode | undefined) ?? projectMode(project);
     const flag = (name: string, fallback: boolean) =>
         typeof options[name] === 'boolean' ? (options[name] as boolean) : fallback;
-    const enhancedColorMatch = flag('enhanced-match', base.enhancedColorMatch);
     // The panel's Detail picker: Keep shading, separation and dithering exclude each other. One
     // asked for here replaces the one a project or the defaults chose.
-    const shadingAsked = options['keep-shading'] === true;
-    const preserveSeparation = flag(
-        'preserve-separation',
-        base.preserveSeparation && !shadingAsked
+    const detailAsked = ['preserve-separation', 'height-dithering', 'keep-shading'].find(
+        (name) => options[name] === true
     );
+    const detailFlag = (name: string, fallback: boolean) =>
+        detailAsked ? detailAsked === name : flag(name, fallback);
+    // As in the panel, choosing Keep shading turns on the matching it needs.
+    const enhancedColorMatch = flag(
+        'enhanced-match',
+        base.enhancedColorMatch || detailAsked === 'keep-shading'
+    );
+    const preserveSeparation = detailFlag('preserve-separation', base.preserveSeparation);
     const heightDithering =
-        !preserveSeparation && flag('height-dithering', base.heightDithering && !shadingAsked);
+        !preserveSeparation && detailFlag('height-dithering', base.heightDithering);
     const settings: HeadlessAutoPaintSettings = {
         ...base,
         maxHeight: numberOption(options, 'max-height') ?? base.maxHeight,
@@ -672,7 +677,7 @@ export function resolveAutoPaintSettings(
             enhancedColorMatch &&
             !preserveSeparation &&
             !heightDithering &&
-            flag('keep-shading', base.keepShading),
+            detailFlag('keep-shading', base.keepShading),
         preserveSeparation,
         separationMaxDeltaE: normalizeSeparationMaxDeltaE(
             numberOption(options, 'separation-max-de') ?? base.separationMaxDeltaE

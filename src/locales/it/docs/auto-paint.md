@@ -64,7 +64,7 @@ Vedi [Profili e tavolozze della community](community-profiles) per il significat
 
 ## Corrispondenza standard
 
-Con **Corrispondenza colori avanzata disattivata**, Kromacut ordina i filamenti dal più scuro al più chiaro per luminanza e ne calcola le transizioni. Non segue l’ordine di aggiunta delle righe. Anche la mappatura dall’immagine all’altezza usa la luminanza: normalizza la luminosità tra i pixel non trasparenti più scuri e più chiari, colloca quell’intervallo tra la superficie della base e la sommità della pila, poi lo allinea agli strati stampabili. Con uno **Strato di base**, i pixel più scuri vanno alla superficie prevista più scura anziché alla base scoperta, che può essere più chiara. Due tinte diverse con la stessa luminosità possono quindi ricevere la stessa altezza, indipendentemente dalla tinta. Ripetizioni, separazione, dithering dell’altezza e controlli dell’ottimizzatore sono inattivi.
+Con **Corrispondenza colori avanzata disattivata**, Kromacut ordina i filamenti dal più scuro al più chiaro per luminanza e ne calcola le transizioni. Non segue l’ordine di aggiunta delle righe. Anche la mappatura dall’immagine all’altezza usa la luminanza: normalizza la luminosità tra i pixel non trasparenti più scuri e più chiari, colloca quell’intervallo tra la superficie della base e la sommità della pila, poi lo allinea agli strati stampabili. Con uno **Strato di base**, i pixel più scuri vanno alla superficie prevista più scura anziché alla base scoperta, che può essere più chiara. Due tinte diverse con la stessa luminosità possono quindi ricevere la stessa altezza, indipendentemente dalla tinta. Ripetizioni, **Dettaglio** e controlli dell’ottimizzatore sono inattivi.
 
 Usa questa base più semplice per un rilievo guidato dalla luminosità. La corrispondenza avanzata considera il colore dell’immagine sia nella scelta della sequenza dei materiali sia nell’assegnazione dei colori stampabili, quindi è la modalità adatta quando le differenze di tinta sono importanti.
 
@@ -115,7 +115,7 @@ La corrispondenza avanzata cerca sequenze di materiali per la tavolozza 2D attua
 
 L’ottimizzatore non riduce di nuovo la tavolozza preparata senza dirtelo. Più colori sorgente richiedono più lavoro. Prepara l’immagine in [Riduzione dei colori](reducing-colors), poi valuta in 3D l’aspetto ottenibile.
 
-Disattivare la corrispondenza avanzata disabilita anche separazione e dithering dell’altezza. I nuovi calcoli annullano quelli precedenti; l’avanzamento è approssimativo. Un calcolo fallito non può ripiegare su una pila manuale non correlata. Un vecchio modello generato può rimanere visibile finché non generi un nuovo risultato valido.
+Disattivare la corrispondenza avanzata disattiva anche **Dettaglio**. I nuovi calcoli annullano quelli precedenti; l’avanzamento è approssimativo. Un calcolo fallito non può ripiegare su una pila manuale non correlata. Un vecchio modello generato può rimanere visibile finché non generi un nuovo risultato valido.
 
 ### Limite totale di ripetizioni
 
@@ -138,7 +138,7 @@ Più ripetizioni consentono una ricerca più ampia e potenzialmente più cambi d
 | **Dithering** | Come **Colori più vicini**, più piccoli blocchi ad altezze vicine. Vedi [Dithering dell’altezza](#height-dithering). |
 | **Separazione dei colori** | Dà a ogni colore dell’immagine un colore stampabile proprio, entro un limite di errore. Adatta a loghi e scritte. |
 
-I filamenti e il numero di strati limitano comunque quante tonalità si possono stampare. Con due filamenti, **Mantieni sfumature** stampa sempre prima il più scuro. Quando un colore esatto conta più delle sfumature, confronta con **Colori più vicini**.
+I filamenti e il numero di strati limitano comunque quante tonalità si possono stampare. Con due filamenti, **Mantieni sfumature** di solito stampa prima il più scuro. Quando un colore esatto conta più delle sfumature, confronta con **Colori più vicini**.
 
 ### Mantieni la separazione dei colori
 
@@ -185,7 +185,7 @@ _Pesi e scelte schematici, non colori misurati o conteggi esatti degli strati. L
 
 Il dettaglio delle transizioni influenza le transizioni superiori dei materiali, non il requisito della base opaca. Non aumenta la risoluzione dell’immagine e non restringe la larghezza della linea. I colori di transizione aggiunti potrebbero non aiutare l’immagine attuale.
 
-A parità di seme, i livelli euristici superiori conservano il risultato migliore del livello inferiore. Resta comunque un’ottimizzazione di previsioni. Ordine base esatto controlla 109.600 ordini non vuoti con otto filamenti e 986.409 con nove. Le ripetizioni usano un affinamento separato, non una verifica esaustiva di ogni pila con ripetizioni.
+A parità di seme, i livelli euristici superiori conservano il risultato migliore del livello inferiore, tranne con **Mantieni sfumature**. Resta comunque un’ottimizzazione di previsioni. Ordine base esatto controlla 109.600 ordini non vuoti con otto filamenti e 986.409 con nove. Le ripetizioni usano un affinamento separato, non una verifica esaustiva di ogni pila con ripetizioni.
 
 ## Vista dei risultati
 

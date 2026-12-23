@@ -67,7 +67,7 @@ Verifique separadamente **Modelo de aparência**. Uma pontuação global alta n�
 
 ## Uma opção desligou outra
 
-**Pintura plana** e **Modo multicabeças** desativam-se mutuamente, tal como **Modo multicabeças** e **Pilhas por região**. Desativar **Correspondência de cores melhorada** também oculta **Detalhe**; ao reativá-la, a sua escolha volta. **Malha suavizada** e **Pintura plana** podem ser usadas em conjunto; gere novamente depois de alterar qualquer definição. Consulte [Pintura plana](flat-paint) e [Pintura automática](auto-paint).
+**Pintura plana** e **Modo multicabeças** desativam-se mutuamente, tal como **Modo multicabeças** e **Pilhas por região**. Desativar **Correspondência de cores melhorada** também oculta **Detalhe**; se a reativar antes de recarregar, a sua escolha volta. **Malha suavizada** e **Pintura plana** podem ser usadas em conjunto; gere novamente depois de alterar qualquer definição. Consulte [Pintura plana](flat-paint) e [Pintura automática](auto-paint).
 
 ## A separação de cores não encontra resultado
 

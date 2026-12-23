@@ -64,7 +64,7 @@ Consulta [Perfiles y paletas de la comunidad](community-profiles) para saber qu�
 
 ## Correspondencia estándar
 
-Con **Correspondencia de color mejorada desactivada**, Kromacut ordena los filamentos de oscuro a claro por luminancia y calcula transiciones. No sigue el orden de adición. El mapeo imagen-altura también usa luminancia: normaliza el brillo entre los píxeles no transparentes más oscuro y más claro, coloca ese intervalo entre la superficie de fundación y el tope y lo ajusta a capas imprimibles. Con una **Capa base**, los píxeles más oscuros van a la superficie prevista más oscura y no a la base al descubierto, que puede ser más clara. Dos matices distintos de igual brillo pueden recibir la misma altura, independientemente de su matiz. Repeticiones, separación, tramado de altura y optimizador están inactivos.
+Con **Correspondencia de color mejorada desactivada**, Kromacut ordena los filamentos de oscuro a claro por luminancia y calcula transiciones. No sigue el orden de adición. El mapeo imagen-altura también usa luminancia: normaliza el brillo entre los píxeles no transparentes más oscuro y más claro, coloca ese intervalo entre la superficie de fundación y el tope y lo ajusta a capas imprimibles. Con una **Capa base**, los píxeles más oscuros van a la superficie prevista más oscura y no a la base al descubierto, que puede ser más clara. Dos matices distintos de igual brillo pueden recibir la misma altura, independientemente de su matiz. Repeticiones, **Detalle** y optimizador están inactivos.
 
 Usa esta base sencilla para relieves guiados por brillo. La correspondencia mejorada considera el color al elegir secuencia de materiales y asignaciones imprimibles, por lo que es adecuada cuando importan las diferencias de matiz.
 
@@ -115,7 +115,7 @@ Busca secuencias de materiales para la paleta 2D actual. Puede omitir filamentos
 
 El optimizador no reduce otra vez en secreto la paleta preparada. Más colores originales requieren más trabajo. Prepara la imagen en [Reducir colores](reducing-colors) y valora después la apariencia alcanzable en 3D.
 
-Desactivar la mejora también desactiva separación y tramado de altura. Los cálculos nuevos cancelan los anteriores; el progreso es aproximado. Un fallo no recurre a un apilamiento manual sin relación. Un modelo anterior puede seguir visible hasta generar un resultado nuevo válido.
+Desactivar la mejora también desactiva **Detalle**. Los cálculos nuevos cancelan los anteriores; el progreso es aproximado. Un fallo no recurre a un apilamiento manual sin relación. Un modelo anterior puede seguir visible hasta generar un resultado nuevo válido.
 
 ### Límite total de repeticiones
 
@@ -138,7 +138,7 @@ Más repeticiones permiten una búsqueda más amplia y posiblemente más cambios
 | **Tramado** | Como **Colores más cercanos**, más pequeños bloques a alturas vecinas. Consulta [Tramado de altura](#height-dithering). |
 | **Separación de colores** | Da a cada color de la imagen un color imprimible propio, dentro de un límite de error. Adecuada para logotipos y letras. |
 
-Tus filamentos y el número de capas siguen limitando cuántos tonos se pueden imprimir. Con dos filamentos, **Conservar sombreado** siempre imprime primero el más oscuro. Cuando un color exacto importe más que el sombreado, compáralo con **Colores más cercanos**.
+Tus filamentos y el número de capas siguen limitando cuántos tonos se pueden imprimir. Con dos filamentos, **Conservar sombreado** normalmente imprime primero el más oscuro. Cuando un color exacto importe más que el sombreado, compáralo con **Colores más cercanos**.
 
 ### Conservar separación de colores
 
@@ -185,7 +185,7 @@ _Pesos y opciones esquemáticos, no colores medidos ni cantidades exactas de cap
 
 El detalle afecta a las transiciones superiores, no a la exigencia de fundación opaca. No aumenta resolución ni reduce ancho de línea. Los colores añadidos pueden no ayudar a esta imagen.
 
-Con la misma semilla, los niveles heurísticos superiores conservan el mejor resultado del inferior. Sigue siendo optimización de predicciones. El orden base exacto comprueba 109 600 órdenes no vacíos con ocho filamentos y 986 409 con nueve. Las repeticiones usan refinamiento separado, no una demostración exhaustiva de todos los apilamientos repetidos.
+Con la misma semilla, los niveles heurísticos superiores conservan el mejor resultado del inferior, salvo con **Conservar sombreado**. Sigue siendo optimización de predicciones. El orden base exacto comprueba 109 600 órdenes no vacíos con ocho filamentos y 986 409 con nueve. Las repeticiones usan refinamiento separado, no una demostración exhaustiva de todos los apilamientos repetidos.
 
 ## Vista de resultados
 

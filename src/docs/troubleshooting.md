@@ -67,7 +67,7 @@ Check the **Appearance model** row separately. A high summary score does not gua
 
 ## a toggle turned another toggle off
 
-**Flat Paint** and **Multi-head mode** turn each other off, as do **Multi-head mode** and **Per-region stacks**. Turning off **Enhanced color matching** also hides **Detail**; turning it back on brings your choice back. **Smooth meshing** and **Flat Paint** can be used together; rebuild after changing either setting. See [Flat Paint](flat-paint) and [Auto-paint](auto-paint).
+**Flat Paint** and **Multi-head mode** turn each other off, as do **Multi-head mode** and **Per-region stacks**. Turning off **Enhanced color matching** also hides **Detail**; turning it back on before you reload brings your choice back. **Smooth meshing** and **Flat Paint** can be used together; rebuild after changing either setting. See [Flat Paint](flat-paint) and [Auto-paint](auto-paint).
 
 ## Color separation cannot find a result
 

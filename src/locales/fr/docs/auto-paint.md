@@ -64,7 +64,7 @@ Consultez [Profils et palettes de la communauté](community-profiles) pour compr
 
 ## Correspondance standard
 
-Avec la **Correspondance des couleurs améliorée désactivée**, Kromacut trie les filaments du sombre au clair selon la luminance et calcule leurs transitions. Il ne suit pas l’ordre d’ajout des lignes. L’association de l’image aux hauteurs utilise aussi la luminance : elle normalise la luminosité entre les pixels non transparents les plus sombres et les plus clairs, place cette plage entre la surface de fondation et le sommet de l’empilement, puis l’aligne sur des couches imprimables. Avec une **Couche de base**, les pixels les plus sombres vont à la surface prédite la plus sombre plutôt qu’à la base nue, qui peut être plus claire. Deux teintes différentes de même luminosité peuvent donc recevoir la même hauteur, quelle que soit leur teinte. Répétitions, séparation, tramage de hauteur et commandes d’optimisation sont inactifs.
+Avec la **Correspondance des couleurs améliorée désactivée**, Kromacut trie les filaments du sombre au clair selon la luminance et calcule leurs transitions. Il ne suit pas l’ordre d’ajout des lignes. L’association de l’image aux hauteurs utilise aussi la luminance : elle normalise la luminosité entre les pixels non transparents les plus sombres et les plus clairs, place cette plage entre la surface de fondation et le sommet de l’empilement, puis l’aligne sur des couches imprimables. Avec une **Couche de base**, les pixels les plus sombres vont à la surface prédite la plus sombre plutôt qu’à la base nue, qui peut être plus claire. Deux teintes différentes de même luminosité peuvent donc recevoir la même hauteur, quelle que soit leur teinte. Répétitions, **Détails** et commandes d’optimisation sont inactifs.
 
 Utilisez cette base plus simple pour un relief piloté par la luminosité. La correspondance améliorée tient compte de la couleur de l’image pour choisir la séquence de matériaux et les affectations de couleurs imprimables ; c’est donc le mode adapté lorsque les distinctions de teinte comptent.
 
@@ -115,7 +115,7 @@ La correspondance améliorée recherche des séquences de matériaux pour la pal
 
 L’optimiseur ne réduit pas à nouveau en secret la palette préparée. Davantage de couleurs sources demandent davantage de travail. Préparez l’image avec [Réduction des couleurs](reducing-colors), puis jugez l’apparence accessible en 3D.
 
-Désactiver la correspondance améliorée désactive aussi la séparation et le tramage de hauteur. Les nouveaux calculs annulent les anciens ; la progression est approximative. Un calcul échoué ne peut pas se rabattre sur un empilement manuel sans rapport. Un ancien modèle généré peut rester visible jusqu’à la génération d’un nouveau résultat valide.
+Désactiver la correspondance améliorée désactive aussi **Détails**. Les nouveaux calculs annulent les anciens ; la progression est approximative. Un calcul échoué ne peut pas se rabattre sur un empilement manuel sans rapport. Un ancien modèle généré peut rester visible jusqu’à la génération d’un nouveau résultat valide.
 
 ### Limite totale de répétitions
 
@@ -138,7 +138,7 @@ Davantage de répétitions autorisent une recherche plus large et potentiellemen
 | **Tramage** | Comme **Couleurs les plus proches**, avec de petits blocs à des hauteurs voisines. Voir [Tramage de hauteur](#height-dithering). |
 | **Séparation des couleurs** | Donne à chaque couleur de l’image sa propre couleur imprimable, dans une limite d’erreur. Convient aux logos et aux lettres. |
 
-Vos filaments et le nombre de couches limitent toujours le nombre de nuances imprimables. Avec deux filaments, **Garder les ombrages** imprime toujours le plus foncé en premier. Quand une couleur exacte compte plus que les ombrages, comparez avec **Couleurs les plus proches**.
+Vos filaments et le nombre de couches limitent toujours le nombre de nuances imprimables. Avec deux filaments, **Garder les ombrages** imprime en général le plus foncé en premier. Quand une couleur exacte compte plus que les ombrages, comparez avec **Couleurs les plus proches**.
 
 ### Préserver la séparation des couleurs
 
@@ -185,7 +185,7 @@ _Poids et choix schématiques, pas des couleurs mesurées ni des nombres de couc
 
 Le détail des transitions affecte les transitions des matériaux supérieurs, pas l’exigence de fondation opaque. Il n’augmente pas la résolution et ne réduit pas la largeur de ligne. Les couleurs de transition ajoutées peuvent ne pas aider l’image actuelle.
 
-À graine identique, les niveaux heuristiques supérieurs conservent le meilleur résultat du niveau inférieur. Cela reste une optimisation de prédictions. L’ordre de base exact vérifie 109 600 ordres non vides à huit filaments et 986 409 à neuf. Les répétitions utilisent un raffinement séparé, pas une preuve exhaustive de chaque empilement répété.
+À graine identique, les niveaux heuristiques supérieurs conservent le meilleur résultat du niveau inférieur, sauf avec **Garder les ombrages**. Cela reste une optimisation de prédictions. L’ordre de base exact vérifie 109 600 ordres non vides à huit filaments et 986 409 à neuf. Les répétitions utilisent un raffinement séparé, pas une preuve exhaustive de chaque empilement répété.
 
 ## Vue des résultats
 

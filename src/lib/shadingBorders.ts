@@ -120,10 +120,16 @@ export function measureShadingBorders(
         }
     }
 
+    // Which color is in which group matters as much as the lengths.
+    const members = keys.reduce(
+        (hash, key, index) => Math.imul(hash ^ (key * 32 + groups[index]), 0x01000193) >>> 0,
+        0x811c9dc5
+    );
+
     return {
         groupByHex: new Map(colors.map(({ hex }, index) => [hex.toLowerCase(), groups[index]])),
         groupCount,
         lengths,
-        fingerprint: fingerprintJson('shading-borders-v1', [groupCount, ...lengths]),
+        fingerprint: fingerprintJson('shading-borders-v1', [groupCount, members, ...lengths]),
     };
 }
