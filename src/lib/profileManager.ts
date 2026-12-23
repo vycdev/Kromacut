@@ -11,8 +11,10 @@ import { sanitizeFilamentSlicerSettings } from './filamentSlicerSettings.ts';
 import { normalizeHexColor, toHex6 } from './colorUtils.ts';
 import { normalizeLibrary, type LibraryFilament } from './filamentLibrary.ts';
 import { mergeImport, parseCollectionFile, type ImportSummary } from './collectionImport.ts';
-import { FILAMENT_LIBRARY_ID, isTemplateProfileId } from './reservedIds.ts';
+import { underscoredFileStem } from './fileName.ts';
+import { FILAMENT_LIBRARY_ID, FILAMENT_LIBRARY_NAME, isTemplateProfileId } from './reservedIds.ts';
 import {
+    parseStoredRecords,
     readStoredProfiles,
     setStoredProfileNormalizer,
     writeStoredProfiles,
@@ -50,6 +52,8 @@ const LAST_PROFILE_KEY = STORAGE_KEYS.autoPaintLastProfileId;
 let cachedProfilesRaw: string | null | undefined;
 let cachedProfiles: AutoPaintProfile[] | undefined;
 let cachedLibrary: { filaments: LibraryFilament[]; updatedAt: number } = emptyLibrary();
+/** Stored entries the last load could not read; saving keeps them rather than dropping them. */
+let unreadableEntries: unknown[] = [];
 const libraryListeners = new Set<() => void>();
 
 function emptyLibrary() {
@@ -222,15 +226,20 @@ export function storedProfileRecord(profile: AutoPaintProfile): unknown {
     return newerProfileRecords.get(profile) ?? profile;
 }
 
+type ReadableRecord = Record<string, unknown> & { id: string; name: string; filaments: unknown[] };
+
+/** Whether a stored record has what every profile needs to load. */
+function isReadableRecord(value: unknown): value is ReadableRecord {
+    return (
+        isRecord(value) &&
+        typeof value.id === 'string' &&
+        typeof value.name === 'string' &&
+        Array.isArray(value.filaments)
+    );
+}
+
 function sanitizeProfile(value: unknown): AutoPaintProfile | null {
-    if (!isRecord(value)) return null;
-    if (
-        typeof value.id !== 'string' ||
-        typeof value.name !== 'string' ||
-        !Array.isArray(value.filaments)
-    ) {
-        return null;
-    }
+    if (!isReadableRecord(value)) return null;
     const hadDuplicateFilamentIds = hasDuplicateFilamentIds(value.filaments);
     const version = typeof value.version === 'number' ? value.version : 1;
     const now = Date.now();
@@ -263,34 +272,30 @@ function sanitizeProfile(value: unknown): AutoPaintProfile | null {
 // Cross-tab saves compare stored profiles in the form loading gives them.
 setStoredProfileNormalizer(sanitizeProfile);
 
+const isLibraryRecord = (record: unknown) => isRecord(record) && record.id === FILAMENT_LIBRARY_ID;
+
 export function loadProfiles(): AutoPaintProfile[] {
     try {
         const raw = readStoredProfiles();
         if (raw === cachedProfilesRaw && cachedProfiles) return cachedProfiles;
-        if (!raw) return rememberProfiles(raw, []);
-        const stored = JSON.parse(raw) as AutoPaintProfile[];
-        if (!Array.isArray(stored)) return rememberProfiles(raw, []);
-        const libraryRecord = sanitizeProfile(
-            stored.find((record) => record?.id === FILAMENT_LIBRARY_ID)
-        );
+        const stored: unknown[] = parseStoredRecords(raw);
+        const libraryRecord = sanitizeProfile(stored.find(isLibraryRecord));
         const library = {
             filaments: normalizeLibrary(libraryRecord?.filaments ?? []),
             updatedAt: libraryRecord?.updatedAt ?? 0,
         };
-        const parsed = stored.filter((record) => record?.id !== FILAMENT_LIBRARY_ID);
-        const hadReservedId = parsed.some(
-            (p) => p && typeof p.id === 'string' && isTemplateProfileId(p.id)
-        );
-        const hadDuplicateFilamentIds = parsed.some(
-            (profile) =>
-                isRecord(profile) &&
-                Array.isArray(profile.filaments) &&
-                hasDuplicateFilamentIds(profile.filaments)
+        const parsed = stored.filter((record) => !isLibraryRecord(record));
+        const readable = parsed.filter(isReadableRecord);
+        const hadReservedId = readable.some((profile) => isTemplateProfileId(profile.id));
+        const hadDuplicateFilamentIds = readable.some((profile) =>
+            hasDuplicateFilamentIds(profile.filaments)
         );
         const reassignedProfileIds = new Map<string, string>();
+        unreadableEntries = [];
         const profiles = parsed
             .map((profile) => {
                 const sanitized = sanitizeProfile(profile);
+                if (!sanitized) unreadableEntries.push(profile);
                 if (
                     sanitized &&
                     isRecord(profile) &&
@@ -353,7 +358,7 @@ function storedProfileListText(
     if (library.updatedAt > 0) {
         records.push({
             id: FILAMENT_LIBRARY_ID,
-            name: 'Filament library',
+            name: FILAMENT_LIBRARY_NAME,
             version: CURRENT_PROFILE_VERSION,
             filaments: library.filaments,
             createdAt: 0,
@@ -409,11 +414,16 @@ export function saveProfilesToStorage(
 ): boolean {
     try {
         if (profiles.some((profile) => hasDuplicateFilamentIds(profile.filaments))) return false;
+        // Reads the entries to keep from what is stored now.
+        loadProfiles();
         const library =
             filaments === cachedLibrary.filaments
                 ? cachedLibrary
                 : { filaments, updatedAt: Date.now() };
-        const raw = storedProfileListText(profiles.map(storedProfileRecord), library);
+        const raw = storedProfileListText(
+            [...profiles.map(storedProfileRecord), ...unreadableEntries],
+            library
+        );
         writeStoredProfiles(raw);
         rememberProfiles(raw, profiles, library);
         return true;
@@ -429,12 +439,10 @@ export function saveProfilesToStorage(
 export function saveFilamentLibrary(filaments: LibraryFilament[]): boolean {
     try {
         const profiles = loadProfiles();
-        const stored: unknown = JSON.parse(readStoredProfiles() ?? '[]');
-        // Unreadable data loads as no profiles; leave it alone.
-        if (!Array.isArray(stored)) return false;
+        const stored = parseStoredRecords(readStoredProfiles());
         const library = { filaments, updatedAt: Date.now() };
         const raw = storedProfileListText(
-            stored.filter((record) => record?.id !== FILAMENT_LIBRARY_ID),
+            stored.filter((record) => !isLibraryRecord(record)),
             library
         );
         writeStoredProfiles(raw);
@@ -837,7 +845,7 @@ export function parseHueForgeCSV(
         return i >= 0 ? (row[i]?.trim() ?? '') : '';
     };
 
-    const filaments: import('../types').Filament[] = [];
+    const filaments: Filament[] = [];
     const usedFilamentIds = new Set<string>();
     for (const row of rows.slice(1)) {
         const colorRaw = col(row, 'Color');
@@ -885,7 +893,6 @@ export function exportProfileBlob(profile: AutoPaintProfile): Blob {
     return new Blob([JSON.stringify(profile, null, 2)], { type: 'application/json' });
 }
 
-/** Sanitize a name for use as a filename. */
 export function profileFileName(name: string): string {
-    return `${name.replace(/[^a-zA-Z0-9_-]/g, '_')}.kfil`;
+    return `${underscoredFileStem(name)}.kfil`;
 }
