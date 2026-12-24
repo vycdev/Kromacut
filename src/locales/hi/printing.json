@@ -638,7 +638,7 @@
         "viewSwitchLabel": "3D पूर्वावलोकन",
         "viewModel": "3D मॉडल",
         "viewResults": "परिणाम",
-        "outdatedTabHint": "3D मॉडल नवीनतम स्वचालित रंगाई परिणाम से पहले बना था।",
+        "outdatedTabHint": "3D मॉडल अब वर्तमान सेटिंग्स से मेल नहीं खाता।",
         "outdatedChip": "पुराना · नवीनतम स्वचालित रंगाई से पहले बना",
         "outdatedShort": "पुराना",
         "outdatedChanges": "बिल्ड के बाद बदला: {{changes}}",

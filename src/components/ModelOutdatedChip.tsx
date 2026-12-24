@@ -6,17 +6,20 @@ import { SETTING_LABELS } from '../lib/settingLabels';
 interface ModelOutdatedChipProps {
     /** What changed since the build; empty when it is not known. */
     changes: readonly BuildChange[];
+    /** There is an Auto-paint result, which the model can be older than. */
+    hasResult: boolean;
     canRebuild: boolean;
     onRebuild: () => void;
 }
 
 /**
- * Quiet note that the 3D model predates the latest Auto-paint result, naming one or two of
+ * Quiet note that the 3D model no longer matches the settings, naming one or two of
  * the things that changed; its tooltip lists them all. It sits in the viewport corner and never
  * covers or dims the model; rebuilding stays optional.
  */
 export default function ModelOutdatedChip({
     changes,
+    hasResult,
     canRebuild,
     onRebuild,
 }: ModelOutdatedChipProps) {
@@ -61,9 +64,13 @@ export default function ModelOutdatedChip({
                 </>
             ) : (
                 <>
-                    <span className="max-sm:sr-only">{t('autoPaintResults.outdatedChip')}</span>
+                    <span className={hasResult ? 'max-sm:sr-only' : 'sr-only'}>
+                        {hasResult
+                            ? t('autoPaintResults.outdatedChip')
+                            : t('autoPaintResults.outdatedTabHint')}
+                    </span>
                     <span
-                        className="sm:hidden"
+                        className={hasResult ? 'sm:hidden' : undefined}
                         aria-hidden
                         title={t('autoPaintResults.outdatedTabHint')}
                     >

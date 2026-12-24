@@ -4,13 +4,16 @@ import { storedImageSession } from './helpers/appStorage';
 import {
     build3DModel,
     buildHistoryCount,
+    chooseDetail,
     detailPicker,
+    setSwitchState,
     waitForBuildAfter,
 } from './helpers/model3d';
 import { uploadRectsPng } from './helpers/testImages';
 import {
     canvasSize,
     chooseProjectAction,
+    filamentProfilePath,
     fittedImage,
     FOUR_COLOR_PROFILE_PATH,
     importFilamentProfile,
@@ -271,6 +274,50 @@ test('@smoke Compare lists the marks, and a kept result leaves them on the image
     await expect(page.getByTestId('autopaint-important-area')).toContainText('50%');
     await page.getByTestId('preview-view-compare').click();
     await expect(rows).toHaveText([/Important area\s*Off\s*50%/], { timeout });
+});
+
+test('@smoke a build is outdated when only its plan without the marks changes', async ({
+    page,
+}) => {
+    const timeout = 90_000;
+    await openImage(page);
+    // Fast and Balanced find the same plan with the marks here, and another one without them,
+    // which Per-region stacks print.
+    await uploadRectsPng(page, 'plain.png', 60, 40, [
+        [0, 0, 20, 20, '#99cc88'],
+        [20, 0, 20, 20, '#668833'],
+        [40, 0, 20, 20, '#443322'],
+        [0, 20, 20, 20, '#557733'],
+        [20, 20, 20, 20, '#22ee66'],
+        [40, 20, 20, 20, '#333311'],
+    ]);
+    await expect.poll(async () => (await swatchTitles(page)).length).toBe(6);
+    await page.keyboard.press('m');
+    await page.getByTestId('touchup-size').fill('8');
+    await drag(page, SIZE, [9, 8], [9, 10]);
+    await expect(undoButton(page)).toHaveAttribute('title', 'Undo Important area');
+
+    await openAutoPaintTab(page);
+    await importFilamentProfile(page, filamentProfilePath('8_Colors.kapp'));
+    await chooseDetail(page, 'Closest colors');
+    await setSwitchState(page, 'autopaint-region-stacks', true);
+    await expect(page.locator('#optimizer-algorithm')).toHaveText('Balanced');
+    const chooseAlgorithm = async (name: string) => {
+        await page.locator('#optimizer-algorithm').click();
+        await page.getByRole('option', { name }).click();
+    };
+    const button = page.getByTestId('build-3d-model');
+    const changes = page.getByTestId('model-outdated-changes');
+    expect(await build3DModel(page, { timeout })).toBeTruthy();
+    await expect(button).toHaveText('Rebuild', { timeout });
+    await expect(changes).toHaveCount(0);
+
+    await chooseAlgorithm('Fast');
+    // Rebuild is only offered once the new plan is there.
+    await expect(page.getByTestId('model-outdated-rebuild')).toBeEnabled({ timeout });
+    await expect(changes).toHaveText('Algorithm');
+    await chooseAlgorithm('Balanced');
+    await expect(changes).toHaveCount(0, { timeout });
 });
 
 test.describe('on a phone', () => {

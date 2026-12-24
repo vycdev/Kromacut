@@ -245,7 +245,7 @@ Klicke in der Liste **Farben** auf eine Farbe, um zu sehen, wo sie im Bild vorko
 
 ΔE vergleicht eine Zielfarbe mit der Vorhersage von Kromacut für diese Farbe. Ein kleiner ΔE bedeutet nur, dass die Vorhersage nah dran ist; eine simulierte Vorhersage kann trotzdem vom echten Druck abweichen. Ist **Verbesserte Farbabstimmung** aus, legt ein Standardmodell die Höhen nach Helligkeit statt nach diesen Treffern fest; der Bericht weist die aufgeführten Farben daher nur als nächste druckbare Treffer aus. Mit **Mehrkopfmodus** oder **Stapel pro Region** kann der Druck andere Stapel als die gemeinsame Abfolge verwenden; der Bericht kennzeichnet die aufgeführten Farben und ΔE-Werte daher als Schätzungen.
 
-Wenn das erstellte Modell älter als die aktuellen Ergebnisse ist, zeigt der Tab **3D-Modell** einen Punkt und die Ansicht einen kleinen **Veraltet**-Hinweis. Das alte Modell bleibt sichtbar und lässt sich weiterhin drehen, zoomen und exportieren. Klicke im Hinweis auf **Neu erstellen** oder auf **3D-Modell erstellen**, wenn das Modell den Ergebnissen entsprechen soll.
+Wenn sich nach dem Erstellen eine Einstellung geändert hat und das Modell nicht mehr dazu passt, zeigt der Tab **3D-Modell** einen Punkt und die Ansicht einen kleinen **Veraltet**-Hinweis. Das alte Modell bleibt sichtbar und lässt sich weiterhin drehen, zoomen und exportieren. Klicke im Hinweis auf **Neu erstellen** oder auf **3D-Modell erstellen**, wenn das Modell den Ergebnissen entsprechen soll.
 
 **Kopieren** neben der Überschrift **Farben** legt die Liste als Tabelle in die Zwischenablage, die du in eine Tabellenkalkulation einfügen kannst.
 

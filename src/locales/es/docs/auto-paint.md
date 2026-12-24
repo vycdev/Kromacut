@@ -245,7 +245,7 @@ Haz clic en un color de la lista **Colores** para ver dónde está en la imagen.
 
 ΔE compara un color objetivo con la predicción de Kromacut para él. Un ΔE pequeño solo significa que la predicción está cerca; una predicción simulada aún puede diferir de la impresión real. Con **Correspondencia de colores mejorada** desactivada, un modelo estándar fija las alturas según la luminancia y no según estas coincidencias, así que el informe indica que los colores listados son solo las coincidencias imprimibles más cercanas. Con **Modo multicabezal** o **Pilas por región**, la impresión puede usar pilas distintas de la secuencia compartida, así que el informe marca los colores listados y el ΔE como estimaciones.
 
-Cuando el modelo generado es anterior a los resultados actuales, la pestaña **Modelo 3D** muestra un punto y la vista 3D muestra una pequeña etiqueta **Desactualizado**. El modelo anterior sigue visible y aún puedes girarlo, ampliarlo y exportarlo. Pulsa **Regenerar** en la etiqueta, o **Generar modelo 3D**, cuando quieras que el modelo coincida con los resultados.
+Cuando un ajuste cambia después de generar el modelo y este ya no coincide, la pestaña **Modelo 3D** muestra un punto y la vista 3D muestra una pequeña etiqueta **Desactualizado**. El modelo anterior sigue visible y aún puedes girarlo, ampliarlo y exportarlo. Pulsa **Regenerar** en la etiqueta, o **Generar modelo 3D**, cuando quieras que el modelo coincida con los resultados.
 
 **Copiar**, junto al título **Colores**, copia la lista al portapapeles como tabla, lista para pegar en una hoja de cálculo.
 

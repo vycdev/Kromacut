@@ -114,6 +114,8 @@ All notable changes to Kromacut are documented in this file.
 - **File names in every alphabet.** Exported profiles and palettes keep names such as Мой профиль or 日本, which used to become underscores.
 - **Community profiles and palettes.** A list that never answers now offers **Try again** after 30 seconds instead of loading forever. Downloading works when Kromacut is opened over plain http, and so do new and imported palettes.
 - An imported palette without any readable color is now reported instead of being skipped silently.
+- **Outdated mark on 3D models.** It now also shows after changing Pixel size, Smooth meshing, Flat Paint, Per-region stacks, Multi-head mode or another setting outside the Auto-paint plan, and while Auto-paint has no plan, as after canceling it. It goes away when you put the setting back.
+- Typing a hiding distance above or below the limit no longer drops a filament's calibration when the limit is its measured value.
 - **Two filaments with the same color.** Print instructions and their copied text now say which one to load at each swap, and the note after a download names the first one. Before, both steps read the same, and with a filler in one of them the swap to the other could be missing, also from the pauses in the 3MF.
 - Print instructions show filament names such as `White <1>` in full.
 - The head schedule of a multi-head print shows a filament's color when its name was cleared, instead of nothing.

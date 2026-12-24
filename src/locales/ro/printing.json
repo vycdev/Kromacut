@@ -673,7 +673,7 @@
     "viewSwitchLabel": "Previzualizare 3D",
     "viewModel": "Model 3D",
     "viewResults": "Rezultate",
-    "outdatedTabHint": "Modelul 3D a fost generat înainte de cel mai recent rezultat de colorare automată.",
+    "outdatedTabHint": "Modelul 3D nu mai corespunde setărilor actuale.",
     "outdatedChip": "Învechit · generat înainte de ultima colorare automată",
     "outdatedShort": "Învechit",
     "outdatedChanges": "Modificat de la generare: {{changes}}",

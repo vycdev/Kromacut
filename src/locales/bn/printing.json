@@ -638,7 +638,7 @@
         "viewSwitchLabel": "3D প্রিভিউ",
         "viewModel": "3D মডেল",
         "viewResults": "ফলাফল",
-        "outdatedTabHint": "সর্বশেষ স্বয়ংক্রিয় রঙের ফলাফলের আগে 3D মডেলটি তৈরি হয়েছিল।",
+        "outdatedTabHint": "3D মডেলটি আর বর্তমান সেটিংসের সঙ্গে মেলে না।",
         "outdatedChip": "পুরোনো · সর্বশেষ স্বয়ংক্রিয় রঙের আগে তৈরি",
         "outdatedShort": "পুরোনো",
         "outdatedChanges": "বিল্ডের পরে বদলেছে: {{changes}}",
