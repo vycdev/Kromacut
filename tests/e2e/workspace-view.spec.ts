@@ -9,6 +9,7 @@ import {
     nudgeAdjustment,
     renameProject,
     TWO_COLOR_PROFILE_PATH,
+    undoButton,
 } from './helpers/workspace';
 
 async function openWithImage(page: Page) {
@@ -55,6 +56,8 @@ test('@smoke the project title renames, marks unsaved edits and saves from the k
     await nudgeAdjustment(page);
     await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
     await expect(page.getByTestId('project-unsaved')).toBeVisible();
+    // The moved slider alone counts as unsaved; the applied image is a step of its own.
+    await expect(undoButton(page)).toBeEnabled();
 
     const download = page.waitForEvent('download');
     await page.keyboard.press('ControlOrMeta+s');

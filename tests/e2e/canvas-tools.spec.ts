@@ -197,6 +197,8 @@ test('@smoke quick clicks on Rotate and Flip all count, and Original turns with 
         'Rotated rightnow',
     ]);
     await page.keyboard.press('Escape');
+    // The menu gives the focus back to its button once it has closed.
+    await expect(page.getByTestId('history-menu')).toBeFocused();
     await expect.poll(() => shownPixel(page, [40, 60], 5, 55)).toEqual(dark);
     await expect.poll(() => shownPixel(page, [40, 60], 5, 5)).toEqual(light);
     await compare(page).focus();
@@ -234,6 +236,8 @@ test('@smoke text is placed in the chosen font, even when that is still loading'
     await undo();
     await page.getByTestId('touchup-text-font').click();
     await page.getByRole('option', { name: 'Serif' }).click();
+    // The list takes the clicks until it has closed.
+    await expect(page.getByTestId('touchup-text-font')).toBeFocused();
     const serif = await place();
     expect(serif).not.toBe(sans);
     await undo();
@@ -257,6 +261,8 @@ test('@smoke holding Original shows the opened image and leaves the edits alone'
     await page.getByTestId('canvas-preview').click({ position: { x: 300, y: 400 } });
     const edited = [0, 0, 0, 255];
     await expect.poll(() => shownPixel(page, [60, 40], 10, 20)).toEqual(edited);
+    // The colors are counted again once the fill is saved.
+    await expect.poll(async () => (await swatchTitles(page)).join()).toMatch(/#000000\s+alpha:255/);
     const before = await swatchTitles(page);
     const loaded = await decodes();
 
@@ -739,8 +745,8 @@ test('@smoke the 2D image downloads as PNG and copies to the clipboard', async (
 
 test('@smoke Measure reads a distance at the print size, from edge to edge', async ({ page }) => {
     await uploadRectsPng(page, 'measure.png', 60, 40, [[0, 0, 60, 40, '#c03020']]);
-    // Opening an image closes the tool.
-    await expect(canvasSize(page)).toContainText('60 × 40');
+    // Opening an image closes the tool. The one before it has the same size.
+    await expect.poll(async () => (await swatchTitles(page)).join()).toMatch(/^#c03020/i);
     await page.keyboard.press('r');
     await expect(page.getByTestId('touchup-tool-measure')).toHaveAttribute('aria-pressed', 'true');
     const { scale, left, top } = await fittedImage(page, 60, 40);
