@@ -2,13 +2,12 @@ import { useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CanvasPreviewHandle } from '../types/workspace';
 import { ADJUSTMENT_DEFAULTS } from '../lib/applyAdjustments';
-import { decodeImage } from '../lib/decodeImage';
 import { useImageEditGuard } from './useImageEditGuard';
 import type { useImageImport } from './useImageImport';
 import type { useImageCanvas } from './useImageCanvas';
 import type { useProcessingState } from './useProcessingState';
 import type { useQuantize } from './useQuantize';
-import { canvasToPngBlob, pixelsToCanvas } from './canvasTools';
+import { canvasToPngBlob, decodeBlobPixels, pixelsToCanvas } from './canvasTools';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 import {
     recordHistoryOp,
@@ -26,6 +25,7 @@ import { messageCode } from '../lib/messageCode.ts';
 import { failureText } from '../lib/failureMessage.ts';
 import { afterNextPaint, nextAnimationFrame, yieldToEventLoop } from '../lib/yield';
 
+/** Lets strokes still being saved land as their own steps, and waits for the image they made. */
 export async function settleTouchUpsBeforeCapture(preview: CanvasPreviewHandle) {
     await preview.settleTouchUps?.();
     // Let React render the image those saves committed before taking the guard.
@@ -95,6 +95,8 @@ export function useImageEditingActions({
     const operation = useRef({ busy: false, generation: 0 });
     // Cancel Crop ends the crop session, so a crop still encoding cannot land afterwards.
     const cropSession = useRef(0);
+    const waitingForStrokes = useRef<Promise<unknown> | null>(null);
+    const editRead = useRef<Promise<void> | null>(null);
     const beginEdit = () => {
         if (operation.current.busy || workspaceLock?.current) return null;
         const current = beginGuardedEdit();
@@ -102,15 +104,33 @@ export function useImageEditingActions({
         const generation = operation.current.generation;
         return () =>
             current() &&
+            // Landing now would replace the image a stroke, and the edit waiting for it, belong to.
+            !waitingForStrokes.current &&
             !workspaceLock?.current &&
             !operation.current.busy &&
             generation === operation.current.generation;
     };
+    // Edits that wait for a pending stroke run on after it lands, so the image they start from
+    // is the latest one, not the one this render saw.
+    const latestImageSrc = useRef(imageSrc);
+    latestImageSrc.current = imageSrc;
+    const latestCanvasLoading = useRef(imageCanvasLoading);
+    latestCanvasLoading.current = imageCanvasLoading;
+    // Images added with `pushImage`, counted at once and as rendered: apart, one has yet to render.
+    const pushes = useRef(0);
+    const [renderedPushes, setRenderedPushes] = useState(0);
+    const latestRenderedPushes = useRef(renderedPushes);
+    latestRenderedPushes.current = renderedPushes;
+    const pushUnrendered = () => pushes.current !== latestRenderedPushes.current;
+    /** For input that arrives before the processing state renders. */
+    const isProcessingLocked = () => operation.current.busy;
     const beginProcessingEdit = () => {
-        if (imageCanvasLoading || !beginEdit() || !imageSrc) return null;
+        if (latestCanvasLoading.current || !beginEdit() || !latestImageSrc.current) return null;
         operation.current.busy = true;
         const generation = ++operation.current.generation;
         cancelPendingImport();
+        // Now, not when the processing state renders: the edit may read the image before that.
+        canvasPreviewRef.current?.dropUnsavedTouchUps?.();
         const current = beginSourceEdit()!;
         // This operation owns the lock; setting its own processing flag must not cancel it.
         return () => current() && generation === operation.current.generation;
@@ -119,16 +139,97 @@ export function useImageEditingActions({
         operation.current.busy = false;
         operation.current.generation++;
     };
-    // Edits that wait for a pending stroke run on after it lands, so the image they start from
-    // is the latest one, not the one this render saw.
-    const latestImageSrc = useRef(imageSrc);
-    latestImageSrc.current = imageSrc;
+    const settlePendingTouchUps = async () => {
+        const preview = canvasPreviewRef.current;
+        if (preview?.hasPendingTouchUps?.()) await settleTouchUpsBeforeCapture(preview);
+    };
+    // While an edit waits for strokes, or Apply adjustments renders, the edit controls, history
+    // and touch-up input are paused and slider commits are ignored, so nothing changes the image
+    // or the adjustments in between. Touch-up saves already queued still land.
+    const [editsPaused, setEditsPaused] = useState(false);
+    const pauses = useRef(0);
+    const pausesStarted = useRef(0);
+    const whileEditsPaused = async <T>(work: () => Promise<T>): Promise<T> => {
+        pauses.current++;
+        pausesStarted.current++;
+        setEditsPaused(true);
+        try {
+            return await work();
+        } finally {
+            if (--pauses.current === 0) setEditsPaused(false);
+        }
+    };
+    const areEditsPaused = () => pauses.current > 0;
+    /** How many times edits have been paused, to tell whether one started since. */
+    const editPauses = () => pausesStarted.current;
+    /** Keeps the 2D view until the edit that `started` resolves for has read the image. */
+    const holdView = (started: Promise<unknown>) => {
+        // It reads the image in the next frame.
+        const read = started.then(afterNextPaint).then(() => {
+            if (editRead.current === read) editRead.current = null;
+        });
+        editRead.current = read;
+    };
+    /**
+     * Takes an edit guard with `begin` once strokes still being saved are in history: starting
+     * first would refuse them, and the user would lose them. `needsImage` also waits for an image
+     * that is still decoding.
+     */
+    const beginSettled = async (begin: () => (() => boolean) | null, needsImage = false) => {
+        if (operation.current.busy) return null;
+        const preview = canvasPreviewRef.current;
+        // A stroke just saved counts too: the edit would be dropped before its image is ready.
+        const unsettled =
+            pushUnrendered() ||
+            preview?.hasPendingTouchUps?.() ||
+            (needsImage && latestCanvasLoading.current);
+        if (!preview || !unsettled) {
+            const current = begin();
+            if (current) holdView(Promise.resolve());
+            return current;
+        }
+        // An import already loading must not replace the image this edit waits for.
+        cancelPendingImport();
+        const waiting = whileEditsPaused(async () => {
+            // A stroke finished during a round starts another.
+            for (let saves; saves !== preview.settleTouchUps?.(); ) {
+                saves = preview.settleTouchUps?.();
+                await settleTouchUpsBeforeCapture(preview);
+                while (pushUnrendered() || latestCanvasLoading.current) await afterNextPaint();
+            }
+            return begin();
+        });
+        waitingForStrokes.current = waiting;
+        holdView(waiting);
+        try {
+            return await waiting;
+        } finally {
+            if (waitingForStrokes.current === waiting) waitingForStrokes.current = null;
+        }
+    };
+    /**
+     * Null unless an edit waits for strokes or has yet to read the image; otherwise resolves once
+     * it has. Leaving 2D sooner would drop the stroke and the edit.
+     */
+    const waitingEditRead = () => editRead.current;
+    const beginSettledProcessingEdit = () => beginSettled(beginProcessingEdit, true);
+    /** Adds an image to the history; a waiting edit does not start until it has rendered. */
+    const pushImage = (url: string) => {
+        setRenderedPushes(++pushes.current);
+        setImage(url, true);
+    };
     const commit = (blob: Blob, op?: HistoryOp) => {
         const url = createHistoryImageUrl(blob);
         if (op) recordHistoryOp(url, latestImageSrc.current, op);
         invalidate();
-        setImage(url, true);
+        pushImage(url);
         return url;
+    };
+    /** Commits an image that has the live adjustments baked in, and resets their controls. */
+    const commitBaked = (blob: Blob, op?: HistoryOp) => {
+        commit(blob, op);
+        setAdjustments(ADJUSTMENT_DEFAULTS);
+        resetAdjustmentsPanel();
     };
     const handleFiles = async (file?: File) => {
         const current = beginEdit();
@@ -183,28 +284,17 @@ export function useImageEditingActions({
     ) => {
         // A stroke still being saved lands as its own step first, so the resize reads the
         // image its history step is recorded from.
-        const preview = canvasPreviewRef.current;
-        if (preview?.hasPendingTouchUps?.()) await settleTouchUpsBeforeCapture(preview);
-        const current = beginEdit();
-        if (!current || !canvasPreviewRef.current || !imageSrc) return;
-        let sourceUrl: string | null = null;
+        const current = await beginSettled(beginEdit);
+        if (!current || !canvasPreviewRef.current || !latestImageSrc.current) return;
         try {
             const sourceBlob = await canvasPreviewRef.current.exportImageBlob();
-            if (!sourceBlob || !current()) return;
-            sourceUrl = URL.createObjectURL(sourceBlob);
-            const img = await decodeImage(sourceUrl);
-            if (!img || !current()) return;
+            if (!current()) return;
+            if (!sourceBlob) throw new Error('The image could not be encoded');
+            const data = await decodeBlobPixels(sourceBlob);
+            if (!current()) return;
             // Resize only shrinks.
-            if (target.width > img.naturalWidth || target.height > img.naturalHeight) return;
-            if (target.width === img.naturalWidth && target.height === img.naturalHeight) return;
-            const source = document.createElement('canvas');
-            source.width = img.naturalWidth;
-            source.height = img.naturalHeight;
-            const sourceCtx = source.getContext('2d');
-            if (!sourceCtx) return;
-            sourceCtx.drawImage(img, 0, 0, source.width, source.height);
-            const data = sourceCtx.getImageData(0, 0, source.width, source.height);
-            source.width = source.height = 1;
+            if (target.width > data.width || target.height > data.height) return;
+            if (target.width === data.width && target.height === data.height) return;
             // Kromacut's own resamplers give the same pixels in every browser.
             const pixels = await resampleImage(data, target.width, target.height, mode, {
                 yieldNow: yieldToEventLoop,
@@ -217,64 +307,52 @@ export function useImageEditingActions({
             );
             const blob = await canvasToPngBlob(canvas);
             canvas.width = canvas.height = 1;
-            if (blob && current())
-                commit(blob, {
-                    type: 'resize',
-                    width: target.width,
-                    height: target.height,
-                    mode,
-                });
+            if (!current()) return;
+            if (!blob) throw new Error('The resized image could not be encoded');
+            commit(blob, {
+                type: 'resize',
+                width: target.width,
+                height: target.height,
+                mode,
+            });
         } catch (error) {
             if (current()) {
                 console.warn('Image resize failed', error);
                 alert(failureText(t('app.resizeFailed'), error, t));
             }
-        } finally {
-            if (sourceUrl) URL.revokeObjectURL(sourceUrl);
         }
     };
     const commitAdjustedImage = (blob: Blob, op?: HistoryOp) => {
         if (!beginEdit()) return false;
-        commit(blob, op);
-        setAdjustments(ADJUSTMENT_DEFAULTS);
-        resetAdjustmentsPanel();
+        commitBaked(blob, op);
         return true;
     };
-    // Apply renders in the background. Until it lands, the adjustment controls and touch-up
-    // input are paused and slider commits are ignored, so a change made meanwhile is not baked
-    // over and then reset with the panel. Touch-up saves already queued land first, as their
-    // own Undo steps, and Apply starts from the image they leave.
-    const [bakingAdjustments, setBakingAdjustments] = useState(false);
-    const baking = useRef(0);
+    // Apply renders in the background, and starts from the image that touch-up saves already
+    // queued leave as their own Undo steps.
     const bakeAdjustments = async (values: Record<string, number>) => {
-        const preview = canvasPreviewRef.current;
-        if (!preview || operation.current.busy) return;
-        baking.current++;
-        setBakingAdjustments(true);
-        let current: (() => boolean) | null = null;
-        try {
-            if (preview.hasPendingTouchUps?.()) await settleTouchUpsBeforeCapture(preview);
-            current = beginEdit();
-            if (!current || !canvasPreviewRef.current) return;
-            const blob = await canvasPreviewRef.current.exportAdjustedImageBlob?.(values);
-            if (!blob || !current()) return;
-            commitAdjustedImage(blob, { type: 'adjust', adjustments: values });
-        } catch (error) {
-            if (current?.()) {
-                console.warn('Bake adjustments failed', error);
-                alert(t('workspace:adjustmentsPanel.applyRenderFailed'));
+        if (!canvasPreviewRef.current || operation.current.busy) return;
+        await whileEditsPaused(async () => {
+            let current: (() => boolean) | null = null;
+            try {
+                current = await beginSettled(beginEdit);
+                if (!current || !canvasPreviewRef.current) return;
+                const blob = await canvasPreviewRef.current.exportAdjustedImageBlob?.(values);
+                if (!blob || !current()) return;
+                commitAdjustedImage(blob, { type: 'adjust', adjustments: values });
+            } catch (error) {
+                if (current?.()) {
+                    console.warn('Bake adjustments failed', error);
+                    alert(t('workspace:adjustmentsPanel.applyRenderFailed'));
+                }
             }
-        } finally {
-            if (--baking.current === 0) setBakingAdjustments(false);
-        }
+        });
     };
     /** Null when aborted or superseded; the caller's guard reopens the session then. */
     const captureThresholdSnapshot = async (
         signal: AbortSignal
     ): Promise<ThresholdCapture | null> => {
-        const preview = canvasPreviewRef.current;
-        if (!preview || signal.aborted) return null;
-        if (preview.hasPendingTouchUps?.()) await settleTouchUpsBeforeCapture(preview);
+        if (!canvasPreviewRef.current || signal.aborted) return null;
+        await settlePendingTouchUps();
         if (signal.aborted) return null;
         const current = beginEdit();
         if (!current) return { error: 'busy' };
@@ -285,12 +363,9 @@ export function useImageEditingActions({
         if (!current()) return { error: 'busy' };
         return image ? { image, adjustments: captured } : { error: 'empty' };
     };
-    /** True while an Apply is rendering; slider commits wait for it. */
-    const isBakingAdjustments = () => baking.current > 0;
     const saveCrop = async () => {
         const session = cropSession.current;
-        const preview = canvasPreviewRef.current;
-        if (preview?.hasPendingTouchUps?.()) await settleTouchUpsBeforeCapture(preview);
+        await settlePendingTouchUps();
         if (session !== cropSession.current) return;
         const current = beginEdit();
         if (!current || !canvasPreviewRef.current) return;
@@ -304,8 +379,7 @@ export function useImageEditingActions({
         exitCrop();
     };
     const runTurn = async (turn: ImageTurn) => {
-        const preview = canvasPreviewRef.current;
-        if (preview?.hasPendingTouchUps?.()) await settleTouchUpsBeforeCapture(preview);
+        await settlePendingTouchUps();
         const current = beginEdit();
         const pixels = current && canvasPreviewRef.current?.readImageData();
         if (!pixels) return;
@@ -318,7 +392,7 @@ export function useImageEditingActions({
         invalidate();
         // Shared at once, so the next turn need not wait for the image to load.
         prepareImageCanvas(url, canvas);
-        setImage(url, true);
+        pushImage(url);
         await afterNextPaint();
     };
     const latestTurn = useRef(runTurn);
@@ -345,7 +419,7 @@ export function useImageEditingActions({
         return url;
     };
     const applyQuantize: Params['quantize'] = async (canvasRef, chosenAlgorithm) => {
-        const current = beginProcessingEdit();
+        const current = await beginSettledProcessingEdit();
         if (!current) return;
         processing.setIsQuantizing(true);
         processing.setProcessingLabel(messageCode('messages:progress.quantize'));
@@ -393,10 +467,8 @@ export function useImageEditingActions({
      * adjustments panel, and the result is one history entry, so one Undo restores the image.
      */
     const mergeNarrowRegions = async (settings: NarrowMergeSettings) => {
-        const preview = canvasPreviewRef.current;
-        if (!preview?.mergeNarrowRegions) return;
-        if (preview.hasPendingTouchUps?.()) await settleTouchUpsBeforeCapture(preview);
-        const current = beginProcessingEdit();
+        if (!canvasPreviewRef.current?.mergeNarrowRegions) return;
+        const current = await beginSettledProcessingEdit();
         if (!current) return;
         const label = messageCode('messages:progress.mergeNarrowRegions');
         // The adjustments the merge bakes in, recorded with its history step.
@@ -416,9 +488,7 @@ export function useImageEditingActions({
                 alert(t('workspace:nozzlePreview.mergeNothing'));
                 return;
             }
-            commit(result.image, { type: 'narrowMerge', adjustments: baked, ...settings });
-            setAdjustments(ADJUSTMENT_DEFAULTS);
-            resetAdjustmentsPanel();
+            commitBaked(result.image, { type: 'narrowMerge', adjustments: baked, ...settings });
         } catch (error) {
             if (!current()) return;
             console.warn('Merging narrow regions failed', error);
@@ -448,7 +518,11 @@ export function useImageEditingActions({
     return {
         beginEdit,
         beginProcessingEdit,
+        beginSettledProcessingEdit,
         endProcessingEdit,
+        isProcessingLocked,
+        pushImage,
+        commitBaked,
         handleFiles,
         clearImage,
         restoreImage,
@@ -456,8 +530,10 @@ export function useImageEditingActions({
         loadBundledImage,
         resizeCurrentImage,
         bakeAdjustments,
-        bakingAdjustments,
-        isBakingAdjustments,
+        editsPaused,
+        areEditsPaused,
+        editPauses,
+        waitingEditRead,
         captureThresholdSnapshot,
         commitAdjustedImage,
         saveCrop,

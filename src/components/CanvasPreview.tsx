@@ -82,6 +82,8 @@ export type { CanvasPreviewHandle };
 interface Props {
     imageSrc: string | null;
     imageCanvas: HTMLCanvasElement | null;
+    /** False with no `imageCanvas` when the image could not be decoded. */
+    imageLoading: boolean;
     isCropMode?: boolean;
     /** What shows behind the image; display only. */
     background?: CanvasBackground;
@@ -107,6 +109,8 @@ interface Props {
     touchUpDisabled?: boolean;
     /** Ignores new touch-up input without rolling back saves already queued. */
     touchUpPaused?: boolean;
+    /** An edit has started that `touchUpDisabled` may not show yet; new touch-ups are ignored. */
+    isTouchUpLocked?: () => boolean;
     touchUpColor?: string;
     touchUpBrushSize?: number;
     touchUpFillTolerance?: number;
@@ -307,6 +311,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         {
             imageSrc,
             imageCanvas,
+            imageLoading,
             isCropMode,
             background = 'plain',
             adjustments,
@@ -322,6 +327,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             touchUpTool,
             touchUpDisabled = false,
             touchUpPaused = false,
+            isTouchUpLocked,
             touchUpColor,
             touchUpBrushSize,
             touchUpFillTolerance,
@@ -408,6 +414,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         onImportantAreaCommitRef.current = onImportantAreaCommit;
         const imageCanvasRef = useRef(imageCanvas);
         imageCanvasRef.current = imageCanvas;
+        const imageFailedRef = useRef(false);
+        imageFailedRef.current = !!imageSrc && !imageCanvas && !imageLoading;
         // Object URLs of our own pending commits. When one of them arrives back
         // as imageSrc, the live canvases already hold exactly those pixels and
         // are kept as-is — drawing never blocks on the round trip.
@@ -1092,14 +1100,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         const pendingTouchUpCommitsRef = useRef(0);
         const rollbackUnsavedTouchUpsRef = useRef<() => void>(() => {});
         useLayoutEffect(() => {
-            if (!touchUpDisabled) return;
-            if (
-                !activeTouchStrokeRef.current &&
-                !markStrokeRef.current &&
-                pendingTouchUpCommitsRef.current === 0
-            )
-                return;
-            rollbackUnsavedTouchUpsRef.current();
+            if (touchUpDisabled) rollbackUnsavedTouchUpsRef.current();
         }, [touchUpDisabled]);
 
         // Leaving the text tool (or entering crop) commits whatever was typed
@@ -1547,7 +1548,14 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             invalidatePreview();
             requestDraw();
         };
-        rollbackUnsavedTouchUpsRef.current = rollbackUnsavedTouchUps;
+        rollbackUnsavedTouchUpsRef.current = () => {
+            if (
+                activeTouchStrokeRef.current ||
+                markStrokeRef.current ||
+                pendingTouchUpCommitsRef.current > 0
+            )
+                rollbackUnsavedTouchUps();
+        };
 
         // Commits are serialized so rapid strokes land in history in order.
         // Drawing never waits on a commit: the offscreen canvases stay the
@@ -1624,7 +1632,10 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         const queueMarkCommit = (area: ImportantArea | null) => {
             const generation = externalImageGenerationRef.current;
             const current = () =>
-                mountedRef.current && externalImageGenerationRef.current === generation;
+                mountedRef.current &&
+                externalImageGenerationRef.current === generation &&
+                // Without its image, unless a newer stroke is about to replace it.
+                !(imageFailedRef.current && selfCommitSrcsRef.current.size === 0);
             if (markLayerRef.current) markLayerRef.current.area = area;
             pendingTouchUpCommitsRef.current += 1;
             pendingMarksRef.current += 1;
@@ -1693,6 +1704,11 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         // Rasterizes the draft box: canvas-measured word wrap at the draft
         // width, hardened to the exact tool color, drawn at the box origin.
         const commitTextDraft = (draft = textDraftRef.current, fontReady = false) => {
+            if (isTouchUpLocked?.()) {
+                // The text would be refused: keep its draft, unless a newer one is open.
+                setTextDraft((open) => open ?? draft);
+                return;
+            }
             if (!fontReady) setTextDraft(null);
             if (!draft || !draft.text.trim()) return;
             const rgb = parseHexColor(touchUpColor ?? '#000000');
@@ -1869,7 +1885,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
 
         const onTouchUpPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
             const tool = touchUpTool;
-            if (!tool || !touchUpActive || panKey || e.button !== 0) return;
+            if (!tool || !touchUpActive || isTouchUpLocked?.() || panKey || e.button !== 0) return;
             const original = originalCanvasRef.current;
             if (tool === 'measure') {
                 // A press beside the image starts at its edge.
@@ -2414,6 +2430,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 !!activeTouchStrokeRef.current ||
                 !!markStrokeRef.current,
             settleTouchUps: () => touchUpCommitChainRef.current,
+            dropUnsavedTouchUps: () => rollbackUnsavedTouchUpsRef.current(),
             clearImportantArea: () => {
                 markStrokeRef.current = null;
                 markLayerRef.current = imageCanvas && createMarkLayer(null, imageCanvas);

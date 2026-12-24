@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { decodeImage } from '../lib/decodeImage';
 
 // A small id per canvas snapshot, so cached results never hold on to a full-size canvas.
 const canvasSnapshotIds = new WeakMap<HTMLCanvasElement, number>();
@@ -57,6 +58,36 @@ export function pixelsToCanvas(
 
 export function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
     return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+}
+
+/** An encoded image on its own canvas, with the pixels an `<img>` gives it. */
+export async function decodeBlobToCanvas(blob: Blob): Promise<HTMLCanvasElement> {
+    const url = URL.createObjectURL(blob);
+    try {
+        const image = await decodeImage(url);
+        if (!image) throw new Error('The image could not be decoded');
+        const canvas = document.createElement('canvas');
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Canvas 2D context unavailable');
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        return canvas;
+    } finally {
+        URL.revokeObjectURL(url);
+    }
+}
+
+/** Like `decodeBlobToCanvas`, but only the pixels; the full-size canvas is released at once. */
+export async function decodeBlobPixels(blob: Blob): Promise<ImageData> {
+    const canvas = await decodeBlobToCanvas(blob);
+    try {
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Canvas 2D context unavailable');
+        return ctx.getImageData(0, 0, canvas.width, canvas.height);
+    } finally {
+        canvas.width = canvas.height = 1;
+    }
 }
 
 /** Run `onEscape` when Escape is pressed outside dialogs, menus, and listboxes. */

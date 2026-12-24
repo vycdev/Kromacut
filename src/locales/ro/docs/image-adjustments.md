@@ -73,8 +73,7 @@ Distincția este importantă:
 - **Cuantizarea, Redimensionează imaginea, Descarcă imaginea și generarea 3D folosesc imaginea de lucru de bază**, nu ajustările de previzualizare neaplicate.
 - **Culorile imaginii** descrie pixelii de bază, deci mostrele sale nu urmăresc ajustările live.
 - Instrumentele de retușare editează imaginea de bază; ajustările active se reaplică peste ea.
-- Eliminarea ditheringului citește imaginea ajustată. Aplică definitiv ajustările mai întâi pentru a nu le lăsa active peste rezultatul procesat.
-- **Aplică pragurile** și **Unește zonele înguste** citesc și ele imaginea ajustată, apoi aplică definitiv ajustările și resetează glisoarele, așa cum face **Aplică**.
+- **Eliminare dithering**, **Aplică pragurile** și **Unește zonele înguste** citesc imaginea ajustată, apoi aplică definitiv ajustările și resetează glisoarele, așa cum face **Aplică**.
 
 Secvența sigură este **previzualizează ajustările → Aplică ajustările → cuantizează → inspectează/curăță → generează 3D**. Când este posibil, decupează și redimensionează înaintea acestor pași.
 

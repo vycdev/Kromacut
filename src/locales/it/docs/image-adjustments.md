@@ -73,8 +73,7 @@ La distinzione conta:
 - **Quantizzazione, Ridimensiona immagine, Scarica immagine e generazione 3D usano l’immagine sottostante**, non regolazioni live non applicate.
 - **Colori dell’immagine** descrive pixel sottostanti: i campioni non seguono l’anteprima live.
 - I ritocchi modificano la sorgente; regolazioni attive si riapplicano sopra.
-- Rimuovi dithering legge l’immagine regolata. Incorpora prima per non lasciare effetti attivi sul risultato elaborato.
-- Anche **Applica soglie** e **Unisci zone strette** leggono l’immagine regolata, poi incorporano le regolazioni e azzerano i cursori, come fa **Applica**.
+- **Rimozione dithering**, **Applica soglie** e **Unisci zone strette** leggono l’immagine regolata, poi incorporano le regolazioni e azzerano i cursori, come fa **Applica**.
 
 La sequenza affidabile è **anteprima regolazioni → applica → quantizza → controlla/pulisci → genera 3D**. Ritaglia e ridimensiona prima quando possibile.
 

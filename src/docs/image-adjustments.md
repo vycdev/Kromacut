@@ -73,8 +73,7 @@ The distinction matters:
 - **Quantization, Resize image, Download image, and 3D generation use the underlying working image**, not unbaked preview adjustments.
 - **Image colors** describes underlying pixels, so its swatches do not track live adjustments.
 - Touch-up tools edit the underlying image; active adjustments reapply on top.
-- Dedither reads the adjusted image. Bake first to avoid leaving adjustments active over its processed result.
-- **Apply thresholds** and **Merge narrow regions** also read the adjusted image, then bake the adjustments in and reset the sliders, as **Apply** does.
+- **Dedither**, **Apply thresholds** and **Merge narrow regions** read the adjusted image, then bake the adjustments in and reset the sliders, as **Apply** does.
 
 The reliable sequence is **preview adjustments → Apply adjustments → quantize → inspect/clean up → build 3D**. Crop and resize before these steps when possible.
 

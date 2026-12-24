@@ -73,8 +73,7 @@ A distinção importa:
 - **Quantização, Redimensionar imagem, Transferir imagem e geração 3D usam a imagem de trabalho subjacente**, não ajustes por aplicar.
 - **Cores da imagem** descreve píxeis subjacentes, pelo que as amostras não seguem ajustes em direto.
 - Os retoques editam a imagem subjacente; ajustes ativos reaplicam-se por cima.
-- Remover pontilhamento lê a imagem ajustada. Incorpore primeiro para não deixar ajustes ativos sobre o resultado processado.
-- **Aplicar limiares** e **Juntar zonas estreitas** também leem a imagem ajustada e depois incorporam os ajustes e repõem os controlos, tal como **Aplicar**.
+- **Remover pontilhamento**, **Aplicar limiares** e **Juntar zonas estreitas** leem a imagem ajustada e depois incorporam os ajustes e repõem os controlos, tal como **Aplicar**.
 
 A sequência fiável é **pré-visualizar ajustes → aplicar ajustes → quantizar → examinar/limpar → gerar 3D**. Recorte e redimensione antes, quando possível.
 

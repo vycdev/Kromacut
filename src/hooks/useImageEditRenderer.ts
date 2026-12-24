@@ -27,6 +27,8 @@ export function useImageEditRenderer(imageSrc: string | null) {
         new Map<AbortController, { src: string | null; done: Promise<unknown> }>()
     );
 
+    const merge = useRef<Promise<unknown> | null>(null);
+
     const render = useCallback(
         (
             source: HTMLCanvasElement | Blob,
@@ -68,14 +70,22 @@ export function useImageEditRenderer(imageSrc: string | null) {
             getClient().adjustPixels(image, adjustments, signal),
         [getClient]
     );
-    /** Full-resolution narrow-region merge for the nozzle preview's Apply. */
+    /** Full-resolution narrow-region merge for the nozzle preview's Apply. Unmounting lets it finish. */
     const narrowMerge = useCallback(
         (
             source: HTMLCanvasElement,
             adjustments: Record<string, number>,
             settings: NarrowMergeSettings,
             signal: AbortSignal
-        ) => getClient().narrowMerge(source, { adjustments }, settings, signal),
+        ) => {
+            const done = getClient().narrowMerge(source, { adjustments }, settings, signal);
+            merge.current = done;
+            const release = () => {
+                if (merge.current === done) merge.current = null;
+            };
+            done.then(release, release);
+            return done;
+        },
         [getClient]
     );
 
@@ -116,8 +126,9 @@ export function useImageEditRenderer(imageSrc: string | null) {
             const owned = client.current;
             client.current = null;
             if (!owned) return;
-            // Keep the worker until exports still in flight have settled.
-            const inFlight = [...pending.values()].map(({ done }) => done);
+            // Keep the worker until exports and a merge still in flight have settled.
+            const inFlight: unknown[] = [...pending.values()].map(({ done }) => done);
+            if (merge.current) inFlight.push(merge.current);
             if (inFlight.length === 0) owned.dispose();
             else void Promise.allSettled(inFlight).then(() => owned.dispose());
         };

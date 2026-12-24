@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
 import { DeditherSample } from '@/components/DeditherSample';
@@ -7,10 +7,8 @@ import { SliderRow, SliderRows } from '@/components/SliderRow';
 import { Check, Loader } from 'lucide-react';
 import type { CanvasPreviewHandle } from './CanvasPreview';
 import { deditherRowProgress } from '../lib/progress';
-import { decodeImage } from '../lib/decodeImage';
-import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 import type { HistoryOp } from '../lib/historySteps';
-import { canvasToPngBlob } from '../hooks/canvasTools';
+import { canvasToPngBlob, decodeBlobToCanvas } from '../hooks/canvasTools';
 import { useDeditherWorker } from '../hooks/useDeditherWorker';
 import { nextAnimationFrame } from '@/lib/yield';
 import { messageCode } from '../lib/messageCode.ts';
@@ -18,11 +16,12 @@ import { failureText } from '../lib/failureMessage.ts';
 import type { ProgressStep } from '../types';
 
 interface Props {
-    beginEdit: () => (() => boolean) | null;
+    beginEdit: () => Promise<(() => boolean) | null>;
     canvasRef: React.RefObject<CanvasPreviewHandle | null>;
     /** The image before adjustments, for the sample. */
     image: HTMLCanvasElement | null;
-    onApplyResult: (blobUrl: string, op: HistoryOp) => void;
+    /** Commits the result, which has the live adjustments baked in. */
+    onApplyResult: (image: Blob, op: HistoryOp) => void;
     /** The live adjustments the dedither reads the image with. */
     adjustments: Record<string, number>;
     onWorkingChange?: (working: boolean) => void;
@@ -45,20 +44,17 @@ export const DeditherPanel: React.FC<Props> = ({
     const [passes, setPasses] = useState<number>(1);
     const [working, setWorking] = useState(false);
     const { run: runDedither, cancel: cancelDedither } = useDeditherWorker();
+    // A slider let go in the same moment as the click can commit after it.
+    const latestAdjustments = useRef(adjustments);
+    latestAdjustments.current = adjustments;
     const DEFAULT_WEIGHT = 4;
     const DEFAULT_PASSES = 1;
 
     const handleApply = useCallback(async () => {
         if (!canvasRef.current) return;
-        const isCurrent = beginEdit();
+        const isCurrent = await beginEdit();
         if (!isCurrent) return;
         const totalPasses = Math.max(1, Math.min(10, Math.round(passes)));
-        const op: HistoryOp = {
-            type: 'dedither',
-            adjustments: { ...adjustments },
-            weight,
-            passes: totalPasses,
-        };
         setWorking(true);
         onWorkingChange?.(true);
         onStepChange?.({
@@ -69,25 +65,19 @@ export const DeditherPanel: React.FC<Props> = ({
         });
         onProgress?.(0.01);
         await nextAnimationFrame();
-        let sourceUrl: string | null = null;
         try {
             if (!isCurrent() || !canvasRef.current) return;
-            // prefer adjusted image if available
-            const blob = await canvasRef.current.exportAdjustedImageBlob?.();
-            if (!blob || !isCurrent()) return;
-            sourceUrl = URL.createObjectURL(blob);
-            const img = await decodeImage(sourceUrl);
-            if (!img || !isCurrent()) return;
+            const baked = { ...latestAdjustments.current };
+            const blob = await canvasRef.current.exportAdjustedImageBlob?.(baked);
+            if (!isCurrent()) return;
+            if (!blob) throw new Error('The image could not be encoded');
+            const c = await decodeBlobToCanvas(blob);
+            if (!isCurrent()) return;
             onProgress?.(0.06);
 
-            const w = img.naturalWidth;
-            const h = img.naturalHeight;
-            const c = document.createElement('canvas');
-            c.width = w;
-            c.height = h;
+            const { width: w, height: h } = c;
             const ctx = c.getContext('2d');
-            if (!ctx) return;
-            ctx.drawImage(img, 0, 0, w, h);
+            if (!ctx) throw new Error('Canvas 2D context unavailable');
             const data = ctx.getImageData(0, 0, w, h);
             onProgress?.(0.1);
 
@@ -122,17 +112,21 @@ export const DeditherPanel: React.FC<Props> = ({
             ctx.putImageData(outData, 0, 0);
             onProgress?.(0.95);
             const outBlob = await canvasToPngBlob(c);
-            if (!outBlob || !isCurrent()) return;
+            if (!isCurrent()) return;
+            if (!outBlob) throw new Error('The dedithered image could not be encoded');
             onProgress?.(1);
-            const url = createHistoryImageUrl(outBlob);
-            onApplyResult(url, op);
+            onApplyResult(outBlob, {
+                type: 'dedither',
+                adjustments: baked,
+                weight,
+                passes: totalPasses,
+            });
         } catch (err) {
             if (isCurrent()) {
                 console.warn('Dedither failed', err);
                 alert(failureText(t('deditherPanel.failed'), err, t));
             }
         } finally {
-            if (sourceUrl) URL.revokeObjectURL(sourceUrl);
             setWorking(false);
             onWorkingChange?.(false);
         }
@@ -141,7 +135,6 @@ export const DeditherPanel: React.FC<Props> = ({
         canvasRef,
         weight,
         passes,
-        adjustments,
         onApplyResult,
         onWorkingChange,
         onProgress,
