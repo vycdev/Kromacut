@@ -114,14 +114,18 @@ export function useImageEditingActions({
     // is the latest one, not the one this render saw.
     const latestImageSrc = useRef(imageSrc);
     latestImageSrc.current = imageSrc;
-    // Images added to the history, counted at once and as rendered: apart, one has yet to render.
+    // Images added with `pushImage`, counted at once and as rendered: apart, one has yet to render.
     const pushes = useRef(0);
     const [renderedPushes, setRenderedPushes] = useState(0);
     const latestRenderedPushes = useRef(renderedPushes);
     latestRenderedPushes.current = renderedPushes;
-    const pushUnrendered = () => pushes.current !== latestRenderedPushes.current;
     const latestCanvasLoading = useRef(imageCanvasLoading);
     latestCanvasLoading.current = imageCanvasLoading;
+    const pushUnrendered = () => pushes.current !== latestRenderedPushes.current;
+    /** The latest image has yet to render or decode. */
+    const imageUnsettled = () => pushUnrendered() || latestCanvasLoading.current;
+    /** For input that arrives before the processing state renders. */
+    const isProcessingLocked = () => operation.current.busy;
     const beginProcessingEdit = () => {
         if (latestCanvasLoading.current || !beginEdit() || !latestImageSrc.current) return null;
         operation.current.busy = true;
@@ -170,8 +174,8 @@ export function useImageEditingActions({
     const beginSettled = async (begin: () => (() => boolean) | null) => {
         if (operation.current.busy) return null;
         const preview = canvasPreviewRef.current;
-        // A stroke just saved counts too: starting before it renders would drop the edit.
-        if (!preview || !(pushUnrendered() || preview.hasPendingTouchUps?.())) return begin();
+        // A stroke just saved counts too: the edit would be dropped before its image is ready.
+        if (!preview || !(imageUnsettled() || preview.hasPendingTouchUps?.())) return begin();
         // An import already loading must not replace the image this edit waits for.
         cancelPendingImport();
         const waiting = whileEditsPaused(async () => {
@@ -179,7 +183,7 @@ export function useImageEditingActions({
             for (let saves; saves !== preview.settleTouchUps?.(); ) {
                 saves = preview.settleTouchUps?.();
                 await settleTouchUpsBeforeCapture(preview);
-                while (pushUnrendered() || latestCanvasLoading.current) await afterNextPaint();
+                while (imageUnsettled()) await afterNextPaint();
             }
             return begin();
         });
@@ -537,6 +541,7 @@ export function useImageEditingActions({
         beginProcessingEdit,
         beginSettledProcessingEdit,
         endProcessingEdit,
+        isProcessingLocked,
         pushImage,
         commitBaked,
         handleFiles,

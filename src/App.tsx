@@ -2353,6 +2353,7 @@ function App(): React.ReactElement | null {
                                             touchUpPaused={
                                                 imageActions.editsPaused || strokesPaused
                                             }
+                                            isTouchUpLocked={imageActions.isProcessingLocked}
                                             touchUpColor={touchUpColor}
                                             touchUpBrushSize={
                                                 touchUpTool === 'mark' ? markSize : touchUpBrushSize
