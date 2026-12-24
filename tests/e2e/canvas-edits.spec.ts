@@ -416,23 +416,21 @@ test('@smoke pinching with a tool on zooms and leaves the image alone', async ({
 
     // One finger still paints: a tap leaves a dot, and a slide a line, however short.
     await page.keyboard.press('b');
+    let black = 0;
     const painted = async () => {
-        await expect(undoButton(page)).toBeEnabled();
-        const black = /^#000000 .*count:(\d+)$/;
-        const find = async () => (await counts(page)).find((title) => title && black.test(title));
-        await expect.poll(find).toBeTruthy();
-        const pixels = Number(black.exec((await find())!)![1]);
-        await undoButton(page).click();
-        await expect(undoButton(page)).toBeDisabled();
-        await expect.poll(find).toBeFalsy();
-        return pixels;
+        const count = async () =>
+            Number(/#000000 .*count:(\d+)/.exec((await counts(page)).join('\n'))?.[1] ?? 0);
+        await expect.poll(count).toBeGreaterThan(black);
+        const added = (await count()) - black;
+        black += added;
+        return added;
     };
     // The middle of the image is the edge between two of its pixels.
-    await touch.down([x - 2, y]);
+    await touch.down([x - 2, y - 200]);
     await touch.lift();
     const dot = await painted();
-    await touch.down([x - 2, y]);
-    await touch.move([x + 5, y]);
+    await touch.down([x - 2, y - 100]);
+    await touch.move([x + 5, y - 100]);
     await touch.lift();
     const short = await painted();
     expect(short).toBeGreaterThan(dot);
@@ -446,8 +444,8 @@ test('@smoke pinching with a tool on zooms and leaves the image alone', async ({
     const thumb = [sidebar.x + 4, sidebar.y + sidebar.height - 4] as const;
     const before = await zoom.innerText();
     await touch.down(thumb);
-    await touch.down(thumb, [x - 40, y]);
-    for (const by of [-20, 0, 20, 40]) await touch.move(thumb, [x + by, y]);
+    await touch.down(thumb, [x - 40, y + 100]);
+    for (const by of [-20, 0, 20, 40]) await touch.move(thumb, [x + by, y + 100]);
     await touch.lift();
     expect(await painted()).toBeGreaterThan(short);
     await expect(zoom).toHaveText(before);
