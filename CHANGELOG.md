@@ -88,7 +88,7 @@ All notable changes to Kromacut are documented in this file.
 
 ### Fixed
 
-- **Pictures with soft edges in Manual paint.** A logo or drawing with half-transparent edge pixels, opened without **Reduce colors**, counted every transparency level as its own color. The plan listed the same color many times, with swaps that don't exist and a taller model than the file had. Each color now counts once, in the app and the CLI. Pictures without half-transparent pixels are unchanged.
+- **Pictures with soft edges.** A logo or drawing with half-transparent edge pixels, opened without **Reduce colors**, counted every transparency level and every slightly shifted edge shade as its own color. In Manual paint a one-color badge became 18 colors and 18 layers, with swaps that don't exist, and Auto-paint could raise edge pixels above their shape. Soft edges now print in the color they were drawn in, in Manual, Auto-paint and the CLI. Pictures without half-transparent pixels are unchanged.
 - **Open in slicer works again in the desktop app.** In v4.5.0, and probably since v4.3.0, it failed with an error on every model. Large files also save faster in the desktop app.
 - **Links work in the desktop app.** On Macs, links to other websites did nothing: Discord, Reddit, GitHub and Patreon in **Settings**, and links in the guides and Community profiles. They now open in your browser.
 - **Zigzags of single pixels.** Where pixels touching only at their corners climbed more than eight rows in a zigzag, a 3MF or STL could keep one edge shared by four faces, which slicers report as non-manifold. The whole zigzag is now closed, like shorter ones. Other models are unchanged.
