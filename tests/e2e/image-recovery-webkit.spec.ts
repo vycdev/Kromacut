@@ -2,7 +2,8 @@ import { expect, test, type BrowserType, type Page } from '@playwright/test';
 import { readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { requirePlaywrightConfig } from './helpers/playwrightConfig';
-import { currentSize } from './helpers/workspace';
+import { storedImageSession } from './helpers/appStorage';
+import { chooseProjectAction, currentSize, resizeToHalf, undoButton } from './helpers/workspace';
 
 requirePlaywrightConfig('playwright.firefox.config.ts', 'test:e2e:firefox');
 
@@ -35,7 +36,7 @@ async function inWebKit<T>(
 }
 
 /** A noisy PNG, so it is far larger than anything else stored. */
-async function importPicture(page: Page) {
+async function importPicture(page: Page, width = WIDTH, height = HEIGHT) {
     const base64 = await page.evaluate(
         ([width, height]) => {
             const canvas = document.createElement('canvas');
@@ -49,21 +50,23 @@ async function importPicture(page: Page) {
             context.putImageData(pixels, 0, 0);
             return canvas.toDataURL('image/png').split(',')[1];
         },
-        [WIDTH, HEIGHT]
+        [width, height]
     );
     const buffer = Buffer.from(base64, 'base64');
     await page
         .getByTestId('image-file-input')
         .setInputFiles({ name: 'picture.png', mimeType: 'image/png', buffer });
-    await expect(currentSize(page)).toContainText(`${WIDTH} × ${HEIGHT}`);
+    await expect(currentSize(page)).toContainText(`${width} × ${height}`);
     return buffer.length;
 }
 
-/** The sizes of the Blob files WebKit keeps. */
+/** The sizes of the Blob files WebKit keeps. It can delete one while they are read. */
 const blobFiles = (folder: string) =>
     readdirSync(folder, { recursive: true, encoding: 'utf8' })
         .filter((name) => name.endsWith('.blob'))
-        .map((name) => statSync(path.join(folder, name)).size);
+        .flatMap(
+            (name) => statSync(path.join(folder, name), { throwIfNoEntry: false })?.size ?? []
+        );
 
 test('the first image comes back after a restart, also with files left by earlier versions', async ({
     playwright,
@@ -100,6 +103,60 @@ test('the first image comes back after a restart, also with files left by earlie
         await expect(currentSize(page)).toContainText(`${WIDTH} × ${HEIGHT}`);
     });
 });
+
+/** The Undo steps in the stored copy, or null without one. */
+const storedSteps = (page: Page) =>
+    expect.poll(async () => (await storedImageSession(page))?.record?.past.length ?? null);
+
+/** Halves the image and waits until the copy has that edit too. */
+async function halve(page: Page, size: string, steps: number) {
+    await resizeToHalf(page);
+    await expect(currentSize(page)).toContainText(size);
+    await storedSteps(page).toBe(steps);
+}
+
+for (const opens of ['nothing', 'another image']) {
+    test(`a tab that starts over and opens ${opens} leaves the recovery copy of another whole`, async ({
+        playwright,
+        baseURL,
+    }, testInfo) => {
+        const folder = testInfo.outputPath('data');
+        await inWebKit(playwright.webkit, folder, baseURL, async (page) => {
+            await importPicture(page, 160, 120);
+            await halve(page, '80 × 60', 1);
+        });
+        await inWebKit(playwright.webkit, folder, baseURL, async (page) => {
+            await expect(currentSize(page)).toContainText('80 × 60');
+            const other = await page.context().newPage();
+            await other.goto('/app');
+            await expect(currentSize(other)).toContainText('80 × 60');
+            await halve(page, '40 × 30', 2);
+
+            // WebKit deletes the files of the pictures both tabs brought back.
+            await chooseProjectAction(other, 'New project');
+            const unsaved = other.getByTestId('unsaved-project-dialog');
+            await unsaved.getByRole('button', { name: "Don't save", exact: true }).click();
+            await expect(other.getByTestId('image-start-screen')).toBeVisible();
+            // The first tab stores its work again, without the step whose file is gone.
+            await storedSteps(page).toBe(1);
+            if (opens === 'another image') {
+                await importPicture(other);
+                await storedSteps(other).toBe(0);
+                await halve(page, '20 × 15', 2);
+            }
+        });
+        await inWebKit(playwright.webkit, folder, baseURL, async (page) => {
+            if (opens === 'another image') {
+                await expect(currentSize(page)).toContainText('20 × 15');
+                await undoButton(page).click();
+            }
+            await expect(currentSize(page)).toContainText('40 × 30');
+            await undoButton(page).click();
+            await expect(currentSize(page)).toContainText('80 × 60');
+            await expect(undoButton(page)).toBeDisabled();
+        });
+    });
+}
 
 const REMOVALS: Record<string, (page: Page) => Promise<void>> = {
     'Remove image': (page) => page.getByRole('button', { name: 'Remove image' }).click(),

@@ -187,8 +187,8 @@ export function parseStoredImageEntry(value: unknown): StoredImageEntry | null {
 
 const PROBE_KEY = '__blob-probe';
 /**
- * Versions up to 4.5.0 left such a file, not always under the next name. Each Blob of the probe
- * takes one name and frees it again.
+ * WebKit keeps each Blob in a numbered file, and versions up to 4.5.0 left some of those behind, not
+ * always under the next number. Each Blob of the probe takes one number and frees it again.
  */
 const PROBE_BLOBS = 64;
 let blobStorageProbe: Promise<boolean> | null = null;
