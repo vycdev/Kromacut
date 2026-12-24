@@ -1331,36 +1331,48 @@ export default function ThreeDView({
                     />
                 )}
             </div>
-            {previewFailure && (
+            {(previewFailure || buildError) && (
                 <div
-                    role="alert"
-                    data-testid="preview-failure"
-                    className="absolute top-4 left-4 right-4 z-20 rounded-md border border-destructive/50 bg-background p-4 text-sm break-words"
+                    className={cn(
+                        'absolute left-4 right-4 z-20 flex flex-col items-start gap-2',
+                        floatingToolbar ? 'top-[4.25rem]' : 'top-4'
+                    )}
                 >
-                    <p className="font-semibold text-destructive">
-                        {t('threeDView.previewUnavailable')}
-                    </p>
-                    <p className="mt-1 text-muted-foreground">
-                        {t(
-                            previewFailure === 'lost'
-                                ? 'threeDView.previewLost'
-                                : 'threeDView.webglUnavailable'
-                        )}
-                    </p>
-                </div>
-            )}
-            {buildError && (
-                <div
-                    role="alert"
-                    data-testid="model-build-error"
-                    className="absolute top-4 left-4 right-4 z-10 rounded-md border border-destructive/50 bg-background/95 p-4 text-sm break-words"
-                >
-                    <p className="font-semibold text-destructive">{t('threeDView.buildFailed')}</p>
-                    <p className="mt-1 text-muted-foreground">
-                        {t('threeDView.buildFailedDetails', {
-                            error: translateMessage(buildError),
-                        })}
-                    </p>
+                    {previewFailure && (
+                        <div
+                            role="alert"
+                            data-testid="preview-failure"
+                            className="w-full rounded-md border border-destructive/50 bg-background/95 p-4 text-sm break-words"
+                        >
+                            <p className="font-semibold text-destructive">
+                                {t('threeDView.previewUnavailable')}
+                            </p>
+                            <p className="mt-1 text-muted-foreground">
+                                {t(
+                                    previewFailure === 'lost'
+                                        ? 'threeDView.previewLost'
+                                        : 'threeDView.webglUnavailable'
+                                )}
+                            </p>
+                        </div>
+                    )}
+                    {buildError && (
+                        <div
+                            role="alert"
+                            data-testid="model-build-error"
+                            className="w-full rounded-md border border-destructive/50 bg-background/95 p-4 text-sm break-words"
+                        >
+                            <p className="font-semibold text-destructive">
+                                {t('threeDView.buildFailed')}
+                            </p>
+                            <p className="mt-1 text-muted-foreground">
+                                {t('threeDView.buildFailedDetails', {
+                                    error: translateMessage(buildError),
+                                })}
+                            </p>
+                        </div>
+                    )}
+                    {topLeftAccessory}
                 </div>
             )}
             {isBuilding &&
@@ -1374,7 +1386,7 @@ export default function ThreeDView({
                     <p>{t('threeDView.emptyHint')}</p>
                 </div>
             )}
-            {(modelDimensions || topLeftAccessory) && !previewFailure && (
+            {(modelDimensions || topLeftAccessory) && !previewFailure && !buildError && (
                 <div
                     className={cn(
                         'pointer-events-none absolute top-2 left-2 right-2 z-10 flex items-start gap-2',

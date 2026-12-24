@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { build3DModel, lastBuildRecord } from './helpers/model3d';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { build3DModel } from './helpers/model3d';
 import { chooseManualPaint } from './helpers/paintMode';
 import { renderRectsPng, uploadRectsPng } from './helpers/testImages';
 import { initAppStorage } from './helpers/workspace';
@@ -35,6 +35,18 @@ async function open3D(page: Page, busy = false, storage: Record<string, string> 
 }
 
 const sceneCanvas = (page: Page) => page.locator('canvas[data-engine^="three.js"]');
+
+/** Whether both top corners of a message can be seen, also where others ignore the pointer. */
+const uncovered = (message: Locator) =>
+    message.evaluate((element) => {
+        document
+            .querySelectorAll<HTMLElement>('[data-covers-model]')
+            .forEach((label) => (label.style.pointerEvents = 'auto'));
+        const { left, right, top } = element.getBoundingClientRect();
+        return [left + 8, right - 8].every((x) =>
+            element.contains(document.elementFromPoint(x, top + 8))
+        );
+    });
 
 /** Drawing buffer pixels per CSS pixel. */
 const sharpness = (page: Page) =>
@@ -81,9 +93,12 @@ for (const worker of [true, false]) {
                 }
             };
         }, worker);
+        const warnings: string[] = [];
+        page.on('console', (message) => warnings.push(message.text()));
         await open3D(page, true, { 'kromacut:3d-preview-mode': 'wireframe' });
         await build3DModel(page, { timeout: 60_000 });
-        expect((await lastBuildRecord(page))?.status).toBe('complete');
+        const builtOnPage = warnings.some((text) => text.includes('building on the page'));
+        expect(builtOnPage).toBe(!worker);
     });
 }
 
@@ -101,7 +116,8 @@ test('@smoke a lost graphics context explains itself, and the model comes back w
     await extension.evaluate((context) => context.loseContext());
     const notice = page.getByTestId('preview-failure');
     await expect(notice).toContainText('3D preview unavailable');
-    // The model's labels do not cover it, and no size lines float around a missing model.
+    // Neither the toolbar nor the model's labels cover it, and no size lines float around.
+    expect(await uncovered(notice)).toBe(true);
     await expect(page.getByTestId('model-size')).toHaveCount(0);
     // Browsers paint a lost canvas white, which glares in the dark theme.
     await expect(sceneCanvas(page)).toBeHidden();
@@ -112,4 +128,18 @@ test('@smoke a lost graphics context explains itself, and the model comes back w
     await expect(sizeLines).toBeVisible();
     await expect(page.getByTestId('model-size')).toBeVisible();
     await expect(sceneCanvas(page)).toBeVisible();
+
+    // A build that fails meanwhile is reported too, not hidden behind the first message.
+    await extension.evaluate((context) => context.loseContext());
+    await expect(notice).toBeVisible();
+    await page.evaluate(() => {
+        CanvasRenderingContext2D.prototype.getImageData = () => {
+            throw new RangeError('Out of memory');
+        };
+    });
+    await page.getByTestId('build-3d-model').click();
+    const failure = page.getByTestId('model-build-error');
+    await expect(failure).toContainText('3D model could not be built');
+    expect(await uncovered(failure)).toBe(true);
+    expect(await uncovered(notice)).toBe(true);
 });
