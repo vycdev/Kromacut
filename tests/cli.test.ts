@@ -4,7 +4,16 @@
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+    chmodSync,
+    lstatSync,
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    rmSync,
+    symlinkSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -1275,6 +1284,81 @@ describe('cli: export', () => {
         assert.equal(stl.json.result.type, 'stl');
         assert.equal(stl.json.result.watertight, true);
     });
+});
+
+describe('cli: writing files', () => {
+    // Windows has neither file size limits nor these permissions.
+    const posix = { skip: process.platform === 'win32' };
+
+    test('a write that fails leaves the existing file as it was', posix, () => {
+        const folder = mkdtempSync(join(dir, 'full-'));
+        const output = join(folder, 'print.3mf');
+        writeFileSync(output, 'the last good print');
+        // A file size limit stops the write part way, as a full disk does.
+        const run = spawnSync(
+            'sh',
+            ['-c', 'ulimit -f 1; exec "$@"', 'sh', process.execPath]
+                .concat(['--no-warnings', '--experimental-strip-types'])
+                .concat([join(repoRoot, 'cli/run.ts'), 'export', join(dir, 'stripes.png')])
+                .concat(['-q', '-o', output]),
+            { encoding: 'utf8' }
+        );
+        assert.equal(run.status, EXIT_CODES.IO, run.stderr);
+        assert.equal(readFileSync(output, 'utf8'), 'the last good print');
+        assert.deepEqual(readdirSync(folder), ['print.3mf']);
+    });
+
+    test('/dev/stdout can be a pipe or redirected to a file', posix, () => {
+        // The last one's file has no name left by the time it is written.
+        const removed = 'exec 3> "$0"; rm "$0"; "$@" >&3; echo "Color swap plan" > "$0"';
+        for (const script of ['"$@" > "$0"', '"$@" | cat > "$0"', removed]) {
+            const folder = mkdtempSync(join(dir, 'stdout-'));
+            const run = spawnSync(
+                'sh',
+                ['-c', script, join(folder, 'print.txt'), process.execPath]
+                    .concat(['--no-warnings', '--experimental-strip-types'])
+                    .concat([join(repoRoot, 'cli/run.ts'), 'export', join(dir, 'stripes.png')])
+                    .concat(['-q', '-o', join(folder, 'print.stl')])
+                    .concat(['--instructions', '/dev/stdout']),
+                { encoding: 'utf8' }
+            );
+            assert.equal(run.stderr, '', script);
+            const text = readFileSync(join(folder, 'print.txt'), 'utf8');
+            assert.match(text, /Color swap plan/, script);
+        }
+    });
+
+    test(
+        'replacing a file keeps its link and permissions, and a read-only file',
+        posix,
+        async () => {
+            const folder = mkdtempSync(join(dir, 'links-'));
+            writeFileSync(join(folder, 'real.stl'), 'old');
+            chmodSync(join(folder, 'real.stl'), 0o640);
+            symlinkSync('real.stl', join(folder, 'link.stl'));
+            const linked = await cli('export', 'stripes.png', '-o', join(folder, 'link.stl'));
+            assert.equal(linked.code, 0, linked.stderr);
+            assert.ok(lstatSync(join(folder, 'link.stl')).isSymbolicLink());
+            assert.equal(lstatSync(join(folder, 'real.stl')).mode & 0o777, 0o640);
+            assert.ok(readFileSync(join(folder, 'real.stl')).length > 84);
+
+            symlinkSync('new.stl', join(folder, 'ahead.stl'));
+            assert.equal(
+                (await cli('export', 'stripes.png', '-o', join(folder, 'ahead.stl'))).code,
+                0
+            );
+            assert.ok(lstatSync(join(folder, 'ahead.stl')).isSymbolicLink());
+            assert.ok(readFileSync(join(folder, 'new.stl')).length > 84);
+
+            // Root may write anywhere.
+            if (process.getuid?.() === 0) return;
+            writeFileSync(join(folder, 'locked.stl'), 'locked');
+            chmodSync(join(folder, 'locked.stl'), 0o444);
+            const locked = await cli('export', 'stripes.png', '-o', join(folder, 'locked.stl'));
+            assert.equal(locked.code, EXIT_CODES.IO);
+            assert.equal(readFileSync(join(folder, 'locked.stl'), 'utf8'), 'locked');
+        }
+    );
 });
 
 describe('cli: topology checker', () => {

@@ -27,6 +27,7 @@ import {
     summarizeLayoutFiller,
     type FillerLayer,
 } from '../src/lib/fillerFilament.ts';
+import { buildSwapPlan } from '../src/lib/swapPlan.ts';
 import {
     buildFlatPaintLayout,
     layoutFilamentColumns,
@@ -236,6 +237,33 @@ test('the shared swap plan starts in the filler and swaps where the filler range
     assert.equal(sharedFillerSwapDelta(plan, 0.5, '#808080'), 0, 'absorbs the foundation run');
     assert.equal(sharedFillerSwapDelta(plan, 0.5, '#d01c1c'), -1, 'merges with the next run');
     assert.equal(sharedFillerSwapDelta(plan, 0, '#808080'), 0);
+});
+
+test('a filler in the color of the next filament still needs a swap to it', () => {
+    const layers = [
+        { filamentId: 'k', filamentColor: '#111111', startHeight: 0, endHeight: 0.4 },
+        { filamentId: 'matte', filamentColor: '#FFFFFF', startHeight: 0.4, endHeight: 0.8 },
+    ];
+    const plan = (filamentId: string) =>
+        buildSwapPlan({
+            colorOrder: [],
+            colorSliceHeights: [],
+            filtered: [],
+            layerHeight: 0.1,
+            slicerFirstLayerHeight: 0.2,
+            paintMode: 'autopaint',
+            autoPaintLayers: layers,
+            finalStackLayers: [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8].map((endHeight) => ({
+                endHeight,
+            })),
+            filler: { filamentId, hex: '#ffffff', sharedLayers: 3 },
+        }).map((entry) => [entry.filamentId, entry.type === 'swap' ? entry.layer : 1]);
+    assert.deepEqual(plan('silk'), [
+        ['silk', 1],
+        ['matte', 4],
+    ]);
+    assert.deepEqual(plan('matte'), [['matte', 1]]);
+    assert.equal(sharedFillerSwapDelta(layers, 0.4, '#ffffff', 0, 'silk'), 0);
 });
 
 test('a shared swap build relabels the filler layers and records the filler ID', () => {
