@@ -131,7 +131,7 @@ export function useImageEditingActions({
     };
     const settlePendingTouchUps = async () => {
         const preview = canvasPreviewRef.current;
-        if (preview?.hasPendingTouchUps?.()) await settleTouchUpsBeforeCapture(preview);
+        while (preview?.hasPendingTouchUps?.()) await settleTouchUpsBeforeCapture(preview);
     };
     // While an edit waits for strokes, or Apply adjustments renders, the edit controls, history
     // and touch-up input are paused and slider commits are ignored, so nothing changes the image
@@ -334,20 +334,39 @@ export function useImageEditingActions({
         if (!current()) return { error: 'busy' };
         return image ? { image, adjustments: captured } : { error: 'empty' };
     };
-    const saveCrop = async () => {
+    const encodeCrop = async () => {
         const session = cropSession.current;
         await settlePendingTouchUps();
         if (session !== cropSession.current) return;
         const current = beginEdit();
         if (!current || !canvasPreviewRef.current) return;
         const crop = await canvasPreviewRef.current.exportCroppedImage();
-        if (!crop || !current() || session !== cropSession.current) return;
+        if (!current() || session !== cropSession.current) return;
+        if (!crop) {
+            alert(t('workspace:projects.actionFailed'));
+            return;
+        }
         commit(crop.blob, { type: 'crop', ...crop.rect });
         exitCrop();
+    };
+    const savingCrop = useRef<Promise<void> | null>(null);
+    const saveCrop = () => {
+        const saving = encodeCrop().finally(() => {
+            if (savingCrop.current === saving) savingCrop.current = null;
+        });
+        savingCrop.current = saving;
+        return saving;
     };
     const cancelCrop = () => {
         cropSession.current++;
         exitCrop();
+    };
+    /** Closes Crop. One that is still being saved lands first; null when there is none. */
+    const leaveCrop = () => {
+        const saving = savingCrop.current;
+        if (saving) return saving.then(cancelCrop, cancelCrop);
+        cancelCrop();
+        return null;
     };
     const runTurn = async (turn: ImageTurn) => {
         await settlePendingTouchUps();
@@ -357,7 +376,8 @@ export function useImageEditingActions({
         const { data, width, height } = turnPixels(pixels, turn);
         const canvas = pixelsToCanvas(data.buffer as ArrayBuffer, width, height);
         const blob = await canvasToPngBlob(canvas);
-        if (!blob || !current()) return;
+        if (!current()) return;
+        if (!blob) throw new Error('The turned image could not be encoded');
         const url = createHistoryImageUrl(blob);
         recordHistoryOp(url, latestImageSrc.current, { type: turn });
         invalidate();
@@ -373,7 +393,10 @@ export function useImageEditingActions({
     const turnImage = (turn: ImageTurn) => {
         turnQueue.current = turnQueue.current
             .then(() => latestTurn.current(turn))
-            .catch((error: unknown) => console.warn('Image could not be turned', error));
+            .catch((error: unknown) => {
+                console.warn('Image could not be turned', error);
+                alert(t('workspace:projects.actionFailed'));
+            });
     };
     // CanvasPreview already binds asynchronous strokes to their source and tool session.
     const touchUpGeneration = operation.current.generation;
@@ -507,6 +530,7 @@ export function useImageEditingActions({
         commitAdjustedImage,
         saveCrop,
         cancelCrop,
+        leaveCrop,
         turnImage,
         commitTouchUp,
         applyQuantize,

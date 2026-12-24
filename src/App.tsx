@@ -356,7 +356,6 @@ function App(): React.ReactElement | null {
         redo: redoImage,
         appVersion: __APP_VERSION__,
     });
-    const { undo, redo } = projectHistory;
     const replayingHistory = projectHistory.replayProgress !== null;
     const recoverableProject = useRef<RecoverableProject>(null);
     const { recovering: recoveringImage, projectChanged } = useImageSessionRecovery({
@@ -509,13 +508,12 @@ function App(): React.ReactElement | null {
     const [, startThreeDControlsTransition] = useTransition();
     const cancelThreeDMountRef = useRef<CancelDeferredWork | null>(null);
     // Set below, once the image actions exist.
-    const waitingEditRead = useRef<() => Promise<void> | null>(() => null);
+    const leave2D = useRef<() => Promise<unknown> | null>(() => null);
     const modeRequest = useRef(0);
     const handleModeChange = useCallback(
         async (nextMode: '2d' | '3d') => {
             const request = ++modeRequest.current;
-            // Leaving 2D unmounts the preview, so an edit waiting for a brush stroke reads it first.
-            const waiting = nextMode === '3d' && waitingEditRead.current();
+            const waiting = nextMode === '3d' && leave2D.current();
             if (waiting) await waiting;
             if (request !== modeRequest.current) return;
             setMode(nextMode);
@@ -952,7 +950,6 @@ function App(): React.ReactElement | null {
         },
     });
     const [resizing, setResizing] = useState(false);
-    waitingEditRead.current = imageActions.waitingEditRead;
     const resizeImage: typeof imageActions.resizeCurrentImage = async (target, method) => {
         setResizing(true);
         try {
@@ -1051,6 +1048,8 @@ function App(): React.ReactElement | null {
         save: typeof project.save;
         requestNewImage: (next: NewImage) => void;
         jumpTo: (src: string) => void;
+        step: (step: 'undo' | 'redo') => Promise<void> | false;
+        clearImage: () => void;
     } | null>(null);
     /**
      * Lets brush strokes still being saved land as steps first, also ones drawn meanwhile, and
@@ -1071,6 +1070,18 @@ function App(): React.ReactElement | null {
             await delay(16);
         }
         return true;
+    };
+    /**
+     * Leaving 2D ends Crop and unmounts the preview, so strokes, typed text and a crop still being
+     * saved land first, and an edit that waits for them reads the image. Null when nothing does.
+     */
+    leave2D.current = () => {
+        const crop = isCropMode ? imageActions.leaveCrop() : null;
+        const preview = canvasPreviewRef.current;
+        preview?.finishTouchUps?.();
+        const strokes = preview?.hasPendingTouchUps?.() ? settleTouchUps() : null;
+        const read = imageActions.waitingEditRead();
+        return crop || strokes || read ? Promise.all([crop, strokes, read]) : null;
     };
     const decideNewImage = (next: NewImage) => {
         if (unsavedProject.hasUnsavedChanges()) setPendingNewImage(next);
@@ -1293,8 +1304,46 @@ function App(): React.ReactElement | null {
                           : 0;
                 if (offset && imageActions.beginEdit()) void projectHistory.jump(offset);
             },
+            step: (step) =>
+                (step === 'undo' ? canUndo : canRedo) &&
+                !!imageActions.beginEdit() &&
+                projectHistory[step](),
+            clearImage: imageActions.clearImage,
         };
     });
+    const strokeSteps = useRef({ waiting: 0, chain: Promise.resolve() });
+    const [strokesPaused, setStrokesPaused] = useState(false);
+    /**
+     * Undo or Redo. A stroke still being saved lands first, so Undo takes back that stroke and not
+     * the step before it; new strokes wait meanwhile.
+     */
+    const stepInHistory = (step: 'undo' | 'redo') => {
+        const steps = strokeSteps.current;
+        if (!steps.waiting && !canvasPreviewRef.current?.hasPendingTouchUps?.()) {
+            if (imageActions.beginEdit()) void projectHistory[step]();
+            return;
+        }
+        const pauses = imageActions.editPauses();
+        steps.waiting++;
+        setStrokesPaused(true);
+        steps.chain = steps.chain.then(async () => {
+            try {
+                await settleTouchUps();
+                // An edit started meanwhile works on the image the strokes left, so it goes first.
+                if (pauses === imageActions.editPauses()) await settledRef.current?.step(step);
+                // The next step starts from the image this one brings back.
+                await afterNextPaint();
+            } finally {
+                if (--steps.waiting === 0) setStrokesPaused(false);
+            }
+        });
+    };
+    /** Removes the image, with every brush stroke made so far kept for taking that back. */
+    const clearImage = async () => {
+        canvasPreviewRef.current?.finishTouchUps?.();
+        if (await settleTouchUps()) settledRef.current?.clearImage();
+        else imageActions.clearImage();
+    };
     /** Goes to another step. Brush strokes still being saved land as steps of their own first. */
     const jumpInHistory = async (offset: number) => {
         const target = offset < 0 ? past.at(offset) : future.at(-offset);
@@ -1366,12 +1415,11 @@ function App(): React.ReactElement | null {
         onClose: closeShapeEdgeTool,
     });
     useImageHistoryShortcuts({
-        undo,
-        redo,
-        canUndo,
-        canRedo,
+        undo: () => stepInHistory('undo'),
+        redo: () => stepInHistory('redo'),
+        canUndo: () => canUndo || !!canvasPreviewRef.current?.hasPendingTouchUps?.(),
+        canRedo: () => canRedo,
         disabled: mode !== '2d' || workspaceCovered || isCropMode || imageEditBusy,
-        beginEdit: imageActions.beginEdit,
     });
 
     // Every stroke counts the colors again; the last picks stay until that is done.
@@ -1704,12 +1752,8 @@ function App(): React.ReactElement | null {
             hasValidCropSelection={hasValidCropSelection}
             exportingSTL={exportingSTL}
             exportProgress={exportProgress}
-            onUndo={() => {
-                if (imageActions.beginEdit()) undo();
-            }}
-            onRedo={() => {
-                if (imageActions.beginEdit()) redo();
-            }}
+            onUndo={() => stepInHistory('undo')}
+            onRedo={() => stepInHistory('redo')}
             undoName={editName(imageSrc, past.at(-1))}
             redoName={editName(future.at(-1), imageSrc)}
             historyRows={historyRows}
@@ -1737,7 +1781,7 @@ function App(): React.ReactElement | null {
             pickFileDisabled={imageEditBusy}
             onClear={() => {
                 setFocusStartScreen(true);
-                imageActions.clearImage();
+                void clearImage();
             }}
             onExportImage={onExportImage}
             onCopyImage={onCopyImage}
@@ -1927,6 +1971,7 @@ function App(): React.ReactElement | null {
                 )}
                 <div
                     className={`${workspaceCovered ? 'hidden' : 'flex'} flex-1 min-h-0 w-full`}
+                    data-workspace-covered={workspaceCovered || undefined}
                     ref={layoutRef}
                 >
                     <ResizableSplitter
@@ -2264,6 +2309,7 @@ function App(): React.ReactElement | null {
                                             imageSrc={imageSrc}
                                             imageCanvas={imageCanvas}
                                             imageLoading={imageCanvasLoading}
+                                            workspaceEpoch={workspaceEpoch}
                                             isCropMode={isCropMode}
                                             background={canvasBackground}
                                             adjustments={adjustments}
@@ -2278,7 +2324,9 @@ function App(): React.ReactElement | null {
                                             onFullScreenChange={setCanvasFullScreen}
                                             touchUpTool={touchUpTool}
                                             touchUpDisabled={processingActive || swatchRemapping}
-                                            touchUpPaused={imageActions.editsPaused}
+                                            touchUpPaused={
+                                                imageActions.editsPaused || strokesPaused
+                                            }
                                             touchUpColor={touchUpColor}
                                             touchUpBrushSize={
                                                 touchUpTool === 'mark' ? markSize : touchUpBrushSize

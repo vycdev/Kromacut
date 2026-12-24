@@ -17,7 +17,9 @@ interface Props {
 export function CropSizeFields({ selection, image, shape, style, onChange }: Props) {
     const { t } = useTranslation('workspace');
     // Every typed digit starts from the box as it was: 1 on the way to 120 must not move it.
+    // Once the box changes in another way, such as a drag, typing starts from there.
     const startRef = useRef(selection);
+    const typedRef = useRef<CropRect | null>(null);
     const field = (side: 'width' | 'height') => (
         <NumberInput
             value={selection[side]}
@@ -29,12 +31,15 @@ export function CropSizeFields({ selection, image, shape, style, onChange }: Pro
             data-testid={`crop-${side}`}
             className="h-6 w-13 rounded border-0 bg-background/15 px-1 text-center text-[13px] font-semibold shadow-none focus-visible:ring-2 md:text-[13px]"
             onFocus={(event) => {
-                startRef.current = selection;
+                typedRef.current = null;
                 event.target.select();
             }}
             onChange={(event) => {
                 const typed = Math.round(Number(event.target.value));
-                if (typed >= 1) onChange(sizeCrop(startRef.current, side, typed, image, shape));
+                if (typed < 1) return;
+                if (selection !== typedRef.current) startRef.current = selection;
+                typedRef.current = sizeCrop(startRef.current, side, typed, image, shape);
+                onChange(typedRef.current);
             }}
             onKeyDown={(event) => {
                 if (event.key === 'Enter') (document.activeElement as HTMLElement | null)?.blur();

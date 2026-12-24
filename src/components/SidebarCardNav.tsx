@@ -135,8 +135,16 @@ export const SidebarCardNav: React.FC<{
                 behavior: still ? 'auto' : 'smooth',
             });
         };
-        // Opening animates, so a closed card has no room to scroll to its top yet.
-        if (closed) scrollTimerRef.current = window.setTimeout(scroll, OPEN_ANIMATION_MS);
+        // Opening animates, so a closed card has no room to scroll to its top yet, and any card
+        // still opening or closing moves the others.
+        const moving = scroller
+            .getAnimations({ subtree: true })
+            .some(
+                (animation) =>
+                    animation instanceof CSSAnimation &&
+                    animation.animationName.startsWith('collapsible')
+            );
+        if (closed || moving) scrollTimerRef.current = window.setTimeout(scroll, OPEN_ANIMATION_MS);
         else scroll();
     };
 

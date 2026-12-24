@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import React from 'react';
+import { flushSync } from 'react-dom';
 import { HexColorPickerBody } from '@/components/ui/localized-color-picker';
 import { Button } from '@/components/ui/button';
 import { InfoTip } from '@/components/ui/info-tip';
@@ -646,7 +647,7 @@ function PixelSizeSlider({
                 step={1}
                 onValueChange={([v]) => onChange(v)}
                 aria-label={ariaLabel}
-                className="w-28 min-w-10 grow cursor-pointer"
+                className="w-28 min-w-10 grow cursor-pointer @max-[17rem]:min-w-8"
             />
             <div className="relative shrink-0">
                 <NumberInput
@@ -765,8 +766,19 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     // onChange continuously during drags, and pushing every sample into app
     // state re-renders the whole app. The chosen color is committed on close.
     const [colorPopoverOpen, setColorPopoverOpen] = React.useState(false);
+    const colorPopoverRef = React.useRef<HTMLDivElement>(null);
     const [draftColor, setDraftColor] = React.useState(touchUpColor);
     const shownTouchUpColor = colorPopoverOpen ? draftColor : touchUpColor;
+    // A press on the image closes the popover and paints at once, so it needs the color first.
+    React.useEffect(() => {
+        if (!colorPopoverOpen || draftColor === touchUpColor) return;
+        const onPress = (event: PointerEvent) => {
+            if (colorPopoverRef.current?.contains(event.target as Node)) return;
+            flushSync(() => onTouchUpColorChange?.(draftColor));
+        };
+        document.addEventListener('pointerdown', onPress, true);
+        return () => document.removeEventListener('pointerdown', onPress, true);
+    }, [colorPopoverOpen, draftColor, touchUpColor, onTouchUpColorChange]);
     const previewModeOptions: Array<ViewMenuOption<PreviewRenderMode>> = [
         {
             value: 'color-accurate',
@@ -1396,6 +1408,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                                         />
                                     </PopoverTrigger>
                                     <PopoverContent
+                                        ref={colorPopoverRef}
                                         className="w-auto p-3"
                                         align="end"
                                         onEscapeKeyDown={(e) => e.stopPropagation()}
@@ -1434,7 +1447,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                                 />
                             )}
                         </div>
-                        <div className="flex min-w-0 grow items-center gap-2">
+                        <div className="flex min-w-0 grow items-center gap-2 @max-[17rem]:gap-1">
                             {(touchUpTool === 'brush' || touchUpTool === 'eraser') &&
                                 onTouchUpBrushSizeChange && (
                                     <PixelSizeSlider

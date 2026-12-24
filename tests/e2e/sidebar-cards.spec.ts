@@ -31,6 +31,26 @@ test('@smoke the icons above the sidebar jump to a card and open it', async ({ p
     await expect(page.getByRole('button', { name: /^Print instructions/ })).toBeInViewport();
 });
 
+test('@smoke a jump also reaches its card while another one is still opening', async ({ page }) => {
+    await page.goto('/app');
+    await uploadRectsPng(page, 'two.png', 40, 40, [
+        [0, 0, 40, 40, '#2040C0'],
+        [0, 0, 10, 10, '#E01010'],
+    ]);
+    const header = page.getByRole('button', { name: /^Dedither/ });
+    await header.click();
+    await expect(header).toHaveAttribute('aria-expanded', 'false');
+    await page.getByTestId('sidebar-card-nav').evaluate(async (nav) => {
+        const jump = (card: string) =>
+            nav.querySelector<HTMLElement>(`[aria-label="Go to: ${card}"]`)!.click();
+        jump('Dedither');
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        jump('Tools');
+    });
+    await expect(header).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('button', { name: /^Tools/ })).toBeInViewport();
+});
+
 test('@smoke on a phone the first card is marked once an image opens', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/app');

@@ -12,3 +12,8 @@ export function isOverlayOpen(): boolean {
         'dialog[open], [role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"]'
     );
 }
+
+/** The guides or the Projects page cover the workspace, which stays as it is behind them. */
+export function isWorkspaceCovered(): boolean {
+    return !!document.querySelector('[data-workspace-covered]');
+}

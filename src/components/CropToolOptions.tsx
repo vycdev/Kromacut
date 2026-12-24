@@ -53,7 +53,7 @@ export function CropToolOptions({
                     </button>
                 ))}
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-2 max-sm:flex-wrap">
                 {onTrim && (
                     <Button
                         size="sm"

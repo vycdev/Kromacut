@@ -67,7 +67,7 @@ import {
 } from '../lib/cropBox';
 import { canvasFont, DEFAULT_TEXT_STYLE, TEXT_FONTS, type TextStyle } from '../lib/textFonts';
 import { useMediaQuery } from '../hooks/useMediaQuery';
-import { isOverlayOpen, isTyping } from '../hooks/shortcutContext';
+import { isOverlayOpen, isTyping, isWorkspaceCovered } from '../hooks/shortcutContext';
 import { usePanKey } from '../hooks/usePanKey';
 import type { CanvasBackground } from '../lib/canvasBackground';
 import { straightEnd, type MeasurePoint } from '../lib/measure';
@@ -84,6 +84,8 @@ interface Props {
     imageCanvas: HTMLCanvasElement | null;
     /** False with no `imageCanvas` when the image could not be decoded. */
     imageLoading: boolean;
+    /** Changes with every opened image and project; each starts out fitted. */
+    workspaceEpoch?: number;
     isCropMode?: boolean;
     /** What shows behind the image; display only. */
     background?: CanvasBackground;
@@ -310,6 +312,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             imageSrc,
             imageCanvas,
             imageLoading,
+            workspaceEpoch = 0,
             isCropMode,
             background = 'plain',
             adjustments,
@@ -672,6 +675,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     ctx.rect(edgeX(x0), edgeY(y), edgeX(x1) - edgeX(x0), 1);
                 ctx.fill();
             }
+            // The text draft box stays glued to the image however the view changed.
+            syncTextDraftGeometryRef.current();
             // resolve any waiters that are awaiting the next draw
             try {
                 const waiters = drawWaitersRef.current.splice(0);
@@ -757,6 +762,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             }
         }, [imageSrc, releaseTouchUpSnapshot]);
 
+        const shownEpochRef = useRef(workspaceEpoch);
         useEffect(() => {
             // Keep the live preview while the next history entry is loading.
             // Adjustment changes only redraw; they never reload source pixels.
@@ -776,6 +782,14 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     }
                 }
                 return;
+            }
+
+            // An opened image or project has nothing to do with the view of the one before.
+            if (shownEpochRef.current !== workspaceEpoch) {
+                shownEpochRef.current = workspaceEpoch;
+                zoomRef.current = 1;
+                offsetRef.current = { x: 0, y: 0 };
+                committedCanvasRef.current = null;
             }
 
             // Capture the relative image position at the view center so we can preserve the
@@ -850,7 +864,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             }
 
             drawToCanvasRef.current();
-        }, [imageSrc, imageCanvas, invalidatePreview, releaseTouchUpSnapshot]);
+        }, [imageSrc, imageCanvas, workspaceEpoch, invalidatePreview, releaseTouchUpSnapshot]);
 
         // Start with everything in view selected, and keep the selection when only the pixels
         // change, as when a stroke lands after Crop was opened.
@@ -956,7 +970,6 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 y: ch / 2 - dy - (y - (tool?.offsetY ?? 0)) * scale,
             };
             drawToCanvas();
-            syncTextDraftGeometryRef.current();
         };
 
         // Touch: two fingers zoom and move the image, and one finger moves it while zoomed in.
@@ -1077,7 +1090,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         useEffect(() => {
             if (!touchUpTool || touchUpDisabled) return;
             const onKey = (e: KeyboardEvent) => {
-                if (e.key !== 'Escape' || e.defaultPrevented) return;
+                if (e.key !== 'Escape' || e.defaultPrevented || isWorkspaceCovered()) return;
                 // Escape in a dialog (such as the nozzle preview) only closes that dialog.
                 const target = e.target instanceof Element ? e.target : null;
                 if (target?.closest('[role="dialog"], [role="alertdialog"]')) return;
@@ -1106,6 +1119,10 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 return;
             rollbackUnsavedTouchUpsRef.current();
         }, [touchUpDisabled]);
+
+        // Changing or closing the tool ends a stroke still being drawn, and keeps it.
+        const finishStrokeRef = useRef<() => void>(() => {});
+        useLayoutEffect(() => () => finishStrokeRef.current(), [touchUpTool]);
 
         // Leaving the text tool (or entering crop) commits whatever was typed
         // instead of silently dropping it.
@@ -1588,6 +1605,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                         // with null. Both failures must leave the queue usable.
                         blob = null;
                     }
+                    const failed = !blob;
                     if (
                         !mountedRef.current ||
                         externalImageGenerationRef.current !== externalGeneration
@@ -1608,6 +1626,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                         requestDraw();
                     } else {
                         rollbackUnsavedTouchUps();
+                        if (failed) alert(t('projects.actionFailed'));
                     }
                 } finally {
                     pendingTouchUpCommitsRef.current -= 1;
@@ -1687,12 +1706,10 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             requestDraw();
         };
 
-        const finishMarkStroke = (e: React.PointerEvent<HTMLDivElement>) => {
+        const finishMarkStroke = () => {
             const stroke = markStrokeRef.current;
-            if (!stroke || stroke.pointerId !== e.pointerId) return;
+            if (!stroke) return;
             markStrokeRef.current = null;
-            if (e.currentTarget.hasPointerCapture(e.pointerId))
-                e.currentTarget.releasePointerCapture(e.pointerId);
             const layer = markLayerRef.current;
             if (stroke.changed && layer?.mask)
                 queueMarkCommit(areaFromMask(layer.mask, layer.canvas.width, layer.canvas.height));
@@ -1715,10 +1732,16 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             // A canvas draws with a fallback while a font loads, so wait the moment it takes.
             if (!fontReady && !document.fonts.check(font, draft.text)) {
                 const image = externalImageGenerationRef.current;
-                const place = () => {
+                const loaded = document.fonts.load(font, draft.text).catch(() => {});
+                // Counted as an edit on its way to history, so 3D, Save and Undo wait for it too.
+                pendingTouchUpCommitsRef.current += 1;
+                touchUpCommitChainRef.current = Promise.all([
+                    touchUpCommitChainRef.current,
+                    loaded,
+                ]).then(() => {
                     if (image === externalImageGenerationRef.current) commitTextDraft(draft, true);
-                };
-                document.fonts.load(font, draft.text).then(place, place);
+                    pendingTouchUpCommitsRef.current -= 1;
+                });
                 return;
             }
             const scratch = document.createElement('canvas');
@@ -1805,14 +1828,14 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             if (!draft || e.button !== 0) return;
             e.preventDefault();
             e.stopPropagation();
-            const startClientX = e.clientX;
-            const startClientY = e.clientY;
+            const { pointerId, clientX: startClientX, clientY: startClientY } = e;
             const start = { x: draft.x, y: draft.y, width: draft.width };
             const original = originalCanvasRef.current;
             const iw = original?.width ?? draft.width;
             const ih = original?.height ?? 0;
 
             const onMove = (ev: PointerEvent) => {
+                if (ev.pointerId !== pointerId) return;
                 const layout = computeImageLayout();
                 if (!layout) return;
                 const scale = layout.baseScale * (zoomRef.current || 1);
@@ -1838,12 +1861,15 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     };
                 });
             };
-            const onUp = () => {
+            const onUp = (ev: PointerEvent) => {
+                if (ev.pointerId !== pointerId) return;
                 window.removeEventListener('pointermove', onMove);
                 window.removeEventListener('pointerup', onUp);
+                window.removeEventListener('pointercancel', onUp);
             };
             window.addEventListener('pointermove', onMove);
             window.addEventListener('pointerup', onUp);
+            window.addEventListener('pointercancel', onUp);
         };
 
         // The measured line, between pixel corners. It belongs to one image size.
@@ -1878,6 +1904,10 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         const onTouchUpPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
             const tool = touchUpTool;
             if (!tool || !touchUpActive || panKey || e.button !== 0) return;
+            // A second finger waits for the first one's stroke to end. The same pointer can only
+            // press again after a release that went unseen.
+            if (strokePointer() === e.pointerId) finishStroke();
+            else if (strokePointer() !== null) return;
             const original = originalCanvasRef.current;
             if (tool === 'measure') {
                 // A press beside the image starts at its edge.
@@ -1897,8 +1927,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             e.preventDefault();
 
             if (tool === 'mark') {
-                // A second finger waits for the first one's stroke to end.
-                if (!markLayerRef.current || markStrokeRef.current) return;
+                if (!markLayerRef.current) return;
                 const stroke: MarkStroke = {
                     pointerId: e.pointerId,
                     lastPoint: { x: pt.x, y: pt.y },
@@ -2005,20 +2034,27 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             blitStrokeDirty(stroke);
         };
 
-        const finishTouchUpStroke = (e: React.PointerEvent<HTMLDivElement>) => {
-            if (measurePointerRef.current === e.pointerId) measurePointerRef.current = null;
-            finishMarkStroke(e);
+        /** Ends the stroke being drawn, if any, and saves what it changed. */
+        const finishStroke = () => {
+            finishMarkStroke();
             const stroke = activeTouchStrokeRef.current;
-            if (!stroke || stroke.pointerId !== e.pointerId) return;
-
+            if (!stroke) return;
             activeTouchStrokeRef.current = null;
-            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-                e.currentTarget.releasePointerCapture(e.pointerId);
-            }
             blitStrokeDirty(stroke);
             const { width: w, height: h } = stroke.buffer;
             if (stroke.lastPoint) strokeEndRef.current = { ...stroke.lastPoint, w, h };
             if (stroke.changed) queueTouchUpCommit(stroke.tool);
+        };
+        finishStrokeRef.current = finishStroke;
+        /** The pointer drawing the current stroke. */
+        const strokePointer = () =>
+            (activeTouchStrokeRef.current ?? markStrokeRef.current)?.pointerId ?? null;
+        const onTouchUpPointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+            if (measurePointerRef.current === e.pointerId) measurePointerRef.current = null;
+            if (strokePointer() !== e.pointerId) return;
+            if (e.currentTarget.hasPointerCapture(e.pointerId))
+                e.currentTarget.releasePointerCapture(e.pointerId);
+            finishStroke();
         };
 
         /** The last stroke's end, unless the image has changed its size since. */
@@ -2121,8 +2157,6 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     y: panStartOffsetRef.current.y + dy,
                 };
                 drawToCanvas();
-                // Keep the text draft box glued to the image while panning.
-                syncTextDraftGeometryRef.current();
             };
             const onUp = () => {
                 panningRef.current = false;
@@ -2179,6 +2213,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             let next = start;
             const show = () => {
                 frame = null;
+                // Escape can close Crop while the drag's last step waits for its frame.
+                if (!drawOptionsRef.current.crop) return;
                 cropBaseRef.current = next;
                 setSelection(next);
             };
@@ -2422,6 +2458,10 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 !!activeTouchStrokeRef.current ||
                 !!markStrokeRef.current,
             settleTouchUps: () => touchUpCommitChainRef.current,
+            finishTouchUps: () => {
+                finishStroke();
+                if (textDraftRef.current) commitTextDraft();
+            },
             clearImportantArea: () => {
                 markStrokeRef.current = null;
                 markLayerRef.current = imageCanvas && createMarkLayer(null, imageCanvas);
@@ -2529,6 +2569,14 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             };
         };
 
+        /** A press on the image leaves a size field, so the tool and Undo keys work again. */
+        const leaveField = (e: React.PointerEvent) => {
+            const field = document.activeElement;
+            if (!(field instanceof HTMLInputElement) || field === e.target) return;
+            if (field.closest('[role="dialog"]')) return;
+            field.blur();
+        };
+
         const leaveImage = () => {
             if (showBrushOutline) hideBrushOutline();
             else if (swatchPickActive) hidePickLabel();
@@ -2547,6 +2595,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 data-testid="canvas-preview"
                 data-swatch-pick={swatchPickActive ? 'on' : undefined}
                 onPointerDown={(e) => {
+                    leaveField(e);
                     onTouchUpPointerDown(e);
                     onSwatchPickPointerDown(e);
                 }}
@@ -2562,8 +2611,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     pointerRef.current = { x: e.clientX, y: e.clientY };
                     updatePixelInfo();
                 }}
-                onPointerUp={finishTouchUpStroke}
-                onPointerCancel={finishTouchUpStroke}
+                onPointerUp={onTouchUpPointerEnd}
+                onPointerCancel={onTouchUpPointerEnd}
                 onPointerLeave={leaveImage}
                 onMouseDown={startPan}
                 onDragStart={(e) => e.preventDefault()}

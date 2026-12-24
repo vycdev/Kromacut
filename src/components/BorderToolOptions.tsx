@@ -81,17 +81,19 @@ export const BorderToolOptions: React.FC<Props> = ({ border, disabled, onCancel 
                 })
               : border.status === 'failed'
                 ? t('borderTool.previewFailed')
-                : border.status === 'computing'
-                  ? t('borderTool.computing')
-                  : border.status === 'nothing'
-                    ? t('borderTool.nothing')
-                    : border.grownSize
-                      ? t('borderTool.grows', {
-                            pixels: number.format(border.changedPixels),
-                            from: `${border.grownSize.from.width}×${border.grownSize.from.height}`,
-                            to: `${border.grownSize.to.width}×${border.grownSize.to.height}`,
-                        })
-                      : t('borderTool.changes', { pixels: number.format(border.changedPixels) });
+                : border.status === 'applyFailed'
+                  ? t('projects.actionFailed')
+                  : border.status === 'computing'
+                    ? t('borderTool.computing')
+                    : border.status === 'nothing'
+                      ? t('borderTool.nothing')
+                      : border.grownSize
+                        ? t('borderTool.grows', {
+                              pixels: number.format(border.changedPixels),
+                              from: `${border.grownSize.from.width}×${border.grownSize.from.height}`,
+                              to: `${border.grownSize.to.width}×${border.grownSize.to.height}`,
+                          })
+                        : t('borderTool.changes', { pixels: number.format(border.changedPixels) });
 
     return (
         <ShapeEdgeOptionsShell

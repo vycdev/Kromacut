@@ -550,11 +550,7 @@ export const SwatchesPanel: React.FC<Props> = ({
                                                     ...p,
                                                     ...rgb,
                                                     ...(hex.length === 8
-                                                        ? {
-                                                              a:
-                                                                  (parseInt(hex.slice(6, 8), 16) ||
-                                                                      255) / 255,
-                                                          }
+                                                        ? { a: parseInt(hex.slice(6, 8), 16) / 255 }
                                                         : null),
                                                 }));
                                             }
