@@ -1705,8 +1705,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         // width, hardened to the exact tool color, drawn at the box origin.
         const commitTextDraft = (draft = textDraftRef.current, fontReady = false) => {
             if (isTouchUpLocked?.()) {
-                // The text would be refused: leave the draft open.
-                setTextDraft(draft);
+                // The text would be refused: keep its draft, unless a newer one is open.
+                setTextDraft((open) => open ?? draft);
                 return;
             }
             if (!fontReady) setTextDraft(null);
