@@ -22,6 +22,59 @@ export function readCanvasPixels(canvas: HTMLCanvasElement): Uint8ClampedArray {
     return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
 }
 
+let shrinkingBlends: boolean | undefined;
+
+/** Whether this browser blends the pixels of an image it shrinks, even with smoothing off. */
+function blendsWhenShrinking(): boolean {
+    // Square: Firefox doesn't blend a single row.
+    const [stripes, shrunk] = [16, 5].map((size) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = size;
+        return canvas.getContext('2d', { willReadFrequently: true });
+    });
+    if (!stripes || !shrunk) return false;
+    for (let x = 0; x < 16; x += 2) stripes.fillRect(x, 0, 1, 16);
+    shrunk.imageSmoothingEnabled = false;
+    shrunk.drawImage(stripes.canvas, 0, 0, 5, 5);
+    return shrunk.getImageData(0, 0, 5, 5).data.some((value) => value !== 0 && value !== 255);
+}
+
+/**
+ * Fills the context's canvas with `image`, shrunk by leaving pixels out: every color in it is one
+ * of the image's own. Firefox needs its rows and columns picked one by one.
+ */
+export function drawUnblended(
+    ctx: CanvasRenderingContext2D,
+    image: HTMLCanvasElement | HTMLImageElement
+): void {
+    const { width, height } = ctx.canvas;
+    const [fullWidth, fullHeight] =
+        image instanceof HTMLImageElement
+            ? [image.naturalWidth, image.naturalHeight]
+            : [image.width, image.height];
+    ctx.imageSmoothingEnabled = false;
+    if (
+        (width >= fullWidth && height >= fullHeight) ||
+        !(shrinkingBlends ??= blendsWhenShrinking())
+    ) {
+        ctx.drawImage(image, 0, 0, width, height);
+        return;
+    }
+    const columns = document.createElement('canvas');
+    columns.width = width;
+    columns.height = fullHeight;
+    const columnsCtx = columns.getContext('2d', { willReadFrequently: true });
+    if (!columnsCtx) return;
+    for (let x = 0; x < width; x++) {
+        const from = Math.floor(((x + 0.5) * fullWidth) / width);
+        columnsCtx.drawImage(image, from, 0, 1, fullHeight, x, 0, 1, fullHeight);
+    }
+    for (let y = 0; y < height; y++) {
+        const from = Math.floor(((y + 0.5) * fullHeight) / height);
+        ctx.drawImage(columns, 0, from, width, 1, 0, y, width, 1);
+    }
+}
+
 /** Pixels picked evenly from a canvas, at most `maxSide` per side. */
 export function sampleCanvasImage(canvas: HTMLCanvasElement, maxSide: number): ImageData | null {
     const scale = Math.min(1, maxSide / Math.max(1, canvas.width, canvas.height));
@@ -33,8 +86,7 @@ export function sampleCanvasImage(canvas: HTMLCanvasElement, maxSide: number): I
     const ctx = sample.getContext('2d', { willReadFrequently: true });
     if (!ctx) return null;
     // Unblended pixels, so the darkest and brightest values stay as they are.
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(canvas, 0, 0, width, height);
+    drawUnblended(ctx, canvas);
     return ctx.getImageData(0, 0, width, height);
 }
 

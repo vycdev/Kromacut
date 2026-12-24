@@ -182,6 +182,32 @@ test('@smoke comparing the algorithms previews each one and applies the chosen o
     await expect(page.getByRole('button', { name: /^Reduced to 16 colors/ })).toHaveCount(1);
 });
 
+test('@smoke comparing a photo does not wait for None', async ({ page }) => {
+    // Every pixel its own color: None merges them one by one for minutes.
+    const png = await page.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 500;
+        const ctx = canvas.getContext('2d')!;
+        const pixels = ctx.createImageData(500, 500);
+        for (let i = 0; i < 250_000; i++) {
+            const color = i * 64;
+            pixels.data.set([color >> 16, (color >> 8) & 255, color & 255, 255], i * 4);
+        }
+        ctx.putImageData(pixels, 0, 0);
+        return canvas.toDataURL().split(',')[1];
+    });
+    await page.getByTestId('image-file-input').setInputFiles({
+        name: 'photo.png',
+        mimeType: 'image/png',
+        buffer: Buffer.from(png, 'base64'),
+    });
+    await expect(currentSize(page)).toContainText('500 × 500');
+    await page.getByRole('button', { name: 'Compare algorithms', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Compare algorithms' });
+    await expect(dialog.locator('canvas')).toHaveCount(5);
+    await expect(dialog.locator('[aria-busy="true"]')).toHaveText('None (postprocess only)');
+});
+
 test('@smoke the quantization reset arrow restores Auto, 16 colors and K-means', async ({
     page,
 }) => {

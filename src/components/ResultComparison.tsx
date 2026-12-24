@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import * as Slider from '@radix-ui/react-slider';
 import { ChevronsLeftRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { drawUnblended } from '../hooks/canvasTools';
 import { COMPARISON_GAP, comparisonLayout, type ComparisonLayout } from '../lib/comparisonLayout';
 import { boundedSize, predictedPrint, type PixelImage } from '../lib/predictedPrint';
 
@@ -60,8 +61,7 @@ export function ResultComparison({
         const { width, height } = boundedSize(imageCanvas, MAX_SIDE);
         canvas.width = width;
         canvas.height = height;
-        context.imageSmoothingEnabled = false;
-        context.drawImage(imageCanvas, 0, 0, width, height);
+        drawUnblended(context, imageCanvas);
     }, [imageCanvas]);
 
     useLayoutEffect(() => {

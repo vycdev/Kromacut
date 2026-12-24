@@ -196,6 +196,14 @@ test('@smoke typing a multi-digit color count keeps custom colors', async ({ pag
     await count.press('ArrowDown');
     await expect(count).toHaveValue('31');
     await expect(dialog.getByTestId('threshold-marker')).toHaveCount(30);
+    // Firefox calls a step a replacement.
+    await count.evaluate((input: HTMLInputElement) => {
+        input.stepDown();
+        input.dispatchEvent(
+            new InputEvent('input', { bubbles: true, inputType: 'insertReplacementText' })
+        );
+    });
+    await expect(dialog.getByTestId('threshold-marker')).toHaveCount(29);
 });
 
 test('@smoke reopening the threshold editor starts from evenly spaced boundaries', async ({

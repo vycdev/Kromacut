@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { uploadRectsPng } from './helpers/testImages';
+import { fingers } from './helpers/touch';
 import {
     canvasSize,
     fittedImage,
@@ -376,6 +377,7 @@ test('@smoke a second finger does not cut a stroke off from the history', async 
                         bubbles: true,
                         cancelable: true,
                         pointerType: 'touch',
+                        isPrimary: pointerId === 11,
                         pointerId,
                         clientX,
                         clientY: y,
@@ -393,6 +395,36 @@ test('@smoke a second finger does not cut a stroke off from the history', async 
     await expect
         .poll(async () => (await counts(page)).some((title) => title?.startsWith('#000000')))
         .toBe(true);
+});
+
+test('@smoke pinching with a tool on zooms and leaves the image alone', async ({ page }) => {
+    const { x, y } = await middle(page);
+    const touch = await fingers(page);
+    const zoom = page.getByTestId('canvas-zoom-value');
+    for (const tool of ['b', 'g', 'e']) {
+        await page.keyboard.press(tool);
+        const before = await zoom.innerText();
+        // The first finger lands a moment before the second.
+        await touch.down([x - 40, y]);
+        await touch.down([x - 40, y], [x + 40, y]);
+        for (const half of [50, 60, 70, 80]) await touch.move([x - half, y], [x + half, y]);
+        await touch.lift();
+        await expect(zoom).not.toHaveText(before);
+        await expect(undoButton(page)).toBeDisabled();
+        await page.getByTestId('canvas-zoom-fit').click();
+    }
+
+    // One finger still paints, and a tap leaves a dot.
+    await page.keyboard.press('b');
+    await touch.down([x, y]);
+    await touch.lift();
+    await expect(undoButton(page)).toBeEnabled();
+    await undoButton(page).click();
+    await expect(undoButton(page)).toBeDisabled();
+    await touch.down([x - 40, y]);
+    for (const by of [-20, 0, 20, 40]) await touch.move([x + by, y]);
+    await touch.lift();
+    await expect(undoButton(page)).toBeEnabled();
 });
 
 test('@smoke pressing the image leaves a size field, so shortcuts work again', async ({ page }) => {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { decodeImage } from '../lib/decodeImage';
 import type { HistoryOp } from '../lib/historySteps';
 import type { ThresholdBands, ThresholdCapture } from '../types';
+import { drawUnblended } from './canvasTools';
 import { useImageEditGuard } from './useImageEditGuard';
 import { releaseThresholdPreview, type ThresholdRenderer } from './useThresholdPreview';
 import { nextFrameOrTask } from '../lib/yield';
@@ -33,8 +34,7 @@ function previewOf(image: HTMLCanvasElement | HTMLImageElement) {
     preview.height = Math.max(1, Math.round(height * scale));
     const ctx = preview.getContext('2d');
     if (!ctx) throw new Error('Cannot create the threshold preview');
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(image, 0, 0, preview.width, preview.height);
+    drawUnblended(ctx, image);
     return preview;
 }
 
