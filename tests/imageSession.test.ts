@@ -12,6 +12,7 @@ import {
     resolveImageSession,
     STARTER_IMAGE_ID,
 } from '../src/lib/imageSession.ts';
+import { createPendingStep } from '../src/lib/historySteps.ts';
 
 const STARTER = '/assets/logo.png';
 const png = (bytes = 8) => ({ kind: 'edit', blob: new Blob([new Uint8Array(bytes)]) });
@@ -36,6 +37,16 @@ test('the recovered history keeps the steps nearest the current image', () => {
         past: [STARTER],
         future: [],
     });
+});
+
+test('undo steps that are not rebuilt keep the image they are made from', () => {
+    const step = () =>
+        createPendingStep({ kind: 'op', op: { type: 'rotateLeft' } }, '0'.repeat(32));
+    const steps = Array.from({ length: MAX_RECOVERED_HISTORY }, step);
+    const past = ['blob:old', 'blob:base', ...steps, 'blob:edit'];
+    const plan = planImageSessionSnapshot('blob:now', past, [], STARTER)!;
+    assert.deepEqual(plan.past, past.slice(1));
+    assert.deepEqual(planImageSessionSnapshot('blob:now', past, [], STARTER, 0)!.past, []);
 });
 
 test('malformed session records are rejected', () => {
@@ -103,6 +114,72 @@ test('a partial record drops missing history steps but needs its current image',
     );
     // A record cannot point its current image at the starter.
     assert.equal(resolveImageSession({ ...record, current: STARTER_IMAGE_ID }, entries), null);
+});
+
+test('steps that are not rebuilt come back only with the step they are made from', async () => {
+    const checksum = 'ab'.repeat(16);
+    const turn = { kind: 'step', step: { kind: 'op', op: { type: 'rotateLeft' } }, checksum };
+    const patch = {
+        kind: 'step',
+        step: {
+            kind: 'patch',
+            x: 2,
+            y: 3,
+            mark: true,
+            bytes: new Uint8Array([5, 6]).buffer,
+            type: 'image/png',
+        },
+        checksum,
+    };
+    const entries = new Map<string, unknown>([
+        ['image', png()],
+        ['turn', turn],
+        ['patch', patch],
+        ['unknown', { ...turn, step: { kind: 'op', op: { type: 'fold' } } }],
+        ['damaged', { ...patch, checksum: 'x' }],
+    ]);
+    const kept = (past: string[], future: string[]) => {
+        const session = resolveImageSession(
+            { version: IMAGE_SESSION_VERSION, current: 'image', past, future, savedAt: 0 },
+            entries
+        )!;
+        return [session.past.map(({ id }) => id), session.future.map(({ id }) => id)];
+    };
+    // Redo steps are made from the end of the list to its start.
+    assert.deepEqual(kept(['image', 'turn', 'patch'], ['patch', 'turn']), [
+        ['image', 'turn', 'patch'],
+        ['patch', 'turn'],
+    ]);
+    assert.deepEqual(kept(['turn', 'image', 'patch'], ['patch', 'gone', 'turn']), [
+        ['image', 'patch'],
+        ['turn'],
+    ]);
+    assert.deepEqual(kept(['image', 'unknown', 'turn', 'image'], ['image', 'turn', 'damaged']), [
+        ['image', 'image'],
+        ['image'],
+    ]);
+    assert.equal(
+        resolveImageSession(
+            { version: IMAGE_SESSION_VERSION, current: 'turn', past: [], future: [], savedAt: 0 },
+            entries
+        ),
+        null
+    );
+
+    const session = resolveImageSession(
+        {
+            version: IMAGE_SESSION_VERSION,
+            current: 'image',
+            past: ['image', 'patch'],
+            future: [],
+            savedAt: 0,
+        },
+        entries
+    )!;
+    const { entry } = session.past[1];
+    assert.ok(entry?.kind === 'step' && entry.step.kind === 'patch');
+    assert.deepEqual([entry.step.x, entry.step.y, entry.step.mark], [2, 3, true]);
+    assert.deepEqual(new Uint8Array(await entry.step.image.arrayBuffer()), new Uint8Array([5, 6]));
 });
 
 test('snapshots stored as bytes come back as the same file or blob', async () => {

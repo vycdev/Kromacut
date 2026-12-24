@@ -163,6 +163,88 @@ test('@smoke an edit survives a reload right after it', async ({ page }) => {
     await expect(canvasSize(page, '24 × 16 px')).toBeVisible();
 });
 
+test('@smoke edits survive closing and reloading a browser that stores on the disk', async ({
+    playwright,
+    baseURL,
+}, testInfo) => {
+    // The other specs store in memory, where a closing page can still write Blobs.
+    const context = await playwright.chromium.launchPersistentContext(
+        testInfo.outputPath('profile'),
+        { baseURL }
+    );
+    try {
+        let page = await context.newPage();
+        await page.goto('/app');
+        await loadImage(page, 256, 128);
+        await recoveryCopy(page, 0);
+        for (const [width, height, close] of [
+            [128, 64, false],
+            [64, 32, true],
+            [32, 16, false],
+            [16, 8, true],
+        ] as const) {
+            await resizeToHalf(page);
+            await expect(canvasSize(page, `${width} × ${height} px`)).toBeVisible();
+            if (close) {
+                await page.close({ runBeforeUnload: true });
+                page = await context.newPage();
+                await page.goto('/app');
+            } else await page.reload();
+            await expect(canvasSize(page, `${width} × ${height} px`)).toBeVisible();
+        }
+        for (const size of ['32 × 16', '64 × 32', '128 × 64', '256 × 128']) {
+            await undoButton(page).click();
+            await expect(canvasSize(page, `${size} px`)).toBeVisible();
+        }
+    } finally {
+        await context.close();
+    }
+});
+
+test('@smoke undo and redo steps of an opened project survive a reload', async ({ page }) => {
+    await page.goto('/app');
+    await loadImage(page, 64, 32);
+    for (const size of ['32 × 16', '16 × 8', '8 × 4', '4 × 2']) {
+        await resizeToHalf(page);
+        await expect(canvasSize(page, `${size} px`)).toBeVisible();
+    }
+    await undoButton(page).click();
+    await undoButton(page).click();
+    await expect(canvasSize(page, '16 × 8 px')).toBeVisible();
+    const download = page.waitForEvent('download');
+    await chooseProjectAction(page, 'Save project');
+    const file = (await (await download).path())!;
+
+    await chooseProjectAction(page, 'New project');
+    await expect(page.getByTestId('image-start-screen')).toBeVisible();
+    await page.getByTestId('project-file-input').setInputFiles({
+        name: 'steps.kproj',
+        mimeType: 'application/zip',
+        buffer: await readFile(file),
+    });
+    await page
+        .getByRole('dialog', { name: 'Open project' })
+        .getByRole('button', { name: 'Open project', exact: true })
+        .click();
+    await expect(canvasSize(page, '16 × 8 px')).toBeVisible();
+    await recoveryCopy(page, 2);
+    await page.reload();
+    await expect(canvasSize(page, '16 × 8 px')).toBeVisible();
+    for (const [button, size] of [
+        [redoButton, '8 × 4'],
+        [redoButton, '4 × 2'],
+        [undoButton, '8 × 4'],
+        [undoButton, '16 × 8'],
+        [undoButton, '32 × 16'],
+        [undoButton, '64 × 32'],
+    ] as const) {
+        await button(page).click();
+        await expect(canvasSize(page, `${size} px`)).toBeVisible();
+    }
+    await expect(undoButton(page)).toBeDisabled();
+    await expect(page.getByTestId('history-notice')).toHaveCount(0);
+});
+
 test('@smoke an image survives a reload over plain http', async ({ page }) => {
     // Browsers leave randomUUID out on a page opened from another device's plain http address.
     await page.addInitScript(() => {
