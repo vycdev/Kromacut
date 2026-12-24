@@ -1,4 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import {
+    createImageHistory,
+    imageHistoryReducer,
+    type ImageHistorySteps,
+} from '../lib/imageHistory';
 
 function revokeObjectUrl(url: string) {
     if (!url.startsWith('blob:')) return;
@@ -9,38 +14,15 @@ function revokeObjectUrl(url: string) {
     }
 }
 
-/** `list` with the current image and the steps passed on the way added, unless it ends so already:
- * React may run a state updater twice. */
-function appendOnce(list: string[], current: string | null, passed: string[]) {
-    const added = current ? [current, ...passed] : passed;
-    const start = list.length - added.length;
-    if (start >= 0 && added.every((src, index) => list[start + index] === src)) return list;
-    return [...list, ...added];
-}
-
-interface HistoryState {
-    imageSrc: string;
-    past: string[];
-    future: string[];
-}
-
 // Manages image history (undo/redo) and objectURL revocation.
 export function useImageHistory(initial: string | null, onBeforeSet?: () => void) {
-    const [imageSrc, setImageSrc] = useState<string | null>(initial);
-    const [past, setPast] = useState<string[]>([]);
-    const [future, setFuture] = useState<string[]>([]);
-    // What Remove image took away, until it is brought back or something else takes its place.
-    const [removed, setRemoved] = useState<HistoryState | null>(null);
+    const [history, dispatch] = useReducer(imageHistoryReducer, initial, createImageHistory);
+    const { imageSrc, past, future, removed } = history;
     /** The removed image and its steps, whose data must stay readable meanwhile. */
     const removedEntries = useMemo(
         () => (removed ? [removed.imageSrc, ...removed.past, ...removed.future] : []),
         [removed]
     );
-
-    const imageRef = useRef<string | null>(initial);
-    useEffect(() => {
-        imageRef.current = imageSrc;
-    }, [imageSrc]);
 
     // Release each object URL once no history entry uses it: a discarded redo
     // branch, a removed image, or everything left on unmount.
@@ -64,81 +46,58 @@ export function useImageHistory(initial: string | null, onBeforeSet?: () => void
         (next: string | null, pushHistory = true) => {
             if (onBeforeSet) onBeforeSet();
             editsRef.current++;
-            setRemoved(null);
-            setFuture([]);
-            setImageSrc((prev) => {
-                if (pushHistory && prev)
-                    setPast((p) => {
-                        // avoid pushing the same URL twice in a row
-                        if (p.length > 0 && p[p.length - 1] === prev) return p;
-                        return [...p, prev];
-                    });
-                return next;
-            });
+            dispatch({ type: 'set', next, pushHistory });
         },
         [onBeforeSet]
     );
 
-    // onBeforeSet runs in the event handler, not inside the state updaters below,
-    // which React may run later or twice. Skip it when there is nothing to undo or
-    // redo, so a no-op does not count as an image change.
+    // onBeforeSet is skipped when there is nothing to undo or redo, so a no-op does not count as
+    // an image change.
+    const canUndo = past.length > 0;
+    const canRedo = future.length > 0;
     /** Undoes `steps` steps at once; the ones in between become redo steps. */
     const undo = useCallback(
         (steps = 1) => {
-            if (past.length === 0) return;
+            if (!canUndo) return;
             if (onBeforeSet) onBeforeSet();
-            setRemoved(null);
-            setPast((p) => {
-                const count = Math.min(steps, p.length);
-                if (count < 1) return p;
-                const passed = p.slice(p.length - count + 1).reverse();
-                setFuture((f) => appendOnce(f, imageRef.current, passed));
-                setImageSrc(p[p.length - count]);
-                return p.slice(0, p.length - count);
-            });
+            dispatch({ type: 'undo', steps });
         },
-        [past.length, onBeforeSet]
+        [canUndo, onBeforeSet]
     );
 
     /** Redoes `steps` steps at once; the ones in between become undo steps. */
     const redo = useCallback(
         (steps = 1) => {
-            if (future.length === 0) return;
+            if (!canRedo) return;
             if (onBeforeSet) onBeforeSet();
-            setRemoved(null);
-            setFuture((f) => {
-                const count = Math.min(steps, f.length);
-                if (count < 1) return f;
-                const passed = f.slice(f.length - count + 1).reverse();
-                setPast((p) => appendOnce(p, imageRef.current, passed));
-                setImageSrc(f[f.length - count]);
-                return f.slice(0, f.length - count);
-            });
+            dispatch({ type: 'redo', steps });
         },
-        [future.length, onBeforeSet]
+        [canRedo, onBeforeSet]
     );
 
-    const clearCurrent = useCallback(() => {
-        if (onBeforeSet) onBeforeSet();
-        setRemoved(imageSrc ? { imageSrc, past, future } : null);
-        setImageSrc(null);
-    }, [onBeforeSet, imageSrc, past, future]);
+    /** Remove image, with the redo steps in `forget` that need it. */
+    const clearCurrent = useCallback(
+        (forget: ReadonlySet<string>) => {
+            if (onBeforeSet) onBeforeSet();
+            dispatch({ type: 'clear', forget });
+        },
+        [onBeforeSet]
+    );
 
     // Crash recovery swaps in a stored history; the caller checks nothing has changed yet.
-    const restore = useCallback((next: HistoryState) => {
-        setRemoved(null);
-        setImageSrc(next.imageSrc);
-        setPast(next.past);
-        setFuture(next.future);
-    }, []);
+    const restore = useCallback(
+        (next: ImageHistorySteps) => dispatch({ type: 'load', ...next }),
+        []
+    );
 
     /** Takes back Remove image: the same image, with the same undo and redo steps. */
+    const canRestoreRemoved = removed !== null;
     const restoreRemoved = useCallback(() => {
-        if (!removed) return;
+        if (!canRestoreRemoved) return;
         if (onBeforeSet) onBeforeSet();
-        restore(removed);
-    }, [removed, onBeforeSet, restore]);
-    const forgetRemoved = useCallback(() => setRemoved(null), []);
+        dispatch({ type: 'restoreRemoved' });
+    }, [canRestoreRemoved, onBeforeSet]);
+    const forgetRemoved = useCallback(() => dispatch({ type: 'forgetRemoved' }), []);
 
     // A new image, the sample, an empty new project or an opened project replaces the whole
     // history: fresh, or the project's saved steps. The retained-URL effect above releases the
@@ -148,34 +107,24 @@ export function useImageHistory(initial: string | null, onBeforeSet?: () => void
     const replaceWorkspaceImage = useCallback(
         (next: string | null, nextPast: string[] = [], nextFuture: string[] = []) => {
             if (onBeforeSet) onBeforeSet();
-            setRemoved(null);
-            setPast(nextPast);
-            setFuture(nextFuture);
-            setImageSrc(next);
+            dispatch({ type: 'load', imageSrc: next, past: nextPast, future: nextFuture });
             setWorkspaceEpoch((epoch) => epoch + 1);
         },
         [onBeforeSet]
     );
 
     /** Swaps history entries for others, such as rebuilt project steps for their placeholders. */
-    const replaceHistoryEntries = useCallback((replacements: ReadonlyMap<string, string>) => {
-        const swap = (list: string[]) =>
-            list.some((src) => replacements.has(src))
-                ? list.map((src) => replacements.get(src) ?? src)
-                : list;
-        setPast(swap);
-        setFuture(swap);
-        setRemoved((r) => r && { ...r, past: swap(r.past), future: swap(r.future) });
-    }, []);
+    const replaceHistoryEntries = useCallback(
+        (replacements: ReadonlyMap<string, string>) =>
+            dispatch({ type: 'replaceEntries', replacements }),
+        []
+    );
 
     /** Drops undo and redo entries, such as project steps that could not be rebuilt. */
-    const removeHistoryEntries = useCallback((removed: ReadonlySet<string>) => {
-        const drop = (list: string[]) =>
-            list.some((src) => removed.has(src)) ? list.filter((src) => !removed.has(src)) : list;
-        setPast(drop);
-        setFuture(drop);
-        setRemoved((r) => r && { ...r, past: drop(r.past), future: drop(r.future) });
-    }, []);
+    const removeHistoryEntries = useCallback(
+        (entries: ReadonlySet<string>) => dispatch({ type: 'removeEntries', entries }),
+        []
+    );
 
     return {
         imageSrc,
@@ -186,15 +135,15 @@ export function useImageHistory(initial: string | null, onBeforeSet?: () => void
         replaceHistoryEntries,
         removeHistoryEntries,
         clearCurrent,
-        canRestoreRemoved: !!removed,
+        canRestoreRemoved,
         restoreRemoved,
         forgetRemoved,
         removedEntries,
         editCount,
         undo,
         redo,
-        canUndo: past.length > 0,
-        canRedo: future.length > 0,
+        canUndo,
+        canRedo,
         past,
         future,
     };

@@ -305,17 +305,17 @@ export function useProjectHistory({
     );
 
     /**
-     * Call before Remove image. The redo steps rebuilt from the removed image lose their source,
-     * so they are dropped; redo steps saved whole, and the steps built from those, stay.
+     * The redo steps rebuilt from the current image, which lose their source with Remove image.
+     * Redo steps saved whole, and the steps built from those, do not need it.
      */
-    const forgetRedoFromCurrent = useCallback(() => {
+    const redoFromCurrent = useCallback(() => {
         const orphaned = new Set<string>();
         for (const src of [...latest.current.future].reverse()) {
             if (!isPendingStep(src)) break;
             orphaned.add(src);
         }
-        if (orphaned.size) removeHistoryEntries(orphaned);
-    }, [removeHistoryEntries]);
+        return orphaned;
+    }, []);
 
     /** The step's pixels as a PNG, for a step saved whole. */
     const pngOf = useCallback(
@@ -615,6 +615,6 @@ export function useProjectHistory({
         dismissNotice: () => setNotice(null),
         captureHistory,
         adoptHistory,
-        forgetRedoFromCurrent,
+        redoFromCurrent,
     };
 }

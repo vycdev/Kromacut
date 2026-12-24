@@ -924,8 +924,7 @@ function App(): React.ReactElement | null {
         },
         adjustments,
         clearCurrent: () => {
-            projectHistory.forgetRedoFromCurrent();
-            clearCurrent();
+            clearCurrent(projectHistory.redoFromCurrent());
             // Without steps back to it the image is gone, and what was kept of it too.
             if (!past.length && !future.length) keptResults.setAside();
             removedPrintSettingsRef.current = projectPrintSettings;
