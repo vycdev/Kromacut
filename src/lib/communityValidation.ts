@@ -367,8 +367,10 @@ function validateProfile(
             );
             return;
         }
-        if (!HEX.test(filament.color)) {
-            report.add(`${label} has color ${quote(filament.color)}; use #RRGGBB.`);
+        // As written: importing also reads other notations.
+        const { color } = value as Filament;
+        if (!HEX.test(color)) {
+            report.add(`${label} has color ${quote(color)}; use #RRGGBB.`);
         }
         if (filament.td < HD_RANGE[0] || filament.td > HD_RANGE[1]) {
             report.add(

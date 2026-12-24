@@ -1469,7 +1469,8 @@ export default function ThreeDView({
             )}
             {(modelReady || fullScreen) && (
                 <div
-                    className="absolute bottom-20 right-4 z-10 flex h-8 items-stretch gap-2 @max-[26rem]:gap-1.5"
+                    // The layer preview below is taller on a narrow pane.
+                    className="absolute bottom-20 right-4 z-10 flex h-8 items-stretch gap-2 @max-[32rem]:bottom-24 @max-[26rem]:gap-1.5 @max-[21rem]:gap-1"
                     data-covers-model
                 >
                     {modelReady && (
@@ -1490,7 +1491,7 @@ export default function ThreeDView({
                                         data-testid={`3d-view-${view}`}
                                         className={segmentClass(
                                             cameraView === view,
-                                            'cursor-pointer px-2.5 text-xs @max-[26rem]:px-1.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring'
+                                            'cursor-pointer whitespace-nowrap px-2.5 text-xs @max-[26rem]:px-1.5 @max-[21rem]:px-1 @max-[21rem]:text-[0.6875rem] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring'
                                         )}
                                     >
                                         {t(`threeDView.view.${view}`)}

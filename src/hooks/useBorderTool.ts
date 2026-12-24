@@ -37,7 +37,7 @@ import {
     useShapeEdgesWorker,
     type ShapeEdgeToolCommonParams,
 } from './useShapeEdgesWorker';
-import { nextAnimationFrame } from '../lib/yield';
+import { nextFrameOrTask } from '../lib/yield';
 
 interface Params extends ShapeEdgeToolCommonParams {
     swatches: readonly { hex: string; a: number; count: number }[];
@@ -74,7 +74,6 @@ export function useBorderTool({
     imageCanvas,
     swatches,
     blocked,
-    hasPendingTouchUps,
     beginProcessingEdit,
     onWorkingChange,
     onProgress,
@@ -136,9 +135,8 @@ export function useBorderTool({
     }, [blocked]);
 
     const snapshot = canvasSnapshotId(imageCanvas);
-    const key = color
-        ? [snapshot, prefs.width, prefs.position, prefs.corners, prefs.holes, color].join('|')
-        : '';
+    const settingsKey = [prefs.width, prefs.position, prefs.corners, prefs.holes, color].join('|');
+    const key = color ? `${snapshot}|${settingsKey}` : '';
 
     const runBorder = useCallback(
         async (
@@ -212,10 +210,16 @@ export function useBorderTool({
         !tooLarge &&
         current?.changedPixels !== 0;
 
+    // An Apply that waited for a stroke starts from the image the stroke made.
+    const latest = useRef({ active, imageSrc, imageCanvas });
+    latest.current = { active, imageSrc, imageCanvas };
     const apply = useCallback(async () => {
-        if (!canApply || !imageCanvas || !color || hasPendingTouchUps()) return;
-        const isCurrent = beginProcessingEdit();
+        if (!canApply || !color) return;
+        const isCurrent = await beginProcessingEdit();
         if (!isCurrent) return;
+        const { imageSrc: sourceUrl, imageCanvas: source } = latest.current;
+        const sourceSnapshot = canvasSnapshotId(source);
+        const sourceKey = `${sourceSnapshot}|${settingsKey}`;
         const label = messageCode('messages:progress.addBorder');
         setApplying(true);
         setApplyFailedKey(null);
@@ -223,13 +227,15 @@ export function useBorderTool({
         onWorkingChange(true, label);
         onProgress(0.01);
         try {
-            await nextAnimationFrame();
-            if (!isCurrent()) return;
+            await nextFrameOrTask();
+            // Closing the tool while it waited takes the Apply back.
+            if (!isCurrent() || !source || !latest.current.active) return;
             const result =
-                current ??
-                (await runBorder(imageCanvas, prefs, color, key, (f) =>
-                    onProgress(0.01 + 0.89 * f)
-                ));
+                current?.snapshot === sourceSnapshot
+                    ? current
+                    : await runBorder(source, prefs, color, sourceKey, (f) =>
+                          onProgress(0.01 + 0.89 * f)
+                      );
             if (!result || !isCurrent()) return;
             if (result !== current) {
                 setPreview(result);
@@ -246,13 +252,13 @@ export function useBorderTool({
             if (!isCurrent()) return;
             onProgress(1);
             const url = createHistoryImageUrl(blob);
-            recordHistoryOp(url, imageSrc, {
+            recordHistoryOp(url, sourceUrl, {
                 type: 'border',
                 ...prefs,
                 color: hexToRgb(color),
             });
             recordGrownCanvas(url, {
-                from: { width: imageCanvas.width, height: imageCanvas.height },
+                from: result.from,
                 x: result.offsetX,
                 y: result.offsetY,
                 width: result.canvas.width,
@@ -263,24 +269,21 @@ export function useBorderTool({
         } catch (err) {
             if (!isCurrent()) return;
             console.warn('Adding border failed', err);
-            setApplyFailedKey(key);
+            setApplyFailedKey(sourceKey);
         } finally {
             setApplying(false);
             onWorkingChange(false, label);
         }
     }, [
         canApply,
-        imageCanvas,
-        imageSrc,
         color,
-        hasPendingTouchUps,
         beginProcessingEdit,
         onWorkingChange,
         onProgress,
         current,
         runBorder,
         prefs,
-        key,
+        settingsKey,
         setPreview,
         clearFailed,
         maxSide,

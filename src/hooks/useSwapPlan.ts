@@ -6,6 +6,7 @@ import {
     instructionText,
     type PrintInstructionSettings,
 } from '../lib/printInstructionSettings.ts';
+import { copyText } from '../lib/copyText.ts';
 import type { MessageTranslator } from '../lib/messageCode.ts';
 import type { SwapEntry } from '../lib/swapPlan.ts';
 import type { MultiHeadNozzleEntry, MultiHeadScheduleEvent } from '../lib/multiHeadSchedule.ts';
@@ -36,6 +37,7 @@ export function useSwapPlan(settings: UseSwapPlanOptions) {
         flatPaint,
         regionStacks,
         filler,
+        printedTop,
     } = settings;
     const swapPlan = useMemo(
         () =>
@@ -51,6 +53,7 @@ export function useSwapPlan(settings: UseSwapPlanOptions) {
                 flatPaint,
                 regionStacks,
                 filler,
+                printedTop,
             }),
         [
             colorOrder,
@@ -64,6 +67,7 @@ export function useSwapPlan(settings: UseSwapPlanOptions) {
             flatPaint,
             regionStacks,
             filler,
+            printedTop,
         ]
     );
 
@@ -88,25 +92,13 @@ export function useSwapPlan(settings: UseSwapPlanOptions) {
             { swapPlan, multiHeadPlan }
         );
 
-    // Clipboard copy with fallback and brief copied feedback
+    // Copy with brief copied feedback
     const [copied, setCopied] = useState(false);
     const copyTimerRef = useRef<number | null>(null);
     const copyToClipboard = async () => {
         const text = buildInstructionsText();
         try {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                await navigator.clipboard.writeText(text);
-            } else {
-                const ta = document.createElement('textarea');
-                ta.value = text;
-                ta.style.position = 'fixed';
-                ta.style.opacity = '0';
-                document.body.appendChild(ta);
-                ta.focus();
-                ta.select();
-                document.execCommand('copy');
-                ta.remove();
-            }
+            await copyText(text);
             setCopied(true);
             if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
             copyTimerRef.current = window.setTimeout(() => setCopied(false), 2000);

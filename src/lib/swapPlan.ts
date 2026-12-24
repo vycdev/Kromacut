@@ -55,6 +55,8 @@ export interface SwapPlanOptions {
     }>;
     /** The built final stack's layers, whose end heights say where a shared filler ends. */
     finalStackLayers?: ReadonlyArray<{ endHeight: number }>;
+    /** Where the printed model ends, if lower than the planned stack: no swap starts above it. */
+    printedTop?: number;
     /** Filler filament the built model prints hidden material in (#275). */
     filler?: Pick<InstructionFiller, 'hex' | 'sharedLayers' | 'startLayer'> & {
         filamentId?: string;
@@ -73,6 +75,7 @@ export function buildSwapPlan({
     autoPaintLayers,
     patchedTransitionZones,
     finalStackLayers,
+    printedTop = Infinity,
     filler,
     multiFilamentLayers = false,
 }: SwapPlanOptions): SwapEntry[] {
@@ -113,6 +116,7 @@ export function buildSwapPlan({
                 plan.push({ type: 'start', swatch: sw, ...filament });
             } else {
                 const heightAt = layer.startHeight;
+                if (heightAt > printedTop - 1e-6) return;
                 const layerNum = printLayerStartingAt(heightAt, layerHeight, firstLayerHeight);
                 plan.push({
                     type: 'swap',

@@ -20,15 +20,18 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Replaces the browser globals an export touches, so it runs to a browser download. */
 function stubBrowser() {
-    const names = ['window', 'document', 'requestAnimationFrame'] as const;
+    const names = ['window', 'document', 'requestAnimationFrame', 'cancelAnimationFrame'] as const;
     const descriptors = names.map((name) => Object.getOwnPropertyDescriptor(globalThis, name));
     const values = {
         window: { __KROMACUT_LAST_MESH: { userData: {} } },
         document: {
             createElement: () => ({ click() {}, remove() {} }),
             body: { appendChild() {} },
+            addEventListener() {},
+            removeEventListener() {},
         },
         requestAnimationFrame: (callback: () => void) => setTimeout(callback, 0),
+        cancelAnimationFrame: clearTimeout,
     };
     for (const name of names) {
         Object.defineProperty(globalThis, name, { configurable: true, value: values[name] });

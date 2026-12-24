@@ -8,8 +8,9 @@
  * - `nextAnimationFrame`: the next requestAnimationFrame callback, just before a paint. Main
  *   thread only; it does not resume while the tab is hidden.
  * - `nextFrameOrTask`: like `nextAnimationFrame`, but goes on in the background while the tab is
- *   hidden. Main thread only.
+ *   hidden. Main thread only. Work a user started takes this one.
  * - `afterNextPaint`: a task after the next frame, so whatever was drawn before it is on screen.
+ *   A hidden tab, which paints nothing, only gets the task.
  * - `delay`: a timer of a given length.
  */
 
@@ -53,8 +54,9 @@ export function nextFrameOrTask(): Promise<void> {
 }
 
 /** Resolves in a task after the next animation frame, once the frame was painted. */
-export function afterNextPaint(): Promise<void> {
-    return new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+export async function afterNextPaint(): Promise<void> {
+    await nextFrameOrTask();
+    await yieldToEventLoop();
 }
 
 /** Resolves after `ms` milliseconds. */

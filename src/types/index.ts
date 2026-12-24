@@ -558,6 +558,8 @@ export interface ThreeDControlsStateShape {
     nonWindowedRanges?: MultiHeadRangeAssignment[];
     // Auto-paint computed state (only used when paintMode is 'autopaint')
     autoPaintResult?: AutoPaintResult;
+    /** Where the print ends when no color uses the top planned layers (`printedTopHeight`). */
+    printedTop?: number;
     autoPaintSwatches?: Swatch[];
     autoPaintFilamentSwatches?: Swatch[];
     printableFeaturePixels?: PrintableFeaturePixelSnapshot;

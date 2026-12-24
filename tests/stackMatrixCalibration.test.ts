@@ -8,6 +8,8 @@ import * as exporter from '../src/lib/stackMatrixExport.ts';
 import * as profile from '../src/lib/appearanceProfile.ts';
 import * as model from '../src/lib/appearanceModel.ts';
 import * as alignment from '../src/lib/stackMatrixPhotoAlignment.ts';
+import { CURRENT_PROFILE_VERSION } from '../src/lib/profileManager.ts';
+import { keepProfilesAddedElsewhere } from '../src/lib/profileStorage.ts';
 import { deltaE2000Lab } from '../src/lib/colorDifference.ts';
 import { fingerprintJson } from '../src/lib/fingerprint.ts';
 import { adaptiveStackMatrixFixture } from './helpers/adaptiveStackMatrixFixture.ts';
@@ -1638,4 +1640,54 @@ test('downloading a board again keeps measurements saved while it was exporting'
         );
         assert.deepEqual(after.stackMatrices, [{ ...completed, exportedAt }]);
     }
+});
+
+test('two tabs changing the calibration of the same profile keep both changes', () => {
+    const stored = (records: readonly StackMatrixRecord[], name = 'P') =>
+        JSON.stringify([
+            {
+                id: 'p',
+                name,
+                version: CURRENT_PROFILE_VERSION,
+                filaments,
+                appearance: { ...profile.createEmptyAppearanceProfile(), stackMatrices: records },
+                createdAt: 1,
+                updatedAt: 1,
+            },
+        ]);
+    /** What is stored when this tab saves `ours` before it hears that another, which also renamed the
+     *  profile, saved `theirs`. */
+    const boards = (
+        ours: StackMatrixRecord[],
+        theirs: StackMatrixRecord[],
+        base: StackMatrixRecord[]
+    ): StackMatrixRecord[] =>
+        JSON.parse(keepProfilesAddedElsewhere(stored(ours), stored(theirs, 'Renamed'), stored(base)))[0]
+            .appearance.stackMatrices;
+    const plain = (records: StackMatrixRecord[]) => JSON.parse(JSON.stringify(records));
+
+    const planned = planMatrix();
+    const exportedAt = '2026-08-07T12:00:00.000Z';
+    const exported = matrix.markStackMatrixExported(planned, exportedAt);
+    const photo = completeMatrix(planned);
+    const newerPhoto = completeMatrix(planned, undefined, {
+        photoName: 'again.jpg',
+        completedAt: '2026-08-07T11:30:00.000Z',
+    });
+    // Downloading the board again here keeps the photo saved there, and the other way around.
+    assert.deepEqual(boards([exported], [photo], [planned]), plain([{ ...photo, exportedAt }]));
+    assert.deepEqual(boards([photo], [exported], [planned]), plain([photo]));
+    // The newer of two photos wins, whichever tab saves last.
+    assert.deepEqual(boards([photo], [newerPhoto], [planned]), plain([newerPhoto]));
+    assert.deepEqual(boards([newerPhoto], [photo], [planned]), plain([newerPhoto]));
+    // A record taken back to its state before completion, as reopening an evaluation does, stays so.
+    assert.deepEqual(boards([planned], [photo], [photo]), plain([planned]));
+
+    // Boards added in both tabs stay, and one deleted here stays deleted.
+    const other = planMatrix(6);
+    const third = planMatrix(4);
+    assert.deepEqual(
+        boards([other], [planned, third], [planned]).map(({ id }) => id),
+        [other.id, third.id]
+    );
 });

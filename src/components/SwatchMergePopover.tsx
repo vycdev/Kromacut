@@ -4,6 +4,7 @@ import { Blend, Check, Copy, Merge, Pipette, SwatchBook, X } from 'lucide-react'
 import { Button } from '@/components/ui/button';
 import { PopoverContent } from '@/components/ui/popover';
 import { formatShare, swatchKey } from '@/lib/swatchView';
+import { copyText } from '@/lib/copyText';
 import { suggestedFilamentName } from '@/lib/filamentNames';
 import { rgbaToHex, swatchRgba } from '@/lib/colorMerge';
 import { SwatchChip, type PanelSwatch } from '@/components/ImageColorsView';
@@ -55,8 +56,8 @@ const CopyHexButton: React.FC<{ hex: string; colorName: string }> = ({ hex, colo
                 aria-label={label}
                 title={label}
                 onClick={() => {
-                    // No clipboard, or refused: nothing is copied, so don't say it was.
-                    navigator.clipboard?.writeText(hex).then(
+                    // Refused: nothing is copied, so don't say it was.
+                    copyText(hex).then(
                         () => setCopied(true),
                         () => setCopied(false)
                     );
