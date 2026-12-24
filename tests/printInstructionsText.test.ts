@@ -1,12 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createElement, type ComponentType } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { I18nextProvider } from 'react-i18next';
 import { i18n } from '../src/lib/i18n.ts';
 import {
     buildPrintInstructionsText,
+    buildSwapPlan,
     type PrintInstructionsTextOptions,
 } from '../src/lib/swapPlan.ts';
 import { ENGLISH_PRINTING } from '../cli/instructions.ts';
 import type { Swatch } from '../src/types/index.ts';
+import { withViteTestServer } from './helpers/viteModule.ts';
 
 const swatch = (hex: string): Swatch => ({ hex, a: 255, count: 1 });
 
@@ -125,4 +130,72 @@ test('print instructions: a pending multi-head build still lists the base layer 
     assert.match(text, /Build 3D model/);
     assert.match(text, /\nBase layer:\n- .*White/);
     assert.match(text, /\nFiller:\n- .*Gray/);
+});
+
+/** Two whites under different names around a black, as Auto-paint can plan them. */
+const sharedColor = {
+    filaments: [
+        { id: 'a', name: 'Matte white', color: '#FFFFFF', td: 0.5 },
+        { id: 'b', name: 'Silk white', color: '#ffffff', td: 0.3 },
+        { id: 'k', name: 'Black', color: '#111111', td: 0.1 },
+    ],
+    swapPlan: buildSwapPlan({
+        colorOrder: [],
+        colorSliceHeights: [],
+        filtered: [],
+        layerHeight: 0.1,
+        slicerFirstLayerHeight: 0.2,
+        paintMode: 'autopaint',
+        autoPaintLayers: [
+            { filamentId: 'b', filamentColor: '#ffffff', startHeight: 0, endHeight: 0.4 },
+            { filamentId: 'k', filamentColor: '#111111', startHeight: 0.4, endHeight: 0.5 },
+            { filamentId: 'a', filamentColor: '#FFFFFF', startHeight: 0.5, endHeight: 0.8 },
+        ],
+    }),
+};
+
+test('print instructions tell apart filaments that share a color', () => {
+    const options = { ...sharedColor, layerHeight: 0.1, firstLayerHeight: 0.2 };
+    const text = buildPrintInstructionsText(options, ENGLISH_PRINTING);
+    assert.match(text, /Start with color: #ffffff \(Silk white\)/);
+    assert.match(text, /1\. Start with #ffffff \(Silk white\)/);
+    // A color only one filament has stays as it was.
+    assert.match(text, /2\. Swap to #111111 at layer 4/);
+    assert.match(text, /3\. Swap to #FFFFFF \(Matte white\) at layer 5/);
+});
+
+test('the Print Instructions card names the filament of each swap', async () => {
+    const markup = await withViteTestServer(async (server) => {
+        const { i18n: instance } = (await server.ssrLoadModule(
+            '/src/lib/i18n.ts'
+        )) as typeof import('../src/lib/i18n.ts');
+        const { default: PrintInstructions } = (await server.ssrLoadModule(
+            '/src/components/PrintInstructions.tsx'
+        )) as { default: ComponentType<Record<string, unknown>> };
+        return renderToStaticMarkup(
+            createElement(
+                I18nextProvider,
+                { i18n: instance },
+                createElement(PrintInstructions, {
+                    ...sharedColor,
+                    layerHeight: 0.1,
+                    slicerFirstLayerHeight: 0.2,
+                    // Names that read like tags or entities.
+                    filaments: sharedColor.filaments.map((f) =>
+                        f.id === 'a' ? { ...f, name: 'White <1> & "2" &lt;' } : f
+                    ),
+                    baseLayer: { filamentId: 'a', hex: '#ffffff', name: 'W <1>', thickness: 0.2 },
+                    filler: { filamentId: 'k', hex: '#111111', name: 'B <0>x</0>' },
+                    copied: false,
+                    onCopy: () => {},
+                })
+            )
+        );
+    });
+    const text = markup.replace(/<[^>]+>/g, '');
+    assert.match(text, /Silk white #ffffff/);
+    assert.match(text, /Swap to Black #111111/);
+    assert.match(text, /Swap to White &lt;1&gt; &amp; &quot;2&quot; &amp;lt; #ffffff/);
+    assert.match(text, /W &lt;1&gt; #ffffff prints the/);
+    assert.match(text, /B &lt;0&gt;x&lt;\/0&gt; #111111/);
 });

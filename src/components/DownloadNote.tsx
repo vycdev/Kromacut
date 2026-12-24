@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { NamedColor } from '@/components/NamedColor';
 import type { DownloadSteps } from '@/lib/downloadSteps';
-import { filamentNameForColor } from '@/lib/filamentNames';
+import { swapFilamentName } from '@/lib/swapPlan';
+import { escapeXmlAttribute } from '@/lib/xml';
 import type { Filament } from '@/types';
 
 /** More layers than this read better as a count. */
@@ -92,8 +93,18 @@ function NoteCard({
                                 ns="printing"
                                 i18nKey="downloadSteps.start"
                                 values={{
-                                    color: filamentNameForColor(steps.startColor, filaments),
+                                    // Escaped, so a name such as "White <1>" is not read as a tag.
+                                    color: escapeXmlAttribute(
+                                        swapFilamentName(
+                                            {
+                                                swatch: { hex: steps.startColor, a: 255 },
+                                                filamentId: steps.startFilamentId,
+                                            },
+                                            filaments
+                                        )
+                                    ),
                                 }}
+                                shouldUnescape
                                 components={{ color: <NamedColor hex={steps.startColor} /> }}
                             />
                             <span
