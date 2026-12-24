@@ -100,6 +100,16 @@ function withWindowStorage(run: (data: Map<string, string>) => void) {
     }
 }
 
+test('saving print settings reports whether storage took them', () => {
+    withWindowStorage(() => {
+        assert.equal(savePrintSettingsToStorage(DEFAULT_PRINT_SETTINGS), true);
+        window.localStorage.setItem = () => {
+            throw new DOMException('full', 'QuotaExceededError');
+        };
+        assert.equal(savePrintSettingsToStorage(DEFAULT_PRINT_SETTINGS), false);
+    });
+});
+
 test('print settings are saved with a version, and unversioned records read unchanged', () => {
     withWindowStorage((data) => {
         const unversioned = {

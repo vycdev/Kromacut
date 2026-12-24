@@ -11,7 +11,6 @@ import React, {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { referenceFilamentsFromPalettes } from './lib/filamentMatch';
-import { translateMessage } from './lib/runtimeMessages';
 import ThreeDControls, { type AutoPaintPaneStatus } from './components/ThreeDControls';
 import ModelImageInset from './components/ModelImageInset';
 import ModelOutdatedChip from './components/ModelOutdatedChip';
@@ -63,7 +62,7 @@ import DropOverlay from './components/DropOverlay';
 import { useMediaQuery } from './hooks/useMediaQuery';
 import { noteProjectFilaments } from './lib/projectFilaments';
 import { type ShelfSource, useProjectWorkspace } from './hooks/useProjectWorkspace';
-import { useProjectHistory, type HistoryNotice } from './hooks/useProjectHistory';
+import { useProjectHistory } from './hooks/useProjectHistory';
 import { useUnsavedProject } from './hooks/useUnsavedProject';
 import { useKeptResults } from './hooks/useKeptResults';
 import type { KeptResult } from './lib/keptResults';
@@ -120,7 +119,7 @@ import type { CropShape } from './lib/cropBox';
 import type { ImageTurn } from './lib/turnImage';
 import { useImageCanvas } from './hooks/useImageCanvas';
 import { useImageSessionRecovery, type RecoverableProject } from './hooks/useImageSessionRecovery';
-import { useImageImport, type ImageImportError } from './hooks/useImageImport';
+import { useImageImport } from './hooks/useImageImport';
 import { useQuantize } from './hooks/useQuantize';
 import { visiblePaletteGap, type AppliedPaletteGap } from './lib/paletteMapping';
 import { selectedPaletteColors } from './lib/paletteSelection';
@@ -130,7 +129,6 @@ import { ModeTabs } from './components/ModeTabs';
 import { PreviewActions } from './components/PreviewActions';
 import { useImagePaste, usePreventFileNavigation, useWindowFileDrop } from './hooks/useDropzone';
 import { kromacutDataFileKind } from './lib/imageFile';
-import type { DesktopFileRequest } from './lib/desktopFileInbox';
 import { exportBuiltModel3mf, exportBuiltModelStl } from './lib/modelExport';
 import { followLibrary } from './lib/filamentLibrary';
 import { export3mfOptionsFromState, modelBuildSettingsFromState } from './lib/headlessBuild';
@@ -149,15 +147,19 @@ import {
     type CancelDeferredWork,
 } from './lib/threeDWorkLifecycle';
 import PhonePreviewHandle from './components/PhonePreviewHandle';
+import { SettingsNotSavedNote } from './components/SettingsNotSavedNote';
 import { RemovedImageNote } from './components/RemovedImageNote';
 import { ResizableSplitter } from './components/ResizableSplitter';
 import { ControlsPanel } from './components/ControlsPanel';
 import { usePaletteManager } from './hooks/usePaletteManager';
 import { useFilamentMatch } from './hooks/useFilamentMatch';
-import { useDesktopFileOpen } from './hooks/useDesktopFileOpen';
 import { useSlicerChoice } from './hooks/useSlicerChoice';
 import { useExportFocus } from './hooks/useExportFocus';
 import { useTabTitle } from './hooks/useTabTitle';
+import { BuildWarningDialog } from './components/BuildWarningDialog';
+import { HistoryNotice, ImageImportErrorNotice } from './components/CanvasNotices';
+import { useOpenedFiles } from './hooks/useOpenedFiles';
+import { useWorkspacePages } from './hooks/useWorkspacePages';
 import { DesktopFileDialog } from './components/DesktopFileDialog';
 import { SlicerChooserDialog } from './components/SlicerChooserDialog';
 import { UpdateChecker } from './components/UpdateChecker';
@@ -170,7 +172,6 @@ import { cn } from './lib/utils';
 import { useNotificationPreference } from './hooks/useAppNotifications';
 import { claimStarPrompt } from './lib/starPrompt';
 import ProgressOverlay from './components/ProgressOverlay';
-import { defaultDocSlug } from './docs/defaultSlug';
 import { loadCameraMode, saveCameraMode } from './lib/cameraPrefs';
 import {
     loadPreviewColorMode,
@@ -179,29 +180,15 @@ import {
     savePreviewRenderMode,
 } from './lib/previewPrefs';
 import type { ReliefScale } from './lib/reliefScale';
-import { buildDocsPath, parseDocsLocation } from './lib/docs/navigation';
-import { applyAppSeo } from './lib/seo';
 import { takeHandedOverFile } from './lib/landingFile';
-import { PROJECTS_HASH, appPath, isDocsRoute, markLaunched } from './lib/routes';
+import { appPath } from './lib/routes';
 import { isTauri } from '@tauri-apps/api/core';
 import { loadFilamentLibrary, prewarmAutoPaintProfiles } from './lib/profileManager';
-import {
-    AlertDialog,
-    AlertDialogContent,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogAction,
-    AlertDialogCancel,
-} from './components/ui/alert-dialog';
-import { Button } from './components/ui/button';
-import { Loader, X } from 'lucide-react';
+import { Loader } from 'lucide-react';
 import { afterNextPaint, delay } from './lib/yield';
 import { BuildSettingsContext, useBuildSettingsStore } from './hooks/useBuildSettings';
 import { useLibraryEditsWithoutControls } from './hooks/useFilamentLibrary';
 import { createBuildSettings } from './lib/buildSettings';
-import { CornerClose } from './components/ui/corner-close';
 
 // The guides, their diagrams and fonts load only when the docs open.
 const DocsPage = lazy(() => import('./components/docs/DocsPage'));
@@ -217,6 +204,8 @@ const BUILD_START_PROGRESS = {
     title: messageCode('messages:progress.model'),
     stepLabel: messageCode('messages:progress.startBuild'),
 };
+/** The most colors Image colors lists. */
+const SWATCH_CAP = 2 ** 10;
 
 function App(): React.ReactElement | null {
     const { t } = useTranslation('common');
@@ -231,7 +220,6 @@ function App(): React.ReactElement | null {
     // "Keep detail" for fixed palettes. Session state like Algorithm and Number of Colors.
     const [keepDetail, setKeepDetail] = useState(false);
     const [paletteGap, setPaletteGap] = useState<AppliedPaletteGap | null>(null);
-    const SWATCH_CAP = 2 ** 10;
     const paletteManager = usePaletteManager();
     const {
         customPalettes,
@@ -252,19 +240,6 @@ function App(): React.ReactElement | null {
     const [profileRenameOpen, setProfileRenameOpen] = useState(false);
     const [filamentEditing, setFilamentEditing] = useState(false);
     const [thresholdEditorOpen, setThresholdEditorOpen] = useState(false);
-    const { file: openedDesktopFile, finish: finishOpenedDesktopFile } = useDesktopFileOpen();
-    // A filament profile dropped on the window imports like one opened from the desktop. Its ID is
-    // negative, so it never matches one of the desktop queue's.
-    const [droppedProfile, setDroppedProfile] = useState<DesktopFileRequest | null>(null);
-    const droppedProfiles = useRef(0);
-    const queuedDesktopFile = openedDesktopFile ?? droppedProfile;
-    const finishDesktopFile = useCallback(
-        (id: number) => {
-            if (id < 0) setDroppedProfile((file) => (file?.id === id ? null : file));
-            else finishOpenedDesktopFile(id);
-        },
-        [finishOpenedDesktopFile]
-    );
     const editorModalOpen =
         paletteEditorOpen ||
         calibrationDialogOpen ||
@@ -272,21 +247,6 @@ function App(): React.ReactElement | null {
         profileRenameOpen ||
         filamentEditing ||
         thresholdEditorOpen;
-    // OS file opens can arrive through an active editor. Keep the request queued
-    // until its draft is saved or dismissed, before changing either workspace.
-    const desktopFile = restoringProject || editorModalOpen ? null : queuedDesktopFile;
-    const handledPaletteFile = useRef<number | null>(null);
-    // When each OS palette open arrived, so one whose content lands after a project opens
-    // imports without replacing the project's palette.
-    const paletteFileArrivals = useRef(new Map<number, number>());
-    if (
-        queuedDesktopFile?.kind === 'palette' &&
-        !paletteFileArrivals.current.has(queuedDesktopFile.id)
-    ) {
-        paletteFileArrivals.current.set(queuedDesktopFile.id, paletteSelectionGeneration());
-    }
-    const [failedPaletteFileId, setFailedPaletteFileId] = useState<number | null>(null);
-    const [completedPaletteFileId, setCompletedPaletteFileId] = useState<number | null>(null);
 
     // The enabled colors of the checked palettes, combined: what an Apply maps to.
     const checkedPaletteColors = useMemo(
@@ -378,6 +338,13 @@ function App(): React.ReactElement | null {
     const needsImage = `space-y-4 transition-opacity ${awaitingImage ? 'opacity-50' : ''}`;
     const { swatches, swatchesLoading, imageDimensions, invalidate, immediateOverride } =
         useSwatches(imageCanvas, imageCanvasLoading);
+    const visibleColors = useMemo(
+        () =>
+            swatches
+                .filter((swatch) => swatch.a > 0 && !swatch.isTransparent)
+                .map((swatch) => swatch.hex),
+        [swatches]
+    );
     // For a new palette: the visible colors, most used first.
     const imageColorsByUse = useMemo(
         () => [
@@ -390,7 +357,6 @@ function App(): React.ReactElement | null {
         ],
         [swatches]
     );
-    // adjustments managed locally inside AdjustmentsPanel now
     const inputRef = useRef<HTMLInputElement | null>(null);
     const sidebarRef = useRef<HTMLDivElement | null>(null);
     const canvasPreviewRef = useRef<CanvasPreviewHandle | null>(null);
@@ -569,43 +535,17 @@ function App(): React.ReactElement | null {
             globalThis.clearTimeout(timerId);
         };
     }, []);
-    const [docsOpen, setDocsOpen] = useState(() => isDocsRoute(window.location.pathname));
-    // The Projects page covers the workspace the same way the guides do.
-    const [projectsOpen, setProjectsOpen] = useState(
-        () => !docsOpen && window.location.hash === PROJECTS_HASH
-    );
-    const workspaceCovered = docsOpen || projectsOpen;
-    useEffect(() => {
-        if (!desktopFile || desktopFile.content === null) return;
-        setDocsOpen(false);
-        setProjectsOpen(false);
-        if (isDocsRoute(window.location.pathname) || window.location.hash === PROJECTS_HASH) {
-            window.history.pushState(null, '', toolPath);
-        }
-        if (desktopFile.kind === 'profile') {
-            handleModeChange('3d');
-        } else if (handledPaletteFile.current !== desktopFile.id) {
-            handledPaletteFile.current = desktopFile.id;
-            handleModeChange('2d');
-            try {
-                if (
-                    importPaletteText(
-                        desktopFile.content,
-                        true,
-                        paletteFileArrivals.current.get(desktopFile.id)
-                    )
-                )
-                    setCompletedPaletteFileId(desktopFile.id);
-                else setFailedPaletteFileId(desktopFile.id);
-            } catch (error) {
-                console.error('Could not import the opened palette', error);
-                setFailedPaletteFileId(desktopFile.id);
-            }
-        }
-    }, [desktopFile, handleModeChange, importPaletteText, toolPath]);
-    useEffect(() => {
-        if (completedPaletteFileId !== null) finishDesktopFile(completedPaletteFileId);
-    }, [completedPaletteFileId, finishDesktopFile]);
+    const { docsOpen, projectsOpen, workspaceCovered, backToApp, openProjects, openDocs } =
+        useWorkspacePages(toolPath);
+    const openedFiles = useOpenedFiles({
+        // OS file opens can arrive through an active editor. Keep them queued until its draft is
+        // saved or dismissed, before changing either workspace.
+        held: restoringProject || editorModalOpen,
+        paletteSelectionGeneration,
+        importPaletteText,
+        showWorkspace: backToApp,
+        showMode: handleModeChange,
+    });
     const [isOrtho, setIsOrtho] = useState(loadCameraMode);
     // Right pane in 3D: the model or the Auto-paint Results report (#122).
     // The header is full on phones, so the project title sits above the controls there.
@@ -841,50 +781,6 @@ function App(): React.ReactElement | null {
         canvasPreviewRef.current?.redraw();
     }, [imageSrc]);
 
-    useEffect(() => {
-        const syncDocsLocation = () => {
-            const docs = isDocsRoute(window.location.pathname);
-            setDocsOpen(docs);
-            setProjectsOpen(!docs && window.location.hash === PROJECTS_HASH);
-        };
-        window.addEventListener('hashchange', syncDocsLocation);
-        window.addEventListener('popstate', syncDocsLocation);
-        return () => {
-            window.removeEventListener('hashchange', syncDocsLocation);
-            window.removeEventListener('popstate', syncDocsLocation);
-        };
-    }, []);
-
-    useEffect(() => {
-        if (!docsOpen) {
-            markLaunched();
-            applyAppSeo();
-        }
-    }, [docsOpen]);
-
-    const backToApp = () => {
-        setDocsOpen(false);
-        setProjectsOpen(false);
-        if (isDocsRoute(window.location.pathname) || window.location.hash === PROJECTS_HASH) {
-            window.history.pushState(null, '', toolPath);
-        }
-    };
-
-    const openProjects = () => {
-        setProjectsOpen(true);
-        if (window.location.hash !== PROJECTS_HASH) {
-            window.history.pushState(null, '', `${toolPath}${PROJECTS_HASH}`);
-        }
-    };
-
-    const openDocs = () => {
-        setProjectsOpen(false);
-        setDocsOpen(true);
-        if (!parseDocsLocation(window.location)) {
-            window.history.pushState(null, '', buildDocsPath(defaultDocSlug));
-        }
-    };
-
     const processingActive =
         isQuantizing || isDedithering || isCleaningColors || restoringProject || replayingHistory;
     // Opening a project and rebuilding its undo steps both hold the image.
@@ -924,8 +820,7 @@ function App(): React.ReactElement | null {
         },
         adjustments,
         clearCurrent: () => {
-            projectHistory.forgetRedoFromCurrent();
-            clearCurrent();
+            clearCurrent(projectHistory.redoFromCurrent());
             // Without steps back to it the image is gone, and what was kept of it too.
             if (!past.length && !future.length) keptResults.setAside();
             removedPrintSettingsRef.current = projectPrintSettings;
@@ -1570,48 +1465,6 @@ function App(): React.ReactElement | null {
         };
     }, [originalSrc, past, imageSrc, importedFileFor]);
 
-    const historyNoticeMessage = (notice: HistoryNotice) => {
-        if (notice.kind === 'unreadable')
-            return t('workspace:history.unreadable', { steps: notice.count });
-        if (notice.kind === 'failed') return t('workspace:history.failed', { steps: notice.count });
-        return notice.version
-            ? t('workspace:history.mismatch', { version: notice.version })
-            : t('workspace:history.mismatchUnknown');
-    };
-    const imageImportErrorMessage = (error: ImageImportError) => {
-        if (error.kind === 'notImage') return t('app.uploadImage');
-        if (error.kind === 'unsupportedFormat') {
-            return t('app.unsupportedFormat', { name: error.name, format: error.format });
-        }
-        if (error.kind === 'dataFile') {
-            if (error.fileKind === 'project') return t('app.dataFileProject', { name: error.name });
-            if (error.fileKind === 'profile') return t('app.dataFileProfile', { name: error.name });
-            return t('app.dataFilePalette', { name: error.name });
-        }
-        if (error.kind === 'tooLarge') {
-            const values = {
-                name: error.name,
-                width: error.width,
-                height: error.height,
-                maxSize: `${error.maxSquareSide}×${error.maxSquareSide}`,
-            };
-            return error.keptImage
-                ? t('app.imageTooLarge', values)
-                : t('app.imageTooLargeNoImage', values);
-        }
-        return error.keptImage
-            ? t('app.imageDecodeFailed', { name: error.name })
-            : t('app.imageDecodeFailedNoImage', { name: error.name });
-    };
-
-    // splitter & layout management preserved below
-
-    // wheel/pan handled in CanvasPreview
-    // startPan handled in CanvasPreview
-    // resize observer handled by CanvasPreview; keep for layout redraw hook
-    // Layout splitter state
-    const layoutRef = useRef<HTMLDivElement | null>(null);
-
     const touchUpPaletteColors = useMemo(
         () =>
             Array.from(
@@ -1640,8 +1493,9 @@ function App(): React.ReactElement | null {
     // Closest reference filaments per image color, previewed on the canvas until applied.
     // Only the downloaded supplier palettes' colors matter: saving or editing another palette
     // keeps the same catalog, so the matcher's choices and notes stay as they are.
-    const filamentCatalogKey = JSON.stringify(
-        referenceFilamentsFromPalettes(paletteManager.customPalettes)
+    const filamentCatalogKey = useMemo(
+        () => JSON.stringify(referenceFilamentsFromPalettes(customPalettes)),
+        [customPalettes]
     );
     const filamentCatalog = useMemo(
         () => JSON.parse(filamentCatalogKey) as ReferenceFilament[],
@@ -1704,14 +1558,12 @@ function App(): React.ReactElement | null {
         if (mode !== '2d') handleModeChange('2d');
         void requestNewImage({ kind: 'file', file });
     };
-    const openDroppedFile = async (file: File) => {
+    const openDroppedFile = (file: File) => {
         const kind = kromacutDataFileKind(file.name);
         if (kind !== 'project' && kind !== 'profile') return openImageFile(file);
         if (isCropMode) imageActions.cancelCrop();
         if (kind === 'project') return setDroppedProject(file);
-        const id = -++droppedProfiles.current;
-        const content = await file.text().catch(() => null);
-        setDroppedProfile({ id, name: file.name, kind, content, error: null });
+        void openedFiles.dropProfile(file);
     };
     // Quantize and dedither commit their result through image history, which cancels a pending
     // import, and a build or export still reads the current image, so refuse files until they
@@ -2044,7 +1896,6 @@ function App(): React.ReactElement | null {
                 <div
                     className={`${workspaceCovered ? 'hidden' : 'flex'} flex-1 min-h-0 w-full`}
                     data-workspace-covered={workspaceCovered || undefined}
-                    ref={layoutRef}
                 >
                     <ResizableSplitter
                         defaultSize={30}
@@ -2248,13 +2099,7 @@ function App(): React.ReactElement | null {
                                                         }
                                                         imageSrc={imageSrc}
                                                         imageLoading={imageCanvasLoading}
-                                                        imageColors={swatches
-                                                            .filter(
-                                                                (swatch) =>
-                                                                    swatch.a > 0 &&
-                                                                    !swatch.isTransparent
-                                                            )
-                                                            .map((swatch) => swatch.hex)}
+                                                        imageColors={visibleColors}
                                                         imageColorsLoading={swatchesLoading}
                                                         capture={
                                                             imageActions.captureThresholdSnapshot
@@ -2307,13 +2152,8 @@ function App(): React.ReactElement | null {
                                             }
                                             onChange={handleThreeDStateChange}
                                             persisted={threeDState}
-                                            desktopProfileFile={
-                                                desktopFile?.kind === 'profile' &&
-                                                desktopFile.content !== null
-                                                    ? desktopFile
-                                                    : null
-                                            }
-                                            onDesktopFileFinished={finishDesktopFile}
+                                            desktopProfileFile={openedFiles.profile}
+                                            onDesktopFileFinished={openedFiles.finish}
                                             calibrationDialogOpen={calibrationDialogOpen}
                                             onCalibrationDialogOpenChange={setCalibrationDialogOpen}
                                             profileSaveNewOpen={profileSaveNewOpen}
@@ -2486,50 +2326,17 @@ function App(): React.ReactElement | null {
                                             </div>
                                         )}
                                         {imageImportError && (
-                                            <div
-                                                role="alert"
-                                                data-testid="image-import-error"
-                                                // On the start screen the buttons sit at the bottom, so the error goes on top.
-                                                className={`absolute ${!imageSrc && !recoveringImage ? 'top-4' : 'bottom-4'} left-4 right-4 z-30 flex items-start gap-3 rounded-md border border-destructive/50 bg-background/95 p-4 text-sm break-words`}
-                                            >
-                                                <div className="min-w-0 flex-1">
-                                                    <p className="font-semibold text-destructive">
-                                                        {t('app.imageImportFailed')}
-                                                    </p>
-                                                    <p className="mt-1 text-muted-foreground">
-                                                        {imageImportErrorMessage(imageImportError)}
-                                                    </p>
-                                                </div>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    onClick={dismissImportError}
-                                                    aria-label={t('app.dismissImageImportError')}
-                                                    className="h-6 w-6 shrink-0 text-muted-foreground hover:text-foreground"
-                                                >
-                                                    <X className="h-4 w-4" />
-                                                </Button>
-                                            </div>
+                                            <ImageImportErrorNotice
+                                                error={imageImportError}
+                                                startScreen={!imageSrc && !recoveringImage}
+                                                onDismiss={dismissImportError}
+                                            />
                                         )}
                                         {projectHistory.notice && (
-                                            <div
-                                                role="status"
-                                                data-testid="history-notice"
-                                                className="absolute bottom-4 left-4 right-4 z-30 flex items-start gap-3 rounded-md border border-amber-500/50 bg-background/95 p-4 text-sm break-words"
-                                            >
-                                                <p className="min-w-0 flex-1">
-                                                    {historyNoticeMessage(projectHistory.notice)}
-                                                </p>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    onClick={projectHistory.dismissNotice}
-                                                    aria-label={t('workspace:history.dismiss')}
-                                                    className="h-6 w-6 shrink-0 text-muted-foreground hover:text-foreground"
-                                                >
-                                                    <X className="h-4 w-4" />
-                                                </Button>
-                                            </div>
+                                            <HistoryNotice
+                                                notice={projectHistory.notice}
+                                                onDismiss={projectHistory.dismissNotice}
+                                            />
                                         )}
                                         {projectHistory.replayProgress && (
                                             <ProgressOverlay
@@ -2659,7 +2466,13 @@ function App(): React.ReactElement | null {
                                                     <div
                                                         role="alert"
                                                         data-testid="no-visible-pixels"
-                                                        className="absolute left-4 right-4 top-4 z-10 rounded-md border border-destructive/50 bg-background/95 p-4 text-sm break-words"
+                                                        className={cn(
+                                                            'absolute left-4 right-4 z-10 rounded-md border border-destructive/50 bg-background/95 p-4 text-sm break-words',
+                                                            // Below the floating 2D/3D toolbar.
+                                                            previewSwitchShown
+                                                                ? 'top-4'
+                                                                : 'top-[4.25rem]'
+                                                        )}
                                                     >
                                                         <p className="font-semibold text-destructive">
                                                             {t('app.nothingToPrint')}
@@ -2749,35 +2562,11 @@ function App(): React.ReactElement | null {
                     </ResizableSplitter>
                 </div>
 
-                {/* Build warning dialog */}
-                <AlertDialog
-                    open={buildWarning !== null}
-                    onOpenChange={(open) => !open && cancelBuild()}
-                >
-                    <AlertDialogContent>
-                        <AlertDialogHeader>
-                            <AlertDialogTitle>{t('app.performanceWarning')}</AlertDialogTitle>
-                            <AlertDialogDescription asChild>
-                                <div className="space-y-2">
-                                    <p>{t('app.slowBuild')}</p>
-                                    <ul className="list-disc pl-5 space-y-1">
-                                        {buildWarning?.warnings.map((w, i) => (
-                                            <li key={i}>{translateMessage(w)}</li>
-                                        ))}
-                                    </ul>
-                                    <p>{t('app.continue')}</p>
-                                </div>
-                            </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                            <AlertDialogCancel>{t('app.cancel')}</AlertDialogCancel>
-                            <AlertDialogAction onClick={confirmBuild}>
-                                {t('app.buildAnyway')}
-                            </AlertDialogAction>
-                        </AlertDialogFooter>
-                        <CornerClose onClick={cancelBuild} />
-                    </AlertDialogContent>
-                </AlertDialog>
+                <BuildWarningDialog
+                    warnings={buildWarning?.warnings}
+                    onBuild={confirmBuild}
+                    onCancel={cancelBuild}
+                />
 
                 {slicerChoice.chooser && (
                     <SlicerChooserDialog
@@ -2795,7 +2584,9 @@ function App(): React.ReactElement | null {
                         'pointer-events-none fixed inset-x-0 bottom-0 z-50 flex max-h-dvh flex-col items-end gap-3 overflow-y-auto overscroll-contain p-4 sm:left-auto [&>*]:shrink-0',
                         // Clear of the 3D pane's Layer preview and fit button.
                         (downloadNoteShown ||
-                            (starPromptOpen && mode === '3d' && !workspaceCovered)) &&
+                            ((starPromptOpen || buildSettingsStore.saveFailed) &&
+                                mode === '3d' &&
+                                !workspaceCovered)) &&
                             'sm:pb-28'
                     )}
                 >
@@ -2808,6 +2599,7 @@ function App(): React.ReactElement | null {
                         onClose={() => setDownloadNote(null)}
                         onShowInstructions={showInstructions}
                     />
+                    <SettingsNotSavedNote failed={buildSettingsStore.saveFailed} />
                     <RemovedImageNote
                         shown={canRestoreRemoved && !docsOpen}
                         onUndo={() => {
@@ -2868,16 +2660,12 @@ function App(): React.ReactElement | null {
                 {project.changedFile && (
                     <ChangedProjectDialog onChoose={project.changedFile.answer} />
                 )}
-                {desktopFile &&
-                    (desktopFile.content === null || failedPaletteFileId === desktopFile.id) && (
-                        <DesktopFileDialog
-                            name={desktopFile.name}
-                            onDismiss={() => {
-                                setFailedPaletteFileId(null);
-                                finishDesktopFile(desktopFile.id);
-                            }}
-                        />
-                    )}
+                {openedFiles.failed && (
+                    <DesktopFileDialog
+                        name={openedFiles.failed.name}
+                        onDismiss={openedFiles.dismissFailed}
+                    />
+                )}
             </div>
         </BuildSettingsContext.Provider>
     );

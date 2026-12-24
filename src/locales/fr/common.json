@@ -122,6 +122,7 @@
     "dismiss": "Fermer la demande d’étoile GitHub"
   },
   "app": {
+    "settingsNotSaved": "Paramètres non enregistrés. Le stockage du navigateur est plein ou bloqué.",
     "checkingImage": "Vérification de l’image…",
     "restoringImage": "Restauration de votre dernière image…",
     "uploadImage": "Veuillez importer un fichier image",

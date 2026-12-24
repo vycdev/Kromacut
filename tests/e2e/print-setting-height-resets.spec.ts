@@ -7,6 +7,7 @@ import {
     currentSize,
     initAppStorage,
     undoButton,
+    setPrintSetting,
     resizeToHalf,
 } from './helpers/workspace';
 import { STORAGE_KEYS } from '../../src/lib/storageKeys';
@@ -29,11 +30,6 @@ async function openTwoColorImage(page: Page) {
     const firstHeight = swatches.nth(0).locator('..').getByRole('slider');
     const secondHeight = swatches.nth(1).locator('..').getByRole('slider');
     return { mode2d, mode3d, swatches, firstHeight, secondHeight };
-}
-
-async function setPrintSetting(page: Page, testId: string, value: string) {
-    await page.getByTestId(testId).fill(value);
-    await page.getByTestId(testId).press('Tab');
 }
 
 async function setSteps(slider: ReturnType<Page['locator']>, steps: number, expected: string) {

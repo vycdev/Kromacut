@@ -327,21 +327,22 @@ test('@smoke the colors to keep stay under the pointer at the end of the sidebar
     await page.getByTestId('swatch-merge-several').click();
     await grid.getByTitle(/^#0000ff /).click();
     await grid.getByTitle(/^#00ff00 /).click();
-    await expect(page.getByTestId('swatch-readout')).toBeVisible();
-    // Scrolled to the end with the readout open, so closing it moves everything above it.
-    await page.mouse.wheel(0, 5000);
+    // Scrolled to the end with the readout open, so closing it moves everything above it. Not with
+    // hover(), which scrolls the sidebar itself when it has to try again.
+    const sidebar = page.getByTestId('workspace-sidebar');
+    const toEnd = () => sidebar.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    const readout = page.getByTestId('swatch-readout');
+    await toEnd();
+    await page.mouse.move(700, 20);
+    await expect(readout).toHaveCount(0);
+    const swatch = (await grid.getByTitle(/^#00ff00 /).boundingBox())!;
+    // Near its top: the swatch moves up under the pointer as the sidebar scrolls on.
+    await page.mouse.move(swatch.x + swatch.width / 2, swatch.y + 3);
+    await expect(readout).toBeVisible();
+    await toEnd();
+    await expect(readout).toBeVisible();
     const keep = page.getByTestId('merge-keep').last();
-    let box = (await keep.boundingBox())!;
-    await expect
-        .poll(async () => {
-            const last = box.y;
-            box = (await keep.boundingBox())!;
-            return box.y - last;
-        })
-        .toBe(0);
-    await grid.getByTitle(/^#00ff00 /).hover();
-    await expect(page.getByTestId('swatch-readout')).toBeVisible();
-    box = (await keep.boundingBox())!;
+    const box = (await keep.boundingBox())!;
     await page.mouse.move(box.x + 14, box.y + 14, { steps: 4 });
     await expect(grid.locator(':hover')).toHaveCount(0);
     expect((await keep.boundingBox())!.y).toBe(box.y);

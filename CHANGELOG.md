@@ -130,6 +130,8 @@ All notable changes to Kromacut are documented in this file.
 - Print instructions show filament names such as `White <1>` in full.
 - The head schedule of a multi-head print shows a filament's color when its name was cleared, instead of nothing.
 - **Command line.** When the disk is full or a write stops part way, an existing file with that name stays as it was instead of ending up empty.
+- **Settings that can't be saved.** When the browser's storage is full or blocked, changed print and Auto-paint settings were gone on the next visit without a word. A note now says so, and Kromacut tries again with the next change.
+- **Nothing to print.** In 3D, the toolbar no longer covers part of the message shown for a fully transparent image.
 
 ## v4.5.0 - 2026-12-19
 

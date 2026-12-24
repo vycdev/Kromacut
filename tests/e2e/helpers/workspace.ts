@@ -105,6 +105,12 @@ export async function openAutoPaintTab(page: Page): Promise<void> {
     await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
 }
 
+/** Types a height or size into Print settings and leaves the field, which applies it. */
+export async function setPrintSetting(page: Page, testId: string, value: string) {
+    await page.getByTestId(testId).fill(value);
+    await page.getByTestId(testId).press('Tab');
+}
+
 /** Imports a filament profile into Auto-paint and waits for the import confirmation. */
 export async function importFilamentProfile(
     page: Page,

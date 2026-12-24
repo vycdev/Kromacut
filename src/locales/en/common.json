@@ -122,6 +122,7 @@
         "dismiss": "Dismiss GitHub star request"
     },
     "app": {
+        "settingsNotSaved": "Settings not saved. Browser storage is full or blocked.",
         "checkingImage": "Checking image…",
         "restoringImage": "Restoring your last image…",
         "uploadImage": "Please upload an image file",

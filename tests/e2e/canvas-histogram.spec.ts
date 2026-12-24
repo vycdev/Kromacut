@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { storedImageSession } from './helpers/appStorage';
 import { uploadRectsPng } from './helpers/testImages';
 
 test('@smoke the histogram opens from the toolbar, follows the sliders and stays on', async ({
@@ -40,6 +41,8 @@ test('@smoke the histogram opens from the toolbar, follows the sliders and stays
     expect(shown.x + shown.width <= toolbar.x || shown.y >= toolbar.y + toolbar.height).toBe(true);
     await expect(histogram).toHaveCSS('pointer-events', 'none');
 
+    // The image is stored a moment after it opens, and has to be there to come back.
+    await expect.poll(async () => !!(await storedImageSession(page))?.record).toBe(true);
     await page.reload();
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     await expect(histogram).toBeVisible();

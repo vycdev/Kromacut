@@ -280,7 +280,7 @@ test('load and save use the stored key and survive unavailable storage', () => {
     try {
         assert.equal(AUTOPAINT_STORAGE_KEY, 'kromacut.autopaint.v1');
         assert.equal(loadAutoPaintPersisted(), null);
-        saveAutoPaintPersisted(everySetting);
+        assert.equal(saveAutoPaintPersisted(everySetting), true);
         assert.ok(data.has(AUTOPAINT_STORAGE_KEY));
         assert.deepEqual(loadAutoPaintPersisted(), everySetting);
 
@@ -296,7 +296,7 @@ test('load and save use the stored key and survive unavailable storage', () => {
             },
         });
         assert.equal(loadAutoPaintPersisted(), null);
-        assert.doesNotThrow(() => saveAutoPaintPersisted(everySetting));
+        assert.equal(saveAutoPaintPersisted(everySetting), false);
     } finally {
         if (previous) Object.defineProperty(globalThis, 'localStorage', previous);
         else delete (globalThis as { localStorage?: unknown }).localStorage;

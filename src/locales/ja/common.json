@@ -122,6 +122,7 @@
         "dismiss": "GitHub のスターのお願いを閉じる"
     },
     "app": {
+        "settingsNotSaved": "設定を保存できませんでした。ブラウザーの保存領域がいっぱいか、ブロックされています。",
         "checkingImage": "画像を確認中…",
         "restoringImage": "前回の画像を復元中…",
         "uploadImage": "画像ファイルをアップロードしてください",
