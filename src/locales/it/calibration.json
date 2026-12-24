@@ -54,6 +54,7 @@
     "selectivity": "selettività {{value1}} ( {{value2}} – {{value3}} )",
     "constrainedChannelSelectivityStrengthAndTheRangeThat": "Intensità vincolata della selettività dei canali e intervallo compatibile con le letture quantizzate del cuneo",
     "enterAMatchRailPatchNumberOf1": "Inserisci un numero di tacca di corrispondenza pari o superiore a 1 per calibrare questo filamento. La sola lettura di fusione non basta.",
+    "readOutOfRange": "Questo cuneo ha le tacche da 1 a {{max}}. Inserisci uno di questi numeri interi.",
     "fitting": "Adattamento…",
     "saveCalibration": "Salva calibrazione",
     "paletteProof": "Prova di tavolozza",

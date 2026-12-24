@@ -213,7 +213,7 @@ Selecciona la placa impresa en la lista y usa **Elegir foto** o arrastra una ima
 | Mostrar cuadrícula de plantilla | Proyecta bordes para comparar con la impresión. Es una superposición de revisión, no corrección de color. |
 | Detectar de nuevo | Reestima la alineación desde la foto actual. |
 | Restablecer | Recupera la estimación inicial de la foto y deshace controles manuales. No elimina calibración guardada. |
-| He verificado cada línea y centro de marcador | Obligatorio tras ajuste manual o baja confianza. Confirma solo al revisar toda la cuadrícula y los cuatro centros. |
+| He verificado cada línea y centro de marcador | Obligatorio tras un ajuste manual, con baja confianza o si la placa parece girada o cortada en la foto. Confirma solo al revisar toda la cuadrícula y los cuatro centros. |
 
 No pongas controles en las últimas recetas ni en las esquinas físicas exteriores. El contorno azul debe quedar media celda más allá de cada centro. Revisa la **Vista corregida de perspectiva**: las celdas deben verse cuadradas y coincidir con la disposición impresa. Se muestrean centros internos para evitar bordes, pero una cuadrícula desplazada sigue asignando colores incorrectos.
 

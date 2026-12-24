@@ -213,7 +213,7 @@ Seleziona la tavola stampata nel menu delle matrici salvate, poi **Scegli foto**
 | Mostra griglia del modello | Mostra i confini proiettati delle celle per confrontarli con la stampa. È una sovrapposizione di verifica, non una correzione cromatica. |
 | Rileva di nuovo | Stima nuovamente l’allineamento dalla foto attuale. |
 | Ripristina | Ripristina la stima iniziale per la foto attuale, annullando le regolazioni manuali delle maniglie. Non elimina una calibrazione salvata. |
-| Ho verificato ogni linea della griglia e centro dei marcatori | Obbligatorio dopo una regolazione manuale o un rilevamento a bassa affidabilità. Conferma solo dopo aver controllato l’intera griglia e tutti e quattro i centri. |
+| Ho verificato ogni linea della griglia e centro dei marcatori | Obbligatorio dopo una regolazione manuale, un rilevamento a bassa affidabilità o se la tavola appare ruotata o tagliata nella foto. Conferma solo dopo aver controllato l’intera griglia e tutti e quattro i centri. |
 
 Non posizionare le maniglie sulle ultime celle ricetta né sugli angoli fisici esterni. Il contorno blu della tavola dovrebbe estendersi di mezza cella oltre ogni centro del marcatore. Controlla l’**Anteprima con prospettiva corretta**: le celle devono apparire quadrate e corrispondere alla disposizione stampata. L’app campiona i centri interni per evitare i confini delle celle, ma una griglia spostata assegna comunque colori sbagliati alle ricette.
 

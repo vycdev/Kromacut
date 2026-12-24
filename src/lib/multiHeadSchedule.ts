@@ -67,7 +67,7 @@ export function buildMultiHeadSchedule({
     for (const f of filaments) {
         const hex = expandShortHex(f.color);
         hexById.set(f.id, hex);
-        nameById.set(f.id, f.name ?? hex);
+        nameById.set(f.id, f.name?.trim() || hex);
     }
 
     // Build a unified sorted list of all print-order events: real windows +
