@@ -242,7 +242,7 @@
     "title": "Instrucțiuni de imprimare 3D",
     "layerHeight": "Înălțimea stratului: {{height}} mm",
     "firstLayerHeight": "Înălțimea primului strat: {{height}} mm",
-    "recommended": "Recomandat: Perimetre: {{walls}}; Umplere: {{infill}}%",
+    "recommended": "Recomandat: Contururi de perete: {{walls}}; Umplere: {{infill}}%",
     "flatFaceUp": "Mod colorare plană (cu fața în sus, fără strat transparent):",
     "flatFaceDown": "Mod colorare plană (cu fața în jos, cu suport transparent):",
     "export3mf": "- Exportă ca 3MF: modelul conține un obiect pentru fiecare filament.",

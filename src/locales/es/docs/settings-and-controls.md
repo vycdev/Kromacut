@@ -84,14 +84,14 @@ Se conservan entre sesiones los siguientes ajustes:
 - Correspondencia de colores mejorada y su opción de **Detalle**.
 - El límite ΔE único de la separación de colores y la exigencia de correspondencia única para cada color.
 - Límite total de repeticiones, compartido entre apariciones adicionales en todo el apilamiento.
-- Detalle de transición.
+- Detalle de las transiciones.
 - Ancho de línea, editado en **Ajustes de impresión 3D**, para avisos, limpieza de motas y tramado de altura, junto con la preferencia **Omitir motas de color aisladas**. La limpieza no quita todos los avisos ni controla el tramado de altura.
 - Pintura plana y la preferencia boca arriba sin capa transparente.
 - Modo multicabezal, número de cabezales, profundidad de búsqueda y agrupación de colores.
 - Pilas por región y Máx. filamentos por capa.
 - Capa base y filamento oculto. Si se elimina el filamento de la base, la elección vuelve a Ninguna, y si se elimina el filamento oculto, vuelve a Auto.
 - Algoritmo y semilla del optimizador.
-- Prioridad regional.
+- Prioridad de zonas.
 - Intensidad de la zona importante. Las marcas pertenecen a la imagen y a su proyecto.
 
 Los perfiles son independientes de este estado. Úsalos para conjuntos nombrados que puedas cargar, importar o exportar.

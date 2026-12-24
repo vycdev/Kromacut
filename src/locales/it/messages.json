@@ -240,7 +240,7 @@
     "notes": "Note: le altezze sono approssimative. Verifica nello slicer prima di stampare.",
     "credit": "Creato con Kromacut di vycdev!",
     "title": "Istruzioni di stampa 3D",
-    "layerHeight": "Altezza strato: {{height}} mm",
+    "layerHeight": "Altezza dello strato: {{height}} mm",
     "firstLayerHeight": "Altezza primo strato: {{height}} mm",
     "recommended": "Consigliato: perimetri: {{walls}}; riempimento: {{infill}}%",
     "flatFaceUp": "Modalità pittura piatta (faccia in su, senza strato trasparente):",

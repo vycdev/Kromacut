@@ -105,6 +105,36 @@ test('@smoke desktop Settings legal links use the native browser command and kee
     await expect(page.getByRole('button', { name: commonRo.settings.open })).toBeVisible();
 });
 
+test('@smoke desktop links to other websites open in the browser', async ({ page }) => {
+    const opened: string[] = [];
+    await page.exposeFunction('websiteOpened', (url: string) => void opened.push(url));
+    await fakeDesktopBeforeLoad(page, (native) =>
+        native.handle('open_announcement_link', ({ url }: { url: string }) =>
+            (window as unknown as { websiteOpened: (url: string) => void }).websiteOpened(url)
+        )
+    );
+    await prepare(page);
+    const links = {
+        Discord: 'https://discord.gg/nU63sFMcnX',
+        'r/kromacut on Reddit': 'https://www.reddit.com/r/kromacut/',
+        GitHub: 'https://github.com/vycdev/Kromacut',
+        'Support me on Patreon': 'https://www.patreon.com/cw/vycdev',
+    };
+    for (const [name, url] of Object.entries(links)) {
+        await openAbout(page);
+        await page.getByRole('dialog').getByRole('link', { name, exact: true }).click();
+        await expect.poll(() => opened.splice(0)).toEqual([url]);
+        await page.getByRole('button', { name: 'Open settings' }).click();
+    }
+    // A link in a guide.
+    await page.goto('/docs/community-profiles');
+    const guide = page.getByRole('article').locator('a[target="_blank"][href^="https:"]').first();
+    const url = await guide.getAttribute('href');
+    await guide.click();
+    await expect.poll(() => opened.splice(0)).toEqual([url]);
+    expect(page.context().pages()).toHaveLength(1);
+});
+
 test('@smoke desktop browser-open failure leaves Settings available for retry', async ({
     page,
 }) => {

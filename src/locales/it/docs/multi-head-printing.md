@@ -53,7 +53,7 @@ Il raggruppamento dei colori viene salvato appena lo modifichi, prima della cost
 
 ## Programma delle teste ed esportazione
 
-Dopo una creazione riuscita, l’anteprima mostra il colore simulato assegnato a ogni regione. **Colori fisici** mostra invece il filamento reale. Apri le **Istruzioni di stampa** e segui il **Programma delle teste**:
+Dopo una creazione riuscita, l’anteprima mostra il colore simulato assegnato a ogni regione. **Colori dei filamenti** mostra invece il filamento reale. Apri le **Istruzioni di stampa** e segui il **Programma delle teste**:
 
 - Prima di stampare, carica ciascun filamento elencato nella sua testa numerata. Lascia inutilizzate le teste contrassegnate come **VUOTA**.
 - A ogni punto di controllo indicato per strato, ricarica soltanto le teste contrassegnate. I carichi invariati vengono mantenuti; non ogni confine di finestra richiede una pausa.

@@ -71,6 +71,6 @@ Solo se ofrece **3MF**. Un STL sin colores perdería la disposición significati
 
 Una cara plana no implica una impresión más sencilla. Rellenar toda la superficie en cada capa añade material y geometría frente al relieve. Las capas finas, los apilamientos altos y el **Tramado de altura** pueden producir muchas regiones pequeñas, más desplazamientos y una generación, exportación o laminado más lentos.
 
-Kromacut avisa antes de generar trabajos grandes de pintura plana. **Generar de todos modos** acepta esa carga; no certifica la idoneidad de la impresora. Prueba una pieza pequeña si el material o acabado no está verificado. La pintura plana conserva la disposición óptica prevista de las columnas, pero sigue dependiendo de materiales calibrados y un proceso de impresión correspondiente.
+Kromacut avisa antes de generar trabajos grandes de pintura plana. **Crear de todos modos** acepta esa carga; no certifica la idoneidad de la impresora. Prueba una pieza pequeña si el material o acabado no está verificado. La pintura plana conserva la disposición óptica prevista de las columnas, pero sigue dependiendo de materiales calibrados y un proceso de impresión correspondiente.
 
 Siguiente: [Generación y exportación](generating-exporting-output).

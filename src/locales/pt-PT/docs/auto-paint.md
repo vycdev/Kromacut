@@ -95,7 +95,7 @@ Consulte [Perfis e paletas da comunidade](community-profiles) para saber o que s
 
 ## Correspondência normal
 
-Com **Correspondência de cor melhorada desligada**, os filamentos ordenam-se do escuro ao claro por luminância e calculam-se transições, não pela ordem de adição. O mapeamento de alturas usa também luminância: normaliza brilho entre píxeis não transparentes mais escuro e mais claro, coloca esse intervalo entre fundação e topo e ajusta a camadas imprimíveis. Com uma **Camada de base**, os píxeis mais escuros vão para a superfície prevista mais escura e não para a base descoberta, que pode ser mais clara. Matizes diferentes com igual brilho podem receber a mesma altura independentemente da cor. Repetições e otimizador ficam inativos.
+Com **Correspondência de cores melhorada desligada**, os filamentos ordenam-se do escuro ao claro por luminância e calculam-se transições, não pela ordem de adição. O mapeamento de alturas usa também luminância: normaliza brilho entre píxeis não transparentes mais escuro e mais claro, coloca esse intervalo entre fundação e topo e ajusta a camadas imprimíveis. Com uma **Camada de base**, os píxeis mais escuros vão para a superfície prevista mais escura e não para a base descoberta, que pode ser mais clara. Matizes diferentes com igual brilho podem receber a mesma altura independentemente da cor. Repetições e otimizador ficam inativos.
 
 Use esta base simples para relevo guiado por brilho. A correspondência melhorada considera cor na sequência e atribuição de alturas, sendo adequada quando importam diferenças de matiz.
 
@@ -140,7 +140,7 @@ Quando se omitem cores elegíveis, a imagem limpa é usada para contar alvos e p
 
 Após mudar a opção, aguarde e volte a **Gerar modelo 3D**. A análise mede regiões ligadas de cores de origem, não camadas físicas, paredes, enchimento nem extrusão variável. Verifique sempre trajetórias. Se aí perder detalhe, aumente XY, engrosse em 2D ou escolha extrusão mais fina suportada.
 
-## Correspondência de cor melhorada
+## Correspondência de cores melhorada
 
 Procura sequências para a paleta 2D atual. Pode omitir filamentos sem cobertura útil. Oito bobinas não exigem oito sequências. Nas novas configurações vem ativada. As definições e os projetos guardados antes mantêm a sua escolha.
 
@@ -210,9 +210,9 @@ _Pesos e escolhas esquemáticos, não cores medidas nem contagens exatas. Zonas 
 | Controlo | Escolhas e efeito |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Algoritmo** | **Rápido:** pesquisa menor e rápida. **Equilibrado:** predefinição geral. **Minucioso:** refinamento mais fundo com vários inícios. **Profundo:** pesquisa ampla e cara. **Ordem base exata:** enumera ordens aplicáveis sem repetição. |
-| **Prioridade regional** | **Uniforme:** mesmo peso por píxel. **Centro:** favorece cores centrais. **Margens:** favorece cores exteriores. Altera prioridades, não recorte nem extrusão. |
+| **Prioridade das regiões** | **Uniforme:** mesmo peso por píxel. **Centro:** favorece cores centrais. **Margens:** favorece cores exteriores. Altera prioridades, não recorte nem extrusão. |
 | **Zona importante** | **Marcar em 2D** abre a ferramenta que marca o que deve corresponder melhor. O controlo deslizante define quanto contam as marcas, 50% por predefinição. Consulte [Zona importante](#important-area). |
-| **Detalhe de transição** | **Compacto (80%)**, **Detalhado (90%, predefinição)** e **Máximo (95%)** definem opacidades finais. Mais permite transições altas e cores intermédias, sujeitas a convergência antecipada e limite. |
+| **Detalhe das transições** | **Compacto (80%)**, **Detalhado (90%, predefinição)** e **Máximo (95%)** definem opacidades finais. Mais permite transições altas e cores intermédias, sujeitas a convergência antecipada e limite. |
 | **Semente (opcional)** | **Automática** deriva uma semente estável das entradas. Introduza inteiro para outra pesquisa determinística; limpe para automática. Não é um controlo de qualidade. |
 
 O detalhe afeta transições superiores, não a fundação opaca. Não aumenta resolução nem estreita extrusão. Cores adicionais podem não ajudar esta imagem.
@@ -327,7 +327,7 @@ Mudar o filamento oculto marca o modelo como desatualizado sem voltar a executar
 
 ## Impressão multicabeças
 
-Ativa o modo multicabeças na pintura automática e escolhe 2–8 cabeças e uma profundidade de pesquisa. Ao criar o modelo, a ordem dos filamentos é analisada em segundo plano e cada região da imagem recebe o seu próprio filamento em cada camada. A pré-visualização mostra a mistura simulada; as cores físicas mostram o filamento real. O modo multicabeças e a pintura plana excluem-se mutuamente.
+Ativa o modo multicabeças na pintura automática e escolhe 2–8 cabeças e uma profundidade de pesquisa. Ao criar o modelo, a ordem dos filamentos é analisada em segundo plano e cada região da imagem recebe o seu próprio filamento em cada camada. A pré-visualização mostra a mistura simulada; **Cores dos filamentos** mostra o filamento real. O modo multicabeças e a pintura plana excluem-se mutuamente.
 
 Ativar **Modo multicabeças** desativa **Pintura plana** e **Pilhas por região**, e ativar qualquer uma destas opções desativa **Modo multicabeças**. Uma nota breve junto ao interruptor indica que modo foi desativado.
 

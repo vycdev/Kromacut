@@ -12,7 +12,7 @@ Le mode multi-têtes réorganise l’empilement imprimable choisi par la [peintu
 ## Prérequis
 
 - Utilisez **Peinture automatique** avec au moins un filament dans sa liste, puis activez le **Mode multi-têtes**.
-- Choisissez **2 à 8 têtes** et une **Profondeur de recherche**, puis **Construire le modèle 3D**. L’analyse nécessite au moins deux filaments disponibles pour former une fenêtre utile.
+- Choisissez **2 à 8 têtes** et une **Profondeur de recherche**, puis **Générer le modèle 3D**. L’analyse nécessite au moins deux filaments disponibles pour former une fenêtre utile.
 
 Activer le mode multi-têtes désactive la **Peinture à plat** et les **Empilements par région**, et activer l’une ou l’autre de ces options désactive le mode multi-têtes. Étalonnez les filaments que vous possédez réellement ; voir [Théorie de l’étalonnage](calibration-theory). Le mode, le nombre de têtes et la profondeur de recherche sont conservés entre les sessions. Reconstruisez après toute modification des paramètres.
 
@@ -53,7 +53,7 @@ Le regroupement des couleurs est enregistré dès sa modification, avant la cons
 
 ## Planning des têtes et export
 
-Après une construction réussie, l’aperçu affiche la couleur simulée de chaque région selon son affectation. **Couleurs physiques** affiche le filament réel. Ouvrez les **Instructions d’impression** et suivez le **Planning des têtes** :
+Après une construction réussie, l’aperçu affiche la couleur simulée de chaque région selon son affectation. **Couleurs des filaments** affiche le filament réel. Ouvrez les **Instructions d’impression** et suivez le **Planning des têtes** :
 
 - Avant l’impression, chargez chaque filament indiqué dans sa tête numérotée. Laissez les têtes marquées **VIDE** inutilisées.
 - À chaque couche de contrôle indiquée, rechargez uniquement les têtes marquées. Les chargements inchangés sont conservés ; toutes les limites de fenêtre ne nécessitent pas une pause.
