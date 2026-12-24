@@ -136,10 +136,10 @@ All notable changes to Kromacut are documented in this file.
 - **Command line.** When the disk is full or a write stops part way, an existing file with that name stays as it was instead of ending up empty.
 - **Settings that can't be saved.** When the browser's storage is full or blocked, changed print and Auto-paint settings were gone on the next visit without a word. A note now says so, and Kromacut tries again with the next change.
 - **Nothing to print.** In 3D, the toolbar no longer covers part of the message shown for a fully transparent image.
-- **Swaps above the print.** Print instructions no longer list filament swaps for a color at the top of the plan that no pixel ended up using.
+- **Swaps above the print.** Print instructions no longer list filament swaps for a color at the top of the plan that no pixel ended up using. With **Enhanced color matching** off, that includes every filament above the top of a one-color image.
 - **Calibration in two tabs.** Saving a Stack Matrix photo in one tab and downloading the board again in another no longer loses the photo. Boards and proofs added to the same profile in both tabs are all kept.
 - Filament colors written as `hsl(…)` in an imported profile are no longer planned as black.
-- **Edits right after a brush stroke.** Recolor, Merge, Clean edges, Merge small colors, Border and Round edges now wait until the stroke is saved instead of ignoring the click. A recolor or merge that fails says so.
+- **Edits right after a brush stroke.** Recolor, Merge, Clean edges, Merge small colors, Border and Round edges now wait until the stroke is saved instead of ignoring the click. An edit made while a save waits is saved too. A recolor or merge that fails says so.
 - 2D edits and downloads no longer pause when you switch to another browser tab right after starting them.
 - A project file picked while the last save is still running now opens once it is done, instead of being ignored.
 - The icons above the sidebar also work right after switching to 3D.

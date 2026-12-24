@@ -780,6 +780,30 @@ test('@smoke closing Border while it waits for a stroke takes it back', async ({
         .toEqual(['Opened view.png', '1 brush stroke', 'Rounded edgesnow']);
 });
 
+test('@smoke Border and Round edges finish when 3D opens while they wait for a stroke', async ({
+    page,
+}) => {
+    const tab3d = page.getByRole('button', { name: '3D model', exact: true });
+    const steps = ['Opened view.png'];
+    for (const [tool, apply, name, dx] of [
+        ['shape-edge-tool-border', 'border-tool-apply', 'Added a border', 0],
+        ['shape-edge-tool-round-edges', 'round-edges-apply', 'Rounded edges', 60],
+    ] as const) {
+        await page.keyboard.press('b');
+        await holdEncodes(page);
+        await paint(page, dx);
+        await heldEncode(page);
+        await page.getByTestId(tool).click();
+        await page.getByTestId(apply).click();
+        await tab3d.click();
+        await releaseEncodes(page);
+        await expect(tab3d).toHaveAttribute('aria-pressed', 'true');
+        await page.getByRole('button', { name: '2D image', exact: true }).click();
+        steps.push('1 brush stroke', name);
+        await expect.poll(() => historySteps(page)).toEqual([...steps.slice(0, -1), `${name}now`]);
+    }
+});
+
 test('@smoke a project file picked while another is being saved opens after it', async ({
     page,
 }) => {
