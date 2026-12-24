@@ -495,7 +495,9 @@ export const Header: React.FC<Props> = ({
             {settingsOpen && (
                 <div
                     className="fixed inset-0 z-[100] flex items-center justify-center bg-background/70 p-4 backdrop-blur-sm"
-                    onClick={() => setSettingsOpen(false)}
+                    onClick={(event) => {
+                        if (event.target === event.currentTarget) setSettingsOpen(false);
+                    }}
                 >
                     <SettingsDialog
                         ref={settingsDialogRef}
