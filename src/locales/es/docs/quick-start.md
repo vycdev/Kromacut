@@ -23,7 +23,7 @@ Haz clic en **Aplicar** en el panel Ajustes para incorporar los ajustes actuales
 
 ## Redimensionar si hace falta
 
-Si la imagen es mucho mayor que el detalle que quieres imprimir, usa **Redimensionar imagen** para reducirla por porcentaje antes de reducir colores. Esto disminuye las dimensiones reales en píxeles, lo que puede acelerar la generación 3D y facilitar la elección del tamaño físico. Usa el método predeterminado **Suave** para fotos antes de reducir colores; **Nítido** nunca añade un color, así que conviene para una imagen cuyos colores ya están reducidos.
+Si la imagen es mucho mayor que el detalle que quieres imprimir, usa **Cambiar tamaño de imagen** para reducirla por porcentaje antes de reducir colores. Esto disminuye las dimensiones reales en píxeles, lo que puede acelerar la generación 3D y facilitar la elección del tamaño físico. Usa el método predeterminado **Suave** para fotos antes de reducir colores; **Nítido** nunca añade un color, así que conviene para una imagen cuyos colores ya están reducidos.
 
 ## Reducir colores
 

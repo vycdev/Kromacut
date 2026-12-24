@@ -53,7 +53,7 @@ Color grouping is saved as soon as you change it, before building. Rebuild with 
 
 ## Head schedule and export
 
-After a successful build, the preview shows each region's routed, simulated color. **Physical colors** shows the actual filament instead. Open **Print instructions** and follow the **Head schedule**:
+After a successful build, the preview shows each region's routed, simulated color. **Filament colors** shows the actual filament instead. Open **Print instructions** and follow the **Head schedule**:
 
 - Before printing, load each listed filament into its numbered head. Leave **EMPTY** heads unused.
 - At each listed layer checkpoint, reload only the marked heads. Unchanged loads are retained; not every window boundary needs a pause.

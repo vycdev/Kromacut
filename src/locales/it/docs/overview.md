@@ -63,7 +63,7 @@ L’area di lavoro ha tre zone principali:
     - In **3D**, mostra impostazioni di stampa, controlli Manuale e Pittura automatica e istruzioni di stampa.
 - L’anteprima principale mostra la tela 2D o il modello 3D.
 
-> Suggerimento: le impostazioni 3D non rigenerano automaticamente il modello. Dopo modifiche a stampa, spessori manuali o opzioni della pittura automatica, fai clic su **Genera modello 3D**.
+> Suggerimento: le impostazioni 3D non rigenerano automaticamente il modello. Dopo modifiche a stampa, spessori manuali o opzioni della pittura automatica, fai clic su **Crea modello 3D**.
 
 ## Un buon primo progetto
 

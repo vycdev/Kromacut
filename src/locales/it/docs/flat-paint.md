@@ -41,7 +41,7 @@ Attiva per rimuovere il supporto:
 - Nessun oggetto di supporto né necessità di filamento trasparente.
 - Stampa a faccia in su come esportato, senza specchiare, e osserva il lato esposto senza capovolgere.
 
-Le geometrie sono diverse. **Genera modello 3D** di nuovo dopo il cambio. Capovolgere una vecchia esportazione non la converte.
+Le geometrie sono diverse. **Crea modello 3D** di nuovo dopo il cambio. Capovolgere una vecchia esportazione non la converte.
 
 Con uno **Strato di base**, la base è lo strato inferiore a faccia in su e il retro della lastra a faccia in giù, stampato per ultimo. Con un **Filamento nascosto**, gli strati inferiori nascosti di ogni colore e il fondo dietro le colonne più corte possono essere stampati nel filamento nascosto, come un oggetto in più chiamato Filler, a meno che quel filamento stampi anche strati visibili. Vedi [Strato di base](auto-paint#base-layer) e [Filamento per il materiale nascosto](auto-paint#filler-for-hidden-material).
 
@@ -65,12 +65,12 @@ Con uno **Strato di base**, la base è lo strato inferiore a faccia in su e il r
 4. Esamina singoli strati per regioni affiancate e lastra completa.
 5. Conferma il verso del testo dalla faccia prevista e verifica cambi e durata.
 
-Le **Istruzioni di stampa** sostituiscono i cambi manuali con indicazioni multimateriale specifiche. **Anteprima strati** ha una traccia uniforme perché uno strato può contenere più materiali. I limiti agiscono solo sull’ispezione, mai sull’export completo.
+Le **Istruzioni di stampa** sostituiscono i cambi manuali con indicazioni multimateriale specifiche. **Anteprima degli strati** ha una traccia uniforme perché uno strato può contenere più materiali. I limiti agiscono solo sull’ispezione, mai sull’export completo.
 
 ## Compromessi di costo e dettaglio
 
 Una faccia piana non implica stampa più semplice. Riempire l’impronta a ogni strato aggiunge materiale e geometria. Strati sottili, pile alte e **Dithering dell’altezza** possono creare molte piccole regioni, più spostamenti e rallentare generazione, export o slicing.
 
-Kromacut avvisa prima dei lavori grandi. **Genera comunque** accetta il carico, non certifica l’idoneità della stampante. Prova un pezzo piccolo se materiale o finitura non sono verificati. La pittura piatta preserva la disposizione ottica prevista, ma dipende da materiali calibrati e processo corrispondente.
+Kromacut avvisa prima dei lavori grandi. **Crea comunque** accetta il carico, non certifica l’idoneità della stampante. Prova un pezzo piccolo se materiale o finitura non sono verificati. La pittura piatta preserva la disposizione ottica prevista, ma dipende da materiali calibrati e processo corrispondente.
 
 Successivo: [Generazione ed esportazione](generating-exporting-output).

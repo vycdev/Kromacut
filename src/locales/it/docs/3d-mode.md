@@ -187,7 +187,7 @@ La fotocamera rimane appena fuori dal modello in entrambe le proiezioni. Lo zoom
 | **Salva un’immagine** | Scaricare il modello così come lo vedi in un PNG con sfondo trasparente, ritagliato alle sue dimensioni. Puoi tenere lo sfondo, aggiungere il piano e le misure o raddoppiare la risoluzione. | Nessuno. |
 | **Scarica** | Esportare lo STL o il 3MF generato. | Usa l’ultimo modello generato, non le impostazioni della barra laterale non applicate. |
 
-La modalità di visualizzazione e la scelta tra colori simulati e fisici vengono ricordate. **Colori anteprima** appare solo per un modello della pittura automatica già generato.
+La modalità di visualizzazione e la scelta tra **Colori fusi** e **Colori dei filamenti** vengono ricordate. **Colori anteprima** appare solo per un modello della pittura automatica già generato.
 
 ## Anteprima degli strati
 

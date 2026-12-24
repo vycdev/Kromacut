@@ -147,6 +147,7 @@ All notable changes to Kromacut are documented in this file.
 - **Small phones.** The view buttons over the 3D model no longer wrap, leave the screen or cover the layer preview in languages with longer names.
 - The Chinese guides use one word for dedithering, the same as in the app.
 - **Security updates.** Vite and the other build tools with known security problems are updated, and so are the desktop app's cookie, TLS and data libraries. The website is built exactly as before.
+- **Guides name controls as the app does.** The multi-head and Auto-paint guides called the **Filament colors** view "Physical colors", copied print instructions said "Layer loops" instead of **Wall loops**, and the translated guides and two messages used other names for several buttons, such as **Build 3D model**. Manual pictures with more than 64 colors also no longer say that swap instructions may be slow, right above the note that they are off.
 
 ## v4.5.0 - 2026-12-19
 

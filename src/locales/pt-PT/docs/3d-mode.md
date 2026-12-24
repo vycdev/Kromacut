@@ -71,7 +71,7 @@ Um perfil também pode ter a tua **Mesa**, lida do mesmo ficheiro ou escrita à 
 
 ## Modo Manual
 
-**Espessuras de cor** lista as **Cores da imagem** não transparentes. Cada linha tem pega, amostra, controlo de espessura e a espessura em camadas e mm. O valor é a espessura da sequência, não a altura absoluta do topo. Pode abranger várias camadas do laminador.
+**Alturas das faixas de cor** lista as **Cores da imagem** não transparentes. Cada linha tem pega, amostra, controlo de espessura e a espessura em camadas e mm. O valor é a espessura da sequência, não a altura absoluta do topo. Pode abranger várias camadas do laminador.
 
 ![Três sequências formam alturas acumuladas; aumentar uma inferior eleva todas as superfícies seguintes.](11_manual_layers.svg)
 
@@ -89,7 +89,7 @@ Vista e exportação manuais usam cores da imagem, não o modelo HD. Vermelho fi
 
 Arraste e solte para confirmar. Ou clique na altura e escreva-a: ajusta-se a camadas inteiras. Sequências posteriores avançam por **Altura de camada**. A primeira parte do mínimo e acrescenta passos normais. Aumentar uma inferior eleva todas as superfícies e trocas seguintes, não apenas zonas onde a cor continua visível. **Camadas por cor**, no topo, dá a todas as cores o mesmo número de camadas.
 
-Repor **Espessuras de cor** ordena do escuro ao claro por luminância e atribui mínimos. Difere de repor **Definições de impressão 3D**, que também altera parâmetros físicos mas preserva a ordem.
+Repor **Alturas das faixas de cor** ordena do escuro ao claro por luminância e atribui mínimos. Difere de repor **Definições de impressão 3D**, que também altera parâmetros físicos mas preserva a ordem.
 
 Controlos manuais e instruções suportam **64 cores**. Reduza paletas maiores em 2D. Píxeis totalmente transparentes não criam material, não um suporte branco. Ilhas opacas desligadas permanecem peças separadas salvo se a imagem as ligar.
 
@@ -142,9 +142,9 @@ O limite encurta transições em fronteiras válidas, mas não remove a fundaç�
 
 Defina **Largura de linha** nas **Definições de impressão 3D** e use **Pré-visualizar** para regiões finas. **Omitir pontos isolados de cor** substitui opcionalmente cores usadas só em pontos pequenos fechados, mantendo linhas e detalhes ligados. Avisos e contagens reais de omissão aparecem separados. Consulte [Detalhe imprimível](auto-paint#printable-detail).
 
-## Correspondência de cor melhorada
+## Correspondência de cores melhorada
 
-Procure ordens de materiais com repetições e escolha em **Detalhe** como o sombreado é tratado: **Manter sombreado**, **Cores mais próximas**, **Pontilhamento** ou **Separação de cores**. Consulte [Correspondência de cor melhorada](auto-paint#enhanced-color-matching).
+Procure ordens de materiais com repetições e escolha em **Detalhe** como o sombreado é tratado: **Manter sombreado**, **Cores mais próximas**, **Pontilhamento** ou **Separação de cores**. Consulte [Correspondência de cores melhorada](auto-paint#enhanced-color-matching).
 
 ## Pintura plana
 
@@ -152,7 +152,7 @@ Crie placa multimaterial em vez de relevo, de face para baixo com suporte ou par
 
 ## Definições do otimizador
 
-**Algoritmo**, **Prioridade regional**, **Zona importante**, **Detalhe de transição** e **Semente** ajustam correspondência, não velocidade de impressão. Consulte [Definições do otimizador](auto-paint#optimizer-settings).
+**Algoritmo**, **Prioridade das regiões**, **Zona importante**, **Detalhe das transições** e **Semente** ajustam correspondência, não velocidade de impressão. Consulte [Definições do otimizador](auto-paint#optimizer-settings).
 
 ## Zonas de transição e confiança
 
@@ -187,7 +187,7 @@ A câmara mantém-se junto ao modelo, mas no exterior, em ambas as projeções. 
 | **Guardar uma imagem** | Transferir o modelo tal como o vê num PNG com fundo transparente, recortado ao seu tamanho. Pode manter o fundo, acrescentar a mesa e as medidas ou duplicar a resolução. | Nenhum. |
 | **Transferir** | Exportar STL ou 3MF gerado. | Usa o último modelo, não definições laterais por aplicar. |
 
-Modo de vista e escolha simulada/física são recordados. **Cores da pré-visualização** só aparece para um modelo automático gerado.
+Modo de vista e a escolha **Cores misturadas** / **Cores dos filamentos** são recordados. **Cores da pré-visualização** só aparece para um modelo automático gerado.
 
 ## Pré-visualização de camadas
 

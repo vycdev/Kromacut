@@ -21,7 +21,7 @@ Verifique estes pontos:
 4. Clique em **Gerar modelo 3D**.
 5. Examine o modelo e a **Pré-visualização de camadas**.
 
-Se aparecer um **Aviso de desempenho**, a geração pode ser lenta por tamanho de imagem, píxeis, camadas ou carga semelhante. Pode **Gerar mesmo assim** ou cancelar e simplificar.
+Se aparecer um **Aviso de desempenho**, a geração pode ser lenta por tamanho de imagem, píxeis, camadas ou carga semelhante. Pode **Criar na mesma** ou cancelar e simplificar.
 
 ## Gerar modelo 3D
 

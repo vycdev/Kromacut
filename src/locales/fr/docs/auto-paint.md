@@ -17,7 +17,7 @@ Tant que vous n’avez aucun filament, choisissez **Parcourir les profils de la 
 
 Le temps de recherche dépend du nombre de couleurs cibles distinctes, pas seulement des dimensions. À partir de 1 024 couleurs cibles, la correspondance améliorée attend **Lancer la peinture automatique** et affiche des conseils avant la recherche. Pour une photo, essayez d’abord **2D → Réduire les couleurs → Appliquer** avec 16–32 couleurs. Désactiver la **Limite totale de répétitions** ou choisir **Rapide** et **Compact** réduit aussi le travail ; ces choix peuvent modifier le résultat. Le raccourci règle ces trois options, puis attend votre lancement. Aucune couleur n’est réduite automatiquement. Ce seuil est un avertissement fondé sur des recherches Équilibré avec répétitions, pas une limite de durée ; de plus petites palettes peuvent aussi être lentes avec une recherche plus poussée ou davantage de filaments. Avec **Garder les ombrages** dans **Détails**, le choix par défaut des nouvelles configurations, les couleurs proches sont regroupées pour la recherche, qui démarre donc d’elle-même.
 
-Pendant la recherche de filaments, **Annuler la peinture automatique** arrête le traitement en arrière-plan. Il reste arrêté jusqu’à **Lancer la peinture automatique** ou une modification des réglages. Modifier les réglages ou revenir en 2D annule aussi le travail actif. La progression est approximative et ne donne pas de durée restante. L’annulation ne crée aucun nouveau modèle ; l’aperçu précédent peut rester visible. Après le calcul, choisissez **Construire le modèle 3D**.
+Pendant la recherche de filaments, **Annuler la peinture automatique** arrête le traitement en arrière-plan. Il reste arrêté jusqu’à **Lancer la peinture automatique** ou une modification des réglages. Modifier les réglages ou revenir en 2D annule aussi le travail actif. La progression est approximative et ne donne pas de durée restante. L’annulation ne crée aucun nouveau modèle ; l’aperçu précédent peut rester visible. Après le calcul, choisissez **Générer le modèle 3D**.
 
 ## Paramètres des filaments
 
@@ -210,7 +210,7 @@ _Poids et choix schématiques, pas des couleurs mesurées ni des nombres de couc
 | Commande | Choix et effet |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Algorithme** | **Rapide :** recherche plus étroite et rapide. **Équilibré :** défaut polyvalent. **Approfondi :** raffinement plus profond à départs multiples. **Intensif :** recherche plus large et coûteuse. **Ordre de base exact :** énumère les ordres applicables sans répétition. |
-| **Priorité régionale** | **Uniforme :** poids égal des pixels. **Centre prioritaire :** favorise les couleurs près du centre. **Bords prioritaires :** favorise les couleurs près des bords. Change les priorités de correspondance, pas le recadrage ou l’extrusion. |
+| **Priorité des zones** | **Uniforme :** poids égal des pixels. **Centre prioritaire :** favorise les couleurs près du centre. **Bords prioritaires :** favorise les couleurs près des bords. Change les priorités de correspondance, pas le recadrage ou l’extrusion. |
 | **Zone importante** | **Marquer en 2D** ouvre l’outil qui marque ce qui doit être le plus fidèle. Le curseur règle le poids des marques, 50 % par défaut. Voir [Zone importante](#important-area). |
 | **Détail des transitions** | **Compact (80 %)**, **Détaillé (90 %, par défaut)** et **Maximum (95 %)** définissent les opacités finales des transitions. Les valeurs élevées permettent des transitions plus hautes et davantage de couleurs intermédiaires imprimables, selon la convergence anticipée et la limite de hauteur. |
 | **Graine (facultative)** | **Automatique** utilise une graine stable dérivée des entrées. Saisissez un entier pour comparer une autre recherche déterministe ; videz pour revenir à l’automatique. Ce n’est pas un curseur de qualité. |
@@ -327,7 +327,7 @@ Changer le filament caché marque le modèle comme obsolète sans relancer la pe
 
 ## Impression multi-têtes
 
-Activez le mode multi-têtes dans la peinture automatique, puis choisissez 2 à 8 têtes et une profondeur de recherche. La construction analyse les ordres de filaments en arrière-plan et attribue à chaque région de l’image son propre filament à chaque couche. L’aperçu montre le mélange simulé ; les couleurs physiques montrent le filament réel. Le mode multi-têtes et la peinture à plat sont incompatibles.
+Activez le mode multi-têtes dans la peinture automatique, puis choisissez 2 à 8 têtes et une profondeur de recherche. La construction analyse les ordres de filaments en arrière-plan et attribue à chaque région de l’image son propre filament à chaque couche. L’aperçu montre le mélange simulé ; **Couleurs des filaments** montre le filament réel. Le mode multi-têtes et la peinture à plat sont incompatibles.
 
 Activer **Mode multi-têtes** désactive **Peinture à plat** et **Empilements par région**, et activer l’une de ces deux options désactive **Mode multi-têtes**. Une courte note près de l’interrupteur indique quel mode a été désactivé.
 

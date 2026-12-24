@@ -17,7 +17,7 @@ Cât timp nu ai încă filamente, alege **Răsfoiește profilurile comunității
 
 Timpul de căutare depinde de numărul culorilor țintă distincte, nu doar de dimensiuni. De la 1.024 de culori țintă, potrivirea avansată afișează îndrumări și așteaptă **Pornește colorarea automată**. Pentru fotografii, încearcă mai întâi **2D → Redu culorile → Aplică** cu 16–32 de culori. Dezactivarea **Limitei totale de repetări** sau alegerea **Rapid** și **Compactă** reduce efortul de căutare; aceste opțiuni pot schimba rezultatul. Scurtătura setează toate cele trei opțiuni, apoi așteaptă pornirea. Culorile nu sunt reduse automat. Pragul este o avertizare bazată pe căutări Echilibrat cu repetări măsurate, nu o limită de timp; și paletele mai mici pot fi lente cu o căutare mai aprofundată sau mai multe filamente. Cu **Păstrează umbrele** la **Detalii**, opțiunea implicită pentru configurațiile noi, culorile asemănătoare sunt grupate pentru căutare, așa că aceasta pornește singură.
 
-În timpul căutării filamentelor, **Anulează colorarea automată** oprește procesul din fundal. Căutarea rămâne oprită până alegi **Pornește colorarea automată** sau schimbi setările. Schimbarea setărilor sau trecerea la 2D anulează și ele lucrul activ. Progresul este aproximativ, nu o estimare de timp. Anularea nu creează un model nou; previzualizarea anterioară poate rămâne vizibilă. După calcul, alege **Construiește modelul 3D**.
+În timpul căutării filamentelor, **Anulează colorarea automată** oprește procesul din fundal. Căutarea rămâne oprită până alegi **Pornește colorarea automată** sau schimbi setările. Schimbarea setărilor sau trecerea la 2D anulează și ele lucrul activ. Progresul este aproximativ, nu o estimare de timp. Anularea nu creează un model nou; previzualizarea anterioară poate rămâne vizibilă. După calcul, alege **Generează modelul 3D**.
 
 ## Datele filamentelor
 
@@ -210,7 +210,7 @@ _Ponderi și alegeri schematice, nu culori măsurate sau numere exacte de stratu
 | Comandă | Opțiuni și efect |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Algoritm** | **Rapid:** căutare mai restrânsă și mai rapidă. **Echilibrat:** opțiunea implicită generală. **Minuțios:** rafinare mai profundă cu porniri multiple. **Profund:** căutare mai largă și mai costisitoare. **Ordine de bază exactă:** enumeră ordinele aplicabile fără repetări. |
-| **Prioritatea regiunii** | **Uniformă:** pondere egală a pixelilor. **Accent pe centru:** favorizează culorile din apropierea centrului. **Accent pe margini:** favorizează culorile de lângă marginile imaginii. Schimbă prioritățile potrivirii, nu decupajul sau extrudarea. |
+| **Prioritatea regiunilor** | **Uniformă:** pondere egală a pixelilor. **Accent pe centru:** favorizează culorile din apropierea centrului. **Accent pe margini:** favorizează culorile de lângă marginile imaginii. Schimbă prioritățile potrivirii, nu decupajul sau extrudarea. |
 | **Zonă importantă** | **Marchează în 2D** deschide instrumentul cu care marchezi ce trebuie să se potrivească cel mai bine. Glisorul stabilește cât contează marcajele, implicit 50%. Vezi [Zonă importantă](#important-area). |
 | **Detalierea tranzițiilor** | **Compact (80%)**, **Detaliat (90%, implicit)**, **Maxim (95%)** stabilesc punctele finale de opacitate ale tranziției. Valorile mai mari permit tranziții mai înalte și mai multe culori intermediare imprimabile, în limitele convergenței timpurii și ale înălțimii maxime. |
 | **Sămânță aleatorie (opțional)** | **Automat** folosește o sămânță stabilă derivată din intrări. Introdu un întreg pentru a compara o altă căutare deterministă; golește pentru revenire la automat. Nu este un glisor de calitate. |
@@ -327,7 +327,7 @@ Schimbarea filamentului ascuns marchează modelul ca neactualizat fără să rul
 
 ## Imprimarea cu mai multe capete
 
-Activează modul cu mai multe capete în colorarea automată și alege 2–8 capete și o profunzime de căutare. Construirea analizează ordinea filamentelor în fundal și atribuie fiecărei regiuni a imaginii propriul filament pe fiecare strat. Previzualizarea arată amestecul simulat; culorile fizice arată filamentul real. Modul cu mai multe capete și colorarea plană se exclud reciproc.
+Activează modul cu mai multe capete în colorarea automată și alege 2–8 capete și o profunzime de căutare. Construirea analizează ordinea filamentelor în fundal și atribuie fiecărei regiuni a imaginii propriul filament pe fiecare strat. Previzualizarea arată amestecul simulat; **Culorile filamentelor** arată filamentul real. Modul cu mai multe capete și colorarea plană se exclud reciproc.
 
 Când activezi **Mod cu mai multe capete**, se dezactivează **Colorare plană** și **Stive pe regiune**, iar activarea oricăreia dintre acestea dezactivează **Mod cu mai multe capete**. O notă scurtă lângă comutator spune ce mod a fost dezactivat.
 

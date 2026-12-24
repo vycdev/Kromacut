@@ -64,9 +64,9 @@ L’interruttore **Accelerazione WebAssembly** nelle Impostazioni esegue la **Ri
 
 ## Impostazioni di stampa salvate
 
-Kromacut ricorda nel browser **Dimensione pixel**, **Altezza strato**, **Primo strato**, **Larghezza linea** e **Mesh levigata**.
+Kromacut ricorda nel browser **Dimensione pixel**, **Altezza dello strato**, **Primo strato**, **Larghezza linea** e **Mesh levigata**.
 
-Usa ripristino nelle **Impostazioni stampa 3D** per i valori predefiniti, inclusi 0,42 mm di larghezza effettiva.
+Usa ripristino nelle **Impostazioni di stampa 3D** per i valori predefiniti, inclusi 0,42 mm di larghezza effettiva.
 
 Le impostazioni sono locali al browser/sito o all’app. Non sono backup dell’immagine o progetto completo e ambienti diversi non necessariamente le condividono. Esporta tavolozze e profili importanti prima di cancellare dati. Un profilo ripristina filamenti ed evidenze, non immagine o mesh pronta.
 
@@ -84,14 +84,14 @@ Tra le impostazioni conservate:
 - Corrispondenza colori avanzata e la sua scelta di **Dettaglio**.
 - Il limite ΔE unico della separazione dei colori e il requisito di unicità per tutti.
 - Limite totale di ripetizioni condiviso per apparizioni extra.
-- Dettaglio transizioni.
-- Larghezza linea dalle **Impostazioni stampa 3D**, per avvisi, pulizia e dithering, più **Escludi puntini di colore isolati**. La pulizia non rimuove tutti gli avvisi né controlla dithering.
+- Dettaglio delle transizioni.
+- Larghezza linea dalle **Impostazioni di stampa 3D**, per avvisi, pulizia e dithering, più **Escludi puntini di colore isolati**. La pulizia non rimuove tutti gli avvisi né controlla dithering.
 - Pittura piatta e preferenza a faccia in su senza trasparente.
 - Modalità multi-testa, numero di teste, profondità di ricerca e raggruppamento dei colori.
 - Pile per regione e Filamenti max per strato.
 - Strato di base e Filamento nascosto. Un filamento della base eliminato torna a Nessuna, un filamento nascosto eliminato torna ad Auto.
 - Algoritmo e seme dell’ottimizzatore.
-- Priorità regione.
+- Priorità delle regioni.
 - Intensità dell’area importante. I segni appartengono all’immagine e al suo progetto.
 
 I profili sono separati dallo stato ricordato. Usali per insiemi nominati da caricare, importare o esportare.

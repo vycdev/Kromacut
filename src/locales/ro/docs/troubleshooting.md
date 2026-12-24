@@ -59,7 +59,7 @@ Cauze frecvente:
 - Setul de filamente nu acoperă bine culorile imaginii.
 - **Înălțimea maximă** comprimă prea mult zonele de tranziție.
 - Optimizatorul are nevoie de **Potrivire îmbunătățită a culorilor** activată.
-- Subiectul important se află în centru sau la margini, dar **Prioritatea regiunii** este **Uniformă**.
+- Subiectul important se află în centru sau la margini, dar **Prioritatea regiunilor** este **Uniformă**.
 - Subiectul important ocupă puțin din imagine. [Marchează-l](loading-images#mark-the-important-area) ca să conteze mai mult culorile lui.
 
 Calibrează filamentele și deschide **Rezultate** pentru indicii: lista **Culori** arată ce culori nu se potrivesc, iar **Pasul următor** spune ce să imprimi sau să adaugi.
