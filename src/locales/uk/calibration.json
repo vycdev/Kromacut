@@ -54,6 +54,7 @@
     "selectivity": "вибірковість {{value1}} ( {{value2}} – {{value3}} )",
     "constrainedChannelSelectivityStrengthAndTheRangeThat": "Обмежена сила вибірковості каналів і діапазон, що відповідає квантованим зчитуванням клина",
     "enterAMatchRailPatchNumberOf1": "Щоб відкалібрувати філамент, введіть номер зразка збігу зі смугою від 1. Самого значення злиття недостатньо.",
+    "readOutOfRange": "Цей клин має зразки від 1 до {{max}}. Введіть одне з цих цілих чисел.",
     "fitting": "Підгонка…",
     "saveCalibration": "Зберегти калібрування",
     "paletteProof": "Проба палітри",

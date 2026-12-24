@@ -54,6 +54,7 @@
     "selectivity": "Selektivität {{value1}} ( {{value2}} – {{value3}} )",
     "constrainedChannelSelectivityStrengthAndTheRangeThat": "Begrenzte Stärke der Kanalselektivität und der zu den quantisierten Keilablesungen passende Bereich",
     "enterAMatchRailPatchNumberOf1": "Gib zur Kalibrierung eine Feldnummer ab 1 für die Referenzübereinstimmung ein. Eine Verschmelzungsstufe allein genügt nicht.",
+    "readOutOfRange": "Dieser Keil hat die Felder 1 bis {{max}}. Gib eine dieser ganzen Zahlen ein.",
     "fitting": "Wird angepasst…",
     "saveCalibration": "Kalibrierung speichern",
     "paletteProof": "Palettenprobe",

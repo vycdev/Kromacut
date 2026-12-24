@@ -13,10 +13,11 @@ import type {
 } from '../types';
 import { fillerEmptyKey, fillerLoadKey, fillerSharePercent } from '../lib/fillerFilament';
 import { baseLayerInstructionKey } from '../lib/baseLayer';
-import { filamentNameForColor, suggestedFilamentName } from '../lib/filamentNames';
+import { suggestedFilamentName } from '../lib/filamentNames';
 import { formatTrimmed } from '../lib/numberFormat';
 import { recommendedStrength } from '../lib/printProfile';
-import { INSTRUCTION_HEIGHT_DECIMALS } from '../lib/swapPlan';
+import { escapeXmlAttribute } from '../lib/xml';
+import { INSTRUCTION_HEIGHT_DECIMALS, swapFilamentName } from '../lib/swapPlan';
 
 interface PrintInstructionsProps {
     swapPlan: SwapEntry[];
@@ -312,7 +313,7 @@ export default function PrintInstructions({
                                             />
                                             <span className="min-w-0 text-sm">
                                                 <NamedColor hex={sw.hex}>
-                                                    {filamentNameForColor(sw.hex, filaments)}
+                                                    {swapFilamentName(swapPlan[0], filaments)}
                                                 </NamedColor>
                                             </span>
                                         </div>
@@ -365,10 +366,7 @@ export default function PrintInstructions({
                                         const step = (
                                             <SwapStep
                                                 entry={entry}
-                                                name={filamentNameForColor(
-                                                    entry.swatch.hex,
-                                                    filaments
-                                                )}
+                                                name={swapFilamentName(entry, filaments)}
                                                 marker={
                                                     builtPlanKey === undefined ? (
                                                         <span className="shrink-0 font-semibold tabular-nums text-primary">
@@ -512,7 +510,8 @@ function SwapStep({
                     <Trans
                         ns="printing"
                         i18nKey="printInstructions.swapToColor"
-                        values={{ color: name }}
+                        values={{ color: escapeXmlAttribute(name) }}
+                        shouldUnescape
                         components={{ color: <NamedColor hex={entry.swatch.hex} /> }}
                     />
                 </span>{' '}
@@ -654,8 +653,11 @@ function BaseLayerBox({
                     <Trans
                         ns="printing"
                         i18nKey={baseLayerInstructionKey(faceDown)}
+                        shouldUnescape
                         values={{
-                            name: `${shownName(baseLayer.name, baseLayer.hex)} ${baseLayer.hex}`,
+                            name: escapeXmlAttribute(
+                                `${shownName(baseLayer.name, baseLayer.hex)} ${baseLayer.hex}`
+                            ),
                             thickness: heightText(baseLayer.thickness, i18n.resolvedLanguage),
                         }}
                         components={{
@@ -693,7 +695,12 @@ function FillerBox({ filler }: { filler: InstructionFiller }) {
                         <Trans
                             ns="printing"
                             i18nKey={loadKey}
-                            values={{ name: `${shownName(filler.name, filler.hex)} ${filler.hex}` }}
+                            values={{
+                                name: escapeXmlAttribute(
+                                    `${shownName(filler.name, filler.hex)} ${filler.hex}`
+                                ),
+                            }}
+                            shouldUnescape
                             components={{
                                 swatch: (
                                     <span

@@ -72,3 +72,22 @@ test('print heights lose trailing zeros but keep real precision', () => {
     assert.equal(trimDecimals(0.1 + 0.2, 6), '0.3');
     assert.equal(trimDecimals(10, 4), '10');
 });
+
+test('an Auto-paint print names its starting filament, which may share its color', () => {
+    const state = {
+        ...manual,
+        paintMode: 'autopaint',
+        autoPaintResult: {
+            layers: [
+                { filamentId: 'b', filamentColor: '#ffffff', startHeight: 0, endHeight: 0.4 },
+                { filamentId: 'a', filamentColor: '#ffffff', startHeight: 0.4, endHeight: 0.6 },
+            ],
+        },
+    } as unknown as ThreeDControlsStateShape;
+    assert.deepEqual(downloadSteps(state), {
+        kind: 'swaps',
+        startColor: '#ffffff',
+        startFilamentId: 'b',
+        swapLayers: [4],
+    });
+});

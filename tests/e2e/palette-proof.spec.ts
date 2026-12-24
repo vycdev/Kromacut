@@ -171,6 +171,8 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     );
     await expect(panel.getByTestId('palette-proof-size-controls')).toHaveCount(0);
     await expect(panel.getByTestId('palette-proof-target-summary')).toHaveCount(0);
+    const savedNote = panel.getByText('Saved', { exact: true });
+    await expect(savedNote).toBeVisible();
     await expect(dialog.getByRole('combobox', { name: 'Palette Proof target count' })).toHaveCount(
         0
     );
@@ -194,6 +196,7 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
         (await storedProfiles<{ appearance?: { proofs?: unknown[] } }>(page))[0]?.appearance?.proofs
             ?.length
     ).toBe(0);
+    await expect(savedNote).toHaveCount(0);
     await expect(panel.getByTestId('palette-proof-size-controls')).toBeVisible();
     await expect(panel.getByTestId('palette-proof-target-summary')).toBeVisible();
 
@@ -325,6 +328,8 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     await expect(dialog.getByRole('combobox', { name: 'Palette Proof record' })).toContainText(
         'Set 1 · Continuation 1 · not saved'
     );
+    // The note belongs to the proof that was downloaded, not to this new one.
+    await expect(savedNote).toHaveCount(0);
     await expect(dialog.getByTestId('download-palette-proof')).toBeVisible();
 
     await page.setViewportSize({ width: 390, height: 844 });

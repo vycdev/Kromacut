@@ -681,7 +681,13 @@ export function applyFillerToBuild(state: ThreeDControlsStateShape): ThreeDContr
     const fillerBottom = startLayer > 0 ? (finalStack.layers[startLayer - 1]?.endHeight ?? 0) : 0;
     const fillerTop = finalStack.layers[startLayer + sharedLayers - 1]?.endHeight ?? 0;
     const swapDelta = state.autoPaintResult?.layers
-        ? sharedFillerSwapDelta(state.autoPaintResult.layers, fillerTop, choice.hex, fillerBottom)
+        ? sharedFillerSwapDelta(
+              state.autoPaintResult.layers,
+              fillerTop,
+              choice.hex,
+              fillerBottom,
+              choice.filamentId
+          )
         : 0;
     const relabel = (swatches: ThreeDControlsStateShape['filteredSwatches'] | undefined) => {
         if (!swatches) return swatches;
@@ -707,33 +713,50 @@ export function applyFillerToBuild(state: ThreeDControlsStateShape): ThreeDContr
  * print starts on the base and swaps to the filler at `fillerBottom`.
  */
 export function sharedFillerSwapLayers<
-    T extends { filamentColor: string; startHeight: number; endHeight: number },
+    T extends {
+        filamentId?: string;
+        filamentColor: string;
+        startHeight: number;
+        endHeight: number;
+    },
 >(
     layers: readonly T[],
     fillerTop: number,
     fillerHex: string,
-    fillerBottom = 0
-): Array<Pick<T, 'filamentColor' | 'startHeight' | 'endHeight'>> {
+    fillerBottom = 0,
+    fillerId?: string
+): Array<Pick<T, 'filamentId' | 'filamentColor' | 'startHeight' | 'endHeight'>> {
     if (!(fillerTop > fillerBottom + 1e-9) || layers.length === 0) return layers.slice();
     const clip = (from: number, to: number) =>
         layers
             .filter((layer) => layer.endHeight > from + 1e-9 && layer.startHeight < to - 1e-9)
             .map((layer) => ({
+                ...(layer.filamentId === undefined ? {} : { filamentId: layer.filamentId }),
                 filamentColor: layer.filamentColor,
                 startHeight: Math.max(layer.startHeight, from),
                 endHeight: Math.min(layer.endHeight, to),
             }));
     const below = clip(0, fillerBottom);
     const rest = clip(fillerTop, Infinity);
-    const plan: Array<{ filamentColor: string; startHeight: number; endHeight: number }> = [];
+    const plan: ReturnType<typeof clip> = [];
     for (const layer of [
         ...below,
-        { filamentColor: fillerHex, startHeight: fillerBottom, endHeight: fillerTop },
+        {
+            ...(fillerId === undefined ? {} : { filamentId: fillerId }),
+            filamentColor: fillerHex,
+            startHeight: fillerBottom,
+            endHeight: fillerTop,
+        },
         ...rest,
     ]) {
         const last = plan[plan.length - 1];
-        // A filler that is also the next filament needs no swap there.
-        if (last && last.filamentColor.toUpperCase() === layer.filamentColor.toUpperCase()) {
+        // A filler that is also the next filament needs no swap there. Another filament does,
+        // even in the same color.
+        const same =
+            last?.filamentId === undefined || layer.filamentId === undefined
+                ? last?.filamentColor.toUpperCase() === layer.filamentColor.toUpperCase()
+                : last.filamentId === layer.filamentId;
+        if (last && same) {
             last.endHeight = layer.endHeight;
         } else plan.push(layer);
     }
@@ -745,12 +768,19 @@ export function sharedFillerSwapLayers<
  * minus the runs it absorbs, minus one when it is also the next filament.
  */
 export function sharedFillerSwapDelta(
-    layers: readonly { filamentColor: string; startHeight: number; endHeight: number }[],
+    layers: readonly {
+        filamentId?: string;
+        filamentColor: string;
+        startHeight: number;
+        endHeight: number;
+    }[],
     fillerTop: number,
     fillerHex: string,
-    fillerBottom = 0
+    fillerBottom = 0,
+    fillerId?: string
 ): number {
     return (
-        sharedFillerSwapLayers(layers, fillerTop, fillerHex, fillerBottom).length - layers.length
+        sharedFillerSwapLayers(layers, fillerTop, fillerHex, fillerBottom, fillerId).length -
+        layers.length
     );
 }
