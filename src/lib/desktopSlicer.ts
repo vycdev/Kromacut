@@ -11,7 +11,7 @@ export interface SlicerApp {
     path: string;
 }
 
-/** Desktop only: slicers installed in their usual locations (Bambu Studio, Orca, Prusa, Cura). */
+/** Desktop only: supported slicers installed in their usual locations. */
 export function listSlicerApps(): Promise<SlicerApp[]> {
     return invoke<SlicerApp[]>('list_slicer_apps');
 }
